@@ -67,8 +67,8 @@ const worldStore = WorldStore();
 const ownedWorlds = computed(() => worldStore.getOwnedWorlds);
 const sharedWorlds = computed(() => worldStore.getSharedWorlds);
 
-function openWorld(id: string) {
-  router.push({ name: 'worldDetail', params: { id } });
+async function openWorld(id: string) {
+  await router.push({ name: 'worldDetail', params: { id } });
 }
 function openFormWorld() {
   dialog.showDialogComponent(WorldForm, async () => {

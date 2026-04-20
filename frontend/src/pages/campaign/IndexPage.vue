@@ -67,8 +67,8 @@ const campaignStore = CampaignStore();
 const ownedCampaigns = computed(() => campaignStore.getOwnedCampaigns);
 const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 
-function openWorld(id: string) {
-  router.push({ name: 'worldDetail', params: { id } });
+async function openWorld(id: string) {
+  await router.push({ name: 'worldDetail', params: { id } });
 }
 </script>
 
