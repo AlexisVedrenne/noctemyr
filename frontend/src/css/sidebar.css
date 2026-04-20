@@ -1,0 +1,148 @@
+/* Sidebar navigation */
+
+/* Layout global */
+.layout-noctaris {
+  background: radial-gradient(circle at center, #1a1109 0%, #0b0704 85%);
+  color: #f0e8d8;
+}
+
+.main-content {
+  min-height: 100vh;
+}
+
+/* Drawer Quasar override */
+.sidebar.q-drawer {
+  background: rgba(13, 9, 4, 0.97) !important;
+  border-right: 1px solid rgba(229, 91, 19, 0.15) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header sidebar (logo + toggle) */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 12px;
+  min-height: 60px;
+  cursor: pointer;
+  transition: background 150ms ease;
+  user-select: none;
+}
+
+.sidebar-header:hover {
+  background: rgba(229, 91, 19, 0.06);
+}
+
+.sidebar-toggle-icon {
+  color: rgba(160, 128, 96, 0.6);
+  font-size: 20px;
+  transition: color 150ms;
+}
+
+.sidebar-header:hover .sidebar-toggle-icon {
+  color: rgba(229, 91, 19, 0.8);
+}
+
+/* Séparateurs */
+.sidebar-sep.q-separator {
+  background: rgba(229, 91, 19, 0.12) !important;
+  margin: 4px 0;
+}
+
+/* Label section admin */
+.sidebar-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(160, 128, 96, 0.5);
+  padding: 8px 16px 4px;
+}
+
+/* Items nav */
+.sidebar-nav .q-item.sidebar-item,
+.sidebar-bottom .q-item.sidebar-item {
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  margin: 1px 8px 1px 0;
+  min-height: 40px;
+  color: #a08060;
+  transition: all 150ms ease;
+}
+
+.sidebar-nav .q-item.sidebar-item:hover,
+.sidebar-bottom .q-item.sidebar-item:hover {
+  background: rgba(229, 91, 19, 0.08);
+  color: #f0e8d8;
+}
+
+.sidebar-nav .q-item.sidebar-item.sidebar-item--active {
+  border-left-color: #e55b13;
+  background: rgba(229, 91, 19, 0.12);
+  color: #f0e8d8;
+}
+
+.sidebar-nav .q-item.sidebar-item.sidebar-item--active .q-icon,
+.sidebar-nav .q-item.sidebar-item.sidebar-item--active .q-item__section {
+  color: #e55b13;
+}
+
+/* Danger (déconnexion) */
+.sidebar-item--danger {
+  color: rgba(179, 38, 30, 0.7) !important;
+}
+
+.sidebar-item--danger:hover {
+  background: rgba(179, 38, 30, 0.1) !important;
+  color: #e57373 !important;
+}
+
+/* Spacer pousse le bas vers le bas */
+.sidebar-spacer {
+  flex: 1;
+}
+
+/* Bottom block */
+.sidebar-bottom {
+  flex-shrink: 0;
+  padding-bottom: 8px;
+}
+
+/* Avatar utilisateur */
+.user-avatar.q-avatar {
+  background: linear-gradient(135deg, #e55b13, #c9a227) !important;
+  color: #f0e8d8 !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-user-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f0e8d8;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-user-role {
+  font-size: 11px;
+  color: #a08060;
+  line-height: 1.2;
+}
+
+/* Quasar q-drawer mini mode — override padding */
+.sidebar.q-drawer--mini .sidebar-header {
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.sidebar.q-drawer--mini .sidebar-nav .q-item.sidebar-item,
+.sidebar.q-drawer--mini .sidebar-bottom .q-item.sidebar-item {
+  margin: 1px 4px 1px 0;
+  border-radius: 0 6px 6px 0;
+  padding: 0 12px;
+  justify-content: center;
+}

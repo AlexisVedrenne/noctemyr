@@ -16,6 +16,7 @@ using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.WorldRepo;
+using Noctaris.Services.Admin;
 using Noctaris.Services.Auth;
 using Noctaris.Services.CampaignService;
 using Noctaris.Services.CharacterService;
@@ -81,6 +82,7 @@ builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IExplorationHistoryRepository, ExplorationHistoryRepository>();
 
 // --- D�pendances Services ---
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IWorldService, WorldService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();

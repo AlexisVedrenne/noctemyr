@@ -79,5 +79,33 @@ namespace Noctaris.Repositories.UserRepo
                 throw new Exception("Erreur lors de la mise à jour de l'utilisateur.", e);
             }
         }
+
+        public async Task<ICollection<User>> GetAllAsync()
+        {
+            try
+            {
+                return await _context.Users
+                    .Include(u => u.Roles)
+                    .OrderBy(u => u.CreatedAt)
+                    .ToListAsync();
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Erreur lors de la récupération des utilisateurs.", e);
+            }
+        }
+
+        public async Task DeleteUserAsync(User user)
+        {
+            try
+            {
+                _context.Users.Remove(user);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Erreur lors de la suppression de l'utilisateur.", e);
+            }
+        }
     }
 }

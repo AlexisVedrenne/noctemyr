@@ -9,5 +9,7 @@ namespace Noctaris.Repositories.UserRepo
         Task<User?> GetByIdAsync(Guid id);
         Task AddUserAsync(User user);
         Task UpdateUserAsync(User user);
+        Task<ICollection<User>> GetAllAsync();
+        Task DeleteUserAsync(User user);
     }
 }

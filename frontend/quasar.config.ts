@@ -17,18 +17,11 @@ export default defineConfig((ctx) => {
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: [
       'app.sass',
-      'style.css',
-      'quasar-overrides.css',
+      'base.css',
+      'sidebar.css',
       'layout.css',
       'components.css',
-      'transitions.css',
-      'effects.css',
-      'worlds.css',
-      'universe.css',
-      'lore.css',
-      'campaign.css',
-      'theme-dark.css',
-      'logo.css',
+      'animations.css',
       'game.css',
     ],
 

@@ -1,0 +1,35 @@
+using Noctaris.DTOs.User;
+using System.Text.Json.Serialization;
+
+namespace Noctaris.DTOs.Admin
+{
+    public class AdminUserDto
+    {
+        [JsonPropertyName("id")]
+        public Guid Id { get; set; }
+
+        [JsonPropertyName("pseudo")]
+        public string Pseudo { get; set; } = string.Empty;
+
+        [JsonPropertyName("firstName")]
+        public string FirstName { get; set; } = string.Empty;
+
+        [JsonPropertyName("lastName")]
+        public string LastName { get; set; } = string.Empty;
+
+        [JsonPropertyName("email")]
+        public string Email { get; set; } = string.Empty;
+
+        [JsonPropertyName("roles")]
+        public ICollection<RoleDto> Roles { get; set; } = [];
+
+        [JsonPropertyName("isEnabled")]
+        public bool IsEnabled { get; set; }
+
+        [JsonPropertyName("lastLogin")]
+        public DateTime LastLogin { get; set; }
+
+        [JsonPropertyName("createdAt")]
+        public DateTime CreatedAt { get; set; }
+    }
+}

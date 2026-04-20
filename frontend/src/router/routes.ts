@@ -1,21 +1,34 @@
 import type { RouteRecordRaw } from 'vue-router';
 
 const routes: RouteRecordRaw[] = [
+  // --- Auth (pas de layout principal) ---
   {
     path: '/',
     component: () => import('layouts/EmptyLayout.vue'),
     children: [
       { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
-      { path: 'reset-password', name: 'resetPassword', component: () => import('src/pages/auth/ResetPasswordPage.vue') },
-      { path: 'register', name: 'register', component: () => import('src/pages/auth/RegisterPage.vue') },
+      {
+        path: 'reset-password',
+        name: 'resetPassword',
+        component: () => import('src/pages/auth/ResetPasswordPage.vue'),
+      },
+      {
+        path: 'register',
+        name: 'register',
+        component: () => import('src/pages/auth/RegisterPage.vue'),
+      },
     ],
   },
 
+  // --- App principale (sidebar layout) ---
   {
-    path: '/',
+    path: '/app',
     meta: { login: true },
     component: () => import('layouts/MainLayout.vue'),
-    children: [{ path: '', name: 'home', component: () => import('src/pages/home/IndexPage.vue') }],
+    children: [
+      { path: '', redirect: { name: 'home' } },
+      { path: 'home', name: 'home', component: () => import('src/pages/home/IndexPage.vue') },
+    ],
   },
 
   {
@@ -40,6 +53,30 @@ const routes: RouteRecordRaw[] = [
       { path: '', name: 'campaign', component: () => import('src/pages/campaign/IndexPage.vue') },
     ],
   },
+
+  {
+    path: '/character',
+    meta: { login: true },
+    component: () => import('layouts/MainLayout.vue'),
+    children: [
+      {
+        path: '',
+        name: 'character',
+        component: () => import('src/pages/character/IndexPage.vue'),
+      },
+    ],
+  },
+
+  {
+    path: '/admin',
+    meta: { login: true },
+    component: () => import('layouts/MainLayout.vue'),
+    children: [
+      { path: '', name: 'admin', component: () => import('src/pages/admin/IndexPage.vue') },
+    ],
+  },
+
+  // --- Game (plein écran, pas de sidebar) ---
   {
     path: '/game',
     meta: { login: true },
@@ -53,8 +90,6 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 
-  // Always leave this as last one,
-  // but you can also remove it
   {
     path: '/:catchAll(.*)*',
     component: () => import('pages/ErrorNotFound.vue'),
