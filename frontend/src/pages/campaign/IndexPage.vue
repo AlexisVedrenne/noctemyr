@@ -57,16 +57,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import { CampaignStore } from 'src/stores/campaign';
 
+const router = useRouter();
 const campaignStore = CampaignStore();
 
 const ownedCampaigns = computed(() => campaignStore.getOwnedCampaigns);
 const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 
 function openWorld(id: string) {
-  console.log('Ouvrir le monde', id);
+  router.push({ name: 'worldDetail', params: { id } });
 }
 </script>
 

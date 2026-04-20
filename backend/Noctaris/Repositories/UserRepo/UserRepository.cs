@@ -56,11 +56,27 @@ namespace Noctaris.Repositories.UserRepo
         {
             try
             {
-                return await _context.Users.SingleOrDefaultAsync(u => u.Id == id);
+                return await _context.Users
+                    .Include(u => u.Roles)
+                    .SingleOrDefaultAsync(u => u.Id == id);
             }
             catch (Exception e)
             {
                 throw new Exception("Erreur lors de la récupération par id.", e);
+            }
+        }
+
+        public async Task UpdateUserAsync(User user)
+        {
+            try
+            {
+                user.UpdatedAt = DateTime.UtcNow;
+                _context.Users.Update(user);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Erreur lors de la mise à jour de l'utilisateur.", e);
             }
         }
     }

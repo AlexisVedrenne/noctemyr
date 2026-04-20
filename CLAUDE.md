@@ -88,63 +88,80 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 ## État actuel (avril 2026)
 
-### Fonctionnel
+### Phase 1 — Stabilisation & déploiement ✅ COMPLÈTE
+
+**Bugs UI corrigés :**
+- Bouton retour GamePage → navigation vers `/campaign`
+- `openWorld()` → vraie navigation vers `worldDetail/:id`
+- Callback création monde → `fetchAll()` après dialog
+
+**Nettoyage technique :**
+- `IRealtimeNotifier` dé-dupliqué dans `Program.cs` (reste Scoped uniquement)
+- `DeleteFile()` dans `MediaService` → `Task` synchrone propre
+- URL API externalisée via `.env` / `process.env.API_BASE_URL`
+
+**Gestion des comptes :**
+- `GET /api/user/profile` — profil connecté
+- `PUT /api/user/profile` — modifier pseudo/prénom/nom
+- `PUT /api/user/password` — changer mot de passe (vérifie l'ancien)
+- `ProfileDialog.vue` — dialog 2 onglets accessible depuis le header
+
+**Reset mot de passe (Mailgun SMTP) :**
+- `POST /api/auth/forgot-password` — envoie un email avec lien
+- `POST /api/auth/reset-password` — consomme le token, met à jour le mdp
+- Token stocké en DB (`PasswordResetToken`), TTL 1h, usage unique
+- `ForgotPasswordDialog.vue` + `ResetPasswordPage.vue` + route `/reset-password`
+- Config SMTP dans `appsettings.json` (host/port/user/password/fromName)
+
+**Système d'invitation :**
+- `POST /api/auth/invitation` (SuperAdmin only) — génère un lien d'invitation
+- `POST /api/auth/register/invitation` — inscription via token
+- Email envoyé automatiquement si une adresse est fournie
+- `RegisterPage.vue` + route `/register?token=...`
+
+**Rôles :**
+- Remplacés par 3 rôles : `SuperAdmin`, `Admin`, `Player`
+- Migration `ReplaceRoles` appliquée
+- Tous les `[Authorize]` mis à jour dans les contrôleurs
+
+**Bootstrap :**
+- `POST /api/auth/bootstrap` — crée le premier SuperAdmin si aucun user n'existe, retourne 403 ensuite
+
+**Déploiement :**
+- Guide complet dans `documents/deploiement-debian.md`
+- systemd service + Nginx reverse proxy + Let's Encrypt + bootstrap
+
+### Fonctionnel (socle existant)
 - Auth JWT (login/register/token)
 - CRUD World, Campaign, Map, MapStage, Character, Token, Media
 - SignalR temps réel (tokens, characters, maps, stages)
 - Rendu jeu : carte image + grille CSS + tokens HTML/CSS + lighting CSS
-- Brouillard de guerre Pixi.js (vision en mémoire, sans persistance pour l'instant)
-- Gestionnaire de médias (upload, dossiers, suppression)
-- Build .NET 10 → 0 erreur, 0 warning
+- Brouillard de guerre Pixi.js + persistance ExplorationHistory (JSONB)
+- Gestionnaire de médias (upload, dossiers, thumbnails)
+- Build .NET 10 → 0 erreur
 
-### Partiel / placeholder
+### Partiel / placeholder (Phase 2 à venir)
 - `GameActorsPanel.vue` — partiel
 - `GameScenesPanel.vue` — partiel
-- `GameChatPanel.vue` — placeholder (entité ChatMessage existe en DB, pas d'endpoints)
+- `GameChatPanel.vue` — placeholder (entité ChatMessage en DB, 0 endpoint)
 - `GameCombatPanel.vue` — placeholder (aucun backend)
 - `GameJournalPanel.vue` — placeholder (aucun backend)
 - Page `world/DetailPage.vue` — incomplète
 
-### Implémenté (session avril 2026)
-- **ExplorationHistory** (persistance du brouillard) : ✅ complet. DbSet + migration `AddExplorationHistory`, repository, service (upsert JSONB), contrôleur (`GET/POST save/PUT/DELETE`). Côté frontend : tracking par personnage (`explorationByCharacter`), auto-save debouncé 2s + save après chaque `handleMoveFinal`, chargement au montage pour tous les tokens de la scène.
-
 ---
 
-## Bugs corrigés (session avril 2026)
+## Migrations EF Core (ordre chronologique)
 
-| Bug | Fichier | Fix |
-|-----|---------|-----|
-| MapController méthodes dupliquées `CreateMap()` | `Controllers/MapController.cs` | Renommé en `CreateMapStage()` et `DeleteMapStage()` |
-| Migration .NET 10 — `Microsoft.OpenApi.Models` supprimé | `Program.cs` | `using Microsoft.OpenApi` + `OpenApiSecuritySchemeReference("Bearer")` + lambda `AddSecurityRequirement` |
-| AutoMapper 16 — package extension obsolète | `Noctaris.csproj` | Supprimé `AutoMapper.Extensions.Microsoft.DependencyInjection`, `AddAutoMapper(cfg => cfg.AddMaps(...))` |
-| `GetFile` sans try/catch → crash API | `Controllers/MediaController.cs` | Ajout try/catch |
-| `DeleteMediaFile` bloqué si fichier absent sur disque | `Services/Media/MediaService.cs` | Suppression physique optionnelle, DB toujours nettoyée |
-| ExplorationHistory store appelait endpoints inexistants | `components/game/FogOfWar.vue` | Appels API désactivés, historique en mémoire uniquement |
-
----
-
-## Checklist stabilisation (en cours)
-
-Voir `documents/stabilisation.md` pour le détail complet.
-
-- [x] Build sans erreur
-- [x] Bugs bloquants corrigés
-- [ ] ETAPE 1 : Backend démarre, DB connectée, migrations �� jour
-- [ ] ETAPE 2 : Auth login/register fonctionnel
-- [ ] ETAPE 3 : CRUD World/Campaign/Map/Stage
-- [ ] ETAPE 4 : Médias upload/affichage
-- [ ] ETAPE 5 : Personnages et tokens (placement, drag, clavier)
-- [ ] ETAPE 6 : Temps réel SignalR multi-onglets
-- [ ] ETAPE 7 : Brouillard de guerre
-- [ ] ETAPE 8 : Robustesse générale
+1. (initiales — avant avril 2026)
+2. `AddExplorationHistory`
+3. `AddPasswordResetToken`
+4. `AddInvitation`
+5. `ReplaceRoles`
 
 ---
 
 ## Points d'attention pour la prochaine session
 
-- `ExplorationHistory` : ✅ entièrement implémenté et fonctionnel
-- `IRealtimeNotifier` est enregistré deux fois dans `Program.cs` (Scoped + Singleton) — à nettoyer
-- URL API frontend hardcodée `http://localhost:5270/api` — à externaliser en variable d'env
 - Pixi.js uniquement dans `FogOfWar.vue`, le reste du jeu est HTML/CSS pur
-- 109 warnings nullable C# — non bloquants mais à traiter progressivement
-- `DeleteFile()` helper privé dans `MediaService` déclaré `async` sans `await` — à nettoyer
+- 130 warnings nullable C# — non bloquants, à traiter progressivement
+- Phase 2 : Chat + Combat + Journal + États de campagne (voir `documents/roadmap.md`)

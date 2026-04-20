@@ -55,13 +55,34 @@ CharacterType
 
 ## Système de comptes et d'accès
 
-### Rôles globaux
+### Rôles globaux (niveau plateforme)
 
 | Rôle | Droits |
 |------|--------|
-| **SuperAdmin** | Tout gérer : utilisateurs, invitations, instances, tous les mondes |
+| **SuperAdmin** | Tout gérer : utilisateurs, invitations, tous les mondes |
 | **Admin** | Créer des mondes, gérer ses propres mondes et campagnes |
 | **Player** | Rejoindre des campagnes sur invitation, accès lecture au lore public |
+
+### États de campagne
+
+| État | Description |
+|------|-------------|
+| **Préparation** | MJ travaille seul. Joueurs ne peuvent pas interagir avec la carte. Toute la config se fait ici : scènes, tokens, rencontres, notes, fog, murs... |
+| **En cours** | Session active. Tous les joueurs peuvent interagir selon leur rôle. |
+| **En pause** | Session gelée. Seul le MJ peut agir. Overlay pause visible sur la carte côté joueurs. Broadcast SignalR `SessionPaused`. |
+| **Terminée** | Campagne archivée. Lecture seule, accessible dans l'historique du monde. |
+
+Champ `status` sur Campaign (`Preparation | Active | Paused | Ended`). Le hub SignalR vérifie l'état avant d'accepter les actions joueurs.
+
+### Rôles par campagne (niveau session)
+
+| Rôle | Droits |
+|------|--------|
+| **MJ** | Tous les droits. Créateur de la campagne par défaut. Peut promouvoir/rétrograder un Co-MJ |
+| **Co-MJ** | Mêmes droits que MJ sauf gestion des rôles. Promu par le MJ uniquement |
+| **Joueur** | Déplace son propre token, envoie des messages, consulte le lore public |
+
+Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 
 ### Inscription par invitation
 - Pas d'inscription publique
@@ -93,6 +114,10 @@ CharacterType
   - Dés dans le chat : `/r 2d6+3`, résultat broadcasté à tous
   - Historique des jets consultable après la session
 - [ ] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
+- [ ] **États de campagne** — champ `status` sur Campaign, transitions MJ-only, vérification dans le hub SignalR
+  - Bouton Pause dans la GamePage — overlay visible côté joueurs
+  - Mode Préparation : MJ configure tout (tokens, scènes, rencontres, notes) avant d'inviter les joueurs
+- [ ] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
 - [ ] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [ ] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
 - [ ] **Tracker d'initiative / combat** — panel cinématique en bas de l'écran
@@ -208,6 +233,8 @@ CharacterType
 | Pings / marqueurs carte | 🚫 absent |
 | Templates de rencontres | 🚫 absent |
 | Mode spectateur | 🚫 absent |
+| États de campagne (Préparation/Active/Pause/Terminée) | 🚫 absent |
+| Notes de préparation MJ | 🚫 absent |
 | Messages privés MJ→joueur | 🚫 absent |
 | Historique des jets | 🚫 absent |
 | VFX combat (Pixi.js) | 🚫 absent |

@@ -59,7 +59,7 @@ public class CampaignController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> CreateCampaign([FromBody] CampaignDto campaignDto)
     {
         try
@@ -85,7 +85,7 @@ public class CampaignController : ControllerBase
     }
 
     [HttpPut]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> UpdateCampaign([FromBody] CampaignDto campaignDto)
     {
         try
@@ -110,7 +110,7 @@ public class CampaignController : ControllerBase
         }
     }
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> DeleteCampaign([FromRoute] Guid id)
     {
         try
@@ -134,7 +134,7 @@ public class CampaignController : ControllerBase
         }
     }
     [HttpPost("player")]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> AddPlayerCampaign([FromBody] AddPlayerDto dto)
     {
         try
@@ -158,7 +158,7 @@ public class CampaignController : ControllerBase
         }
     }
     [HttpDelete("player")]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> RemovePlayerCampaign([FromBody] AddPlayerDto dto)
     {
         try
@@ -182,7 +182,7 @@ public class CampaignController : ControllerBase
         }
     }
     [HttpGet("player/all/{campaignId}")]
-    [Authorize(Roles = "Administrateur,Architecte")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> RemovePlayerCampaign([FromRoute] Guid campaignId)
     {
         try

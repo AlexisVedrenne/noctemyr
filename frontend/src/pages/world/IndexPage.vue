@@ -55,21 +55,24 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import WorldCard from 'src/components/worlds/WorldCard.vue';
 import WorldForm from 'src/components/form/world/WorldForm.vue';
 import { WorldStore } from 'src/stores/world';
 import dialog from 'src/plugin/dialog';
 
+const router = useRouter();
 const worldStore = WorldStore();
 
 const ownedWorlds = computed(() => worldStore.getOwnedWorlds);
-
 const sharedWorlds = computed(() => worldStore.getSharedWorlds);
 
 function openWorld(id: string) {
-  console.log('Ouvrir le monde', id);
+  router.push({ name: 'worldDetail', params: { id } });
 }
 function openFormWorld() {
-  dialog.showDialogComponent(WorldForm, async () => {});
+  dialog.showDialogComponent(WorldForm, async () => {
+    await worldStore.fetchAll();
+  });
 }
 </script>

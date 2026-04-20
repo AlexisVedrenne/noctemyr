@@ -60,7 +60,7 @@
                     <q-toggle v-model="isRememberMe" color="secondary" size="sm" />
                     <p class="text-caption">Se souvenir de moi</p>
                   </div>
-                  <q-btn flat label="Mot de passe oublié ?" color="secondary" no-caps dense />
+                  <q-btn flat label="Mot de passe oublié ?" color="secondary" no-caps dense @click="openForgotPassword" />
                 </div>
 
                 <q-btn
@@ -88,11 +88,16 @@ import { ref, onMounted } from 'vue';
 import { useQuasar } from 'quasar';
 import type { LoginDto } from 'src/interfaces/ui/auth/loginDto';
 import LogoView from 'src/components/graphic/LogoView.vue';
+import ForgotPasswordDialog from 'src/components/form/user/ForgotPasswordDialog.vue';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 import { useRouter } from 'vue-router';
 
 const q = useQuasar();
+
+function openForgotPassword() {
+  q.dialog({ component: ForgotPasswordDialog });
+}
 const login = ref<LoginDto>({ pseudo: '', password: '' });
 const isPwd = ref(true);
 const loading = ref(false);

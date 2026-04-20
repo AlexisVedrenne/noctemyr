@@ -54,7 +54,7 @@ public class CharacterTypeController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles ="Administrateur")]
+    [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> CreateCharacterType([FromBody] CharacterTypeDto characterTypeDto)
     {
         try
@@ -73,7 +73,7 @@ public class CharacterTypeController : ControllerBase
     }
 
     [HttpPut]
-    [Authorize(Roles = "Administrateur")]
+    [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> UpdateCharacterType([FromBody] CharacterTypeDto characterTypeDto)
     {
         try
@@ -91,7 +91,7 @@ public class CharacterTypeController : ControllerBase
         }
     }
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Administrateur")]
+    [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> DeleteCharacterType([FromRoute] Guid id)
     {
         try

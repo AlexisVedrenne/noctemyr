@@ -9,6 +9,7 @@ import notify from 'src/plugin/notify';
 import axios from 'axios';
 
 const baseUrl = 'auth';
+const userUrl = 'user';
 
 export const AuthStore = defineStore('auth', {
   state: () => ({}),
@@ -97,6 +98,25 @@ export const AuthStore = defineStore('auth', {
           notify.errorNotify('Une erreur inconnue est survenue');
         }
       }
+    },
+    async getProfile() {
+      const { data } = await api.get(`${userUrl}/profile`);
+      return data as UserDto;
+    },
+    async updateProfile(dto: { pseudo: string; firstName: string; lastName: string }) {
+      const { data } = await api.put(`${userUrl}/profile`, dto);
+      const s = session.getSession();
+      if (s) {
+        s.user.pseudo = dto.pseudo;
+        s.user.firstName = dto.firstName;
+        s.user.lastName = dto.lastName;
+        session.setSession(s);
+      }
+      notify.doneNotify(data.message ?? 'Profil mis à jour.');
+    },
+    async changePassword(dto: { currentPassword: string; newPassword: string }) {
+      const { data } = await api.put(`${userUrl}/password`, dto);
+      notify.doneNotify(data.message ?? 'Mot de passe modifié.');
     },
     async verifyToken() {
       try {

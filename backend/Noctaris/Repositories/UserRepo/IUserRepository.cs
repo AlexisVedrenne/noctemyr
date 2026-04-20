@@ -8,5 +8,6 @@ namespace Noctaris.Repositories.UserRepo
         Task<User?> GetByEmailAsync(string email);
         Task<User?> GetByIdAsync(Guid id);
         Task AddUserAsync(User user);
+        Task UpdateUserAsync(User user);
     }
 }

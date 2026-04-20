@@ -3,7 +3,7 @@
     <!-- Top App Bar -->
     <q-toolbar class="game-toolbar bg-dark text-white">
       <div class="row items-center q-gutter-sm">
-        <q-btn flat round dense icon="arrow_back" color="accent" />
+        <q-btn flat round dense icon="arrow_back" color="accent" @click="router.push({ name: 'campaign' })" />
         <q-separator vertical spaced dark />
         <q-badge color="accent" outline class="text-uppercase">Noctaris</q-badge>
         <q-separator vertical spaced dark />
@@ -250,7 +250,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { GameStore } from 'src/stores/game';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
@@ -318,6 +318,7 @@ useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
 useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 const route = useRoute();
+const router = useRouter();
 onMounted(async () => {
   const id = (route.params.id as string) || 'campaign-1';
   await game.init(id);

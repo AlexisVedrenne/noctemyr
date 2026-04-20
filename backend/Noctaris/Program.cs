@@ -23,6 +23,7 @@ using Noctaris.Services.CharacterTypeService;
 using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
+using Noctaris.Services.Email;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.TokenService;
 using Noctaris.Services.WorldService;
@@ -89,6 +90,7 @@ builder.Services.AddScoped<IMediaService, MediaService>();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {
@@ -96,8 +98,6 @@ builder.Services.AddSignalR().AddJsonProtocol(o => {
     o.PayloadSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     o.PayloadSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
-
-builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
 
 // --- Authentification JWT ---
 builder.Services.AddAuthentication(opt =>

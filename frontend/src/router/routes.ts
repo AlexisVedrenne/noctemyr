@@ -6,6 +6,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('layouts/EmptyLayout.vue'),
     children: [
       { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
+      { path: 'reset-password', name: 'resetPassword', component: () => import('src/pages/auth/ResetPasswordPage.vue') },
+      { path: 'register', name: 'register', component: () => import('src/pages/auth/RegisterPage.vue') },
     ],
   },
 

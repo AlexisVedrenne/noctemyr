@@ -25,7 +25,7 @@
       <div class="row items-center q-gutter-sm">
         <q-btn flat round dense icon="search" color="accent" />
         <q-btn flat round dense icon="notifications_none" color="accent" />
-        <q-btn flat round dense icon="person" color="accent" />
+        <q-btn flat round dense icon="person" color="accent" @click="openProfile" />
       </div>
     </q-header>
 
@@ -46,11 +46,19 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
+import { useQuasar } from 'quasar';
 import LogoView from 'src/components/graphic/LogoView.vue';
+import ProfileDialog from 'src/components/form/user/ProfileDialog.vue';
 
 const router = useRouter();
+const $q = useQuasar();
+
 async function go(path: string) {
   await router.push({ name: path });
+}
+
+function openProfile() {
+  $q.dialog({ component: ProfileDialog });
 }
 
 const links = ref([

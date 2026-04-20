@@ -217,7 +217,7 @@ namespace Noctaris.Services.MediaService
                 }
             }
 
-    private async Task DeleteFile(string path)
+    private Task DeleteFile(string path)
         {
             try
             {
@@ -234,7 +234,7 @@ namespace Noctaris.Services.MediaService
             {
                 throw new Exception("Impossible de supprimé le fichier", e);
             }
-
+            return Task.CompletedTask;
         }
 
         public async Task<MediaFileDto> FetchFile(Guid fileId)

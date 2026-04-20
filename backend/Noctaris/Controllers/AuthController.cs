@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Auth;
 using Noctaris.Exceptions;
 using Noctaris.Services.Auth;
+using Noctaris.Services.Email;
 
 
 [ApiController]
@@ -17,7 +18,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [Authorize(Roles = "Administrateur")]
+    [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
         try
@@ -69,6 +70,101 @@ public class AuthController : ControllerBase
         catch (Exception e)
         {
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la connexion : {e.Message}" });
+        }
+    }
+
+    [HttpPost("invitation")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> CreateInvitation([FromBody] CreateInvitationDto dto)
+    {
+        try
+        {
+            var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdClaim, out var userId))
+                return Unauthorized();
+
+            var link = await _authService.CreateInvitation(userId, dto);
+            return Ok(new { link });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    [HttpPost("register/invitation")]
+    public async Task<IActionResult> RegisterByInvitation([FromBody] RegisterByInvitationDto dto)
+    {
+        try
+        {
+            await _authService.RegisterByInvitation(dto);
+            return Ok(new { message = "Compte créé avec succès. Vous pouvez vous connecter." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+    {
+        try
+        {
+            await _authService.ForgotPassword(dto);
+            return Ok(new { message = "Si cet email existe, un lien de réinitialisation a été envoyé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        try
+        {
+            await _authService.ResetPassword(dto);
+            return Ok(new { message = "Mot de passe réinitialisé avec succès." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    [HttpPost("bootstrap")]
+    public async Task<IActionResult> Bootstrap([FromBody] RegisterByInvitationDto dto)
+    {
+        try
+        {
+            await _authService.Bootstrap(dto);
+            return Ok(new { message = "Premier compte SuperAdmin créé avec succès." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
         }
     }
 
