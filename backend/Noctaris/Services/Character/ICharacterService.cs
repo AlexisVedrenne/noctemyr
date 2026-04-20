@@ -1,0 +1,16 @@
+﻿using Noctaris.DTOs.World;
+using Noctaris.Entities;
+using System.Threading.Tasks;
+
+namespace Noctaris.Services.CharacterService
+{
+    public interface ICharacterService
+    {
+        Task<CharacterDto> FetchCharacterById(Guid id);
+        Task<CharacterDto> CreateCharacter(CharacterDto characterDto, string originClientId);
+        Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id);
+        Task UpdateCharacter(CharacterDto worldDto, string originClientId);
+        Task DeleteCharacter(Guid id, Guid userId, string originClientId);
+        Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign);
+    }
+}

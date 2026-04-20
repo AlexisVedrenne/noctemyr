@@ -1,0 +1,123 @@
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { ExplorationHistoryDto } from 'src/interfaces/api/exploration/explorationHistoryDto';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+import notify from 'src/plugin/notify';
+
+export const ExplorationHistoryStore = defineStore('explorationHistory', {
+  state: () => ({}),
+
+  getters: {},
+
+  actions: {
+    async fetchExploration(characterId: string, mapStageId: string) {
+      try {
+        const { data } = await api.get(`exploration-history/${characterId}/${mapStageId}`);
+
+        return data as ExplorationHistoryDto;
+      } catch (error: unknown) {
+        // 404 = aucun historique existant, c'est normal
+        if (axios.isAxiosError(error) && error.response?.status === 404) return null;
+
+        let errorMessage = "Erreur lors du chargement de l'exploration";
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            errorMessage = response.message;
+          } else if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            errorMessage = messages;
+          }
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        notify.errorNotify(errorMessage);
+        return null;
+      }
+    },
+
+    async saveExploration(exploration: ExplorationHistoryDto) {
+      try {
+        const { data } = await api.post('exploration-history/save', exploration);
+
+        return data;
+      } catch (error: unknown) {
+        let errorMessage = "Erreur lors de la sauvegarde de l'exploration";
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            errorMessage = response.message;
+          } else if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            errorMessage = messages;
+          }
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        notify.errorNotify(errorMessage);
+        throw error;
+      }
+    },
+
+    async updateExploration(exploration: ExplorationHistoryDto) {
+      try {
+        const { data } = await api.put('exploration-history', exploration);
+        return data;
+      } catch (error: unknown) {
+        let errorMessage = "Erreur lors de la mise à jour de l'exploration";
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            errorMessage = response.message;
+          } else if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            errorMessage = messages;
+          }
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        notify.errorNotify(errorMessage);
+        throw error;
+      }
+    },
+
+    async deleteExploration(characterId: string, mapStageId: string) {
+      try {
+        await api.delete(`exploration-history/${characterId}/${mapStageId}`);
+
+        notify.doneNotify('Exploration supprimée');
+      } catch (error: unknown) {
+        let errorMessage = "Erreur lors de la suppression de l'exploration";
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            errorMessage = response.message;
+          } else if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            errorMessage = messages;
+          }
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        notify.errorNotify(errorMessage);
+        throw error;
+      }
+    },
+  },
+});
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(ExplorationHistoryStore, import.meta.hot));
+}

@@ -1,0 +1,614 @@
+﻿<template>
+  <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
+    <q-card class="dialog-card q-pa-md">
+      <q-card-section class="q-pb-none">
+        <div class="text-h6 text-accent">Configurer la carte (étage)</div>
+        <div class="text-caption text-grey-5">{{ form.name }}</div>
+      </q-card-section>
+
+      <q-card-section class="q-pt-sm">
+        <q-tabs
+          inline-label
+          v-model="tab"
+          dense
+          align="left"
+          active-color="accent"
+          indicator-color="accent"
+        >
+          <q-tab no-caps name="general" icon="tune" label="Général" />
+          <q-tab no-caps name="lights" icon="wb_sunny" label="Lumière" />
+          <q-tab no-caps name="ambiance" icon="album" label="Ambiance" />
+          <q-tab no-caps name="fog" icon="cloud" label="Brouillard" />
+        </q-tabs>
+        <q-separator />
+
+        <q-tab-panels v-model="tab" animated>
+          <!-- ========================= -->
+          <!--       GéNéRAL             -->
+          <!-- ========================= -->
+          <q-tab-panel name="general" class="q-pa-md column q-gutter-md">
+            <!-- Niveau -->
+            <div>
+              <div class="text-subtitle2">Niveau de la carte</div>
+              <div class="text-caption text-grey">
+                Détermine l'ordre vertical de la carte (0 = sol, 1 = étage supérieur, etc.).
+              </div>
+              <q-input
+                v-model.number="form.level"
+                type="number"
+                outlined
+                dense
+                color="accent"
+                class="q-mt-sm"
+              >
+                <template #prepend><q-icon name="mdi-stairs-up" color="accent" /></template>
+              </q-input>
+            </div>
+
+            <!-- Nom -->
+            <div>
+              <div class="text-subtitle2">Nom de la carte</div>
+              <div class="text-caption text-grey">
+                Identifie la carte dans la scène. Sert également pour les transitions et scripts.
+              </div>
+              <q-input v-model="form.name" outlined dense color="accent" class="q-mt-sm">
+                <template #prepend
+                  ><q-icon name="mdi-map-marker-radius-outline" color="accent"
+                /></template>
+              </q-input>
+            </div>
+
+            <!-- Taille -->
+            <div>
+              <div class="text-subtitle2">Dimensions de la carte</div>
+              <div class="text-caption text-grey">
+                Largeur et hauteur totales en pixels. Utilisé pour positionner les tokens et la
+                grille.
+              </div>
+              <div class="row q-gutter-sm q-mt-sm">
+                <q-input
+                  class="col"
+                  dense
+                  v-model.number="form.width"
+                  type="number"
+                  label="Largeur"
+                  outlined
+                  color="accent"
+                >
+                  <template #prepend
+                    ><q-icon name="mdi-arrow-expand-horizontal" color="accent"
+                  /></template>
+                </q-input>
+                <q-input
+                  class="col"
+                  dense
+                  v-model.number="form.height"
+                  type="number"
+                  label="Hauteur"
+                  outlined
+                  color="accent"
+                >
+                  <template #prepend
+                    ><q-icon name="mdi-arrow-expand-vertical" color="accent"
+                  /></template>
+                </q-input>
+              </div>
+            </div>
+
+            <!-- Image -->
+            <div>
+              <div class="text-subtitle2">Image de fond</div>
+              <div class="text-caption text-grey">
+                Choisissez l'image représentant la carte. Utilisée comme fond de la scène.
+              </div>
+
+              <div class="row justify-center q-mt-sm q-mb-md">
+                <q-btn
+                  size="md"
+                  no-caps
+                  color="primary"
+                  icon="mdi-image-multiple"
+                  label="Choisir une carte"
+                  glossy
+                  rounded
+                  @click="openMediaExplorer = true"
+                />
+              </div>
+
+              <div v-if="form.mediaFileId" class="row justify-center">
+                <q-img
+                  :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                  height="10rem"
+                  width="10rem"
+                  style="border-radius: 20px"
+                  class="bg-grey-2"
+                />
+              </div>
+            </div>
+          </q-tab-panel>
+
+          <!-- ========================= -->
+          <!--        LUMIÃˆRE            -->
+          <!-- ========================= -->
+          <q-tab-panel name="lights" class="q-pa-md column q-gutter-md">
+            <!-- Lumière globale -->
+            <div>
+              <div class="text-subtitle2">Lumière globale</div>
+              <div class="text-caption text-grey">
+                Active un éclairage ambiant par défaut visible sur toute la carte.
+              </div>
+              <q-toggle v-model="form.globalLightEnabled" color="primary" class="q-mt-sm" />
+            </div>
+
+            <!-- Intensité -->
+            <div>
+              <div class="text-subtitle2">Intensité de la lumière</div>
+              <div class="text-caption text-grey">
+                Définit la luminosité générale de la scène. 1 = pleine lumière, 0 = obscurité
+                totale.
+              </div>
+              <div class="row items-center q-gutter-md q-mt-sm">
+                <q-slider
+                  v-model.number="form.globalLightIntensity"
+                  :min="0"
+                  :max="1"
+                  :step="0.05"
+                  color="primary"
+                  class="col-8"
+                />
+                <q-input
+                  v-model.number="form.globalLightIntensity"
+                  type="number"
+                  outlined
+                  dense
+                  label="Intensité"
+                  class="col-3"
+                />
+              </div>
+            </div>
+
+            <!-- Couleur -->
+            <div>
+              <div class="text-subtitle2">Couleur de la lumière</div>
+              <div class="text-caption text-grey">
+                Teinte globale appliquée à la carte pour simuler la lumière ambiante (ex: torche,
+                lune).
+              </div>
+              <q-input filled readonly v-model="form.globalLightColor" class="q-mt-sm">
+                <template #prepend>
+                  <div
+                    :style="{
+                      backgroundColor: form.globalLightColor,
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '6px',
+                      border: '1px solid #ccc',
+                    }"
+                  />
+                </template>
+                <template #append>
+                  <q-icon name="colorize" class="cursor-pointer">
+                    <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                      <q-color
+                        v-model="form.globalLightColor"
+                        format-model="hex"
+                        default-view="palette"
+                      />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </div>
+
+            <!-- Angle -->
+            <div>
+              <div class="text-subtitle2">Angle de diffusion</div>
+              <div class="text-caption text-grey">
+                Limite l'éclairage à un cône directionnel. 360Â° éclaire dans toutes les directions.
+              </div>
+              <q-input
+                v-model.number="form.globalLightAngle"
+                type="number"
+                outlined
+                dense
+                color="accent"
+                class="q-mt-sm"
+              >
+                <template #prepend><q-icon name="mdi-angle-right" color="accent" /></template>
+              </q-input>
+            </div>
+          </q-tab-panel>
+
+          <!-- ========================= -->
+          <!--        AMBIANCE           -->
+          <!-- ========================= -->
+          <q-tab-panel name="ambiance" class="q-pa-md column q-gutter-md">
+            <!-- Couleur dominante -->
+            <div>
+              <div class="text-subtitle2">Couleur dominante</div>
+              <div class="text-caption text-grey">
+                Filtre coloré appliqué à la scène (par ex. tons froids pour la nuit ou chauds pour
+                une caverne).
+              </div>
+              <q-input filled readonly v-model="form.ambientColor" class="q-mt-sm">
+                <template #prepend>
+                  <div
+                    :style="{
+                      backgroundColor: form.ambientColor,
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '6px',
+                      border: '1px solid #ccc',
+                    }"
+                  />
+                </template>
+                <template #append>
+                  <q-icon name="colorize" class="cursor-pointer">
+                    <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                      <q-color
+                        v-model="form.ambientColor"
+                        format-model="hex"
+                        default-view="palette"
+                      />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </div>
+
+            <!-- Luminosité -->
+            <div>
+              <div class="text-subtitle2">Luminosité globale</div>
+              <div class="text-caption text-grey">
+                Ajuste la luminosité moyenne de la scène indépendamment de la lumière.
+              </div>
+              <q-slider
+                v-model.number="form.ambientBrightness"
+                :min="0"
+                :max="1"
+                :step="0.05"
+                color="primary"
+                class="q-mt-sm"
+              />
+            </div>
+
+            <!-- Saturation -->
+            <div>
+              <div class="text-subtitle2">Saturation des couleurs</div>
+              <div class="text-caption text-grey">
+                Accentue ou atténue les couleurs de la carte pour renforcer l'ambiance visuelle.
+              </div>
+              <q-slider
+                v-model.number="form.ambientSaturation"
+                :min="0"
+                :max="2"
+                :step="0.1"
+                color="primary"
+                class="q-mt-sm"
+              />
+            </div>
+
+            <!-- Niveau sonore -->
+            <div>
+              <div class="text-subtitle2">Volume sonore ambiant</div>
+              <div class="text-caption text-grey">
+                Contrôle le niveau global des sons d'ambiance et musiques de fond liés à la carte.
+              </div>
+              <q-slider
+                v-model.number="form.ambientVolume"
+                :min="0"
+                :max="1"
+                :step="0.05"
+                color="primary"
+                class="q-mt-sm"
+              />
+            </div>
+          </q-tab-panel>
+          <!-- ========================= -->
+          <!--        BROUILLARD         -->
+          <!-- ========================= -->
+          <q-tab-panel name="fog" class="q-pa-md column q-gutter-md">
+            <!-- Activation du brouillard -->
+            <div>
+              <div class="text-subtitle2">Brouillard de guerre</div>
+              <div class="text-caption text-grey">
+                Active le brouillard de guerre. Les zones non explorées sont masquées aux joueurs.
+              </div>
+              <q-toggle v-model="form.fogEnabled" color="primary" class="q-mt-sm" />
+            </div>
+
+            <!-- Exploration progressive -->
+            <div>
+              <div class="text-subtitle2">Exploration progressive</div>
+              <div class="text-caption text-grey">
+                Permet de conserver les zones déjà visitées visibles, même hors du champ de vision
+                actuel.
+              </div>
+              <q-toggle
+                v-model="form.fogExplorationEnabled"
+                color="primary"
+                class="q-mt-sm"
+                :disable="!form.fogEnabled"
+              />
+            </div>
+
+            <!-- Opacités -->
+            <div>
+              <div class="text-subtitle2">Opacités du brouillard</div>
+              <div class="text-caption text-grey">
+                Ajuste la transparence du brouillard selon son état. 0 = totalement transparent, 1 =
+                complètement opaque.
+              </div>
+
+              <div class="row q-col-gutter-sm q-mt-sm">
+                <q-input
+                  class="col"
+                  dense
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="1"
+                  label="Zone non explorée"
+                  outlined
+                  color="accent"
+                  v-model.number="form.fogUnexploredOpacity"
+                  :disable="!form.fogEnabled"
+                />
+                <q-input
+                  class="col"
+                  dense
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="1"
+                  label="Zone explorée non visible"
+                  outlined
+                  color="accent"
+                  v-model.number="form.fogExploredOpacity"
+                  :disable="!form.fogEnabled"
+                />
+              </div>
+            </div>
+
+            <!-- Couleur -->
+            <div>
+              <div class="text-subtitle2">Couleur du brouillard</div>
+              <div class="text-caption text-grey">
+                Choisissez la teinte du brouillard masquant les zones non explorées.
+              </div>
+
+              <q-input
+                filled
+                readonly
+                v-model="form.fogColorHex"
+                class="q-mt-sm"
+                :disable="!form.fogEnabled"
+              >
+                <template #prepend>
+                  <div
+                    :style="{
+                      backgroundColor: form.fogColorHex,
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '6px',
+                      border: '1px solid #ccc',
+                    }"
+                  />
+                </template>
+                <template #append>
+                  <q-icon name="colorize" class="cursor-pointer">
+                    <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                      <q-color
+                        v-model="form.fogColorHex"
+                        format-model="hex"
+                        default-view="palette"
+                      />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </div>
+
+            <!-- Résolution -->
+            <div>
+              <div class="text-subtitle2">Résolution du brouillard</div>
+              <div class="text-caption text-grey">
+                Définit la précision de la grille de brouillard en pixels. Une résolution plus
+                faible améliore les performances.
+              </div>
+              <q-input
+                v-model.number="form.fogResolution"
+                type="number"
+                outlined
+                dense
+                color="accent"
+                class="q-mt-sm"
+                label="Résolution (px)"
+                :disable="!form.fogEnabled"
+              >
+                <template #prepend><q-icon name="mdi-grid" color="accent" /></template>
+              </q-input>
+            </div>
+          </q-tab-panel>
+        </q-tab-panels>
+      </q-card-section>
+
+      <q-card-actions align="right">
+        <q-btn
+          flat
+          label="Annuler"
+          color="grey-6"
+          @click="onDialogCancel"
+          no-caps
+          :disable="loading"
+        />
+        <q-btn
+          label="Enregistrer"
+          icon="save"
+          color="primary"
+          no-caps
+          :loading="loading"
+          @click="submit"
+        />
+      </q-card-actions>
+    </q-card>
+
+    <q-dialog v-model="openMediaExplorer">
+      <q-card style="width: 90rem; max-width: 80vw">
+        <q-card-section>
+          <MediaExplorer
+            :modelValue="folders"
+            :baseFileUrl="`media/file`"
+            :creatFolder="creatingFolder"
+            @refresh="refresh"
+            @select:file="selectFile"
+          />
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useDialogPluginComponent } from 'quasar';
+import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
+import { MapStore } from 'src/stores/map';
+import { CampaignStore } from 'src/stores/campaign';
+import MediaExplorer from 'src/components/media/MediaExplorer.vue';
+import { MediaStore } from 'src/stores/media';
+import { api } from 'src/boot/axios';
+
+const props = defineProps<{ stage: Partial<MapStageDto>; idMap?: string }>();
+defineEmits([...useDialogPluginComponent.emits]);
+const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
+
+const mapStore = MapStore();
+const campaignStore = CampaignStore();
+const mediaStore = MediaStore();
+
+const tab = ref<'general' | 'lights' | 'ambiance' | 'fog'>('general');
+const loading = ref(false);
+const openMediaExplorer = ref(false);
+
+const folders = ref([]);
+const creatingFolder = ref({
+  entityId: props.idMap || '',
+  entityType: 'Map',
+  name: null as string | null,
+  parentId: null as string | null,
+});
+
+const form = ref({
+  id: '',
+  name: '',
+  width: 0,
+  height: 0,
+  level: 0,
+  mediaFileId: '' as string | undefined,
+  // Lumière globale
+  globalLightEnabled: false,
+  globalLightIntensity: 1,
+  globalLightColor: '#ffffff',
+  globalLightAngle: 360,
+  // Ambiance
+  ambientColor: '#ffffff',
+  ambientBrightness: 1,
+  ambientSaturation: 1,
+  ambientVolume: 1,
+  // Brouillard de guerre
+  fogEnabled: false,
+  fogExplorationEnabled: true,
+  fogUnexploredOpacity: 0.95,
+  fogExploredOpacity: 0.6,
+  fogColorHex: '#000000',
+  fogResolution: 64,
+});
+
+onMounted(async () => {
+  const s = props.stage || {};
+  console.log(s);
+  form.value.id = (s.id as string) || '';
+  form.value.name = s.name || '';
+  form.value.width = (s.width as number) || 0;
+  form.value.height = (s.height as number) || 0;
+  form.value.level = (s.level as number) || 0;
+  form.value.mediaFileId = s.mediaFileId;
+  // Lumière globale
+  form.value.globalLightEnabled = s.globalLightEnabled ?? false;
+  form.value.globalLightIntensity = s.globalLightIntensity ?? 1;
+  form.value.globalLightColor = s.globalLightColor ?? '#ffffff';
+  form.value.globalLightAngle = s.globalLightAngle ?? 360;
+  // Ambiance
+  form.value.ambientColor = s.ambientColor ?? '#ffffff';
+  form.value.ambientBrightness = s.ambientBrightness ?? 1;
+  form.value.ambientSaturation = s.ambientSaturation ?? 1;
+  form.value.ambientVolume = s.ambientVolume ?? 1;
+  // Brouillard de guerre
+  form.value.fogEnabled = s.fogEnabled ?? false;
+  form.value.fogExplorationEnabled = s.fogExplorationEnabled ?? true;
+  form.value.fogUnexploredOpacity = s.fogUnexploredOpacity ?? 0.95;
+  form.value.fogExploredOpacity = s.fogExploredOpacity ?? 0.6;
+  form.value.fogColorHex = s.fogColorHex ?? '#000000';
+  form.value.fogResolution = s.fogResolution ?? 64;
+
+  if (props.idMap) {
+    creatingFolder.value = {
+      entityId: props.idMap,
+      entityType: 'Map',
+      name: null,
+      parentId: null,
+    };
+    await refresh();
+  }
+});
+
+async function refresh() {
+  if (props.idMap) {
+    folders.value = await mediaStore.fetchAllFolder('Map', props.idMap);
+  }
+}
+
+function selectFile(mediaFileId: string) {
+  form.value.mediaFileId = mediaFileId;
+}
+
+async function submit() {
+  try {
+    loading.value = true;
+    const payload: Partial<MapStageDto> = {
+      id: form.value.id,
+      name: form.value.name,
+      width: Number(form.value.width) || 0,
+      height: Number(form.value.height) || 0,
+      level: Number(form.value.level) || 0,
+      mediaFileId: form.value.mediaFileId,
+      globalLightEnabled: form.value.globalLightEnabled,
+      globalLightIntensity: form.value.globalLightIntensity,
+      globalLightColor: form.value.globalLightColor,
+      globalLightAngle: form.value.globalLightAngle,
+      ambientColor: form.value.ambientColor,
+      ambientBrightness: form.value.ambientBrightness,
+      ambientSaturation: form.value.ambientSaturation,
+      ambientVolume: form.value.ambientVolume,
+      fogEnabled: form.value.fogEnabled,
+      fogExplorationEnabled: form.value.fogExplorationEnabled,
+      fogUnexploredOpacity: form.value.fogUnexploredOpacity,
+      fogExploredOpacity: form.value.fogExploredOpacity,
+      fogColorHex: form.value.fogColorHex,
+      fogResolution: form.value.fogResolution,
+    };
+    await mapStore.saveStageConfig(payload, campaignStore.currentCampaignId as string);
+    onDialogOK();
+  } finally {
+    loading.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.dialog-card {
+  width: 600px;
+  max-width: 95vw;
+}
+</style>

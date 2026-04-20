@@ -1,0 +1,237 @@
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import notify from 'src/plugin/notify';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+import { WorldStore } from './world';
+import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
+
+const baseUrl = 'campaign';
+
+export const CampaignStore = defineStore('campaign', {
+  state: () => ({
+    ownedCampaigns: [] as CampaignDto[],
+    sharedCampaigns: [] as CampaignDto[],
+    currentCampaignId: null as string | null,
+    currentCampaign: null as CampaignDto | null,
+    currentPlayers: [] as OwnerDto | null,
+  }),
+
+  getters: {
+    getSharedCampaigns: (state) => state.sharedCampaigns,
+    getOwnedCampaigns: (state) => state.ownedCampaigns,
+  },
+
+  actions: {
+    async fetch(id: string) {
+      try {
+        const { data } = await api.get(`${baseUrl}/${id}`);
+        this.currentCampaignId = data?.id ?? id;
+        this.currentCampaign = data ?? null;
+        return data;
+      } catch (error: unknown) {
+        // 4️⃣ Gestion des erreurs
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+
+          // Si un message simple est renvoyé
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+
+          // Si on a des erreurs de validation type ModelState
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+
+            notify.errorNotify(messages);
+            return;
+          }
+
+          // Si on a juste un statut sans message clair
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          // Autre erreur (Zod par ex.)
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async fetchAll() {
+      try {
+        const { data } = await api.get(`${baseUrl}/all`);
+        this.ownedCampaigns = data.owned;
+        this.sharedCampaigns = data.shared;
+      } catch (error: unknown) {
+        // 4️⃣ Gestion des erreurs
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+
+          // Si un message simple est renvoyé
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+
+          // Si on a des erreurs de validation type ModelState
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+
+            notify.errorNotify(messages);
+            return;
+          }
+
+          // Si on a juste un statut sans message clair
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          // Autre erreur (Zod par ex.)
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async createCampaign(campaignDto: CampaignDto) {
+      try {
+        const { data } = await api.post(`${baseUrl}`, campaignDto);
+        await this.fetchAll();
+        notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        // 4️⃣ Gestion des erreurs
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+
+          // Si un message simple est renvoyé
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+
+          // Si on a des erreurs de validation type ModelState
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+
+            notify.errorNotify(messages);
+            return;
+          }
+
+          // Si on a juste un statut sans message clair
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          // Autre erreur (Zod par ex.)
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async updateCampign(campaignDto: CampaignDto) {
+      try {
+        const { data } = await api.put(`${baseUrl}`, campaignDto);
+        await this.fetchAll();
+        notify.doneNotify(data.message ?? 'Campagne mis à jour');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnu.');
+        }
+      }
+    },
+    async deleteCampaign(id: string) {
+      try {
+        const { data } = await api.delete(`${baseUrl}/${id}`);
+        const worldStore = WorldStore();
+        await worldStore.fetchAll();
+        await this.fetchAll();
+        notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        // 4️⃣ Gestion des erreurs
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+
+          // Si un message simple est renvoyé
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+
+          // Si on a des erreurs de validation type ModelState
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+
+            notify.errorNotify(messages);
+            return;
+          }
+
+          // Si on a juste un statut sans message clair
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          // Autre erreur (Zod par ex.)
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async fetchAllPlayerInCampaign() {
+      try {
+        const { data } = await api.get(`${baseUrl}/player/all/${this.currentCampaignId}`);
+        this.currentPlayers = data;
+      } catch (error: unknown) {
+        // 4️⃣ Gestion des erreurs
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+
+          // Si un message simple est renvoyé
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+
+          // Si on a des erreurs de validation type ModelState
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+
+            notify.errorNotify(messages);
+            return;
+          }
+
+          // Si on a juste un statut sans message clair
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          // Autre erreur (Zod par ex.)
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+  },
+});
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(CampaignStore, import.meta.hot));
+}

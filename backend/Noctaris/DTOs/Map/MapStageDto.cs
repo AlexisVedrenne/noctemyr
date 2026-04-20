@@ -1,0 +1,82 @@
+﻿using System.Text.Json.Serialization;
+
+namespace Noctaris.DTOs.Map
+{
+    public class MapStageDto
+    {
+        [JsonPropertyName("id")]
+        public Guid Id { get; set; }
+
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("width")]
+        public int Width { get; set; } = 0;
+
+        [JsonPropertyName("height")]
+        public int Height { get; set; } = 0;
+
+        [JsonPropertyName("level")]
+        public int Level { get; set; } = 0;
+
+        [JsonPropertyName("tokens")]
+        public ICollection<TokenDto>? Tokens { get; set; }
+
+        [JsonPropertyName("mediaFileId")]
+        public Guid? MediaFileId { get; set; }
+
+        // --- Lumière globale ---
+        [JsonPropertyName("globalLightEnabled")]
+        public bool GlobalLightEnabled { get; set; } = false;
+
+        [JsonPropertyName("globalLightIntensity")]
+        public double GlobalLightIntensity { get; set; } = 1;
+
+        [JsonPropertyName("globalLightColor")]
+        public string GlobalLightColor { get; set; } = "#ffffff";
+
+        [JsonPropertyName("globalLightAngle")]
+        public double GlobalLightAngle { get; set; } = 360;
+
+        // --- Ambiance visuelle et sonore ---
+        [JsonPropertyName("ambientColor")]
+        public string AmbientColor { get; set; } = "#ffffff";
+
+        [JsonPropertyName("ambientBrightness")]
+        public double AmbientBrightness { get; set; } = 1;
+
+        [JsonPropertyName("ambientSaturation")]
+        public double AmbientSaturation { get; set; } = 1;
+
+        [JsonPropertyName("ambientVolume")]
+        public double AmbientVolume { get; set; } = 1;
+
+        // --- Brouillard de guerre ---
+        [JsonPropertyName("fogEnabled")]
+        public bool FogEnabled { get; set; } = false;
+
+        [JsonPropertyName("fogExplorationEnabled")]
+        public bool FogExplorationEnabled { get; set; } = false;
+
+        [JsonPropertyName("fogUnexploredOpacity")]
+        public double FogUnexploredOpacity { get; set; } = 1.0;
+
+        [JsonPropertyName("fogExploredOpacity")]
+        public double FogExploredOpacity { get; set; } = 0.5;
+
+        [JsonPropertyName("fogColorHex")]
+        public string FogColorHex { get; set; } = "#000000";
+
+        [JsonPropertyName("fogResolution")]
+        public int FogResolution { get; set; } = 512;
+
+        // --- Métadonnées ---
+        [JsonPropertyName("updatedAt")]
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        [JsonPropertyName("createdAt")]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
+
+}

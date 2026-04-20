@@ -1,0 +1,175 @@
+using AutoMapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using Noctaris.Data;
+using Noctaris.Hubs;
+using Noctaris.Repositories.CampaignRepo;
+using Noctaris.Repositories.CharacterRepo;
+using Noctaris.Repositories.CharacterTypeRepo;
+using Noctaris.Repositories.ExplorationHistoryRepo;
+using Noctaris.Repositories.MapRepo;
+using Noctaris.Repositories.MediaRepo;
+using Noctaris.Repositories.RoleRepo;
+using Noctaris.Repositories.TokenRepo;
+using Noctaris.Repositories.UserRepo;
+using Noctaris.Repositories.WorldRepo;
+using Noctaris.Services.Auth;
+using Noctaris.Services.CampaignService;
+using Noctaris.Services.CharacterService;
+using Noctaris.Services.CharacterTypeService;
+using Noctaris.Services.ExplorationHistoryService;
+using Noctaris.Services.MapService;
+using Noctaris.Services.MediaService;
+using Noctaris.Services.Realtime;
+using Noctaris.Services.TokenService;
+using Noctaris.Services.WorldService;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+
+var builder = WebApplication.CreateBuilder(args);
+var env = builder.Environment.EnvironmentName;
+Console.WriteLine($"Environment: {env}");
+
+var uploadPath = Path.Combine(builder.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadPath);
+builder.Configuration["Storage:Path"] = uploadPath;
+
+// --- Configuration cl� JWT ---
+var key = Encoding.ASCII.GetBytes(builder.Configuration["JwtKey"]);
+
+// --- CORS ---
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+        policy.WithOrigins("http://localhost:9000") // ton front Vue/Quasar
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials());
+});
+
+// --- Controllers + JSON ---
+builder.Services.AddControllers()
+    .AddJsonOptions(opt =>
+    {
+        opt.JsonSerializerOptions.ReferenceHandler =
+            System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
+
+// --- Mapper ---
+builder.Services.AddAutoMapper(cfg => cfg.AddMaps(typeof(Program).Assembly));
+
+// --- DbContext (PostgreSQL) ---
+builder.Services.AddDbContext<NoctarisContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// --- D�pendances Repositories ---
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IWorldRepository, WorldRepository>();
+builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
+builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();
+builder.Services.AddScoped<ICharacterTypeRepository, CharacterTypeRepository>();
+builder.Services.AddScoped<IMediaRepository, MediaRepository>();
+builder.Services.AddScoped<IMapRepository, MapRepository>();
+builder.Services.AddScoped<ITokenRepository, TokenRepository>();
+builder.Services.AddScoped<IExplorationHistoryRepository, ExplorationHistoryRepository>();
+
+// --- D�pendances Services ---
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IWorldService, WorldService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<ICharacterService, CharacterService>();
+builder.Services.AddScoped<ICharacterTypeService, CharacterTypeService>();
+builder.Services.AddScoped<IMediaService, MediaService>();
+builder.Services.AddScoped<IMapService, MapService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService>();
+builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
+
+builder.Services.AddSignalR().AddJsonProtocol(o => {
+    o.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    o.PayloadSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    o.PayloadSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+});
+
+builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
+
+// --- Authentification JWT ---
+builder.Services.AddAuthentication(opt =>
+{
+    opt.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    opt.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(opt =>
+{
+    opt.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/api/hubs/game"))
+                context.Token = accessToken;
+            return Task.CompletedTask;
+        }
+    };
+    opt.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+});
+
+builder.Services.AddAuthorization();
+
+// --- Swagger / OpenAPI + JWT ---
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Entrez votre token JWT sous la forme : Bearer {token}"
+    });
+
+    c.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecuritySchemeReference("Bearer"),
+            new List<string>()
+        }
+    });
+});
+
+
+// --- Build ---
+var app = builder.Build();
+
+// --- Middleware / Pipeline ---
+if (app.Environment.IsDevelopment())
+{
+    Console.WriteLine("Swagger activ� (mode d�veloppement)");
+    app.UseDeveloperExceptionPage();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseCors("AllowFrontend");
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHub<GameHub>("/api/hubs/game");
+app.Run();

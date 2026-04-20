@@ -1,0 +1,50 @@
+// src/interfaces/api/character.ts
+import { z } from 'zod';
+import { CharacterTypeDtoSchema } from './characterTypeDto';
+import { OwnerDtoSchema } from '../user/ownerDto';
+import { TokenDtoSchema } from '../map/tokenDto';
+
+const CampaignLightDtoSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable().optional(),
+});
+
+export const CharacterDtoSchema = z.object({
+  id: z.string(), // Guid en TS = string
+  name: z.string(),
+  type: CharacterTypeDtoSchema,
+  inventory: z.string(),
+  owner: z.lazy(() => OwnerDtoSchema),
+  campaign: z.lazy(() => CampaignLightDtoSchema),
+  tokens: z.array(z.lazy(() => TokenDtoSchema)),
+  mediaFileId: z.string(),
+  // Image spécifique pour le jeton (facultative, sinon fallback sur mediaFileId)
+  tokenMediaFileId: z.string().optional(),
+
+  // Apparence du jeton sur la grille
+  tokenWidthCells: z.number().optional(),
+  tokenHeightCells: z.number().optional(),
+  tokenScaleRatio: z.number().optional(),
+  tokenOpacity: z.number().optional(),
+
+  // Vision
+  visionEnabled: z.boolean().optional(),
+  visionRangeMeters: z.number().optional(),
+  visionAngleDeg: z.number().optional(),
+  visionMode: z
+    .enum(["basic", "darkvision", "blindsight", "truesight"])
+    .optional(),
+
+  // Lumière
+  lightEnabled: z.boolean().optional(),
+  lightRangeMeters: z.number().optional(),
+  lightAttenuationMeters: z.number().optional(),
+  lightAngleDeg: z.number().optional(),
+  lightColorHex: z.string().optional(),
+  lightIntensity: z.number().optional(),
+  lightAnimation: z.enum(["none", "torch", "pulse"]).optional(),
+  updatedAt: z.string(), // Date en JSON = string ISO
+  createdAt: z.string(),
+});
+
+export type CharacterDto = z.infer<typeof CharacterDtoSchema>;

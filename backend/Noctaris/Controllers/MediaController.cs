@@ -1,0 +1,209 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Noctaris.DTOs.Media;
+using Noctaris.DTOs.World;
+using Noctaris.Entities;
+using Noctaris.Exceptions;
+using Noctaris.Services.MediaService;
+using System.Security.Claims;
+
+[ApiController]
+[Route("api/media")]
+public class MediaController : ControllerBase
+{
+    private readonly IMediaService _mediaService;
+    public MediaController(IMediaService mediaService)
+    {
+        _mediaService = mediaService;
+    }
+
+    [RequestSizeLimit(long.MaxValue)]
+    [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
+    [HttpPost("upload")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> UploadInFolder([FromForm] IFormFile file,[FromForm] Guid folderId)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+
+            Guid userId = Guid.Parse(userIdClaim);
+            var media = await _mediaService.UploadMedia(file, folderId, userId);
+            return Ok(media);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpPost("upload/file")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> UploadFile([FromForm] IFormFile file, [FromForm] Guid entityId, [FromForm] string entityType)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+
+            Guid userId = Guid.Parse(userIdClaim);
+            var media = await _mediaService.UploadAndLinkFile(file, entityId, entityType, userId);
+            return Ok(media);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+
+    [AllowAnonymous]
+    [HttpGet("file/{id}")]
+    public async Task<IActionResult> GetFile([FromRoute] Guid id, [FromQuery] bool thumbnail = false)
+    {
+        try
+        {
+            MediaFileDto media = await _mediaService.FetchFile(id);
+
+            var filePath = media.Path;
+            if (thumbnail)
+            {
+                var ext = Path.GetExtension(filePath);
+                var baseName = Path.GetFileNameWithoutExtension(filePath);
+                var dir = Path.GetDirectoryName(filePath);
+                filePath = Path.Combine(dir!, $"{baseName}_thumbnail{ext}");
+            }
+
+            if (!System.IO.File.Exists(filePath))
+                return NotFound();
+
+            return PhysicalFile(filePath, media.MimeType);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la récupération du fichier : {ex.Message}" });
+        }
+    }
+
+    [Authorize]
+    [HttpGet("folder/{entityTyp}/{entityId}")]
+    public async Task<IActionResult> GetAllFolder([FromRoute] Guid entityId, [FromRoute] string entityTyp)
+    {
+        var dossiers = await _mediaService.FetchAllFolderByEntity(entityId, entityTyp);
+        return Ok(dossiers);
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> DeleteMedia([FromRoute] Guid id)
+    {
+        try
+        {
+            
+            return Ok(new { message = "Type supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+    [HttpPost("folder")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> CreateFolder([FromBody] CreateFolderDto dto)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+
+            Guid userId = Guid.Parse(userIdClaim);
+            var folder = await _mediaService.CreateFolder(dto.EntityId, dto.EntityType,dto.Name, userId,dto.ParentId);
+            return Ok(new { message = "Dossier créer.",folder });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+    [HttpPost("folder/rename")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> RenameFolder([FromBody] MediaFolderDto dto)
+    {
+        try
+        {
+            await _mediaService.RenameFolder(dto);
+            return Ok(new { message = "Dossier Renomé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+    [HttpDelete("folder/{id}")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> DeleteFolder([FromRoute] Guid id)
+    {
+        try
+        {
+            await _mediaService.DeleteFolderRecursiveAsync(id);
+            return Ok(new { message = "Dossier supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+    [HttpDelete("file/{id}")]
+    [Authorize(Roles = "Administrateur,Architecte")]
+    public async Task<IActionResult> DeleteFile([FromRoute] Guid id)
+    {
+        try
+        {
+            await _mediaService.DeleteMediaFile(id);
+            return Ok(new { message = "Fichier supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+}
+

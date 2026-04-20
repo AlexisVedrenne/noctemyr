@@ -1,0 +1,30 @@
+﻿using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Token;
+using Noctaris.DTOs.World;
+using System.Threading.Tasks;
+
+namespace Noctaris.Services.Realtime
+{
+    public interface IRealtimeNotifier
+    {
+        //Token
+        Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId);
+        Task BroadcastTokenUpdated(string stageId, TokenDto payload, string originClientId);
+        Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId);
+
+        //Character
+        Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId);
+        Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId);
+        Task BroadcastCharacterDeleted(string campaignId, string characterId, string originClientId);
+
+        //Stage
+        Task BroadcastStageCreated(string campaignId,string mapId, MapStageDto stageDto, string originClientId);
+        Task BroadcastStageUpdated(string stageId, MapStageDto payload, string originClientId);
+        Task BroadcastStageDeleted(string campaignId,string mapId, string stageId, string originClientId);
+
+        //map
+        Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId);
+        Task BroadcastMapUpdated(string campaignId, MapDto payload, string originClientId);
+        Task BroadcastMapDeleted(string campaignId, string mapId, string originClientId);
+    }
+}

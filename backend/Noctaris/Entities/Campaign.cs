@@ -1,0 +1,19 @@
+﻿namespace Noctaris.Entities
+{
+    public class Campaign
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; }
+        public string? Description { get; set; }
+        public World World { get; set; }
+        public Guid WorldId { get; set; }
+        public ICollection<User>? Players { get; set; }
+        public ICollection<Map>? Maps { get; set; }
+        public ICollection<Character>? Characters { get; set; }
+        public ICollection<ChatMessage>? Messages { get; set; }
+        public MediaFile? Cover { get; set; }
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    }
+}

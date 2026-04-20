@@ -1,0 +1,45 @@
+﻿namespace Noctaris.Entities
+{
+    public class MapStage
+    {
+        public Guid Id { get; set; }
+
+        // --- Informations de base ---
+        public string Name { get; set; } = string.Empty;
+        public int Width { get; set; } = 0;
+        public int Height { get; set; } = 0;
+        public int Level { get; set; } = 0;
+
+        // --- Relations ---
+        public Map Map { get; set; } = null!;
+        public ICollection<Token> Tokens { get; set; } = new List<Token>();
+
+        // --- Média ---
+        public Guid? MediaFileId { get; set; }
+
+        // --- Lumière globale ---
+        public bool GlobalLightEnabled { get; set; } = false;
+        public double GlobalLightIntensity { get; set; } = 1;
+        public string GlobalLightColor { get; set; } = "#ffffff";
+        public double GlobalLightAngle { get; set; } = 360;
+
+        // --- Ambiance visuelle et sonore ---
+        public string AmbientColor { get; set; } = "#ffffff";
+        public double AmbientBrightness { get; set; } = 1;
+        public double AmbientSaturation { get; set; } = 1;
+        public double AmbientVolume { get; set; } = 1;
+
+        // --- Brouillard de guerre ---
+        public bool FogEnabled { get; set; } = false;
+        public bool FogExplorationEnabled { get; set; } = false;
+        public double FogUnexploredOpacity { get; set; } = 1.0;  // 0..1
+        public double FogExploredOpacity { get; set; } = 0.5;    // 0..1
+        public string FogColorHex { get; set; } = "#000000";
+        public int FogResolution { get; set; } = 512;
+
+        // --- Métadonnées ---
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
+}

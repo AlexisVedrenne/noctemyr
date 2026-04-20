@@ -1,0 +1,36 @@
+﻿using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Media;
+using Noctaris.DTOs.User;
+using Noctaris.Entities;
+using System.Text.Json.Serialization;
+
+namespace Noctaris.DTOs.World
+{
+    public class CampaignDto
+    {
+        [JsonPropertyName("id")]
+        public Guid Id { get; set; }
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+        [JsonPropertyName("description")]
+        public string? Description { get; set; }
+        [JsonPropertyName("world")]
+        public WorldDto? World { get; set; }
+        [JsonPropertyName("worldId")]
+        public Guid WorldId { get; set; }
+        [JsonPropertyName("cover")]
+        public MediaFileDto? Cover { get; set; }
+        [JsonPropertyName("players")]
+        public ICollection<UserDto>? Players { get; set; }
+        [JsonPropertyName("maps")]
+        public ICollection<MapDto>? Maps { get; set; }
+        [JsonPropertyName("characters")]
+        public ICollection<CharacterDto>? Characters { get; set; }
+        [JsonPropertyName("messages")]
+        public ICollection<ChatMessageDto>? Messages { get; set; }
+        [JsonPropertyName("updatedAt")]
+        public DateTime UpdatedAt { get; set; }
+        [JsonPropertyName("createdAt")]
+        public DateTime CreatedAt { get; set; }
+    }
+}

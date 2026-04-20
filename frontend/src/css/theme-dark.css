@@ -1,0 +1,40 @@
+/* Dark mode theme overrides */
+
+body.body--dark {
+  background-color: #0b0704;
+  color: #f0e4d2;
+}
+
+body.body--dark .q-card {
+  background: rgba(25, 15, 8, 0.6);
+  border-color: rgba(229, 91, 19, 0.25);
+  box-shadow: 0 0 18px rgba(229, 91, 19, 0.25);
+}
+
+body.body--dark .title {
+  background: linear-gradient(90deg, #e86a1c, #d5a14c);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.body--dark .q-btn {
+  background: linear-gradient(90deg, #e55b13, #d18a47);
+  color: #fff6e5;
+}
+
+body.body--dark .q-btn:hover {
+  box-shadow: 0 0 18px rgba(213, 135, 63, 0.4);
+}
+
+body.body--dark .q-btn--flat {
+  background: linear-gradient(90deg, #d8781f, #c9a227);
+  color: #fff3d2 !important;
+  border-radius: 9999px;
+  transition: all 0.3s ease-in-out;
+}
+
+body.body--dark .q-btn--flat:hover {
+  filter: brightness(1.1);
+  transform: scale(1.03);
+}
+

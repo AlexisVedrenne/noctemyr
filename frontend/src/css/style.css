@@ -1,0 +1,84 @@
+@font-face {
+  font-family: 'Gloock';
+  src: url(./fonts/Gloock-Regular.ttf);
+}
+
+@font-face {
+  font-family: 'NunitoSans';
+  src: url(./fonts/NunitoSans.ttf);
+}
+
+body {
+  font-family: 'NunitoSans', sans-serif;
+  background-color: #0d0906;
+  color: #e9decd;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+
+/* Global: disable text selection by default to avoid blue selection highlights */
+html, body, #q-app, #q-app * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Allow selection and native interactions in form fields and editable content */
+input, textarea, select, [contenteditable="true"], .allow-select {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* ===== Titres ===== */
+.title {
+  font-weight: 500;
+  font-size: clamp(1.3rem, 2.5vw, 1.5rem);
+  font-family: 'Gloock', serif;
+  background: linear-gradient(90deg, #e55b13, #d18a47);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 10px rgba(229, 91, 19, 0.25);
+}
+
+/* ===== Textes ===== */
+p,
+.text-caption {
+  color: #dccfb8;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #e55b13, #c9a227);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ===== Titres génériques ===== */
+h6 {
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: #e6cfa7;
+  text-shadow: 0 0 10px rgba(213, 135, 63, 0.25);
+}
+
+h5 {
+  font-weight: 600;
+  color: #f3e6d2;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 10px rgba(229, 91, 19, 0.3);
+}
+
+/* ===== Utilitaires ===== */
+.ellipsis-2-lines {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

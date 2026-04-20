@@ -1,0 +1,154 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Noctaris.DTOs.Map;
+using Noctaris.DTOs.World;
+using Noctaris.Entities;
+using Noctaris.Exceptions;
+using Noctaris.Services.MapService;
+using System.Security.Claims;
+
+[ApiController]
+[Route("api/map")]
+public class MapController : ControllerBase
+{
+    private readonly IMapService _mapService;
+    public MapController(IMapService mapService)
+    {
+        _mapService = mapService;
+    }
+
+    [HttpGet("{campaignId}/all")]
+    [Authorize]
+    public async Task<IActionResult> GetAllMap([FromRoute]Guid campaignId)
+    {
+        try
+        {
+
+            var result = await _mapService.FetchAllMapFromCampaign(campaignId);
+            return Ok(result);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> CreateMap([FromBody] MapDto mapDto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.CreateMapAsync(mapDto, originClientId);
+            return Ok(new {message = "Scéne créer."});
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteMap([FromRoute] Guid id)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.DeleteMap(id, originClientId);
+            return Ok(new { message = "Scéne supprimée." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpPost("stage/{idMap}")]
+    [Authorize]
+    public async Task<IActionResult> CreateMapStage([FromBody] MapStageDto mapStageDto, [FromRoute] Guid idMap)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.CreateMapStage(mapStageDto,idMap, originClientId);
+            return Ok(new { message = "Carte créer." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpDelete("stage/{idMapStage}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteMapStage([FromRoute] Guid idMapStage)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.DeleteMapStage(idMapStage, originClientId);
+            return Ok(new { message = "Carte supprimer." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpPut("save/config")]
+    [Authorize]
+    public async Task<IActionResult> SaveMapConfig([FromBody] MapDto mapDto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.SaveMapConfig(mapDto, originClientId);
+            return Ok(new { message = "Scéne mise à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpPut("stage/save/config")]
+    [Authorize]
+    public async Task<IActionResult> SaveMapStageConfig([FromBody] MapStageDto mpaStageDto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _mapService.SaveMapStageConfig(mpaStageDto, originClientId);
+            return Ok(new { message = "Carte mise à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+}
+

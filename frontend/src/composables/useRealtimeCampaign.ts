@@ -1,0 +1,180 @@
+import { onBeforeUnmount, watch } from 'vue';
+import { realtime } from 'src/boot/realtime';
+import { CharacterStore } from 'src/stores/character';
+import { TokenStore } from 'src/stores/token';
+import { MapStore } from 'src/stores/map';
+
+// function getClientId(): string {
+//   const key = 'noctaris-client-id';
+//   let v = '';
+//   try {
+//     v = localStorage.getItem(key) || '';
+//     if (!v) {
+//       v =
+//         globalThis.crypto?.randomUUID?.() ??
+//         `cid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+//       localStorage.setItem(key, v);
+//     }
+//   } catch (e) {
+//     console.error(e);
+//   }
+//   return v;
+// }
+
+export function useRealtimeCampaign(getCampaignId: () => string | null) {
+  const characterStore = CharacterStore();
+  const tokenStore = TokenStore();
+  const mapStore = MapStore();
+
+  // Handlers
+  realtime.setHandlers({
+    onCharacterCreated: (campaignId, character) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      // Insert into current campaign list if not there
+      const arr = characterStore.currentCharacters || [];
+      if (!arr.find((c) => c.id === character.id)) {
+        characterStore.currentCharacters = [...arr, character];
+      }
+    },
+    onCharacterUpdated: (campaignId, character) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      // Upsert character in campaign list
+      const arr = characterStore.currentCharacters || [];
+      const idx = arr.findIndex((c) => c.id === character.id);
+      if (idx >= 0) {
+        const next = arr.slice();
+        next[idx] = { ...arr[idx], ...character };
+        characterStore.currentCharacters = next;
+      } else {
+        characterStore.currentCharacters = [...arr, character];
+      }
+      // Sync embedded character in tokens across all stages
+      try {
+        const stages = Object.keys(tokenStore.tokensByStage || {});
+        for (const sid of stages) {
+          const list = tokenStore.tokensByStage[sid] || [];
+          for (const t of list) {
+            if (t.character?.id === character.id) {
+              t.character = { ...t.character, ...character };
+            }
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    onCharacterDeleted: (campaignId, characterId) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      // Remove from character list
+      characterStore.currentCharacters = (characterStore.currentCharacters || []).filter(
+        (c) => c.id !== characterId,
+      );
+      // Remove any tokens linked to this character
+      try {
+        const stages = Object.keys(tokenStore.tokensByStage || {});
+        for (const sid of stages) {
+          const arr = tokenStore.tokensByStage[sid] || [];
+          tokenStore.tokensByStage[sid] = arr.filter((t) => t.character?.id !== characterId);
+          if (
+            tokenStore.selected.stageId === sid &&
+            tokenStore.selected.tokenId &&
+            !tokenStore.tokensByStage[sid].find((t) => t.id === tokenStore.selected.tokenId)
+          ) {
+            tokenStore.selected.stageId = null;
+            tokenStore.selected.tokenId = null;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    },
+  });
+
+  // Map + Stage (campaign-level) events
+  realtime.setHandlers({
+    onMapCreated: (campaignId, map) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      const exists = mapStore.maps.find((m) => m.id === map.id);
+      if (!exists) {
+        const next = [...mapStore.maps, map];
+        mapStore.$patch({ maps: next });
+      }
+    },
+    onMapUpdated: (campaignId, map) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      const idx = mapStore.maps.findIndex((m) => m.id === map.id);
+      if (idx >= 0) {
+        const next = mapStore.maps.map((m, i) => (i === idx ? { ...m, ...map } : m));
+        mapStore.$patch({ maps: next });
+      } else {
+        const next = [...mapStore.maps, map];
+        mapStore.$patch({ maps: next });
+      }
+    },
+    onMapDeleted: (campaignId, mapId) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      const next = mapStore.maps.filter((m) => m.id !== mapId);
+      mapStore.$patch({ maps: next });
+      if (mapStore.currentMapId === mapId) {
+        const newCurrent = next[0]?.id ?? null;
+        mapStore.$patch({ currentMapId: newCurrent });
+        const stages = next.find((m) => m.id === newCurrent)?.stages || [];
+        const firstStage = stages[0];
+        mapStore.$patch({ currentStageLevel: firstStage ? (firstStage.level ?? 0) : 0 });
+      }
+    },
+    onStageCreated: (campaignId, mapId, stage) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      const idx = mapStore.maps.findIndex((mm) => mm.id === mapId);
+      if (idx < 0) return;
+      const m = mapStore.maps[idx];
+      const exists = (m!.stages || []).find((s) => s.id === stage.id);
+      if (exists) return;
+      const updated = { ...m, stages: [...(m!.stages || []), stage].slice() };
+      const next = mapStore.maps.map((mm, i) => (i === idx ? updated : mm));
+      mapStore.$patch({ maps: next });
+    },
+    onStageDeleted: (campaignId, mapId, stageId) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      const idx = mapStore.maps.findIndex((mm) => mm.id === mapId);
+      if (idx < 0) return;
+      const m = mapStore.maps[idx];
+      const newStages = (m!.stages || []).filter((s) => s.id !== stageId);
+      const updated = { ...m, stages: newStages };
+      const next = mapStore.maps.map((mm, i) => (i === idx ? updated : mm));
+      mapStore.$patch({ maps: next });
+      if (
+        mapStore.currentStage?.id === stageId ||
+        !newStages.find((s) => s.level === mapStore.currentStageLevel)
+      ) {
+        const first = newStages[0];
+        mapStore.$patch({ currentStageLevel: first ? (first.level ?? 0) : 0 });
+      }
+    },
+  });
+
+  // Manage campaign group membership
+  let last: string | null = null;
+  watch(
+    () => getCampaignId(),
+    async (cid) => {
+      if (cid === last) return;
+      if (last) await realtime.leaveCampaign(last);
+      last = cid;
+      if (cid) await realtime.joinCampaign(cid);
+    },
+    { immediate: true },
+  );
+
+  onBeforeUnmount(async () => {
+    if (last) await realtime.leaveCampaign(last);
+  });
+}

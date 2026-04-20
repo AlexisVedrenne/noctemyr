@@ -1,0 +1,19 @@
+﻿namespace Noctaris.Entities
+{
+    public class CampaignUserRole
+    {
+        public Guid Id { get; set; }
+        public CampaignRole Name { get; set; }
+        public Campaign Campaign { get; set; }
+        public User User { get; set; }
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+}
+
+public enum CampaignRole
+{
+    Player,
+    GameMaster,
+    Observer,
+}

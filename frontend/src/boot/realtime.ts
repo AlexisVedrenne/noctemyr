@@ -1,0 +1,244 @@
+﻿import { boot } from 'quasar/wrappers';
+import * as signalR from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
+import { api } from 'src/boot/axios';
+import session from 'src/plugin/localStorage';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { MapDto } from 'src/interfaces/api/map/mapDto';
+import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
+import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+
+type TokenUpdatedPayload = {
+  id: string;
+  positionX: number;
+  positionY: number;
+  rotation: number;
+  updatedAt?: string;
+  version?: number;
+};
+
+type Handlers = {
+  onTokenCreated?: (stageId: string, token: TokenDto, originClientId: string) => void;
+  onTokenUpdated?: (stageId: string, payload: TokenUpdatedPayload, originClientId: string) => void;
+  onTokenDeleted?: (stageId: string, tokenId: string, originClientId: string) => void;
+  onCharacterCreated?: (
+    campaignId: string,
+    character: CharacterDto,
+    originClientId: string,
+  ) => void;
+  onCharacterUpdated?: (
+    campaignId: string,
+    character: CharacterDto,
+    originClientId: string,
+  ) => void;
+  onCharacterDeleted?: (campaignId: string, characterId: string, originClientId: string) => void;
+  // Map / Stage events
+  onMapCreated?: (campaignId: string, map: MapDto, originClientId: string) => void;
+  onMapUpdated?: (campaignId: string, map: MapDto, originClientId: string) => void;
+  onMapDeleted?: (campaignId: string, mapId: string, originClientId: string) => void;
+  onStageCreated?: (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => void;
+  onStageUpdated?: (stageId: string, stage: MapStageDto, originClientId: string) => void; // stage group
+  onStageDeleted?: (campaignId: string, mapId: string, stageId: string, originClientId: string) => void;
+};
+
+class RealtimeClient {
+  private connection: HubConnection | null = null;
+  private handlers: Handlers = {};
+  private desiredStages = new Set<string>();
+  private desiredCampaigns = new Set<string>();
+
+  async start() {
+    if (this.connection) return;
+    const token = session.getToken();
+    const base = api.defaults.baseURL?.replace(/\/?$/, '') || '';
+    console.debug('[Realtime] init', { base });
+    // Append a stable clientId in query to help the server correlate connections
+    const clientKey = 'noctaris-client-id';
+    let clientId = '';
+    try {
+      clientId = localStorage.getItem(clientKey) || '';
+      if (!clientId) {
+        clientId =
+          globalThis.crypto?.randomUUID?.() ??
+          `cid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem(clientKey, clientId);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    this.connection = new signalR.HubConnectionBuilder()
+      .withUrl(
+        `${base}/hubs/game?access_token=${encodeURIComponent(token || '')}&clientId=${encodeURIComponent(clientId)}`,
+      )
+      .withAutomaticReconnect()
+      .build();
+
+    this.connection.onreconnecting((err) => {
+      console.warn('[Realtime] reconnecting', err);
+    });
+    this.connection.onreconnected((connectionId) => {
+      console.info('[Realtime] reconnected', connectionId);
+    });
+    this.connection.onclose((err) => {
+      console.warn('[Realtime] closed', err);
+    });
+
+    this.connection.on(
+      'TokenCreated',
+      (stageId: string, token: TokenDto, originClientId: string) => {
+        console.debug('[Realtime] TokenCreated', { stageId, token, originClientId });
+        this.handlers.onTokenCreated?.(stageId, token, originClientId);
+      },
+    );
+    this.connection.on(
+      'TokenUpdated',
+      (stageId: string, payload: TokenUpdatedPayload, originClientId: string) => {
+        console.debug('[Realtime] TokenUpdated', { stageId, payload, originClientId });
+        this.handlers.onTokenUpdated?.(stageId, payload, originClientId);
+      },
+    );
+    this.connection.on(
+      'TokenDeleted',
+      (stageId: string, tokenId: string, originClientId: string) => {
+        console.debug('[Realtime] TokenDeleted', { stageId, tokenId, originClientId });
+        this.handlers.onTokenDeleted?.(stageId, tokenId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'CharacterCreated',
+      (campaignId: string, character: CharacterDto, originClientId: string) => {
+        console.debug('[Realtime] CharacterCreated', { campaignId, character, originClientId });
+        this.handlers.onCharacterCreated?.(campaignId, character, originClientId);
+      },
+    );
+    this.connection.on(
+      'CharacterUpdated',
+      (campaignId: string, character: CharacterDto, originClientId: string) => {
+        console.debug('[Realtime] CharacterUpdated', { campaignId, character, originClientId });
+        this.handlers.onCharacterUpdated?.(campaignId, character, originClientId);
+      },
+    );
+    this.connection.on(
+      'CharacterDeleted',
+      (campaignId: string, characterId: string, originClientId: string) => {
+        console.debug('[Realtime] CharacterDeleted', { campaignId, characterId, originClientId });
+        this.handlers.onCharacterDeleted?.(campaignId, characterId, originClientId);
+      },
+    );
+
+    // Map / Stage events
+    this.connection.on(
+      'MapCreated',
+      (campaignId: string, map: MapDto, originClientId: string) => {
+        console.debug('[Realtime] MapCreated', { campaignId, map, originClientId });
+        this.handlers.onMapCreated?.(campaignId, map, originClientId);
+      },
+    );
+    this.connection.on(
+      'MapUpdated',
+      (campaignId: string, map: MapDto, originClientId: string) => {
+        console.debug('[Realtime] MapUpdated', { campaignId, map, originClientId });
+        this.handlers.onMapUpdated?.(campaignId, map, originClientId);
+      },
+    );
+    this.connection.on(
+      'MapDeleted',
+      (campaignId: string, mapId: string, originClientId: string) => {
+        console.debug('[Realtime] MapDeleted', { campaignId, mapId, originClientId });
+        this.handlers.onMapDeleted?.(campaignId, mapId, originClientId);
+      },
+    );
+    this.connection.on(
+      'StageCreated',
+      (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => {
+        console.debug('[Realtime] StageCreated', { campaignId, mapId, stage, originClientId });
+        this.handlers.onStageCreated?.(campaignId, mapId, stage, originClientId);
+      },
+    );
+    this.connection.on(
+      'StageUpdated',
+      (stageId: string, stage: MapStageDto, originClientId: string) => {
+        console.debug('[Realtime] StageUpdated', { stageId, stage, originClientId });
+        this.handlers.onStageUpdated?.(stageId, stage, originClientId);
+      },
+    );
+    this.connection.on(
+      'StageDeleted',
+      (campaignId: string, mapId: string, stageId: string, originClientId: string) => {
+        console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
+        this.handlers.onStageDeleted?.(campaignId, mapId, stageId, originClientId);
+      },
+    );
+
+    console.debug('[Realtime] starting connection...');
+    await this.connection.start();
+    console.info('[Realtime] started');
+    // After start, (re)join desired groups
+    await this.flushJoins();
+  }
+
+  setHandlers(h: Handlers) {
+    console.debug('[Realtime] setHandlers');
+    this.handlers = { ...this.handlers, ...h };
+  }
+
+  async joinStage(stageId: string) {
+    console.debug('[Realtime] joinStage', stageId);
+    this.desiredStages.add(stageId);
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('JoinStage', stageId);
+    }
+  }
+  async leaveStage(stageId: string) {
+    console.debug('[Realtime] leaveStage', stageId);
+    this.desiredStages.delete(stageId);
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('LeaveStage', stageId);
+    }
+  }
+
+  async joinCampaign(campaignId: string) {
+    console.debug('[Realtime] joinCampaign', campaignId);
+    this.desiredCampaigns.add(campaignId);
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('JoinCampaign', campaignId);
+    }
+  }
+  async leaveCampaign(campaignId: string) {
+    console.debug('[Realtime] leaveCampaign', campaignId);
+    this.desiredCampaigns.delete(campaignId);
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('LeaveCampaign', campaignId);
+    }
+  }
+
+  private async flushJoins() {
+    if (!this.connection || this.connection.state !== signalR.HubConnectionState.Connected) return;
+    for (const stageId of this.desiredStages) {
+      try {
+        await this.connection.invoke('JoinStage', stageId);
+        console.debug('[Realtime] (flush) joined', stageId);
+      } catch (e) {
+        console.warn('[Realtime] (flush) join failed', stageId, e);
+      }
+    }
+    for (const campaignId of this.desiredCampaigns) {
+      try {
+        await this.connection.invoke('JoinCampaign', campaignId);
+        console.debug('[Realtime] (flush) joined campaign', campaignId);
+      } catch (e) {
+        console.warn('[Realtime] (flush) join campaign failed', campaignId, e);
+      }
+    }
+  }
+}
+
+export const realtime = new RealtimeClient();
+
+// Do not auto-start at app boot to avoid redirect loops when token expires.
+// Pages that need realtime should call `await realtime.start()` explicitly (e.g., GamePage).
+export default boot(() => {
+  // no-op
+});

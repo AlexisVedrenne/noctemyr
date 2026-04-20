@@ -1,0 +1,16 @@
+﻿using Noctaris.DTOs.Map;
+using Noctaris.Entities;
+
+namespace Noctaris.Services.MapService
+{
+    public interface IMapService
+    {
+        Task<ICollection<MapDto>> FetchAllMapFromCampaign(Guid idCampaign);
+        Task CreateMapAsync(MapDto map,string originClientId);
+        Task DeleteMap(Guid id,string originClientId);
+        Task CreateMapStage(MapStageDto stageDto, Guid idMap,string originClientId);
+        Task DeleteMapStage(Guid idMapStage,string originClientId);
+        Task SaveMapConfig(MapDto mapDto,string originClientId);
+        Task SaveMapStageConfig(MapStageDto mapStageDto,string originClientId);
+    }
+}

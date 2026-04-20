@@ -1,0 +1,34 @@
+// src/interfaces/api/mapStage.ts
+import { z } from 'zod';
+import { TokenDtoSchema } from './tokenDto';
+
+export const MapStageDtoSchema = z.object({
+  id: z.string(), // Guid en TS = string
+  name: z.string(),
+  width: z.number(),
+  height: z.number(),
+  level: z.number(),
+  mediaFileId: z.string().optional(),
+  // Lumière globale de la scène
+  globalLightEnabled: z.boolean().optional(),
+  globalLightIntensity: z.number().optional(),
+  globalLightColor: z.string().optional(),
+  globalLightAngle: z.number().optional(),
+  // Ambiance visuelle/sonore
+  ambientColor: z.string().optional(),
+  ambientBrightness: z.number().optional(),
+  ambientSaturation: z.number().optional(),
+  ambientVolume: z.number().optional(),
+  // Brouillard de guerre (Fog of War)
+  fogEnabled: z.boolean().optional(),
+  fogExplorationEnabled: z.boolean().optional(),
+  fogUnexploredOpacity: z.number().optional(), // 0..1
+  fogExploredOpacity: z.number().optional(), // 0..1
+  fogColorHex: z.string().optional(),
+  fogResolution: z.number().optional(),
+  tokens: z.array(z.lazy(() => TokenDtoSchema)),
+  updatedAt: z.string(), // Date en JSON = string ISO
+  createdAt: z.string(),
+});
+
+export type MapStageDto = z.infer<typeof MapStageDtoSchema>;

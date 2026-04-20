@@ -1,0 +1,102 @@
+/* Lore sections */
+
+.lore-section {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem;
+  background: rgba(35, 20, 10, 0.55);
+  border: 1px solid rgba(229, 91, 19, 0.25);
+  border-radius: 1rem;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 35px rgba(213, 135, 63, 0.2);
+  color: #f3e6d2;
+  transition: all 0.3s ease;
+}
+
+.lore-section:hover {
+  box-shadow: 0 0 45px rgba(229, 91, 19, 0.35);
+}
+
+/* --- En-tête --- */
+.lore-header h4 {
+  font-family: 'Gloock', serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background: linear-gradient(90deg, #e55b13, #d18a47);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 8px rgba(229, 91, 19, 0.35);
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+/* --- Entrées de lore --- */
+.lore-entry {
+  margin-bottom: 2rem;
+  padding: 1rem 1.5rem;
+  border-left: 3px solid rgba(213, 135, 63, 0.4);
+  background: rgba(25, 15, 5, 0.35);
+  border-radius: 0.5rem;
+  transition: background 0.3s ease;
+}
+.lore-entry:hover {
+  background: rgba(35, 20, 10, 0.45);
+}
+
+/* --- Titre du passage --- */
+.lore-title {
+  font-family: 'Gloock', serif;
+  font-size: 1.25rem;
+  color: #f1d3a0;
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 6px rgba(229, 91, 19, 0.25);
+}
+
+/* --- Texte principal --- */
+.lore-text {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #e5d8c7;
+  white-space: pre-line;
+  font-family: 'NunitoSans', sans-serif;
+}
+
+/* --- Animation subtile à l'apparition --- */
+.lore-entry {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 0.7s ease forwards;
+}
+.lore-entry:nth-child(1) {
+  animation-delay: 0.1s;
+}
+.lore-entry:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.lore-entry:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- État vide (aucune entrée de lore) --- */
+.empty-lore {
+  min-height: 250px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0.6;
+  color: #d8c7a8;
+  font-style: italic;
+  font-size: 1rem;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(213, 135, 63, 0.2);
+}
+

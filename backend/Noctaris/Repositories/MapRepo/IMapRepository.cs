@@ -1,0 +1,18 @@
+﻿using Noctaris.Entities;
+
+namespace Noctaris.Repositories.MapRepo
+{
+    public interface IMapRepository
+    {
+        Task<ICollection<Map>> FetchAllMapFromCampaignAsync(Guid idCompaign);
+        Task<Map> CreateMapAsync(Map map);
+        Task DeleteMapAsync(Map map);
+        Task<Map> FetchMapByIdAsync(Guid id);
+        Task<MapStage> CreateMapStageAsync(MapStage stage);
+        Task UpdateMapAsync(Map map);
+        Task UpdateMapStageAsync(MapStage mapStage);
+        Task<MapStage?> FetchMapStageByIdAsync(Guid id);
+        Task DeleteMapStageAsync(MapStage stage);
+        Task<MapStage?> FetchMapStageAsync(Guid id);
+    }
+}

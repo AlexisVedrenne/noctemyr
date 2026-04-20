@@ -1,0 +1,209 @@
+﻿import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+import notify from 'src/plugin/notify';
+
+export const TokenStore = defineStore('token', {
+  state: () => ({
+    tokensByStage: {} as Record<string, TokenDto[]>,
+    selected: { stageId: null as string | null, tokenId: null as string | null },
+    _updateTimers: {} as Record<string, ReturnType<typeof setTimeout> | undefined>,
+  }),
+
+  getters: {
+    getTokensByStage: (state) => (stageId: string | null | undefined) =>
+      stageId ? state.tokensByStage[stageId] || [] : [],
+  },
+
+  actions: {
+    replaceStageTokens(stageId: string, tokens: TokenDto[]) {
+      this.tokensByStage[stageId] = tokens;
+    },
+    addToken(stageId: string, token: TokenDto) {
+      if (!this.tokensByStage[stageId]) this.tokensByStage[stageId] = [];
+      this.tokensByStage[stageId].push(token);
+    },
+    updateTokenPosition(stageId: string, tokenId: string, x: number, y: number) {
+      const arr = this.tokensByStage[stageId] || [];
+      const t = arr.find((k) => k.id === tokenId);
+      if (t) {
+        t.positionX = x;
+        t.positionY = y;
+      }
+    },
+    updateTokenRotation(stageId: string, tokenId: string, rotation: number) {
+      const arr = this.tokensByStage[stageId] || [];
+      const t = arr.find((k) => k.id === tokenId);
+      if (t) {
+        t.rotation = rotation;
+      }
+    },
+    clearStage(stageId: string) {
+      this.tokensByStage[stageId] = [];
+    },
+    removeToken(stageId: string, tokenId: string) {
+      const arr = this.tokensByStage[stageId] || [];
+      this.tokensByStage[stageId] = arr.filter((t) => t.id !== tokenId);
+    },
+    select(stageId: string, tokenId: string) {
+      this.selected.stageId = stageId;
+      this.selected.tokenId = tokenId;
+    },
+    // API actions
+    async fetchAllByStage(stageId: string) {
+      try {
+        const { data } = await api.get(`token/all/stage/${stageId}`);
+        this.replaceStageTokens(stageId, data as TokenDto[]);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async fetchAllByCharacter(characterId: string) {
+      try {
+        const { data } = await api.get(`token/all/character/${characterId}`);
+        return data as TokenDto[];
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async createToken(
+      characterId: string,
+      stageId: string,
+      payload: { positionX: number; positionY: number; rotation: number },
+    ) {
+      try {
+        const { data } = await api.post(`token/${characterId}/${stageId}`, payload);
+        await this.fetchAllByStage(stageId);
+        notify.doneNotify(data.message ?? 'Jeton créé');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+    async updateTokenNow(stageId: string, tokenId: string) {
+      try {
+        const key = `${stageId}:${tokenId}`;
+        const old = this._updateTimers[key];
+        if (old) {
+          clearTimeout(old);
+          delete this._updateTimers[key];
+        }
+        const arr = this.tokensByStage[stageId] || [];
+        const t = arr.find((k) => k.id === tokenId);
+        if (!t) return;
+        const body = {
+          id: t.id,
+          positionX: t.positionX,
+          positionY: t.positionY,
+          rotation: t.rotation ?? 0,
+        };
+        await api.put('token', body);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+    scheduleUpdate(stageId: string, tokenId: string, delay = 1000) {
+      const key = `${stageId}:${tokenId}`;
+      const old = this._updateTimers[key];
+      if (old) clearTimeout(old);
+      this._updateTimers[key] = setTimeout(() => {
+        delete this._updateTimers[key];
+        void this.updateTokenNow(stageId, tokenId);
+      }, delay);
+    },
+    async deleteToken(stageId: string, tokenId: string) {
+      try {
+        const { data } = await api.delete(`token/${tokenId}`);
+        this.removeToken(stageId, tokenId);
+        notify.doneNotify(data.message ?? 'Jeton supprimé');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+  },
+});
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(TokenStore, import.meta.hot));
+}

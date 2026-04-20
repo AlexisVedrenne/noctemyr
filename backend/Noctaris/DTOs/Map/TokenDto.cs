@@ -1,0 +1,27 @@
+﻿using Noctaris.DTOs.World;
+using Noctaris.Entities;
+using System.Text.Json.Serialization;
+
+namespace Noctaris.DTOs.Map
+{
+    public class TokenDto
+    {
+        [JsonPropertyName("id")]
+        public Guid Id { get; set; }
+        [JsonPropertyName("positionX")]
+        public float PositionX { get; set; }
+        [JsonPropertyName("positionY")]
+        public float PositionY { get; set; }
+        [JsonPropertyName("rotation")]
+        public float Rotation { get; set; }
+        [JsonPropertyName("stageId")]
+        public Guid StageId { get; set; }
+        [JsonPropertyName("stage")]
+        public MapStageTokenDto? Stage { get; set; }
+        public CharacterTokenDto? Character { get; set; }
+        [JsonPropertyName("updatedAt")]
+        public DateTime UpdatedAt { get; set; }
+        [JsonPropertyName("createdAt")]
+        public DateTime CreatedAt { get; set; }
+    }
+}

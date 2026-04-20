@@ -1,0 +1,537 @@
+﻿<template>
+  <q-page class="game-page">
+    <!-- Top App Bar -->
+    <q-toolbar class="game-toolbar bg-dark text-white">
+      <div class="row items-center q-gutter-sm">
+        <q-btn flat round dense icon="arrow_back" color="accent" />
+        <q-separator vertical spaced dark />
+        <q-badge color="accent" outline class="text-uppercase">Noctaris</q-badge>
+        <q-separator vertical spaced dark />
+        <div class="text-subtitle2">{{ campaign.currentCampaign?.name }}</div>
+      </div>
+      <q-space />
+      <div class="row items-center q-gutter-xs">
+        <q-btn
+          flat
+          round
+          dense
+          icon="layers"
+          :color="activePanel === 'scenes' ? 'accent' : 'grey-5'"
+          @click="openPanel('scenes')"
+        >
+          <q-tooltip>Scénes</q-tooltip>
+        </q-btn>
+        <q-btn
+          flat
+          round
+          dense
+          icon="groups"
+          :color="activePanel === 'actors' ? 'accent' : 'grey-5'"
+          @click="openPanel('actors')"
+        >
+          <q-tooltip>Acteurs</q-tooltip>
+        </q-btn>
+        <q-btn
+          flat
+          round
+          dense
+          icon="book"
+          :color="activePanel === 'journal' ? 'accent' : 'grey-5'"
+          @click="openPanel('journal')"
+        >
+          <q-tooltip>Journal</q-tooltip>
+        </q-btn>
+        <q-btn
+          flat
+          round
+          dense
+          icon="mdi-sword"
+          :color="activePanel === 'combat' ? 'accent' : 'grey-5'"
+          @click="openPanel('combat')"
+        >
+          <q-tooltip>Combat</q-tooltip>
+        </q-btn>
+
+        <q-btn
+          flat
+          round
+          dense
+          icon="chat"
+          :color="activePanel === 'chat' ? 'accent' : 'grey-5'"
+          @click="openPanel('chat')"
+        >
+          <q-tooltip>Chat</q-tooltip>
+        </q-btn>
+        <q-btn flat round dense icon="settings" color="accent" />
+        <q-btn flat round dense icon="fullscreen" color="accent" />
+      </div>
+    </q-toolbar>
+
+    <!-- Canvas / Map Area with pan & zoom -->
+    <div class="canvas-container">
+      <!-- Left Tool Dock -->
+      <div class="tool-dock column">
+        <q-btn round dense flat icon="pan_tool" color="accent" />
+        <q-btn round dense flat icon="mdi-ruler" color="accent" />
+        <q-btn round dense flat icon="brush" color="accent" />
+        <q-btn round dense flat icon="place" color="accent" />
+        <q-separator spaced dark />
+        <q-fab
+          padding="0.5rem"
+          round
+          dense
+          flat
+          icon="mdi-home-city"
+          color="accent"
+          direction="right"
+        >
+          <q-fab-action color="secondary" icon="mdi-wall">
+            <q-tooltip>Mur (bloque la lumière)</q-tooltip>
+          </q-fab-action>
+          <q-fab-action color="secondary" icon="mdi-square-outline">
+            <q-tooltip>Mur invisible</q-tooltip>
+          </q-fab-action>
+          <q-fab-action color="secondary" icon="mdi-door">
+            <q-tooltip>Porte</q-tooltip>
+          </q-fab-action>
+          <q-fab-action color="secondary" icon="mdi-window-closed-variant">
+            <q-tooltip>Fenêtre (laisse passer la lumère)</q-tooltip>
+          </q-fab-action>
+        </q-fab>
+
+        <q-fab
+          padding="0.5rem"
+          round
+          dense
+          flat
+          icon="mdi-post-lamp"
+          color="accent"
+          direction="down"
+        >
+          <q-fab-action color="secondary" icon="mdi-globe-light">
+            <q-tooltip>Lumière</q-tooltip>
+          </q-fab-action>
+          <q-fab-action icon="dark_mode" color="secondary" @click="applyPreset('night')">
+            <q-tooltip>Mode nuit</q-tooltip>
+          </q-fab-action>
+
+          <q-fab-action icon="light_mode" color="secondary" @click="applyPreset('sunrise')">
+            <q-tooltip>Lever du soleil</q-tooltip>
+          </q-fab-action>
+          <q-fab-action icon="wb_sunny" color="secondary" @click="applyPreset('day')">
+            <q-tooltip>Plein jour</q-tooltip>
+          </q-fab-action>
+          <q-fab-action icon="tonality" color="secondary" @click="applyPreset('sunset')">
+            <q-tooltip>Couché du soleil</q-tooltip>
+          </q-fab-action>
+          <q-fab-action icon="delete" color="negative">
+            <q-tooltip>Supprime toute les lumières</q-tooltip>
+          </q-fab-action>
+        </q-fab>
+
+        <!-- Quick lighting presets -->
+      </div>
+
+      <!-- Viewport (map has its own resolution) -->
+      <GameMapStage
+        :stageStyle="stageStyle"
+        :mapUrl="mapUrl"
+        :mapWidth="MAP_WIDTH"
+        :mapHeight="MAP_HEIGHT"
+        :gridSize="GRID_SIZE"
+        :globalLightEnabled="lightProps.globalLightEnabled"
+        :globalLightIntensity="lightProps.globalLightIntensity"
+        :globalLightColor="lightProps.globalLightColor"
+        :globalLightAngle="lightProps.globalLightAngle"
+        :ambientColor="lightProps.ambientColor"
+        :ambientBrightness="lightProps.ambientBrightness"
+        :ambientSaturation="lightProps.ambientSaturation"
+        @wheel="onWheel"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @drop="onDrop"
+      >
+        <TokenLayer
+          :tokens="tokens"
+          :gridSize="GRID_SIZE"
+          :mapWidth="MAP_WIDTH"
+          :mapHeight="MAP_HEIGHT"
+          :apiBase="apiBase!"
+          :zoom="zoom"
+          :selectedTokenId="tokenStore.selected.tokenId"
+          @select="handleSelect"
+          @move="handleMove"
+          @moveFinal="handleMoveFinal"
+          @delete="handleDelete"
+        />
+        <FogOfWar
+          ref="fogOfWarRef"
+          v-if="fogConfig.enabled"
+          :width="MAP_WIDTH"
+          :height="MAP_HEIGHT"
+          :gridSize="GRID_SIZE"
+          :tokens="tokens"
+          :fogConfig="{
+            mapStageId: fogConfig.id,
+            fogEnabled: fogConfig.enabled,
+            fogExplorationEnabled: fogConfig.explorationEnabled,
+            fogUnexploredOpacity: fogConfig.unexploredOpacity,
+            fogExploredOpacity: fogConfig.exploredOpacity,
+            fogColorHex: fogConfig.colorHex,
+            fogResolution: fogConfig.resolution,
+          }"
+        />
+      </GameMapStage>
+
+      <!-- Overlays -->
+      <div class="overlay-top-center text-grey-3">
+        <div class="row justify-center">
+          <q-badge outline color="grey-7">Scéne: {{ mapData.name }}</q-badge>
+        </div>
+        <div class="row justify-center q-mt-xs">
+          <q-select
+            dense
+            outlined
+            options-dense
+            v-model="map.currentStageLevel"
+            :options="stageOptions"
+            emit-value
+            map-options
+            style="min-width: 220px"
+          />
+        </div>
+      </div>
+      <div class="overlay-bottom-right column items-center q-gutter-xs">
+        <q-btn dense round outline icon="remove" color="accent" @click="zoomOut" />
+        <q-badge color="grey-8">{{ Math.round(zoom * 100) }}%</q-badge>
+        <q-btn dense round outline icon="add" color="accent" @click="zoomIn" />
+      </div>
+    </div>
+
+    <!-- Unified right-side dialog (single open at a time) -->
+    <q-dialog
+      v-model="panelOpen"
+      position="right"
+      seamless
+      transition-show="slide-left"
+      transition-hide="slide-right"
+    >
+      <q-card :class="activePanel === 'chat' ? 'chat-panel' : 'side-panel'">
+        <q-card-section class="row items-center justify-between" v-if="activePanel !== 'chat'">
+          <div class="text-subtitle2">{{ panelTitle }}</div>
+          <q-btn dense flat round icon="close" @click="closePanel" />
+        </q-card-section>
+        <q-card-section class="row items-center justify-between chat-header" v-else>
+          <div class="row items-center q-gutter-sm">
+            <q-icon name="chat" />
+            <div class="text-subtitle2">Chat</div>
+          </div>
+          <div class="row items-center q-gutter-xs">
+            <q-btn dense flat round icon="mdi-dice-d20" color="accent" />
+            <q-btn dense flat round icon="mdi-dice-6" color="accent" />
+            <q-btn dense flat round icon="mdi-dice-multiple" color="accent" />
+            <q-separator vertical spaced />
+            <q-btn dense flat round icon="close" color="grey-5" @click="closePanel" />
+          </div>
+        </q-card-section>
+        <q-separator />
+
+        <!-- Panel Content via components -->
+        <GameScenesPanel v-if="activePanel === 'scenes'" />
+        <GameActorsPanel v-else-if="activePanel === 'actors'" />
+        <GameJournalPanel v-else-if="activePanel === 'journal'" />
+        <GameCombatPanel v-else-if="activePanel === 'combat'" />
+        <GameChatPanel v-else-if="activePanel === 'chat'" />
+      </q-card>
+    </q-dialog>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { useRoute } from 'vue-router';
+import { GameStore } from 'src/stores/game';
+import { CampaignStore } from 'src/stores/campaign';
+import { MapStore } from 'src/stores/map';
+import { TokenStore } from 'src/stores/token';
+import { CharacterStore } from 'src/stores/character';
+import { api } from 'src/boot/axios';
+import { useGridSnap } from 'src/composables/useGridSnap';
+import { usePanZoom } from 'src/composables/usePanZoom';
+import GameMapStage from 'src/components/game/GameMapStage.vue';
+
+import { realtime } from 'src/boot/realtime';
+import { useRealtimeTokens } from 'src/composables/useRealtimeTokens';
+import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
+import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
+
+import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
+import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
+import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
+import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
+import GameChatPanel from 'src/components/game/GameChatPanel.vue';
+import TokenLayer from 'src/components/game/TokenLayer.vue';
+import FogOfWar from 'src/components/game/FogOfWar.vue';
+
+type Panel = 'scenes' | 'actors' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
+
+// Active panel (single) and dialog model
+const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
+const activePanel = ref<Panel>(null);
+const panelOpen = computed({
+  get: () => activePanel.value !== null,
+  set: (v: boolean) => {
+    if (!v) activePanel.value = null;
+  },
+});
+function openPanel(p: Exclude<Panel, null>) {
+  activePanel.value = activePanel.value === p ? null : p;
+}
+function closePanel() {
+  activePanel.value = null;
+}
+const panelTitle = computed(() => {
+  switch (activePanel.value) {
+    case 'scenes':
+      return 'Scénes';
+    case 'actors':
+      return 'Acteurs';
+    case 'journal':
+      return 'Journal';
+    case 'combat':
+      return 'Combat';
+    default:
+      return '';
+  }
+});
+
+// Stores
+const game = GameStore();
+const campaign = CampaignStore();
+const map = MapStore();
+const tokenStore = TokenStore();
+const characterStore = CharacterStore();
+
+// Bind realtime tokens to current stage at setup time
+useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
+useRealtimeCampaign(() => campaign.currentCampaignId);
+useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
+const route = useRoute();
+onMounted(async () => {
+  const id = (route.params.id as string) || 'campaign-1';
+  await game.init(id);
+  try {
+    await realtime.start();
+  } catch (e) {
+    console.warn('[Realtime] start failed', e);
+  }
+  const stageId = map.currentStage?.id;
+  if (stageId) {
+    await tokenStore.fetchAllByStage(stageId);
+  }
+});
+onBeforeUnmount(() => {});
+
+// Header + stage selector
+const mapData = computed(() => ({
+  name: map.currentMap?.name ?? 'Scéne',
+  gridSize: map.gridSize,
+}));
+const stageOptions = computed(() =>
+  map.sortedStages.map((s) => ({ label: `${s.name} (niv. ${s.level})`, value: s.level })),
+);
+
+// Dimensions + image derived from store
+const MAP_WIDTH = computed(() => map.mapWidth);
+const MAP_HEIGHT = computed(() => map.mapHeight);
+const GRID_SIZE = computed(() => map.gridSize);
+const mapUrl = computed(() => map.mapUrl);
+
+// Pan & zoom
+const {
+  zoom,
+  stageStyle,
+  onWheel,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  zoomIn,
+  zoomOut,
+  resetView,
+} = usePanZoom(
+  () => MAP_WIDTH.value,
+  () => MAP_HEIGHT.value,
+);
+// Reset view when switching stage
+watch(
+  () => map.currentStageLevel,
+  async () => {
+    resetView();
+    const stageId = map.currentStage?.id;
+    if (stageId) {
+      await tokenStore.fetchAllByStage(stageId);
+    }
+  },
+);
+const apiBase = api.defaults.baseURL;
+
+// Tokens for current stage
+const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
+
+// Light and fog config from current stage
+const lightProps = computed(() => {
+  const s = map.currentStage;
+  return {
+    globalLightEnabled: s?.globalLightEnabled ?? false,
+    globalLightIntensity: s?.globalLightIntensity ?? 1,
+    globalLightColor: s?.globalLightColor ?? '#ffffff',
+    globalLightAngle: s?.globalLightAngle ?? 45,
+    ambientColor: s?.ambientColor ?? '#ffffff',
+    ambientBrightness: s?.ambientBrightness ?? 1,
+    ambientSaturation: s?.ambientSaturation ?? 1,
+  };
+});
+
+// Fog config from current stage
+const fogConfig = computed(() => {
+  const s = map.currentStage;
+  console.log('Current stage', s);
+  return {
+    id: s?.id ?? '',
+    enabled: !!s?.fogEnabled,
+    explorationEnabled: !!s?.fogExplorationEnabled,
+    unexploredOpacity: s?.fogUnexploredOpacity ?? 0.95,
+    exploredOpacity: s?.fogExploredOpacity ?? 0.6,
+    colorHex: s?.fogColorHex ?? '#000000',
+    resolution: s?.fogResolution ?? 64,
+  };
+});
+
+// Current explored mask
+
+type Preset = 'night' | 'sunrise' | 'day' | 'sunset';
+async function applyPreset(mode: Preset) {
+  const stage = map.currentStage;
+  const campaignId = campaign.currentCampaignId;
+  if (!stage?.id || !campaignId) return;
+  const id = stage.id;
+  // Build full payload from current stage to avoid overwriting other fields on PUT
+  const base = {
+    id,
+    name: stage.name,
+    width: stage.width,
+    height: stage.height,
+    level: stage.level,
+    mediaFileId: stage.mediaFileId,
+    globalLightEnabled: stage.globalLightEnabled ?? false,
+    globalLightIntensity: stage.globalLightIntensity ?? 1,
+    globalLightColor: stage.globalLightColor ?? '#ffffff',
+    globalLightAngle: stage.globalLightAngle ?? 45,
+    ambientColor: stage.ambientColor ?? '#ffffff',
+    ambientBrightness: stage.ambientBrightness ?? 1,
+    ambientSaturation: stage.ambientSaturation ?? 1,
+    ambientVolume: stage.ambientVolume ?? 1,
+  };
+  let overrides;
+  switch (mode) {
+    case 'night':
+      overrides = {
+        globalLightEnabled: true,
+        globalLightIntensity: 0.25,
+        globalLightColor: '#3a5a9e',
+        globalLightAngle: 300,
+        ambientColor: '#223355',
+        ambientBrightness: 0.6,
+        ambientSaturation: 0.9,
+      };
+      break;
+    case 'sunrise':
+      overrides = {
+        globalLightEnabled: true,
+        globalLightIntensity: 0.6,
+        globalLightColor: '#ffb26b',
+        globalLightAngle: 20,
+        ambientColor: '#ffb26b',
+        ambientBrightness: 0.9,
+        ambientSaturation: 1.1,
+      };
+      break;
+    case 'sunset':
+      overrides = {
+        globalLightEnabled: true,
+        globalLightIntensity: 0.5,
+        globalLightColor: '#fd7e4a',
+        globalLightAngle: 200,
+        ambientColor: '#fd7e4a',
+        ambientBrightness: 0.85,
+        ambientSaturation: 1.1,
+      };
+      break;
+    case 'day':
+    default:
+      overrides = {
+        globalLightEnabled: true,
+        globalLightIntensity: 1.0,
+        globalLightColor: '#ffffff',
+        globalLightAngle: 45,
+        ambientColor: '#ffffff',
+        ambientBrightness: 1.0,
+        ambientSaturation: 1.05,
+      };
+      break;
+  }
+  const payload = { ...base, ...overrides };
+  await map.saveStageConfig(payload, campaignId);
+}
+
+function handleSelect(id: string) {
+  if (map.currentStage?.id) tokenStore.select(map.currentStage.id, id);
+}
+function handleMove(payload: { tokenId: string; x: number; y: number }) {
+  if (map.currentStage?.id)
+    tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
+  if (map.currentStage?.id) tokenStore.scheduleUpdate(map.currentStage.id, payload.tokenId);
+}
+async function handleDelete(tokenId: string) {
+  if (!map.currentStage?.id) return;
+  await tokenStore.deleteToken(map.currentStage.id, tokenId);
+}
+
+async function handleMoveFinal(payload: { tokenId: string; x: number; y: number }) {
+  if (!map.currentStage?.id) return;
+
+  tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
+  await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId);
+  await fogOfWarRef.value?.saveExplorationManual();
+}
+async function onDrop(e: DragEvent) {
+  try {
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const data = dt.getData('application/x-noctaris-character');
+    if (!data) return;
+    const { id } = JSON.parse(data);
+    const stageEl = e.currentTarget as HTMLElement;
+    const rect = stageEl.getBoundingClientRect();
+    const localX = (e.clientX - rect.left) / zoom.value;
+    const localY = (e.clientY - rect.top) / zoom.value;
+    const { snapToGrid } = useGridSnap(
+      () => GRID_SIZE.value,
+      () => MAP_WIDTH.value,
+      () => MAP_HEIGHT.value,
+    );
+    const { x, y } = snapToGrid(localX, localY);
+    const stage = map.currentStage;
+    const character = characterStore.getCharacters.find((c) => c.id === id);
+    if (!stage || !character) return;
+    await tokenStore.createToken(character.id, stage.id, {
+      positionX: x,
+      positionY: y,
+      rotation: 0,
+    });
+  } catch (err) {
+    console.log(err);
+  }
+}
+</script>

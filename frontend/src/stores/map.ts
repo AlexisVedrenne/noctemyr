@@ -1,0 +1,323 @@
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { MapDto } from 'src/interfaces/api/map/mapDto';
+import notify from 'src/plugin/notify';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
+
+const baseUrl = 'map';
+
+export const MapStore = defineStore('map', {
+  state: () => ({
+    maps: [] as MapDto[],
+    currentMapId: null as string | null,
+    currentStageLevel: 0,
+  }),
+
+  getters: {
+    getMaps: (state) => state.maps,
+    currentMap(state): MapDto | null {
+      return state.maps.find((m) => m.id === state.currentMapId) ?? null;
+    },
+    sortedStages(): MapStageDto[] {
+      const m = this.currentMap as unknown as { stages?: MapStageDto[] } | null;
+      const stages = m?.stages ?? [];
+      return [...stages].sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
+    },
+    currentStage(): MapStageDto | null {
+      const stages = this.sortedStages;
+      if (stages.length === 0) return null;
+      return stages.find((s) => s.level === this.currentStageLevel) ?? stages[0]!;
+    },
+    gridSize(): number {
+      const m = this.currentMap as unknown as { gridSize?: number } | null;
+      return m?.gridSize ?? 64;
+    },
+    mapWidth(): number {
+      return this.currentStage?.width ?? 0;
+    },
+    mapHeight(): number {
+      return this.currentStage?.height ?? 0;
+    },
+    mapUrl(): string {
+      const mf = this.currentStage?.mediaFileId ?? '';
+      if (!mf) return '';
+      return `${api.defaults.baseURL}/media/file/${mf}`;
+    },
+  },
+
+  actions: {
+    async fetch(id: string) {
+      try {
+        const { data } = await api.get(`${baseUrl}/${id}`);
+        return data;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async fetchAll(campaignId: string) {
+      try {
+        const { data } = await api.get(`${baseUrl}/${campaignId}/all`);
+        this.maps = data;
+        const exists = this.maps.find((m) => m.id === this.currentMapId);
+        this.currentMapId = exists?.id ?? this.maps[0]?.id ?? null;
+        const firstStage = this.sortedStages[0];
+        this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async createMap(mapDto: MapDto, campaignId: string) {
+      try {
+        const { data } = await api.post(`${baseUrl}`, mapDto);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async updateCampign(mapDto: MapDto, campaignId: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}`, mapDto);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message ?? 'Campagne mis é jour');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+    async updateMap(mapDto: Partial<MapDto>, campaignId: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}`, mapDto);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message ?? 'Scéne mise é jour');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+    async deleteMap(id: string, campaignId: string) {
+      try {
+        const { data } = await api.delete(`${baseUrl}/${id}`);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async CreateMapStage(mapStage: MapStageDto, idMap: string, campaignId: string) {
+      try {
+        const { data } = await api.post(`${baseUrl}/stage/${idMap}`, mapStage);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async saveStageConfig(stage: Partial<MapStageDto>, campaignId: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}/stage/save/config`, stage);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message ?? 'Stage mis à jour');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async deleteStage(id: string, campaignId: string) {
+      try {
+        const { data } = await api.delete(`${baseUrl}/stage/${id}`);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message ?? 'Stage supprimé');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    setCurrentMap(mapId: string) {
+      this.currentMapId = mapId;
+      const firstStage = this.sortedStages[0];
+      this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+    },
+    async saveConfig(mapDto: MapDto, campaignId: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}/save/config`, mapDto);
+        await this.fetchAll(campaignId);
+        notify.doneNotify(data.message ?? 'Configuration de la scéne enregistrée');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+          if (response?.errors) {
+            const messages = Object.entries(response.errors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            notify.errorNotify(messages);
+            return;
+          }
+        } else {
+          notify.errorNotify('Erreur inconnue.');
+        }
+      }
+    },
+  },
+});
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(MapStore, import.meta.hot));
+}

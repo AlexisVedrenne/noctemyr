@@ -1,0 +1,20 @@
+﻿using AutoMapper;
+using Noctaris.DTOs.Map;
+using Noctaris.Entities;
+
+namespace Noctaris.Mappers
+{
+    public class MapProfile: Profile
+    {
+        public MapProfile() 
+        {
+            CreateMap<MapDto, Map>().ReverseMap();
+
+            CreateMap<MapStageDto, MapStage>().ReverseMap();
+            CreateMap<MapStageTokenDto, MapStage>().ReverseMap();
+
+            CreateMap<TokenDto, Token>().ReverseMap();
+        }
+       
+    }
+}

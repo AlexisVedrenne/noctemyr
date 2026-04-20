@@ -1,0 +1,49 @@
+﻿using System.Text.Json.Nodes;
+
+namespace Noctaris.Entities
+{
+    public class Character
+    {
+        public Guid Id { get; set; }
+
+        // Informations générales
+        public string Name { get; set; } = string.Empty;
+        public CharacterType Type { get; set; }
+        public string Inventory { get; set; } = string.Empty;
+
+        // Relations
+        public User? Owner { get; set; }
+        public Campaign Campaign { get; set; } = null!;
+        public ICollection<Token>? Tokens { get; set; }
+
+        // Média
+        public Guid? MediaFileId { get; set; }        // Image principale
+        public Guid? TokenMediaFileId { get; set; }   // Image spécifique pour le jeton
+
+        // Apparence du jeton sur la grille
+        public double TokenWidthCells { get; set; } = 1;
+        public double TokenHeightCells { get; set; } = 1;
+        public double TokenScaleRatio { get; set; } = 1;
+        public double TokenOpacity { get; set; } = 1;
+
+        // Vision
+        public bool VisionEnabled { get; set; } = false;
+        public double VisionRangeMeters { get; set; } = 0;
+        public double VisionAngleDeg { get; set; } = 360;
+        public string VisionMode { get; set; } = "basic";
+
+        // Lumière
+        public bool LightEnabled { get; set; } = false;
+        public double LightRangeMeters { get; set; } = 0;
+        public double LightAttenuationMeters { get; set; } = 0;
+        public double LightAngleDeg { get; set; } = 360;
+        public string LightColorHex { get; set; } = "#ffffff";
+        public double LightIntensity { get; set; } = 1;
+        public string LightAnimation { get; set; } = "none"; // Enum côté TS
+
+        // Métadonnées
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+
+}

@@ -1,0 +1,65 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using Noctaris.DTOs.Map;
+using Noctaris.Services.Realtime;
+using Noctaris.DTOs.Token;
+using Noctaris.DTOs.World;
+
+namespace Noctaris.Hubs
+{
+    public interface IGameClient
+    {
+        //Token
+        Task TokenCreated(string stageId, TokenDto token, string originClientId);
+        Task TokenUpdated(string stageId, TokenDto payload, string originClientId);
+        Task TokenDeleted(string stageId, string tokenId, string originClientId);
+        Task StageTokensSnapshot(string stageId, IEnumerable<TokenDto> tokens);
+        //Character
+        Task CharacterCreated(string campaignId, CharacterDto character, string originClientId);
+        Task CharacterUpdated(string campaignId, CharacterDto payload, string originClientId);
+        Task CharacterDeleted(string campaignId, string characterId, string originClientId);
+        //Stage
+        Task StageCreated(string campaignId,string mapId, MapStageDto stage, string originClientId);
+        Task StageUpdated(string stageId, MapStageDto payload, string originClientId);
+        Task StageDeleted(string campaignId, string mapId,string stageId, string originClientId);
+        //map
+        Task MapCreated(string campaignId, MapDto payload, string originClientId);
+        Task MapUpdated(string campaignId, MapDto payload, string originClientId);
+        Task MapDeleted(string campaignId, string mapId, string originClientId);
+    }
+
+    [Authorize]
+    public sealed class GameHub : Hub<IGameClient>
+    {
+        private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
+
+        public async Task JoinStage(string stageId)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("stage",stageId));
+        }
+
+        public async Task LeaveStage(string stageId)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("stage", stageId));
+        }
+        public async Task JoinCampaign(string campaignId)
+        {
+            if (!string.IsNullOrWhiteSpace(campaignId))
+                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+        }
+
+        public async Task LeaveCampaign(string campaignId)
+        {
+            if (!string.IsNullOrWhiteSpace(campaignId))
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+        }
+
+        // Optionnel : snapshot complet des tokens du stage
+        public async Task RequestStageSnapshot(string stageId, IEnumerable<TokenDto> tokens)
+        {
+            await Clients.Caller.StageTokensSnapshot(stageId, tokens);
+        }
+    }
+}

@@ -1,0 +1,59 @@
+﻿using Microsoft.AspNetCore.SignalR;
+using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Token;
+using Noctaris.DTOs.World;
+using Noctaris.Entities;
+using Noctaris.Hubs;
+
+namespace Noctaris.Services.Realtime
+{
+
+    public sealed class RealtimeNotifier : IRealtimeNotifier
+    {
+        private readonly IHubContext<GameHub, IGameClient> _hub;
+
+        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub)
+        {
+            _hub = hub;
+        }
+        private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
+        //Token
+        public Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
+
+        public Task BroadcastTokenUpdated(string stageId, TokenDto payload, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
+
+        public Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).TokenDeleted(stageId, tokenId, originClientId);
+
+        //Character
+        public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).CharacterCreated(campaignId, character, originClientId);
+
+        public Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterUpdated(campaignId, payload, originClientId);
+
+        public Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterDeleted(campaignId, characterId, originClientId);
+
+        //Stage
+        public Task BroadcastStageCreated(string campaignId,string mapId, MapStageDto stage, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).StageCreated(campaignId, mapId, stage, originClientId);
+
+        public Task BroadcastStageUpdated(string stageId, MapStageDto payload, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).StageUpdated(stageId, payload, originClientId);
+
+        public Task BroadcastStageDeleted(string campaignId, string mapId, string stageId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).StageDeleted(campaignId, mapId, stageId, originClientId);
+
+        //Map
+        public Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).MapCreated(campaignId, payload, originClientId);
+        public Task BroadcastMapUpdated(string campaignId, MapDto payload, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).MapUpdated(campaignId, payload, originClientId);
+        public Task BroadcastMapDeleted(string campaignId, string mapId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).MapDeleted(campaignId, mapId, originClientId);
+
+    }
+}

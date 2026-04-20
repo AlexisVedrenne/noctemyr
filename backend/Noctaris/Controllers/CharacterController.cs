@@ -1,0 +1,147 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Noctaris.DTOs.World;
+using Noctaris.Exceptions;
+using Noctaris.Services.CharacterService;
+using System.Security.Claims;
+
+[ApiController]
+[Route("api/character")]
+public class CharacterController : ControllerBase
+{
+    private readonly ICharacterService _characterService;
+    public CharacterController(ICharacterService characterService)
+    {
+        _characterService = characterService;
+    }
+
+    [HttpGet("all")]
+    [Authorize]
+    public async Task<IActionResult> GetAllCharacter()
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+
+            Guid userId = Guid.Parse(userIdClaim);
+
+            var result = await _characterService.FetchAllByIdUser(userId);
+            return Ok(result);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpGet("all/campaign/{idCampaign}")]
+    [Authorize]
+    public async Task<IActionResult> GetAllCharacter([FromRoute] Guid idCampaign)
+    {
+        try
+        {
+            var result = await _characterService.FetchAllByIdCampaign(idCampaign);
+            return Ok(result);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+
+
+    [HttpGet("{id}")]
+    [Authorize]
+    public async Task<IActionResult> GetCharacter([FromRoute] Guid id)
+    {
+        try
+        {
+            CharacterDto characterDto = await _characterService.FetchCharacterById(id);
+            return Ok(characterDto);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> CreateCharacter([FromBody] CharacterDto characterDto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            CharacterDto dto = await _characterService.CreateCharacter(characterDto, originClientId);
+            return Ok(new { dto, message = "Personnage créé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la création d'un personnage : {ex.Message}" });
+        }
+    }
+
+    [HttpPut]
+    [Authorize]
+    public async Task<IActionResult> UpdateCharacter([FromBody] CharacterDto characterDto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _characterService.UpdateCharacter(characterDto, originClientId);
+            return Ok(new { message = "Personnage mis à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
+        }
+    }
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteCharacter([FromRoute] Guid id)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+            {
+                throw new AppException("Token invalide ou utilisateur non trouvé.");
+            }
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            Guid userId = Guid.Parse(userIdClaim);
+            await _characterService.DeleteCharacter(id, userId, originClientId);
+            return Ok(new { message = "Personnage supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
+        }
+    }
+}
+
