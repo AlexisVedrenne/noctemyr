@@ -200,6 +200,24 @@ namespace Noctaris.Repositories.CampaignRepo
             }
         }
 
-
+        public async Task UpdateStatusAsync(Guid id, CampaignStatus status)
+        {
+            try
+            {
+                var campaign = await _context.Campaigns.FindAsync(id)
+                    ?? throw new AppException("Campagne introuvable.", 404);
+                campaign.Status = status;
+                campaign.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+            catch (AppException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la mise à jour du statut : {ex.Message}", ex);
+            }
+        }
     }
 }

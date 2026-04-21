@@ -8,6 +8,36 @@
         <q-badge color="accent" outline class="text-uppercase">Noctaris</q-badge>
         <q-separator vertical spaced dark />
         <div class="text-subtitle2">{{ campaign.currentCampaign?.name }}</div>
+        <q-separator vertical spaced dark />
+        <q-btn-dropdown
+          flat
+          dense
+          :color="statusColor"
+          :label="campaignStatusLabel"
+          size="sm"
+          no-caps
+          class="q-ml-xs"
+          :disable="!isMJ"
+        >
+          <q-list dense>
+            <q-item clickable v-close-popup @click="changeStatus('Preparation')" :active="campaignStatus === 'Preparation'">
+              <q-item-section avatar><q-icon name="build" color="blue-grey" size="xs" /></q-item-section>
+              <q-item-section>Préparation</q-item-section>
+            </q-item>
+            <q-item clickable v-close-popup @click="changeStatus('Active')" :active="campaignStatus === 'Active'">
+              <q-item-section avatar><q-icon name="play_arrow" color="positive" size="xs" /></q-item-section>
+              <q-item-section>En cours</q-item-section>
+            </q-item>
+            <q-item clickable v-close-popup @click="changeStatus('Paused')" :active="campaignStatus === 'Paused'">
+              <q-item-section avatar><q-icon name="pause" color="warning" size="xs" /></q-item-section>
+              <q-item-section>En pause</q-item-section>
+            </q-item>
+            <q-item clickable v-close-popup @click="changeStatus('Ended')" :active="campaignStatus === 'Ended'">
+              <q-item-section avatar><q-icon name="stop" color="negative" size="xs" /></q-item-section>
+              <q-item-section>Terminée</q-item-section>
+            </q-item>
+          </q-list>
+        </q-btn-dropdown>
       </div>
       <q-space />
       <div class="row items-center q-gutter-xs">
@@ -130,6 +160,12 @@
         </q-fab>
 
         <!-- Quick lighting presets -->
+      </div>
+
+      <!-- Pause overlay (joueurs uniquement) -->
+      <div v-if="campaignStatus === 'Paused' && !isMJ" class="paused-overlay">
+        <q-icon name="pause_circle" size="72px" color="grey-4" />
+        <div class="text-h5 text-grey-4 q-mt-md">Session en pause</div>
       </div>
 
       <!-- Viewport (map has its own resolution) -->
@@ -295,6 +331,7 @@ import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
 import { api } from 'src/boot/axios';
+import session from 'src/plugin/localStorage';
 import { useGridSnap } from 'src/composables/useGridSnap';
 import { usePanZoom } from 'src/composables/usePanZoom';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
@@ -426,6 +463,34 @@ watch(
   },
 );
 const apiBase = api.defaults.baseURL;
+
+// Campaign status
+const isMJ = computed(() => {
+  const user = session.getUser();
+  return user?.roles?.some((r) => r.name === 'SuperAdmin' || r.name === 'Admin') ?? false;
+});
+const campaignStatus = computed(() => campaign.currentCampaign?.status ?? 'Preparation');
+const statusColor = computed(() => {
+  switch (campaignStatus.value) {
+    case 'Active': return 'positive';
+    case 'Paused': return 'warning';
+    case 'Ended': return 'grey';
+    default: return 'blue-grey';
+  }
+});
+const campaignStatusLabel = computed(() => {
+  switch (campaignStatus.value) {
+    case 'Preparation': return 'Préparation';
+    case 'Active': return 'En cours';
+    case 'Paused': return 'En pause';
+    case 'Ended': return 'Terminée';
+    default: return campaignStatus.value;
+  }
+});
+async function changeStatus(status: string) {
+  if (!campaign.currentCampaignId) return;
+  await campaign.updateStatus(campaign.currentCampaignId, status);
+}
 
 // Tokens for current stage
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
@@ -592,5 +657,16 @@ async function onDrop(e: DragEvent) {
   background: #1e293b;
   border-radius: 8px;
   min-width: 220px;
+}
+.paused-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  pointer-events: none;
 }
 </style>

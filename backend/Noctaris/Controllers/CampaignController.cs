@@ -4,6 +4,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
 using Noctaris.Services.CampaignService;
 using System.Security.Claims;
+using System.Linq;
 
 [ApiController]
 [Route("api/campaign")]
@@ -181,6 +182,30 @@ public class CampaignController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
         }
     }
+    [HttpPut("{id}/status")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    public async Task<IActionResult> UpdateCampaignStatus([FromRoute] Guid id, [FromBody] UpdateCampaignStatusDto dto)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                throw new AppException("Token invalide ou utilisateur non trouvé.");
+            Guid userId = Guid.Parse(userIdClaim);
+            string originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
+            await _campaignService.UpdateCampaignStatus(id, dto.Status, userId, originClientId);
+            return Ok(new { message = "Statut mis à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la mise à jour du statut : {ex.Message}" });
+        }
+    }
+
     [HttpGet("player/all/{campaignId}")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> RemovePlayerCampaign([FromRoute] Guid campaignId)

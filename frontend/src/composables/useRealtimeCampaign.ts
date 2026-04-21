@@ -3,6 +3,7 @@ import { realtime } from 'src/boot/realtime';
 import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
+import { CampaignStore } from 'src/stores/campaign';
 
 // function getClientId(): string {
 //   const key = 'noctaris-client-id';
@@ -25,6 +26,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
   const characterStore = CharacterStore();
   const tokenStore = TokenStore();
   const mapStore = MapStore();
+  const campaignStore = CampaignStore();
 
   // Handlers
   realtime.setHandlers({
@@ -157,6 +159,16 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       ) {
         const first = newStages[0];
         mapStore.$patch({ currentStageLevel: first ? (first.level ?? 0) : 0 });
+      }
+    },
+  });
+
+  realtime.setHandlers({
+    onCampaignStatusChanged: (campaignId, status) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      if (campaignStore.currentCampaign) {
+        campaignStore.currentCampaign = { ...campaignStore.currentCampaign, status };
       }
     },
   });

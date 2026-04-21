@@ -7,6 +7,7 @@ using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.DTOs.User;
+using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.CampaignService
 {
@@ -17,14 +18,16 @@ namespace Noctaris.Services.CampaignService
         private readonly IWorldRepository _worldRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICharacterRepository _characterRepository;
+        private readonly IRealtimeNotifier _realtime;
 
-        public CampaignService(ICampaignRepository campaignRepository,IWorldRepository worldRepository,IUserRepository userRepository,ICharacterRepository characterRepository,IMapper mapper)
+        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime)
         {
             _mapper = mapper;
             _campaignRepository = campaignRepository;
             _worldRepository = worldRepository;
             _userRepository = userRepository;
-           _characterRepository = characterRepository;
+            _characterRepository = characterRepository;
+            _realtime = realtime;
         }
 
         public async Task<CampaignDto> FetchCampaignById(Guid id)
@@ -241,6 +244,31 @@ namespace Noctaris.Services.CampaignService
                 throw new Exception("Erreur lors de la suppression du joueur ou de son personnage.", ex);
             }
         }
+        public async Task UpdateCampaignStatus(Guid id, string status, Guid userId, string originClientId)
+        {
+            try
+            {
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(id)
+                    ?? throw new AppException("Campagne introuvable.", 404);
+                var world = await _worldRepository.FetchWorldByIdAsync(campaign.WorldId)
+                    ?? throw new AppException("Univers introuvable.", 404);
+                if (world.Owner?.Id != userId)
+                    throw new AppException("Vous n'êtes pas le propriétaire de cette campagne.", 401);
+                if (!Enum.TryParse<CampaignStatus>(status, out var newStatus))
+                    throw new AppException($"Statut invalide : {status}.", 400);
+                await _campaignRepository.UpdateStatusAsync(id, newStatus);
+                await _realtime.BroadcastCampaignStatusChanged(id.ToString(), status, originClientId);
+            }
+            catch (AppException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la mise à jour du statut.", ex);
+            }
+        }
+
         async public Task<ICollection<OwnerDto>> FetchAllPlayerInCampaign(Guid campaingId)
         {
             try

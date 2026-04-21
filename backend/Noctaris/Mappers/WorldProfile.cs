@@ -4,11 +4,20 @@ using Noctaris.Entities;
 
 namespace Noctaris.Mappers
 {
-    public class WorldProfile :Profile
+    public class WorldProfile : Profile
     {
+        private static CampaignStatus ParseCampaignStatus(string? s)
+        {
+            if (Enum.TryParse<CampaignStatus>(s, out var result)) return result;
+            return CampaignStatus.Preparation;
+        }
+
         public WorldProfile()
         {
-            CreateMap<CampaignDto, Campaign>().ReverseMap();
+            CreateMap<Campaign, CampaignDto>()
+                .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()));
+            CreateMap<CampaignDto, Campaign>()
+                .ForMember(d => d.Status, o => o.MapFrom(s => ParseCampaignStatus(s.Status)));
 
             CreateMap<CampaignUserRoleDto, CampaignUserRole>().ReverseMap();
 

@@ -194,6 +194,21 @@ export const CampaignStore = defineStore('campaign', {
         }
       }
     },
+    async updateStatus(id: string, status: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}/${id}/status`, { status });
+        if (this.currentCampaign?.id === id) {
+          this.currentCampaign = { ...this.currentCampaign, status };
+        }
+        notify.doneNotify(data.message ?? 'Statut mis à jour');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) { notify.errorNotify(response.message); return; }
+        }
+        notify.errorNotify('Erreur lors de la mise à jour du statut');
+      }
+    },
     async fetchAllPlayerInCampaign() {
       try {
         const { data } = await api.get(`${baseUrl}/player/all/${this.currentCampaignId}`);

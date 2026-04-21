@@ -14,5 +14,6 @@ namespace Noctaris.Repositories.CampaignRepo
         Task AddPlayerAsync(Campaign campaign, User player);
         Task RemovePlayerAsync(Campaign campaign, User player);
         Task<ICollection<User>> FetchAllUserInCampaign(Guid campaignId);
+        Task UpdateStatusAsync(Guid id, CampaignStatus status);
     }
 }

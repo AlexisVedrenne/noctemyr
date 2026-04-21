@@ -116,9 +116,10 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
   - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
 - [ ] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
-- [ ] **États de campagne** — champ `status` sur Campaign, transitions MJ-only, vérification dans le hub SignalR
-  - Bouton Pause dans la GamePage — overlay visible côté joueurs
-  - Mode Préparation : MJ configure tout (tokens, scènes, rencontres, notes) avant d'inviter les joueurs
+- [x] **États de campagne** — champ `status` sur Campaign, transitions libres MJ-only, broadcast SignalR
+  - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
+  - Badge statut sur CardCampaign
+  - Overlay pause visible côté joueurs
 - [ ] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
 - [ ] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [ ] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
@@ -235,7 +236,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Pings / marqueurs carte | 🚫 absent |
 | Templates de rencontres | 🚫 absent |
 | Mode spectateur | 🚫 absent |
-| États de campagne (Préparation/Active/Pause/Terminée) | 🚫 absent |
+| États de campagne (Préparation/Active/Pause/Terminée) | ✅ complet |
 | Notes de préparation MJ | 🚫 absent |
 | Messages privés MJ→joueur | ✅ complet (chuchotements, groupes SignalR user:{id}) |
 | Historique des jets | ✅ complet (filtre front Tout/Jets/Messages) |

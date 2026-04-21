@@ -29,6 +29,8 @@ namespace Noctaris.Hubs
         //Chat
         Task MessageCreated(string campaignId, ChatMessageDto message, string originClientId);
         Task MessageDeleted(string campaignId, string messageId, string originClientId);
+        //Campaign
+        Task CampaignStatusChanged(string campaignId, string status, string originClientId);
     }
 
     [Authorize]

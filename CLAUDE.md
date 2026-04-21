@@ -138,12 +138,13 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - Rendu jeu : carte image + grille CSS + tokens HTML/CSS + lighting CSS
 - Brouillard de guerre Pixi.js + persistance ExplorationHistory (JSONB)
 - Gestionnaire de médias (upload, dossiers, thumbnails)
+- Chat temps réel (texte + dés + chuchotements + filtres)
+- États de campagne (Preparation/Active/Paused/Ended) — `PUT /api/campaign/{id}/status`, broadcast SignalR, dropdown MJ + badge card + overlay pause joueurs
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder (Phase 2 à venir)
 - `GameActorsPanel.vue` — partiel
 - `GameScenesPanel.vue` — partiel
-- `GameChatPanel.vue` — placeholder (entité ChatMessage en DB, 0 endpoint)
 - `GameCombatPanel.vue` — placeholder (aucun backend)
 - `GameJournalPanel.vue` — placeholder (aucun backend)
 - Page `world/DetailPage.vue` — incomplète
@@ -171,6 +172,7 @@ dotnet ef database update
 3. `AddPasswordResetToken`
 4. `AddInvitation`
 5. `ReplaceRoles`
+6. `AddCampaignStatus` ← à appliquer
 
 ---
 
@@ -178,4 +180,6 @@ dotnet ef database update
 
 - Pixi.js uniquement dans `FogOfWar.vue`, le reste du jeu est HTML/CSS pur
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
-- Phase 2 : Chat + Combat + Journal + États de campagne (voir `documents/roadmap.md`)
+- Migration `AddCampaignStatus` à appliquer : `dotnet ef migrations add AddCampaignStatus && dotnet ef database update`
+- Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs (à faire en Phase 2)
+- Phase 2 restante : Journal + Combat/Initiative + ActorsPanel + ScenesPanel (voir `documents/roadmap.md`)

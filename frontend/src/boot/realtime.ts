@@ -42,6 +42,7 @@ type Handlers = {
   onStageDeleted?: (campaignId: string, mapId: string, stageId: string, originClientId: string) => void;
   onMessageCreated?: (campaignId: string, message: ChatMessageDto, originClientId: string) => void;
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
+  onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -188,6 +189,14 @@ class RealtimeClient {
       (campaignId: string, messageId: string, originClientId: string) => {
         console.debug('[Realtime] MessageDeleted', { campaignId, messageId, originClientId });
         this.handlers.onMessageDeleted?.(campaignId, messageId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'CampaignStatusChanged',
+      (campaignId: string, status: string, originClientId: string) => {
+        console.debug('[Realtime] CampaignStatusChanged', { campaignId, status, originClientId });
+        this.handlers.onCampaignStatusChanged?.(campaignId, status, originClientId);
       },
     );
 

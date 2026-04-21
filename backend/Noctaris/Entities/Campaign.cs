@@ -12,6 +12,7 @@
         public ICollection<Character>? Characters { get; set; }
         public ICollection<ChatMessage>? Messages { get; set; }
         public MediaFile? Cover { get; set; }
+        public CampaignStatus Status { get; set; } = CampaignStatus.Preparation;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

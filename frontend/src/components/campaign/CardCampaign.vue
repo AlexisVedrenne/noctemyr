@@ -89,15 +89,21 @@ const defaultCover =
   'https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=1200&q=80&auto=format&fit=crop';
 
 function statusColor(s?: CampaignDto['status']) {
-  if (s === 'active') return 'positive';
-  if (s === 'ended') return 'grey-7';
-  return 'warning';
+  switch (s) {
+    case 'Active': return 'positive';
+    case 'Paused': return 'warning';
+    case 'Ended': return 'grey-7';
+    default: return 'blue-grey';
+  }
 }
 
 function statusLabel(s?: CampaignDto['status']) {
-  if (s === 'active') return 'Active';
-  if (s === 'ended') return 'Terminée';
-  return 'Planifiée';
+  switch (s) {
+    case 'Active': return 'En cours';
+    case 'Paused': return 'En pause';
+    case 'Ended': return 'Terminée';
+    default: return 'Préparation';
+  }
 }
 
 function deleteCampaing() {

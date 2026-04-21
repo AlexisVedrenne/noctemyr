@@ -18,6 +18,8 @@ namespace Noctaris.DTOs.World
         public WorldDto? World { get; set; }
         [JsonPropertyName("worldId")]
         public Guid WorldId { get; set; }
+        [JsonPropertyName("status")]
+        public string? Status { get; set; }
         [JsonPropertyName("cover")]
         public MediaFileDto? Cover { get; set; }
         [JsonPropertyName("players")]
