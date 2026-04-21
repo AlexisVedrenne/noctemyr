@@ -7,6 +7,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -39,6 +40,8 @@ type Handlers = {
   onStageCreated?: (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => void;
   onStageUpdated?: (stageId: string, stage: MapStageDto, originClientId: string) => void; // stage group
   onStageDeleted?: (campaignId: string, mapId: string, stageId: string, originClientId: string) => void;
+  onMessageCreated?: (campaignId: string, message: ChatMessageDto, originClientId: string) => void;
+  onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -77,8 +80,9 @@ class RealtimeClient {
     this.connection.onreconnecting((err) => {
       console.warn('[Realtime] reconnecting', err);
     });
-    this.connection.onreconnected((connectionId) => {
+    this.connection.onreconnected( (connectionId) => {
       console.info('[Realtime] reconnected', connectionId);
+      void this.flushJoins();
     });
     this.connection.onclose((err) => {
       console.warn('[Realtime] closed', err);
@@ -169,6 +173,21 @@ class RealtimeClient {
       (campaignId: string, mapId: string, stageId: string, originClientId: string) => {
         console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
         this.handlers.onStageDeleted?.(campaignId, mapId, stageId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'MessageCreated',
+      (campaignId: string, message: ChatMessageDto, originClientId: string) => {
+        console.debug('[Realtime] MessageCreated', { campaignId, message, originClientId });
+        this.handlers.onMessageCreated?.(campaignId, message, originClientId);
+      },
+    );
+    this.connection.on(
+      'MessageDeleted',
+      (campaignId: string, messageId: string, originClientId: string) => {
+        console.debug('[Realtime] MessageDeleted', { campaignId, messageId, originClientId });
+        this.handlers.onMessageDeleted?.(campaignId, messageId, originClientId);
       },
     );
 

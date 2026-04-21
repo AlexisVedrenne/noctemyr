@@ -1,15 +1,14 @@
-// src/interfaces/api/chatMessage.ts
 import { z } from 'zod';
 import { CharacterDtoSchema } from './characterDto';
-import { CampaignDtoSchema } from './campaignDto';
 
-export const ChatMessageDtoSchema: z.ZodType<object> = z.object({
-  id: z.string(), // Guid en TS = string
+export const ChatMessageDtoSchema = z.object({
+  id: z.string(),
   content: z.string(),
-  author: z.lazy(() => CharacterDtoSchema),
-  campaign: z.lazy(() => CampaignDtoSchema),
+  author: z.lazy(() => CharacterDtoSchema).nullable().optional(),
+  senderPseudo: z.string().default(''),
+  campaign: z.object({ id: z.string().optional() }).passthrough().nullable().optional(),
   isShow: z.boolean(),
-  updatedAt: z.string(), // Date en JSON = string ISO
+  updatedAt: z.string(),
   createdAt: z.string(),
 });
 
