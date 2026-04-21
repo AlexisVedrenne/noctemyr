@@ -171,7 +171,7 @@ function onDeleteMap(m: MapDto) {
     `Supprimer la carte '${m.name}' et tous ses étages ?`,
     'Confirmer et supprimer',
     async () => {
-      if (campaign.currentCampaignId) await mapStore.deleteMap(m.id!, campaign.currentCampaignId);
+      if (campaign.currentCampaignId) await mapStore.deleteMap(m.id, campaign.currentCampaignId);
     },
     `Suppression de ${m.name}...`,
   );
