@@ -90,8 +90,11 @@ namespace Noctaris.Repositories.TokenRepo
                     throw new ArgumentNullException(nameof(stageId));
                 }
                 var tokens = await _context.Tokens
-                        .Include(t=>t.Character)
-                        .Where(t=>t.StageId == stageId).ToListAsync();
+                        .Include(t => t.Character)
+                            .ThenInclude(c => c.Owner)
+                        .Include(t => t.Character)
+                            .ThenInclude(c => c.Type)
+                        .Where(t => t.StageId == stageId).ToListAsync();
                 return tokens;
             }
             catch (Exception ex)
