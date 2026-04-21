@@ -14,6 +14,8 @@ namespace Noctaris.Mappers
             CreateMap<MapStageTokenDto, MapStage>().ReverseMap();
 
             CreateMap<TokenDto, Token>().ReverseMap();
+
+            CreateMap<MjNoteDto, MjNote>().ReverseMap();
         }
        
     }

@@ -26,6 +26,7 @@ namespace Noctaris.Data
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<Invitation> Invitations { get; set; }
         public DbSet<JournalEntry> JournalEntries { get; set; }
+        public DbSet<MjNote> MjNotes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -47,6 +48,22 @@ namespace Noctaris.Data
                 .HasOne(c => c.Owner)
                 .WithMany(u => u.Characters)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<MjNote>()
+                .HasOne(n => n.MapStage)
+                .WithMany()
+                .HasForeignKey(n => n.MapStageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MjNote>()
+                .HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MjNote>()
+                .HasIndex(n => new { n.MapStageId, n.UserId })
+                .IsUnique();
 
             modelBuilder.Entity<JournalEntry>()
                 .HasOne(e => e.Author)

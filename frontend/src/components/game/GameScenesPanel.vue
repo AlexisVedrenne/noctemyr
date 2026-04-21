@@ -114,13 +114,37 @@
         </q-item>
       </q-list>
     </q-card-section>
+
+    <!-- Notes MJ pour la scène active -->
+    <template v-if="mapStore.currentStage">
+      <q-separator />
+      <q-card-section class="q-pb-xs">
+        <div class="text-caption text-grey-5 q-mb-xs">
+          <q-icon name="lock" size="12px" class="q-mr-xs" />Notes MJ — {{ mapStore.currentStage.name }}
+        </div>
+        <q-input
+          v-model="noteContent"
+          type="textarea"
+          dense
+          outlined
+          rows="5"
+          placeholder="Notes privées pour cette scène..."
+          @update:model-value="onNoteChange"
+        />
+        <div class="text-right q-mt-xs">
+          <span v-if="noteSaving" class="text-caption text-grey-5">Sauvegarde...</span>
+          <span v-else-if="noteContent" class="text-caption text-grey-6">Auto-sauvegardé</span>
+        </div>
+      </q-card-section>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
+import { MjNoteStore } from 'src/stores/mjNote';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import MapForm from '../form/map/MapForm.vue';
@@ -131,8 +155,35 @@ import { api } from 'src/boot/axios';
 
 const campaign = CampaignStore();
 const mapStore = MapStore();
+const mjNoteStore = MjNoteStore();
 const search = ref('');
 const apiBase = api.defaults.baseURL;
+
+// Notes MJ
+const noteContent = ref('');
+const noteSaving = ref(false);
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(
+  () => mapStore.currentStage?.id,
+  async (stageId) => {
+    if (!stageId) { noteContent.value = ''; return; }
+    await mjNoteStore.fetch(stageId);
+    noteContent.value = mjNoteStore.getNote(stageId);
+  },
+  { immediate: true },
+);
+
+function onNoteChange() {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout( () => {
+    const stageId = mapStore.currentStage?.id;
+    if (!stageId) return;
+    noteSaving.value = true;
+    void mjNoteStore.upsert(stageId, noteContent.value);
+    noteSaving.value = false;
+  }, 1500);
+}
 
 const filteredMaps = computed(() => {
   const s = search.value.trim().toLowerCase();

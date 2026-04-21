@@ -115,14 +115,14 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Boutons rapides d20 / d6 + formulaire personnalisé dans le header du chat
   - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
   - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
-- [ ] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
+- [x] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
 - [x] **États de campagne** — champ `status` sur Campaign, transitions libres MJ-only, broadcast SignalR
   - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
   - Badge statut sur CardCampaign
   - Overlay pause visible côté joueurs
-- [ ] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
-- [ ] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
-- [ ] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
+- [x] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
+- [x] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
+- [x] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
 - [ ] **Tracker d'initiative / combat** — panel cinématique en bas de l'écran
   - Combattants affichés comme cartes horizontales dans l'ordre d'initiative
   - Carte active mise en évidence (glow, taille), animation slide au changement de tour

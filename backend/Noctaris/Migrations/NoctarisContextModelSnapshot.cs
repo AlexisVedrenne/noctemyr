@@ -619,6 +619,38 @@ namespace Noctaris.Migrations
                     b.ToTable("MediaLinks");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.MjNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MapStageId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("MjNotes");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1049,6 +1081,25 @@ namespace Noctaris.Migrations
                         .IsRequired();
 
                     b.Navigation("Folder");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.MjNote", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany()
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MapStage");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.PasswordResetToken", b =>
