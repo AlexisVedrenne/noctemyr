@@ -8,6 +8,11 @@ export const ChatMessageDtoSchema = z.object({
   senderPseudo: z.string().default(''),
   campaign: z.object({ id: z.string().optional() }).passthrough().nullable().optional(),
   isShow: z.boolean(),
+  targetUserId: z.string().nullable().optional(),
+  messageType: z.number().default(0),
+  diceFormula: z.string().nullable().optional(),
+  diceTotal: z.number().nullable().optional(),
+  diceDetails: z.string().nullable().optional(),
   updatedAt: z.string(),
   createdAt: z.string(),
 });

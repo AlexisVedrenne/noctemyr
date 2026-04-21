@@ -27,6 +27,7 @@ using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
 using Noctaris.Services.Email;
+using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.TokenService;
 using Noctaris.Services.WorldService;
@@ -97,6 +98,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {

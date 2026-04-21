@@ -36,6 +36,14 @@ namespace Noctaris.Hubs
     {
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
 
+        public override async Task OnConnectedAsync()
+        {
+            var userId = Context.UserIdentifier;
+            if (!string.IsNullOrEmpty(userId))
+                await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+            await base.OnConnectedAsync();
+        }
+
         public async Task JoinStage(string stageId)
         {
             if (!string.IsNullOrWhiteSpace(stageId))

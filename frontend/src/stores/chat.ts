@@ -29,9 +29,9 @@ export const ChatStore = defineStore('chat', {
       }
     },
 
-    async sendMessage(content: string, campaignId: string, authorId?: string | null) {
+    async sendMessage(content: string, campaignId: string, authorId?: string | null, targetUserId?: string | null) {
       try {
-        const { data } = await api.post(`${baseUrl}`, { content, authorId: authorId ?? null, campaignId });
+        const { data } = await api.post(`${baseUrl}`, { content, authorId: authorId ?? null, campaignId, targetUserId: targetUserId ?? null });
         if (data?.dto) {
           this.addMessage(data.dto as ChatMessageDto);
         }

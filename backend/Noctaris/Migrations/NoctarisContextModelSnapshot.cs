@@ -235,12 +235,27 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DiceDetails")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DiceFormula")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("DiceTotal")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsShow")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("MessageType")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SenderPseudo")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

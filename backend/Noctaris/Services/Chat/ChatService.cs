@@ -3,6 +3,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.ChatRepo;
+using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.ChatService
@@ -12,12 +13,14 @@ namespace Noctaris.Services.ChatService
         private readonly IChatRepository _chatRepository;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
+        private readonly IDiceService _dice;
 
-        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime)
+        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice)
         {
             _chatRepository = chatRepository;
             _mapper = mapper;
             _realtime = realtime;
+            _dice = dice;
         }
 
         public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId)
@@ -39,15 +42,48 @@ namespace Noctaris.Services.ChatService
                 UserId = userId,
                 SenderPseudo = userPseudo,
                 CampaignId = dto.CampaignId,
+                TargetUserId = dto.TargetUserId,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
-                IsShow = true
+                IsShow = true,
+                MessageType = 0
             };
+
+            if (_dice.IsDiceRoll(dto.Content))
+            {
+                var prefixes = new[] { "/r ", "/roll " };
+                var formula = dto.Content.Trim();
+                foreach (var prefix in prefixes)
+                {
+                    if (formula.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        formula = formula[prefix.Length..].Trim();
+                        break;
+                    }
+                }
+
+                try
+                {
+                    var roll = _dice.Roll(formula);
+                    message.MessageType = 1;
+                    message.Content = roll.Formula;
+                    message.DiceFormula = roll.Formula;
+                    message.DiceTotal = roll.Total;
+                    message.DiceDetails = roll.DetailsJson;
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new AppException(ex.Message, 400);
+                }
+            }
 
             var created = await _chatRepository.CreateAsync(message);
             var result = _mapper.Map<ChatMessageDto>(created);
 
-            await _realtime.BroadcastMessageCreated(dto.CampaignId.ToString(), result, originClientId ?? string.Empty);
+            if (dto.TargetUserId.HasValue)
+                await _realtime.BroadcastPrivateMessage(userId.ToString(), dto.TargetUserId.Value.ToString(), dto.CampaignId.ToString(), result, originClientId ?? string.Empty);
+            else
+                await _realtime.BroadcastMessageCreated(dto.CampaignId.ToString(), result, originClientId ?? string.Empty);
 
             return result;
         }

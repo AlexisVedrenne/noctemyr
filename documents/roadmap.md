@@ -109,10 +109,12 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 ### Phase 2 — Finir le loop de base
 *Objectif : une session de JDR jouable de bout en bout*
 
-- [ ] **Chat en jeu** — endpoints REST + SignalR `MessageSent`
-  - Messages privés MJ → joueur spécifique (secrets en jeu)
-  - Dés dans le chat : `/r 2d6+3`, résultat broadcasté à tous
-  - Historique des jets consultable après la session
+- [x] **Chat en jeu** — endpoints REST + SignalR `MessageCreated/MessageDeleted`
+  - Messages texte avec speaker (pseudo ou nom du personnage si token sélectionné)
+  - Dés dans le chat : `/r 2d6+3`, résultat broadcasté à tous (backend autoritatif)
+  - Boutons rapides d20 / d6 + formulaire personnalisé dans le header du chat
+  - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
+  - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
 - [ ] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
 - [ ] **États de campagne** — champ `status` sur Campaign, transitions MJ-only, vérification dans le hub SignalR
   - Bouton Pause dans la GamePage — overlay visible côté joueurs
@@ -216,7 +218,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Brouillard de guerre (Pixi.js + persistance) | ✅ complet |
 | Médias (upload, dossiers, thumbnails) | ✅ complet |
 | SignalR temps réel | ✅ complet |
-| Chat | 🚫 placeholder (entité DB, 0 endpoint) |
+| Chat | ✅ complet (texte + dés + boutons rapides) |
 | Combat / Initiative | 🚫 placeholder (rien) |
 | Journal | 🚫 placeholder (rien) |
 | Timeline / Lore | 🚫 absent |
@@ -235,6 +237,6 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Mode spectateur | 🚫 absent |
 | États de campagne (Préparation/Active/Pause/Terminée) | 🚫 absent |
 | Notes de préparation MJ | 🚫 absent |
-| Messages privés MJ→joueur | 🚫 absent |
-| Historique des jets | 🚫 absent |
+| Messages privés MJ→joueur | ✅ complet (chuchotements, groupes SignalR user:{id}) |
+| Historique des jets | ✅ complet (filtre front Tout/Jets/Messages) |
 | VFX combat (Pixi.js) | 🚫 absent |

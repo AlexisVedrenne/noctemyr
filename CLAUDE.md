@@ -150,6 +150,20 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 ---
 
+## Règles absolues — Migrations EF Core
+
+**Ne jamais créer de fichiers de migration manuellement.**
+EF Core gère le snapshot et les Designer files — toute migration écrite à la main crée des incohérences.
+
+Quand un changement d'entité nécessite une migration, donner la commande à exécuter :
+```bash
+cd backend/Noctaris
+dotnet ef migrations add <NomDeLaMigration>
+dotnet ef database update
+```
+
+---
+
 ## Migrations EF Core (ordre chronologique)
 
 1. (initiales — avant avril 2026)

@@ -60,5 +60,10 @@ namespace Noctaris.Services.Realtime
             => _hub.Clients.Group(GroupName("campaign", campaignId)).MessageCreated(campaignId, message, originClientId);
         public Task BroadcastMessageDeleted(string campaignId, string messageId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).MessageDeleted(campaignId, messageId, originClientId);
+        public async Task BroadcastPrivateMessage(string senderId, string targetUserId, string campaignId, ChatMessageDto message, string originClientId)
+        {
+            await _hub.Clients.Group($"user:{senderId}").MessageCreated(campaignId, message, originClientId);
+            await _hub.Clients.Group($"user:{targetUserId}").MessageCreated(campaignId, message, originClientId);
+        }
     }
 }

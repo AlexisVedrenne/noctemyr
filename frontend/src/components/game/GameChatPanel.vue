@@ -6,23 +6,81 @@
         <div v-if="chatStore.loading" class="text-center q-py-md">
           <q-spinner color="accent" size="24px" />
         </div>
-        <div v-else-if="chatStore.messages.length === 0" class="chat-empty">
+        <div v-else-if="filteredMessages.length === 0" class="chat-empty">
           Aucun message pour l'instant.
         </div>
         <div
-          v-for="msg in chatStore.messages"
+          v-for="msg in filteredMessages"
           :key="msg.id"
-          class="chat-message"
+          :class="['chat-message', { 'chat-message--roll': msg.messageType === 1, 'chat-message--whisper': !!msg.targetUserId }]"
         >
           <div class="chat-author-block">
             <span class="chat-author">{{ msg.author?.name ?? msg.senderPseudo }}</span>
             <span v-if="msg.author" class="chat-pseudo">{{ msg.senderPseudo }}</span>
           </div>
+          <span v-if="msg.targetUserId" class="chat-whisper-badge">
+            <q-icon name="lock" size="10px" /> chuchoté
+          </span>
           <span class="chat-time">{{ formatTime(msg.createdAt) }}</span>
-          <div class="chat-content">{{ msg.content }}</div>
+
+          <!-- Dice roll display -->
+          <template v-if="msg.messageType === 1">
+            <div class="dice-roll">
+              <span class="dice-formula">🎲 {{ msg.diceFormula }}</span>
+              <div class="dice-dice-row">
+                <span
+                  v-for="(die, i) in parseDiceDetails(msg.diceDetails)"
+                  :key="i"
+                  class="dice-die"
+                >{{ die }}</span>
+              </div>
+              <span class="dice-total">= {{ msg.diceTotal }}</span>
+            </div>
+          </template>
+          <div v-else class="chat-content">{{ msg.content }}</div>
         </div>
       </div>
     </q-scroll-area>
+
+    <q-separator color="white" style="opacity: 0.08" />
+
+    <!-- Filter bar -->
+    <div class="chat-filter-bar q-px-sm q-py-xs row items-center q-gutter-xs">
+      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'all' ? 'accent' : 'grey-6'" label="Tout" @click="rollFilter = 'all'" />
+      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'rolls' ? 'deep-purple-4' : 'grey-6'" icon="mdi-dice-multiple" label="Jets" @click="rollFilter = 'rolls'" />
+      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'messages' ? 'positive' : 'grey-6'" icon="chat" label="Messages" @click="rollFilter = 'messages'" />
+    </div>
+
+    <q-separator color="white" style="opacity: 0.08" />
+
+    <!-- Whisper selector -->
+    <div class="chat-whisper-row q-px-sm q-py-xs row items-center q-gutter-xs">
+      <q-icon name="lock" size="14px" :color="whisperTarget ? 'amber-5' : 'grey-6'" />
+      <q-select
+        v-model="whisperTarget"
+        :options="players"
+        option-label="pseudo"
+        option-value="id"
+        dense dark borderless
+        clearable
+        placeholder="Chuchoter à..."
+        class="whisper-select col"
+        emit-value
+        map-options
+      >
+        <template #option="scope">
+          <q-item v-bind="scope.itemProps">
+            <q-item-section>
+              <q-item-label>{{ scope.opt.pseudo }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </template>
+        <template #selected>
+          <span v-if="whisperTarget" class="text-amber-5 text-caption">→ {{ whisperTarget.pseudo }}</span>
+          <span v-else class="text-grey-6 text-caption">Message public</span>
+        </template>
+      </q-select>
+    </div>
 
     <q-separator color="white" style="opacity: 0.08" />
 
@@ -30,25 +88,14 @@
     <q-card-actions class="q-pa-sm chat-input-row">
       <q-input
         v-model="message"
-        dense
-        dark
-        borderless
+        dense dark borderless
         class="chat-input col"
-        placeholder="Envoyer un message..."
+        :placeholder="whisperTarget ? `Chuchoter à ${whisperTarget.pseudo}...` : 'Envoyer un message...'"
         autogrow
         :max-height="80"
         @keydown.enter.prevent="onEnter"
       />
-      <q-btn
-        flat
-        dense
-        round
-        icon="send"
-        color="positive"
-        :disable="!canSend"
-        class="chat-send-btn"
-        @click="sendMessage"
-      />
+      <q-btn flat dense round icon="send" :color="whisperTarget ? 'amber-5' : 'positive'" :disable="!canSend" class="chat-send-btn" @click="sendMessage" />
     </q-card-actions>
   </div>
 </template>
@@ -62,6 +109,7 @@ import { realtime } from 'src/boot/realtime';
 import session from 'src/plugin/localStorage';
 import type { QScrollArea } from 'quasar';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
+import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
 const chatStore = ChatStore();
 const campaignStore = CampaignStore();
@@ -69,8 +117,21 @@ const tokenStore = TokenStore();
 
 const message = ref('');
 const scrollAreaRef = ref<InstanceType<typeof QScrollArea> | null>(null);
+const rollFilter = ref<'all' | 'rolls' | 'messages'>('all');
+const whisperTarget = ref<OwnerDto | null>(null);
 
 const currentUserId = computed(() => session.getUser()?.id ?? null);
+
+const players = computed<OwnerDto[]>(() => {
+  const all = (campaignStore.currentPlayers as unknown as OwnerDto[]) ?? [];
+  return all.filter((p) => p.id && p.id !== currentUserId.value);
+});
+
+const filteredMessages = computed(() => {
+  if (rollFilter.value === 'rolls') return chatStore.messages.filter((m) => m.messageType === 1);
+  if (rollFilter.value === 'messages') return chatStore.messages.filter((m) => m.messageType === 0);
+  return chatStore.messages;
+});
 
 const selectedCharacterId = computed<string | null>(() => {
   const tokenId = tokenStore.selected.tokenId;
@@ -82,6 +143,11 @@ const selectedCharacterId = computed<string | null>(() => {
 });
 
 const canSend = computed(() => message.value.trim().length > 0);
+
+function parseDiceDetails(json: string | null | undefined): number[] {
+  if (!json) return [];
+  try { return JSON.parse(json) as number[]; } catch { return []; }
+}
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -99,7 +165,7 @@ async function sendMessage() {
   if (!canSend.value || !campaignStore.currentCampaignId) return;
   const content = message.value.trim();
   message.value = '';
-  await chatStore.sendMessage(content, campaignStore.currentCampaignId, selectedCharacterId.value);
+  await chatStore.sendMessage(content, campaignStore.currentCampaignId, selectedCharacterId.value, whisperTarget.value?.id ?? null);
 }
 
 function onEnter(e: KeyboardEvent) {
@@ -121,7 +187,10 @@ watch(() => chatStore.messages.length, scrollToBottom);
 
 onMounted(async () => {
   const cid = campaignStore.currentCampaignId;
-  if (cid) await chatStore.fetchByCampaign(cid);
+  if (cid) {
+    await chatStore.fetchByCampaign(cid);
+    await campaignStore.fetchAllPlayerInCampaign();
+  }
   scrollToBottom();
   realtime.setHandlers({ onMessageCreated, onMessageDeleted });
 });
@@ -129,6 +198,13 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   chatStore.clear();
 });
+
+async function quickRoll(formula: string) {
+  if (!campaignStore.currentCampaignId) return;
+  await chatStore.sendMessage(`/r ${formula}`, campaignStore.currentCampaignId, selectedCharacterId.value, whisperTarget.value?.id ?? null);
+}
+
+defineExpose({ quickRoll });
 </script>
 
 <style scoped lang="scss">
@@ -140,8 +216,8 @@ onBeforeUnmount(() => {
 }
 
 .chat-messages {
-  flex: 1 1 340px;
-  min-height: 340px;
+  flex: 1 1 300px;
+  min-height: 300px;
 }
 
 .chat-messages-inner {
@@ -174,6 +250,16 @@ onBeforeUnmount(() => {
   }
 }
 
+.chat-message--roll {
+  border-color: rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.08);
+}
+
+.chat-message--whisper {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.05);
+}
+
 .chat-author-block {
   display: flex;
   flex-direction: column;
@@ -193,6 +279,15 @@ onBeforeUnmount(() => {
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
+.chat-whisper-badge {
+  font-size: 10px;
+  color: #fbbf24;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .chat-time {
   font-size: 11px;
   color: rgba(248, 250, 252, 0.35);
@@ -206,6 +301,25 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   font-family: 'Plus Jakarta Sans', sans-serif;
   word-break: break-word;
+}
+
+.chat-filter-bar {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+.chat-whisper-row {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+.whisper-select {
+  font-size: 12px;
+
+  :deep(.q-field__native) {
+    color: #F8FAFC;
+    font-size: 12px;
+    padding: 0;
+    min-height: unset;
+  }
 }
 
 .chat-input-row {
@@ -235,11 +349,51 @@ onBeforeUnmount(() => {
     color: #F8FAFC;
     font-size: 13px;
   }
+}
 
-  :deep(.q-field__before),
-  :deep(.q-field__after) {
-    color: rgba(248, 250, 252, 0.4);
-  }
+.dice-roll {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.dice-formula {
+  font-size: 12px;
+  color: rgba(248, 250, 252, 0.5);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.dice-dice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dice-die {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.25);
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  color: #e9d5ff;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.dice-total {
+  font-size: 18px;
+  font-weight: 700;
+  color: #a78bfa;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  margin-left: auto;
 }
 
 .chat-send-btn {

@@ -12,5 +12,7 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("campaignId")]
         public Guid CampaignId { get; set; }
+        [JsonPropertyName("targetUserId")]
+        public Guid? TargetUserId { get; set; }
     }
 }

@@ -228,9 +228,47 @@
             <div class="text-subtitle2">Chat</div>
           </div>
           <div class="row items-center q-gutter-xs">
-            <q-btn dense flat round icon="mdi-dice-d20" color="accent" />
-            <q-btn dense flat round icon="mdi-dice-6" color="accent" />
-            <q-btn dense flat round icon="mdi-dice-multiple" color="accent" />
+            <q-btn dense flat round icon="mdi-dice-d20" color="accent" @click="chatPanelRef?.quickRoll('1d20')">
+              <q-tooltip>Lancer 1d20</q-tooltip>
+            </q-btn>
+            <q-btn dense flat round icon="mdi-dice-6" color="accent" @click="chatPanelRef?.quickRoll('1d6')">
+              <q-tooltip>Lancer 1d6</q-tooltip>
+            </q-btn>
+            <q-btn dense flat round icon="mdi-dice-multiple" color="accent">
+              <q-tooltip>Formule personnalisée</q-tooltip>
+              <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
+                <div class="custom-dice-popup q-pa-md column q-gutter-sm">
+                  <div class="text-caption text-grey-4">Formule personnalisée</div>
+                  <div class="row items-center q-gutter-xs">
+                    <q-input
+                      v-model.number="customDice.count"
+                      type="number" dense outlined dark
+                      label="Nb dés" style="width: 68px"
+                      :min="1" :max="100"
+                    />
+                    <span class="text-grey-3 text-weight-bold">d</span>
+                    <q-input
+                      v-model.number="customDice.sides"
+                      type="number" dense outlined dark
+                      label="Faces" style="width: 68px"
+                      :min="2" :max="1000"
+                    />
+                    <q-input
+                      v-model.number="customDice.modifier"
+                      type="number" dense outlined dark
+                      label="±Mod" style="width: 68px"
+                    />
+                  </div>
+                  <div class="text-caption text-grey-5">→ {{ customDiceFormula }}</div>
+                  <q-btn
+                    label="Lancer" color="deep-purple-5" dense unelevated
+                    :disable="!customDiceValid"
+                    @click="rollCustomDice"
+                    v-close-popup
+                  />
+                </div>
+              </q-menu>
+            </q-btn>
             <q-separator vertical spaced />
             <q-btn dense flat round icon="close" color="grey-5" @click="closePanel" />
           </div>
@@ -242,7 +280,7 @@
         <GameActorsPanel v-else-if="activePanel === 'actors'" />
         <GameJournalPanel v-else-if="activePanel === 'journal'" />
         <GameCombatPanel v-else-if="activePanel === 'combat'" />
-        <GameChatPanel v-else-if="activePanel === 'chat'" />
+        <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>
   </q-page>
@@ -278,7 +316,19 @@ type Panel = 'scenes' | 'actors' | 'journal' | 'combat' | 'packs' | 'inspector' 
 
 // Active panel (single) and dialog model
 const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
+const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 const activePanel = ref<Panel>(null);
+
+// Custom dice popup state
+const customDice = ref({ count: 2, sides: 6, modifier: 0 });
+const customDiceFormula = computed(() => {
+  const { count, sides, modifier } = customDice.value;
+  const mod = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : '';
+  return `${count}d${sides}${mod}`;
+});
+const customDiceValid = computed(() => customDice.value.count >= 1 && customDice.value.sides >= 2);
+function resetCustomDice() { customDice.value = { count: 2, sides: 6, modifier: 0 }; }
+function rollCustomDice() { chatPanelRef.value?.quickRoll(customDiceFormula.value); }
 const panelOpen = computed({
   get: () => activePanel.value !== null,
   set: (v: boolean) => {
@@ -536,3 +586,11 @@ async function onDrop(e: DragEvent) {
   }
 }
 </script>
+
+<style scoped lang="scss">
+.custom-dice-popup {
+  background: #1e293b;
+  border-radius: 8px;
+  min-width: 220px;
+}
+</style>
