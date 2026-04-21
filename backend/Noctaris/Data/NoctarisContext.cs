@@ -30,6 +30,12 @@ namespace Noctaris.Data
         {
             base.OnModelCreating(modelBuilder);
             // modelBuilder.ApplyConfigurationsFromAssembly(typeof(NoctarisContext).Assembly);
+            modelBuilder.Entity<ChatMessage>()
+                .HasOne(m => m.Author)
+                .WithMany()
+                .HasForeignKey(m => m.AuthorId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<Character>()
                 .HasOne(c => c.Campaign)
                 .WithMany(c => c.Characters)

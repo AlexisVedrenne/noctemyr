@@ -9,6 +9,7 @@ using Noctaris.Hubs;
 using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.CharacterTypeRepo;
+using Noctaris.Repositories.ChatRepo;
 using Noctaris.Repositories.ExplorationHistoryRepo;
 using Noctaris.Repositories.MapRepo;
 using Noctaris.Repositories.MediaRepo;
@@ -21,6 +22,7 @@ using Noctaris.Services.Auth;
 using Noctaris.Services.CampaignService;
 using Noctaris.Services.CharacterService;
 using Noctaris.Services.CharacterTypeService;
+using Noctaris.Services.ChatService;
 using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
@@ -80,6 +82,7 @@ builder.Services.AddScoped<IMediaRepository, MediaRepository>();
 builder.Services.AddScoped<IMapRepository, MapRepository>();
 builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IExplorationHistoryRepository, ExplorationHistoryRepository>();
+builder.Services.AddScoped<IChatRepository, ChatRepository>();
 
 // --- D�pendances Services ---
 builder.Services.AddScoped<IAdminService, AdminService>();
@@ -93,6 +96,7 @@ builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {

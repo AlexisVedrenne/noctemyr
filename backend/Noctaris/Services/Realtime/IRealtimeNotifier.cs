@@ -26,5 +26,9 @@ namespace Noctaris.Services.Realtime
         Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId);
         Task BroadcastMapUpdated(string campaignId, MapDto payload, string originClientId);
         Task BroadcastMapDeleted(string campaignId, string mapId, string originClientId);
+
+        //Chat
+        Task BroadcastMessageCreated(string campaignId, ChatMessageDto message, string originClientId);
+        Task BroadcastMessageDeleted(string campaignId, string messageId, string originClientId);
     }
 }

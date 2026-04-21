@@ -55,5 +55,10 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastMapDeleted(string campaignId, string mapId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).MapDeleted(campaignId, mapId, originClientId);
 
+        //Chat
+        public Task BroadcastMessageCreated(string campaignId, ChatMessageDto message, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).MessageCreated(campaignId, message, originClientId);
+        public Task BroadcastMessageDeleted(string campaignId, string messageId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).MessageDeleted(campaignId, messageId, originClientId);
     }
 }

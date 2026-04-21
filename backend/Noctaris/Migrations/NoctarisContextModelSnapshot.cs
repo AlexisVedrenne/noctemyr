@@ -222,7 +222,7 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AuthorId")
+                    b.Property<Guid?>("AuthorId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("CampaignId")
@@ -238,8 +238,15 @@ namespace Noctaris.Migrations
                     b.Property<bool>("IsShow")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SenderPseudo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -857,8 +864,7 @@ namespace Noctaris.Migrations
                     b.HasOne("Noctaris.Entities.Character", "Author")
                         .WithMany()
                         .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Noctaris.Entities.Campaign", "Campaign")
                         .WithMany("Messages")

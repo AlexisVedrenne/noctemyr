@@ -26,6 +26,9 @@ namespace Noctaris.Hubs
         Task MapCreated(string campaignId, MapDto payload, string originClientId);
         Task MapUpdated(string campaignId, MapDto payload, string originClientId);
         Task MapDeleted(string campaignId, string mapId, string originClientId);
+        //Chat
+        Task MessageCreated(string campaignId, ChatMessageDto message, string originClientId);
+        Task MessageDeleted(string campaignId, string messageId, string originClientId);
     }
 
     [Authorize]
