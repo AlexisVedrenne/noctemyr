@@ -13,7 +13,30 @@ namespace Noctaris.Services.Email
             _config = config;
         }
 
-        public async Task SendAsync(string toEmail, string toName, string subject, string htmlBody)
+        private string LoadTemplate(string templateName, Dictionary<string, string> datas)
+        {
+            var path = Path.Combine(
+                AppContext.BaseDirectory,
+                "Services",
+                "Email",
+                "EmailTemplates",
+                "Html",
+                $"{templateName}.html"
+            );
+
+            if (!File.Exists(path))
+                throw new FileNotFoundException($"Template introuvable: {path}");
+
+            var html = File.ReadAllText(path);
+
+            foreach (var item in datas)
+            {
+                html = html.Replace(item.Key, item.Value);
+            }
+
+            return html;
+        }
+        public async Task SendAsync(string toEmail, string toName, string subject, string templateName, Dictionary<string, string> datas)
         {
             var smtp = _config.GetSection("Smtp");
 
@@ -21,7 +44,7 @@ namespace Noctaris.Services.Email
             message.From.Add(new MailboxAddress(smtp["FromName"], smtp["FromAddress"]));
             message.To.Add(new MailboxAddress(toName, toEmail));
             message.Subject = subject;
-            message.Body = new TextPart("html") { Text = htmlBody };
+            message.Body = new TextPart("html") { Text = LoadTemplate(templateName, datas) };
 
             using var client = new SmtpClient();
             await client.ConnectAsync(smtp["Host"], int.Parse(smtp["Port"]!), SecureSocketOptions.SslOnConnect);

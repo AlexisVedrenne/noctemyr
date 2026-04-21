@@ -31,6 +31,10 @@ namespace Noctaris.Hubs
         Task MessageDeleted(string campaignId, string messageId, string originClientId);
         //Campaign
         Task CampaignStatusChanged(string campaignId, string status, string originClientId);
+        //Journal
+        Task JournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
+        Task JournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
+        Task JournalEntryDeleted(string campaignId, string entryId, string originClientId);
     }
 
     [Authorize]

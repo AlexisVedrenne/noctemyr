@@ -230,14 +230,7 @@ namespace Noctaris.Services.Auth
             var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:9000";
             var resetLink = $"{frontendUrl}/reset-password?token={Uri.EscapeDataString(token.Token)}";
 
-            var html = $@"
-                <h2>Réinitialisation de mot de passe — Noctaris</h2>
-                <p>Bonjour {user.Pseudo},</p>
-                <p>Cliquez sur le lien ci-dessous pour réinitialiser votre mot de passe. Ce lien est valable <strong>1 heure</strong>.</p>
-                <p><a href=""{resetLink}"">Réinitialiser mon mot de passe</a></p>
-                <p>Si vous n'avez pas fait cette demande, ignorez cet email.</p>";
-
-            await _emailService.SendAsync(user.Email, user.Pseudo, "Réinitialisation de mot de passe", html);
+            await _emailService.SendAsync(user.Email, user.Pseudo, "Réinitialisation de mot de passe", "ResetPassword", new Dictionary<string, string>{{ "{{pseudo}}", user.Pseudo },{ "{{resetLink}}", resetLink }});
         }
 
         public async Task ResetPassword(ResetPasswordDto dto)
@@ -274,12 +267,12 @@ namespace Noctaris.Services.Auth
 
             if (!string.IsNullOrWhiteSpace(dto.Email))
             {
-                var html = $@"
-                    <h2>Invitation à rejoindre Noctaris</h2>
-                    <p>Vous avez été invité à créer un compte sur Noctaris.</p>
-                    <p>Cliquez sur le lien ci-dessous pour vous inscrire. Ce lien expire dans <strong>{dto.ExpiresInHours}h</strong>.</p>
-                    <p><a href=""{inviteLink}"">Créer mon compte</a></p>";
-                await _emailService.SendAsync(dto.Email, dto.Email, "Invitation Noctaris", html);
+                await _emailService.SendAsync(dto.Email, dto.Email, "Invitation Noctaris", "Invitation", new Dictionary<string, string>
+                    {
+                        { "{{inviteLink}}", inviteLink },
+                        { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },
+                        { "{{prenom}}", "Alexis" }
+                    });
             }
 
             return inviteLink;

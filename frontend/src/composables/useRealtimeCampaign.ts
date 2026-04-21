@@ -4,6 +4,7 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import { JournalStore } from 'src/stores/journal';
 
 // function getClientId(): string {
 //   const key = 'noctaris-client-id';
@@ -27,6 +28,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
   const tokenStore = TokenStore();
   const mapStore = MapStore();
   const campaignStore = CampaignStore();
+  const journalStore = JournalStore();
 
   // Handlers
   realtime.setHandlers({
@@ -170,6 +172,21 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       if (campaignStore.currentCampaign) {
         campaignStore.currentCampaign = { ...campaignStore.currentCampaign, status };
       }
+    },
+  });
+
+  realtime.setHandlers({
+    onJournalEntryCreated: (campaignId, entry) => {
+      if (getCampaignId() !== campaignId) return;
+      journalStore.addEntry(entry);
+    },
+    onJournalEntryUpdated: (campaignId, entry) => {
+      if (getCampaignId() !== campaignId) return;
+      journalStore.replaceEntry(entry);
+    },
+    onJournalEntryDeleted: (campaignId, entryId) => {
+      if (getCampaignId() !== campaignId) return;
+      journalStore.removeEntry(entryId);
     },
   });
 

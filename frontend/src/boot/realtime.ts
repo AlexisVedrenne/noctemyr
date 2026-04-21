@@ -8,6 +8,7 @@ import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
+import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -43,6 +44,9 @@ type Handlers = {
   onMessageCreated?: (campaignId: string, message: ChatMessageDto, originClientId: string) => void;
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
   onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
+  onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
+  onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
+  onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -197,6 +201,25 @@ class RealtimeClient {
       (campaignId: string, status: string, originClientId: string) => {
         console.debug('[Realtime] CampaignStatusChanged', { campaignId, status, originClientId });
         this.handlers.onCampaignStatusChanged?.(campaignId, status, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'JournalEntryCreated',
+      (campaignId: string, entry: JournalEntryDto, originClientId: string) => {
+        this.handlers.onJournalEntryCreated?.(campaignId, entry, originClientId);
+      },
+    );
+    this.connection.on(
+      'JournalEntryUpdated',
+      (campaignId: string, entry: JournalEntryDto, originClientId: string) => {
+        this.handlers.onJournalEntryUpdated?.(campaignId, entry, originClientId);
+      },
+    );
+    this.connection.on(
+      'JournalEntryDeleted',
+      (campaignId: string, entryId: string, originClientId: string) => {
+        this.handlers.onJournalEntryDeleted?.(campaignId, entryId, originClientId);
       },
     );
 

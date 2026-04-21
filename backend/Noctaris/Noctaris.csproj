@@ -22,9 +22,17 @@
     <PackageReference Include="SixLabors.ImageSharp.Web" Version="3.2.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.7" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.17.0" />
+	<Content Include="Services\Email\EmailTemplates\Mjml\**\*.mjml">
+		<CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	</Content>
+
+	<Content Include="Services\Email\EmailTemplates\Html\**\*.html">
+		<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	</Content>
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Services\Email\EmailTemplates\Html\" />
     <Folder Include="uploads\" />
   </ItemGroup>
 

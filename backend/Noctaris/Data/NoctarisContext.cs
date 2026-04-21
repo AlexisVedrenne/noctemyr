@@ -25,6 +25,7 @@ namespace Noctaris.Data
         public DbSet<ExplorationHistory> ExplorationHistories { get; set; }
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<Invitation> Invitations { get; set; }
+        public DbSet<JournalEntry> JournalEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -46,6 +47,18 @@ namespace Noctaris.Data
                 .HasOne(c => c.Owner)
                 .WithMany(u => u.Characters)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<JournalEntry>()
+                .HasOne(e => e.Author)
+                .WithMany()
+                .HasForeignKey(e => e.AuthorId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<JournalEntry>()
+                .HasOne(e => e.Campaign)
+                .WithMany()
+                .HasForeignKey(e => e.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MediaFileLink>()
             .HasOne(l => l.File)

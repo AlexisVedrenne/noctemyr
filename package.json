@@ -1,0 +1,15 @@
+{
+  "name": "noctaris",
+  "version": "1.0.0",
+  "description": "VTT JDR",
+  "license": "ISC",
+  "author": "Alexis Vedrenne",
+  "type": "commonjs",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+     "build:emails": "mjml ./backend/Noctaris/Services/Email/EmailTemplates/Mjml/*.mjml -o ./backend/Noctaris/Services/Email/EmailTemplates/Html"
+  },
+  "dependencies": {
+    "mjml": "^5.0.1"
+  }
+}

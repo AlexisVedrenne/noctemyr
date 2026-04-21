@@ -28,6 +28,8 @@ namespace Noctaris.Mappers
 
             CreateMap<ChatMessageDto, ChatMessage>().ReverseMap();
 
+            CreateMap<JournalEntryDto, JournalEntry>().ReverseMap();
+
             CreateMap<WorldDto, World>().ReverseMap();
         }
     }

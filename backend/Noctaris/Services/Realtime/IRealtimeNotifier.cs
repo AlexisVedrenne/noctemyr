@@ -33,5 +33,9 @@ namespace Noctaris.Services.Realtime
         Task BroadcastPrivateMessage(string senderId, string targetUserId, string campaignId, ChatMessageDto message, string originClientId);
         //Campaign
         Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId);
+        //Journal
+        Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
+        Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
+        Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId);
     }
 }
