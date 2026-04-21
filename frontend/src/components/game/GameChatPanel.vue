@@ -15,8 +15,8 @@
           :class="['chat-message', { 'chat-message--roll': msg.messageType === 1, 'chat-message--whisper': !!msg.targetUserId }]"
         >
           <div class="chat-author-block">
-            <span class="chat-author">{{ msg.author?.name ?? msg.senderPseudo }}</span>
-            <span v-if="msg.author" class="chat-pseudo">{{ msg.senderPseudo }}</span>
+            <span class="chat-author">{{ msg.author?.name ?msg.author?.name : msg.senderPseudo }}</span>
+            <span v-if="msg.author" class="chat-pseudo">{{ msg.author?.name ? msg.senderPseudo : "" }}</span>
           </div>
           <span v-if="msg.targetUserId" class="chat-whisper-badge">
             <q-icon name="lock" size="10px" /> chuchoté
