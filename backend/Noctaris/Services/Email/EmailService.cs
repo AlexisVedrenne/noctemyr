@@ -31,7 +31,7 @@ namespace Noctaris.Services.Email
 
             foreach (var item in datas)
             {
-                html = html.Replace(item.Key, item.Value);
+                html = html.Replace(item.Key, item.Value ?? string.Empty);
             }
 
             return html;
