@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-for="t in tokens" :key="t.id" :style="tokenStyle(t)" class="token-wrapper">
+    <div v-for="t in visibleTokens" :key="t.id" :style="tokenStyle(t)" class="token-wrapper">
       <GameToken
         :gridSize="gridSize"
         :name="t.character.name"
@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import GameToken from 'src/components/game/GameToken.vue';
 import { useGridSnap } from 'src/composables/useGridSnap';
@@ -39,6 +39,9 @@ const props = defineProps<{
   apiBase: string;
   selectedTokenId: string | null;
   zoom?: number;
+  isMJ: boolean;
+  currentUserId: string | null;
+  visibleTokenIds: Set<string>;
 }>();
 const emit = defineEmits<{
   (e: 'select', id: string): void;
@@ -46,6 +49,15 @@ const emit = defineEmits<{
   (e: 'moveFinal', payload: { tokenId: string; x: number; y: number }): void;
   (e: 'delete', id: string): void;
 }>();
+
+const visibleTokens = computed(() =>
+  props.tokens.filter((t) => props.visibleTokenIds.has(t.id)),
+);
+
+function isOwner(t: TokenDto): boolean {
+  if (props.isMJ) return true;
+  return t.character?.owner?.id === props.currentUserId;
+}
 
 const { snapToGrid, clampToStage } = useGridSnap(
   () => props.gridSize,
@@ -90,6 +102,7 @@ function hideHover() {
   if (el) el.style.display = 'none';
 }
 function onTokenPointerDown(t: TokenDto, e: MouseEvent) {
+  if (!isOwner(t)) return;
   e.stopPropagation();
   const stageEl = document.querySelector('.map-stage');
   if (!stageEl) return;
@@ -184,9 +197,10 @@ function onKeyDown(e: KeyboardEvent) {
   if (isTypingTarget(e.target)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Delete') {
-    // Delete selected token
     const id = props.selectedTokenId;
     if (!id) return;
+    const token = props.tokens.find((t) => t.id === id);
+    if (token && !isOwner(token)) return;
     e.preventDefault();
     keyRepeat.clear();
     emit('delete', id);
@@ -227,6 +241,8 @@ onBeforeUnmount(() => {
 });
 // Emits wrappers
 function onSelect(id: string) {
+  const token = props.tokens.find((t) => t.id === id);
+  if (token && !isOwner(token)) return;
   emit('select', id);
 }
 </script>

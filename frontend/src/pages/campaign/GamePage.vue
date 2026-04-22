@@ -196,10 +196,19 @@
           :apiBase="apiBase!"
           :zoom="zoom"
           :selectedTokenId="tokenStore.selected.tokenId"
+          :isMJ="isMJ"
+          :currentUserId="currentUserId"
+          :visibleTokenIds="visibleTokenIds"
           @select="handleSelect"
           @move="handleMove"
           @moveFinal="handleMoveFinal"
           @delete="handleDelete"
+        />
+        <TokenLightLayer
+          :tokens="tokens"
+          :viewerTokens="viewerTokens"
+          :gridSize="GRID_SIZE"
+          :fogEnabled="fogConfig.enabled"
         />
         <FogOfWar
           ref="fogOfWarRef"
@@ -208,6 +217,10 @@
           :height="MAP_HEIGHT"
           :gridSize="GRID_SIZE"
           :tokens="tokens"
+          :visionShapes="visionShapes"
+          :lightShapes="lightShapes"
+          :isMJ="isMJ"
+          :currentUserId="currentUserId"
           :fogConfig="{
             mapStageId: fogConfig.id,
             fogEnabled: fogConfig.enabled,
@@ -330,10 +343,12 @@ import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
+import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import { useGridSnap } from 'src/composables/useGridSnap';
 import { usePanZoom } from 'src/composables/usePanZoom';
+import { useVision } from 'src/composables/useVision';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 
 import { realtime } from 'src/boot/realtime';
@@ -347,6 +362,7 @@ import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
+import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
 
 type Panel = 'scenes' | 'actors' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
@@ -399,6 +415,7 @@ const campaign = CampaignStore();
 const map = MapStore();
 const tokenStore = TokenStore();
 const characterStore = CharacterStore();
+const explorationHistoryStore = ExplorationHistoryStore();
 
 // Bind realtime tokens to current stage at setup time
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
@@ -469,6 +486,7 @@ const isMJ = computed(() => {
   const user = session.getUser();
   return user?.roles?.some((r) => r.name === 'SuperAdmin' || r.name === 'Admin') ?? false;
 });
+const currentUserId = computed(() => session.getUser()?.id ?? null);
 const campaignStatus = computed(() => campaign.currentCampaign?.status ?? 'Preparation');
 const statusColor = computed(() => {
   switch (campaignStatus.value) {
@@ -494,6 +512,14 @@ async function changeStatus(status: string) {
 
 // Tokens for current stage
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
+
+const { visionShapes, lightShapes, visibleTokenIds, viewerTokens } = useVision(
+  () => tokens.value,
+  () => isMJ.value,
+  () => currentUserId.value,
+  () => tokenStore.selected.tokenId,
+  () => GRID_SIZE.value,
+);
 
 // Light and fog config from current stage
 const lightProps = computed(() => {
@@ -611,7 +637,13 @@ function handleMove(payload: { tokenId: string; x: number; y: number }) {
 }
 async function handleDelete(tokenId: string) {
   if (!map.currentStage?.id) return;
+  const token = tokens.value.find((t) => t.id === tokenId);
+  const characterId = token?.character?.id;
   await tokenStore.deleteToken(map.currentStage.id, tokenId);
+  if (characterId) {
+    fogOfWarRef.value?.clearCharacterExploration(characterId);
+    await explorationHistoryStore.deleteExploration(characterId, map.currentStage.id);
+  }
 }
 
 async function handleMoveFinal(payload: { tokenId: string; x: number; y: number }) {

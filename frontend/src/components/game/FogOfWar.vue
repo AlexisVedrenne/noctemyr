@@ -8,6 +8,7 @@ import { realtime } from 'src/boot/realtime';
 import type { BLEND_MODES } from 'pixi.js';
 import { Application, Container, Graphics, Color } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { VisionShape, LightShape } from 'src/composables/useVision';
 import { TokenStore } from 'src/stores/token';
 import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import type { ExplorationHistoryDto } from 'src/interfaces/api/exploration/explorationHistoryDto';
@@ -28,6 +29,10 @@ const props = defineProps<{
   gridSize: number;
   fogConfig: FogConfig;
   tokens: TokenDto[];
+  visionShapes: VisionShape[];
+  lightShapes: LightShape[];
+  isMJ: boolean;
+  currentUserId: string | null;
 }>();
 
 const app = ref<Application>();
@@ -44,7 +49,6 @@ const exploredMaskCache = ref<Graphics>(); // Masque des zones explorées
 const lastHistoryLength = ref(0);
 const tokenStore = TokenStore();
 const explorationHistoryStore = ExplorationHistoryStore();
-const ppm = 50;
 
 // Type pour stocker l'historique des cercles de vision explorés
 type ExplorationCircle = {
@@ -71,47 +75,6 @@ const previousTokenPositions = ref<Map<string, TokenPreviousPosition>>(new Map()
 // Timer auto-save debouncé
 let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
 
-function metersToPixels(m: number) {
-  return m * ppm;
-}
-
-type VisionShape = {
-  cx: number;
-  cy: number;
-  radius: number;
-  startRad: number;
-  endRad: number;
-  token: TokenDto;
-};
-
-function buildVisionShapes(): VisionShape[] {
-  const shapes: VisionShape[] = [];
-  const cell = props.gridSize || 100;
-  const half = cell / 2;
-
-  for (const t of props.tokens ?? []) {
-    if (!t.character?.visionEnabled) continue;
-
-    const range = metersToPixels(t.character.visionRangeMeters ?? 0);
-    if (range <= 0) continue;
-
-    const angleDeg = t.character.visionAngleDeg ?? 360;
-    const angle = Math.max(0, Math.min(360, angleDeg));
-    const halfAngleRad = (angle * Math.PI) / 360;
-
-    shapes.push({
-      cx: t.positionX + half,
-      cy: t.positionY + half,
-      radius: range,
-      startRad: angle < 360 ? -halfAngleRad : -Math.PI,
-      endRad: angle < 360 ? halfAngleRad : Math.PI,
-      token: t,
-    });
-  }
-
-  return shapes;
-}
-
 function drawVisionCircle(g: Graphics, cx: number, cy: number, r: number, a0: number, a1: number) {
   g.moveTo(cx, cy);
   g.arc(cx, cy, r, a0, a1);
@@ -137,9 +100,7 @@ function addCircleForCharacter(characterId: string, circle: ExplorationCircle) {
 
 // Accumule l'exploration en interpolant le trajet du token
 function accumulateExploration() {
-  const shapes = buildVisionShapes();
-  if (shapes.length === 0) return;
-
+  const shapes = props.visionShapes;
   const stepDistance = 30;
 
   for (const shape of shapes) {
@@ -177,6 +138,19 @@ function accumulateExploration() {
     }
 
     previousTokenPositions.value.set(token.id, currentPos);
+  }
+
+  // Accumulate light shapes (360°, attributed to their token's character)
+  for (const shape of props.lightShapes) {
+    const characterId = shape.token.character?.id;
+    if (!characterId) continue;
+    addCircleForCharacter(characterId, {
+      cx: shape.cx,
+      cy: shape.cy,
+      radius: shape.radius,
+      startRad: -Math.PI,
+      endRad: Math.PI,
+    });
   }
 }
 
@@ -262,20 +236,24 @@ function buildBaseFog() {
 function updateCurrentVision() {
   if (!currentVisionContainer.value) return;
 
-  // Nettoyer la vision précédente
   currentVisionContainer.value.removeChildren();
 
-  // ÉTAPE 3: Effacer complètement les zones de vision actuelle
-  const currentShapes = buildVisionShapes();
-  for (const shape of currentShapes) {
-    const visionCircle = new Graphics();
-    drawVisionCircle(visionCircle, shape.cx, shape.cy, shape.radius, shape.startRad, shape.endRad);
-    visionCircle.fill({ color: 0xffffff });
-    visionCircle.blendMode = 'erase' as BLEND_MODES;
-    currentVisionContainer.value.addChild(visionCircle);
+  for (const shape of props.visionShapes) {
+    const g = new Graphics();
+    drawVisionCircle(g, shape.cx, shape.cy, shape.radius, shape.startRad, shape.endRad);
+    g.fill({ color: 0xffffff });
+    g.blendMode = 'erase' as BLEND_MODES;
+    currentVisionContainer.value.addChild(g);
   }
 
-  // Forcer le rendu
+  for (const shape of props.lightShapes) {
+    const g = new Graphics();
+    drawVisionCircle(g, shape.cx, shape.cy, shape.radius, -Math.PI, Math.PI);
+    g.fill({ color: 0xffffff });
+    g.blendMode = 'erase' as BLEND_MODES;
+    currentVisionContainer.value.addChild(g);
+  }
+
   if (app.value) {
     app.value.renderer.render({ container: app.value.stage });
   }
@@ -344,7 +322,11 @@ async function loadExplorationForAllTokens() {
   explorationByCharacter.value = new Map();
   lastHistoryLength.value = 0;
 
-  for (const token of props.tokens) {
+  const relevantTokens = props.isMJ
+    ? props.tokens
+    : props.tokens.filter((t) => t.character?.owner?.id === props.currentUserId);
+
+  for (const token of relevantTokens) {
     const characterId = token.character?.id;
     if (!characterId) continue;
 
@@ -372,6 +354,12 @@ async function loadExplorationForAllTokens() {
 }
 
 async function loadExplorationForSelectedToken() {
+  // Players always load their own tokens' history regardless of selection
+  if (!props.isMJ) {
+    await loadExplorationForAllTokens();
+    return;
+  }
+
   const tokenId = tokenStore.selected.tokenId;
   if (!tokenId) {
     await loadExplorationForAllTokens();
@@ -427,6 +415,17 @@ function resetFog() {
 
 function revealAll() {
   if (fogLayer.value) fogLayer.value.visible = false;
+}
+
+function clearCharacterExploration(characterId: string) {
+  explorationByCharacter.value.delete(characterId);
+  // Rebuild merged history from remaining characters
+  explorationHistory.value = [];
+  for (const circles of explorationByCharacter.value.values()) {
+    explorationHistory.value.push(...circles);
+  }
+  lastHistoryLength.value = 0;
+  buildBaseFog();
 }
 
 async function initPixi() {
@@ -524,38 +523,26 @@ watch(
   },
 );
 
-// Watch token positions - vision actuelle en temps réel
+// Watch vision + light shapes changes → real-time fog clearing
 watch(
-  () => {
-    // Créer une clé pour détecter les changements de position
-    return props.tokens
-      .filter((t) => t.character?.visionEnabled)
-      .map((t) => `${t.id}:${t.positionX}:${t.positionY}`)
-      .sort()
-      .join('|');
-  },
-  () => {
-    // Mettre à jour la vision actuelle immédiatement (pas de throttle)
-    updateCurrentVision();
-  },
+  () =>
+    [...props.visionShapes, ...props.lightShapes]
+      .map((s) => `${s.cx.toFixed(0)}:${s.cy.toFixed(0)}:${s.radius}`)
+      .join('|'),
+  () => updateCurrentVision(),
 );
 
-// Watch pour l'historique (throttled)
+// Watch vision shapes → exploration history (throttled, coarser key)
 const tokenHistoryKey = ref('');
 watch(
-  () => {
-    // Arrondir les positions pour l'historique (moins sensible)
-    return props.tokens
-      .filter((t) => t.character?.visionEnabled)
-      .map((t) => `${t.id}:${Math.round(t.positionX / 10)}:${Math.round(t.positionY / 10)}`)
-      .sort()
-      .join('|');
-  },
+  () =>
+    props.visionShapes
+      .map((s) => `${s.token.id}:${Math.round(s.cx / 10)}:${Math.round(s.cy / 10)}`)
+      .join('|'),
   (newKey) => {
     if (newKey !== tokenHistoryKey.value) {
-      console.log('🔄 Token history changed');
       tokenHistoryKey.value = newKey;
-      throttledUpdateHistory(); // Throttled pour l'historique
+      throttledUpdateHistory();
     }
   },
 );
@@ -580,7 +567,7 @@ watch(
   },
 );
 
-defineExpose({ updateFog, resetFog, revealAll, saveExplorationManual });
+defineExpose({ updateFog, resetFog, revealAll, saveExplorationManual, clearCharacterExploration });
 </script>
 
 <style scoped>

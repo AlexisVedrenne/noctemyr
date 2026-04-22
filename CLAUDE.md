@@ -176,6 +176,20 @@ dotnet ef database update
 
 ---
 
+## Principe architectural — Vision ≠ Fog of War
+
+Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
+
+- **Vision** : ce qu'un token peut voir (portée, angle, mode, ownership joueur/MJ). Système de permission/filtrage. Fonctionne **avec ou sans fog activé**.
+- **Fog of War** : l'overlay noir Pixi.js qui cache les zones non-explorées. Consomme les données de vision pour savoir quoi effacer. Optionnel par scène (`fogEnabled`).
+- **Lumières tokens** : halos CSS (`TokenLightLayer.vue`). Indépendants du fog. Fonctionnent même si `fogEnabled = false`.
+
+Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
+
+Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
+
+---
+
 ## Points d'attention pour la prochaine session
 
 - Pixi.js uniquement dans `FogOfWar.vue`, le reste du jeu est HTML/CSS pur
@@ -183,3 +197,4 @@ dotnet ef database update
 - Migration `AddCampaignStatus` à appliquer : `dotnet ef migrations add AddCampaignStatus && dotnet ef database update`
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs (à faire en Phase 2)
 - Phase 2 restante : Journal + Combat/Initiative + ActorsPanel + ScenesPanel (voir `documents/roadmap.md`)
+- Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`

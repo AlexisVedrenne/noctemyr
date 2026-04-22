@@ -248,7 +248,7 @@ namespace Noctaris.Services.Auth
             await _context.SaveChangesAsync();
         }
 
-        public async Task<string> CreateInvitation(Guid createdByUserId, CreateInvitationDto dto)
+        public async Task<string> CreateInvitation(Guid createdById, CreateInvitationDto dto)
         {
             var token = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
             var invitation = new Invitation
@@ -256,7 +256,7 @@ namespace Noctaris.Services.Auth
                 Token = token,
                 Email = dto.Email,
                 AssignedRole = dto.AssignedRole,
-                CreatedByUserId = createdByUserId,
+                CreatedById = createdById,
                 ExpiresAt = DateTime.UtcNow.AddHours(dto.ExpiresInHours),
             };
             _context.Invitations.Add(invitation);
