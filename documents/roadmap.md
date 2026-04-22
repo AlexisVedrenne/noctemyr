@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : avril 2026
+> Dernière mise à jour : 22 avril 2026
 
 ---
 
@@ -123,6 +123,15 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 - [x] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
 - [x] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [x] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
+- [x] **Vision MJ/Joueur (Foundry-like)** — restriction POV, présence minimale, multi-token, fog POV sélectionné
+  - MJ sans sélection = fog caché (vue globale) ; avec sélection = POV token
+  - Joueur sans sélection = présence 1 cellule par token owned ; avec sélection = vision full
+  - Tokens owned toujours cliquables même hors vision d'un autre token
+  - Lumières tokens : glow CSS + fog clearing + animations (torch, pulse)
+  - Tintes vision mode : darkvision (bleu-gris), blindsight (violet), truesight (doré)
+  - Échap désélectionne le token actif
+- [x] **Gestion joueurs campagne** — ajout/retrait/changement de rôle depuis les paramètres MJ
+  - Profil utilisateur affiche l'ID copiable pour que le joueur le partage au MJ
 - [ ] **Tracker d'initiative / combat** — panel cinématique en bas de l'écran
   - Combattants affichés comme cartes horizontales dans l'ordre d'initiative
   - Carte active mise en évidence (glow, taille), animation slide au changement de tour
@@ -217,20 +226,26 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Tokens (placement, drag, realtime) | ✅ complet |
 | Rendu carte (HTML/CSS, pan/zoom) | ✅ complet |
 | Brouillard de guerre (Pixi.js + persistance) | ✅ complet |
+| Vision MJ/Joueur — restriction POV, présence minimale | ✅ complet |
+| Fog MJ : invisible sans sélection, POV token sélectionné | ✅ complet |
+| Multi-token joueur : présence tous + vision full sélectionné | ✅ complet |
+| Lumières tokens (glow CSS + fog clearing + animations) | ✅ complet |
+| Tintes vision mode (darkvision / blindsight / truesight) | ✅ complet (CSS simplifié) |
 | Médias (upload, dossiers, thumbnails) | ✅ complet |
 | SignalR temps réel | ✅ complet |
 | Chat | ✅ complet (texte + dés + boutons rapides) |
+| Gestion joueurs campagne (ajout/retrait/rôle) | ✅ complet |
+| Profil utilisateur avec ID copiable (invitation MJ) | ✅ complet |
+| Échap désélectionne token actif | ✅ complet |
 | Combat / Initiative | 🚫 placeholder (rien) |
 | Journal | 🚫 placeholder (rien) |
 | Timeline / Lore | 🚫 absent |
 | Lore personnage (bio joueur → lore monde) | 🚫 absent |
-| Murs / Line-of-sight | 🚫 absent |
-| Lumières dynamiques | 🚫 absent |
-| Système d'invitation | 🚫 absent |
-| Rôles SuperAdmin/Admin/Player | ⚠️ partiel (Admin only dans Auth) |
+| Murs / Line-of-sight | 🚫 absent (Phase 4) |
+| Système d'invitation | ✅ complet |
+| Rôles SuperAdmin/Admin/Player | ✅ complet |
 | Systèmes de jeu (IGameSystem pattern Strategy) | 🚫 absent |
 | Fiches de personnage dynamiques | 🚫 absent |
-| Lancer de dés (chat + système) | 🚫 absent |
 | Audio / musique / soundboard | 🚫 absent |
 | Statuts visuels sur tokens | 🚫 absent |
 | Pings / marqueurs carte | 🚫 absent |
