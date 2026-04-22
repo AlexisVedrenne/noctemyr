@@ -360,8 +360,34 @@ async function loadExplorationForAllTokens() {
 }
 
 async function loadExplorationForSelectedToken() {
-  // Players always load their own tokens' history regardless of selection
   if (!props.isMJ) {
+    const tokenId = tokenStore.selected.tokenId;
+    const ownedSelected = tokenId
+      ? props.tokens.find((t) => t.id === tokenId && t.character?.owner?.id === props.currentUserId)
+      : null;
+    if (ownedSelected) {
+      const characterId = ownedSelected.character?.id;
+      if (!characterId) { await loadExplorationForAllTokens(); return; }
+      const data = await explorationHistoryStore.fetchExploration(
+        characterId,
+        props.fogConfig.mapStageId,
+      );
+      explorationHistory.value = [];
+      explorationByCharacter.value = new Map();
+      if (data?.explorationCircles?.length) {
+        const sorted = [...data.explorationCircles].sort((a, b) => a.orderIndex - b.orderIndex);
+        const circles = sorted.map((c) => ({
+          cx: c.centerX, cy: c.centerY, radius: c.radius,
+          startRad: c.startRadians, endRad: c.endRadians,
+        }));
+        explorationHistory.value = circles;
+        explorationByCharacter.value.set(characterId, circles);
+      }
+      lastHistoryLength.value = 0;
+      updateFog();
+      return;
+    }
+    // No owned token selected → load all owned tokens
     await loadExplorationForAllTokens();
     return;
   }

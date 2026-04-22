@@ -26,7 +26,7 @@ export function useVision(
   selectedTokenId: () => string | null,
   gridSize: () => number,
 ) {
-  // Tokens whose vision is active for the current POV
+  // Tokens with full vision active (selected token for player/MJ, or all for MJ without selection)
   const viewerTokens = computed(() => {
     const all = tokens();
     if (isMJ()) {
@@ -34,24 +34,34 @@ export function useVision(
       if (selId) return all.filter((t) => t.id === selId);
       return all;
     }
-    return all.filter((t) => t.character?.owner?.id === currentUserId());
+    // Player: full vision only for selected owned token
+    const selId = selectedTokenId();
+    if (selId) {
+      const sel = all.find((t) => t.id === selId && t.character?.owner?.id === currentUserId());
+      if (sel) return [sel];
+    }
+    return [];
   });
 
-  // Vision shapes for Pixi fog clearing
+  // All tokens owned by the current player (used for presence radius)
+  const ownedTokens = computed(() =>
+    isMJ()
+      ? []
+      : tokens().filter((t) => t.character?.owner?.id === currentUserId()),
+  );
+
   const visionShapes = computed((): VisionShape[] => {
     const shapes: VisionShape[] = [];
     const half = gridSize() / 2;
-    // Minimum presence radius: 1 cell, so the player always sees where their token stands
     const presenceRadius = gridSize();
 
-    for (const t of viewerTokens.value) {
+    const addFullVision = (t: TokenDto) => {
       const cx = t.positionX + half;
       const cy = t.positionY + half;
 
       if (!t.character?.visionEnabled || (t.character.visionRangeMeters ?? 0) <= 0) {
-        // No vision configured → still reveal presence radius around token
         shapes.push({ cx, cy, radius: presenceRadius, startRad: -Math.PI, endRad: Math.PI, token: t });
-        continue;
+        return;
       }
 
       const range = (t.character.visionRangeMeters ?? 0) * PPM;
@@ -62,18 +72,38 @@ export function useVision(
       const halfRad = (angle * Math.PI) / 360;
 
       shapes.push({
-        cx,
-        cy,
+        cx, cy,
         radius: Math.max(range, presenceRadius),
         startRad: angle < 360 ? -halfRad : -Math.PI,
         endRad: angle < 360 ? halfRad : Math.PI,
         token: t,
       });
+    };
+
+    const addPresence = (t: TokenDto) => {
+      shapes.push({
+        cx: t.positionX + half,
+        cy: t.positionY + half,
+        radius: presenceRadius,
+        startRad: -Math.PI,
+        endRad: Math.PI,
+        token: t,
+      });
+    };
+
+    // Full vision for viewer tokens
+    const viewerIds = new Set(viewerTokens.value.map((t) => t.id));
+    for (const t of viewerTokens.value) addFullVision(t);
+
+    // Presence radius for all owned tokens not already in full vision
+    for (const t of ownedTokens.value) {
+      if (!viewerIds.has(t.id)) addPresence(t);
     }
+
     return shapes;
   });
 
-  // Light shapes for Pixi fog clearing — all tokens, viewer-independent
+  // Light shapes — all tokens, viewer-independent
   const lightShapes = computed((): LightShape[] => {
     const shapes: LightShape[] = [];
     const half = gridSize() / 2;
@@ -101,15 +131,17 @@ export function useVision(
     const half = gridSize() / 2;
     const visible = new Set<string>();
 
-    // Own tokens always visible
+    // Viewer tokens always visible
     for (const v of viewerTokens.value) visible.add(v.id);
+
+    // Owned tokens always visible to the player (they can always see + select their own tokens)
+    for (const t of ownedTokens.value) visible.add(t.id);
 
     const visionViewers = viewerTokens.value.filter(
       (t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0,
     );
 
     if (visionViewers.length === 0) {
-      // No vision configured → show all tokens
       for (const t of tokens()) visible.add(t.id);
       return visible;
     }
