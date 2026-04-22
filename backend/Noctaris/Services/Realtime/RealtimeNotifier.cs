@@ -78,5 +78,9 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryDeleted(campaignId, entryId, originClientId);
+
+        //Fog
+        public Task BroadcastFogReset(string stageId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).FogReset(stageId);
     }
 }

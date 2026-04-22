@@ -8,5 +8,6 @@ namespace Noctaris.Services.ExplorationHistoryService
         Task<ExplorationHistoryDto> UpsertAsync(ExplorationHistoryDto dto);
         Task<ExplorationHistoryDto> UpdateAsync(ExplorationHistoryDto dto);
         Task DeleteAsync(Guid characterId, Guid mapStageId);
+        Task ResetByStageAsync(Guid mapStageId);
     }
 }

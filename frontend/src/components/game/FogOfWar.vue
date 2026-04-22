@@ -4,6 +4,7 @@
 
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch, nextTick, defineExpose } from 'vue';
+import { realtime } from 'src/boot/realtime';
 import type { BLEND_MODES } from 'pixi.js';
 import { Application, Container, Graphics, Color } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -465,6 +466,14 @@ onMounted(async () => {
   } else {
     updateFog();
   }
+
+  realtime.setHandlers({
+    onFogReset: (stageId: string) => {
+      if (stageId === props.fogConfig.mapStageId) {
+        resetFog();
+      }
+    },
+  });
 });
 
 onBeforeUnmount(() => {

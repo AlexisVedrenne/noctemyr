@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Exploration;
 using Noctaris.Exceptions;
 using Noctaris.Services.ExplorationHistoryService;
+using Noctaris.Services.Realtime;
 
 [ApiController]
 [Route("api/exploration-history")]
@@ -10,10 +11,12 @@ using Noctaris.Services.ExplorationHistoryService;
 public class ExplorationHistoryController : ControllerBase
 {
     private readonly IExplorationHistoryService _service;
+    private readonly IRealtimeNotifier _realtime;
 
-    public ExplorationHistoryController(IExplorationHistoryService service)
+    public ExplorationHistoryController(IExplorationHistoryService service, IRealtimeNotifier realtime)
     {
         _service = service;
+        _realtime = realtime;
     }
 
     [HttpGet("{characterId}/{mapStageId}")]
@@ -79,6 +82,25 @@ public class ExplorationHistoryController : ControllerBase
         {
             await _service.DeleteAsync(characterId, mapStageId);
             return Ok(new { message = "Historique d'exploration supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
+        }
+    }
+
+    [HttpDelete("stage/{stageId}")]
+    public async Task<IActionResult> ResetByStage([FromRoute] Guid stageId)
+    {
+        try
+        {
+            await _service.ResetByStageAsync(stageId);
+            await _realtime.BroadcastFogReset(stageId.ToString());
+            return Ok(new { message = "Exploration réinitialisée." });
         }
         catch (AppException ex)
         {

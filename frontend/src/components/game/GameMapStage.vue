@@ -29,8 +29,11 @@
 
       <slot />
 
-      <!-- Global light (directional darkness gradient) -->
+      <!-- Global light — directional darkness gradient -->
       <div v-if="globalLightEnabled" class="global-light-overlay" :style="globalLightStyle" />
+
+      <!-- Global light — color tint (light color cast over whole scene) -->
+      <div v-if="globalLightEnabled && globalLightTintStyle" class="global-light-tint" :style="globalLightTintStyle" />
 
       <!-- Ambient color tint overlay -->
       <div class="ambient-overlay" :style="ambientOverlayStyle" />
@@ -75,11 +78,14 @@ const computedStageStyle = computed(() => {
 const globalLightStyle = computed(() => {
   const intensity = Math.min(Math.max(props.globalLightIntensity ?? 1, 0), 1);
   const angle = (props.globalLightAngle ?? 45) % 360;
-  // Darkness amount decreases with intensity
   const maxDark = Math.min(1 - intensity, 0.9);
   const midDark = Math.max(maxDark * 0.7, 0);
-  const start = `rgba(0,0,0,${maxDark.toFixed(3)})`;
-  const mid = `rgba(0,0,0,${midDark.toFixed(3)})`;
+  const hex = props.globalLightColor ?? '#000000';
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const start = `rgba(${r},${g},${b},${maxDark.toFixed(3)})`;
+  const mid = `rgba(${r},${g},${b},${midDark.toFixed(3)})`;
   const end = 'rgba(0,0,0,0)';
   return {
     backgroundImage: `linear-gradient(${angle}deg, ${start} 0%, ${mid} 60%, ${end} 100%)`,
@@ -87,14 +93,26 @@ const globalLightStyle = computed(() => {
   } as Record<string, string>;
 });
 
-// Ambient color overlay with blend; opacity follows saturation lightly
+// Global light — color tint (soft-light: natural color warmth without washing out)
+const globalLightTintStyle = computed(() => {
+  const hex = props.globalLightColor ?? '#ffffff';
+  if (hex === '#ffffff' || hex === '#FFFFFF') return null;
+  const intensity = Math.min(Math.max(props.globalLightIntensity ?? 1, 0), 1);
+  // Base opacity ensures tint visible even at high intensity; scales slightly with intensity
+  const alpha = (0.12 + intensity * 0.18).toFixed(3); // 0.12 min → 0.30 max
+  return {
+    backgroundColor: hex,
+    opacity: alpha,
+  } as Record<string, string>;
+});
+
+// Ambient color overlay with blend
 const ambientOverlayStyle = computed(() => {
-  const color = props.ambientColor ?? '#ffffff00';
-  const sat = Math.max(0, props.ambientSaturation ?? 1);
-  const alpha = Math.min(sat * 0.15, 0.35);
+  const color = props.ambientColor ?? '#ffffff';
+  if (color === '#ffffff' || color === '#FFFFFF') return { opacity: '0' } as Record<string, string>;
   return {
     backgroundColor: color,
-    opacity: String(alpha),
+    opacity: '0.12',
   } as Record<string, string>;
 });
 </script>
@@ -112,7 +130,19 @@ const ambientOverlayStyle = computed(() => {
   z-index: 10;
 }
 
+.global-light-overlay,
+.global-light-tint,
 .ambient-overlay {
-  mix-blend-mode: color;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.global-light-tint {
+  mix-blend-mode: soft-light;
+}
+
+.ambient-overlay {
+  mix-blend-mode: multiply;
 }
 </style>

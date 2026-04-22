@@ -47,6 +47,7 @@ type Handlers = {
   onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
+  onFogReset?: (stageId: string) => void;
 };
 
 class RealtimeClient {
@@ -222,6 +223,11 @@ class RealtimeClient {
         this.handlers.onJournalEntryDeleted?.(campaignId, entryId, originClientId);
       },
     );
+
+    this.connection.on('FogReset', (stageId: string) => {
+      console.debug('[Realtime] FogReset', { stageId });
+      this.handlers.onFogReset?.(stageId);
+    });
 
     console.debug('[Realtime] starting connection...');
     await this.connection.start();

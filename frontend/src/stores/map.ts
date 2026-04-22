@@ -286,6 +286,15 @@ export const MapStore = defineStore('map', {
         }
       }
     },
+    async resetExploration(stageId: string) {
+      try {
+        await api.delete(`exploration-history/stage/${stageId}`);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors du reset du fog.');
+        }
+      }
+    },
     setCurrentMap(mapId: string) {
       this.currentMapId = mapId;
       const firstStage = this.sortedStages[0];

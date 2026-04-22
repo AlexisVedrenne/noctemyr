@@ -180,6 +180,12 @@ const form = ref({
 
 function selectFile(mediaFileId: string) {
   form.value.mediaFileId = mediaFileId;
+  const img = new Image();
+  img.onload = () => {
+    form.value.width = img.naturalWidth;
+    form.value.height = img.naturalHeight;
+  };
+  img.src = `${api.defaults.baseURL}/media/file/${mediaFileId}`;
 }
 
 async function submitForm() {

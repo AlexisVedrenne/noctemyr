@@ -554,34 +554,34 @@ async function applyPreset(mode: Preset) {
     case 'night':
       overrides = {
         globalLightEnabled: true,
-        globalLightIntensity: 0.25,
-        globalLightColor: '#3a5a9e',
+        globalLightIntensity: 0.15,
+        globalLightColor: '#2a4a8a',
         globalLightAngle: 300,
-        ambientColor: '#223355',
-        ambientBrightness: 0.6,
-        ambientSaturation: 0.9,
+        ambientColor: '#ffffff',
+        ambientBrightness: 0.45,
+        ambientSaturation: 0.8,
       };
       break;
     case 'sunrise':
       overrides = {
         globalLightEnabled: true,
-        globalLightIntensity: 0.6,
-        globalLightColor: '#ffb26b',
-        globalLightAngle: 20,
-        ambientColor: '#ffb26b',
-        ambientBrightness: 0.9,
-        ambientSaturation: 1.1,
+        globalLightIntensity: 0.55,
+        globalLightColor: '#ff9040',
+        globalLightAngle: 25,
+        ambientColor: '#ffffff',
+        ambientBrightness: 0.75,
+        ambientSaturation: 1.2,
       };
       break;
     case 'sunset':
       overrides = {
         globalLightEnabled: true,
-        globalLightIntensity: 0.5,
-        globalLightColor: '#fd7e4a',
-        globalLightAngle: 200,
-        ambientColor: '#fd7e4a',
-        ambientBrightness: 0.85,
-        ambientSaturation: 1.1,
+        globalLightIntensity: 0.4,
+        globalLightColor: '#e8501a',
+        globalLightAngle: 195,
+        ambientColor: '#ffffff',
+        ambientBrightness: 0.65,
+        ambientSaturation: 1.25,
       };
       break;
     case 'day':
@@ -593,7 +593,7 @@ async function applyPreset(mode: Preset) {
         globalLightAngle: 45,
         ambientColor: '#ffffff',
         ambientBrightness: 1.0,
-        ambientSaturation: 1.05,
+        ambientSaturation: 1.0,
       };
       break;
   }

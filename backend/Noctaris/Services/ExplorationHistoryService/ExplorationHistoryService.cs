@@ -116,6 +116,18 @@ namespace Noctaris.Services.ExplorationHistoryService
             }
         }
 
+        public async Task ResetByStageAsync(Guid mapStageId)
+        {
+            try
+            {
+                await _repository.DeleteByStageAsync(mapStageId);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible de réinitialiser l'exploration du stage.", ex);
+            }
+        }
+
         private static string SerializeCircles(List<ExplorationCircleDto> circles)
         {
             return JsonSerializer.Serialize(circles, _jsonOptions);

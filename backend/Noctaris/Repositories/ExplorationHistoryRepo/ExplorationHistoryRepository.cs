@@ -65,5 +65,21 @@ namespace Noctaris.Repositories.ExplorationHistoryRepo
                 throw new Exception("Impossible de supprimer l'historique d'exploration.", ex);
             }
         }
+
+        public async Task DeleteByStageAsync(Guid mapStageId)
+        {
+            try
+            {
+                var records = await _context.ExplorationHistories
+                    .Where(e => e.MapStageId == mapStageId)
+                    .ToListAsync();
+                _context.ExplorationHistories.RemoveRange(records);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible de réinitialiser l'exploration du stage.", ex);
+            }
+        }
     }
 }

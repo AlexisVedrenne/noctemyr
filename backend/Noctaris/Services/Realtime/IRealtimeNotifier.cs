@@ -37,5 +37,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId);
+        //Fog
+        Task BroadcastFogReset(string stageId);
     }
 }

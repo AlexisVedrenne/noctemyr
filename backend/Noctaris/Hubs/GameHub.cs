@@ -35,6 +35,8 @@ namespace Noctaris.Hubs
         Task JournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryDeleted(string campaignId, string entryId, string originClientId);
+        //Fog
+        Task FogReset(string stageId);
     }
 
     [Authorize]
