@@ -1,12 +1,14 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
 import notify from 'src/plugin/notify';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import { WorldStore } from './world';
-import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
 const baseUrl = 'campaign';
+
+export type CampaignRole = 'Owner' | 'GameMaster' | 'Player' | 'Observer';
 
 export const CampaignStore = defineStore('campaign', {
   state: () => ({
@@ -14,7 +16,8 @@ export const CampaignStore = defineStore('campaign', {
     sharedCampaigns: [] as CampaignDto[],
     currentCampaignId: null as string | null,
     currentCampaign: null as CampaignDto | null,
-    currentPlayers: [] as OwnerDto | null,
+    currentPlayers: [] as CampaignPlayerDto[],
+    myRole: null as CampaignRole | null,
   }),
 
   getters: {
@@ -212,35 +215,50 @@ export const CampaignStore = defineStore('campaign', {
     async fetchAllPlayerInCampaign() {
       try {
         const { data } = await api.get(`${baseUrl}/player/all/${this.currentCampaignId}`);
-        this.currentPlayers = data;
+        this.currentPlayers = data ?? [];
       } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
         if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(error.response?.data?.message ?? `Erreur ${error.response?.status || ''}`);
+        }
+      }
+    },
+    async fetchMyRole(campaignId: string) {
+      try {
+        const { data } = await api.get(`${baseUrl}/${campaignId}/my-role`);
+        this.myRole = (data?.role as CampaignRole) ?? 'Player';
+      } catch {
+        this.myRole = 'Player';
+      }
+    },
+    async addPlayer(campaignId: string, playerId: string, role: string) {
+      try {
+        const { data } = await api.post(`${baseUrl}/player`, { idCampaign: campaignId, idPlayer: playerId, role });
+        await this.fetchAllPlayerInCampaign();
+        notify.doneNotify(data.message ?? 'Joueur ajouté.');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de l\'ajout.');
+        }
+      }
+    },
+    async removePlayer(campaignId: string, playerId: string) {
+      try {
+        const { data } = await api.delete(`${baseUrl}/player`, { data: { idCampaign: campaignId, idPlayer: playerId } });
+        await this.fetchAllPlayerInCampaign();
+        notify.doneNotify(data.message ?? 'Joueur retiré.');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors du retrait.');
+        }
+      }
+    },
+    async updatePlayerRole(campaignId: string, playerId: string, role: string) {
+      try {
+        await api.put(`${baseUrl}/player/role`, { idCampaign: campaignId, idPlayer: playerId, role });
+        await this.fetchAllPlayerInCampaign();
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour du rôle.');
         }
       }
     },

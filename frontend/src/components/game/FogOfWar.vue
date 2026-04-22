@@ -268,6 +268,12 @@ function updateFog() {
     return;
   }
 
+  // MJ sans token sélectionné → visibilité totale, pas de fog
+  if (props.isMJ && !tokenStore.selected.tokenId) {
+    fogLayer.value.visible = false;
+    return;
+  }
+
   fogLayer.value.visible = true;
 
   if (props.fogConfig.fogExplorationEnabled) {
@@ -419,13 +425,12 @@ function revealAll() {
 
 function clearCharacterExploration(characterId: string) {
   explorationByCharacter.value.delete(characterId);
-  // Rebuild merged history from remaining characters
   explorationHistory.value = [];
   for (const circles of explorationByCharacter.value.values()) {
     explorationHistory.value.push(...circles);
   }
   lastHistoryLength.value = 0;
-  buildBaseFog();
+  updateFog();
 }
 
 async function initPixi() {
@@ -506,6 +511,12 @@ function throttledUpdateHistory(immediate = false) {
     updateHistoryTimeout = null;
   }, 100); // 100ms de délai
 }
+
+// Watch isMJ → quand le rôle est résolu après le montage, recalculer la visibilité du fog
+watch(
+  () => props.isMJ,
+  () => updateFog(),
+);
 
 // Watch config changes avec comparaison de clé
 const fogConfigKey = ref('');

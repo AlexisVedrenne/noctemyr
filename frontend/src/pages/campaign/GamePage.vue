@@ -42,6 +42,7 @@
       <q-space />
       <div class="row items-center q-gutter-xs">
         <q-btn
+          v-if="isMJ"
           flat
           round
           dense
@@ -52,6 +53,7 @@
           <q-tooltip>Scénes</q-tooltip>
         </q-btn>
         <q-btn
+          v-if="isMJ"
           flat
           round
           dense
@@ -92,7 +94,13 @@
         >
           <q-tooltip>Chat</q-tooltip>
         </q-btn>
-        <q-btn flat round dense icon="settings" color="accent" />
+        <q-btn
+          v-if="isMJ"
+          flat round dense icon="settings" color="accent"
+          @click="openCampaignSettings"
+        >
+          <q-tooltip>Paramètres de la campagne</q-tooltip>
+        </q-btn>
         <q-btn flat round dense icon="fullscreen" color="accent" />
       </div>
     </q-toolbar>
@@ -346,6 +354,7 @@ import { CharacterStore } from 'src/stores/character';
 import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
+import dialog from 'src/plugin/dialog';
 import { useGridSnap } from 'src/composables/useGridSnap';
 import { usePanZoom } from 'src/composables/usePanZoom';
 import { useVision } from 'src/composables/useVision';
@@ -364,6 +373,7 @@ import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
 import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
+import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 
 type Panel = 'scenes' | 'actors' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
 
@@ -423,9 +433,18 @@ useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 const route = useRoute();
 const router = useRouter();
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && tokenStore.selected.tokenId) {
+    tokenStore.deselect();
+  }
+}
+
 onMounted(async () => {
   const id = (route.params.id as string) || 'campaign-1';
   await game.init(id);
+  if (campaign.currentCampaignId) {
+    await campaign.fetchMyRole(campaign.currentCampaignId);
+  }
   try {
     await realtime.start();
   } catch (e) {
@@ -435,8 +454,11 @@ onMounted(async () => {
   if (stageId) {
     await tokenStore.fetchAllByStage(stageId);
   }
+  window.addEventListener('keydown', onKeyDown);
 });
-onBeforeUnmount(() => {});
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown);
+});
 
 // Header + stage selector
 const mapData = computed(() => ({
@@ -482,10 +504,7 @@ watch(
 const apiBase = api.defaults.baseURL;
 
 // Campaign status
-const isMJ = computed(() => {
-  const user = session.getUser();
-  return user?.roles?.some((r) => r.name === 'SuperAdmin' || r.name === 'Admin') ?? false;
-});
+const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === 'GameMaster');
 const currentUserId = computed(() => session.getUser()?.id ?? null);
 const campaignStatus = computed(() => campaign.currentCampaign?.status ?? 'Preparation');
 const statusColor = computed(() => {
@@ -627,6 +646,12 @@ async function applyPreset(mode: Preset) {
   await map.saveStageConfig(payload, campaignId);
 }
 
+function openCampaignSettings() {
+  dialog.showDialogComponent(CampaignSettingsDialog, () => {}, {
+    campaignId: campaign.currentCampaignId,
+  });
+}
+
 function handleSelect(id: string) {
   if (map.currentStage?.id) tokenStore.select(map.currentStage.id, id);
 }
@@ -639,6 +664,9 @@ async function handleDelete(tokenId: string) {
   if (!map.currentStage?.id) return;
   const token = tokens.value.find((t) => t.id === tokenId);
   const characterId = token?.character?.id;
+  if (tokenStore.selected.tokenId === tokenId) {
+    tokenStore.deselect();
+  }
   await tokenStore.deleteToken(map.currentStage.id, tokenId);
   if (characterId) {
     fogOfWarRef.value?.clearCharacterExploration(characterId);

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
@@ -22,24 +22,12 @@ public class CampaignController : ControllerBase
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userIdClaim))
-                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
-
-            Guid userId = Guid.Parse(userIdClaim);
-
+            var userId = GetUserId();
             var result = await _campaignService.FetchAllByIdUser(userId);
             return Ok(result);
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
     [HttpGet("{id}")]
@@ -48,182 +36,144 @@ public class CampaignController : ControllerBase
     {
         try
         {
-            CampaignDto campaignDto = await _campaignService.FetchCampaignById(id);
-            return Ok(campaignDto);
-        }catch(AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }catch(Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'une campagne : {ex.Message}" });
+            var result = await _campaignService.FetchCampaignById(id);
+            return Ok(result);
         }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpGet("{id}/my-role")]
+    [Authorize]
+    public async Task<IActionResult> GetMyRole([FromRoute] Guid id)
+    {
+        try
+        {
+            var userId = GetUserId();
+            var role = await _campaignService.GetMyRole(id, userId);
+            return Ok(new { role });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> CreateCampaign([FromBody] CampaignDto campaignDto)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            }
-            Guid userId = Guid.Parse(userIdClaim);
-            Guid id = await _campaignService.CreateCampaign(campaignDto, userId);
-            return Ok(new { id, message = "Campagne créé." });
+            var userId = GetUserId();
+            var id = await _campaignService.CreateCampaign(campaignDto, userId);
+            return Ok(new { id, message = "Campagne créée." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
     [HttpPut]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> UpdateCampaign([FromBody] CampaignDto campaignDto)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            }
-            Guid userId = Guid.Parse(userIdClaim);
+            var userId = GetUserId();
             await _campaignService.UpdateCampaign(campaignDto, userId);
-            return Ok(new {  message = "Univers mis à jour." });
+            return Ok(new { message = "Campagne mise à jour." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
+
     [HttpDelete("{id}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> DeleteCampaign([FromRoute] Guid id)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            }
-            Guid userId = Guid.Parse(userIdClaim);
-            await _campaignService.DeleteCampaign(id,userId);
-            return Ok(new { message = "Campagne supprimé." });
+            var userId = GetUserId();
+            await _campaignService.DeleteCampaign(id, userId);
+            return Ok(new { message = "Campagne supprimée." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
+
     [HttpPost("player")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> AddPlayerCampaign([FromBody] AddPlayerDto dto)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            }
-            Guid userId = Guid.Parse(userIdClaim);
-            await _campaignService.AddPlayer(dto.IdCampaign,dto.IdPlayer, userId);
+            var userId = GetUserId();
+            await _campaignService.AddPlayer(dto.IdCampaign, dto.IdPlayer, userId, dto.Role);
             return Ok(new { message = "Joueur ajouté." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
+
     [HttpDelete("player")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> RemovePlayerCampaign([FromBody] AddPlayerDto dto)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            }
-            Guid userId = Guid.Parse(userIdClaim);
+            var userId = GetUserId();
             await _campaignService.RemovePlayer(dto.IdCampaign, dto.IdPlayer, userId);
-            return Ok(new { message = "Joueur Retiré." });
+            return Ok(new { message = "Joueur retiré." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
+
+    [HttpPut("player/role")]
+    [Authorize]
+    public async Task<IActionResult> UpdatePlayerRole([FromBody] UpdatePlayerRoleDto dto)
+    {
+        try
+        {
+            var userId = GetUserId();
+            await _campaignService.UpdatePlayerRole(dto.IdCampaign, dto.IdPlayer, userId, dto.Role);
+            return Ok(new { message = "Rôle mis à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpGet("player/all/{campaignId}")]
+    [Authorize]
+    public async Task<IActionResult> GetAllPlayersInCampaign([FromRoute] Guid campaignId)
+    {
+        try
+        {
+            var players = await _campaignService.FetchAllPlayerInCampaign(campaignId);
+            return Ok(players);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpPut("{id}/status")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize]
     public async Task<IActionResult> UpdateCampaignStatus([FromRoute] Guid id, [FromBody] UpdateCampaignStatusDto dto)
     {
         try
         {
-            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim))
-                throw new AppException("Token invalide ou utilisateur non trouvé.");
-            Guid userId = Guid.Parse(userIdClaim);
-            string originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
+            var userId = GetUserId();
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
             await _campaignService.UpdateCampaignStatus(id, dto.Status, userId, originClientId);
             return Ok(new { message = "Statut mis à jour." });
         }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Erreur lors de la mise à jour du statut : {ex.Message}" });
-        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
-    [HttpGet("player/all/{campaignId}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
-    public async Task<IActionResult> RemovePlayerCampaign([FromRoute] Guid campaignId)
+    private Guid GetUserId()
     {
-        try
-        {
-
-            var users = await _campaignService.FetchAllPlayerInCampaign(campaignId);
-            return Ok(users);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
-        }
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(claim))
+            throw new AppException("Token invalide ou utilisateur non trouvé.");
+        return Guid.Parse(claim);
     }
 }
-

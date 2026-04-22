@@ -41,12 +41,20 @@ export function useVision(
   const visionShapes = computed((): VisionShape[] => {
     const shapes: VisionShape[] = [];
     const half = gridSize() / 2;
+    // Minimum presence radius: 1 cell, so the player always sees where their token stands
+    const presenceRadius = gridSize();
 
     for (const t of viewerTokens.value) {
-      if (!t.character?.visionEnabled) continue;
-      const range = (t.character.visionRangeMeters ?? 0) * PPM;
-      if (range <= 0) continue;
+      const cx = t.positionX + half;
+      const cy = t.positionY + half;
 
+      if (!t.character?.visionEnabled || (t.character.visionRangeMeters ?? 0) <= 0) {
+        // No vision configured → still reveal presence radius around token
+        shapes.push({ cx, cy, radius: presenceRadius, startRad: -Math.PI, endRad: Math.PI, token: t });
+        continue;
+      }
+
+      const range = (t.character.visionRangeMeters ?? 0) * PPM;
       const mode = t.character.visionMode ?? 'basic';
       const forcedFull = mode === 'blindsight' || mode === 'truesight';
       const angleDeg = forcedFull ? 360 : (t.character.visionAngleDeg ?? 360);
@@ -54,9 +62,9 @@ export function useVision(
       const halfRad = (angle * Math.PI) / 360;
 
       shapes.push({
-        cx: t.positionX + half,
-        cy: t.positionY + half,
-        radius: range,
+        cx,
+        cy,
+        radius: Math.max(range, presenceRadius),
         startRad: angle < 360 ? -halfRad : -Math.PI,
         endRad: angle < 360 ? halfRad : Math.PI,
         token: t,

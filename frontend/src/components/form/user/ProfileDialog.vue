@@ -17,6 +17,16 @@
         <!-- Onglet Profil -->
         <q-tab-panel name="profile">
           <q-form @submit="submitProfile">
+            <div class="q-mb-md">
+              <div class="text-caption text-grey-5 q-mb-xs">Mon ID (à partager pour rejoindre une campagne)</div>
+              <div class="row items-center q-gutter-xs">
+                <code class="text-caption text-accent" style="word-break: break-all">{{ userId ?? 'Non disponible' }}</code>
+                <q-btn v-if="userId" flat round dense icon="content_copy" size="xs" color="grey-5" @click="copyId" />
+              </div>
+            </div>
+
+            <q-separator class="q-mb-md" />
+
             <q-input
               v-model="profileForm.pseudo"
               label="Pseudo"
@@ -111,6 +121,7 @@ const loadingPassword = ref(false);
 
 const profileForm = ref({ pseudo: '', firstName: '', lastName: '' });
 const passwordForm = ref({ currentPassword: '', newPassword: '' });
+const userId = ref<string | null>(null);
 
 onMounted(() => {
   const user = session.getUser();
@@ -118,8 +129,15 @@ onMounted(() => {
     profileForm.value.pseudo = user.pseudo ?? '';
     profileForm.value.firstName = user.firstName ?? '';
     profileForm.value.lastName = user.lastName ?? '';
+    userId.value = user.id ?? null;
   }
 });
+
+function copyId() {
+  if (userId.value) {
+    void navigator.clipboard.writeText(userId.value);
+  }
+}
 
 async function submitProfile() {
   loadingProfile.value = true;

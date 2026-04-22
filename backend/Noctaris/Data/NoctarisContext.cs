@@ -49,6 +49,18 @@ namespace Noctaris.Data
                 .WithMany(u => u.Characters)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            modelBuilder.Entity<CampaignUserRole>()
+                .HasOne(r => r.Campaign)
+                .WithMany(c => c.CampaignUserRoles)
+                .HasForeignKey(r => r.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CampaignUserRole>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<MjNote>()
                 .HasOne(n => n.MapStage)
                 .WithMany()

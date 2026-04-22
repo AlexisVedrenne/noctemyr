@@ -15,11 +15,19 @@ namespace Noctaris.Mappers
         public WorldProfile()
         {
             CreateMap<Campaign, CampaignDto>()
-                .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()));
+                .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
+                .ForMember(d => d.Players, o => o.MapFrom(s => s.CampaignUserRoles));
             CreateMap<CampaignDto, Campaign>()
-                .ForMember(d => d.Status, o => o.MapFrom(s => ParseCampaignStatus(s.Status)));
+                .ForMember(d => d.Status, o => o.MapFrom(s => ParseCampaignStatus(s.Status)))
+                .ForMember(d => d.CampaignUserRoles, o => o.Ignore());
 
-            CreateMap<CampaignUserRoleDto, CampaignUserRole>().ReverseMap();
+            CreateMap<CampaignUserRole, CampaignPlayerDto>()
+                .ForMember(d => d.Id, o => o.MapFrom(s => s.User.Id))
+                .ForMember(d => d.Pseudo, o => o.MapFrom(s => s.User.Pseudo))
+                .ForMember(d => d.FirstName, o => o.MapFrom(s => s.User.FirstName))
+                .ForMember(d => d.LastName, o => o.MapFrom(s => s.User.LastName))
+                .ForMember(d => d.Picture, o => o.MapFrom(s => s.User.Picture))
+                .ForMember(d => d.CampaignRole, o => o.MapFrom(s => s.Name.ToString()));
 
             CreateMap<CharacterDto, Character>().ReverseMap();
             CreateMap<CharacterTokenDto, Character>().ReverseMap();

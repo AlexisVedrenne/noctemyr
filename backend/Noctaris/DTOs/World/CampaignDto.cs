@@ -23,7 +23,7 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("cover")]
         public MediaFileDto? Cover { get; set; }
         [JsonPropertyName("players")]
-        public ICollection<UserDto>? Players { get; set; }
+        public ICollection<CampaignPlayerDto>? Players { get; set; }
         [JsonPropertyName("maps")]
         public ICollection<MapDto>? Maps { get; set; }
         [JsonPropertyName("characters")]

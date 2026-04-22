@@ -7,7 +7,7 @@
         public string? Description { get; set; }
         public World World { get; set; }
         public Guid WorldId { get; set; }
-        public ICollection<User>? Players { get; set; }
+        public ICollection<CampaignUserRole>? CampaignUserRoles { get; set; }
         public ICollection<Map>? Maps { get; set; }
         public ICollection<Character>? Characters { get; set; }
         public ICollection<ChatMessage>? Messages { get; set; }

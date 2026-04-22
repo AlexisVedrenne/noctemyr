@@ -78,7 +78,7 @@ public class WorldController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> CreateWorld([FromBody] WorldDto worldDto)
     {
         try
@@ -97,7 +97,7 @@ public class WorldController : ControllerBase
     }
 
     [HttpPut]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> UpdateWorld([FromBody] WorldDto worldDto)
     {
         try
@@ -126,7 +126,7 @@ public class WorldController : ControllerBase
         }
     }
     [HttpDelete("{id}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> DeleteWorld([FromRoute] Guid id)
     {
         try

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -19,30 +19,18 @@ namespace Noctaris.Repositories.CampaignRepo
             try
             {
                 return await _context.Campaigns
-                                            .Include(c => c.Players)
-                                            .Include(c => c.Maps)
-                                                .ThenInclude(m=>m.Stages)
-                                            .Include(c => c.Messages)
-                                            .SingleOrDefaultAsync(c => c.Id == id);
+                    .Include(c => c.CampaignUserRoles)
+                        .ThenInclude(r => r.User)
+                            .ThenInclude(u => u.Picture)
+                    .Include(c => c.Maps)
+                        .ThenInclude(m => m.Stages)
+                    .Include(c => c.Messages)
+                    .SingleOrDefaultAsync(c => c.Id == id);
             }
             catch (Exception ex)
             {
-                throw new Exception("Erreur lors de la récupérationd d'un monde", ex);
+                throw new Exception("Erreur lors de la récupération d'une campagne", ex);
             }
-
-        }
-        public async Task<Object?> FetchPlayerInCampaingnByIdAsync(Guid id)
-        {
-            try
-            {
-                return await _context.Campaigns
-                                            .SingleOrDefaultAsync(c => c.Players.Any(p=>p.Id == id));
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erreur lors de la récupérationd d'un monde", ex);
-            }
-
         }
 
         public async Task<Guid> CreateCampaignAsync(Campaign campaign)
@@ -50,17 +38,15 @@ namespace Noctaris.Repositories.CampaignRepo
             try
             {
                 if (campaign == null)
-                    throw new ArgumentNullException(nameof(campaign), "L'objet Campaign ne peut pas être nul.");
+                    throw new ArgumentNullException(nameof(campaign));
 
                 _context.Campaigns.Add(campaign);
                 await _context.SaveChangesAsync();
-
                 return campaign.Id;
             }
             catch (Exception ex)
             {
-                // Erreur inattendue
-                throw new Exception($"Une erreur est survenue : {ex.Message}",ex);
+                throw new Exception($"Erreur lors de la création : {ex.Message}", ex);
             }
         }
 
@@ -71,13 +57,14 @@ namespace Noctaris.Repositories.CampaignRepo
                 return await _context.Campaigns
                     .Include(c => c.World)
                     .Include(c => c.Maps)
-                    .Include(c => c.Players)
+                    .Include(c => c.CampaignUserRoles)
+                        .ThenInclude(r => r.User)
                     .Where(c => c.World.Owner.Id == id)
                     .ToListAsync();
             }
             catch (Exception ex)
             {
-                throw new Exception($"Une erreur est survenue : {ex.Message}", ex);
+                throw new Exception($"Erreur : {ex.Message}", ex);
             }
         }
 
@@ -88,115 +75,150 @@ namespace Noctaris.Repositories.CampaignRepo
                 return await _context.Campaigns
                     .Include(c => c.World)
                     .Include(c => c.Maps)
-                    .Include(c => c.Players)
+                    .Include(c => c.CampaignUserRoles)
+                        .ThenInclude(r => r.User)
                     .Where(c =>
-                        c.World.Owner.Id != userId &&                               
-                        c.Players.Any(p => p.Id == userId)
-                    )
+                        c.World.Owner.Id != userId &&
+                        c.CampaignUserRoles.Any(r => r.UserId == userId))
                     .ToListAsync();
-
             }
             catch (Exception ex)
             {
-                throw new Exception($"Erreur lors de la récupération des univers partagés : {ex.Message}", ex);
+                throw new Exception($"Erreur lors de la récupération des campagnes partagées : {ex.Message}", ex);
             }
         }
+
         public async Task UpdateCampaignAsync(Campaign campaign)
         {
             try
             {
                 if (campaign == null)
-                    throw new ArgumentNullException(nameof(campaign), "L'objet Campaign ne peut pas être nul.");
+                    throw new ArgumentNullException(nameof(campaign));
 
-                var existingCampaign = await this.FetchCampaignByIdAsync(campaign.Id);
+                var existing = await FetchCampaignByIdAsync(campaign.Id)
+                    ?? throw new Exception("Campagne introuvable.");
 
-                if (existingCampaign == null)
-                    throw new Exception("L'univers spécifié est introuvable.");
+                existing.Name = campaign.Name;
+                existing.Description = campaign.Description;
+                existing.UpdatedAt = DateTime.UtcNow;
 
-                existingCampaign.Name = campaign.Name;
-                existingCampaign.Description = campaign.Description;
-                existingCampaign.UpdatedAt = DateTime.UtcNow;
-
-                _context.Campaigns.Update(existingCampaign);
+                _context.Campaigns.Update(existing);
                 await _context.SaveChangesAsync();
             }
             catch (Exception ex)
             {
-                throw new Exception($"Erreur lors de la mise à jour de l'univers : {ex.Message}", ex);
+                throw new Exception($"Erreur lors de la mise à jour : {ex.Message}", ex);
             }
         }
+
         public async Task DeleteCampaignAsync(Guid id)
         {
             try
             {
-                if (id == null)
+                var existing = await FetchCampaignByIdAsync(id)
+                    ?? throw new Exception("Campagne introuvable.");
+
+                _context.Campaigns.Remove(existing);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la suppression : {ex.Message}", ex);
+            }
+        }
+
+        public async Task AddPlayerAsync(Campaign campaign, User player, CampaignRole role)
+        {
+            try
+            {
+                var existing = await _context.CampaignRoles
+                    .FirstOrDefaultAsync(r => r.CampaignId == campaign.Id && r.UserId == player.Id);
+
+                if (existing != null)
                 {
-                    throw new ArgumentNullException(nameof(id), "L'id ne peut pas être nul.");
+                    existing.Name = role;
+                    existing.UpdatedAt = DateTime.UtcNow;
+                }
+                else
+                {
+                    _context.CampaignRoles.Add(new CampaignUserRole
+                    {
+                        CampaignId = campaign.Id,
+                        UserId = player.Id,
+                        Name = role,
+                    });
                 }
 
-                var existingCampaign = await this.FetchCampaignByIdAsync(id);
-
-                if (existingCampaign == null)
-                    throw new Exception("L'univers spécifié est introuvable.");
-
-
-                _context.Campaigns.Remove(existingCampaign);
                 await _context.SaveChangesAsync();
             }
             catch (Exception ex)
             {
-                throw new Exception($"Erreur lors de la mise à jour de l'univers : {ex.Message}", ex);
+                throw new Exception($"Erreur lors de l'ajout du joueur : {ex.Message}", ex);
             }
         }
-        public async Task AddPlayerAsync(Campaign campaign, User player)
+
+        public async Task RemovePlayerAsync(Guid campaignId, Guid userId)
         {
             try
             {
-                if (campaign == null)
-                    throw new ArgumentNullException(nameof(campaign), "L'objet Campaign ne peut pas être nul.");
+                var role = await _context.CampaignRoles
+                    .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId)
+                    ?? throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
 
-                if (player == null)
-                    throw new ArgumentNullException(nameof(User), "L'objet User ne peut pas être nul.");
-
-                campaign.Players.Add(player);
-
-                _context.Campaigns.Update(campaign);
+                _context.CampaignRoles.Remove(role);
                 await _context.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (AppException)
             {
-                throw new Exception($"Erreur lors de la mise à jour de l'univers : {ex.Message}", ex);
-            }
-        }
-        public async Task RemovePlayerAsync(Campaign campaign, User player)
-        {
-            try
-            {
-                if (campaign == null)
-                    throw new ArgumentNullException(nameof(campaign), "L'objet Campaign ne peut pas être nul.");
-
-                if (player == null)
-                    throw new ArgumentNullException(nameof(User), "L'objet User ne peut pas être nul.");
-
-                campaign.Players.Remove(player);
-                _context.Campaigns.Update(campaign);
-                await _context.SaveChangesAsync();
+                throw;
             }
             catch (Exception ex)
             {
                 throw new Exception($"Erreur lors du retrait du joueur : {ex.Message}", ex);
             }
         }
-        public async Task<ICollection<User>> FetchAllUserInCampaign(Guid campaignId)
+
+        public async Task UpdatePlayerRoleAsync(Guid campaignId, Guid userId, CampaignRole role)
         {
             try
             {
-                var campaign = await this.FetchCampaignByIdAsync(campaignId);
-                return campaign.Players ?? new List<User>();
+                var existing = await _context.CampaignRoles
+                    .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId)
+                    ?? throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
+
+                existing.Name = role;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+            catch (AppException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                throw new Exception($"Erreur lors de la récupération des utilisateurs de la campagne : {ex.Message}", ex);
+                throw new Exception($"Erreur lors de la mise à jour du rôle : {ex.Message}", ex);
+            }
+        }
+
+        public async Task<CampaignUserRole?> GetUserRoleAsync(Guid campaignId, Guid userId)
+        {
+            return await _context.CampaignRoles
+                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
+        }
+
+        public async Task<ICollection<CampaignUserRole>> FetchAllUserRolesInCampaign(Guid campaignId)
+        {
+            try
+            {
+                return await _context.CampaignRoles
+                    .Include(r => r.User)
+                        .ThenInclude(u => u.Picture)
+                    .Where(r => r.CampaignId == campaignId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la récupération des joueurs : {ex.Message}", ex);
             }
         }
 

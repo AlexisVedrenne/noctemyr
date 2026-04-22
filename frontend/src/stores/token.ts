@@ -50,6 +50,10 @@ export const TokenStore = defineStore('token', {
       this.selected.stageId = stageId;
       this.selected.tokenId = tokenId;
     },
+    deselect() {
+      this.selected.stageId = null;
+      this.selected.tokenId = null;
+    },
     // API actions
     async fetchAllByStage(stageId: string) {
       try {

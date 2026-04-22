@@ -77,10 +77,10 @@ namespace Noctaris.Repositories.WorldRepo
                 var worlds = await _context.Worlds
                     .Include(w => w.Owner)
                     .Include(w => w.Campaigns)
-                        .ThenInclude(c => c.Players)
+                        .ThenInclude(c => c.CampaignUserRoles)
                     .Where(w =>
-                        w.Owner.Id != userId &&                               
-                        w.Campaigns.Any(c => c.Players.Any(p => p.Id == userId))
+                        w.Owner.Id != userId &&
+                        w.Campaigns.Any(c => c.CampaignUserRoles != null && c.CampaignUserRoles.Any(r => r.UserId == userId))
                     )
                     .ToListAsync();
                 await _mediaRepository.LoadLinkedMediaAsync(worlds, "World", (w, file) => w.Cover = file);

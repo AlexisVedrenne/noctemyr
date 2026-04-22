@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { WorldDtoSchema } from './worldDto';
-import { UserLightDtoSchema } from '../user/userLigthDto';
+import { CampaignPlayerDtoSchema } from './campaignPlayerDto';
 import { MapDtoSchema } from '../map/mapDto';
 import { CharacterDtoSchema } from './characterDto';
 import { ChatMessageDtoSchema } from './chatMessageDto';
@@ -15,7 +15,7 @@ export const CampaignDtoSchema = z.object({
     .nullable()
     .optional(),
   worldId: z.string().nullable().optional(),
-  players: z.array(UserLightDtoSchema).nullable().optional(),
+  players: z.array(CampaignPlayerDtoSchema).nullable().optional(),
   maps: z
     .array(z.lazy(() => MapDtoSchema))
     .nullable()

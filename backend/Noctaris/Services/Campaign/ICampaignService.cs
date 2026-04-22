@@ -1,4 +1,3 @@
-﻿using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using System.Threading.Tasks;
 
@@ -11,9 +10,11 @@ namespace Noctaris.Services.CampaignService
         Task<Object> FetchAllByIdUser(Guid id);
         Task UpdateCampaign(CampaignDto worldDto, Guid userId);
         Task DeleteCampaign(Guid id, Guid userId);
-        Task AddPlayer(Guid id, Guid userId, Guid currentUser);
-        Task RemovePlayer(Guid id, Guid userId, Guid currentUser);
-        Task<ICollection<OwnerDto>> FetchAllPlayerInCampaign(Guid campaingId);
+        Task AddPlayer(Guid campaignId, Guid playerId, Guid currentUserId, string? role);
+        Task RemovePlayer(Guid campaignId, Guid playerId, Guid currentUserId);
+        Task UpdatePlayerRole(Guid campaignId, Guid playerId, Guid currentUserId, string role);
+        Task<string> GetMyRole(Guid campaignId, Guid userId);
+        Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId);
         Task UpdateCampaignStatus(Guid id, string status, Guid userId, string originClientId);
     }
 }

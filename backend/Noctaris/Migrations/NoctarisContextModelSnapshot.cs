@@ -22,21 +22,6 @@ namespace Noctaris.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CampaignUser", b =>
-                {
-                    b.Property<Guid>("CampaignsId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PlayersId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("CampaignsId", "PlayersId");
-
-                    b.HasIndex("PlayersId");
-
-                    b.ToTable("CampaignUser");
-                });
-
             modelBuilder.Entity("Noctaris.Entities.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
@@ -62,12 +47,17 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("WorldId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CoverId");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("WorldId");
 
@@ -867,26 +857,15 @@ namespace Noctaris.Migrations
                     b.ToTable("RoleUser");
                 });
 
-            modelBuilder.Entity("CampaignUser", b =>
-                {
-                    b.HasOne("Noctaris.Entities.Campaign", null)
-                        .WithMany()
-                        .HasForeignKey("CampaignsId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Noctaris.Entities.User", null)
-                        .WithMany()
-                        .HasForeignKey("PlayersId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Noctaris.Entities.Campaign", b =>
                 {
                     b.HasOne("Noctaris.Entities.MediaFile", "Cover")
                         .WithMany()
                         .HasForeignKey("CoverId");
+
+                    b.HasOne("Noctaris.Entities.User", null)
+                        .WithMany("Campaigns")
+                        .HasForeignKey("UserId");
 
                     b.HasOne("Noctaris.Entities.World", "World")
                         .WithMany("Campaigns")
@@ -902,7 +881,7 @@ namespace Noctaris.Migrations
             modelBuilder.Entity("Noctaris.Entities.CampaignUserRole", b =>
                 {
                     b.HasOne("Noctaris.Entities.Campaign", "Campaign")
-                        .WithMany()
+                        .WithMany("CampaignUserRoles")
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1172,6 +1151,8 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.Campaign", b =>
                 {
+                    b.Navigation("CampaignUserRoles");
+
                     b.Navigation("Characters");
 
                     b.Navigation("Maps");
@@ -1208,6 +1189,8 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.User", b =>
                 {
+                    b.Navigation("Campaigns");
+
                     b.Navigation("Characters");
 
                     b.Navigation("Worlds");

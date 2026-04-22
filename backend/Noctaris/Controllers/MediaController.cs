@@ -21,7 +21,7 @@ public class MediaController : ControllerBase
     [RequestSizeLimit(long.MaxValue)]
     [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
     [HttpPost("upload")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> UploadInFolder([FromForm] IFormFile file,[FromForm] Guid folderId)
     {
         try
@@ -45,7 +45,7 @@ public class MediaController : ControllerBase
         }
     }
     [HttpPost("upload/file")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> UploadFile([FromForm] IFormFile file, [FromForm] Guid entityId, [FromForm] string entityType)
     {
         try
@@ -110,7 +110,7 @@ public class MediaController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> DeleteMedia([FromRoute] Guid id)
     {
         try
@@ -128,7 +128,7 @@ public class MediaController : ControllerBase
         }
     }
     [HttpPost("folder")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> CreateFolder([FromBody] CreateFolderDto dto)
     {
         try
@@ -152,7 +152,7 @@ public class MediaController : ControllerBase
         }
     }
     [HttpPost("folder/rename")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> RenameFolder([FromBody] MediaFolderDto dto)
     {
         try
@@ -170,7 +170,7 @@ public class MediaController : ControllerBase
         }
     }
     [HttpDelete("folder/{id}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> DeleteFolder([FromRoute] Guid id)
     {
         try
@@ -188,7 +188,7 @@ public class MediaController : ControllerBase
         }
     }
     [HttpDelete("file/{id}")]
-    [Authorize(Roles = "SuperAdmin,Admin")]
+    [Authorize()]
     public async Task<IActionResult> DeleteFile([FromRoute] Guid id)
     {
         try

@@ -87,7 +87,7 @@ namespace Noctaris.Services.CharacterService
                 // --- Gestion optionnelle du Owner ---
                 if (characterDto.Owner != null && characterDto.Owner.Id != Guid.Empty)
                 {
-                    var isPlayerInCampaign = await _campaignRepository.FetchPlayerInCampaingnByIdAsync(characterDto.Owner.Id);
+                    var isPlayerInCampaign = await _campaignRepository.GetUserRoleAsync(campaign.Id, characterDto.Owner.Id);
                     if (isPlayerInCampaign == null)
                         throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
 
@@ -149,7 +149,7 @@ namespace Noctaris.Services.CharacterService
                 // --- Validation du propriétaire ---
                 if (characterDto.Owner != null)
                 {
-                    var isPlayerInCampaign = await _campaignRepository.FetchPlayerInCampaingnByIdAsync(characterDto.Owner.Id);
+                    var isPlayerInCampaign = await _campaignRepository.GetUserRoleAsync(character.Campaign.Id, characterDto.Owner.Id);
                     if (isPlayerInCampaign == null)
                         throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
 
