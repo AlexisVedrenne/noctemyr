@@ -115,12 +115,21 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Boutons rapides d20 / d6 + formulaire personnalisé dans le header du chat
   - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
   - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
-- [x] **Journal de campagne** — notes de session (titre + markdown + date), visible joueurs
+- [ ] **Journal de campagne** — redesign : recaps post-session, hors game panel (modal settings campagne)
+  - `isPublic` toggle MJ + broadcast SignalR → toast joueurs
+  - Preview markdown inline, groupé par sessionDate
+  - Joueurs voient entrées publiques
+- [ ] **MapPins (épingles interactives)** — éléments posés sur la carte (texte riche TipTap ou image MediaFile)
+  - `IsClickable` + `TriggerOnApproach` + `TriggerMaxCount` (combinables)
+  - Détection proximité frontend + `MapPinTriggerLog` par joueur
+  - Toggle visibilité par pin (broadcast SignalR)
+  - Remplace `MjNote` (supprimée) + `GameJournalPanel` → `GamePinsPanel`
+  - Voir `documents/feature-map-pins.md`
 - [x] **États de campagne** — champ `status` sur Campaign, transitions libres MJ-only, broadcast SignalR
   - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
   - Badge statut sur CardCampaign
   - Overlay pause visible côté joueurs
-- [x] **Notes de préparation MJ** — notes privées par scène/stage, invisibles aux joueurs
+- ~~**Notes de préparation MJ**~~ — abandonné, remplacé par MapPins
 - [x] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [x] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
 - [x] **Vision MJ/Joueur (Foundry-like)** — restriction POV, présence minimale, multi-token, fog POV sélectionné
@@ -238,7 +247,9 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Profil utilisateur avec ID copiable (invitation MJ) | ✅ complet |
 | Échap désélectionne token actif | ✅ complet |
 | Combat / Initiative | 🚫 placeholder (rien) |
-| Journal | 🚫 placeholder (rien) |
+| Journal de campagne | 🔄 redesign — à déplacer dans settings campagne, enrichir |
+| MapPins (épingles interactives sur carte) | 🚫 à implémenter (remplace MjNote) |
+| MjNote | ❌ abandonné — remplacé par MapPins |
 | Timeline / Lore | 🚫 absent |
 | Lore personnage (bio joueur → lore monde) | 🚫 absent |
 | Murs / Line-of-sight | 🚫 absent (Phase 4) |
@@ -252,7 +263,6 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Templates de rencontres | 🚫 absent |
 | Mode spectateur | 🚫 absent |
 | États de campagne (Préparation/Active/Pause/Terminée) | ✅ complet |
-| Notes de préparation MJ | 🚫 absent |
 | Messages privés MJ→joueur | ✅ complet (chuchotements, groupes SignalR user:{id}) |
 | Historique des jets | ✅ complet (filtre front Tout/Jets/Messages) |
 | VFX combat (Pixi.js) | 🚫 absent |

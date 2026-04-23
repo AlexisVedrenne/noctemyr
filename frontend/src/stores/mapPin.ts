@@ -1,0 +1,156 @@
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+import notify from 'src/plugin/notify';
+
+interface TriggerLogEntry {
+  count: number;
+  lastAt: string;
+}
+
+export const MapPinStore = defineStore('mapPin', {
+  state: () => ({
+    pinsByStage: {} as Record<string, MapPinDto[]>,
+    triggerLogs: {} as Record<string, TriggerLogEntry>,
+  }),
+
+  getters: {
+    getPinsByStage: (state) => (stageId: string | null | undefined) =>
+      stageId ? state.pinsByStage[stageId] || [] : [],
+    getVisiblePins: (state) => (stageId: string | null | undefined, isMJ: boolean) => {
+      const pins = stageId ? state.pinsByStage[stageId] || [] : [];
+      return isMJ ? pins : pins.filter((p) => p.isVisibleToPlayers);
+    },
+  },
+
+  actions: {
+    setPins(stageId: string, pins: MapPinDto[]) {
+      this.pinsByStage[stageId] = pins;
+    },
+    addPin(stageId: string, pin: MapPinDto) {
+      if (!this.pinsByStage[stageId]) this.pinsByStage[stageId] = [];
+      this.pinsByStage[stageId].push(pin);
+    },
+    updatePin(stageId: string, pin: MapPinDto) {
+      const arr = this.pinsByStage[stageId] || [];
+      const idx = arr.findIndex((p) => p.id === pin.id);
+      if (idx !== -1) arr[idx] = pin;
+    },
+    removePin(stageId: string, pinId: string) {
+      const arr = this.pinsByStage[stageId] || [];
+      this.pinsByStage[stageId] = arr.filter((p) => p.id !== pinId);
+    },
+    updatePinVisibility(stageId: string, pinId: string, isVisible: boolean) {
+      const arr = this.pinsByStage[stageId] || [];
+      const pin = arr.find((p) => p.id === pinId);
+      if (pin) pin.isVisibleToPlayers = isVisible;
+    },
+    clearStage(stageId: string) {
+      this.pinsByStage[stageId] = [];
+    },
+    getTriggerCount(pinId: string): number {
+      return this.triggerLogs[pinId]?.count ?? 0;
+    },
+    incrementTriggerLog(pinId: string) {
+      const existing = this.triggerLogs[pinId];
+      if (existing) {
+        existing.count++;
+        existing.lastAt = new Date().toISOString();
+      } else {
+        this.triggerLogs[pinId] = { count: 1, lastAt: new Date().toISOString() };
+      }
+    },
+    shouldTrigger(pin: MapPinDto): boolean {
+      if (!pin.triggerOnApproach) return false;
+      if (pin.triggerMaxCount == null) return true;
+      return this.getTriggerCount(pin.id) < pin.triggerMaxCount;
+    },
+
+    async fetchByStage(stageId: string) {
+      try {
+        const { data } = await api.get(`mappin/stage/${stageId}`);
+        this.setPins(stageId, data as MapPinDto[]);
+      } catch (error: unknown) {
+        handleError(error);
+      }
+    },
+
+    async createPin(dto: CreateMapPinDto): Promise<MapPinDto | undefined> {
+      try {
+        const { data } = await api.post('mappin', dto);
+        const pin = data as MapPinDto;
+        this.addPin(pin.mapStageId, pin);
+        notify.doneNotify('Épingle créée.');
+        return pin;
+      } catch (error: unknown) {
+        handleError(error);
+        return undefined;
+      }
+    },
+
+    async updatePinApi(id: string, stageId: string, dto: UpdateMapPinDto): Promise<MapPinDto | undefined> {
+      try {
+        const { data } = await api.put(`mappin/${id}`, dto);
+        const pin = data as MapPinDto;
+        this.updatePin(stageId, pin);
+        notify.doneNotify('Épingle mise à jour.');
+        return pin;
+      } catch (error: unknown) {
+        handleError(error);
+        return undefined;
+      }
+    },
+
+    async deletePin(id: string, stageId: string) {
+      try {
+        await api.delete(`mappin/${id}`);
+        this.removePin(stageId, id);
+        notify.doneNotify('Épingle supprimée.');
+      } catch (error: unknown) {
+        handleError(error);
+      }
+    },
+
+    async setVisibility(id: string, stageId: string, isVisible: boolean) {
+      try {
+        await api.put(`mappin/${id}/visibility`, { isVisible });
+        this.updatePinVisibility(stageId, id, isVisible);
+      } catch (error: unknown) {
+        handleError(error);
+      }
+    },
+
+    async logTrigger(id: string) {
+      try {
+        this.incrementTriggerLog(id);
+        await api.post(`mappin/${id}/trigger`);
+      } catch (error: unknown) {
+        handleError(error);
+      }
+    },
+  },
+});
+
+function handleError(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const response = error.response?.data;
+    if (response?.message) { notify.errorNotify(response.message); return; }
+    if (response?.errors) {
+      const messages = Object.entries(response.errors)
+        .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+        .join('\n');
+      notify.errorNotify(messages);
+      return;
+    }
+    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+  } else if (error instanceof Error) {
+    notify.errorNotify(error.message);
+  } else {
+    notify.errorNotify('Une erreur inconnue est survenue');
+  }
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(MapPinStore, import.meta.hot));
+}

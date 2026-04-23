@@ -9,6 +9,7 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
+import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -47,6 +48,10 @@ type Handlers = {
   onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
+  onMapPinCreated?: (stageId: string, pin: MapPinDto, originClientId: string) => void;
+  onMapPinUpdated?: (stageId: string, pin: MapPinDto, originClientId: string) => void;
+  onMapPinDeleted?: (stageId: string, pinId: string, originClientId: string) => void;
+  onMapPinVisibilityChanged?: (stageId: string, pinId: string, isVisible: boolean, originClientId: string) => void;
   onFogReset?: (stageId: string) => void;
 };
 
@@ -221,6 +226,31 @@ class RealtimeClient {
       'JournalEntryDeleted',
       (campaignId: string, entryId: string, originClientId: string) => {
         this.handlers.onJournalEntryDeleted?.(campaignId, entryId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'MapPinCreated',
+      (stageId: string, pin: MapPinDto, originClientId: string) => {
+        this.handlers.onMapPinCreated?.(stageId, pin, originClientId);
+      },
+    );
+    this.connection.on(
+      'MapPinUpdated',
+      (stageId: string, pin: MapPinDto, originClientId: string) => {
+        this.handlers.onMapPinUpdated?.(stageId, pin, originClientId);
+      },
+    );
+    this.connection.on(
+      'MapPinDeleted',
+      (stageId: string, pinId: string, originClientId: string) => {
+        this.handlers.onMapPinDeleted?.(stageId, pinId, originClientId);
+      },
+    );
+    this.connection.on(
+      'MapPinVisibilityChanged',
+      (stageId: string, pinId: string, isVisible: boolean, originClientId: string) => {
+        this.handlers.onMapPinVisibilityChanged?.(stageId, pinId, isVisible, originClientId);
       },
     );
 

@@ -19,7 +19,6 @@
           <q-tab no-caps name="lights" icon="wb_sunny" label="Lumière" />
           <q-tab no-caps name="ambiance" icon="album" label="Ambiance" />
           <q-tab no-caps name="fog" icon="cloud" label="Brouillard" />
-          <q-tab no-caps name="notes" icon="notes" label="Notes MJ" />
         </q-tabs>
         <q-separator />
 
@@ -455,50 +454,6 @@
             </div>
           </q-tab-panel>
 
-          <!-- ========================= -->
-          <!--       NOTES MJ            -->
-          <!-- ========================= -->
-          <q-tab-panel name="notes" class="q-pa-md column q-gutter-md">
-            <div class="row items-center justify-between">
-              <div>
-                <div class="text-subtitle2">Notes de préparation</div>
-                <div class="text-caption text-grey">
-                  Notes privées invisibles aux joueurs. Supporte le markdown basique.
-                </div>
-              </div>
-              <div class="row items-center q-gutter-xs">
-                <q-btn
-                  flat dense no-caps size="sm"
-                  :label="notePreview ? 'Éditer' : 'Aperçu'"
-                  :icon="notePreview ? 'edit' : 'visibility'"
-                  color="grey-5"
-                  @click="notePreview = !notePreview"
-                />
-                <q-chip v-if="noteSaving" dense outline color="grey-5" icon="sync" label="Sauvegarde..." />
-                <q-chip v-else-if="noteContent" dense outline color="positive" icon="check" label="Sauvegardé" />
-              </div>
-            </div>
-
-            <!-- Éditeur -->
-            <q-input
-              v-if="!notePreview"
-              v-model="noteContent"
-              type="textarea"
-              dense
-              outlined
-              color="accent"
-              :rows="18"
-              placeholder="# Titre&#10;&#10;## Rencontres&#10;- Gobelin × 3&#10;&#10;## PNJs&#10;- Korrath, forgeron borgne&#10;&#10;## Secrets&#10;- La porte secrète..."
-              @update:model-value="onNoteChange"
-            />
-
-            <!-- Aperçu markdown -->
-            <div
-              v-else
-              class="note-preview q-pa-md"
-              v-html="renderedNote"
-            />
-          </q-tab-panel>
         </q-tab-panels>
       </q-card-section>
 
@@ -539,12 +494,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
-import { MjNoteStore } from 'src/stores/mjNote';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import { MediaStore } from 'src/stores/media';
 import { api } from 'src/boot/axios';
@@ -557,44 +511,9 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
-const mjNoteStore = MjNoteStore();
-
-const tab = ref<'general' | 'lights' | 'ambiance' | 'fog' | 'notes'>(
-  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog' | 'notes') ?? 'general'
+const tab = ref<'general' | 'lights' | 'ambiance' | 'fog'>(
+  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog') ?? 'general'
 );
-
-// Notes MJ
-const noteContent = ref('');
-const noteSaving = ref(false);
-const notePreview = ref(false);
-let noteDebounce: ReturnType<typeof setTimeout> | null = null;
-
-function renderMarkdown(text: string): string {
-  return text
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/^(?!<[hul])(.+)$/gm, '<p>$1</p>');
-}
-
-const renderedNote = computed(() => renderMarkdown(noteContent.value));
-
-function onNoteChange() {
-  if (noteDebounce) clearTimeout(noteDebounce);
-  noteDebounce = setTimeout( () => {
-    const stageId = props.stage.id;
-    if (!stageId) return;
-    noteSaving.value = true;
-    void mjNoteStore.upsert(stageId, noteContent.value);
-    noteSaving.value = false;
-  }, 1500);
-}
 const loading = ref(false);
 const openMediaExplorer = ref(false);
 
@@ -669,12 +588,6 @@ onMounted(async () => {
     await refresh();
   }
 
-  // Charger les notes MJ
-  const stageId = props.stage.id;
-  if (stageId) {
-    await mjNoteStore.fetch(stageId);
-    noteContent.value = mjNoteStore.getNote(stageId);
-  }
 });
 
 async function refresh() {

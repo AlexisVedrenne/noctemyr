@@ -130,7 +130,6 @@ import { ref, onMounted, computed } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
-import notify from 'src/plugin/notify';
 
 const props = defineProps<{
   campaignId: string | null;

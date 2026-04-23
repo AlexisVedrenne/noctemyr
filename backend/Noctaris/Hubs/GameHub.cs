@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Map;
+using Noctaris.DTOs.MapPin;
 using Noctaris.Services.Realtime;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
@@ -35,6 +36,11 @@ namespace Noctaris.Hubs
         Task JournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryDeleted(string campaignId, string entryId, string originClientId);
+        //MapPin
+        Task MapPinCreated(string stageId, MapPinDto pin, string originClientId);
+        Task MapPinUpdated(string stageId, MapPinDto pin, string originClientId);
+        Task MapPinDeleted(string stageId, string pinId, string originClientId);
+        Task MapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task FogReset(string stageId);
     }

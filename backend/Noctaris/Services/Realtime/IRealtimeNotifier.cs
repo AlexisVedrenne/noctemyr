@@ -1,4 +1,5 @@
 ﻿using Noctaris.DTOs.Map;
+using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 using System.Threading.Tasks;
@@ -37,6 +38,11 @@ namespace Noctaris.Services.Realtime
         Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId);
+        //MapPin
+        Task BroadcastMapPinCreated(string stageId, MapPinDto pin, string originClientId);
+        Task BroadcastMapPinUpdated(string stageId, MapPinDto pin, string originClientId);
+        Task BroadcastMapPinDeleted(string stageId, string pinId, string originClientId);
+        Task BroadcastMapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task BroadcastFogReset(string stageId);
     }

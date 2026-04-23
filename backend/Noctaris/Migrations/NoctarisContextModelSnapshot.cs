@@ -403,6 +403,96 @@ namespace Noctaris.Migrations
                     b.ToTable("Maps");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.MapPin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsClickable")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVisibleToPlayers")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MediaFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<float>("PosX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("PosY")
+                        .HasColumnType("real");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("TriggerMaxCount")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("TriggerOnApproach")
+                        .HasColumnType("boolean");
+
+                    b.Property<float>("TriggerRadius")
+                        .HasColumnType("real");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("MapStageId");
+
+                    b.HasIndex("MediaFileId");
+
+                    b.ToTable("MapPins");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.MapPinTriggerLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastTriggeredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MapPinId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TriggerCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MapPinId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("MapPinTriggerLogs");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.MapStage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -604,38 +694,6 @@ namespace Noctaris.Migrations
                     b.HasIndex("FolderId");
 
                     b.ToTable("MediaLinks");
-                });
-
-            modelBuilder.Entity("Noctaris.Entities.MjNote", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("MapStageId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("MapStageId", "UserId")
-                        .IsUnique();
-
-                    b.ToTable("MjNotes");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.PasswordResetToken", b =>
@@ -1000,6 +1058,51 @@ namespace Noctaris.Migrations
                     b.Navigation("Campaign");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.MapPin", b =>
+                {
+                    b.HasOne("Noctaris.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany()
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.MediaFile", "MediaFile")
+                        .WithMany()
+                        .HasForeignKey("MediaFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Author");
+
+                    b.Navigation("MapStage");
+
+                    b.Navigation("MediaFile");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.MapPinTriggerLog", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapPin", "MapPin")
+                        .WithMany()
+                        .HasForeignKey("MapPinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MapPin");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.MapStage", b =>
                 {
                     b.HasOne("Noctaris.Entities.Map", "Map")
@@ -1057,25 +1160,6 @@ namespace Noctaris.Migrations
                         .IsRequired();
 
                     b.Navigation("Folder");
-                });
-
-            modelBuilder.Entity("Noctaris.Entities.MjNote", b =>
-                {
-                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
-                        .WithMany()
-                        .HasForeignKey("MapStageId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Noctaris.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("MapStage");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.PasswordResetToken", b =>

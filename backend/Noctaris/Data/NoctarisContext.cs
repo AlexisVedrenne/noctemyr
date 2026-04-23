@@ -26,7 +26,8 @@ namespace Noctaris.Data
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<Invitation> Invitations { get; set; }
         public DbSet<JournalEntry> JournalEntries { get; set; }
-        public DbSet<MjNote> MjNotes { get; set; }
+        public DbSet<MapPin> MapPins { get; set; }
+        public DbSet<MapPinTriggerLog> MapPinTriggerLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -61,22 +62,6 @@ namespace Noctaris.Data
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<MjNote>()
-                .HasOne(n => n.MapStage)
-                .WithMany()
-                .HasForeignKey(n => n.MapStageId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<MjNote>()
-                .HasOne(n => n.User)
-                .WithMany()
-                .HasForeignKey(n => n.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<MjNote>()
-                .HasIndex(n => new { n.MapStageId, n.UserId })
-                .IsUnique();
-
             modelBuilder.Entity<JournalEntry>()
                 .HasOne(e => e.Author)
                 .WithMany()
@@ -88,6 +73,40 @@ namespace Noctaris.Data
                 .WithMany()
                 .HasForeignKey(e => e.CampaignId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MapPin>()
+                .HasOne(p => p.MapStage)
+                .WithMany()
+                .HasForeignKey(p => p.MapStageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MapPin>()
+                .HasOne(p => p.Author)
+                .WithMany()
+                .HasForeignKey(p => p.AuthorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MapPin>()
+                .HasOne(p => p.MediaFile)
+                .WithMany()
+                .HasForeignKey(p => p.MediaFileId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<MapPinTriggerLog>()
+                .HasOne(l => l.MapPin)
+                .WithMany()
+                .HasForeignKey(l => l.MapPinId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MapPinTriggerLog>()
+                .HasOne(l => l.User)
+                .WithMany()
+                .HasForeignKey(l => l.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MapPinTriggerLog>()
+                .HasIndex(l => new { l.MapPinId, l.UserId })
+                .IsUnique();
 
             modelBuilder.Entity<MediaFileLink>()
             .HasOne(l => l.File)

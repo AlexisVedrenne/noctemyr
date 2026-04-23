@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Map;
+using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -78,6 +79,19 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryDeleted(campaignId, entryId, originClientId);
+
+        //MapPin
+        public Task BroadcastMapPinCreated(string stageId, MapPinDto pin, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinCreated(stageId, pin, originClientId);
+
+        public Task BroadcastMapPinUpdated(string stageId, MapPinDto pin, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinUpdated(stageId, pin, originClientId);
+
+        public Task BroadcastMapPinDeleted(string stageId, string pinId, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinDeleted(stageId, pinId, originClientId);
+
+        public Task BroadcastMapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinVisibilityChanged(stageId, pinId, isVisible, originClientId);
 
         //Fog
         public Task BroadcastFogReset(string stageId)

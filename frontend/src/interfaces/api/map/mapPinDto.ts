@@ -1,0 +1,49 @@
+export type MapPinType = 'Text' | 'Image';
+
+export interface MapPinDto {
+  id: string;
+  mapStageId: string;
+  posX: number;
+  posY: number;
+  type: MapPinType;
+  title?: string;
+  content?: string;
+  mediaFileId?: string;
+  isVisibleToPlayers: boolean;
+  isClickable: boolean;
+  triggerOnApproach: boolean;
+  triggerMaxCount?: number;
+  triggerRadius: number;
+  authorPseudo?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMapPinDto {
+  mapStageId: string;
+  posX: number;
+  posY: number;
+  type: MapPinType;
+  title?: string | undefined;
+  content?: string | undefined;
+  mediaFileId?: string | undefined;
+  isVisibleToPlayers: boolean;
+  isClickable: boolean;
+  triggerOnApproach: boolean;
+  triggerMaxCount?: number | undefined;
+  triggerRadius: number;
+}
+
+export interface UpdateMapPinDto {
+  posX: number;
+  posY: number;
+  type: MapPinType;
+  title?: string | undefined;
+  content?: string | undefined;
+  mediaFileId?: string | undefined;
+  isVisibleToPlayers: boolean;
+  isClickable: boolean;
+  triggerOnApproach: boolean;
+  triggerMaxCount?: number | undefined;
+  triggerRadius: number;
+}

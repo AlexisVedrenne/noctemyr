@@ -67,11 +67,11 @@
           flat
           round
           dense
-          icon="book"
-          :color="activePanel === 'journal' ? 'accent' : 'grey-5'"
-          @click="openPanel('journal')"
+          icon="push_pin"
+          :color="activePanel === 'pins' ? 'accent' : 'grey-5'"
+          @click="openPanel('pins')"
         >
-          <q-tooltip>Journal</q-tooltip>
+          <q-tooltip>Épingles</q-tooltip>
         </q-btn>
         <q-btn
           flat
@@ -212,6 +212,17 @@
           @moveFinal="handleMoveFinal"
           @delete="handleDelete"
         />
+        <MapPinLayer
+          v-if="map.currentStage?.id"
+          :pins="pins"
+          :isMJ="isMJ"
+          :placingPin="placingPin"
+          :gridSize="GRID_SIZE"
+          :isPreparation="campaignStatus === 'Preparation'"
+          @pinClick="onPinClick"
+          @pinEdit="onPinEdit"
+          @placePinAt="onPlacePinAt"
+        />
         <TokenLightLayer
           :tokens="tokens"
           :viewerTokens="viewerTokens"
@@ -335,11 +346,29 @@
         <!-- Panel Content via components -->
         <GameScenesPanel v-if="activePanel === 'scenes'" />
         <GameActorsPanel v-else-if="activePanel === 'actors'" />
-        <GameJournalPanel v-else-if="activePanel === 'journal'" />
+        <GamePinsPanel
+          v-else-if="activePanel === 'pins'"
+          :stageId="map.currentStage?.id ?? ''"
+          :isMJ="isMJ"
+          @startPlacingPin="placingPin = true; closePanel()"
+        />
         <GameCombatPanel v-else-if="activePanel === 'combat'" />
         <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>
+    <!-- MapPin Viewer -->
+    <MapPinViewer v-model="pinViewerOpen" :pin="viewingPin" />
+
+    <!-- MapPin Editor (placement + édition depuis carte) -->
+    <MapPinEditor
+      v-if="map.currentStage?.id"
+      v-model="pinEditorOpen"
+      :stageId="map.currentStage.id"
+      :pin="editingPin"
+      v-bind="pendingPinPos ? { initialPos: pendingPinPos } : {}"
+      @created="onPinCreated"
+      @updated="onPinUpdated"
+    />
   </q-page>
 </template>
 
@@ -367,15 +396,20 @@ import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
-import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
+import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
 import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
+import MapPinLayer from 'src/components/game/MapPinLayer.vue';
+import MapPinEditor from 'src/components/game/MapPinEditor.vue';
+import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
+import { MapPinStore } from 'src/stores/mapPin';
+import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 
-type Panel = 'scenes' | 'actors' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
 
 // Active panel (single) and dialog model
 const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
@@ -410,8 +444,8 @@ const panelTitle = computed(() => {
       return 'Scénes';
     case 'actors':
       return 'Acteurs';
-    case 'journal':
-      return 'Journal';
+    case 'pins':
+      return 'Épingles';
     case 'combat':
       return 'Combat';
     default:
@@ -426,6 +460,68 @@ const map = MapStore();
 const tokenStore = TokenStore();
 const characterStore = CharacterStore();
 const explorationHistoryStore = ExplorationHistoryStore();
+const pinStore = MapPinStore();
+
+// MapPin state
+const pins = computed(() => pinStore.getPinsByStage(map.currentStage?.id));
+const placingPin = ref(false);
+const pinViewerOpen = ref(false);
+const pinEditorOpen = ref(false);
+const viewingPin = ref<MapPinDto | null>(null);
+const editingPin = ref<MapPinDto | null>(null);
+const pendingPinPos = ref<{ x: number; y: number } | null>(null);
+
+function isPinInPlayerVision(pin: MapPinDto): boolean {
+  const playerShapes = visionShapes.value.filter(
+    (s) => s.token.character?.owner?.id === currentUserId.value,
+  );
+  return playerShapes.some((shape) => {
+    const dist = Math.hypot(pin.posX - shape.cx, pin.posY - shape.cy);
+    return dist <= shape.radius;
+  });
+}
+
+function onPinClick(pin: MapPinDto) {
+  if (!isMJ.value && !isPinInPlayerVision(pin)) return;
+  viewingPin.value = pin;
+  pinViewerOpen.value = true;
+}
+function onPinEdit(pin: MapPinDto) {
+  editingPin.value = pin;
+  pendingPinPos.value = null;
+  pinEditorOpen.value = true;
+}
+function onPlacePinAt(x: number, y: number) {
+  placingPin.value = false;
+  editingPin.value = null;
+  pendingPinPos.value = { x: x / zoom.value, y: y / zoom.value };
+  pinEditorOpen.value = true;
+}
+function onPinCreated(pin: MapPinDto) {
+  pendingPinPos.value = null;
+  viewingPin.value = pin;
+}
+function onPinUpdated() {
+  editingPin.value = null;
+}
+
+function checkPinProximity(tokenId: string, tokenX: number, tokenY: number) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  const visiblePins = pinStore.getPinsByStage(stageId).filter(
+    (p) => p.triggerOnApproach,
+  );
+  for (const pin of visiblePins) {
+    if (!pinStore.shouldTrigger(pin)) continue;
+    const radiusPx = pin.triggerRadius * GRID_SIZE.value;
+    const dist = Math.hypot(tokenX - pin.posX, tokenY - pin.posY);
+    if (dist <= radiusPx) {
+      void pinStore.logTrigger(pin.id);
+      viewingPin.value = pin;
+      pinViewerOpen.value = true;
+    }
+  }
+}
 
 // Bind realtime tokens to current stage at setup time
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
@@ -453,7 +549,29 @@ onMounted(async () => {
   const stageId = map.currentStage?.id;
   if (stageId) {
     await tokenStore.fetchAllByStage(stageId);
+    await pinStore.fetchByStage(stageId);
   }
+
+  const clientId = localStorage.getItem('noctaris-client-id') ?? '';
+  realtime.setHandlers({
+    onMapPinCreated: (stageId, pin, originClientId) => {
+      if (originClientId === clientId) return;
+      pinStore.addPin(stageId, pin);
+    },
+    onMapPinUpdated: (stageId, pin, originClientId) => {
+      if (originClientId === clientId) return;
+      pinStore.updatePin(stageId, pin);
+    },
+    onMapPinDeleted: (stageId, pinId, originClientId) => {
+      if (originClientId === clientId) return;
+      pinStore.removePin(stageId, pinId);
+    },
+    onMapPinVisibilityChanged: (stageId, pinId, isVisible, originClientId) => {
+      if (originClientId === clientId) return;
+      pinStore.updatePinVisibility(stageId, pinId, isVisible);
+    },
+  });
+
   window.addEventListener('keydown', onKeyDown);
 });
 onBeforeUnmount(() => {
@@ -498,6 +616,7 @@ watch(
     const stageId = map.currentStage?.id;
     if (stageId) {
       await tokenStore.fetchAllByStage(stageId);
+      await pinStore.fetchByStage(stageId);
     }
   },
 );
@@ -680,6 +799,13 @@ async function handleMoveFinal(payload: { tokenId: string; x: number; y: number 
   tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
   await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId);
   await fogOfWarRef.value?.saveExplorationManual();
+
+  // Check proximity triggers (only for owned tokens of current player)
+  if (!isMJ.value) {
+    const token = tokens.value.find((t) => t.id === payload.tokenId);
+    const isOwned = token?.character?.owner?.id === currentUserId.value;
+    if (isOwned) checkPinProximity(payload.tokenId, payload.x, payload.y);
+  }
 }
 async function onDrop(e: DragEvent) {
   try {

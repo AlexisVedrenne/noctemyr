@@ -70,6 +70,7 @@ function tokenStyle(t: TokenDto): Record<string, string> {
     position: 'absolute',
     left: '0px',
     top: '0px',
+    zIndex: '13',
     transform: `translate3d(${t.positionX}px, ${t.positionY}px, 0) rotate(${t.rotation || 0}deg)`,
   } as Record<string, string>;
 }
