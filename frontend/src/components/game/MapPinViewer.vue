@@ -1,37 +1,44 @@
 <template>
   <q-dialog v-model="open" transition-show="fade" transition-hide="fade">
     <q-card class="pin-viewer-card" dark>
-      <q-card-section class="row items-center q-pb-none">
-        <div class="text-subtitle1 text-grey-3">{{ pin?.title || 'Document' }}</div>
-        <q-space />
-        <q-btn flat round dense icon="close" color="grey-4" @click="open = false" />
-      </q-card-section>
+      <!-- Header -->
+      <div class="viewer-header">
+        <div class="viewer-header-left">
+          <div class="viewer-type-badge" :class="pin?.type === 'Image' ? 'badge--image' : 'badge--text'">
+            <q-icon :name="pin?.type === 'Image' ? 'image' : 'article'" size="11px" />
+            {{ pin?.type === 'Image' ? 'Image' : 'Document' }}
+          </div>
+          <h2 class="viewer-title">{{ pin?.title || 'Sans titre' }}</h2>
+        </div>
+        <q-btn flat round dense icon="close" class="viewer-close-btn" v-close-popup />
+      </div>
 
       <q-separator dark />
 
       <!-- Image -->
       <template v-if="pin?.type === 'Image' && pin.mediaFileId">
-        <q-card-section class="flex flex-center pin-viewer-image-section">
+        <div class="viewer-image-wrap">
           <img
             :src="`${apiBase}/media/file/${pin.mediaFileId}`"
-            class="pin-viewer-image"
+            class="viewer-image"
             alt=""
           />
-        </q-card-section>
+        </div>
       </template>
 
       <!-- Texte riche HTML -->
       <template v-else-if="pin?.content">
-        <q-card-section class="pin-viewer-content">
+        <div class="viewer-content">
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="tiptap-render" v-html="pin.content" />
-        </q-card-section>
+        </div>
       </template>
 
       <template v-else>
-        <q-card-section class="text-center text-grey-6 q-py-xl">
-          Aucun contenu.
-        </q-card-section>
+        <div class="viewer-empty">
+          <q-icon name="article" size="28px" style="color: #3d2a1e" />
+          <span>Aucun contenu</span>
+        </div>
       </template>
     </q-card>
   </q-dialog>
@@ -52,24 +59,138 @@ const apiBase = api.defaults.baseURL;
 
 <style scoped>
 .pin-viewer-card {
-  background: #1a1a2e;
-  border: 1px solid rgba(255, 255, 255, 0.1);
   min-width: 480px;
   max-width: 760px;
   width: 100%;
-  max-height: 80vh;
+  max-height: 82vh;
   overflow-y: auto;
+  /* q-card dark donne rgba(25,15,8,0.6) + border orange via theme-dark.css */
 }
-.pin-viewer-image-section {
-  padding: 16px;
+
+/* Header */
+.viewer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
 }
-.pin-viewer-image {
-  max-width: 100%;
-  max-height: 60vh;
-  object-fit: contain;
+
+.viewer-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.viewer-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
   border-radius: 4px;
+  width: fit-content;
 }
-.pin-viewer-content {
-  padding: 24px;
+
+.badge--image {
+  background: rgba(209, 138, 71, 0.12);
+  color: #d18a47;
+  border: 1px solid rgba(209, 138, 71, 0.25);
+}
+
+.badge--text {
+  background: rgba(201, 162, 39, 0.1);
+  color: #c9a227;
+  border: 1px solid rgba(201, 162, 39, 0.22);
+}
+
+.viewer-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #f0e4d2;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.viewer-close-btn {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #5a4030 !important;
+}
+
+/* Image */
+.viewer-image-wrap {
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.viewer-image {
+  max-width: 100%;
+  max-height: 56vh;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid rgba(229, 91, 19, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Text content */
+.viewer-content {
+  padding: 18px 22px 22px;
+}
+
+.viewer-content :deep(.tiptap-render) {
+  color: #e8d8c8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.viewer-content :deep(.tiptap-render p) { margin: 0 0 10px 0; }
+.viewer-content :deep(.tiptap-render h1) {
+  font-size: 1.4em;
+  font-weight: 700;
+  color: #f0e4d2;
+  margin: 16px 0 8px;
+}
+.viewer-content :deep(.tiptap-render h2) {
+  font-size: 1.2em;
+  font-weight: 600;
+  color: #e8d8c0;
+  margin: 14px 0 6px;
+}
+.viewer-content :deep(.tiptap-render ul),
+.viewer-content :deep(.tiptap-render ol) {
+  padding-left: 20px;
+  margin: 0 0 10px;
+}
+.viewer-content :deep(.tiptap-render li) { margin-bottom: 4px; }
+.viewer-content :deep(.tiptap-render blockquote) {
+  border-left: 3px solid rgba(201, 162, 39, 0.4);
+  padding-left: 14px;
+  color: #8a7060;
+  margin: 10px 0;
+  font-style: italic;
+}
+.viewer-content :deep(.tiptap-render hr) {
+  border: none;
+  border-top: 1px solid rgba(229, 91, 19, 0.15);
+  margin: 16px 0;
+}
+.viewer-content :deep(.tiptap-render strong) { color: #f0e4d2; font-weight: 600; }
+.viewer-content :deep(.tiptap-render em) { color: #a89080; }
+
+/* Empty */
+.viewer-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  color: #8a7868;
+  font-size: 13px;
 }
 </style>

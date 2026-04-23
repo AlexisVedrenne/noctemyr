@@ -8,199 +8,160 @@
 
 **Project:** Noctaris VTT
 **Generated:** 2026-04-20 11:48:49
+**Updated:** 2026-04-23 — palette corrigée (thème JDR réel)
 **Category:** SaaS (General)
 
 ---
 
-## Global Rules
+## ⚠️ Deux contextes de design distincts
 
-### Color Palette
+| Contexte | Fichier | Palette |
+|----------|---------|---------|
+| **App JDR (jeu)** | `frontend/src/` | Palette chaude orange/or/brun — voir ci-dessous |
+| **Site marketing** | _(non implémenté)_ | Palette froide dark (#020617, vert #22C55E) — NE PAS utiliser dans l'app |
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#0F172A` | `--color-primary` |
-| Secondary | `#1E293B` | `--color-secondary` |
-| CTA/Accent | `#22C55E` | `--color-cta` |
-| Background | `#020617` | `--color-background` |
-| Text | `#F8FAFC` | `--color-text` |
-
-**Color Notes:** Dark bg + green positive indicators
-
-### Typography
-
-- **Heading Font:** Plus Jakarta Sans
-- **Body Font:** Plus Jakarta Sans
-- **Mood:** friendly, modern, saas, clean, approachable, professional
-- **Google Fonts:** [Plus Jakarta Sans + Plus Jakarta Sans](https://fonts.google.com/share?selection.family=Plus+Jakarta+Sans:wght@300;400;500;600;700)
-
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
-```
-
-### Spacing Variables
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+**La palette froide bleue/verte du design system original ne s'applique PAS à l'interface de jeu.**
 
 ---
 
-## Component Specs
+## Palette réelle — App JDR
 
-### Buttons
+Définie dans `frontend/src/css/quasar.variables.sass` + `theme-dark.css`.
+
+| Rôle | Hex | Variable Quasar |
+|------|-----|-----------------|
+| Primary | `#e55b13` | `$primary` — orange brûlé |
+| Secondary | `#d18a47` | `$secondary` — ambre fumé |
+| Accent | `#c9a227` | `$accent` — or ancien |
+| Dark page (body bg) | `#0d0906` | `$dark-page` — brun-noir profond |
+| Dark card bg | `rgba(25, 15, 8, 0.6)` | `$dark` — bois brûlé (via `body--dark .q-card`) |
+| **Texte principal** | **`#f0e4d2`** | **crème chaude — BLANC dans le dark mode** |
+| Texte secondaire / muted | `#9a8878` | warm grey lisible |
+| Texte très muted | `#8a7868` | uniquement pour hints/placeholders |
+| Positive | `#7da63f` | vert mousse |
+| Negative | `#b3261e` | rouge sombre |
+
+### Règle critique — texte blanc
+
+> **Le texte dans l'app est `#f0e4d2` (blanc crème chaud).** Ne jamais utiliser du texte secondaire plus sombre que `#8a7868` sur fond dark card, c'est illisible.
+
+---
+
+## Thème Quasar dark (appliqué automatiquement)
+
+Via `body.body--dark` dans `theme-dark.css` :
 
 ```css
-/* Primary Button */
-.btn-primary {
-  background: #22C55E;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+/* Fond body */
+background-color: #0b0704;
+color: #f0e4d2;
 
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
+/* q-card */
+background: rgba(25, 15, 8, 0.6);
+border-color: rgba(229, 91, 19, 0.25);
+box-shadow: 0 0 18px rgba(229, 91, 19, 0.25);
 
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #0F172A;
-  border: 2px solid #0F172A;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+/* q-btn (tous) */
+background: linear-gradient(90deg, #e55b13, #d18a47);
+color: #fff6e5;
+
+/* q-btn--flat */
+background: linear-gradient(90deg, #d8781f, #c9a227);
+color: #fff3d2;
+border-radius: 9999px;
 ```
 
-### Cards
+**Conséquence :** utiliser `q-card dark` dans les dialogs → fond brun-noir automatique + bordure orange. Pas besoin de CSS custom pour le fond.
 
-```css
-.card {
-  background: #020617;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+---
 
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
+## Utilisation des couleurs Quasar dans les composants
+
+```vue
+<!-- Inputs -->
+<q-input color="accent" dark outlined />  <!-- bordure or au focus -->
+<q-input color="primary" dark outlined /> <!-- bordure orange au focus -->
+
+<!-- Boutons -->
+<q-btn color="primary" />   <!-- orange brûlé -->
+<q-btn color="accent" />    <!-- or ancien -->
+<q-btn flat color="grey-6" /> <!-- annuler/secondaire -->
+
+<!-- Toggles -->
+<q-toggle color="accent" />  <!-- or -->
+<q-toggle color="primary" /> <!-- orange (pour actions destructives/triggers) -->
 ```
 
-### Inputs
+---
+
+## Typography
+
+- **Font Quasar** : Roboto (défaut Quasar)
+- **Font design system** : Plus Jakarta Sans (uniquement site marketing)
+- **Body size** : 14px
+- **Line height** : 1.5
+
+---
+
+## Spacing (hérité Quasar)
+
+| Token | Value |
+|-------|-------|
+| `q-pa-xs` | 4px |
+| `q-pa-sm` | 8px |
+| `q-pa-md` | 16px |
+| `q-pa-lg` | 24px |
+| `q-pa-xl` | 48px |
+
+---
+
+## Borders & accents dans CSS custom
+
+Quand on fait du CSS scoped (hors composants Quasar) :
 
 ```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
+/* Bordure standard dans dark */
+border: 1px solid rgba(229, 91, 19, 0.15);   /* orange teinté discret */
+border: 1px solid rgba(229, 91, 19, 0.25);   /* orange teinté visible */
 
-.input:focus {
-  border-color: #0F172A;
-  outline: none;
-  box-shadow: 0 0 0 3px #0F172A20;
-}
-```
+/* Bordure accent gold */
+border: 1px solid rgba(201, 162, 39, 0.25);
 
-### Modals
+/* Hover row */
+background: rgba(229, 91, 19, 0.05);
 
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
+/* Séparateur */
+border-top: 1px solid rgba(229, 91, 19, 0.08);
 ```
 
 ---
 
 ## Style Guidelines
 
-**Style:** Glassmorphism
-
-**Keywords:** Frosted glass, transparent, blurred background, layered, vibrant background, light source, depth, multi-layer
-
-**Best For:** Modern SaaS, financial dashboards, high-end corporate, lifestyle apps, modal overlays, navigation
-
-**Key Effects:** Backdrop blur (10-20px), subtle border (1px solid rgba white 0.2), light reflection, Z-depth
-
-### Page Pattern
-
-**Pattern Name:** Horizontal Scroll Journey
-
-- **Conversion Strategy:** Immersive product discovery. High engagement. Keep navigation visible.
-28,Bento Grid Showcase,bento,  grid,  features,  modular,  apple-style,  showcase", 1. Hero, 2. Bento Grid (Key Features), 3. Detail Cards, 4. Tech Specs, 5. CTA, Floating Action Button or Bottom of Grid, Card backgrounds: #F5F5F7 or Glass. Icons: Vibrant brand colors. Text: Dark., Hover card scale (1.02), video inside cards, tilt effect, staggered reveal, Scannable value props. High information density without clutter. Mobile stack.
-29,Interactive 3D Configurator,3d,  configurator,  customizer,  interactive,  product", 1. Hero (Configurator), 2. Feature Highlight (synced), 3. Price/Specs, 4. Purchase, Inside Configurator UI + Sticky Bottom Bar, Neutral studio background. Product: Realistic materials. UI: Minimal overlay., Real-time rendering, material swap animation, camera rotate/zoom, light reflection, Increases ownership feeling. 360 view reduces return rates. Direct add-to-cart.
-30,AI-Driven Dynamic Landing,ai,  dynamic,  personalized,  adaptive,  generative", 1. Prompt/Input Hero, 2. Generated Result Preview, 3. How it Works, 4. Value Prop, Input Field (Hero) + 'Try it' Buttons, Adaptive to user input. Dark mode for compute feel. Neon accents., Typing text effects, shimmering generation loaders, morphing layouts, Immediate value demonstration. 'Show, don't tell'. Low friction start.
-- **CTA Placement:** Floating Sticky CTA or End of Horizontal Track
-- **Section Order:** 1. Intro (Vertical), 2. The Journey (Horizontal Track), 3. Detail Reveal, 4. Vertical Footer
+**Style:** Dark fantasy RPG — bois brûlé, forge, parchemin
+**Glassmorphism :** optionnel, utiliser `rgba(25, 15, 8, 0.6)` + `backdrop-filter: blur(10px)`
 
 ---
 
 ## Anti-Patterns (Do NOT Use)
 
-- ❌ Excessive animation
-- ❌ Dark mode by default
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+- ❌ **Palette froide** (#020617, #0F172A, #22C55E vert, #60A5FA bleu) dans l'interface de jeu
+- ❌ **Texte plus sombre que `#8a7868`** sur fond dark card — illisible
+- ❌ Emojis comme icônes — SVG ou Material Icons (Quasar)
+- ❌ `cursor:pointer` manquant sur éléments cliquables
+- ❌ Transitions absentes (toujours 150-300ms)
+- ❌ Contraste < 4.5:1
 
 ---
 
 ## Pre-Delivery Checklist
 
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [ ] Texte principal = `#f0e4d2` ou hérité de `body--dark`
+- [ ] Texte secondaire ≥ `#8a7868` (jamais plus sombre)
+- [ ] Inputs utilisent `color="accent"` ou `color="primary"`
+- [ ] Dialogs utilisent `q-card dark` (fond brun auto)
+- [ ] Boutons Quasar natifs (`color="primary"/"accent"`)
+- [ ] `cursor:pointer` sur tous les éléments cliquables
+- [ ] Hover states avec transitions 150-300ms
+- [ ] Focus states visibles
+- [ ] Pas de palette froide bleue/verte
