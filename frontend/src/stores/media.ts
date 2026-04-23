@@ -137,6 +137,51 @@ export const MediaStore = defineStore('media', {
         }
       }
     },
+    async uploadSingleFile(form: FormData) {
+      try {
+        const { data } = await api.post(`${baseUrl}/upload/file`, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        notify.doneNotify(data.message ?? 'Fichier uploadé');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return;
+          }
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async uploadLinkedFile(file: File, entityId: string, entityType: string): Promise<{ id: string } | undefined> {
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('entityId', entityId);
+        form.append('entityType', entityType);
+        const { data } = await api.post(`${baseUrl}/upload/file`, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return data as { id: string };
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) {
+            notify.errorNotify(response.message);
+            return undefined;
+          }
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+        return undefined;
+      }
+    },
   },
 });
 

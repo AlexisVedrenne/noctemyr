@@ -55,24 +55,11 @@
 
         <!-- Contenu image -->
         <template v-else>
-          <div class="row items-center q-gutter-sm">
-            <div v-if="form.mediaFileId" class="text-caption text-grey-4">
-              Image sélectionnée ({{ form.mediaFileId.substring(0, 8) }}…)
-            </div>
-            <div v-else class="text-caption text-grey-6">Aucune image sélectionnée</div>
-            <q-btn
-              flat no-caps dense size="sm"
-              label="Choisir dans la médiathèque"
-              icon="photo_library"
-              color="primary"
-              @click="openMediaPicker"
-            />
-          </div>
-          <img
-            v-if="form.mediaFileId"
-            :src="`${apiBase}/media/file/${form.mediaFileId}?thumbnail=true`"
-            style="max-height: 120px; border-radius: 4px; margin-top: 8px"
-            alt=""
+          <MediaUploader
+            ref="mediaUploaderRef"
+            entity-type="MapPin"
+            :media-id="form.mediaFileId"
+            @update:media-id="form.mediaFileId = $event"
           />
         </template>
 
@@ -86,7 +73,7 @@
           <q-toggle v-model="form.triggerOnApproach" label="Déclenchement à l'approche" dense dark />
         </div>
 
-        <div v-if="form.triggerOnApproach" class="row q-gutter-md items-end q-mt-xs">
+        <div class="row q-gutter-md items-end q-mt-xs">
           <q-input
             v-model.number="form.triggerRadius"
             label="Rayon (cases)"
@@ -99,6 +86,7 @@
             style="max-width: 160px"
           />
           <q-input
+            v-if="form.triggerOnApproach"
             v-model.number="form.triggerMaxCountInput"
             label="Max déclenchements (vide = infini)"
             type="number"
@@ -132,7 +120,9 @@ import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
-import { api } from 'src/boot/axios';
+import MediaUploader from '../media/MediaUploader.vue';
+
+type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
 const open = defineModel<boolean>({ default: false });
 
@@ -148,9 +138,9 @@ const emit = defineEmits<{
 }>();
 
 const pinStore = MapPinStore();
-const apiBase = api.defaults.baseURL;
 const saving = ref(false);
 const isEdit = computed(() => !!props.pin);
+const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 const form = ref({
   title: '',
@@ -248,25 +238,22 @@ function resetForm() {
   editor.value?.commands.clearContent();
 }
 
-function openMediaPicker() {
-  // TODO: intégrer MediaExplorer picker — pour l'instant input manuel
-  const id = prompt('ID du MediaFile :');
-  if (id) form.value.mediaFileId = id;
-}
-
 async function onSubmit() {
   saving.value = true;
   try {
     const content = form.value.type === 'Text' ? (editor.value?.getHTML() ?? '') : undefined;
 
     if (isEdit.value && props.pin) {
+      const uploadedId = await mediaUploaderRef.value?.upload(props.pin.id);
+      const mediaFileId = uploadedId ?? form.value.mediaFileId;
+
       const dto: UpdateMapPinDto = {
         posX: props.pin.posX,
         posY: props.pin.posY,
         type: form.value.type,
         title: form.value.title || undefined,
         content,
-        mediaFileId: form.value.mediaFileId,
+        mediaFileId,
         isVisibleToPlayers: form.value.isVisibleToPlayers,
         isClickable: form.value.isClickable,
         triggerOnApproach: form.value.triggerOnApproach,
@@ -284,7 +271,6 @@ async function onSubmit() {
         type: form.value.type,
         title: form.value.title || undefined,
         content,
-        mediaFileId: form.value.mediaFileId,
         isVisibleToPlayers: form.value.isVisibleToPlayers,
         isClickable: form.value.isClickable,
         triggerOnApproach: form.value.triggerOnApproach,
@@ -292,7 +278,32 @@ async function onSubmit() {
         triggerRadius: form.value.triggerRadius,
       };
       const created = await pinStore.createPin(dto);
-      if (created) emit('created', created);
+      if (!created) return;
+
+      if (form.value.type === 'Image') {
+        const uploadedId = await mediaUploaderRef.value?.upload(created.id);
+        if (uploadedId) {
+          const updateDto: UpdateMapPinDto = {
+            posX: created.posX,
+            posY: created.posY,
+            type: created.type,
+            title: created.title ?? undefined,
+            content: created.content ?? undefined,
+            mediaFileId: uploadedId,
+            isVisibleToPlayers: created.isVisibleToPlayers,
+            isClickable: created.isClickable,
+            triggerOnApproach: created.triggerOnApproach,
+            triggerMaxCount: created.triggerMaxCount ?? undefined,
+            triggerRadius: created.triggerRadius,
+          };
+          const updated = await pinStore.updatePinApi(created.id, props.stageId, updateDto);
+          emit('created', updated ?? created);
+          open.value = false;
+          return;
+        }
+      }
+
+      emit('created', created);
     }
 
     open.value = false;
