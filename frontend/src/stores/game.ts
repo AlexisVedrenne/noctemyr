@@ -5,6 +5,7 @@ import axios from 'axios';
 import { CharacterStore } from './character';
 import { MapStore } from './map';
 import { JournalStore } from './journal';
+import { CombatStore } from './combat';
 
 // GameStore now orchestrates other stores; it holds no domain data
 
@@ -22,11 +23,13 @@ export const GameStore = defineStore('game', {
         const mapStore = MapStore();
         const characterStore = CharacterStore();
         const journalStore = JournalStore();
+        const combatStore = CombatStore();
         const campaign = await campaignStore.fetch(campaingId);
         await mapStore.fetchAll(campaign.id);
         await characterStore.fetchAllByCampaign(campaign.id);
         await campaignStore.fetchAllPlayerInCampaign();
         await journalStore.fetchByCampaign(campaign.id);
+        await combatStore.fetchActive(campaign.id);
       } catch (error: unknown) {
         // 4️⃣ Gestion des erreurs
         if (axios.isAxiosError(error)) {

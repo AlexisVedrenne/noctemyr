@@ -28,6 +28,8 @@ namespace Noctaris.Data
         public DbSet<JournalEntry> JournalEntries { get; set; }
         public DbSet<MapPin> MapPins { get; set; }
         public DbSet<MapPinTriggerLog> MapPinTriggerLogs { get; set; }
+        public DbSet<CombatSession> CombatSessions { get; set; }
+        public DbSet<CombatParticipant> CombatParticipants { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -113,6 +115,30 @@ namespace Noctaris.Data
             .WithMany() // ton MediaFile n’a pas de ICollection<MediaFileLink>
             .HasForeignKey(l => l.FileId)
             .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CombatSession>()
+                .HasOne(s => s.Campaign)
+                .WithMany()
+                .HasForeignKey(s => s.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CombatSession>()
+                .HasOne(s => s.MapStage)
+                .WithMany()
+                .HasForeignKey(s => s.MapStageId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<CombatParticipant>()
+                .HasOne(p => p.CombatSession)
+                .WithMany(s => s.Participants)
+                .HasForeignKey(p => p.CombatSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CombatParticipant>()
+                .HasOne(p => p.Character)
+                .WithMany()
+                .HasForeignKey(p => p.CharacterId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 

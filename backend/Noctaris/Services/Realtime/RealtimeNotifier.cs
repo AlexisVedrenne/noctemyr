@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.SignalR;
+using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
@@ -96,5 +97,24 @@ namespace Noctaris.Services.Realtime
         //Fog
         public Task BroadcastFogReset(string stageId)
             => _hub.Clients.Group(GroupName("stage", stageId)).FogReset(stageId);
+
+        //Combat
+        public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatStarted(campaignId, session, originClientId);
+
+        public Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatEnded(campaignId, sessionId, originClientId);
+
+        public Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantAdded(campaignId, participant, originClientId);
+
+        public Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantUpdated(campaignId, participant, originClientId);
+
+        public Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantRemoved(campaignId, participantId, originClientId);
+
+        public Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatTurnAdvanced(campaignId, session, originClientId);
     }
 }

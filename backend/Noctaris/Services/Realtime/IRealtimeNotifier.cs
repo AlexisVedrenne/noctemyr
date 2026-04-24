@@ -1,4 +1,5 @@
-﻿using Noctaris.DTOs.Map;
+﻿using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
@@ -45,5 +46,12 @@ namespace Noctaris.Services.Realtime
         Task BroadcastMapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task BroadcastFogReset(string stageId);
+        //Combat
+        Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
+        Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId);
+        Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId);
+        Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId);
+        Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
+        Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
     }
 }

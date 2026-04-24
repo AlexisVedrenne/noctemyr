@@ -10,6 +10,7 @@ namespace Noctaris.Entities
         public Campaign Campaign { get; set; } = null!;
         public Guid? AuthorId { get; set; }
         public User? Author { get; set; }
+        public bool IsPublic { get; set; } = false;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

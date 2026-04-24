@@ -6,6 +6,7 @@ export const JournalEntryDtoSchema = z.object({
   title: z.string(),
   content: z.string(),
   sessionDate: z.string().nullable().optional(),
+  isPublic: z.boolean(),
   campaignId: z.string(),
   author: OwnerDtoSchema.nullable().optional(),
   updatedAt: z.string(),

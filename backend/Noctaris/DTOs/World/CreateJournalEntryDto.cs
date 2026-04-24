@@ -12,5 +12,7 @@ namespace Noctaris.DTOs.World
         public DateTime? SessionDate { get; set; }
         [JsonPropertyName("campaignId")]
         public Guid CampaignId { get; set; }
+        [JsonPropertyName("isPublic")]
+        public bool IsPublic { get; set; } = false;
     }
 }

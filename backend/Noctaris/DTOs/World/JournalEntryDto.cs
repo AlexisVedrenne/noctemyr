@@ -15,6 +15,8 @@ namespace Noctaris.DTOs.World
         public DateTime? SessionDate { get; set; }
         [JsonPropertyName("campaignId")]
         public Guid CampaignId { get; set; }
+        [JsonPropertyName("isPublic")]
+        public bool IsPublic { get; set; }
         [JsonPropertyName("author")]
         public OwnerDto? Author { get; set; }
         [JsonPropertyName("updatedAt")]

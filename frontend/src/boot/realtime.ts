@@ -10,6 +10,8 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
+import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
+import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -53,6 +55,13 @@ type Handlers = {
   onMapPinDeleted?: (stageId: string, pinId: string, originClientId: string) => void;
   onMapPinVisibilityChanged?: (stageId: string, pinId: string, isVisible: boolean, originClientId: string) => void;
   onFogReset?: (stageId: string) => void;
+  // Combat events
+  onCombatStarted?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
+  onCombatEnded?: (campaignId: string, sessionId: string, originClientId: string) => void;
+  onCombatParticipantAdded?: (campaignId: string, participant: CombatParticipantDto, originClientId: string) => void;
+  onCombatParticipantUpdated?: (campaignId: string, participant: CombatParticipantDto, originClientId: string) => void;
+  onCombatParticipantRemoved?: (campaignId: string, participantId: string, originClientId: string) => void;
+  onCombatTurnAdvanced?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -258,6 +267,49 @@ class RealtimeClient {
       console.debug('[Realtime] FogReset', { stageId });
       this.handlers.onFogReset?.(stageId);
     });
+
+    this.connection.on(
+      'CombatStarted',
+      (campaignId: string, session: CombatSessionDto, originClientId: string) => {
+        console.debug('[Realtime] CombatStarted', { campaignId, session, originClientId });
+        this.handlers.onCombatStarted?.(campaignId, session, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatEnded',
+      (campaignId: string, sessionId: string, originClientId: string) => {
+        console.debug('[Realtime] CombatEnded', { campaignId, sessionId, originClientId });
+        this.handlers.onCombatEnded?.(campaignId, sessionId, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatParticipantAdded',
+      (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
+        console.debug('[Realtime] CombatParticipantAdded', { campaignId, participant, originClientId });
+        this.handlers.onCombatParticipantAdded?.(campaignId, participant, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatParticipantUpdated',
+      (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
+        console.debug('[Realtime] CombatParticipantUpdated', { campaignId, participant, originClientId });
+        this.handlers.onCombatParticipantUpdated?.(campaignId, participant, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatParticipantRemoved',
+      (campaignId: string, participantId: string, originClientId: string) => {
+        console.debug('[Realtime] CombatParticipantRemoved', { campaignId, participantId, originClientId });
+        this.handlers.onCombatParticipantRemoved?.(campaignId, participantId, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatTurnAdvanced',
+      (campaignId: string, session: CombatSessionDto, originClientId: string) => {
+        console.debug('[Realtime] CombatTurnAdvanced', { campaignId, session, originClientId });
+        this.handlers.onCombatTurnAdvanced?.(campaignId, session, originClientId);
+      },
+    );
 
     console.debug('[Realtime] starting connection...');
     await this.connection.start();

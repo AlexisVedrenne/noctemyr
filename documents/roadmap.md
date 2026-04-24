@@ -119,11 +119,13 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - `isPublic` toggle MJ + broadcast SignalR → toast joueurs
   - Preview markdown inline, groupé par sessionDate
   - Joueurs voient entrées publiques
-- [ ] **MapPins (épingles interactives)** — éléments posés sur la carte (texte riche TipTap ou image MediaFile)
+- [x] **MapPins (épingles interactives)** — éléments posés sur la carte (texte riche TipTap ou image MediaFile)
   - `IsClickable` + `TriggerOnApproach` + `TriggerMaxCount` (combinables)
   - Détection proximité frontend + `MapPinTriggerLog` par joueur
   - Toggle visibilité par pin (broadcast SignalR)
   - Remplace `MjNote` (supprimée) + `GameJournalPanel` → `GamePinsPanel`
+  - Upload d'image via MediaFile
+  - UI redesign thème chaud (avril 2026)
   - Voir `documents/feature-map-pins.md`
 - [x] **États de campagne** — champ `status` sur Campaign, transitions libres MJ-only, broadcast SignalR
   - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
@@ -248,7 +250,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Échap désélectionne token actif | ✅ complet |
 | Combat / Initiative | 🚫 placeholder (rien) |
 | Journal de campagne | 🔄 redesign — à déplacer dans settings campagne, enrichir |
-| MapPins (épingles interactives sur carte) | 🚫 à implémenter (remplace MjNote) |
+| MapPins (épingles interactives sur carte) | ✅ complet (texte + image, UI redesign) |
 | MjNote | ❌ abandonné — remplacé par MapPins |
 | Timeline / Lore | 🚫 absent |
 | Lore personnage (bio joueur → lore monde) | 🚫 absent |

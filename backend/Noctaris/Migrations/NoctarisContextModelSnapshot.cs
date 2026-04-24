@@ -265,6 +265,88 @@ namespace Noctaris.Migrations
                     b.ToTable("ChatMessages");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CombatParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CombatSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CurrentHp")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("HpVisible")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Initiative")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxHp")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("CombatSessionId");
+
+                    b.ToTable("CombatParticipants");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CombatSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CurrentTurnIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("MapStageId");
+
+                    b.ToTable("CombatSessions");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.ExplorationHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -350,6 +432,9 @@ namespace Noctaris.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("SessionDate")
                         .HasColumnType("timestamp with time zone");
@@ -999,6 +1084,42 @@ namespace Noctaris.Migrations
                     b.Navigation("Campaign");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CombatParticipant", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Noctaris.Entities.CombatSession", "CombatSession")
+                        .WithMany("Participants")
+                        .HasForeignKey("CombatSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Character");
+
+                    b.Navigation("CombatSession");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CombatSession", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany()
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("MapStage");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.ExplorationHistory", b =>
                 {
                     b.HasOne("Noctaris.Entities.Character", "Character")
@@ -1252,6 +1373,11 @@ namespace Noctaris.Migrations
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>
                 {
                     b.Navigation("Characters");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CombatSession", b =>
+                {
+                    b.Navigation("Participants");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Map", b =>

@@ -20,9 +20,9 @@ namespace Noctaris.Services.Journal
             _realtime = realtime;
         }
 
-        public async Task<ICollection<JournalEntryDto>> FetchByCampaignAsync(Guid campaignId)
+        public async Task<ICollection<JournalEntryDto>> FetchByCampaignAsync(Guid campaignId, bool isMJ)
         {
-            var entries = await _repo.FetchByCampaignAsync(campaignId);
+            var entries = await _repo.FetchByCampaignAsync(campaignId, publicOnly: !isMJ);
             return _mapper.Map<ICollection<JournalEntryDto>>(entries);
         }
 
@@ -39,6 +39,7 @@ namespace Noctaris.Services.Journal
                 SessionDate = dto.SessionDate.HasValue
                     ? DateTime.SpecifyKind(dto.SessionDate.Value, DateTimeKind.Utc)
                     : null,
+                IsPublic = dto.IsPublic,
                 CampaignId = dto.CampaignId,
                 AuthorId = authorId,
                 CreatedAt = DateTime.UtcNow,
@@ -64,6 +65,7 @@ namespace Noctaris.Services.Journal
             entry.SessionDate = dto.SessionDate.HasValue
                 ? DateTime.SpecifyKind(dto.SessionDate.Value, DateTimeKind.Utc)
                 : null;
+            entry.IsPublic = dto.IsPublic;
 
             var updated = await _repo.UpdateAsync(entry);
             var result = _mapper.Map<JournalEntryDto>(updated);

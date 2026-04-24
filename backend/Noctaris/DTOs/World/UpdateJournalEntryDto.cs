@@ -12,5 +12,7 @@ namespace Noctaris.DTOs.World
         public string Content { get; set; } = string.Empty;
         [JsonPropertyName("sessionDate")]
         public DateTime? SessionDate { get; set; }
+        [JsonPropertyName("isPublic")]
+        public bool IsPublic { get; set; } = false;
     }
 }

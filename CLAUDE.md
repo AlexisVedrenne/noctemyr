@@ -140,13 +140,18 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - Gestionnaire de médias (upload, dossiers, thumbnails)
 - Chat temps réel (texte + dés + chuchotements + filtres)
 - États de campagne (Preparation/Active/Paused/Ended) — `PUT /api/campaign/{id}/status`, broadcast SignalR, dropdown MJ + badge card + overlay pause joueurs
+- Vision MJ/Joueur — restriction POV, présence minimale, multi-token, fog POV
+- Lumières tokens (glow CSS + fog clearing + animations)
+- Tintes vision mode (darkvision/blindsight/truesight)
+- Gestion joueurs campagne (ajout/retrait/rôle depuis settings MJ)
+- MapPins — épingles carte (texte + image MediaFile), UI thème chaud, remplace MjNote
+- GameActorsPanel — complet
+- GameScenesPanel — complet
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder (Phase 2 à venir)
-- `GameActorsPanel.vue` — partiel
-- `GameScenesPanel.vue` — partiel
 - `GameCombatPanel.vue` — placeholder (aucun backend)
-- `GameJournalPanel.vue` — placeholder (aucun backend)
+- `GameJournalPanel.vue` — redesign à faire (settings campagne, markdown, public/privé)
 - Page `world/DetailPage.vue` — incomplète
 
 ---

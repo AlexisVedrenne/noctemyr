@@ -29,7 +29,7 @@ export const JournalStore = defineStore('journal', {
       }
     },
 
-    async createEntry(payload: { title: string; content: string; sessionDate?: string | null; campaignId: string }) {
+    async createEntry(payload: { title: string; content: string; sessionDate?: string | null; campaignId: string; isPublic?: boolean }) {
       try {
         const { data } = await api.post(`${baseUrl}`, payload);
         if (data?.dto) this.addEntry(data.dto as JournalEntryDto);
@@ -39,7 +39,7 @@ export const JournalStore = defineStore('journal', {
       }
     },
 
-    async updateEntry(payload: { id: string; title: string; content: string; sessionDate?: string | null }) {
+    async updateEntry(payload: { id: string; title: string; content: string; sessionDate?: string | null; isPublic?: boolean }) {
       try {
         const { data } = await api.put(`${baseUrl}`, payload);
         if (data?.dto) this.replaceEntry(data.dto as JournalEntryDto);

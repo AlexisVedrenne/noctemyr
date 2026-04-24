@@ -64,6 +64,7 @@
           <q-tooltip>Acteurs</q-tooltip>
         </q-btn>
         <q-btn
+          v-if="isMJ"
           flat
           round
           dense
@@ -72,6 +73,16 @@
           @click="openPanel('pins')"
         >
           <q-tooltip>Épingles</q-tooltip>
+        </q-btn>
+        <q-btn
+          flat
+          round
+          dense
+          icon="menu_book"
+          :color="activePanel === 'journal' ? 'accent' : 'grey-5'"
+          @click="openPanel('journal')"
+        >
+          <q-tooltip>Journal</q-tooltip>
         </q-btn>
         <q-btn
           flat
@@ -352,7 +363,8 @@
           :isMJ="isMJ"
           @startPlacingPin="placingPin = true; closePanel()"
         />
-        <GameCombatPanel v-else-if="activePanel === 'combat'" />
+        <GameJournalPanel v-else-if="activePanel === 'journal'" :isMJ="isMJ" />
+        <GameCombatPanel v-else-if="activePanel === 'combat'" :isMJ="isMJ" />
         <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>
@@ -393,10 +405,12 @@ import { realtime } from 'src/boot/realtime';
 import { useRealtimeTokens } from 'src/composables/useRealtimeTokens';
 import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
 import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
+import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
 
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
+import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
@@ -407,9 +421,11 @@ import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import { MapPinStore } from 'src/stores/mapPin';
+import { JournalStore } from 'src/stores/journal';
+import { CombatStore } from 'src/stores/combat';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
 
 // Active panel (single) and dialog model
 const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
@@ -446,6 +462,8 @@ const panelTitle = computed(() => {
       return 'Acteurs';
     case 'pins':
       return 'Épingles';
+    case 'journal':
+      return 'Journal';
     case 'combat':
       return 'Combat';
     default:
@@ -461,6 +479,8 @@ const tokenStore = TokenStore();
 const characterStore = CharacterStore();
 const explorationHistoryStore = ExplorationHistoryStore();
 const pinStore = MapPinStore();
+const journalStore = JournalStore();
+const combatStore = CombatStore();
 
 // MapPin state
 const pins = computed(() => pinStore.getPinsByStage(map.currentStage?.id));
@@ -527,6 +547,7 @@ function checkPinProximity(tokenId: string, tokenX: number, tokenY: number) {
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
 useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
+useRealtimeCombat(() => campaign.currentCampaignId);
 const route = useRoute();
 const router = useRouter();
 function onKeyDown(e: KeyboardEvent) {
@@ -540,6 +561,7 @@ onMounted(async () => {
   await game.init(id);
   if (campaign.currentCampaignId) {
     await campaign.fetchMyRole(campaign.currentCampaignId);
+    await combatStore.fetchActive(campaign.currentCampaignId);
   }
   try {
     await realtime.start();
@@ -570,12 +592,25 @@ onMounted(async () => {
       if (originClientId === clientId) return;
       pinStore.updatePinVisibility(stageId, pinId, isVisible);
     },
+    onJournalEntryCreated: (_campaignId, entry, originClientId) => {
+      if (originClientId === clientId) return;
+      journalStore.addEntry(entry);
+    },
+    onJournalEntryUpdated: (_campaignId, entry, originClientId) => {
+      if (originClientId === clientId) return;
+      journalStore.replaceEntry(entry);
+    },
+    onJournalEntryDeleted: (_campaignId, entryId, originClientId) => {
+      if (originClientId === clientId) return;
+      journalStore.removeEntry(entryId);
+    },
   });
 
   window.addEventListener('keydown', onKeyDown);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
+  combatStore.reset();
 });
 
 // Header + stage selector

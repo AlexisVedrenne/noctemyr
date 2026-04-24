@@ -1,14 +1,18 @@
 <template>
-  <div class="pins-panel">
+  <div class="pins-panel q-pa-md">
     <!-- Header -->
-    <div class="pins-header">
-      <div class="pins-header-left">
-        <q-icon name="push_pin" size="14px" class="pins-header-icon" />
-        <span class="pins-title">Épingles</span>
-        <span v-if="pins.length > 0" class="pins-badge">{{ pins.length }}</span>
-      </div>
+           <div class="row items-center q-gutter-sm">
+        <q-input
+          v-model="search"
+          dense
+          standout="bg-secondary"
+          placeholder="Rechercher une épingle"
+          clearable
+          class="col"
+        >
+          <template #prepend><q-icon name="search" /></template>
+        </q-input>
       <q-btn
-        v-if="isMJ"
         flat round dense size="sm"
         icon="add"
         color="accent"
@@ -16,7 +20,7 @@
       >
         <q-tooltip>Placer une épingle sur la carte</q-tooltip>
       </q-btn>
-    </div>
+      </div>
 
     <!-- Placement banner -->
     <transition name="banner-slide">
@@ -118,6 +122,8 @@ const props = defineProps<{
   stageId: string;
   isMJ: boolean;
 }>();
+
+const search = ref(null)
 
 const emit = defineEmits<{
   (e: 'startPlacingPin'): void;

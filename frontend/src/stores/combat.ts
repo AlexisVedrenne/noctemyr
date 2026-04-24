@@ -1,0 +1,168 @@
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
+import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
+import type { AddCombatParticipantDto } from 'src/interfaces/api/combat/addCombatParticipantDto';
+import type { UpdateCombatParticipantDto } from 'src/interfaces/api/combat/updateCombatParticipantDto';
+import notify from 'src/plugin/notify';
+import { api } from 'src/boot/axios';
+import axios from 'axios';
+
+export const CombatStore = defineStore('combat', {
+  state: () => ({
+    session: null as CombatSessionDto | null,
+    loading: false,
+  }),
+
+  getters: {
+    orderedParticipants: (state): CombatParticipantDto[] => {
+      if (!state.session) return [];
+      return [...state.session.participants].sort((a, b) => a.order - b.order);
+    },
+    activeParticipant(): CombatParticipantDto | null {
+      if (!this.session) return null;
+      const ordered = this.orderedParticipants;
+      return ordered[this.session.currentTurnIndex] ?? null;
+    },
+    hasActiveSession: (state): boolean =>
+      state.session !== null && state.session.status === 'Active',
+  },
+
+  actions: {
+    async fetchActive(campaignId: string) {
+      this.loading = true;
+      try {
+        const { data, status } = await api.get(`campaign/${campaignId}/combat`, {
+          validateStatus: (s) => s < 500,
+        });
+        if (status === 204 || !data) {
+          this.session = null;
+        } else {
+          this.session = data as CombatSessionDto;
+        }
+      } catch (error: unknown) {
+        handleApiError(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async startSession(campaignId: string, mapStageId?: string) {
+      this.loading = true;
+      try {
+        const body: { mapStageId?: string } = {};
+        if (mapStageId) body.mapStageId = mapStageId;
+        const { data } = await api.post(`campaign/${campaignId}/combat`, body);
+        this.session = data as CombatSessionDto;
+      } catch (error: unknown) {
+        handleApiError(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async endSession(campaignId: string, sessionId: string) {
+      this.loading = true;
+      try {
+        await api.delete(`campaign/${campaignId}/combat/${sessionId}`);
+        this.session = null;
+      } catch (error: unknown) {
+        handleApiError(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async addParticipant(campaignId: string, sessionId: string, dto: AddCombatParticipantDto) {
+      try {
+        const { data } = await api.post(
+          `campaign/${campaignId}/combat/${sessionId}/participants`,
+          dto,
+        );
+        this.upsertParticipant(data as CombatParticipantDto);
+      } catch (error: unknown) {
+        handleApiError(error);
+      }
+    },
+
+    async updateParticipant(
+      campaignId: string,
+      sessionId: string,
+      participantId: string,
+      dto: UpdateCombatParticipantDto,
+    ) {
+      try {
+        const { data } = await api.put(
+          `campaign/${campaignId}/combat/${sessionId}/participants/${participantId}`,
+          dto,
+        );
+        this.upsertParticipant(data as CombatParticipantDto);
+      } catch (error: unknown) {
+        handleApiError(error);
+      }
+    },
+
+    async removeParticipant(campaignId: string, sessionId: string, participantId: string) {
+      try {
+        await api.delete(
+          `campaign/${campaignId}/combat/${sessionId}/participants/${participantId}`,
+        );
+        this.removeParticipantById(participantId);
+      } catch (error: unknown) {
+        handleApiError(error);
+      }
+    },
+
+    async advanceTurn(campaignId: string, sessionId: string) {
+      try {
+        const { data } = await api.post(`campaign/${campaignId}/combat/${sessionId}/next-turn`);
+        this.session = data as CombatSessionDto;
+      } catch (error: unknown) {
+        handleApiError(error);
+      }
+    },
+
+    reset() {
+      this.session = null;
+      this.loading = false;
+    },
+
+    // Local state helpers used by realtime composable
+    setSession(session: CombatSessionDto | null) {
+      this.session = session;
+    },
+
+    upsertParticipant(participant: CombatParticipantDto) {
+      if (!this.session) return;
+      const idx = this.session.participants.findIndex((p) => p.id === participant.id);
+      if (idx !== -1) {
+        this.session.participants[idx] = participant;
+      } else {
+        this.session.participants.push(participant);
+      }
+    },
+
+    removeParticipantById(participantId: string) {
+      if (!this.session) return;
+      this.session.participants = this.session.participants.filter((p) => p.id !== participantId);
+    },
+  },
+});
+
+function handleApiError(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const response = error.response?.data;
+    if (response?.message) {
+      notify.errorNotify(response.message);
+      return;
+    }
+    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+  } else if (error instanceof Error) {
+    notify.errorNotify(error.message);
+  } else {
+    notify.errorNotify('Une erreur inconnue est survenue');
+  }
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(CombatStore, import.meta.hot));
+}

@@ -13,10 +13,13 @@ namespace Noctaris.Repositories.JournalRepo
             _context = context;
         }
 
-        public async Task<ICollection<JournalEntry>> FetchByCampaignAsync(Guid campaignId)
+        public async Task<ICollection<JournalEntry>> FetchByCampaignAsync(Guid campaignId, bool publicOnly = false)
         {
-            return await _context.JournalEntries
-                .Where(e => e.CampaignId == campaignId)
+            var query = _context.JournalEntries
+                .Where(e => e.CampaignId == campaignId);
+            if (publicOnly)
+                query = query.Where(e => e.IsPublic);
+            return await query
                 .Include(e => e.Author)
                 .OrderByDescending(e => e.SessionDate ?? e.CreatedAt)
                 .ToListAsync();
