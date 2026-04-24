@@ -13,7 +13,7 @@ namespace Noctaris.Repositories.CombatRepo
             _context = context;
         }
 
-        public async Task<CombatSession?> FetchActiveByByCampaignIdAsync(Guid campaignId)
+        public async Task<CombatSession?> FetchActiveByCampaignIdAsync(Guid campaignId)
         {
             return await _context.CombatSessions
                 .Include(s => s.Participants)

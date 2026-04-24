@@ -50,6 +50,7 @@ namespace Noctaris.Hubs
         Task CombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId);
         Task CombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId);
         Task CombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
+        Task CombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId);
         Task CombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
     }
 

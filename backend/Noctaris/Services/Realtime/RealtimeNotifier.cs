@@ -114,6 +114,9 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantRemoved(campaignId, participantId, originClientId);
 
+        public Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatSessionUpdated(campaignId, session, originClientId);
+
         public Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatTurnAdvanced(campaignId, session, originClientId);
     }

@@ -9,7 +9,8 @@ namespace Noctaris.Mappers
         public CombatProfile()
         {
             CreateMap<CombatSession, CombatSessionDto>()
-                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()));
+                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()))
+                .ForMember(dest => dest.Participants, opt => opt.MapFrom(src => src.Participants.OrderBy(p => p.Order)));
 
             CreateMap<CombatParticipant, CombatParticipantDto>();
         }

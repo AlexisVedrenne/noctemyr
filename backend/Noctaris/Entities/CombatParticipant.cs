@@ -5,6 +5,8 @@ namespace Noctaris.Entities
         public Guid Id { get; set; }
         public Guid CombatSessionId { get; set; }
         public CombatSession CombatSession { get; set; } = null!;
+        public Guid? TokenId { get; set; }
+        public Token? Token { get; set; }
         public Guid? CharacterId { get; set; }
         public Character? Character { get; set; }
         public string Name { get; set; } = string.Empty;  // used when no Character linked

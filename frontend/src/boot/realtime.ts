@@ -62,6 +62,7 @@ type Handlers = {
   onCombatParticipantUpdated?: (campaignId: string, participant: CombatParticipantDto, originClientId: string) => void;
   onCombatParticipantRemoved?: (campaignId: string, participantId: string, originClientId: string) => void;
   onCombatTurnAdvanced?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
+  onCombatSessionUpdated?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -308,6 +309,13 @@ class RealtimeClient {
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
         console.debug('[Realtime] CombatTurnAdvanced', { campaignId, session, originClientId });
         this.handlers.onCombatTurnAdvanced?.(campaignId, session, originClientId);
+      },
+    );
+    this.connection.on(
+      'CombatSessionUpdated',
+      (campaignId: string, session: CombatSessionDto, originClientId: string) => {
+        console.debug('[Realtime] CombatSessionUpdated', { campaignId, session, originClientId });
+        this.handlers.onCombatSessionUpdated?.(campaignId, session, originClientId);
       },
     );
 

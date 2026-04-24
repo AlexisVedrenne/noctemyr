@@ -140,6 +140,17 @@ namespace Noctaris.Data
                 .HasForeignKey(p => p.CharacterId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            modelBuilder.Entity<CombatParticipant>()
+                .HasOne(p => p.Token)
+                .WithMany()
+                .HasForeignKey(p => p.TokenId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<CombatParticipant>()
+                .HasIndex(p => new { p.CombatSessionId, p.TokenId })
+                .IsUnique()
+                .HasFilter("\"TokenId\" IS NOT NULL");
+
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 
             modelBuilder.Entity<Role>().HasData(

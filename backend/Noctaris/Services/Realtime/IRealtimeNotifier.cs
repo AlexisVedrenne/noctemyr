@@ -52,6 +52,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId);
         Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId);
         Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
+        Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId);
         Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
     }
 }

@@ -44,7 +44,7 @@ namespace Noctaris.Services.Combat
 
         public async Task<CombatSessionDto?> GetActiveSessionAsync(Guid campaignId)
         {
-            var session = await _repo.FetchActiveByByCampaignIdAsync(campaignId);
+            var session = await _repo.FetchActiveByCampaignIdAsync(campaignId);
             return session is null ? null : _mapper.Map<CombatSessionDto>(session);
         }
 
@@ -52,7 +52,7 @@ namespace Noctaris.Services.Combat
         {
             await EnsureIsMjAsync(campaignId, requestingUserId);
 
-            var existing = await _repo.FetchActiveByByCampaignIdAsync(campaignId);
+            var existing = await _repo.FetchActiveByCampaignIdAsync(campaignId);
             if (existing != null)
                 throw new AppException("Un combat est déjà en cours pour cette campagne.", 409);
 
@@ -168,6 +168,114 @@ namespace Noctaris.Services.Combat
 
             await _repo.DeleteParticipantAsync(participantId);
             await _realtime.BroadcastCombatParticipantRemoved(session.CampaignId, participantId, clientId);
+        }
+
+        public async Task<CombatSessionDto> JoinWithTokenAsync(Guid sessionId, Guid requestingUserId, JoinCombatDto dto, string clientId)
+        {
+            try
+            {
+                var session = await _context.CombatSessions
+                    .Include(s => s.Participants)
+                    .FirstOrDefaultAsync(s => s.Id == sessionId)
+                    ?? throw new AppException("Session de combat introuvable.", 404);
+
+                if (session.Status != CombatStatus.Active)
+                    throw new AppException("La session de combat n'est plus active.", 409);
+
+                var token = await _context.Tokens
+                    .Include(t => t.Character).ThenInclude(c => c!.Owner)
+                    .SingleOrDefaultAsync(t => t.Id == dto.TokenId)
+                    ?? throw new AppException("Token introuvable.", 404);
+
+                bool isOwner = token.Character?.Owner?.Id == requestingUserId;
+                if (!isOwner)
+                {
+                    var campaign = await _context.Campaigns
+                        .Include(c => c.World).ThenInclude(w => w!.Owner)
+                        .SingleOrDefaultAsync(c => c.Id == session.CampaignId);
+
+                    bool isWorldOwner = campaign?.World?.Owner?.Id == requestingUserId;
+
+                    var role = await _context.CampaignRoles
+                        .FirstOrDefaultAsync(r => r.CampaignId == session.CampaignId && r.UserId == requestingUserId);
+
+                    bool isMJ = isWorldOwner || role?.Name == CampaignRole.GameMaster;
+
+                    if (!isMJ)
+                        throw new AppException("Ce token ne vous appartient pas ou vous n'avez pas les droits nécessaires.", 403);
+                }
+
+                if (session.Participants.Any(p => p.TokenId == dto.TokenId))
+                    throw new AppException("Ce token participe déjà au combat.", 409);
+
+                int insertPos = session.Participants.Count(p => p.Initiative > dto.Initiative);
+
+                await _context.Database.ExecuteSqlInterpolatedAsync($@"
+    UPDATE ""CombatParticipants""
+    SET ""Order"" = ""Order"" + 1
+    WHERE ""CombatSessionId"" = {sessionId}
+    AND ""Order"" >= {insertPos}
+");
+
+                await _context.Entry(session)
+                    .Collection(s => s.Participants)
+                    .LoadAsync();
+
+                if (session.Participants.Count > 0 && session.CurrentTurnIndex >= insertPos)
+                    session.CurrentTurnIndex++;
+
+                var participant = new CombatParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    CombatSessionId = sessionId,
+                    TokenId = dto.TokenId,
+                    CharacterId = token.Character?.Id,
+                    Name = token.Character?.Name ?? "Inconnu",
+                    Initiative = dto.Initiative,
+                    CurrentHp = 0,
+                    MaxHp = 0,
+                    HpVisible = true,
+                    Order = insertPos,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+
+                _context.CombatParticipants.Add(participant);
+
+                session.UpdatedAt = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                var updatedSession = _mapper.Map<CombatSessionDto>(session);
+                await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);
+
+                return updatedSession;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new AppException(
+                    "Le combat a changé pendant l'action. Réessayez.",
+                    409
+                );
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new AppException(
+                    $"Erreur base de données : {ex.InnerException?.Message ?? ex.Message}",
+                    500
+                );
+            }
+            catch (AppException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new AppException(
+                    $"Erreur inattendue : {ex.Message}",
+                    500
+                );
+            }
         }
 
         public async Task<CombatSessionDto> AdvanceTurnAsync(Guid sessionId, Guid requestingUserId, string clientId)

@@ -64,5 +64,14 @@ export function useRealtimeCombat(getCampaignId: () => string | null) {
       if (getCampaignId() !== campaignId) return;
       combatStore.setSession(session);
     },
+    onCombatSessionUpdated: (
+      campaignId: string,
+      session: CombatSessionDto,
+      originClientId: string,
+    ) => {
+      if (originClientId === clientId) return;
+      if (getCampaignId() !== campaignId) return;
+      combatStore.setSession(session);
+    },
   });
 }

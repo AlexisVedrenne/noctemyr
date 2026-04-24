@@ -10,57 +10,32 @@
           </span>
           <span v-else>Combat</span>
         </div>
-        <template v-if="isMJ">
+        <template v-if="isMJ && combatStore.hasActiveSession">
           <q-btn
-            v-if="combatStore.hasActiveSession"
-            dense
-            flat
-            round
-            size="sm"
-            icon="skip_next"
-            color="accent"
-            @click="onNextTurn"
+            dense flat round size="sm"
+            icon="skip_next" color="accent"
             :loading="combatStore.loading"
+            @click="onNextTurn"
           >
             <q-tooltip>Tour suivant</q-tooltip>
           </q-btn>
           <q-btn
-            v-if="combatStore.hasActiveSession"
-            dense
-            flat
-            round
-            size="sm"
-            icon="add"
-            color="primary"
-            @click="openAddDialog"
-          >
-            <q-tooltip>Ajouter un participant</q-tooltip>
-          </q-btn>
-          <q-btn
-            v-if="combatStore.hasActiveSession"
-            dense
-            flat
-            round
-            size="sm"
-            icon="stop_circle"
-            color="negative"
-            @click="onEndCombat"
+            dense flat round size="sm"
+            icon="stop_circle" color="negative"
             :loading="combatStore.loading"
+            @click="onEndCombat"
           >
             <q-tooltip>Terminer le combat</q-tooltip>
           </q-btn>
-          <q-btn
-            v-else
-            dense
-            no-caps
-            color="primary"
-            icon="mdi-sword"
-            label="Démarrer"
-            size="sm"
-            @click="onStartCombat"
-            :loading="combatStore.loading"
-          />
         </template>
+        <q-btn
+          v-else-if="isMJ && !combatStore.hasActiveSession"
+          dense no-caps color="primary"
+          icon="mdi-sword" label="Démarrer"
+          size="sm"
+          :loading="combatStore.loading"
+          @click="onStartCombat"
+        />
       </div>
     </q-card-section>
 
@@ -75,199 +50,145 @@
       <div class="text-body2 text-muted q-mb-sm">Aucun combat en cours.</div>
       <q-btn
         v-if="isMJ"
-        color="primary"
-        no-caps
-        icon="mdi-sword"
-        label="Démarrer un combat"
-        @click="onStartCombat"
+        color="primary" no-caps
+        icon="mdi-sword" label="Démarrer un combat"
         :loading="combatStore.loading"
+        @click="onStartCombat"
       />
     </div>
 
-    <!-- Participant cards — horizontal scrollable strip -->
-    <div v-else class="participants-scroll">
-      <div class="participants-row">
+    <!-- Active combat -->
+    <template v-else>
+      <!-- Join strip — visible when a token is selected and not yet in combat -->
+      <div v-if="selectedToken && !tokenAlreadyJoined" class="join-strip">
+        <q-avatar size="36px" :color="avatarColor(selectedToken.character.name)">
+          <img
+            v-if="selectedToken.character.mediaFileId"
+            :src="`${apiBase}/media/file/${selectedToken.character.mediaFileId}?thumbnail=true`"
+          />
+          <span v-else class="avatar-letter-sm">{{ selectedToken.character.name.charAt(0).toUpperCase() }}</span>
+        </q-avatar>
+        <span class="col text-caption text-cream ellipsis q-ml-sm">{{ selectedToken.character.name }}</span>
+        <q-btn
+          dense no-caps unelevated
+          color="primary" size="sm"
+          icon="mdi-dice-d20" label="Rejoindre"
+          @click="openJoinDialog"
+        />
+      </div>
+
+      <!-- Already joined badge -->
+      <div v-else-if="selectedToken && tokenAlreadyJoined" class="joined-badge row items-center q-px-md q-py-xs q-gutter-xs">
+        <q-icon name="check_circle" color="positive" size="14px" />
+        <span class="text-caption text-positive">{{ selectedToken.character.name }} est dans le combat</span>
+      </div>
+
+      <!-- Participants list -->
+      <div class="participants-list">
         <div
-          v-for="(participant, index) in combatStore.orderedParticipants"
-          :key="participant.id"
-          class="participant-card"
-          :class="{ 'participant-card--active': index === combatStore.session!.currentTurnIndex }"
-          draggable="true"
-          @dragstart="onDragStart($event, index)"
-          @dragover.prevent="onDragOver($event)"
-          @drop="onDrop($event, index)"
+          v-if="combatStore.orderedParticipants.length === 0"
+          class="text-caption text-muted text-center q-pa-lg"
         >
-          <!-- Active turn crown -->
-          <div v-if="index === combatStore.session!.currentTurnIndex" class="active-crown">
-            <q-icon name="mdi-crown" color="accent" size="14px" />
+          Aucun participant. Sélectionnez un token pour rejoindre.
+        </div>
+
+        <div
+          v-for="(p, index) in combatStore.orderedParticipants"
+          :key="p.id"
+          class="participant-row"
+          :class="{ 'participant-row--active': index === currentTurnIndex }"
+        >
+          <!-- Turn indicator -->
+          <div class="turn-col">
+            <q-icon
+              v-if="index === currentTurnIndex"
+              name="mdi-crown" color="accent" size="14px"
+            />
           </div>
 
           <!-- Portrait -->
-          <div class="portrait-wrapper">
-            <q-avatar size="52px" :color="avatarColor(participant.name)">
-              <img
-                v-if="participant.characterId && getCharacterImage(participant.characterId)"
-                :src="getCharacterImage(participant.characterId) ?? undefined"
-              />
-              <span v-else class="avatar-letter">{{ participant.name.charAt(0).toUpperCase() }}</span>
-            </q-avatar>
-          </div>
+          <q-avatar size="36px" :color="avatarColor(p.name)" class="portrait-col">
+            <img
+              v-if="p.characterId && getCharacterImage(p.characterId)"
+              :src="getCharacterImage(p.characterId) ?? undefined"
+            />
+            <span v-else class="avatar-letter-sm">{{ p.name.charAt(0).toUpperCase() }}</span>
+          </q-avatar>
 
-          <!-- Name -->
-          <div class="participant-name text-caption text-cream" :title="participant.name">
-            {{ participant.name }}
+          <!-- Name + initiative -->
+          <div class="info-col col">
+            <div class="participant-name text-caption text-cream">{{ p.name }}</div>
           </div>
 
           <!-- Initiative badge -->
-          <q-badge class="init-badge" text-color="dark">
-            <q-icon name="mdi-dice-d20" size="10px" class="q-mr-xs" />
-            {{ participant.initiative }}
-          </q-badge>
-
-          <!-- HP bar -->
-          <div
-            v-if="isMJ || participant.hpVisible"
-            class="hp-section"
-          >
-            <div class="hp-bar-track">
-              <div
-                class="hp-bar-fill"
-                :style="hpBarStyle(participant)"
-              />
-            </div>
-            <div class="hp-text text-caption">
-              {{ participant.currentHp }}/{{ participant.maxHp }}
-            </div>
+          <div class="init-badge" :class="{ 'init-badge--active': index === currentTurnIndex }">
+            <q-icon name="mdi-dice-d20" size="11px" />
+            <span class="init-val">{{ p.initiative }}</span>
           </div>
 
-          <!-- MJ hover controls -->
-          <div v-if="isMJ" class="mj-controls">
-            <q-btn
-              flat round dense size="xs"
-              icon="remove"
-              color="negative"
-              @click.stop="onHpChange(participant, -1)"
-            >
-              <q-tooltip>-1 PV</q-tooltip>
-            </q-btn>
-            <q-btn
-              flat round dense size="xs"
-              icon="add"
-              color="positive"
-              @click.stop="onHpChange(participant, 1)"
-            >
-              <q-tooltip>+1 PV</q-tooltip>
-            </q-btn>
-            <q-btn
-              flat round dense size="xs"
-              icon="delete"
-              color="grey-6"
-              @click.stop="onRemoveParticipant(participant.id)"
-            >
+          <!-- HP (MJ only) -->
+          <div v-if="isMJ" class="hp-col">
+            <div class="hp-bar-track">
+              <div class="hp-bar-fill" :style="hpBarStyle(p)" />
+            </div>
+            <div class="hp-text text-caption">{{ p.maxHp > 0 ? `${p.currentHp}/${p.maxHp}` : '—' }}</div>
+          </div>
+
+          <!-- MJ controls -->
+          <div v-if="isMJ" class="mj-col">
+            <q-btn flat round dense size="xs" icon="close" color="grey-6" @click.stop="onRemoveParticipant(p.id)">
               <q-tooltip>Retirer</q-tooltip>
             </q-btn>
           </div>
         </div>
-
-        <!-- Empty participants placeholder -->
-        <div
-          v-if="combatStore.orderedParticipants.length === 0"
-          class="no-participants text-caption text-muted q-pa-md"
-        >
-          Aucun participant. Ajoutez des combattants via le bouton +.
-        </div>
       </div>
-    </div>
+    </template>
 
-    <!-- Add Participant Dialog -->
-    <q-dialog v-model="addDialogOpen" persistent>
-      <q-card style="min-width: 380px; max-width: 480px; width: 100%" dark class="add-dialog">
+    <!-- Join Dialog (token → d20) -->
+    <q-dialog v-model="joinDialogOpen" persistent>
+      <q-card style="min-width: 300px; max-width: 380px; width: 100%" dark class="combat-dialog">
         <q-card-section class="row items-center dialog-header">
           <q-icon name="mdi-sword-cross" color="primary" class="q-mr-sm" />
-          <div class="text-subtitle1 text-cream">Ajouter un participant</div>
+          <div class="text-subtitle1 text-cream">Rejoindre le combat</div>
           <q-space />
           <q-btn flat round dense icon="close" color="grey-5" v-close-popup />
         </q-card-section>
 
         <q-separator dark />
 
-        <q-card-section class="q-gutter-sm">
-          <!-- Character selector -->
-          <q-select
-            v-model="addForm.selectedCharacterId"
-            :options="characterOptions"
-            option-value="value"
-            option-label="label"
-            emit-value
-            map-options
-            label="Personnage (optionnel)"
-            dense outlined dark
-            color="accent"
-            clearable
-            @update:model-value="onCharacterSelected"
-          />
-
-          <!-- Manual name if no character selected -->
-          <q-input
-            v-model="addForm.name"
-            label="Nom *"
-            dense outlined dark
-            color="accent"
-            autofocus
-          />
-
-          <q-input
-            v-model.number="addForm.initiative"
-            label="Jet d'initiative (d20)"
-            type="number"
-            dense outlined dark
-            color="accent"
-            :min="1"
-            :max="30"
-          />
-
-          <div class="row q-gutter-sm">
-            <q-input
-              v-model.number="addForm.maxHp"
-              label="PV max"
-              type="number"
-              dense outlined dark
-              color="accent"
-              class="col"
-              :min="1"
-              @update:model-value="syncCurrentHp"
-            />
-            <q-input
-              v-model.number="addForm.currentHp"
-              label="PV actuels"
-              type="number"
-              dense outlined dark
-              color="accent"
-              class="col"
-              :min="0"
-            />
+        <q-card-section class="column items-center q-gutter-md q-py-lg">
+          <!-- Token info -->
+          <div class="row items-center q-gutter-sm">
+            <q-avatar size="48px" :color="selectedToken ? avatarColor(selectedToken.character.name) : 'grey-8'">
+              <img
+                v-if="selectedToken?.character.mediaFileId"
+                :src="`${apiBase}/media/file/${selectedToken.character.mediaFileId}?thumbnail=true`"
+              />
+              <span v-else class="avatar-letter">{{ selectedToken?.character.name.charAt(0).toUpperCase() ?? '?' }}</span>
+            </q-avatar>
+            <span class="text-subtitle2 text-cream">{{ selectedToken?.character.name }}</span>
           </div>
 
-          <q-toggle
-            v-model="addForm.hpVisible"
-            label="PV visibles par les joueurs"
-            color="accent"
-            dense
-          />
+          <!-- Dice result display (auto-rolled on open) -->
+          <div class="dice-display dice-display--rolled">
+            <q-icon name="mdi-dice-d20" size="28px" color="amber-4" />
+            <span class="dice-result text-amber-4">{{ joinInitiative }}</span>
+            <span class="text-muted text-caption dice-label">Initiative</span>
+          </div>
         </q-card-section>
 
         <q-card-actions align="right" class="dialog-footer">
           <q-btn flat label="Annuler" color="grey-6" v-close-popup />
           <q-btn
-            color="primary"
-            label="Ajouter"
-            :loading="addSaving"
-            :disable="!addForm.name.trim()"
-            @click="onAddParticipant"
+            color="primary" label="Rejoindre"
+            :disable="joiningCombat"
+            :loading="joiningCombat"
+            @click="onJoinCombat"
           />
         </q-card-actions>
       </q-card>
     </q-dialog>
+
   </div>
 </template>
 
@@ -276,6 +197,7 @@ import { ref, computed } from 'vue';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
+import { TokenStore } from 'src/stores/token';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
@@ -285,8 +207,26 @@ defineProps<{ isMJ: boolean }>();
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const characterStore = CharacterStore();
+const tokenStore = TokenStore();
 
 const apiBase = api.defaults.baseURL;
+
+// Selected token from map
+const selectedToken = computed(() => {
+  const { stageId, tokenId } = tokenStore.selected;
+  if (!stageId || !tokenId) return null;
+  return tokenStore.getTokensByStage(stageId).find((t) => t.id === tokenId) ?? null;
+});
+
+const tokenAlreadyJoined = computed(() => {
+  if (!selectedToken.value || !combatStore.session) return false;
+  return combatStore.session.participants.some(
+    (p) => p.tokenId === selectedToken.value!.id,
+  );
+});
+
+// Current turn: index into orderedParticipants
+const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ?? 0);
 
 // Character image helper
 function getCharacterImage(characterId: string): string | null {
@@ -295,7 +235,6 @@ function getCharacterImage(characterId: string): string | null {
   return `${apiBase}/media/file/${character.mediaFileId}?thumbnail=true`;
 }
 
-// Avatar color based on first letter
 const AVATAR_COLORS = [
   '#b3261e', '#e55b13', '#d18a47', '#c9a227', '#7da63f',
   '#2d7a6e', '#4a6b9a', '#7b4fa6', '#9a3d6e',
@@ -305,20 +244,16 @@ function avatarColor(name: string): string {
   return AVATAR_COLORS[idx] ?? '#e55b13';
 }
 
-// HP bar style
 function hpBarStyle(p: CombatParticipantDto) {
-  const pct = p.maxHp > 0 ? Math.max(0, Math.min(1, p.currentHp / p.maxHp)) : 0;
-  // green at full, red at zero
+  if (p.maxHp <= 0) return { width: '0%', background: '#555' };
+  const pct = Math.max(0, Math.min(1, p.currentHp / p.maxHp));
   const r = Math.round(179 - pct * (179 - 125));
   const g = Math.round(38 + pct * (166 - 38));
   const b = Math.round(30 + pct * (63 - 30));
-  return {
-    width: `${Math.round(pct * 100)}%`,
-    background: `rgb(${r}, ${g}, ${b})`,
-  };
+  return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
 }
 
-// Combat actions
+// Combat actions (MJ)
 async function onStartCombat() {
   if (!campaignStore.currentCampaignId) return;
   await combatStore.startSession(campaignStore.currentCampaignId);
@@ -331,10 +266,7 @@ function onEndCombat() {
     'Voulez-vous vraiment terminer ce combat ?',
     'Terminer',
     async () => {
-      await combatStore.endSession(
-        campaignStore.currentCampaignId!,
-        combatStore.session!.id,
-      );
+      await combatStore.endSession(campaignStore.currentCampaignId!, combatStore.session!.id);
     },
     'Fin du combat...',
   );
@@ -343,17 +275,6 @@ function onEndCombat() {
 async function onNextTurn() {
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
   await combatStore.advanceTurn(campaignStore.currentCampaignId, combatStore.session.id);
-}
-
-async function onHpChange(participant: CombatParticipantDto, delta: number) {
-  if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  const newHp = Math.max(0, Math.min(participant.maxHp, participant.currentHp + delta));
-  await combatStore.updateParticipant(
-    campaignStore.currentCampaignId,
-    combatStore.session.id,
-    participant.id,
-    { currentHp: newHp },
-  );
 }
 
 async function onRemoveParticipant(participantId: string) {
@@ -365,113 +286,32 @@ async function onRemoveParticipant(participantId: string) {
   );
 }
 
-// Drag-to-reorder
-let dragFromIndex: number | null = null;
-function onDragStart(e: DragEvent, index: number) {
-  dragFromIndex = index;
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = 'move';
-  }
+// Join flow (player + token selected)
+const joinDialogOpen = ref(false);
+const joinInitiative = ref<number | null>(null);
+const joiningCombat = ref(false);
+
+function openJoinDialog() {
+  joinInitiative.value = Math.floor(Math.random() * 20) + 1;
+  joinDialogOpen.value = true;
 }
-function onDragOver(e: DragEvent) {
-  e.preventDefault();
-}
-async function onDrop(_e: DragEvent, toIndex: number) {
-  if (dragFromIndex === null || dragFromIndex === toIndex) return;
+
+async function onJoinCombat() {
+  if (joinInitiative.value === null || !selectedToken.value) return;
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
-
-  const participants = [...combatStore.orderedParticipants];
-  const from = participants[dragFromIndex];
-  const to = participants[toIndex];
-  if (!from || !to) return;
-
-  // Swap orders
-  const fromOrder = from.order;
-  const toOrder = to.order;
-
-  await Promise.all([
-    combatStore.updateParticipant(
-      campaignStore.currentCampaignId,
-      combatStore.session.id,
-      from.id,
-      { order: toOrder },
-    ),
-    combatStore.updateParticipant(
-      campaignStore.currentCampaignId,
-      combatStore.session.id,
-      to.id,
-      { order: fromOrder },
-    ),
-  ]);
-
-  dragFromIndex = null;
-}
-
-// Add participant dialog
-const addDialogOpen = ref(false);
-const addSaving = ref(false);
-const addForm = ref({
-  selectedCharacterId: null as string | null,
-  name: '',
-  initiative: 10,
-  maxHp: 10,
-  currentHp: 10,
-  hpVisible: true,
-});
-
-const characterOptions = computed(() =>
-  characterStore.getCharacters.map((c) => ({
-    label: c.name ?? '(sans nom)',
-    value: c.id,
-  })),
-);
-
-function onCharacterSelected(characterId: string | null) {
-  if (!characterId) return;
-  const character = characterStore.getCharacters.find((c) => c.id === characterId);
-  if (character?.name) {
-    addForm.value.name = character.name;
-  }
-}
-
-function syncCurrentHp() {
-  addForm.value.currentHp = addForm.value.maxHp;
-}
-
-function openAddDialog() {
-  addForm.value = {
-    selectedCharacterId: null,
-    name: '',
-    initiative: 10,
-    maxHp: 10,
-    currentHp: 10,
-    hpVisible: true,
-  };
-  addDialogOpen.value = true;
-}
-
-async function onAddParticipant() {
-  if (!addForm.value.name.trim()) return;
-  if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  addSaving.value = true;
+  joiningCombat.value = true;
   try {
-    await combatStore.addParticipant(
+    await combatStore.joinWithToken(
       campaignStore.currentCampaignId,
       combatStore.session.id,
-      {
-        ...(addForm.value.selectedCharacterId ? { characterId: addForm.value.selectedCharacterId } : {}),
-        name: addForm.value.name,
-        initiative: addForm.value.initiative,
-        maxHp: addForm.value.maxHp,
-        currentHp: addForm.value.currentHp,
-        hpVisible: addForm.value.hpVisible,
-      },
+      { tokenId: selectedToken.value.id, initiative: joinInitiative.value },
     );
-    addDialogOpen.value = false;
+    joinDialogOpen.value = false;
   } finally {
-    addSaving.value = false;
+    joiningCombat.value = false;
   }
 }
+
 </script>
 
 <style scoped lang="scss">
@@ -486,106 +326,78 @@ async function onAddParticipant() {
   border-bottom: 1px solid rgba(229, 91, 19, 0.15);
 }
 
-.text-cream {
-  color: #f0e4d2;
-}
-
-.text-muted {
-  color: #9a8878;
-}
+.text-cream { color: #f0e4d2; }
+.text-muted { color: #9a8878; }
 
 .empty-state {
   flex: 1;
   color: #9a8878;
 }
 
-.participants-scroll {
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 12px 8px;
-
-  &::-webkit-scrollbar {
-    height: 4px;
-  }
-  &::-webkit-scrollbar-track {
-    background: rgba(25, 15, 8, 0.4);
-  }
-  &::-webkit-scrollbar-thumb {
-    background: rgba(229, 91, 19, 0.3);
-    border-radius: 2px;
-  }
-}
-
-.participants-row {
+// Join strip
+.join-strip {
   display: flex;
-  flex-direction: row;
-  gap: 10px;
-  min-height: 160px;
-  align-items: flex-start;
-}
-
-.participant-card {
-  position: relative;
-  flex-shrink: 0;
-  width: 100px;
-  background: rgba(25, 15, 8, 0.7);
-  border: 1px solid rgba(229, 91, 19, 0.15);
-  border-radius: 8px;
-  padding: 8px 6px 6px;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  cursor: grab;
-  transition: transform 150ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  padding: 8px 12px;
+  background: rgba(229, 91, 19, 0.08);
+  border-bottom: 1px solid rgba(229, 91, 19, 0.2);
+  gap: 8px;
+}
+
+.joined-badge {
+  background: rgba(76, 175, 80, 0.08);
+  border-bottom: 1px solid rgba(76, 175, 80, 0.2);
+}
+
+// Participants list
+.participants-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
+  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+}
+
+.participant-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(229, 91, 19, 0.06);
+  transition: background 150ms ease;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.05);
-    border-color: rgba(229, 91, 19, 0.25);
+    background: rgba(229, 91, 19, 0.04);
 
-    .mj-controls {
-      opacity: 1;
-    }
+    .mj-col { opacity: 1; }
   }
 
   &--active {
-    border-color: rgba(229, 91, 19, 0.7);
-    box-shadow: 0 0 16px rgba(229, 91, 19, 0.6);
-    transform: scale(1.05);
-
-    .active-crown {
-      display: flex;
-    }
+    background: rgba(229, 91, 19, 0.12);
+    border-left: 3px solid rgba(229, 91, 19, 0.8);
+    box-shadow: inset 0 0 16px rgba(229, 91, 19, 0.1), 0 0 8px rgba(229, 91, 19, 0.06);
+    padding-left: 9px;
   }
 }
 
-.active-crown {
-  display: none;
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(25, 15, 8, 0.9);
-  border-radius: 50%;
-  padding: 2px;
+.turn-col {
+  width: 16px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
 }
 
-.portrait-wrapper {
-  margin-top: 4px;
-}
+.portrait-col { flex-shrink: 0; }
 
-.avatar-letter {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #f0e4d2;
+.info-col {
+  min-width: 0;
 }
 
 .participant-name {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  width: 100%;
-  text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -593,22 +405,38 @@ async function onAddParticipant() {
 }
 
 .init-badge {
-  background: rgba(201, 162, 39, 0.2);
-  border: 1px solid rgba(201, 162, 39, 0.5);
-  color: #c9a227;
-  font-size: 0.65rem;
-  padding: 1px 5px;
-  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+  color: #b8943a;
+  flex-shrink: 0;
+
+  &--active {
+    background: rgba(201, 162, 39, 0.22);
+    border-color: rgba(201, 162, 39, 0.5);
+    color: #f0c040;
+  }
 }
 
-.hp-section {
-  width: 100%;
+.init-val {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hp-col {
+  flex-shrink: 0;
+  width: 64px;
 }
 
 .hp-bar-track {
   width: 100%;
   height: 5px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -616,33 +444,27 @@ async function onAddParticipant() {
 .hp-bar-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 300ms ease, background 300ms ease;
+  transition: width 350ms ease, background 350ms ease;
 }
 
 .hp-text {
   text-align: center;
   color: #9a8878;
-  font-size: 0.65rem;
-  margin-top: 2px;
+  font-size: 0.62rem;
+  margin-top: 3px;
+  white-space: nowrap;
 }
 
-.mj-controls {
+.mj-col {
   display: flex;
-  flex-direction: row;
-  gap: 2px;
-  justify-content: center;
+  gap: 0;
+  flex-shrink: 0;
   opacity: 0;
   transition: opacity 150ms ease;
-  margin-top: 2px;
 }
 
-.no-participants {
-  color: #9a8878;
-  align-self: center;
-}
-
-// Dialog styles
-.add-dialog {
+// Dialogs
+.combat-dialog {
   background: rgba(19, 12, 8, 0.97);
   border: 1px solid rgba(229, 91, 19, 0.25);
 }
@@ -654,5 +476,55 @@ async function onAddParticipant() {
 .dialog-footer {
   background: rgba(229, 91, 19, 0.05);
   border-top: 1px solid rgba(229, 91, 19, 0.12);
+}
+
+// Join dialog dice display
+.dice-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 32px;
+  border: 1px solid rgba(201, 162, 39, 0.4);
+  border-radius: 12px;
+  background: rgba(201, 162, 39, 0.06);
+  min-width: 120px;
+
+  &--rolled {
+    border-color: rgba(201, 162, 39, 0.55);
+    background: rgba(201, 162, 39, 0.08);
+  }
+}
+
+.dice-result {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.dice-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a6a55;
+}
+
+.avatar-letter {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #f0e4d2;
+}
+
+.avatar-letter-sm {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #f0e4d2;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

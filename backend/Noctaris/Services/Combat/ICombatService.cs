@@ -11,5 +11,6 @@ namespace Noctaris.Services.Combat
         Task<CombatParticipantDto> UpdateParticipantAsync(Guid sessionId, Guid participantId, Guid requestingUserId, UpdateCombatParticipantDto dto, string clientId);
         Task RemoveParticipantAsync(Guid sessionId, Guid participantId, Guid requestingUserId, string clientId);
         Task<CombatSessionDto> AdvanceTurnAsync(Guid sessionId, Guid requestingUserId, string clientId);
+        Task<CombatSessionDto> JoinWithTokenAsync(Guid sessionId, Guid requestingUserId, JoinCombatDto dto, string clientId);
     }
 }

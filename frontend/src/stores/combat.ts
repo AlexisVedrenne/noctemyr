@@ -3,6 +3,7 @@ import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDt
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { AddCombatParticipantDto } from 'src/interfaces/api/combat/addCombatParticipantDto';
 import type { UpdateCombatParticipantDto } from 'src/interfaces/api/combat/updateCombatParticipantDto';
+import type { JoinCombatDto } from 'src/interfaces/api/combat/joinCombatDto';
 import notify from 'src/plugin/notify';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
@@ -107,6 +108,18 @@ export const CombatStore = defineStore('combat', {
           `campaign/${campaignId}/combat/${sessionId}/participants/${participantId}`,
         );
         this.removeParticipantById(participantId);
+      } catch (error: unknown) {
+        handleApiError(error);
+      }
+    },
+
+    async joinWithToken(campaignId: string, sessionId: string, dto: JoinCombatDto) {
+      try {
+        const { data } = await api.post(
+          `campaign/${campaignId}/combat/${sessionId}/join`,
+          dto,
+        );
+        this.session = data as CombatSessionDto;
       } catch (error: unknown) {
         handleApiError(error);
       }

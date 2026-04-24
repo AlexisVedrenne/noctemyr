@@ -102,6 +102,20 @@ namespace Noctaris.Controllers
             catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
         }
 
+        [HttpPost("{sessionId}/join")]
+        public async Task<IActionResult> JoinWithToken([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromBody] JoinCombatDto dto)
+        {
+            try
+            {
+                var userId = GetUserId();
+                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+                var result = await _combatService.JoinWithTokenAsync(sessionId, userId, dto, clientId);
+                return Ok(result);
+            }
+            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        }
+
         [HttpPost("{sessionId}/next-turn")]
         public async Task<IActionResult> AdvanceTurn([FromRoute] Guid campaignId, [FromRoute] Guid sessionId)
         {
