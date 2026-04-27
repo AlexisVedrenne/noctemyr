@@ -12,6 +12,14 @@
         </div>
         <template v-if="isMJ && combatStore.hasActiveSession">
           <q-btn
+            v-if="stageId"
+            dense flat round size="sm"
+            icon="group_add" color="primary"
+            @click="openBatchDialog"
+          >
+            <q-tooltip>Ajouter des participants</q-tooltip>
+          </q-btn>
+          <q-btn
             dense flat round size="sm"
             icon="skip_next" color="accent"
             :loading="combatStore.loading"
@@ -144,6 +152,89 @@
       </div>
     </template>
 
+    <!-- Batch Add Dialog (MJ only) -->
+    <q-dialog v-model="batchDialogOpen" persistent>
+      <q-card style="min-width: 360px; max-width: 480px; width: 100%" dark class="combat-dialog">
+        <q-card-section class="row items-center dialog-header">
+          <q-icon name="group_add" color="primary" class="q-mr-sm" />
+          <div class="text-subtitle1 text-cream">Ajouter des participants</div>
+          <q-space />
+          <q-btn flat round dense icon="close" color="grey-5" v-close-popup />
+        </q-card-section>
+
+        <q-separator dark />
+
+        <q-card-section class="q-pa-sm">
+          <div v-if="batchItems.length === 0" class="text-caption text-muted text-center q-pa-md">
+            Tous les tokens de cette scène participent déjà au combat.
+          </div>
+          <template v-else>
+            <!-- Select all toggle -->
+            <div class="row items-center q-px-sm q-pb-xs">
+              <q-checkbox
+                dense dark
+                :model-value="batchAllSelected"
+                :indeterminate="batchSomeSelected && !batchAllSelected"
+                @update:model-value="toggleBatchAll"
+                label="Tout sélectionner"
+                color="primary"
+                class="text-caption text-muted"
+              />
+            </div>
+            <q-separator dark class="q-mb-xs" />
+
+            <!-- Token rows -->
+            <div class="batch-list">
+              <div
+                v-for="item in batchItems"
+                :key="item.token.id"
+                class="batch-row"
+                :class="{ 'batch-row--selected': item.selected }"
+                @click="item.selected = !item.selected"
+              >
+                <q-checkbox dense dark v-model="item.selected" color="primary" @click.stop />
+
+                <q-avatar size="32px" :color="avatarColor(item.token.character.name)" class="q-ml-xs">
+                  <img
+                    v-if="item.token.character.mediaFileId"
+                    :src="`${apiBase}/media/file/${item.token.character.mediaFileId}?thumbnail=true`"
+                  />
+                  <span v-else class="avatar-letter-sm">{{ item.token.character.name.charAt(0).toUpperCase() }}</span>
+                </q-avatar>
+
+                <span class="col text-caption text-cream ellipsis q-ml-sm">{{ item.token.character.name }}</span>
+
+                <!-- Initiative display + reroll -->
+                <div class="batch-init" :class="{ 'batch-init--active': item.selected }">
+                  <q-icon name="mdi-dice-d20" size="11px" />
+                  <span class="init-val">{{ item.initiative }}</span>
+                </div>
+                <q-btn
+                  flat round dense size="xs"
+                  icon="casino" color="grey-5"
+                  @click.stop="rerollInitiative(item)"
+                >
+                  <q-tooltip>Relancer</q-tooltip>
+                </q-btn>
+              </div>
+            </div>
+          </template>
+        </q-card-section>
+
+        <q-card-actions align="right" class="dialog-footer">
+          <q-btn flat label="Annuler" color="grey-6" v-close-popup />
+          <q-btn
+            v-if="batchItems.length > 0"
+            color="primary"
+            :label="`Ajouter (${batchSelectedCount})`"
+            :disable="batchSelectedCount === 0 || batchLoading"
+            :loading="batchLoading"
+            @click="onBatchJoin"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <!-- Join Dialog (token → d20) -->
     <q-dialog v-model="joinDialogOpen" persistent>
       <q-card style="min-width: 300px; max-width: 380px; width: 100%" dark class="combat-dialog">
@@ -199,10 +290,11 @@ import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
 
-defineProps<{ isMJ: boolean }>();
+const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
@@ -251,6 +343,58 @@ function hpBarStyle(p: CombatParticipantDto) {
   const g = Math.round(38 + pct * (166 - 38));
   const b = Math.round(30 + pct * (63 - 30));
   return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
+}
+
+// Batch add dialog
+interface BatchItem { token: TokenDto; selected: boolean; initiative: number }
+const batchDialogOpen = ref(false);
+const batchItems = ref<BatchItem[]>([]);
+const batchLoading = ref(false);
+
+const batchSelectedCount = computed(() => batchItems.value.filter((i) => i.selected).length);
+const batchAllSelected = computed(() => batchItems.value.length > 0 && batchItems.value.every((i) => i.selected));
+const batchSomeSelected = computed(() => batchItems.value.some((i) => i.selected));
+
+function openBatchDialog() {
+  const joinedTokenIds = new Set(
+    (combatStore.session?.participants ?? []).map((p) => p.tokenId).filter(Boolean),
+  );
+  const stageTokens = tokenStore.getTokensByStage(props.stageId);
+  batchItems.value = stageTokens
+    .filter((t) => !joinedTokenIds.has(t.id))
+    .map((t) => ({ token: t, selected: true, initiative: rollD20() }));
+  batchDialogOpen.value = true;
+}
+
+function rollD20(): number {
+  return Math.floor(Math.random() * 20) + 1;
+}
+
+function rerollInitiative(item: BatchItem) {
+  item.initiative = rollD20();
+}
+
+function toggleBatchAll(val: boolean) {
+  batchItems.value.forEach((i) => { i.selected = val; });
+}
+
+async function onBatchJoin() {
+  if (!campaignStore.currentCampaignId || !combatStore.session) return;
+  const selected = batchItems.value.filter((i) => i.selected);
+  if (selected.length === 0) return;
+  batchLoading.value = true;
+  try {
+    for (const item of selected) {
+      await combatStore.joinWithToken(
+        campaignStore.currentCampaignId,
+        combatStore.session.id,
+        { tokenId: item.token.id, initiative: item.initiative },
+      );
+    }
+    batchDialogOpen.value = false;
+  } finally {
+    batchLoading.value = false;
+  }
 }
 
 // Combat actions (MJ)
@@ -461,6 +605,48 @@ async function onJoinCombat() {
   flex-shrink: 0;
   opacity: 0;
   transition: opacity 150ms ease;
+}
+
+// Batch dialog
+.batch-list {
+  max-height: 320px;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
+  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+}
+
+.batch-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 120ms ease;
+  gap: 4px;
+
+  &:hover { background: rgba(229, 91, 19, 0.06); }
+
+  &--selected { background: rgba(229, 91, 19, 0.08); }
+}
+
+.batch-init {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+  color: #b8943a;
+  flex-shrink: 0;
+
+  &--active {
+    background: rgba(201, 162, 39, 0.18);
+    border-color: rgba(201, 162, 39, 0.4);
+    color: #f0c040;
+  }
 }
 
 // Dialogs

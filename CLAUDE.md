@@ -150,7 +150,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder (Phase 2 à venir)
-- `GameCombatPanel.vue` — placeholder (aucun backend)
+- `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime. Manque : drag réordonner + UI appliquer dégâts/soins.
 - `GameJournalPanel.vue` — redesign à faire (settings campagne, markdown, public/privé)
 - Page `world/DetailPage.vue` — incomplète
 
@@ -178,6 +178,9 @@ dotnet ef database update
 4. `AddInvitation`
 5. `ReplaceRoles`
 6. `AddCampaignStatus` ← à appliquer
+7. `AddCombatSystem`
+8. `AddCombatSystemToken`
+9. `AddCombatParticipantTokenUniqueIndex`
 
 ---
 
@@ -201,5 +204,5 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Migration `AddCampaignStatus` à appliquer : `dotnet ef migrations add AddCampaignStatus && dotnet ef database update`
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs (à faire en Phase 2)
-- Phase 2 restante : Journal + Combat/Initiative + ActorsPanel + ScenesPanel (voir `documents/roadmap.md`)
+- Phase 2 restante : Journal + world/DetailPage (voir `documents/roadmap.md`)
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`

@@ -364,7 +364,7 @@
           @startPlacingPin="placingPin = true; closePanel()"
         />
         <GameJournalPanel v-else-if="activePanel === 'journal'" :isMJ="isMJ" />
-        <GameCombatPanel v-else-if="activePanel === 'combat'" :isMJ="isMJ" />
+        <GameCombatPanel v-else-if="activePanel === 'combat'" :isMJ="isMJ" :stageId="map.currentStage?.id ?? null" />
         <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>

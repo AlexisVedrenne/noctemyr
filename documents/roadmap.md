@@ -143,11 +143,14 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Échap désélectionne le token actif
 - [x] **Gestion joueurs campagne** — ajout/retrait/changement de rôle depuis les paramètres MJ
   - Profil utilisateur affiche l'ID copiable pour que le joueur le partage au MJ
-- [ ] **Tracker d'initiative / combat** — panel cinématique en bas de l'écran
-  - Combattants affichés comme cartes horizontales dans l'ordre d'initiative
-  - Carte active mise en évidence (glow, taille), animation slide au changement de tour
-  - Sur chaque carte : portrait, barre de PV (visibilité configurable par le MJ), statuts
-  - Drag pour réordonner, clic pour appliquer dégâts/soins
+- [x] **Tracker d'initiative / combat** — panel latéral, participants triés par initiative
+  - Participants dans l'ordre d'initiative, tour actif mis en évidence (glow + couronne)
+  - Bouton tour suivant MJ, retrait participant, start/end session
+  - Portrait, barre de PV (MJ only), badge initiative par participant
+  - Joueur : dialog rejoindre avec jet d20 automatique
+  - Temps réel SignalR (CombatStarted/Ended/ParticipantAdded/Removed/TurnAdvanced)
+  - Backend complet : CombatController + CombatService + CombatRepository + 3 migrations
+  - ⚠️ Manque : drag pour réordonner, clic pour appliquer dégâts/soins depuis le panel
 - [ ] **Statuts visuels sur les tokens** — icônes de conditions (empoisonné, endormi...), broadcast SignalR
 - [ ] **Pings / marqueurs** — clic carte = signal visuel animé visible par tous en temps réel
 - [ ] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
@@ -248,7 +251,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Gestion joueurs campagne (ajout/retrait/rôle) | ✅ complet |
 | Profil utilisateur avec ID copiable (invitation MJ) | ✅ complet |
 | Échap désélectionne token actif | ✅ complet |
-| Combat / Initiative | 🚫 placeholder (rien) |
+| Combat / Initiative | ✅ complet (tracker initiative, tour, HP bar MJ, realtime) — drag + HP edit manquants |
 | Journal de campagne | 🔄 redesign — à déplacer dans settings campagne, enrichir |
 | MapPins (épingles interactives sur carte) | ✅ complet (texte + image, UI redesign) |
 | MjNote | ❌ abandonné — remplacé par MapPins |
