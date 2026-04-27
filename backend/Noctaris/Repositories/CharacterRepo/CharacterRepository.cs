@@ -118,5 +118,22 @@ namespace Noctaris.Repositories.CharacterRepo
             }
         }
 
+        public async Task<ICollection<Character>> FetchLoreByWorldAsync(Guid worldId)
+        {
+            try
+            {
+                return await _context.Characters
+                    .Include(c => c.Owner)
+                    .Include(c => c.Type)
+                    .Include(c => c.Campaign)
+                    .Where(c => c.IsLore && c.Campaign.WorldId == worldId)
+                    .OrderBy(c => c.Name)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la récupération des personnages lore : {ex.Message}", ex);
+            }
+        }
     }
 }

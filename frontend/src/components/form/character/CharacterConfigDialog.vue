@@ -96,6 +96,20 @@
               </div>
             </div>
 
+            <!-- Fait partie du lore -->
+            <div>
+              <div class="text-subtitle2">Personnage du lore</div>
+              <div class="text-caption text-grey">
+                Visible dans l'onglet Personnages de l'univers. Permet d'associer des articles de lore à ce personnage.
+              </div>
+              <q-toggle
+                v-model="form.isLore"
+                color="accent"
+                label="Fait partie de l'histoire"
+                class="q-mt-sm"
+              />
+            </div>
+
             <!-- Propriétaire -->
             <div>
               <div class="text-subtitle2">Propriétaire</div>
@@ -541,6 +555,7 @@ const form = ref({
   lightColorHex: '#ffffff' as string,
   lightIntensity: 1 as number,
   lightAnimation: 'none' as 'none' | 'torch' | 'pulse',
+  isLore: false as boolean,
 });
 
 const typeOptions = computed(() =>
@@ -594,6 +609,7 @@ onMounted(async () => {
   form.value.lightColorHex = c.lightColorHex ?? '#ffffff';
   form.value.lightIntensity = c.lightIntensity ?? 1;
   form.value.lightAnimation = c.lightAnimation ?? 'none';
+  form.value.isLore = c.isLore ?? false;
 
   creatingFolder.value = {
     entityId: c.id,
@@ -651,6 +667,7 @@ async function submit() {
       lightColorHex: form.value.lightColorHex,
       lightIntensity: form.value.lightIntensity,
       lightAnimation: form.value.lightAnimation,
+      isLore: form.value.isLore,
       campaign: { id: campaignStore.currentCampaignId as string },
       inventory: props.character.inventory,
       tokens: props.character.tokens,

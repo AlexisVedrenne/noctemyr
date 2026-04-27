@@ -10,6 +10,6 @@ namespace Noctaris.Repositories.CharacterRepo
         Task UpdateCharacterAsync(Character character);
         Task DeleteCharacterAsync(Guid id);
         Task<ICollection<Character>> FetchAllByCampaignIdAsync(Guid campaignId);
-
+        Task<ICollection<Character>> FetchLoreByWorldAsync(Guid worldId);
     }
 }

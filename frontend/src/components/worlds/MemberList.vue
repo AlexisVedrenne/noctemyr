@@ -1,63 +1,55 @@
 <template>
-  <section class="row justify-center">
-    <!-- Etat vide -->
-    <div class="col-6">
-      <q-card
-        v-if="!members?.length"
-        flat
-        bordered
-        class="members-panel column items-center q-pa-xl"
-      >
-        <q-icon name="groups" size="4rem" color="grey-7" />
-        <p class="text-grey-6 q-mt-md q-mb-none">
-          Aucun membre n'est encore associé à cet univers.
-        </p>
-      </q-card>
+  <section class="members-section">
+    <!-- Header -->
+    <div class="section-header">
+      <div class="row items-center q-gutter-sm">
+        <q-icon name="group" color="accent" size="22px" />
+        <h3 class="section-title">Membres</h3>
+        <q-badge outline color="accent" :label="`${totalCount} au total`" class="q-ml-sm" />
+      </div>
+    </div>
 
-      <!-- Liste compacte -->
-      <div v-else flat bordered class="members-panel q-pa-md">
-        <div class="row items-center justify-between q-mb-sm">
-          <div class="row items-center">
-            <q-icon name="groups" color="accent" size="24px" />
-            <h6 class="q-mb-none q-ml-sm">Membres</h6>
-          </div>
-          <q-badge color="accent" outline :label="totalCount + ' au total'" />
+    <!-- Empty -->
+    <div v-if="!owner && !members?.length" class="empty-state column items-center">
+      <q-icon name="groups" size="4rem" color="grey-8" />
+      <p class="empty-text q-mt-md">Aucun membre associé à cet univers.</p>
+    </div>
+
+    <!-- Liste -->
+    <div v-else class="members-list">
+      <!-- Owner -->
+      <div v-if="owner" class="member-row member-row--owner">
+        <div class="member-avatar" :style="{ background: avatarColor(owner.pseudo ?? 'M') }">
+          {{ initials(owner.pseudo ?? '') }}
         </div>
+        <div class="member-info">
+          <div class="member-name">{{ owner.pseudo || 'Maître du Jeu' }}</div>
+          <div class="member-sub">Créateur de l'univers</div>
+        </div>
+        <div class="member-role member-role--mj">
+          <q-icon name="workspace_premium" size="12px" class="q-mr-xs" />
+          MJ
+        </div>
+      </div>
 
-        <q-list bordered separator class="rounded-borders">
-          <!-- Owner en tête -->
-          <q-item>
-            <q-item-section avatar>
-              <q-avatar size="42px" color="accent" text-color="white">
-                <q-icon name="stars" size="22px" />
-              </q-avatar>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label class="member-name text-accent">{{
-                owner?.pseudo || 'Maître du Jeu'
-              }}</q-item-label>
-              <q-item-label caption class="text-grey-6">Créateur de l'univers</q-item-label>
-            </q-item-section>
-            <q-item-section side>
-              <q-chip dense color="accent" text-color="white" icon="workspace_premium" label="MJ" />
-            </q-item-section>
-          </q-item>
+      <div v-if="owner && members?.length" class="member-separator" />
 
-          <q-separator inset="item" />
-
-          <!-- Joueurs -->
-          <q-item v-for="(m, index) in members" :key="index">
-            <q-item-section avatar>
-              <q-avatar size="38px" color="primary" text-color="white">
-                {{ initials(m.pseudo || '') }}
-              </q-avatar>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label class="member-name">{{ m.pseudo || 'Joueur' }}</q-item-label>
-              <q-item-label caption class="text-grey-6">Joueur</q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
+      <!-- Joueurs -->
+      <div
+        v-for="m in members"
+        :key="m.id ?? ''"
+        class="member-row"
+      >
+        <div class="member-avatar" :style="{ background: avatarColor(m.pseudo ?? '?') }">
+          {{ initials(m.pseudo ?? '') }}
+        </div>
+        <div class="member-info">
+          <div class="member-name">{{ m.pseudo || 'Joueur' }}</div>
+          <div class="member-sub">Joueur</div>
+        </div>
+        <div class="member-role member-role--player">
+          Joueur
+        </div>
       </div>
     </div>
   </section>
@@ -70,28 +62,145 @@ import type { UserDto } from 'src/interfaces/api/user/userDto';
 
 const props = defineProps<{
   members?: UserDto[];
-  owner?: OwnerDto;
+  owner?: OwnerDto | null;
 }>();
 
-const totalCount = computed(() => 1 + (props.members?.length || 0));
+const totalCount = computed(() => (props.owner ? 1 : 0) + (props.members?.length ?? 0));
 
 function initials(name: string): string {
   if (!name) return '?';
   return name.slice(0, 2).toUpperCase();
 }
+
+const AVATAR_COLORS = [
+  '#b3261e', '#e55b13', '#d18a47', '#c9a227', '#7da63f',
+  '#2d7a6e', '#4a6b9a', '#7b4fa6', '#9a3d6e',
+];
+
+function avatarColor(name: string): string {
+  const idx = (name.charCodeAt(0) ?? 0) % AVATAR_COLORS.length;
+  return AVATAR_COLORS[idx] ?? '#e55b13';
+}
 </script>
 
-<style scoped>
-.members-panel {
-  background: rgba(35, 20, 10, 0.5);
-  border: 1px solid rgba(229, 91, 19, 0.2);
-  border-radius: 1rem;
+<style scoped lang="scss">
+.members-section {
+  color: #f0e8d8;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.section-header {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-family: 'Gloock', serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+  color: #f0e8d8;
+  margin: 0;
+}
+
+.empty-state {
+  padding: 60px 0;
+  text-align: center;
+}
+
+.empty-text {
+  color: #a08060;
+  font-size: 0.9rem;
+}
+
+.members-list {
+  background: rgba(26, 18, 9, 0.7);
+  border: 1px solid rgba(229, 91, 19, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
   backdrop-filter: blur(10px);
-  box-shadow: 0 0 18px rgba(213, 135, 63, 0.12);
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  transition: background 120ms ease;
+
+  &:hover {
+    background: rgba(229, 91, 19, 0.04);
+  }
+
+  &--owner {
+    background: rgba(201, 162, 39, 0.05);
+
+    &:hover {
+      background: rgba(201, 162, 39, 0.08);
+    }
+  }
+}
+
+.member-separator {
+  height: 1px;
+  background: rgba(229, 91, 19, 0.08);
+  margin: 0 16px;
+}
+
+.member-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.03em;
+}
+
+.member-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .member-name {
+  font-size: 0.88rem;
   font-weight: 600;
-  color: #f3e6d2;
+  color: #f0e8d8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-sub {
+  font-size: 0.72rem;
+  color: #6b5740;
+  margin-top: 1px;
+}
+
+.member-role {
+  display: flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 20px;
+  flex-shrink: 0;
+
+  &--mj {
+    background: rgba(201, 162, 39, 0.15);
+    border: 1px solid rgba(201, 162, 39, 0.35);
+    color: #c9a227;
+  }
+
+  &--player {
+    background: rgba(229, 91, 19, 0.1);
+    border: 1px solid rgba(229, 91, 19, 0.25);
+    color: #e55b13;
+  }
 }
 </style>

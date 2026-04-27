@@ -176,6 +176,7 @@ namespace Noctaris.Services.CharacterService
 
                 // --- Assignation des champs simples ---
                 character.Name = characterDto.Name;
+                character.IsLore = characterDto.IsLore;
                 character.Inventory = characterDto.Inventory ?? string.Empty;
                 character.MediaFileId = characterDto.MediaFileId;
                 character.TokenMediaFileId = characterDto.TokenMediaFileId;
@@ -257,6 +258,17 @@ namespace Noctaris.Services.CharacterService
                 throw new Exception("Impossible de récupérer les personnages.", ex);
             }
         }
+        public async Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId)
+        {
+            try
+            {
+                var characters = await _characterRepository.FetchLoreByWorldAsync(worldId);
+                return _mapper.Map<ICollection<CharacterDto>>(characters);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les personnages lore.", ex); }
+        }
+
         public async Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign)
         {
             try

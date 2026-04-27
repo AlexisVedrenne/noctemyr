@@ -149,10 +149,39 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - GameScenesPanel — complet
 - Build .NET 10 → 0 erreur
 
-### Partiel / placeholder (Phase 2 à venir)
+### Partiel / placeholder
 - `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime. Manque : drag réordonner + UI appliquer dégâts/soins.
-- `GameJournalPanel.vue` — redesign à faire (settings campagne, markdown, public/privé)
-- Page `world/DetailPage.vue` — incomplète
+- `GameJournalPanel.vue` — ✅ complet : TipTap editor, QDate popup, toggle isPublic inline, groupé par mois, SignalR realtime via `useRealtimeJournal`.
+
+### Phase 3 — ✅ COMPLÈTE (avril 2026)
+
+**World/DetailPage refonte :**
+- Header immersif (cover blur + gradient overlay, titre Gloock, bouton Gérer)
+- Onglets via `q-tabs`/`q-tab-panels` : Lore / Chronologie / Personnages / Campagnes / Membres
+
+**Lore :**
+- Entité `LoreArticle` (worldId, characterId?, title, content, isPublic, tags CSV, order)
+- CRUD complet `GET|POST|PUT|DELETE /api/world/{worldId}/lore`
+- `GET /api/world/{worldId}/lore/character/{characterId}` — articles liés à un personnage
+- `LoreSection.vue` — card grid (gradient déterministe), viewer full-screen, éditeur style livre (TipTap)
+- `LoreArticleViewer.vue` + `LoreArticleEditor.vue`
+- Filtre isPublic : non-owners voient uniquement les articles publics
+
+**Chronologie :**
+- Entité `TimelineEvent` (worldId, fictiveDate string, sortOrder, title, description, isPublic)
+- CRUD complet `GET|POST|PUT|DELETE /api/world/{worldId}/timeline`
+- `TimelineSection.vue` — ligne verticale gauche, `q-expansion-item` par event, badge date gold
+- `TimelineEventEditor.vue` — dialog full-screen TipTap
+
+**Personnages du lore :**
+- `Character.IsLore: bool` — toggle "Fait partie de l'histoire" dans `CharacterConfigDialog`
+- `GET /api/world/{worldId}/characters/lore` — retourne les personnages IsLore=true de l'univers
+- `WorldCharactersSection.vue` — grille portraits, clic → dialog hero + `LoreSection` filtré
+- `LoreArticle.CharacterId?` — articles associables à un personnage
+
+**Migrations :**
+- `AddLoreAndTimeline` — LoreArticle + TimelineEvent
+- `AddIsLoreCharacter` — Character.IsLore + LoreArticle.CharacterId
 
 ---
 
@@ -177,10 +206,12 @@ dotnet ef database update
 3. `AddPasswordResetToken`
 4. `AddInvitation`
 5. `ReplaceRoles`
-6. `AddCampaignStatus` ← à appliquer
+6. `AddCampaignStatus`
 7. `AddCombatSystem`
 8. `AddCombatSystemToken`
 9. `AddCombatParticipantTokenUniqueIndex`
+10. `AddLoreAndTimeline`
+11. `AddIsLoreCharacter`
 
 ---
 
@@ -204,5 +235,5 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Migration `AddCampaignStatus` à appliquer : `dotnet ef migrations add AddCampaignStatus && dotnet ef database update`
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs (à faire en Phase 2)
-- Phase 2 restante : Journal + world/DetailPage (voir `documents/roadmap.md`)
+- Phase 2 restante : world/DetailPage uniquement (voir `documents/roadmap.md`)
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`

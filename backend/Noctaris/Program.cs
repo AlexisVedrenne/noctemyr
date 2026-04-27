@@ -29,6 +29,10 @@ using Noctaris.Services.MapPinService;
 using Noctaris.Repositories.MapPinRepo;
 using Noctaris.Services.Combat;
 using Noctaris.Repositories.CombatRepo;
+using Noctaris.Services.Lore;
+using Noctaris.Repositories.LoreRepo;
+using Noctaris.Services.Timeline;
+using Noctaris.Repositories.TimelineRepo;
 using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
@@ -95,6 +99,8 @@ builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IJournalRepository, JournalRepository>();
 builder.Services.AddScoped<IMapPinRepository, MapPinRepository>();
 builder.Services.AddScoped<ICombatRepository, CombatRepository>();
+builder.Services.AddScoped<ILoreRepository, LoreRepository>();
+builder.Services.AddScoped<ITimelineRepository, TimelineRepository>();
 
 // --- D�pendances Services ---
 builder.Services.AddScoped<IAdminService, AdminService>();
@@ -112,6 +118,8 @@ builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IJournalService, JournalService>();
 builder.Services.AddScoped<IMapPinService, MapPinService>();
 builder.Services.AddScoped<ICombatService, CombatService>();
+builder.Services.AddScoped<ILoreService, LoreService>();
+builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 

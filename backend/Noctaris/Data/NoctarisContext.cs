@@ -30,6 +30,8 @@ namespace Noctaris.Data
         public DbSet<MapPinTriggerLog> MapPinTriggerLogs { get; set; }
         public DbSet<CombatSession> CombatSessions { get; set; }
         public DbSet<CombatParticipant> CombatParticipants { get; set; }
+        public DbSet<LoreArticle> LoreArticles { get; set; }
+        public DbSet<TimelineEvent> TimelineEvents { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -150,6 +152,24 @@ namespace Noctaris.Data
                 .HasIndex(p => new { p.CombatSessionId, p.TokenId })
                 .IsUnique()
                 .HasFilter("\"TokenId\" IS NOT NULL");
+
+            modelBuilder.Entity<LoreArticle>()
+                .HasOne(a => a.World)
+                .WithMany(w => w.LoreArticles)
+                .HasForeignKey(a => a.WorldId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TimelineEvent>()
+                .HasOne(e => e.World)
+                .WithMany(w => w.TimelineEvents)
+                .HasForeignKey(e => e.WorldId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<LoreArticle>()
+                .HasOne(a => a.Character)
+                .WithMany()
+                .HasForeignKey(a => a.CharacterId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 

@@ -11,14 +11,31 @@ export const CharacterStore = defineStore('character', {
   state: () => ({
     ownedCharacters: [] as CharacterDto[],
     currentCharacters: [] as CharacterDto[],
+    loreCharacters: [] as CharacterDto[],
   }),
 
   getters: {
     getOwnedCharacters: (state) => state.ownedCharacters,
     getCharacters: (state) => state.currentCharacters,
+    getLoreCharacters: (state) => state.loreCharacters,
   },
 
   actions: {
+    async fetchLoreByWorld(worldId: string) {
+      try {
+        const { data } = await api.get(`world/${worldId}/characters/lore`);
+        this.loreCharacters = data as CharacterDto[];
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+
     async fetchAllByCampaign(campaignId: string) {
       try {
         const { data } = await api.get(`${baseUrl}/all/campaign/${campaignId}`);

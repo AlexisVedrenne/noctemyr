@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 22 avril 2026
+> Dernière mise à jour : 27 avril 2026
 
 ---
 
@@ -115,10 +115,13 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Boutons rapides d20 / d6 + formulaire personnalisé dans le header du chat
   - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
   - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
-- [ ] **Journal de campagne** — redesign : recaps post-session, hors game panel (modal settings campagne)
-  - `isPublic` toggle MJ + broadcast SignalR → toast joueurs
-  - Preview markdown inline, groupé par sessionDate
-  - Joueurs voient entrées publiques
+- [x] **Journal de campagne** — panel latéral in-game, recaps post-session
+  - Éditeur TipTap (bold/italic/listes/citation/séparateur) — stocke HTML
+  - Groupé par mois/année (sessionDate ou createdAt), entries expandables
+  - Toggle `isPublic` MJ inline + broadcast SignalR → toast joueurs (`infoNotify`)
+  - QDate popup pour date de session
+  - Joueurs voient uniquement entrées publiques (filtrage backend)
+  - `useRealtimeJournal` composable (Created/Updated/Deleted)
 - [x] **MapPins (épingles interactives)** — éléments posés sur la carte (texte riche TipTap ou image MediaFile)
   - `IsClickable` + `TriggerOnApproach` + `TriggerMaxCount` (combinables)
   - Détection proximité frontend + `MapPinTriggerLog` par joueur
@@ -150,22 +153,26 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Joueur : dialog rejoindre avec jet d20 automatique
   - Temps réel SignalR (CombatStarted/Ended/ParticipantAdded/Removed/TurnAdvanced)
   - Backend complet : CombatController + CombatService + CombatRepository + 3 migrations
-  - ⚠️ Manque : drag pour réordonner, clic pour appliquer dégâts/soins depuis le panel
+  - Ajout batch MJ : dialog group_add → liste tokens du stage non-participants, checkboxes, d20 auto-rollé par token, relance individuelle, appels séquentiels /join
+  - ⚠️ Manque : drag pour réordonner
 - [ ] **Statuts visuels sur les tokens** — icônes de conditions (empoisonné, endormi...), broadcast SignalR
 - [ ] **Pings / marqueurs** — clic carte = signal visuel animé visible par tous en temps réel
 - [ ] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
 - [ ] **Mode spectateur** — rejoindre une session en lecture seule (sans token, sans actions)
 
-### Phase 3 — Richesse narrative (World)
+### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE
 *Objectif : faire de World une vraie plateforme de narration*
 
-- [ ] **World/DetailPage** — refonte complète
-  - Timeline interactive (axe chronologique, events publics/privés)
-  - Lore (articles markdown, tags, visibilité par rôle)
-  - Campagnes organisées comme "périodes" sur la timeline
-  - Membres avec leurs rôles
-- [ ] **LoreArticle** — entité backend (titre, contenu, isPublic, worldId, tags)
-- [ ] **TimelineEvent** — entité backend (dateFictive, titre, description, isPublic, worldId)
+- [x] **World/DetailPage** — refonte complète
+  - Header immersif (cover bg blur, titre Gloock, gradient overlay)
+  - `q-tabs`/`q-tab-panels` : Lore / Chronologie / Personnages / Campagnes / Membres
+- [x] **LoreArticle** — entité backend (titre, contenu HTML, isPublic, worldId, tags CSV, order, characterId?)
+  - Card grid avec gradients déterministes, viewer full-screen, éditeur style livre TipTap
+  - Filtrage isPublic côté backend selon ownership
+- [x] **TimelineEvent** — entité backend (fictiveDate string, sortOrder, titre, description, isPublic, worldId)
+  - Ligne verticale gauche, `q-expansion-item` par event, badge date gold
+- [x] **Personnages du lore** — toggle `IsLore` sur Character, onglet Personnages dans DetailPage
+  - Grille portraits, clic → dialog hero + articles lore filtrés par personnage
 - [ ] Lien optionnel entre World (`parentWorldId`) pour les univers alternatifs/liés
 - [ ] Page Personnages globale (tous mes persos, filtrables par type/campagne)
 
@@ -251,12 +258,12 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Gestion joueurs campagne (ajout/retrait/rôle) | ✅ complet |
 | Profil utilisateur avec ID copiable (invitation MJ) | ✅ complet |
 | Échap désélectionne token actif | ✅ complet |
-| Combat / Initiative | ✅ complet (tracker initiative, tour, HP bar MJ, realtime) — drag + HP edit manquants |
-| Journal de campagne | 🔄 redesign — à déplacer dans settings campagne, enrichir |
+| Combat / Initiative | ✅ complet (tracker initiative, tour, HP bar MJ, realtime, batch ajout MJ) |
+| Journal de campagne | ✅ complet (TipTap, QDate, isPublic toggle, SignalR realtime, toast joueurs) |
 | MapPins (épingles interactives sur carte) | ✅ complet (texte + image, UI redesign) |
 | MjNote | ❌ abandonné — remplacé par MapPins |
-| Timeline / Lore | 🚫 absent |
-| Lore personnage (bio joueur → lore monde) | 🚫 absent |
+| Timeline / Lore | ✅ complet (LoreArticle + TimelineEvent, CRUD, public/privé, card grid, viewer, éditeur TipTap) |
+| Lore personnage (IsLore toggle → onglet Personnages → articles liés) | ✅ complet |
 | Murs / Line-of-sight | 🚫 absent (Phase 4) |
 | Système d'invitation | ✅ complet |
 | Rôles SuperAdmin/Admin/Player | ✅ complet |

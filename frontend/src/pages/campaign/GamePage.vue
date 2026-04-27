@@ -406,6 +406,7 @@ import { useRealtimeTokens } from 'src/composables/useRealtimeTokens';
 import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
 import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
+import { useRealtimeJournal } from 'src/composables/useRealtimeJournal';
 
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
@@ -548,6 +549,7 @@ useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
 useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 useRealtimeCombat(() => campaign.currentCampaignId);
+useRealtimeJournal(() => campaign.currentCampaignId);
 const route = useRoute();
 const router = useRouter();
 function onKeyDown(e: KeyboardEvent) {

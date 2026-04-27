@@ -1,0 +1,472 @@
+<template>
+  <q-dialog model-value persistent maximized transition-show="slide-up" transition-hide="slide-down" @keyup.esc="$emit('cancel')">
+    <div class="editor-root">
+      <!-- Barre top -->
+      <div class="editor-topbar">
+        <button class="topbar-back" @click="$emit('cancel')">
+          <q-icon name="arrow_back" size="18px" />
+          Annuler
+        </button>
+
+        <div class="topbar-center">
+          <span class="topbar-label">{{ initial ? 'Modifier l\'article' : 'Nouvel article' }}</span>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Visibilité -->
+          <div class="visibility-pill" :class="{ 'visibility-pill--public': form.isPublic }" @click="form.isPublic = !form.isPublic">
+            <q-icon :name="form.isPublic ? 'visibility' : 'lock'" size="14px" />
+            <span>{{ form.isPublic ? 'Public' : 'Privé' }}</span>
+          </div>
+
+          <q-btn
+            no-caps unelevated
+            :label="initial ? 'Enregistrer' : 'Publier'"
+            icon="check"
+            class="btn-save"
+            :loading="saving"
+            :disable="!form.title.trim() || saving"
+            @click="onSubmit"
+          />
+        </div>
+      </div>
+
+      <!-- Surface d'écriture -->
+      <div class="editor-scroll">
+        <div class="editor-page">
+          <!-- Titre -->
+          <input
+            v-model="form.title"
+            class="page-title-input"
+            placeholder="Titre de l'article…"
+            autofocus
+          />
+
+          <!-- Tags -->
+          <div class="page-tags-row">
+            <q-icon name="label_outline" size="14px" color="grey-7" class="q-mr-xs" />
+            <div class="tags-chips">
+              <span v-for="(tag, i) in form.tags" :key="tag" class="tag-chip">
+                {{ tag }}
+                <button class="tag-remove" @click="removeTag(i)">×</button>
+              </span>
+              <input
+                v-model="tagInput"
+                class="tag-input"
+                placeholder="Ajouter un tag…"
+                @keydown.enter.prevent="addTag"
+                @keydown="onTagKeydown"
+                @keydown.backspace="onBackspaceTag"
+              />
+            </div>
+          </div>
+
+          <div class="page-divider" />
+
+          <!-- Toolbar TipTap -->
+          <div v-if="editor" class="tiptap-toolbar">
+            <div class="toolbar-group">
+              <button v-for="a in toolbarActions" :key="a.icon" type="button"
+                class="toolbar-btn" :class="{ active: a.active?.() }" :title="a.label"
+                @click="a.command()">
+                <q-icon :name="a.icon" size="16px" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Éditeur -->
+          <editor-content v-if="editor" :editor="editor" class="tiptap-editor" />
+        </div>
+      </div>
+    </div>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onBeforeUnmount } from 'vue';
+import { useEditor, EditorContent } from '@tiptap/vue-3';
+import StarterKit from '@tiptap/starter-kit';
+import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
+
+const props = defineProps<{
+  initial?: LoreArticleDto | null;
+}>();
+
+const emit = defineEmits<{
+  save: [payload: { title: string; content: string; isPublic: boolean; tags: string[]; order: number }];
+  cancel: [];
+}>();
+
+const saving = ref(false);
+const tagInput = ref('');
+
+const form = ref({
+  title: props.initial?.title ?? '',
+  isPublic: props.initial?.isPublic ?? false,
+  tags: [...(props.initial?.tags ?? [])] as string[],
+  order: props.initial?.order ?? 0,
+});
+
+const editor = useEditor({
+  extensions: [StarterKit],
+  content: props.initial?.content ?? '',
+  editorProps: {
+    attributes: {
+      class: 'tiptap-content',
+      spellcheck: 'false',
+    },
+  },
+});
+
+const toolbarActions = computed(() => [
+  { icon: 'format_bold', label: 'Gras', active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
+  { icon: 'format_italic', label: 'Italique', active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
+  { icon: 'title', label: 'Titre H1', active: () => editor.value?.isActive('heading', { level: 1 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
+  { icon: 'text_fields', label: 'Titre H2', active: () => editor.value?.isActive('heading', { level: 2 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
+  { icon: 'format_list_bulleted', label: 'Liste', active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
+  { icon: 'format_list_numbered', label: 'Liste numérotée', active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
+  { icon: 'format_quote', label: 'Citation', active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
+  { icon: 'horizontal_rule', label: 'Séparateur', active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
+]);
+
+onBeforeUnmount(() => editor.value?.destroy());
+
+function addTag() {
+  const t = tagInput.value.trim().replace(/,/g, '');
+  if (t && !form.value.tags.includes(t)) form.value.tags.push(t);
+  tagInput.value = '';
+}
+
+function onTagKeydown(e: KeyboardEvent) {
+  if (e.key === ',') { e.preventDefault(); addTag(); }
+}
+
+function removeTag(i: number) {
+  form.value.tags.splice(i, 1);
+}
+
+function onBackspaceTag() {
+  if (!tagInput.value && form.value.tags.length) form.value.tags.pop();
+}
+
+function onSubmit() {
+  if (!form.value.title.trim()) return;
+  saving.value = true;
+  try {
+    emit('save', {
+      title: form.value.title.trim(),
+      content: editor.value?.getHTML() ?? '',
+      isPublic: form.value.isPublic,
+      tags: form.value.tags,
+      order: form.value.order,
+    });
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<style scoped lang="scss">
+.editor-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #080604;
+}
+
+// ---- Topbar ----
+.editor-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  background: rgba(13, 9, 5, 0.95);
+  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  flex-shrink: 0;
+  backdrop-filter: blur(8px);
+}
+
+.topbar-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b5740;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 150ms ease;
+  flex-shrink: 0;
+
+  &:hover { color: #a08060; }
+}
+
+.topbar-center {
+  flex: 1;
+  text-align: center;
+}
+
+.topbar-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b5740;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.visibility-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+  background: rgba(229, 91, 19, 0.08);
+  border: 1px solid rgba(229, 91, 19, 0.2);
+  color: #6b5740;
+
+  &--public {
+    background: rgba(201, 162, 39, 0.1);
+    border-color: rgba(201, 162, 39, 0.3);
+    color: #c9a227;
+  }
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #e55b13, #d18a47);
+  color: #f0e8d8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 6px;
+  border: none;
+  transition: filter 150ms ease;
+
+  &:hover { filter: brightness(1.1); }
+}
+
+// ---- Scroll zone ----
+.editor-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 48px 24px 80px;
+  background:
+    radial-gradient(ellipse 50% 30% at 50% 0%, rgba(229, 91, 19, 0.03) 0%, transparent 60%),
+    #080604;
+
+  &::-webkit-scrollbar { width: 5px; }
+  &::-webkit-scrollbar-track { background: #080604; }
+  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.2); border-radius: 3px; }
+}
+
+// ---- Page ----
+.editor-page {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+// ---- Titre input ----
+.page-title-input {
+  width: 100%;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: 'Gloock', serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 400;
+  color: #f0e8d8;
+  line-height: 1.2;
+  margin-bottom: 16px;
+
+  &::placeholder {
+    color: #3d2e1e;
+  }
+}
+
+// ---- Tags ----
+.page-tags-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  min-height: 28px;
+}
+
+.tags-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+}
+
+.tag-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d18a47;
+  background: rgba(209, 138, 71, 0.12);
+  border: 1px solid rgba(209, 138, 71, 0.25);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.tag-remove {
+  background: none;
+  border: none;
+  color: #a06030;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  transition: color 150ms;
+
+  &:hover { color: #e55b13; }
+}
+
+.tag-input {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 0.75rem;
+  color: #a08060;
+  min-width: 120px;
+
+  &::placeholder { color: #3d2e1e; }
+}
+
+// ---- Divider ----
+.page-divider {
+  height: 1px;
+  background: linear-gradient(to right, rgba(229, 91, 19, 0.15), rgba(229, 91, 19, 0.04));
+  margin-bottom: 24px;
+}
+
+// ---- Toolbar ----
+.tiptap-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 8px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(229, 91, 19, 0.07);
+  flex-wrap: wrap;
+}
+
+.toolbar-group {
+  display: flex;
+  gap: 2px;
+}
+
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #6b5740;
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+
+  &:hover {
+    background: rgba(229, 91, 19, 0.08);
+    color: #d18a47;
+  }
+
+  &.active {
+    background: rgba(201, 162, 39, 0.12);
+    color: #c9a227;
+  }
+}
+
+// ---- Éditeur TipTap ----
+.tiptap-editor :deep(.ProseMirror) {
+  outline: none;
+  min-height: 50vh;
+  padding: 8px 0 40px;
+  color: #c8b89a;
+  font-size: 1rem;
+  line-height: 1.8;
+  caret-color: #e55b13;
+}
+
+.tiptap-editor :deep(.ProseMirror p) { margin: 0 0 1em 0; }
+.tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
+
+.tiptap-editor :deep(.ProseMirror h1) {
+  font-family: 'Gloock', serif;
+  font-size: 1.7em;
+  font-weight: 400;
+  color: #f0e8d8;
+  margin: 1.2em 0 0.4em;
+  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  padding-bottom: 6px;
+}
+
+.tiptap-editor :deep(.ProseMirror h2) {
+  font-family: 'Gloock', serif;
+  font-size: 1.25em;
+  font-weight: 400;
+  color: #e8d8c0;
+  margin: 1.1em 0 0.3em;
+}
+
+.tiptap-editor :deep(.ProseMirror h3) {
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #d18a47;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 1em 0 0.3em;
+}
+
+.tiptap-editor :deep(.ProseMirror strong) { color: #f0e4d2; font-weight: 700; }
+.tiptap-editor :deep(.ProseMirror em) { color: #d18a47; font-style: italic; }
+
+.tiptap-editor :deep(.ProseMirror blockquote) {
+  margin: 1.2em 0;
+  padding: 14px 20px 14px 24px;
+  background: rgba(201, 162, 39, 0.04);
+  border-left: 3px solid rgba(201, 162, 39, 0.35);
+  border-radius: 0 6px 6px 0;
+  color: #b8a080;
+  font-style: italic;
+}
+
+.tiptap-editor :deep(.ProseMirror hr) {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(229, 91, 19, 0.2), transparent);
+  margin: 2em auto;
+  width: 60%;
+}
+
+.tiptap-editor :deep(.ProseMirror ul),
+.tiptap-editor :deep(.ProseMirror ol) { padding-left: 1.6rem; margin: 0.6em 0; }
+.tiptap-editor :deep(.ProseMirror li) { margin: 0.25em 0; }
+
+.tiptap-editor :deep(.ProseMirror .is-editor-empty:first-child::before) {
+  content: 'Commencez à écrire votre récit…';
+  color: #3d2e1e;
+  float: left;
+  height: 0;
+  pointer-events: none;
+  font-style: italic;
+}
+</style>

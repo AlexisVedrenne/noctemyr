@@ -84,6 +84,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("lightAnimation")]
         public string LightAnimation { get; set; } = "none";
 
+        // Lore
+        [JsonPropertyName("isLore")]
+        public bool IsLore { get; set; } = false;
+
         // Métadonnées
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

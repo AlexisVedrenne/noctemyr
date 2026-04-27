@@ -41,6 +41,9 @@ namespace Noctaris.Entities
         public double LightIntensity { get; set; } = 1;
         public string LightAnimation { get; set; } = "none"; // Enum côté TS
 
+        // Lore
+        public bool IsLore { get; set; } = false;
+
         // Métadonnées
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
