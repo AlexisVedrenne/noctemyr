@@ -145,8 +145,11 @@ namespace Noctaris.Repositories.WorldRepo
         {
             try
             {
-                return await _context.Users
-                    .Where(u => u.Campaigns.Any(c => c.World.Id == idWorld))
+                return await _context.CampaignRoles
+                    .Where(r => r.Campaign.WorldId == idWorld)
+                    .Include(r => r.User)
+                    .Select(r => r.User)
+                    .Distinct()
                     .ToListAsync();
             }
             catch (Exception ex)
