@@ -113,7 +113,8 @@ p, .text-caption {
   transition: all 0.3s ease-in-out;
 }
 
-.q-card:hover, .card-hover:hover {
+.q-card:hover:not(.no-card-hover),
+.card-hover:hover:not(.no-card-hover) {
   transform: scale(1.005);
   box-shadow: 0 0 30px rgba(213, 135, 63, 0.28);
   z-index: 2;
