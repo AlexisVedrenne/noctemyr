@@ -58,19 +58,13 @@
 
       <!-- Grille campagnes récentes -->
       <div v-else class="recent-grid">
-        <div
-          v-for="campaign in recentCampaigns"
+        <card-campaign
+         v-for="campaign in recentCampaigns"
           :key="campaign.id ?? ''"
-          class="recent-card"
           @click="router.push({ name: 'campaign' })"
-        >
-          <div class="recent-card-bg" />
-          <div class="recent-card-content">
-            <div class="recent-card-badge">Campagne</div>
-            <div class="recent-card-title">{{ campaign.name }}</div>
-            <div class="recent-card-meta">{{ campaign.description ?? 'Aucune description.' }}</div>
-          </div>
-        </div>
+          :campaign="campaign"
+          />
+
       </div>
     </section>
 
@@ -89,22 +83,13 @@
         />
       </div>
       <div class="recent-grid">
-        <div
+        <WorldCard
           v-for="world in recentWorlds"
           :key="world.id ?? ''"
-          class="recent-card"
           @click="router.push({ name: 'worldDetail', params: { id: world.id ?? '' } })"
-        >
-          <div
-            class="recent-card-bg"
-            :style="world.cover?.path ? `background-image: url(${world.cover.path})` : ''"
-          />
-          <div class="recent-card-content">
-            <div class="recent-card-badge">Univers</div>
-            <div class="recent-card-title">{{ world.name }}</div>
-            <div class="recent-card-meta">{{ world.description ?? '' }}</div>
-          </div>
-        </div>
+          :world="world"
+          type="shared"
+        />
       </div>
     </section>
   </q-page>
@@ -117,6 +102,8 @@ import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import { CharacterStore } from 'src/stores/character';
 import session from 'src/plugin/localStorage';
+import CardCampaign from 'src/components/campaign/CardCampaign.vue';
+import WorldCard from 'src/components/worlds/WorldCard.vue';
 
 const router = useRouter();
 const campaignStore = CampaignStore();
