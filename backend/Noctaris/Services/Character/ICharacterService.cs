@@ -13,5 +13,6 @@ namespace Noctaris.Services.CharacterService
         Task DeleteCharacter(Guid id, Guid userId, string originClientId);
         Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign);
         Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId);
+        Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
     }
 }

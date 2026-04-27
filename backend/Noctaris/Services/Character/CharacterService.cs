@@ -269,6 +269,17 @@ namespace Noctaris.Services.CharacterService
             catch (Exception ex) { throw new Exception("Impossible de récupérer les personnages lore.", ex); }
         }
 
+        public async Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId)
+        {
+            try
+            {
+                var characters = await _characterRepository.FetchAllByWorldAsync(worldId);
+                return _mapper.Map<ICollection<CharacterDto>>(characters);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les personnages du monde.", ex); }
+        }
+
         public async Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign)
         {
             try

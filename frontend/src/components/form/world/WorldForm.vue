@@ -16,6 +16,16 @@
 
       <q-form @submit="submitForm" class="q-mt-md">
         <q-card-section>
+          <!-- Cover — visible seulement en mode édition (worldId nécessaire pour le lier) -->
+          <div v-if="isEdit" class="q-mb-md">
+            <div class="text-subtitle2 text-grey-4 q-mb-xs">Image de couverture</div>
+            <MediaUploader
+              ref="mediaUploaderRef"
+              entityType="World"
+              :mediaId="form.cover?.id ?? undefined"
+            />
+          </div>
+
           <q-input
             v-model="form.name"
             label="Nom de l'univers"
@@ -69,6 +79,9 @@ import { useDialogPluginComponent } from 'quasar';
 import { WorldStore } from 'src/stores/world';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import session from 'src/plugin/localStorage';
+import MediaUploader from 'src/components/media/MediaUploader.vue';
+
+type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
 const props = defineProps<{
   onSubmit?: (data: WorldDto) => Promise<void> | void;
@@ -85,6 +98,7 @@ const loading = ref(false);
 const localSession = ref();
 const form = ref<WorldDto>({ name: '', description: '', owner: { id: '' } });
 const isEdit = computed(() => props.mode === 'edit' || !!props.world?.id);
+const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 onMounted(() => {
   localSession.value = session.getUser();
@@ -94,6 +108,7 @@ onMounted(() => {
       name: props.world.name || '',
       description: props.world.description || '',
       owner: props.world.owner,
+      cover:props.world.cover,
       campaigns: props.world.campaigns,
       updatedAt: props.world.updatedAt,
       createdAt: props.world.createdAt,
@@ -105,6 +120,8 @@ async function submitForm() {
   try {
     loading.value = true;
     if (isEdit.value && form.value.id) {
+      const worldId = form.value.id;
+      if (mediaUploaderRef.value) await mediaUploaderRef.value.upload(worldId);
       await worldStore.updateWorld(form.value);
     } else {
       form.value.owner!.id = localSession.value.id;

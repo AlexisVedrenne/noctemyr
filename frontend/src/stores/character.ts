@@ -21,6 +21,21 @@ export const CharacterStore = defineStore('character', {
   },
 
   actions: {
+    async fetchAllByWorld(worldId: string) {
+      try {
+        const { data } = await api.get(`world/${worldId}/characters`);
+        this.loreCharacters = data as CharacterDto[];
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+
     async fetchLoreByWorld(worldId: string) {
       try {
         const { data } = await api.get(`world/${worldId}/characters/lore`);

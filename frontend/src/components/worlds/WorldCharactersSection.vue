@@ -51,6 +51,12 @@
           <div class="char-name">{{ character.name }}</div>
           <div class="char-type">{{ character.type?.name }}</div>
         </div>
+
+        <!-- Badge lore visible -->
+        <div v-if="isOwner && character.isLore" class="lore-badge">
+          <q-icon name="menu_book" size="11px" />
+          Lore
+        </div>
       </div>
     </div>
 
@@ -129,7 +135,11 @@ const activeCharacter = ref<CharacterDto | null>(null);
 const apiBase = api.defaults.baseURL ?? '';
 
 onMounted(async () => {
-  await characterStore.fetchLoreByWorld(props.worldId);
+  if (props.isOwner) {
+    await characterStore.fetchAllByWorld(props.worldId);
+  } else {
+    await characterStore.fetchLoreByWorld(props.worldId);
+  }
   loading.value = false;
 });
 
@@ -245,6 +255,25 @@ function openCharacter(character: CharacterDto) {
 
 .char-body {
   padding: 12px 14px 14px;
+}
+
+.lore-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #c9a227;
+  background: rgba(201, 162, 39, 0.12);
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  border-radius: 4px;
+  padding: 3px 7px;
+  backdrop-filter: blur(6px);
 }
 
 .char-name {

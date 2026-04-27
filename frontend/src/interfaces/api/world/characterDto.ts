@@ -7,6 +7,11 @@ import { TokenDtoSchema } from '../map/tokenDto';
 const CampaignLightDtoSchema = z.object({
   id: z.string(),
   name: z.string().nullable().optional(),
+  worldId: z.string().optional(),
+  world: z.object({
+    id: z.string(),
+    name: z.string().nullable().optional(),
+  }).nullable().optional(),
 });
 
 export const CharacterDtoSchema = z.object({

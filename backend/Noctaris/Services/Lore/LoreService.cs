@@ -2,6 +2,7 @@ using AutoMapper;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.LoreRepo;
 using Noctaris.Repositories.WorldRepo;
 
@@ -11,12 +12,14 @@ namespace Noctaris.Services.Lore
     {
         private readonly ILoreRepository _repo;
         private readonly IWorldRepository _worldRepo;
+        private readonly ICharacterRepository _characterRepo;
         private readonly IMapper _mapper;
 
-        public LoreService(ILoreRepository repo, IWorldRepository worldRepo, IMapper mapper)
+        public LoreService(ILoreRepository repo, IWorldRepository worldRepo, ICharacterRepository characterRepo, IMapper mapper)
         {
             _repo = repo;
             _worldRepo = worldRepo;
+            _characterRepo = characterRepo;
             _mapper = mapper;
         }
 
@@ -34,7 +37,7 @@ namespace Noctaris.Services.Lore
 
         public async Task<LoreArticleDto> CreateAsync(CreateLoreArticleDto dto, Guid requestingUserId)
         {
-            await CheckOwnerAsync(dto.WorldId, requestingUserId);
+            await CheckWritePermissionAsync(dto.WorldId, dto.CharacterId, requestingUserId);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
@@ -59,13 +62,13 @@ namespace Noctaris.Services.Lore
 
         public async Task<LoreArticleDto> UpdateAsync(Guid worldId, UpdateLoreArticleDto dto, Guid requestingUserId)
         {
-            await CheckOwnerAsync(worldId, requestingUserId);
-
             var article = await _repo.FetchByIdAsync(dto.Id)
                 ?? throw new AppException("Article introuvable.", 404);
 
             if (article.WorldId != worldId)
                 throw new AppException("Article non lié à cet univers.", 400);
+
+            await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
@@ -82,22 +85,34 @@ namespace Noctaris.Services.Lore
 
         public async Task DeleteAsync(Guid worldId, Guid articleId, Guid requestingUserId)
         {
-            await CheckOwnerAsync(worldId, requestingUserId);
-
             var article = await _repo.FetchByIdAsync(articleId)
                 ?? throw new AppException("Article introuvable.", 404);
 
             if (article.WorldId != worldId)
                 throw new AppException("Article non lié à cet univers.", 400);
 
+            await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
             await _repo.DeleteAsync(article);
         }
 
-        private async Task CheckOwnerAsync(Guid worldId, Guid userId)
+        private async Task CheckWritePermissionAsync(Guid worldId, Guid? characterId, Guid userId)
         {
             var world = await _worldRepo.FetchWorldByIdAsync(worldId)
                 ?? throw new AppException("Univers introuvable.", 404);
-            if (world.Owner.Id != userId)
+
+            bool isWorldOwner = world.Owner.Id == userId;
+
+            if (characterId.HasValue)
+            {
+                var character = await _characterRepo.FetchCharacterByIdAsync(characterId.Value)
+                    ?? throw new AppException("Personnage introuvable.", 404);
+
+                if (character.Owner?.Id == userId) return;                                  // propriétaire du perso → OK
+                if (isWorldOwner && character.Campaign?.WorldId == worldId) return;    // MJ du monde → OK
+                throw new AppException("Accès refusé.", 403);
+            }
+
+            if (!isWorldOwner)
                 throw new AppException("Accès refusé.", 403);
         }
 
