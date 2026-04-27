@@ -21,17 +21,20 @@ namespace Noctaris.Repositories.WorldRepo
         {
             try
             {
-                var world= await _context.Worlds.Include(w=>w.Owner)
-                                            .Include(w => w.Campaigns)
-                                            .SingleOrDefaultAsync(w => w.Id == id);
+                var world = await _context.Worlds
+                    .Include(w => w.Owner)
+                    .Include(w => w.Campaigns)
+                    .SingleOrDefaultAsync(w => w.Id == id);
+                if (world == null) return null;
                 world.Cover = await _mediaRepository.GetLinkedMediaAsync(world.Id, "World");
+                if (world.Campaigns?.Any() == true)
+                    await _mediaRepository.LoadLinkedMediaAsync(world.Campaigns, "Campaign", (c, file) => c.Cover = file);
                 return world;
             }
             catch (Exception ex)
             {
-                throw new Exception("Erreur lors de la récupérationd d'un monde", ex);
+                throw new Exception("Erreur lors de la récupération d'un monde", ex);
             }
-
         }
 
         public async Task<Guid> CreateWorldAsync(World world)

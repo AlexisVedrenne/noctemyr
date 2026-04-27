@@ -6,6 +6,7 @@ const CampaignLightDtoSchema = z.object({
   id: z.string(),
   name: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
+  cover: MediaFileDtoShema.nullable().optional(),
 });
 
 export const WorldDtoSchema = z.object({
