@@ -2,23 +2,26 @@ using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.MediaRepo;
 
 namespace Noctaris.Repositories.CampaignRepo
 {
     public class CampaignRepository : ICampaignRepository
     {
         private readonly NoctarisContext _context;
+        private readonly IMediaRepository _mediaRepository;
 
-        public CampaignRepository(NoctarisContext context)
+        public CampaignRepository(NoctarisContext context, IMediaRepository mediaRepository)
         {
             _context = context;
+            _mediaRepository = mediaRepository;
         }
 
         public async Task<Campaign?> FetchCampaignByIdAsync(Guid id)
         {
             try
             {
-                return await _context.Campaigns
+                var campaign = await _context.Campaigns
                     .Include(c => c.CampaignUserRoles)
                         .ThenInclude(r => r.User)
                             .ThenInclude(u => u.Picture)
@@ -26,6 +29,9 @@ namespace Noctaris.Repositories.CampaignRepo
                         .ThenInclude(m => m.Stages)
                     .Include(c => c.Messages)
                     .SingleOrDefaultAsync(c => c.Id == id);
+                if (campaign != null)
+                    campaign.Cover = await _mediaRepository.GetLinkedMediaAsync(campaign.Id, "Campaign");
+                return campaign;
             }
             catch (Exception ex)
             {
@@ -54,13 +60,15 @@ namespace Noctaris.Repositories.CampaignRepo
         {
             try
             {
-                return await _context.Campaigns
+                var campaigns = await _context.Campaigns
                     .Include(c => c.World)
                     .Include(c => c.Maps)
                     .Include(c => c.CampaignUserRoles)
                         .ThenInclude(r => r.User)
                     .Where(c => c.World.Owner.Id == id)
                     .ToListAsync();
+                await _mediaRepository.LoadLinkedMediaAsync(campaigns, "Campaign", (c, file) => c.Cover = file);
+                return campaigns;
             }
             catch (Exception ex)
             {
@@ -72,7 +80,7 @@ namespace Noctaris.Repositories.CampaignRepo
         {
             try
             {
-                return await _context.Campaigns
+                var campaigns = await _context.Campaigns
                     .Include(c => c.World)
                     .Include(c => c.Maps)
                     .Include(c => c.CampaignUserRoles)
@@ -81,6 +89,8 @@ namespace Noctaris.Repositories.CampaignRepo
                         c.World.Owner.Id != userId &&
                         c.CampaignUserRoles.Any(r => r.UserId == userId))
                     .ToListAsync();
+                await _mediaRepository.LoadLinkedMediaAsync(campaigns, "Campaign", (c, file) => c.Cover = file);
+                return campaigns;
             }
             catch (Exception ex)
             {

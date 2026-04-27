@@ -2,7 +2,9 @@
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
     <q-card class="dialog-card q-pa-md">
       <q-card-section class="q-pb-none">
-        <div class="text-h6 text-accent text-center">Créer une nouvelle campagne</div>
+        <div class="text-h6 text-accent text-center">
+          {{ isEdit ? 'Modifier la campagne' : 'Créer une nouvelle campagne' }}
+        </div>
         <p class="text-grey-5 text-center q-mt-xs">
           Renseignez les informations de base de votre campagne.
         </p>
@@ -10,6 +12,15 @@
 
       <q-form @submit="submitForm" class="q-mt-md">
         <q-card-section>
+          <!-- Cover — visible seulement en mode édition -->
+          <div v-if="isEdit" class="q-mb-md">
+            <div class="text-subtitle2 text-grey-4 q-mb-xs">Image de couverture</div>
+            <MediaUploader
+              ref="mediaUploaderRef"
+              entityType="Campaign"
+              :mediaId="form.cover?.id ?? undefined"
+            />
+          </div>
           <q-input
             v-model="form.name"
             label="Nom de la campagne"
@@ -63,6 +74,9 @@ import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import MediaUploader from 'src/components/media/MediaUploader.vue';
+
+type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
 defineEmits([...useDialogPluginComponent.emits]);
 
@@ -78,6 +92,7 @@ const route = useRoute();
 const campaignStore = CampaignStore();
 const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
+const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 const form = ref<CampaignDto>({
   name: '',
@@ -92,6 +107,7 @@ onMounted(() => {
       id: props.campaign.id,
       name: props.campaign.name || '',
       description: props.campaign.description || '',
+      cover: props.campaign.cover,
       world: props.campaign.world,
       worldId: props.campaign.worldId,
       updatedAt: props.campaign.updatedAt,
@@ -104,7 +120,8 @@ async function submitForm() {
   try {
     loading.value = true;
     if (isEdit.value && form.value.id) {
-      console.log(form.value);
+      const campaignId = form.value.id;
+      if (mediaUploaderRef.value) await mediaUploaderRef.value.upload(campaignId);
       await campaignStore.updateCampign(form.value);
     } else {
       await campaignStore.createCampaign(form.value);

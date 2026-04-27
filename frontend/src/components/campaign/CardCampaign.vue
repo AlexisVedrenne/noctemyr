@@ -2,7 +2,13 @@
   <div class="campaign-card" @click="go">
     <!-- Cover -->
     <div class="card-cover">
-      <img :src="defaultCover" class="cover-img" alt="" />
+      <img
+        v-if="campaign.cover?.id"
+        :src="`${apiBase}/media/file/${campaign.cover.id}?thumbnail=true`"
+        class="cover-img"
+        alt=""
+      />
+      <div v-else class="cover-placeholder" />
       <div class="cover-overlay" />
       <div class="status-badge">
         <span class="status-dot" :class="`status-dot--${statusKey(campaign.status)}`" />
@@ -43,6 +49,7 @@ import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import dialog from 'src/plugin/dialog';
 import { CampaignStore } from 'src/stores/campaign';
 import CampaignForm from '../form/campaign/CampaignForm.vue';
+import { api } from 'src/boot/axios';
 
 const props = defineProps<{
   campaign: CampaignDto;
@@ -53,8 +60,7 @@ const emit = defineEmits(['refresh']);
 const router = useRouter();
 const campaignStore = CampaignStore();
 
-const defaultCover =
-  'https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=600&q=70&auto=format&fit=crop';
+const apiBase = api.defaults.baseURL ?? '';
 
 function statusKey(s?: string | null): string {
   switch (s) {
@@ -135,6 +141,12 @@ function editCampaign() {
   .campaign-card:hover & {
     filter: brightness(0.65);
   }
+}
+
+.cover-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1a0f08 0%, #2d1308 40%, #1a0d14 100%);
 }
 
 .cover-overlay {

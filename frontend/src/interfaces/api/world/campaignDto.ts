@@ -4,12 +4,14 @@ import { CampaignPlayerDtoSchema } from './campaignPlayerDto';
 import { MapDtoSchema } from '../map/mapDto';
 import { CharacterDtoSchema } from './characterDto';
 import { ChatMessageDtoSchema } from './chatMessageDto';
+import { MediaFileDtoShema } from '../media/MediaFileDto';
 
 export const CampaignDtoSchema = z.object({
   id: z.string().nullable().optional(),
   name: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
+  cover: MediaFileDtoShema.nullable().optional(),
   world: z
     .lazy(() => WorldDtoSchema)
     .nullable()
