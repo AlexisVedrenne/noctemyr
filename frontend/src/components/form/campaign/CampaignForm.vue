@@ -13,7 +13,7 @@
       <q-form @submit="submitForm" class="q-mt-md">
         <q-card-section>
           <!-- Cover — visible seulement en mode édition -->
-          <div v-if="isEdit" class="q-mb-md">
+          <div class="q-mb-md">
             <div class="text-subtitle2 text-grey-4 q-mb-xs">Image de couverture</div>
             <MediaUploader
               ref="mediaUploaderRef"
