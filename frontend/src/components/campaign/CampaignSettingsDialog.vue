@@ -33,10 +33,30 @@
                   </div>
 
                   <div class="column q-gutter-md q-mt-md">
+                    <!-- Cover -->
+                    <div>
+                      <div class="text-caption text-grey-7 q-mb-sm">Image de couverture</div>
+                      <div class="row items-center q-gutter-sm">
+                        <q-img
+                          v-if="coverMediaFileId"
+                          :src="`${apiBase}/media/file/${coverMediaFileId}?thumbnail=true`"
+                          height="60px"
+                          width="100px"
+                          style="border-radius: 6px; object-fit: cover"
+                          class="bg-grey-9"
+                        />
+                        <div v-else class="cover-placeholder row items-center justify-center text-grey-6">
+                          <q-icon name="image" size="24px" />
+                        </div>
+                        <q-btn flat dense icon="mdi-image-multiple" label="Choisir" no-caps size="sm" color="accent" @click="openMediaExplorer = true" />
+                        <q-btn v-if="coverMediaFileId" flat dense icon="close" size="sm" color="negative" @click="coverMediaFileId = null" />
+                      </div>
+                    </div>
+
                     <div>
                       <q-input v-model="name" label="Nom de la campagne" outlined dense />
                       <div class="text-caption text-grey-6 q-mt-xs">
-                        Nom affiché dans les menus et invitations (ex : “Chroniques d’Eldoria”).
+                        Nom affiché dans les menus et invitations (ex : “Chroniques d’Eldoria").
                       </div>
                     </div>
 
@@ -51,6 +71,38 @@
                       />
                       <div class="text-caption text-grey-6 q-mt-xs">
                         Décris le contexte, le ton et les objectifs de la campagne.
+                      </div>
+                    </div>
+
+                    <!-- Tags -->
+                    <div>
+                      <q-select
+                        v-model="tags"
+                        label="Tags"
+                        outlined
+                        dense
+                        multiple
+                        use-chips
+                        use-input
+                        hide-dropdown-icon
+                        input-debounce="0"
+                        new-value-mode="add-unique"
+                        :options="[]"
+                      />
+                      <div class="text-caption text-grey-6 q-mt-xs">
+                        Appuie sur Entrée pour ajouter un tag. Ex : “fantaisie", “low-level".
+                      </div>
+                    </div>
+
+                    <!-- Visibilité -->
+                    <div>
+                      <q-toggle
+                        v-model="isPublic"
+                        color="accent"
+                        label="Campagne publique dans l’univers"
+                      />
+                      <div class="text-caption text-grey-6">
+                        Si activé, la campagne est visible par tous les membres de l’univers.
                       </div>
                     </div>
                   </div>
@@ -375,14 +427,34 @@
       </q-card-section>
     </q-card>
   </q-dialog>
+
+  <!-- Media Explorer dialog -->
+  <q-dialog v-model="openMediaExplorer">
+    <q-card style="width: 90rem; max-width: 80vw">
+      <q-card-section>
+        <MediaExplorer
+          :modelValue="folders"
+          :baseFileUrl="`media/file`"
+          :creatFolder="creatingFolder"
+          @refresh="refreshFolders"
+          @select:file="selectFile"
+        />
+      </q-card-section>
+    </q-card>
+  </q-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
+import { MediaStore } from 'src/stores/media';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
+import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import dialog from 'src/plugin/dialog';
+import { api } from 'src/boot/axios';
+
+const apiBase = api.defaults.baseURL ?? '';
 
 const props = defineProps<{
   campaignId: string | null;
@@ -393,9 +465,17 @@ const { dialogRef } = useDialogPluginComponent();
 
 const campaignStore = CampaignStore();
 
+const mediaStore = MediaStore();
+
 const tab = ref<'general' | 'players' | 'system' | 'combat'>('general');
 const name = ref('');
 const description = ref('');
+const tags = ref<string[]>([]);
+const isPublic = ref(false);
+const coverMediaFileId = ref<string | null>(null);
+const openMediaExplorer = ref(false);
+const folders = ref([]);
+const creatingFolder = ref({ entityId: '', entityType: 'Campaign', name: null as string | null, parentId: null as string | null });
 const saving = ref(false);
 const searchUserId = ref('');
 const newPlayerRole = ref('Player');
@@ -466,10 +546,25 @@ onMounted(async () => {
   const c = campaignStore.currentCampaign;
   name.value = c?.name ?? '';
   description.value = c?.description ?? '';
+  tags.value = c?.tags ? c.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
+  isPublic.value = c?.isPublic ?? false;
+  coverMediaFileId.value = c?.cover?.id ?? null;
   if (props.campaignId) {
+    creatingFolder.value.entityId = props.campaignId;
+    folders.value = await mediaStore.fetchAllFolder('Campaign', props.campaignId);
     await campaignStore.fetchAllPlayerInCampaign();
   }
 });
+
+async function refreshFolders() {
+  if (props.campaignId)
+    folders.value = await mediaStore.fetchAllFolder('Campaign', props.campaignId);
+}
+
+function selectFile(mediaFileId: string) {
+  coverMediaFileId.value = mediaFileId;
+  openMediaExplorer.value = false;
+}
 
 async function saveGeneral() {
   if (!campaignStore.currentCampaign) return;
@@ -479,6 +574,9 @@ async function saveGeneral() {
       ...campaignStore.currentCampaign,
       name: name.value,
       description: description.value,
+      tags: tags.value.join(','),
+      isPublic: isPublic.value,
+      coverMediaFileId: coverMediaFileId.value ?? undefined,
     });
   } finally {
     saving.value = false;

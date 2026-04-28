@@ -12,6 +12,9 @@ export const CampaignDtoSchema = z.object({
   status: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
   cover: MediaFileDtoShema.nullable().optional(),
+  coverMediaFileId: z.string().nullable().optional(),
+  tags: z.string().nullable().optional(),
+  isPublic: z.boolean().nullable().optional(),
   world: z
     .lazy(() => WorldDtoSchema)
     .nullable()

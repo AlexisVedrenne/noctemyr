@@ -148,10 +148,12 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
   - Badge statut sur CardCampaign
   - Overlay pause visible côté joueurs
-- [ ] **Paramètres génériques de campagne** — rendre fonctionnel le panneau settings campagne (déjà visible en front, non câblé)
-  - Champs : nom, description, cover image, tags libres, visibilité (publique/privée dans le monde)
-  - Excepté système de jeu (pas encore implémenté — Phase 5)
-  - `PUT /api/campaign/{id}` accepte tous ces champs, UI sauvegarde en temps réel
+- [x] **Paramètres génériques de campagne** — panneau settings câblé
+  - Champs : nom, description, cover (MediaExplorer), tags libres (chips), visibilité isPublic
+  - `Campaign` entity : `Tags` (CSV string), `IsPublic` bool, `CoverId` FK explicite
+  - `PUT /api/campaign/{id}` — service explicite, repo met à jour tous les champs
+  - Migration : `AddCampaignTagsAndVisibility`
+  - ⚠️ **Persistance uniquement** — `isPublic` et `tags` sont stockés en DB mais n'ont pas encore d'effet concret en gameplay (filtrage lore, visibilité inter-monde, etc.). À brancher dans les phases suivantes.
 - [ ] **Fix vision token après suppression** — quand MJ sélectionne un token et le supprime, le FOV du token supprimé reste affiché jusqu'au refresh
   - Le token est retiré du store mais `selectedTokenId` reste défini → le composable vision calcule encore sur un token inexistant
   - Fix : dans le handler `TokenDeleted` SignalR, si `selectedTokenId === deletedToken.id` → désélectionner
@@ -397,7 +399,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | MapPins — dossiers, recherche, drag, PDF | 🔲 planifié |
 | MapPin récupérable → inventaire | 🔲 planifié |
 | Chat — jet caché, fix chuchotement, suppression MJ | ✅ complet |
-| Paramètres campagne génériques (front câblé) | 🔲 planifié |
+| Paramètres campagne génériques (front câblé) | ✅ complet |
 | Fix vision token fantôme après suppression | ✅ complet |
 | Pings / marqueurs carte | ✅ complet (hold 1s, cercle 80px animé, au-dessus fog, SignalR éphémère) |
 | Templates de rencontres | ✅ complet (CRUD + spawn avec count, formation auto, overlay crosshair) |

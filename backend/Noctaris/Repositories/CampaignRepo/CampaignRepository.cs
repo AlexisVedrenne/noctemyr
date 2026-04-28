@@ -110,6 +110,9 @@ namespace Noctaris.Repositories.CampaignRepo
 
                 existing.Name = campaign.Name;
                 existing.Description = campaign.Description;
+                existing.Tags = campaign.Tags;
+                existing.IsPublic = campaign.IsPublic;
+                existing.CoverId = campaign.CoverId;
                 existing.UpdatedAt = DateTime.UtcNow;
 
                 _context.Campaigns.Update(existing);

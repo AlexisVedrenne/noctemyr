@@ -151,6 +151,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - Chat — ✅ complet : texte + dés `/r` + jet secret `/sr` (SignalR `user:{id}`) + chuchotements + delete MJ + filtres
 - Pings carte — ✅ complet : hold 1s → cercle animé + nom expéditeur, SignalR éphémère
 - Nom token masquable — ✅ complet : `Character.HideNameForPlayers`, toggle CharacterConfigDialog, masqué côté joueurs dans TokenLayer
+- Paramètres campagne — ✅ complet : `Campaign.Tags/IsPublic/CoverId`, `CampaignSettingsDialog` câblé (cover picker, tags chips, toggle public). Tags/isPublic persistés uniquement — pas d'effet gameplay pour l'instant.
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder
@@ -219,6 +220,7 @@ dotnet ef database update
 11. `AddEncounterTemplateEntryCount`
 12. `AddTokenConditions`
 13. `AddHideNameForPlayers`
+14. `AddCampaignTagsAndVisibility`
 
 ---
 

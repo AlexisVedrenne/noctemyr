@@ -100,8 +100,14 @@ namespace Noctaris.Services.CampaignService
                 if (!await IsAuthorizedToManage(campaignDto.Id, userId))
                     throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 401);
 
-                var world = await _worldRepository.FetchWorldByIdAsync(campaignDto.WorldId);
-                var campaign = _mapper.Map<Campaign>(campaignDto);
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignDto.Id)
+                    ?? throw new AppException("Campagne introuvable.", 404);
+
+                campaign.Name = campaignDto.Name ?? campaign.Name;
+                campaign.Description = campaignDto.Description;
+                campaign.Tags = campaignDto.Tags ?? string.Empty;
+                campaign.IsPublic = campaignDto.IsPublic;
+                campaign.CoverId = campaignDto.CoverMediaFileId;
                 await _campaignRepository.UpdateCampaignAsync(campaign);
             }
             catch (AppException) { throw; }
