@@ -357,6 +357,62 @@ namespace Noctaris.Migrations
                     b.ToTable("CombatSessions");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.EncounterTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("EncounterTemplates");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.EncounterTemplateEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<float>("OffsetX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("OffsetY")
+                        .HasColumnType("real");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("EncounterTemplateEntries");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.ExplorationHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1222,6 +1278,36 @@ namespace Noctaris.Migrations
                     b.Navigation("MapStage");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.EncounterTemplate", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.EncounterTemplateEntry", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.EncounterTemplate", "Template")
+                        .WithMany("Entries")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.ExplorationHistory", b =>
                 {
                     b.HasOne("Noctaris.Entities.Character", "Character")
@@ -1509,6 +1595,11 @@ namespace Noctaris.Migrations
             modelBuilder.Entity("Noctaris.Entities.CombatSession", b =>
                 {
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.EncounterTemplate", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Map", b =>

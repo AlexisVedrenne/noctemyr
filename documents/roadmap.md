@@ -156,8 +156,22 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Ajout batch MJ : dialog group_add → liste tokens du stage non-participants, checkboxes, d20 auto-rollé par token, relance individuelle, appels séquentiels /join
   - ⚠️ Manque : drag pour réordonner
 - [ ] **Statuts visuels sur les tokens** — icônes de conditions (empoisonné, endormi...), broadcast SignalR
+  - Table `TokenCondition` (tokenId, conditionKey string, source?, duration? int tours, appliedAt)
+  - SignalR `ConditionAdded/ConditionRemoved(stageId, tokenId, condition)`
+  - Overlay icônes sur token côté front, badge empilé dans coin
+  - Duration non décrémentée pour l'instant (logique par tour → Phase 5 IGameSystem)
+  - Fondation pour application automatique via game system (attaque → stunned, sort → poisoned)
 - [ ] **Pings / marqueurs** — clic carte = signal visuel animé visible par tous en temps réel
-- [ ] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
+- [x] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
+  - Entités `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
+  - CRUD complet `GET|POST|PUT|DELETE /api/campaign/{id}/encounter-templates`
+  - `POST .../spawn` → body `{ stageId, originX, originY }` → crée N tokens en formation autour du point cliqué
+  - `Count` par entrée : N tokens du même personnage en sub-formation (40px d'écart)
+  - `GameEncounterPanel.vue` — liste templates, dialog création/édition, bouton invoquer
+  - Spawn UX : clic bouton → overlay crosshair → clic carte → tokens apparaissent (coords corrigées pan+zoom)
+  - Store `EncounterStore` (Pinia) — CRUD + spawn
+  - Formation automatique : grille radiale 80px par entrée, pas de config manuelle
+  - Migration : `AddEncounterTemplates` + `AddEncounterTemplateEntryCount`
 - [ ] **Mode spectateur** — rejoindre une session en lecture seule (sans token, sans actions)
 
 ### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE
@@ -270,9 +284,9 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Systèmes de jeu (IGameSystem pattern Strategy) | 🚫 absent |
 | Fiches de personnage dynamiques | 🚫 absent |
 | Audio / musique / soundboard | 🚫 absent |
-| Statuts visuels sur tokens | 🚫 absent |
+| Statuts visuels sur tokens | 🔲 planifié — table TokenCondition, SignalR ConditionAdded/Removed |
 | Pings / marqueurs carte | 🚫 absent |
-| Templates de rencontres | 🚫 absent |
+| Templates de rencontres | ✅ complet (CRUD + spawn avec count, formation auto, overlay crosshair) |
 | Mode spectateur | 🚫 absent |
 | États de campagne (Préparation/Active/Pause/Terminée) | ✅ complet |
 | Messages privés MJ→joueur | ✅ complet (chuchotements, groupes SignalR user:{id}) |

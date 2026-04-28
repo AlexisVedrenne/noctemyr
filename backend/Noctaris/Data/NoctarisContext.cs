@@ -32,6 +32,8 @@ namespace Noctaris.Data
         public DbSet<CombatParticipant> CombatParticipants { get; set; }
         public DbSet<LoreArticle> LoreArticles { get; set; }
         public DbSet<TimelineEvent> TimelineEvents { get; set; }
+        public DbSet<EncounterTemplate> EncounterTemplates { get; set; }
+        public DbSet<EncounterTemplateEntry> EncounterTemplateEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -170,6 +172,24 @@ namespace Noctaris.Data
                 .WithMany()
                 .HasForeignKey(a => a.CharacterId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<EncounterTemplate>()
+                .HasOne(t => t.Campaign)
+                .WithMany()
+                .HasForeignKey(t => t.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EncounterTemplateEntry>()
+                .HasOne(e => e.Template)
+                .WithMany(t => t.Entries)
+                .HasForeignKey(e => e.TemplateId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EncounterTemplateEntry>()
+                .HasOne(e => e.Character)
+                .WithMany()
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 
