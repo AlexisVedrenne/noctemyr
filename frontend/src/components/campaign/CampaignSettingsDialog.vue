@@ -35,22 +35,12 @@
                   <div class="column q-gutter-md q-mt-md">
                     <!-- Cover -->
                     <div>
-                      <div class="text-caption text-grey-7 q-mb-sm">Image de couverture</div>
-                      <div class="row items-center q-gutter-sm">
-                        <q-img
-                          v-if="coverMediaFileId"
-                          :src="`${apiBase}/media/file/${coverMediaFileId}?thumbnail=true`"
-                          height="60px"
-                          width="100px"
-                          style="border-radius: 6px; object-fit: cover"
-                          class="bg-grey-9"
-                        />
-                        <div v-else class="cover-placeholder row items-center justify-center text-grey-6">
-                          <q-icon name="image" size="24px" />
-                        </div>
-                        <q-btn flat dense icon="mdi-image-multiple" label="Choisir" no-caps size="sm" color="accent" @click="openMediaExplorer = true" />
-                        <q-btn v-if="coverMediaFileId" flat dense icon="close" size="sm" color="negative" @click="coverMediaFileId = null" />
-                      </div>
+                      <div class="text-caption text-grey-7 q-pb-sm">Image de couverture</div>
+                      <MediaUploader
+                        ref="mediaUploaderRef"
+                        entityType="Campaign"
+                        :mediaId="coverMediaFileId ?? undefined"
+                      />
                     </div>
 
                     <div>
@@ -240,7 +230,6 @@
                       Autorise le déplacement des éléments sur la carte.
                     </div>
 
-
                     <q-toggle v-model="engine.permissions.playersCanRollDice" label="Lancer dés" />
                     <div class="text-caption text-grey-6">
                       Autorise les jets de dés côté joueur.
@@ -427,21 +416,6 @@
       </q-card-section>
     </q-card>
   </q-dialog>
-
-  <!-- Media Explorer dialog -->
-  <q-dialog v-model="openMediaExplorer">
-    <q-card style="width: 90rem; max-width: 80vw">
-      <q-card-section>
-        <MediaExplorer
-          :modelValue="folders"
-          :baseFileUrl="`media/file`"
-          :creatFolder="creatingFolder"
-          @refresh="refreshFolders"
-          @select:file="selectFile"
-        />
-      </q-card-section>
-    </q-card>
-  </q-dialog>
 </template>
 
 <script setup lang="ts">
@@ -450,11 +424,10 @@ import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
-import MediaExplorer from 'src/components/media/MediaExplorer.vue';
+import MediaUploader from 'src/components/media/MediaUploader.vue';
 import dialog from 'src/plugin/dialog';
-import { api } from 'src/boot/axios';
 
-const apiBase = api.defaults.baseURL ?? '';
+type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
 const props = defineProps<{
   campaignId: string | null;
@@ -462,6 +435,7 @@ const props = defineProps<{
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef } = useDialogPluginComponent();
+const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 const campaignStore = CampaignStore();
 
@@ -473,9 +447,13 @@ const description = ref('');
 const tags = ref<string[]>([]);
 const isPublic = ref(false);
 const coverMediaFileId = ref<string | null>(null);
-const openMediaExplorer = ref(false);
 const folders = ref([]);
-const creatingFolder = ref({ entityId: '', entityType: 'Campaign', name: null as string | null, parentId: null as string | null });
+const creatingFolder = ref({
+  entityId: '',
+  entityType: 'Campaign',
+  name: null as string | null,
+  parentId: null as string | null,
+});
 const saving = ref(false);
 const searchUserId = ref('');
 const newPlayerRole = ref('Player');
@@ -546,7 +524,12 @@ onMounted(async () => {
   const c = campaignStore.currentCampaign;
   name.value = c?.name ?? '';
   description.value = c?.description ?? '';
-  tags.value = c?.tags ? c.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
+  tags.value = c?.tags
+    ? c.tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
   isPublic.value = c?.isPublic ?? false;
   coverMediaFileId.value = c?.cover?.id ?? null;
   if (props.campaignId) {
@@ -556,22 +539,15 @@ onMounted(async () => {
   }
 });
 
-async function refreshFolders() {
-  if (props.campaignId)
-    folders.value = await mediaStore.fetchAllFolder('Campaign', props.campaignId);
-}
-
-function selectFile(mediaFileId: string) {
-  coverMediaFileId.value = mediaFileId;
-  openMediaExplorer.value = false;
-}
-
 async function saveGeneral() {
   if (!campaignStore.currentCampaign) return;
   saving.value = true;
   try {
+    const campaignId = props.campaignId;
+    if (mediaUploaderRef.value) await mediaUploaderRef.value.upload(campaignId ?? '');
     await campaignStore.updateCampign({
-      ...campaignStore.currentCampaign,
+      id: campaignStore.currentCampaign.id,
+      worldId: campaignStore.currentCampaign.worldId,
       name: name.value,
       description: description.value,
       tags: tags.value.join(','),

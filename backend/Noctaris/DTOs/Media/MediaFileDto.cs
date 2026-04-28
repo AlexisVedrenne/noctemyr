@@ -12,7 +12,7 @@ namespace Noctaris.DTOs.Media
         public bool IsActive { get; set; } = false;
         public Guid? FolderId { get; set; }
         public Guid UploadedById { get; set; }
-        public UserDto UploadedBy { get; set; } = null!;
+        public UserDto? UploadedBy { get; set; } = null!;
 
         public DateTime CreatedAt { get; set; }
     }

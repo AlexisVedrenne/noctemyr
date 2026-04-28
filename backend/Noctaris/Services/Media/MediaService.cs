@@ -222,13 +222,7 @@ namespace Noctaris.Services.MediaService
             try
             {
                 if (File.Exists(path))
-                {
                     File.Delete(path);
-                }
-                else
-                {
-                    throw new Exception("Fichier introuvable.");
-                }
             }
             catch (Exception e)
             {
