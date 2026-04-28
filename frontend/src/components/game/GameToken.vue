@@ -14,26 +14,28 @@
       :style="auraStyle"
     />
 
-    <div class="token-box" :class="ringAnimClass" :style="boxStyle">
-      <q-img v-if="imageUrl" :src="imageUrl" class="token-img" fit="cover" />
-      <div v-else class="token-placeholder">{{ initial }}</div>
-    </div>
-
-    <!-- Condition badges (bottom-left, max 4) -->
+    <!-- Condition badges (above token, centered) -->
     <div v-if="visibleBadges.length" class="condition-badges">
       <span
         v-for="cond in visibleBadges"
         :key="cond.conditionDefinitionId"
         class="condition-badge"
-        :style="{ background: cond.conditionDefinition.color + '33', borderColor: cond.conditionDefinition.color }"
+        :style="{
+          background: cond.conditionDefinition.color + '33',
+          borderColor: cond.conditionDefinition.color,
+          width: badgeSize + 'px',
+          height: badgeSize + 'px',
+        }"
       >
-        <q-icon :name="cond.conditionDefinition.iconMdi" :style="{ color: cond.conditionDefinition.color }" size="10px" />
+        <q-icon :name="cond.conditionDefinition.iconMdi" :style="{ color: cond.conditionDefinition.color }" :size="badgeIconSize + 'px'" />
       </span>
     </div>
 
-    <p v-if="name" class="token-label">
-      {{ name }}
-    </p>
+    <div class="token-box" :class="ringAnimClass" :style="boxStyle">
+      <q-img v-if="imageUrl" :src="imageUrl" class="token-img" fit="cover" />
+      <div v-else class="token-placeholder">{{ initial }}</div>
+      <p v-if="name" class="token-label" :style="labelStyle">{{ name }}</p>
+    </div>
   </div>
 </template>
 
@@ -100,6 +102,12 @@ const ringAnimClass = computed(() => {
 
 const visibleBadges = computed(() => activeConds.value.slice(0, 4));
 
+const badgeSize = computed(() => Math.max(18, Math.min(40, widthPx.value * 0.32)));
+const badgeIconSize = computed(() => Math.max(13, Math.min(30, widthPx.value * 0.22)));
+const labelStyle = computed(() => ({
+  fontSize: Math.max(13, Math.min(30, widthPx.value * 0.50)) + 'px',
+}));
+
 const boxStyle = computed(() => {
   const r = dominantRing.value;
   return {
@@ -146,18 +154,22 @@ function onContextMenu(e: MouseEvent) { emit('contextmenu', e); }
   font-weight: 600;
 }
 .token-label {
-  margin-top: 4px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
   text-align: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.65);
   color: #fff;
-  border-radius: 3px;
-  font-size: 0.75rem;
-  padding: 0 6px;
+  border-radius: 0 0 4px 4px;
+  font-weight: 700;
+  padding: 1px 4px;
   white-space: nowrap;
-  max-width: none;
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  z-index: 2;
 }
 .selected .token-box {
   outline: 3px solid #8b5cf6;
@@ -181,10 +193,11 @@ function onContextMenu(e: MouseEvent) { emit('contextmenu', e); }
 /* Badges */
 .condition-badges {
   position: absolute;
-  bottom: -2px;
-  left: -2px;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -110%);
   display: flex;
-  gap: 2px;
+  gap: 3px;
   z-index: 3;
   pointer-events: none;
 }
@@ -192,10 +205,9 @@ function onContextMenu(e: MouseEvent) { emit('contextmenu', e); }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  border: 1px solid;
+  border-radius: 4px;
+  border: 1.5px solid;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
 }
 
 /* ── Aura keyframes ── */
