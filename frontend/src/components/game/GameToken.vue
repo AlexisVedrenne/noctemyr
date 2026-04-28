@@ -84,7 +84,7 @@ const AURA_OFFSETS = { small: 14, medium: 28, large: 48 } as const;
 const auraStyle = computed(() => {
   const aura = dominantAura.value;
   if (!aura) return {};
-  const offset = AURA_OFFSETS[aura.auraSize as keyof typeof AURA_OFFSETS] ?? 28;
+  const offset = AURA_OFFSETS[aura.auraSize] ?? 28;
   return {
     '--aura-color': aura.color,
     width: (widthPx.value + offset) + 'px',
