@@ -155,12 +155,40 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Backend complet : CombatController + CombatService + CombatRepository + 3 migrations
   - Ajout batch MJ : dialog group_add → liste tokens du stage non-participants, checkboxes, d20 auto-rollé par token, relance individuelle, appels séquentiels /join
   - ⚠️ Manque : drag pour réordonner
-- [ ] **Statuts visuels sur les tokens** — icônes de conditions (empoisonné, endormi...), broadcast SignalR
-  - Table `TokenCondition` (tokenId, conditionKey string, source?, duration? int tours, appliedAt)
-  - SignalR `ConditionAdded/ConditionRemoved(stageId, tokenId, condition)`
-  - Overlay icônes sur token côté front, badge empilé dans coin
+- [ ] **Statuts visuels sur les tokens** — conditions visuelles configurables par admin, appliquées MJ in-game
+  - **Entité `ConditionDefinition`** — définitions gérées en DB, CRUD admin
+    - `Key` (string unique, stable — utilisé par IGameSystem en Phase 5)
+    - `Label` (string)
+    - `IconMdi` (string — ex: "mdi-skull")
+    - `Color` (hex)
+    - `AnimationType` enum : `none / pulse / glow / shake / flash / rotate`
+    - `AnimationSpeed` enum : `slow / normal / fast`
+    - `ShowAura` bool — grand cercle coloré semi-transparent derrière le token
+    - `AuraSize` enum : `small / medium / large`
+  - **Entité `TokenCondition`** — jointure Token ↔ ConditionDefinition
+    - `TokenId` FK, `ConditionDefinitionId` FK
+    - `Source?` string (ex: "Boule de feu", "Manuel MJ")
+    - `Duration?` int tours (null = permanent)
+    - `AppliedAt`
+  - Migration : `AddTokenConditions`
+  - Admin CRUD : `GET|POST|PUT|DELETE /api/admin/conditions` — SuperAdmin/Admin only
+  - Token endpoints : `POST /api/token/{id}/conditions`, `DELETE /api/token/{id}/conditions/{conditionId}`
+  - `TokenDto` embarque `ICollection<TokenConditionDto>` (avec `ConditionDefinition` incluse)
+  - SignalR : `ConditionAdded(stageId, tokenId, tokenConditionDto)` + `ConditionRemoved(stageId, tokenId, conditionId)`
+  - **Visuels frontend (pure CSS/HTML, zéro Pixi.js)**
+    - Aura : pseudo-element `::before` derrière le token, `border-radius: 50%`, blur coloré
+    - Ring pulsant : `box-shadow` animé couleur condition
+    - Badge icône : coin bas-gauche du token, max 4 empilés
+    - Animations CSS `@keyframes` mappées sur `AnimationType` + `AnimationSpeed`
+  - **Radial menu Foundry-style** sur clic droit token
+    - MJ : tous tokens ; Joueur : owned seulement
+    - Items en arc autour du token (CSS `transform: rotate + translate`)
+    - Item "Conditions" → sub-panel liste conditions, actives surlignées, clic = toggle
+    - Composant `TokenRadialMenu.vue`
+  - Settings admin front : tableau CRUD, color picker, icon picker mdi, slider vitesse
+  - `conditionStore` Pinia — charge les définitions au boot
   - Duration non décrémentée pour l'instant (logique par tour → Phase 5 IGameSystem)
-  - Fondation pour application automatique via game system (attaque → stunned, sort → poisoned)
+  - Foundation Phase 5 : `conditionKey` opaque côté backend → IGameSystem appelle les mêmes endpoints
 - [ ] **Pings / marqueurs** — clic carte = signal visuel animé visible par tous en temps réel
 - [x] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
   - Entités `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
@@ -172,7 +200,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Store `EncounterStore` (Pinia) — CRUD + spawn
   - Formation automatique : grille radiale 80px par entrée, pas de config manuelle
   - Migration : `AddEncounterTemplates` + `AddEncounterTemplateEntryCount`
-- [ ] **Mode spectateur** — rejoindre une session en lecture seule (sans token, sans actions)
+- ~~**Mode spectateur**~~ — abandonné
 
 ### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE
 *Objectif : faire de World une vraie plateforme de narration*
@@ -284,10 +312,10 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Systèmes de jeu (IGameSystem pattern Strategy) | 🚫 absent |
 | Fiches de personnage dynamiques | 🚫 absent |
 | Audio / musique / soundboard | 🚫 absent |
-| Statuts visuels sur tokens | 🔲 planifié — table TokenCondition, SignalR ConditionAdded/Removed |
+| Statuts visuels sur tokens | 🔲 planifié — ConditionDefinition DB + TokenCondition + visuels CSS (aura, ring, badges) |
 | Pings / marqueurs carte | 🚫 absent |
 | Templates de rencontres | ✅ complet (CRUD + spawn avec count, formation auto, overlay crosshair) |
-| Mode spectateur | 🚫 absent |
+| Mode spectateur | ❌ abandonné |
 | États de campagne (Préparation/Active/Pause/Terminée) | ✅ complet |
 | Messages privés MJ→joueur | ✅ complet (chuchotements, groupes SignalR user:{id}) |
 | Historique des jets | ✅ complet (filtre front Tout/Jets/Messages) |

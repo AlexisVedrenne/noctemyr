@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 
@@ -6,7 +7,7 @@ namespace Noctaris.Mappers
 {
     public class MapProfile: Profile
     {
-        public MapProfile() 
+        public MapProfile()
         {
             CreateMap<MapDto, Map>().ReverseMap();
 
@@ -15,7 +16,9 @@ namespace Noctaris.Mappers
 
             CreateMap<TokenDto, Token>().ReverseMap();
 
+            CreateMap<ConditionDefinition, ConditionDefinitionDto>().ReverseMap();
+            CreateMap<TokenCondition, TokenConditionDto>().ReverseMap();
         }
-       
+
     }
 }

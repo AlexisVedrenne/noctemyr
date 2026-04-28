@@ -240,6 +240,7 @@
           @move="handleMove"
           @moveFinal="handleMoveFinal"
           @delete="handleDelete"
+          @contextmenu="onTokenContextMenu"
         />
         <MapPinLayer
           v-if="map.currentStage?.id"
@@ -391,6 +392,20 @@
         <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>
+    <!-- Token Radial Menu -->
+    <TokenRadialMenu
+      v-if="radialMenu.token"
+      :token="radialMenu.token"
+      :position="radialMenu.position"
+      :isMJ="isMJ"
+      :currentUserId="currentUserId"
+      :definitions="conditionStore.definitions"
+      @close="radialMenu.token = null"
+      @addCondition="onAddCondition"
+      @removeCondition="onRemoveCondition"
+      @deleteToken="onRadialDeleteToken"
+    />
+
     <!-- MapPin Viewer -->
     <MapPinViewer v-model="pinViewerOpen" :pin="viewingPin" />
 
@@ -440,6 +455,7 @@ import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
 import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
+import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
 import MapPinLayer from 'src/components/game/MapPinLayer.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
@@ -449,7 +465,9 @@ import { MapPinStore } from 'src/stores/mapPin';
 import { JournalStore } from 'src/stores/journal';
 import { CombatStore } from 'src/stores/combat';
 import { EncounterStore } from 'src/stores/encounterTemplate';
+import { ConditionStore } from 'src/stores/condition';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
 
@@ -510,6 +528,37 @@ const pinStore = MapPinStore();
 const journalStore = JournalStore();
 const combatStore = CombatStore();
 const encounterStore = EncounterStore();
+const conditionStore = ConditionStore();
+
+// Radial menu state
+const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: number } }>({
+  token: null,
+  position: { x: 0, y: 0 },
+});
+function onTokenContextMenu(payload: { token: TokenDto; screenX: number; screenY: number }) {
+  radialMenu.value = { token: payload.token, position: { x: payload.screenX, y: payload.screenY } };
+}
+async function onAddCondition(tokenId: string, defId: string) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  await tokenStore.addConditionToToken(stageId, tokenId, defId);
+  // Update radial menu token reference
+  const updated = tokenStore.tokensByStage[stageId]?.find((t) => t.id === tokenId);
+  if (updated) radialMenu.value.token = updated;
+}
+async function onRemoveCondition(tokenId: string, conditionId: string) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  await tokenStore.removeConditionFromToken(stageId, tokenId, conditionId);
+  const updated = tokenStore.tokensByStage[stageId]?.find((t) => t.id === tokenId);
+  if (updated) radialMenu.value.token = updated;
+}
+async function onRadialDeleteToken(tokenId: string) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  radialMenu.value.token = null;
+  await tokenStore.deleteToken(stageId, tokenId);
+}
 
 // Spawn mode state
 const spawningTemplateId = ref<string | null>(null);
@@ -620,6 +669,7 @@ onMounted(async () => {
     await combatStore.fetchActive(campaign.currentCampaignId);
     await encounterStore.fetchByCampaign(campaign.currentCampaignId);
   }
+  if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
   try {
     await realtime.start();
   } catch (e) {
@@ -660,6 +710,14 @@ onMounted(async () => {
     onJournalEntryDeleted: (_campaignId, entryId, originClientId) => {
       if (originClientId === clientId) return;
       journalStore.removeEntry(entryId);
+    },
+    onConditionAdded: (stageId, tokenId, condition, originClientId) => {
+      if (originClientId === clientId) return;
+      tokenStore.addTokenCondition(stageId, tokenId, condition);
+    },
+    onConditionRemoved: (stageId, tokenId, conditionId, originClientId) => {
+      if (originClientId === clientId) return;
+      tokenStore.removeTokenCondition(stageId, tokenId, conditionId);
     },
   });
 

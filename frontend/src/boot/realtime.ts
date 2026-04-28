@@ -12,6 +12,7 @@ import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
+import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -63,6 +64,9 @@ type Handlers = {
   onCombatParticipantRemoved?: (campaignId: string, participantId: string, originClientId: string) => void;
   onCombatTurnAdvanced?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
   onCombatSessionUpdated?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
+  // Condition events
+  onConditionAdded?: (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => void;
+  onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -316,6 +320,21 @@ class RealtimeClient {
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
         console.debug('[Realtime] CombatSessionUpdated', { campaignId, session, originClientId });
         this.handlers.onCombatSessionUpdated?.(campaignId, session, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'ConditionAdded',
+      (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => {
+        console.debug('[Realtime] ConditionAdded', { stageId, tokenId, condition, originClientId });
+        this.handlers.onConditionAdded?.(stageId, tokenId, condition, originClientId);
+      },
+    );
+    this.connection.on(
+      'ConditionRemoved',
+      (stageId: string, tokenId: string, conditionId: string, originClientId: string) => {
+        console.debug('[Realtime] ConditionRemoved', { stageId, tokenId, conditionId, originClientId });
+        this.handlers.onConditionRemoved?.(stageId, tokenId, conditionId, originClientId);
       },
     );
 

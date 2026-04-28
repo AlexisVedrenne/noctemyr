@@ -1,4 +1,5 @@
-﻿using Noctaris.DTOs.World;
+﻿using Noctaris.DTOs.Condition;
+using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using System.Text.Json.Serialization;
 
@@ -19,6 +20,8 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("stage")]
         public MapStageTokenDto? Stage { get; set; }
         public CharacterTokenDto? Character { get; set; }
+        [JsonPropertyName("conditions")]
+        public ICollection<TokenConditionDto> Conditions { get; set; } = new List<TokenConditionDto>();
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; }
         [JsonPropertyName("createdAt")]

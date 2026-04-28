@@ -35,6 +35,8 @@ using Noctaris.Services.Timeline;
 using Noctaris.Repositories.TimelineRepo;
 using Noctaris.Services.Encounter;
 using Noctaris.Repositories.EncounterRepo;
+using Noctaris.Services.ConditionService;
+using Noctaris.Repositories.ConditionRepo;
 using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
@@ -104,6 +106,7 @@ builder.Services.AddScoped<ICombatRepository, CombatRepository>();
 builder.Services.AddScoped<ILoreRepository, LoreRepository>();
 builder.Services.AddScoped<ITimelineRepository, TimelineRepository>();
 builder.Services.AddScoped<IEncounterRepository, EncounterRepository>();
+builder.Services.AddScoped<IConditionRepository, ConditionRepository>();
 
 // --- D�pendances Services ---
 builder.Services.AddScoped<IAdminService, AdminService>();
@@ -124,6 +127,7 @@ builder.Services.AddScoped<ICombatService, CombatService>();
 builder.Services.AddScoped<ILoreService, LoreService>();
 builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IEncounterService, EncounterService>();
+builder.Services.AddScoped<IConditionService, ConditionService>();
 builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 

@@ -245,3 +245,51 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - Tokens spawned ajoutés directement au tokenStore côté MJ (SignalR filtre les événements propres)
 - `GameEncounterPanel.vue` émet `startSpawning(templateId)` → overlay crosshair dans GamePage
 - Coordonnées spawn : `(clientX - rect.left - pan.x) / zoom` (pan exposé depuis usePanZoom)
+
+---
+
+## Statuts visuels tokens — architecture (à implémenter)
+
+**Deux entités :**
+
+```
+ConditionDefinition
+- Id, Key (string unique — stable pour IGameSystem Phase 5), Label
+- IconMdi (string), Color (hex)
+- AnimationType : none | pulse | glow | shake | flash | rotate
+- AnimationSpeed : slow | normal | fast
+- ShowAura (bool), AuraSize : small | medium | large
+
+TokenCondition (jointure Token ↔ ConditionDefinition)
+- Id, TokenId FK, ConditionDefinitionId FK
+- Source? string, Duration? int (null = permanent), AppliedAt
+```
+
+**Backend :**
+- Migration `AddTokenConditions`
+- Admin CRUD : `GET|POST|PUT|DELETE /api/admin/conditions`
+- Token : `POST /api/token/{id}/conditions`, `DELETE /api/token/{id}/conditions/{conditionId}`
+- `TokenDto` embarque `ICollection<TokenConditionDto>` (avec `ConditionDefinition` incluse)
+- SignalR : `ConditionAdded(stageId, tokenId, dto)` + `ConditionRemoved(stageId, tokenId, conditionId)`
+- `conditionKey` = string opaque, pas de validation liste → compatible IGameSystem Phase 5
+
+**Frontend :**
+- Visuels pure CSS/HTML sur `GameToken.vue` (zéro Pixi.js)
+  - Aura : pseudo-element `::before` derrière token, `border-radius: 50%`, blur coloré
+  - Ring : `box-shadow` animé couleur condition
+  - Badge icône : coin bas-gauche, max 4 empilés
+  - Animations `@keyframes` mappées sur `AnimationType` + `AnimationSpeed`
+- `conditionStore` Pinia — charge définitions au boot
+- Settings admin : tableau CRUD ConditionDefinition, color picker, icon picker mdi, vitesse animation
+
+**Radial menu token (Foundry-style) :**
+- Clic droit sur token → menu radial autour du token (HTML/CSS positionné absolument, centré sur token)
+- MJ : tous les tokens ; Joueur : uniquement ses tokens owned (`token.character.owner.id === currentUserId`)
+- Items disposés en arc/cercle autour du token via `transform: rotate + translate`
+- Fermeture : clic dehors ou Escape
+- Item "Conditions" (icône mdi-shield-star) → ouvre un sub-panel (liste des conditions disponibles)
+  - Conditions actives sur le token = surlignées/cochées
+  - Clic = toggle (POST si absente, DELETE si présente)
+  - Position sub-panel : ancré à côté du radial menu
+- Autres items futurs : supprimer token, configurer, etc.
+- Composant dédié `TokenRadialMenu.vue` — reçoit `token`, `isMJ`, `currentUserId`, `conditions`, `tokenConditions`

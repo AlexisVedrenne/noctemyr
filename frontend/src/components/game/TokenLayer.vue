@@ -16,8 +16,10 @@
         :heightCells="t.character.tokenHeightCells ?? 1"
         :opacity="t.character.tokenOpacity ?? 1"
         :selected="t.id === selectedTokenId"
+        :conditions="t.conditions ?? []"
         @select="onSelect(t.id)"
         @dragStart="onTokenPointerDown(t, $event)"
+        @contextmenu="onTokenContextMenu(t, $event)"
       />
     </div>
     <div ref="hoverCellEl" class="hover-cell" style="display: none; left: 0; top: 0"></div>
@@ -48,6 +50,7 @@ const emit = defineEmits<{
   (e: 'move', payload: { tokenId: string; x: number; y: number }): void;
   (e: 'moveFinal', payload: { tokenId: string; x: number; y: number }): void;
   (e: 'delete', id: string): void;
+  (e: 'contextmenu', payload: { token: TokenDto; screenX: number; screenY: number }): void;
 }>();
 
 const visibleTokens = computed(() =>
@@ -240,6 +243,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyUp);
   keyRepeat.clear();
 });
+function onTokenContextMenu(t: TokenDto, e: MouseEvent) {
+  if (!isOwner(t)) return;
+  emit('contextmenu', { token: t, screenX: e.clientX, screenY: e.clientY });
+}
 // Emits wrappers
 function onSelect(id: string) {
   const token = props.tokens.find((t) => t.id === id);

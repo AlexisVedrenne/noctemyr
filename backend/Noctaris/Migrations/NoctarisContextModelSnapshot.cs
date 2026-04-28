@@ -357,6 +357,227 @@ namespace Noctaris.Migrations
                     b.ToTable("CombatSessions");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.ConditionDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnimationSpeed")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AnimationType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AuraSize")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IconMdi")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("ShowAura")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("ConditionDefinitions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000001"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "pulse",
+                            AuraSize = "small",
+                            Color = "#4caf50",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-skull-crossbones",
+                            Key = "poisoned",
+                            Label = "Empoisonné",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000002"),
+                            AnimationSpeed = "fast",
+                            AnimationType = "pulse",
+                            AuraSize = "medium",
+                            Color = "#ff5722",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-fire",
+                            Key = "burning",
+                            Label = "En feu",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000003"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "glow",
+                            AuraSize = "small",
+                            Color = "#64b5f6",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-snowflake",
+                            Key = "frozen",
+                            Label = "Gelé",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000004"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "rotate",
+                            AuraSize = "small",
+                            Color = "#ffeb3b",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-star-circle",
+                            Key = "stunned",
+                            Label = "Étourdi",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000005"),
+                            AnimationSpeed = "normal",
+                            AnimationType = "none",
+                            AuraSize = "small",
+                            Color = "#9e9e9e",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-eye-off",
+                            Key = "blinded",
+                            Label = "Aveuglé",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000006"),
+                            AnimationSpeed = "normal",
+                            AnimationType = "none",
+                            AuraSize = "small",
+                            Color = "#b0bec5",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-eye-off-outline",
+                            Key = "invisible",
+                            Label = "Invisible",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000007"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "glow",
+                            AuraSize = "medium",
+                            Color = "#ffd54f",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-star-four-points",
+                            Key = "blessed",
+                            Label = "Béni",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000008"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "pulse",
+                            AuraSize = "small",
+                            Color = "#7b1fa2",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-skull",
+                            Key = "cursed",
+                            Label = "Maudit",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000009"),
+                            AnimationSpeed = "fast",
+                            AnimationType = "shake",
+                            AuraSize = "small",
+                            Color = "#ef9a9a",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-ghost",
+                            Key = "frightened",
+                            Label = "Effrayé",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000010"),
+                            AnimationSpeed = "normal",
+                            AnimationType = "none",
+                            AuraSize = "small",
+                            Color = "#a1887f",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-account-arrow-down",
+                            Key = "prone",
+                            Label = "À terre",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000011"),
+                            AnimationSpeed = "normal",
+                            AnimationType = "none",
+                            AuraSize = "small",
+                            Color = "#ff8f00",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-link-variant",
+                            Key = "restrained",
+                            Label = "Entravé",
+                            ShowAura = false,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c0000001-0000-0000-0000-000000000012"),
+                            AnimationSpeed = "slow",
+                            AnimationType = "glow",
+                            AuraSize = "small",
+                            Color = "#80deea",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IconMdi = "mdi-brain",
+                            Key = "concentrating",
+                            Label = "Concentration",
+                            ShowAura = true,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("Noctaris.Entities.EncounterTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1053,6 +1274,36 @@ namespace Noctaris.Migrations
                     b.ToTable("Tokens");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.TokenCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConditionDefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Duration")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TokenId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConditionDefinitionId");
+
+                    b.HasIndex("TokenId");
+
+                    b.ToTable("TokenConditions");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1530,6 +1781,25 @@ namespace Noctaris.Migrations
                     b.Navigation("Stage");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.TokenCondition", b =>
+                {
+                    b.HasOne("Noctaris.Entities.ConditionDefinition", "ConditionDefinition")
+                        .WithMany("TokenConditions")
+                        .HasForeignKey("ConditionDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.Token", "Token")
+                        .WithMany("Conditions")
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ConditionDefinition");
+
+                    b.Navigation("Token");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.User", b =>
                 {
                     b.HasOne("Noctaris.Entities.MediaFile", "Picture")
@@ -1597,6 +1867,11 @@ namespace Noctaris.Migrations
                     b.Navigation("Participants");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.ConditionDefinition", b =>
+                {
+                    b.Navigation("TokenConditions");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.EncounterTemplate", b =>
                 {
                     b.Navigation("Entries");
@@ -1617,6 +1892,11 @@ namespace Noctaris.Migrations
                     b.Navigation("Files");
 
                     b.Navigation("SubFolders");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.Token", b =>
+                {
+                    b.Navigation("Conditions");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.User", b =>

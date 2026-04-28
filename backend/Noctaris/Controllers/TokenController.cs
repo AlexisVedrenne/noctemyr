@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
+using Noctaris.Services.ConditionService;
 using Noctaris.Services.TokenService;
 using System.Security.Claims;
 
@@ -11,9 +13,12 @@ using System.Security.Claims;
 public class TokenController : ControllerBase
 {
     private readonly ITokenService _tokenService;
-    public TokenController(ITokenService tokenService)
+    private readonly IConditionService _conditionService;
+
+    public TokenController(ITokenService tokenService, IConditionService conditionService)
     {
         _tokenService = tokenService;
+        _conditionService = conditionService;
     }
 
     [HttpGet("all/stage/{stageId}")]
@@ -111,6 +116,34 @@ public class TokenController : ControllerBase
         {
             return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
         }
+    }
+
+    [HttpPost("{id}/conditions")]
+    [Authorize]
+    public async Task<IActionResult> AddCondition([FromRoute] Guid id, [FromBody] AddTokenConditionDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            var result = await _conditionService.AddConditionToToken(id, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpDelete("{id}/conditions/{conditionId}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveCondition([FromRoute] Guid id, [FromRoute] Guid conditionId)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _conditionService.RemoveConditionFromToken(id, conditionId, originClientId);
+            return Ok(new { message = "Condition retirée." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 }
 

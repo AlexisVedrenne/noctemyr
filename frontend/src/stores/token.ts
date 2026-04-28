@@ -1,5 +1,6 @@
 ﻿import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
@@ -53,6 +54,19 @@ export const TokenStore = defineStore('token', {
     deselect() {
       this.selected.stageId = null;
       this.selected.tokenId = null;
+    },
+    addTokenCondition(stageId: string, tokenId: string, condition: TokenConditionDto) {
+      const arr = this.tokensByStage[stageId] || [];
+      const t = arr.find((k) => k.id === tokenId);
+      if (t) {
+        if (!t.conditions) t.conditions = [];
+        if (!t.conditions.find((c) => c.id === condition.id)) t.conditions.push(condition);
+      }
+    },
+    removeTokenCondition(stageId: string, tokenId: string, conditionId: string) {
+      const arr = this.tokensByStage[stageId] || [];
+      const t = arr.find((k) => k.id === tokenId);
+      if (t && t.conditions) t.conditions = t.conditions.filter((c) => c.id !== conditionId);
     },
     // API actions
     async fetchAllByStage(stageId: string) {
@@ -180,6 +194,36 @@ export const TokenStore = defineStore('token', {
         delete this._updateTimers[key];
         void this.updateTokenNow(stageId, tokenId);
       }, delay);
+    },
+    async addConditionToToken(
+      stageId: string,
+      tokenId: string,
+      conditionDefinitionId: string,
+      source?: string,
+      duration?: number,
+    ) {
+      try {
+        const { data } = await api.post(`token/${tokenId}/conditions`, {
+          conditionDefinitionId,
+          source,
+          duration,
+        });
+        this.addTokenCondition(stageId, tokenId, data as TokenConditionDto);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+        }
+      }
+    },
+    async removeConditionFromToken(stageId: string, tokenId: string, conditionId: string) {
+      try {
+        await api.delete(`token/${tokenId}/conditions/${conditionId}`);
+        this.removeTokenCondition(stageId, tokenId, conditionId);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+        }
+      }
     },
     async deleteToken(stageId: string, tokenId: string) {
       try {

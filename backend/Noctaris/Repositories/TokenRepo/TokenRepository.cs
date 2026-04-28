@@ -23,6 +23,8 @@ namespace Noctaris.Repositories.TokenRepo
                         .ThenInclude(c => c.Type)
                     .Include(t => t.Character)
                         .ThenInclude(c => c.Owner)
+                    .Include(t => t.Conditions)
+                        .ThenInclude(tc => tc.ConditionDefinition)
                     .SingleOrDefaultAsync(t => t.Id == id);
             }
             catch (Exception ex)
@@ -94,6 +96,8 @@ namespace Noctaris.Repositories.TokenRepo
                             .ThenInclude(c => c.Owner)
                         .Include(t => t.Character)
                             .ThenInclude(c => c.Type)
+                        .Include(t => t.Conditions)
+                            .ThenInclude(tc => tc.ConditionDefinition)
                         .Where(t => t.StageId == stageId).ToListAsync();
                 return tokens;
             }

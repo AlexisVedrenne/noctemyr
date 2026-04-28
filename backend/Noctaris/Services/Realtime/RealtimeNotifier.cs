@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
@@ -97,6 +98,13 @@ namespace Noctaris.Services.Realtime
         //Fog
         public Task BroadcastFogReset(string stageId)
             => _hub.Clients.Group(GroupName("stage", stageId)).FogReset(stageId);
+
+        //Condition
+        public Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
+
+        public Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
 
         //Combat
         public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId)

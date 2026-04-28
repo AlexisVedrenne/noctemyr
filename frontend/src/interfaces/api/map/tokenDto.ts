@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { CharacterTypeDtoSchema } from '../world/characterTypeDto';
 import { OwnerDtoSchema } from '../user/ownerDto';
+import type { TokenConditionDto } from './tokenConditionDto';
 
 export const MapStageLightDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
@@ -54,8 +55,9 @@ export const TokenDtoSchema = z.object({
   stageId: z.string(),
   stage: z.lazy(() => MapStageLightDtoSchema),
   character: z.lazy(() => CharacterLightDtoSchema),
+  conditions: z.array(z.any()).optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });
 
-export type TokenDto = z.infer<typeof TokenDtoSchema>;
+export type TokenDto = z.infer<typeof TokenDtoSchema> & { conditions: TokenConditionDto[] };

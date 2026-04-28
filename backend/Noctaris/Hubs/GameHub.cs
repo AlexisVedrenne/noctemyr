@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.Services.Realtime;
@@ -44,6 +45,9 @@ namespace Noctaris.Hubs
         Task MapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task FogReset(string stageId);
+        //Condition
+        Task ConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
+        Task ConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
         //Combat
         Task CombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
         Task CombatEnded(Guid campaignId, Guid sessionId, string originClientId);
