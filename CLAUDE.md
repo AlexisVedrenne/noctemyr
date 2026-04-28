@@ -27,15 +27,15 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 ## Architecture backend
 
 ```
-Controllers/     → 9 contrôleurs REST
-Services/        → Auth, Campaign, Character, CharacterType, Map, Media, Realtime, Token, World
+Controllers/     → 10 contrôleurs REST
+Services/        → Auth, Campaign, Character, CharacterType, Encounter, Map, Media, Realtime, Token, World
 Repositories/    → Couche data access (pattern Repository)
-Entities/        → 17 entités EF Core
-DTOs/            → 22 DTOs + AutoMapper profiles dans Mappers/
+Entities/        → 19 entités EF Core
+DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 47 migrations (dernière : RemoveStageExploration)
+Migrations/      → 13 migrations nommées (dernière : AddEncounterTemplateEntryCount)
 ```
 
 ## Architecture frontend
@@ -43,7 +43,7 @@ Migrations/      → 47 migrations (dernière : RemoveStageExploration)
 ```
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
 components/game/ → GameMapStage, TokenLayer, GameToken, FogOfWar, panneaux...
-stores/          → 12 stores Pinia (token, campaign, character, map, media...)
+stores/          → 13 stores Pinia (token, campaign, character, map, media, encounterTemplate...)
 composables/     → useGridSnap, useKeyRepeat, usePanZoom, useRealtime...
 boot/realtime.ts → Client SignalR (reconnexion auto + rejoin groupes)
 interfaces/      → DTOs TypeScript miroir du backend
@@ -147,6 +147,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - MapPins — épingles carte (texte + image MediaFile), UI thème chaud, remplace MjNote
 - GameActorsPanel — complet
 - GameScenesPanel — complet
+- Templates de rencontres — ✅ complet : CRUD + spawn avec count, formation auto (taille perso), SignalR realtime, overlay crosshair
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder
@@ -212,6 +213,8 @@ dotnet ef database update
 9. `AddCombatParticipantTokenUniqueIndex`
 10. `AddLoreAndTimeline`
 11. `AddIsLoreCharacter`
+12. `AddEncounterTemplates`
+13. `AddEncounterTemplateEntryCount`
 
 ---
 
@@ -233,7 +236,12 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 
 - Pixi.js uniquement dans `FogOfWar.vue`, le reste du jeu est HTML/CSS pur
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
-- Migration `AddCampaignStatus` à appliquer : `dotnet ef migrations add AddCampaignStatus && dotnet ef database update`
-- Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs (à faire en Phase 2)
-- Phase 2 restante : world/DetailPage uniquement (voir `documents/roadmap.md`)
+- Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`
+- Phase 2 restante : Statuts visuels tokens, Pings/marqueurs carte (voir `documents/roadmap.md`)
+**Templates de rencontres — architecture clé :**
+- `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
+- Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1
+- Tokens spawned ajoutés directement au tokenStore côté MJ (SignalR filtre les événements propres)
+- `GameEncounterPanel.vue` émet `startSpawning(templateId)` → overlay crosshair dans GamePage
+- Coordonnées spawn : `(clientX - rect.left - pan.x) / zoom` (pan exposé depuis usePanZoom)

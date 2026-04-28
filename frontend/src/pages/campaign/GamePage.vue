@@ -94,6 +94,17 @@
         >
           <q-tooltip>Combat</q-tooltip>
         </q-btn>
+        <q-btn
+          v-if="isMJ"
+          flat
+          round
+          dense
+          icon="mdi-shield-sword"
+          :color="activePanel === 'encounter' ? 'accent' : 'grey-5'"
+          @click="openPanel('encounter')"
+        >
+          <q-tooltip>Rencontres</q-tooltip>
+        </q-btn>
 
         <q-btn
           flat
@@ -179,6 +190,13 @@
         </q-fab>
 
         <!-- Quick lighting presets -->
+      </div>
+
+      <!-- Spawn overlay (MJ en mode invocation) -->
+      <div v-if="spawningTemplateId" class="spawn-overlay" @click="onSpawnClick">
+        <q-icon name="mdi-shield-sword" size="48px" color="accent" class="q-mb-sm" />
+        <div class="text-body2 text-cream">Cliquez sur la carte pour invoquer la rencontre</div>
+        <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="spawningTemplateId = null" />
       </div>
 
       <!-- Pause overlay (joueurs uniquement) -->
@@ -365,6 +383,11 @@
         />
         <GameJournalPanel v-else-if="activePanel === 'journal'" :isMJ="isMJ" />
         <GameCombatPanel v-else-if="activePanel === 'combat'" :isMJ="isMJ" :stageId="map.currentStage?.id ?? null" />
+        <GameEncounterPanel
+          v-else-if="activePanel === 'encounter'"
+          :stageId="map.currentStage?.id ?? null"
+          @startSpawning="onStartSpawning"
+        />
         <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
       </q-card>
     </q-dialog>
@@ -413,6 +436,7 @@ import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
 import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
+import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import TokenLayer from 'src/components/game/TokenLayer.vue';
 import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
@@ -424,9 +448,10 @@ import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDial
 import { MapPinStore } from 'src/stores/mapPin';
 import { JournalStore } from 'src/stores/journal';
 import { CombatStore } from 'src/stores/combat';
+import { EncounterStore } from 'src/stores/encounterTemplate';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
 
 // Active panel (single) and dialog model
 const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
@@ -467,6 +492,8 @@ const panelTitle = computed(() => {
       return 'Journal';
     case 'combat':
       return 'Combat';
+    case 'encounter':
+      return 'Rencontres';
     default:
       return '';
   }
@@ -482,6 +509,33 @@ const explorationHistoryStore = ExplorationHistoryStore();
 const pinStore = MapPinStore();
 const journalStore = JournalStore();
 const combatStore = CombatStore();
+const encounterStore = EncounterStore();
+
+// Spawn mode state
+const spawningTemplateId = ref<string | null>(null);
+
+function onStartSpawning(templateId: string) {
+  spawningTemplateId.value = templateId;
+  closePanel();
+}
+
+async function onSpawnClick(e: MouseEvent) {
+  if (!spawningTemplateId.value) return;
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  const x = (e.clientX - rect.left - pan.x) / zoom.value;
+  const y = (e.clientY - rect.top - pan.y) / zoom.value;
+  const stageId = map.currentStage?.id;
+  const campaignId = campaign.currentCampaignId;
+  if (!stageId || !campaignId) return;
+  const templateId = spawningTemplateId.value;
+  spawningTemplateId.value = null;
+  const spawnedTokens = await encounterStore.spawn(campaignId, templateId, { stageId, originX: x, originY: y });
+  for (const token of spawnedTokens) {
+    const existing = tokenStore.tokensByStage[stageId] ?? [];
+    if (!existing.find((t) => t.id === token.id)) tokenStore.addToken(stageId, token);
+  }
+}
 
 // MapPin state
 const pins = computed(() => pinStore.getPinsByStage(map.currentStage?.id));
@@ -564,6 +618,7 @@ onMounted(async () => {
   if (campaign.currentCampaignId) {
     await campaign.fetchMyRole(campaign.currentCampaignId);
     await combatStore.fetchActive(campaign.currentCampaignId);
+    await encounterStore.fetchByCampaign(campaign.currentCampaignId);
   }
   try {
     await realtime.start();
@@ -613,6 +668,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   combatStore.reset();
+  encounterStore.reset();
 });
 
 // Header + stage selector
@@ -633,6 +689,7 @@ const mapUrl = computed(() => map.mapUrl);
 // Pan & zoom
 const {
   zoom,
+  pan,
   stageStyle,
   onWheel,
   onPointerDown,
@@ -891,5 +948,19 @@ async function onDrop(e: DragEvent) {
   justify-content: center;
   background: rgba(0, 0, 0, 0.65);
   pointer-events: none;
+}
+
+.spawn-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+
+  .text-cream { color: #f0e4d2; }
 }
 </style>
