@@ -229,6 +229,7 @@ export const TokenStore = defineStore('token', {
       try {
         const { data } = await api.delete(`token/${tokenId}`);
         this.removeToken(stageId, tokenId);
+        if (this.selected.tokenId === tokenId) this.deselect();
         notify.doneNotify(data.message ?? 'Jeton supprimé');
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {

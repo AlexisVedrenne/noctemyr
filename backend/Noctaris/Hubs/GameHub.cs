@@ -45,6 +45,8 @@ namespace Noctaris.Hubs
         Task MapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task FogReset(string stageId);
+        //Ping
+        Task PingReceived(string stageId, float x, float y, string senderName);
         //Condition
         Task ConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task ConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
@@ -98,6 +100,12 @@ namespace Noctaris.Hubs
         public async Task RequestStageSnapshot(string stageId, IEnumerable<TokenDto> tokens)
         {
             await Clients.Caller.StageTokensSnapshot(stageId, tokens);
+        }
+
+        public async Task SendPing(string stageId, float x, float y, string senderName)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+                await Clients.Group(GroupName("stage", stageId)).PingReceived(stageId, x, y, senderName);
         }
     }
 }

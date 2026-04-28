@@ -153,6 +153,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 ### Partiel / placeholder
 - `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime. Manque : drag réordonner + UI appliquer dégâts/soins.
 - `GameJournalPanel.vue` — ✅ complet : TipTap editor, QDate popup, toggle isPublic inline, groupé par mois, SignalR realtime via `useRealtimeJournal`.
+- Statuts visuels tokens — 🟡 partiel : backend complet (entités, migration `AddTokenConditions`, CRUD `/api/admin/conditions`, endpoints token, SignalR), frontend complet (GameToken aura/ring/badges, TokenRadialMenu.vue, conditionStore, GamePage câblé, realtime). **Manque** : page/composant admin pour créer/éditer/supprimer les `ConditionDefinition` (tableau CRUD, color picker, icon picker mdi).
 
 ### Phase 3 — ✅ COMPLÈTE (avril 2026)
 

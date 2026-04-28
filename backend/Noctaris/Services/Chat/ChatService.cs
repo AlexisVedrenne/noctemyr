@@ -1,4 +1,6 @@
 using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using Noctaris.Data;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -14,13 +16,31 @@ namespace Noctaris.Services.ChatService
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly IDiceService _dice;
+        private readonly NoctarisContext _context;
 
-        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice)
+        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice, NoctarisContext context)
         {
             _chatRepository = chatRepository;
             _mapper = mapper;
             _realtime = realtime;
             _dice = dice;
+            _context = context;
+        }
+
+        private async Task EnsureIsMjAsync(Guid campaignId, Guid userId)
+        {
+            var campaign = await _context.Campaigns
+                .Include(c => c.World).ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == campaignId)
+                ?? throw new AppException("Campagne introuvable.", 404);
+
+            if (campaign.World?.Owner?.Id == userId) return;
+
+            var role = await _context.CampaignRoles
+                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
+
+            if (role?.Name != CampaignRole.GameMaster)
+                throw new AppException("Accès réservé au maître de jeu.", 403);
         }
 
         public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId)
@@ -33,6 +53,44 @@ namespace Noctaris.Services.ChatService
         {
             if (string.IsNullOrWhiteSpace(dto.Content))
                 throw new AppException("Le contenu du message ne peut pas être vide.", 400);
+
+            var secretPrefixes = new[] { "/sr ", "/sr" };
+            var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+            if (isSecretRoll)
+            {
+                var formula = dto.Content.Trim();
+                foreach (var p in secretPrefixes)
+                {
+                    if (formula.StartsWith(p, StringComparison.OrdinalIgnoreCase))
+                    { formula = formula[p.Length..].Trim(); break; }
+                }
+                if (string.IsNullOrWhiteSpace(formula))
+                    throw new AppException("Formule manquante pour le jet secret.", 400);
+                try
+                {
+                    var roll = _dice.Roll(formula);
+                    var secret = new ChatMessageDto
+                    {
+                        Id = Guid.NewGuid(),
+                        Content = roll.Formula,
+                        SenderPseudo = userPseudo,
+                        MessageType = 2,
+                        DiceFormula = roll.Formula,
+                        DiceTotal = roll.Total,
+                        DiceDetails = roll.DetailsJson,
+                        IsShow = true,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow,
+                    };
+                    await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
+                    return secret;
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new AppException(ex.Message, 400);
+                }
+            }
 
             var message = new ChatMessage
             {
@@ -93,6 +151,8 @@ namespace Noctaris.Services.ChatService
             var message = await _chatRepository.FetchByIdAsync(id);
             if (message == null)
                 throw new AppException("Message introuvable.", 404);
+
+            await EnsureIsMjAsync(message.CampaignId, userId);
 
             await _chatRepository.DeleteAsync(message);
 

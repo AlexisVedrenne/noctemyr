@@ -220,9 +220,9 @@
         :ambientBrightness="lightProps.ambientBrightness"
         :ambientSaturation="lightProps.ambientSaturation"
         @wheel="onWheel"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
+        @pointerdown="onPointerDownWrapped"
+        @pointermove="onPointerMoveWrapped"
+        @pointerup="onPointerUpWrapped"
         @drop="onDrop"
       >
         <TokenLayer
@@ -280,6 +280,15 @@
             fogResolution: fogConfig.resolution,
           }"
         />
+        <!-- Ping layer — au-dessus du fog -->
+        <div
+          v-for="ping in activePings"
+          :key="ping.id"
+          class="map-ping"
+          :style="{ left: ping.x + 'px', top: ping.y + 'px', '--ping-color': ping.color }"
+        >
+          <span class="ping-label">{{ ping.senderName }}</span>
+        </div>
       </GameMapStage>
 
       <!-- Overlays -->
@@ -332,6 +341,9 @@
             <q-btn dense flat round icon="mdi-dice-6" color="accent" @click="chatPanelRef?.quickRoll('1d6')">
               <q-tooltip>Lancer 1d6</q-tooltip>
             </q-btn>
+            <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" @click="chatPanelRef?.quickRoll('1d20', true)">
+              <q-tooltip>Jet secret 1d20 (visible uniquement par vous)</q-tooltip>
+            </q-btn>
             <q-btn dense flat round icon="mdi-dice-multiple" color="accent">
               <q-tooltip>Formule personnalisée</q-tooltip>
               <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
@@ -358,8 +370,17 @@
                     />
                   </div>
                   <div class="text-caption text-grey-5">→ {{ customDiceFormula }}</div>
+                  <q-toggle
+                    v-model="customDice.secret"
+                    dense
+                    color="deep-purple-3"
+                    label="Jet secret"
+                    class="text-caption text-grey-4"
+                  />
                   <q-btn
-                    label="Lancer" color="deep-purple-5" dense unelevated
+                    :label="customDice.secret ? 'Lancer (secret)' : 'Lancer'"
+                    :color="customDice.secret ? 'deep-purple-3' : 'deep-purple-5'"
+                    dense unelevated
                     :disable="!customDiceValid"
                     @click="rollCustomDice"
                     v-close-popup
@@ -389,7 +410,7 @@
           :stageId="map.currentStage?.id ?? null"
           @startSpawning="onStartSpawning"
         />
-        <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" />
+        <GameChatPanel v-else-if="activePanel === 'chat'" ref="chatPanelRef" :isMJ="isMJ" />
       </q-card>
     </q-dialog>
     <!-- Token Radial Menu -->
@@ -423,7 +444,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { GameStore } from 'src/stores/game';
 import { CampaignStore } from 'src/stores/campaign';
@@ -477,15 +498,15 @@ const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 const activePanel = ref<Panel>(null);
 
 // Custom dice popup state
-const customDice = ref({ count: 2, sides: 6, modifier: 0 });
+const customDice = ref({ count: 2, sides: 6, modifier: 0, secret: false });
 const customDiceFormula = computed(() => {
   const { count, sides, modifier } = customDice.value;
   const mod = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : '';
   return `${count}d${sides}${mod}`;
 });
 const customDiceValid = computed(() => customDice.value.count >= 1 && customDice.value.sides >= 2);
-function resetCustomDice() { customDice.value = { count: 2, sides: 6, modifier: 0 }; }
-function rollCustomDice() { chatPanelRef.value?.quickRoll(customDiceFormula.value); }
+function resetCustomDice() { customDice.value = { count: 2, sides: 6, modifier: 0, secret: false }; }
+function rollCustomDice() { chatPanelRef.value?.quickRoll(customDiceFormula.value, customDice.value.secret); }
 const panelOpen = computed({
   get: () => activePanel.value !== null,
   set: (v: boolean) => {
@@ -558,6 +579,59 @@ async function onRadialDeleteToken(tokenId: string) {
   if (!stageId) return;
   radialMenu.value.token = null;
   await tokenStore.deleteToken(stageId, tokenId);
+}
+
+// Ping state
+interface ActivePing { id: string; x: number; y: number; senderName: string; color: string; }
+const activePings = ref<ActivePing[]>([]);
+const PING_COLORS = ['#f59e0b', '#10b981', '#60a5fa', '#f472b6', '#a78bfa', '#fb923c'];
+function pingColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
+  return PING_COLORS[h % PING_COLORS.length] ?? PING_COLORS[0]!;
+}
+function spawnPing(x: number, y: number, senderName: string) {
+  const id = crypto.randomUUID();
+  activePings.value.push({ id, x, y, senderName, color: pingColor(senderName) });
+  setTimeout(() => { activePings.value = activePings.value.filter((p) => p.id !== id); }, 2500);
+}
+
+// Pan wrappers — long press 1s déclenche un ping
+// _ping.el = .map-stage (div transformé). Pour coords monde, utilise parentElement (.map-viewport non-transformé).
+const _ping = reactive({ startX: 0, startY: 0, curX: 0, curY: 0, viewport: null as HTMLElement | null, timer: null as ReturnType<typeof setTimeout> | null });
+function _firePing() {
+  const viewport = _ping.viewport;
+  if (!viewport) return;
+  const rect = viewport.getBoundingClientRect();
+  const worldX = (_ping.curX - rect.left - pan.x) / zoom.value;
+  const worldY = (_ping.curY - rect.top - pan.y) / zoom.value;
+  const stageId = map.currentStage?.id;
+  const senderName = session.getUser()?.pseudo ?? session.getUser()?.email ?? 'Anonyme';
+  if (stageId && senderName) {
+    spawnPing(worldX, worldY, senderName);
+    void realtime.sendPing(stageId, worldX, worldY, senderName);
+  }
+}
+function _cancelPing() {
+  if (_ping.timer !== null) { clearTimeout(_ping.timer); _ping.timer = null; }
+}
+function onPointerDownWrapped(e: MouseEvent) {
+  _ping.startX = _ping.curX = e.clientX;
+  _ping.startY = _ping.curY = e.clientY;
+  // currentTarget = .map-stage (transformé) → parentElement = .map-viewport (non-transformé)
+  _ping.viewport = (e.currentTarget as HTMLElement | null)?.parentElement ?? null;
+  _ping.timer = setTimeout(() => { _ping.timer = null; _firePing(); }, 1000);
+  onPointerDown(e);
+}
+function onPointerMoveWrapped(e: MouseEvent) {
+  _ping.curX = e.clientX;
+  _ping.curY = e.clientY;
+  if (_ping.timer !== null && Math.hypot(e.clientX - _ping.startX, e.clientY - _ping.startY) > 20) _cancelPing();
+  onPointerMove(e);
+}
+function onPointerUpWrapped(e: MouseEvent) {
+  _cancelPing();
+  onPointerUp(e);
 }
 
 // Spawn mode state
@@ -718,6 +792,11 @@ onMounted(async () => {
     onConditionRemoved: (stageId, tokenId, conditionId, originClientId) => {
       if (originClientId === clientId) return;
       tokenStore.removeTokenCondition(stageId, tokenId, conditionId);
+    },
+    onPingReceived: (stageId, x, y, senderName) => {
+      const currentStageId = map.currentStage?.id;
+      if (currentStageId !== stageId) return;
+      spawnPing(x, y, senderName);
     },
   });
 
@@ -935,9 +1014,6 @@ async function handleDelete(tokenId: string) {
   if (!map.currentStage?.id) return;
   const token = tokens.value.find((t) => t.id === tokenId);
   const characterId = token?.character?.id;
-  if (tokenStore.selected.tokenId === tokenId) {
-    tokenStore.deselect();
-  }
   await tokenStore.deleteToken(map.currentStage.id, tokenId);
   if (characterId) {
     fogOfWarRef.value?.clearCharacterExploration(characterId);
@@ -1020,5 +1096,44 @@ async function onDrop(e: DragEvent) {
   cursor: crosshair;
 
   .text-cream { color: #f0e4d2; }
+}
+
+.map-ping {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: ping-fade 2.5s ease-out forwards;
+
+  &::before {
+    content: '';
+    width: 20rem;
+    height: 20rem;
+    border-radius: 50%;
+    border: 4px solid var(--ping-color);
+    animation: ping-ripple 2.5s ease-out forwards;
+  }
+
+  .ping-label {
+    font-size: 0.65rem;
+    color: var(--ping-color);
+    text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    white-space: nowrap;
+  }
+}
+
+@keyframes ping-ripple {
+  0%   { transform: scale(0.3); opacity: 1; }
+  60%  { transform: scale(1.6); opacity: 0.5; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes ping-fade {
+  0%   { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; }
 }
 </style>

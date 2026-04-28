@@ -67,6 +67,8 @@ type Handlers = {
   // Condition events
   onConditionAdded?: (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => void;
   onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
+  // Ping events
+  onPingReceived?: (stageId: string, x: number, y: number, senderName: string) => void;
 };
 
 class RealtimeClient {
@@ -337,6 +339,13 @@ class RealtimeClient {
         this.handlers.onConditionRemoved?.(stageId, tokenId, conditionId, originClientId);
       },
     );
+    this.connection.on(
+      'PingReceived',
+      (stageId: string, x: number, y: number, senderName: string) => {
+        console.debug('[Realtime] PingReceived', { stageId, x, y, senderName });
+        this.handlers.onPingReceived?.(stageId, x, y, senderName);
+      },
+    );
 
     console.debug('[Realtime] starting connection...');
     await this.connection.start();
@@ -397,6 +406,12 @@ class RealtimeClient {
       } catch (e) {
         console.warn('[Realtime] (flush) join campaign failed', campaignId, e);
       }
+    }
+  }
+
+  async sendPing(stageId: string, x: number, y: number, senderName: string) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('SendPing', stageId, x, y, senderName);
     }
   }
 }

@@ -68,6 +68,8 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group($"user:{senderId}").MessageCreated(campaignId, message, originClientId);
             await _hub.Clients.Group($"user:{targetUserId}").MessageCreated(campaignId, message, originClientId);
         }
+        public Task BroadcastSecretRoll(string userId, string campaignId, ChatMessageDto message, string originClientId)
+            => _hub.Clients.Group($"user:{userId}").MessageCreated(campaignId, message, originClientId);
 
         public Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CampaignStatusChanged(campaignId, status, originClientId);
