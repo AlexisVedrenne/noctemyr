@@ -3,7 +3,7 @@
     <div v-for="t in visibleTokens" :key="t.id" :style="tokenStyle(t)" class="token-wrapper">
       <GameToken
         :gridSize="gridSize"
-        :name="t.character.name"
+        :name="tokenDisplayName(t)"
         :imageUrl="
           t.character.tokenMediaFileId
             ? `${apiBase}/media/file/${t.character.tokenMediaFileId}?thumbnail=true`
@@ -56,6 +56,11 @@ const emit = defineEmits<{
 const visibleTokens = computed(() =>
   props.tokens.filter((t) => props.visibleTokenIds.has(t.id)),
 );
+
+function tokenDisplayName(t: TokenDto): string {
+  if (props.isMJ) return t.character.name;
+  return t.character.hideNameForPlayers ? '' : t.character.name;
+}
 
 function isOwner(t: TokenDto): boolean {
   if (props.isMJ) return true;

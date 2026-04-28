@@ -177,6 +177,7 @@ namespace Noctaris.Services.CharacterService
                 // --- Assignation des champs simples ---
                 character.Name = characterDto.Name;
                 character.IsLore = characterDto.IsLore;
+                character.HideNameForPlayers = characterDto.HideNameForPlayers;
                 character.Inventory = characterDto.Inventory ?? string.Empty;
                 character.MediaFileId = characterDto.MediaFileId;
                 character.TokenMediaFileId = characterDto.TokenMediaFileId;

@@ -88,6 +88,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("isLore")]
         public bool IsLore { get; set; } = false;
 
+        // Affichage
+        [JsonPropertyName("hideNameForPlayers")]
+        public bool HideNameForPlayers { get; set; } = false;
+
         // Métadonnées
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -44,6 +44,9 @@ namespace Noctaris.Entities
         // Lore
         public bool IsLore { get; set; } = false;
 
+        // Affichage
+        public bool HideNameForPlayers { get; set; } = false;
+
         // Métadonnées
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

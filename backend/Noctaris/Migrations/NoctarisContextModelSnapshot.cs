@@ -106,6 +106,9 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("HideNameForPlayers")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Inventory")
                         .IsRequired()
                         .HasColumnType("text");

@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 27 avril 2026
+> Dernière mise à jour : 28 avril 2026
 
 ---
 
@@ -115,6 +115,10 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Boutons rapides d20 / d6 + formulaire personnalisé dans le header du chat
   - [x] Messages privés MJ → joueur spécifique (chuchotements, groupes SignalR `user:{id}`)
   - [x] Historique des jets filtrable (filtre front Tout/Jets/Messages)
+- [ ] **Chat — correctifs et améliorations**
+  - [x] Jet caché (`/sr`) — MessageType=2, éphémère (pas en DB), SignalR `user:{id}` uniquement, bouton mdi-eye-off dans header chat
+  - [x] Fix effet visuel chuchotement côté destinataire — badge contextuel "chuchoté à vous" / "→ pseudo", style italique
+  - [x] Suppression de message — MJ uniquement (bouton delete on hover, 403 backend si pas MJ)
 - [x] **Journal de campagne** — panel latéral in-game, recaps post-session
   - Éditeur TipTap (bold/italic/listes/citation/séparateur) — stocke HTML
   - Groupé par mois/année (sessionDate ou createdAt), entries expandables
@@ -130,13 +134,42 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Upload d'image via MediaFile
   - UI redesign thème chaud (avril 2026)
   - Voir `documents/feature-map-pins.md`
+- [ ] **MapPins — améliorations**
+  - Organisation en dossiers en cascade dans `GamePinsPanel` (arborescence côté UI, pas forcément en DB — tri/groupement)
+  - Recherche fonctionnelle dans le panel (filtre par titre/contenu)
+  - Déplacement par glissé-déposer des épingles existantes sur la carte
+  - Support PDF : upload via MediaFile (MIME `application/pdf`), viewer PDF inline dans le viewer d'épingle
+- [ ] **MapPin récupérable → inventaire** — nouveau param `IsPickable` bool sur MapPin
+  - Si activé : bouton "Récupérer" visible pour le joueur dans la popup de l'épingle
+  - Action récupérer → crée un `InventoryItem` lié au Character owner du token, avec le contenu/titre du pin
+  - Le pin peut rester sur la carte ou disparaître selon un param `DisappearOnPick`
+  - Voir section Inventaire ci-dessous
 - [x] **États de campagne** — champ `status` sur Campaign, transitions libres MJ-only, broadcast SignalR
   - Dropdown statut dans toolbar GamePage (Préparation / En cours / En pause / Terminée)
   - Badge statut sur CardCampaign
   - Overlay pause visible côté joueurs
+- [ ] **Paramètres génériques de campagne** — rendre fonctionnel le panneau settings campagne (déjà visible en front, non câblé)
+  - Champs : nom, description, cover image, tags libres, visibilité (publique/privée dans le monde)
+  - Excepté système de jeu (pas encore implémenté — Phase 5)
+  - `PUT /api/campaign/{id}` accepte tous ces champs, UI sauvegarde en temps réel
+- [ ] **Fix vision token après suppression** — quand MJ sélectionne un token et le supprime, le FOV du token supprimé reste affiché jusqu'au refresh
+  - Le token est retiré du store mais `selectedTokenId` reste défini → le composable vision calcule encore sur un token inexistant
+  - Fix : dans le handler `TokenDeleted` SignalR, si `selectedTokenId === deletedToken.id` → désélectionner
 - ~~**Notes de préparation MJ**~~ — abandonné, remplacé par MapPins
 - [x] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [x] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
+- [ ] **Navigation carte joueurs (MapStage)** — rendre fonctionnel le changement de scène côté joueurs
+  - Côté joueurs : sélecteur de carte (stage) masqué — seul le MJ choisit la scène active
+  - MJ active une carte → tous les joueurs présents sont déplacés sur cette carte (broadcast SignalR `StageActivated`)
+  - Nouveau champ `SpawnPointX / SpawnPointY` sur `MapStage` — point d'apparition par défaut
+  - Lors de l'activation : si aucun token joueur présent sur la scène cible → spawn au point d'apparition
+  - UI MJ : indicateur visuel du point d'apparition sur la carte (draggable pour repositionner)
+- [ ] **Boutons de navigation inter-étage** — entité `StagePortal` (mapStageId source, posX, posY, targetStageId, targetX, targetY, label?)
+  - Placés sur la carte par le MJ (ex : devant un escalier)
+  - Joueur voit un bouton cliquable sur la carte → clic déplace son token au stage/position cible
+  - MJ voit le bouton en mode édition avec poignées pour repositionner
+  - Backend : `GET|POST|PUT|DELETE /api/mapstage/{id}/portals`
+  - SignalR : `TokenMovedToStage(tokenId, targetStageId, x, y)` — retire le token du stage source, le crée/déplace dans le target
 - [x] **Vision MJ/Joueur (Foundry-like)** — restriction POV, présence minimale, multi-token, fog POV sélectionné
   - MJ sans sélection = fog caché (vue globale) ; avec sélection = POV token
   - Joueur sans sélection = présence 1 cellule par token owned ; avec sélection = vision full
@@ -155,7 +188,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Backend complet : CombatController + CombatService + CombatRepository + 3 migrations
   - Ajout batch MJ : dialog group_add → liste tokens du stage non-participants, checkboxes, d20 auto-rollé par token, relance individuelle, appels séquentiels /join
   - ⚠️ Manque : drag pour réordonner
-- [ ] **Statuts visuels sur les tokens** — conditions visuelles configurables par admin, appliquées MJ in-game
+- [~] **Statuts visuels sur les tokens** — conditions visuelles configurables par admin, appliquées MJ in-game
   - **Entité `ConditionDefinition`** — définitions gérées en DB, CRUD admin
     - `Key` (string unique, stable — utilisé par IGameSystem en Phase 5)
     - `Label` (string)
@@ -185,11 +218,21 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
     - Items en arc autour du token (CSS `transform: rotate + translate`)
     - Item "Conditions" → sub-panel liste conditions, actives surlignées, clic = toggle
     - Composant `TokenRadialMenu.vue`
-  - Settings admin front : tableau CRUD, color picker, icon picker mdi, slider vitesse
-  - `conditionStore` Pinia — charge les définitions au boot
+  - ✅ Settings admin back : `GET|POST|PUT|DELETE /api/admin/conditions`
+  - ✅ `conditionStore` Pinia — charge les définitions au boot
+  - 🔲 Settings admin front : tableau CRUD, color picker, icon picker mdi — **reporté**
   - Duration non décrémentée pour l'instant (logique par tour → Phase 5 IGameSystem)
   - Foundation Phase 5 : `conditionKey` opaque côté backend → IGameSystem appelle les mêmes endpoints
-- [ ] **Pings / marqueurs** — clic carte = signal visuel animé visible par tous en temps réel
+- [x] **Pings / marqueurs** — hold 1s sur carte = signal visuel animé visible par tous en temps réel (SignalR éphémère, 2.5s, cercle 80px + nom expéditeur, au-dessus du fog)
+- [x] **Nom de token masquable** — param `HideNameForPlayers` bool sur Character
+  - MJ : nom toujours affiché
+  - Joueurs : label masqué si activé (token anonyme)
+  - Toggle dans CharacterConfigDialog onglet Général
+- [ ] **Visibilité token via lumière** — quand vision activée, token qui émet de la lumière est visible pour les autres (même hors portée de vision)
+  - Nouveau param `LightVisibilityRange` (float, en cellules) sur Character — distance à laquelle la lumière rend le token visible
+  - Côté fog : un token allumé éclaircit autour de lui → autres tokens voient sa position
+- [ ] **Fix ambiance couleur scène vs lumière token** — le layer de couleur ambiante (color/brightness/saturation) se superpose par-dessus la lumière CSS des tokens
+  - Réordonner les layers ou appliquer l'ambiance via `mix-blend-mode` pour ne pas écraser les halos
 - [x] **Templates de rencontres** — MJ prépare un groupe d'ennemis et spawne en 1 clic
   - Entités `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
   - CRUD complet `GET|POST|PUT|DELETE /api/campaign/{id}/encounter-templates`
@@ -201,6 +244,36 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Formation automatique : grille radiale 80px par entrée, pas de config manuelle
   - Migration : `AddEncounterTemplates` + `AddEncounterTemplateEntryCount`
 - ~~**Mode spectateur**~~ — abandonné
+
+### Phase 2.5 — Inventaire générique & mini fiche de personnage
+*Objectif : poser les bases de la fiche perso sans dépendre du système de jeu (Phase 5)*
+
+> L'inventaire est **générique par conception** : aucun champ spécifique à D&D, DBZ, etc.
+> Il fonctionnera quel que soit le système de jeu. Phase 5 enrichira les champs selon IGameSystem.
+
+- [ ] **Entité `InventoryItem`** — lié à `Character`
+  - `CharacterId` FK, `Name` (string), `Description?` (HTML/texte), `Quantity` (int, défaut 1)
+  - `ImageMediaFileId?` FK → MediaFile (optionnel, pour afficher une image de l'objet)
+  - `SourcePinId?` FK → MapPin (traçabilité : l'objet vient d'un pin récupéré)
+  - `CreatedAt`
+  - Migration : `AddInventory`
+- [ ] **Backend inventaire**
+  - `GET /api/character/{id}/inventory` — liste des items
+  - `POST /api/character/{id}/inventory` — ajouter item (MJ ou owner du character)
+  - `PUT /api/character/{id}/inventory/{itemId}` — modifier (quantité, description...)
+  - `DELETE /api/character/{id}/inventory/{itemId}` — supprimer
+  - `POST /api/character/{id}/inventory/{itemId}/give` — donner à un autre character (`{ targetCharacterId }`) — déplace l'item (ou crée une copie + supprime l'original)
+  - Règle auth : MJ peut tout modifier ; joueur uniquement les characters dont il est owner
+- [ ] **Fiche de personnage (squelette)** — `CharacterSheetDialog.vue`
+  - Ouverture : double-clic sur un token
+    - Joueur : uniquement ses tokens owned (`token.character.userId === currentUser.id`)
+    - MJ : n'importe quel token
+  - Onglets : **Infos** (nom, type, description, portrait) / **Inventaire** (liste items)
+  - Onglet Inventaire : liste déroulante, bouton ajouter, modifier quantité inline, bouton donner (dialog cible)
+  - Les données Phase 5 (stats, PV, compétences...) viendront se greffer comme onglets supplémentaires
+- [ ] **Don d'objet entre joueurs en jeu**
+  - Via fiche : bouton "Donner" sur un item → sélectionner un character cible (joueurs présents dans le stage)
+  - SignalR : `InventoryItemGiven(fromCharacterId, toCharacterId, item)` → toast chez le destinataire
 
 ### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE
 *Objectif : faire de World une vraie plateforme de narration*
@@ -312,8 +385,21 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Systèmes de jeu (IGameSystem pattern Strategy) | 🚫 absent |
 | Fiches de personnage dynamiques | 🚫 absent |
 | Audio / musique / soundboard | 🚫 absent |
-| Statuts visuels sur tokens | 🔲 planifié — ConditionDefinition DB + TokenCondition + visuels CSS (aura, ring, badges) |
-| Pings / marqueurs carte | 🚫 absent |
+| Statuts visuels sur tokens | 🟡 partiel — backend complet + visuels CSS + radial menu ✅, UI admin settings reportée |
+| Nom token masquable (joueurs) | ✅ complet |
+| Visibilité token via lumière (LightVisibilityRange) | 🔲 planifié |
+| Fix ambiance couleur vs lumière token (layer ordering) | 🔲 planifié |
+| Navigation carte joueurs (StageActivated, spawn point) | 🔲 planifié |
+| Portails inter-étage (StagePortal, boutons carte) | 🔲 planifié |
+| Inventaire générique (InventoryItem) | 🔲 planifié (Phase 2.5) |
+| Fiche personnage squelette (double-clic token) | 🔲 planifié (Phase 2.5) |
+| Don d'objet entre joueurs | 🔲 planifié (Phase 2.5) |
+| MapPins — dossiers, recherche, drag, PDF | 🔲 planifié |
+| MapPin récupérable → inventaire | 🔲 planifié |
+| Chat — jet caché, fix chuchotement, suppression MJ | ✅ complet |
+| Paramètres campagne génériques (front câblé) | 🔲 planifié |
+| Fix vision token fantôme après suppression | ✅ complet |
+| Pings / marqueurs carte | ✅ complet (hold 1s, cercle 80px animé, au-dessus fog, SignalR éphémère) |
 | Templates de rencontres | ✅ complet (CRUD + spawn avec count, formation auto, overlay crosshair) |
 | Mode spectateur | ❌ abandonné |
 | États de campagne (Préparation/Active/Pause/Terminée) | ✅ complet |

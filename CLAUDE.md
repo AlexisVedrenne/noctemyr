@@ -148,6 +148,9 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - GameActorsPanel — complet
 - GameScenesPanel — complet
 - Templates de rencontres — ✅ complet : CRUD + spawn avec count, formation auto (taille perso), SignalR realtime, overlay crosshair
+- Chat — ✅ complet : texte + dés `/r` + jet secret `/sr` (SignalR `user:{id}`) + chuchotements + delete MJ + filtres
+- Pings carte — ✅ complet : hold 1s → cercle animé + nom expéditeur, SignalR éphémère
+- Nom token masquable — ✅ complet : `Character.HideNameForPlayers`, toggle CharacterConfigDialog, masqué côté joueurs dans TokenLayer
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder
@@ -203,19 +206,19 @@ dotnet ef database update
 
 ## Migrations EF Core (ordre chronologique)
 
-1. (initiales — avant avril 2026)
-2. `AddExplorationHistory`
-3. `AddPasswordResetToken`
-4. `AddInvitation`
-5. `ReplaceRoles`
-6. `AddCampaignStatus`
-7. `AddCombatSystem`
-8. `AddCombatSystemToken`
-9. `AddCombatParticipantTokenUniqueIndex`
-10. `AddLoreAndTimeline`
-11. `AddIsLoreCharacter`
-12. `AddEncounterTemplates`
-13. `AddEncounterTemplateEntryCount`
+1. `Init`
+2. `MigrateCampaignPlayersToRoles`
+3. `MapPinAndRemoveMjNote`
+4. `AddJournalIsPublic`
+5. `AddCombatSystem`
+6. `AddCombatSystemToken`
+7. `AddCombatParticipantTokenUniqueIndex`
+8. `AddLoreAndTimeline`
+9. `AddIsLoreCharacter`
+10. `AddEncounterTemplates`
+11. `AddEncounterTemplateEntryCount`
+12. `AddTokenConditions`
+13. `AddHideNameForPlayers`
 
 ---
 

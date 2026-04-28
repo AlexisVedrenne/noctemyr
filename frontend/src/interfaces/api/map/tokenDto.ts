@@ -16,6 +16,7 @@ export const MapStageLightDtoSchema = z.object({
 export const CharacterLightDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
   name: z.string(),
+  hideNameForPlayers: z.boolean().optional(),
   type: CharacterTypeDtoSchema,
   inventory: z.string(),
   owner: z.lazy(() => OwnerDtoSchema),

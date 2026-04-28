@@ -110,6 +110,20 @@
               />
             </div>
 
+            <!-- Nom masqué joueurs -->
+            <div>
+              <div class="text-subtitle2">Affichage du nom</div>
+              <div class="text-caption text-grey">
+                Si activé, le nom du personnage est masqué pour les joueurs. Le MJ voit toujours le nom.
+              </div>
+              <q-toggle
+                v-model="form.hideNameForPlayers"
+                color="warning"
+                label="Masquer le nom aux joueurs"
+                class="q-mt-sm"
+              />
+            </div>
+
             <!-- Propriétaire -->
             <div>
               <div class="text-subtitle2">Propriétaire</div>
@@ -556,6 +570,7 @@ const form = ref({
   lightIntensity: 1 as number,
   lightAnimation: 'none' as 'none' | 'torch' | 'pulse',
   isLore: false as boolean,
+  hideNameForPlayers: false as boolean,
 });
 
 const typeOptions = computed(() =>
@@ -610,6 +625,7 @@ onMounted(async () => {
   form.value.lightIntensity = c.lightIntensity ?? 1;
   form.value.lightAnimation = c.lightAnimation ?? 'none';
   form.value.isLore = c.isLore ?? false;
+  form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
 
   creatingFolder.value = {
     entityId: c.id,
@@ -668,6 +684,7 @@ async function submit() {
       lightIntensity: form.value.lightIntensity,
       lightAnimation: form.value.lightAnimation,
       isLore: form.value.isLore,
+      hideNameForPlayers: form.value.hideNameForPlayers,
       campaign: { id: campaignStore.currentCampaignId as string },
       inventory: props.character.inventory,
       tokens: props.character.tokens,

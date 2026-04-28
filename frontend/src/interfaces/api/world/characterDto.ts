@@ -49,6 +49,7 @@ export const CharacterDtoSchema = z.object({
   lightIntensity: z.number().optional(),
   lightAnimation: z.enum(["none", "torch", "pulse"]).optional(),
   isLore: z.boolean().optional(),
+  hideNameForPlayers: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });
