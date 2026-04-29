@@ -12,6 +12,7 @@ export const MapStore = defineStore('map', {
     maps: [] as MapDto[],
     currentMapId: null as string | null,
     currentStageLevel: 0,
+    activatedStageId: null as string | null,
   }),
 
   getters: {
@@ -79,8 +80,11 @@ export const MapStore = defineStore('map', {
         this.maps = data;
         const exists = this.maps.find((m) => m.id === this.currentMapId);
         this.currentMapId = exists?.id ?? this.maps[0]?.id ?? null;
-        const firstStage = this.sortedStages[0];
-        this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+        const stageStillExists = this.sortedStages.some((s) => s.level === this.currentStageLevel);
+        if (!stageStillExists) {
+          const firstStage = this.sortedStages[0];
+          this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+        }
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -299,6 +303,17 @@ export const MapStore = defineStore('map', {
       this.currentMapId = mapId;
       const firstStage = this.sortedStages[0];
       this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+    },
+    async activateStageForAll(stageId: string) {
+      try {
+        this.activatedStageId = stageId;
+        await api.post(`${baseUrl}/stage/${stageId}/activate`);
+      } catch (error: unknown) {
+        this.activatedStageId = null;
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur activation scène.');
+        }
+      }
     },
     async saveConfig(mapDto: MapDto, campaignId: string) {
       try {

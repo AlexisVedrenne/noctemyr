@@ -291,12 +291,27 @@
         </div>
       </GameMapStage>
 
+      <!-- Spawn point marker (MJ only) -->
+      <div
+        v-if="isMJ && map.currentStage"
+        class="spawn-point-marker"
+        :class="{ dragging: draggingSpawn }"
+        :style="{
+          left: (pan.x + (tempSpawnX ?? map.currentStage.spawnPointX ?? 0) * zoom) + 'px',
+          top: (pan.y + (tempSpawnY ?? map.currentStage.spawnPointY ?? 0) * zoom) + 'px',
+        }"
+        @pointerdown.stop="onSpawnPointerDown"
+      >
+        <q-icon name="mdi-map-marker-star" size="28px" color="yellow" />
+        <q-tooltip>Point d'apparition joueurs (glisser pour déplacer)</q-tooltip>
+      </div>
+
       <!-- Overlays -->
       <div class="overlay-top-center text-grey-3">
         <div class="row justify-center">
           <q-badge outline color="grey-7">Scéne: {{ mapData.name }}</q-badge>
         </div>
-        <div class="row justify-center q-mt-xs">
+        <div v-if="isMJ" class="row justify-center q-mt-xs">
           <q-select
             dense
             outlined
@@ -642,6 +657,37 @@ function onStartSpawning(templateId: string) {
   closePanel();
 }
 
+// Spawn point drag (MJ)
+const draggingSpawn = ref(false);
+const tempSpawnX = ref<number | null>(null);
+const tempSpawnY = ref<number | null>(null);
+
+function onSpawnPointerDown(e: PointerEvent) {
+  e.stopPropagation();
+  const container = (e.currentTarget as HTMLElement).closest('.canvas-container');
+  if (!container) return;
+  draggingSpawn.value = true;
+  tempSpawnX.value = map.currentStage?.spawnPointX ?? 0;
+  tempSpawnY.value = map.currentStage?.spawnPointY ?? 0;
+
+  const onMove = (me: PointerEvent) => {
+    const rect = container.getBoundingClientRect();
+    tempSpawnX.value = (me.clientX - rect.left - pan.x) / zoom.value;
+    tempSpawnY.value = (me.clientY - rect.top - pan.y) / zoom.value;
+  };
+  const onUp =  () => {
+    window.removeEventListener('pointermove', onMove);
+    draggingSpawn.value = false;
+    const stage = map.currentStage;
+    if (!stage || tempSpawnX.value === null || tempSpawnY.value === null) { tempSpawnX.value = tempSpawnY.value = null; return; }
+    const campaignId = campaign.currentCampaignId;
+    if (campaignId) void map.saveStageConfig({ ...stage, spawnPointX: tempSpawnX.value, spawnPointY: tempSpawnY.value }, campaignId);
+    tempSpawnX.value = tempSpawnY.value = null;
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp, { once: true });
+}
+
 async function onSpawnClick(e: MouseEvent) {
   if (!spawningTemplateId.value) return;
   const el = e.currentTarget as HTMLElement;
@@ -797,6 +843,13 @@ onMounted(async () => {
       const currentStageId = map.currentStage?.id;
       if (currentStageId !== stageId) return;
       spawnPing(x, y, senderName);
+    },
+    onStageActivated: (_campaignId, stage) => {
+      const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));
+      if (!targetMap) return;
+      if (map.currentMapId !== targetMap.id) map.setCurrentMap(targetMap.id);
+      map.currentStageLevel = stage.level ?? 0;
+      map.activatedStageId = stage.id;
     },
   });
 
@@ -1096,6 +1149,21 @@ async function onDrop(e: DragEvent) {
   cursor: crosshair;
 
   .text-cream { color: #f0e4d2; }
+}
+
+.spawn-point-marker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  cursor: grab;
+  z-index: 8500;
+  pointer-events: all;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  transition: transform 80ms;
+
+  &.dragging {
+    cursor: grabbing;
+    filter: drop-shadow(0 4px 8px rgba(255,220,0,0.5));
+  }
 }
 
 .map-ping {

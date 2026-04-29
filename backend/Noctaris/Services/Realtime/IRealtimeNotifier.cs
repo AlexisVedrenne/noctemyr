@@ -24,6 +24,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastStageCreated(string campaignId,string mapId, MapStageDto stageDto, string originClientId);
         Task BroadcastStageUpdated(string stageId, MapStageDto payload, string originClientId);
         Task BroadcastStageDeleted(string campaignId,string mapId, string stageId, string originClientId);
+        Task BroadcastStageActivated(string campaignId, MapStageDto stage, string? originClientId);
 
         //map
         Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId);

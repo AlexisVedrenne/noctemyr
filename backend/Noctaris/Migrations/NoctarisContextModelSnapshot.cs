@@ -990,6 +990,12 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<float>("SpawnPointX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("SpawnPointY")
+                        .HasColumnType("real");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

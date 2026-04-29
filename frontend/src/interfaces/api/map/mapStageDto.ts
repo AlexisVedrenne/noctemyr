@@ -26,6 +26,8 @@ export const MapStageDtoSchema = z.object({
   fogExploredOpacity: z.number().optional(), // 0..1
   fogColorHex: z.string().optional(),
   fogResolution: z.number().optional(),
+  spawnPointX: z.number().optional(),
+  spawnPointY: z.number().optional(),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

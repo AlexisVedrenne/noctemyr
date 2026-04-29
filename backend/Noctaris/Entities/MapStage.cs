@@ -37,6 +37,10 @@
         public string FogColorHex { get; set; } = "#000000";
         public int FogResolution { get; set; } = 512;
 
+        // --- Point d'apparition joueurs ---
+        public float SpawnPointX { get; set; } = 0;
+        public float SpawnPointY { get; set; } = 0;
+
         // --- Métadonnées ---
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

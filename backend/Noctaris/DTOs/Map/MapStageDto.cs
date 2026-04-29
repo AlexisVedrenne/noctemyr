@@ -70,6 +70,13 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("fogResolution")]
         public int FogResolution { get; set; } = 512;
 
+        // --- Point d'apparition joueurs ---
+        [JsonPropertyName("spawnPointX")]
+        public float SpawnPointX { get; set; } = 0;
+
+        [JsonPropertyName("spawnPointY")]
+        public float SpawnPointY { get; set; } = 0;
+
         // --- Métadonnées ---
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

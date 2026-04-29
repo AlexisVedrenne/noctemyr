@@ -272,6 +272,10 @@ namespace Noctaris.Services.MapService
                     : mapStageDto.FogColorHex;
                 mapStage.FogResolution = mapStageDto.FogResolution > 0 ? mapStageDto.FogResolution : 512;
 
+                // --- Point d'apparition ---
+                mapStage.SpawnPointX = mapStageDto.SpawnPointX;
+                mapStage.SpawnPointY = mapStageDto.SpawnPointY;
+
                 // --- Métadonnées ---
                 mapStage.UpdatedAt = DateTime.UtcNow;
 
@@ -291,9 +295,27 @@ namespace Noctaris.Services.MapService
             {
                 throw new Exception("Impossible de sauvegarder la carte.", ex);
             }
+        }        public async Task<MapStageDto> ActivateStage(Guid stageId, string? originClientId)
+        {
+            try
+            {
+                var stage = await _mapRepository.FetchMapStageAsync(stageId);
+                if (stage == null)
+                    throw new AppException("Carte introuvable.", 404);
+
+                var dto = _mapper.Map<MapStageDto>(stage);
+                var campaignId = stage.Map.Campaign.Id.ToString();
+                await _realtime.BroadcastStageActivated(campaignId, dto, originClientId);
+                return dto;
+            }
+            catch (AppException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible d'activer la carte.", ex);
+            }
         }
-
-
-
     }
 }

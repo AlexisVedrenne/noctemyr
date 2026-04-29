@@ -112,6 +112,26 @@ public class MapController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
         }
     }
+    [HttpPost("stage/{stageId}/activate")]
+    [Authorize]
+    public async Task<IActionResult> ActivateStage([FromRoute] Guid stageId)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            var dto = await _mapService.ActivateStage(stageId, originClientId);
+            return Ok(dto);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de l'activation : {ex.Message}" });
+        }
+    }
+
     [HttpPut("save/config")]
     [Authorize]
     public async Task<IActionResult> SaveMapConfig([FromBody] MapDto mapDto)

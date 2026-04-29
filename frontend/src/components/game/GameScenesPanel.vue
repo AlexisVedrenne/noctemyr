@@ -45,7 +45,7 @@
               <div class="text-caption text-grey-6">{{ m.stages?.length ?? 0 }} étage(s)</div>
             </q-item-section>
             <q-item-section side>
-              <q-badge v-if="m.id === mapStore.currentMapId" color="accent" outline>Actif</q-badge>
+              <q-badge v-if="m.stages?.some((s) => s.id === mapStore.activatedStageId)" color="accent" outline>Actif</q-badge>
             </q-item-section>
             <!-- Actions inline sur hover -->
             <div class="map-actions row no-wrap q-gutter-xs">
@@ -69,6 +69,7 @@
               clickable
               v-ripple
               :active="m.id === mapStore.currentMapId && s.level === mapStore.currentStageLevel"
+              :class="{ 'stage-activated': s.id === mapStore.activatedStageId }"
               active-class="text-accent"
               class="stage-item"
               @click="activateStage(m.id, s.level ?? 0)"
@@ -81,15 +82,14 @@
                 <q-item-label caption>Niv. {{ s.level }} — {{ s.width }}×{{ s.height }}px</q-item-label>
               </q-item-section>
               <q-item-section side class="row no-wrap items-center q-gutter-xs">
-                <q-badge
-                  v-if="m.id === mapStore.currentMapId && s.level === mapStore.currentStageLevel"
-                  color="accent"
-                  rounded
-                >
-                  Actif
+                <q-badge v-if="s.id === mapStore.activatedStageId" color="positive" rounded>
+                  Joueurs ici
                 </q-badge>
                 <!-- Actions étage visibles au hover -->
                 <div class="stage-actions row no-wrap">
+                  <q-btn flat round dense size="xs" icon="mdi-broadcast" color="primary" @click.stop="onActivateStage(s)">
+                    <q-tooltip>Activer pour tous les joueurs</q-tooltip>
+                  </q-btn>
                   <q-btn flat round dense size="xs" icon="settings" @click.stop="onConfigureStage(m, s)">
                     <q-tooltip>Configurer l'étage</q-tooltip>
                   </q-btn>
@@ -164,6 +164,10 @@ function activateStage(mapId: string, level: number) {
   mapStore.currentStageLevel = level;
 }
 
+async function onActivateStage(s: MapStageDto) {
+  await mapStore.activateStageForAll(s.id);
+}
+
 function onCreateMap() {
   dialog.showDialogComponent(MapForm, async () => {
     if (campaign.currentCampaignId) await mapStore.fetchAll(campaign.currentCampaignId);
@@ -222,6 +226,10 @@ function onDeleteStage(s: MapStageDto) {
 .q-expansion-item--focused .map-actions {
   opacity: 1;
   pointer-events: auto;
+}
+
+.stage-activated {
+  background: rgba(125, 166, 63, 0.08) !important;
 }
 
 /* Boutons d'action étage — visibles au hover de l'item */

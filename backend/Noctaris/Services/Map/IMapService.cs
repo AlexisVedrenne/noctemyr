@@ -12,5 +12,6 @@ namespace Noctaris.Services.MapService
         Task DeleteMapStage(Guid idMapStage,string originClientId);
         Task SaveMapConfig(MapDto mapDto,string originClientId);
         Task SaveMapStageConfig(MapStageDto mapStageDto,string originClientId);
+        Task<MapStageDto> ActivateStage(Guid stageId, string? originClientId);
     }
 }

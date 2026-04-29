@@ -45,6 +45,7 @@ type Handlers = {
   onStageCreated?: (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => void;
   onStageUpdated?: (stageId: string, stage: MapStageDto, originClientId: string) => void; // stage group
   onStageDeleted?: (campaignId: string, mapId: string, stageId: string, originClientId: string) => void;
+  onStageActivated?: (campaignId: string, stage: MapStageDto, originClientId: string) => void;
   onMessageCreated?: (campaignId: string, message: ChatMessageDto, originClientId: string) => void;
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
   onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
@@ -200,6 +201,13 @@ class RealtimeClient {
       (campaignId: string, mapId: string, stageId: string, originClientId: string) => {
         console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
         this.handlers.onStageDeleted?.(campaignId, mapId, stageId, originClientId);
+      },
+    );
+    this.connection.on(
+      'StageActivated',
+      (campaignId: string, stage: MapStageDto, originClientId: string) => {
+        console.debug('[Realtime] StageActivated', { campaignId, stage, originClientId });
+        this.handlers.onStageActivated?.(campaignId, stage, originClientId);
       },
     );
 

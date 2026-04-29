@@ -25,6 +25,7 @@ namespace Noctaris.Hubs
         Task StageCreated(string campaignId,string mapId, MapStageDto stage, string originClientId);
         Task StageUpdated(string stageId, MapStageDto payload, string originClientId);
         Task StageDeleted(string campaignId, string mapId,string stageId, string originClientId);
+        Task StageActivated(string campaignId, MapStageDto stage, string originClientId);
         //map
         Task MapCreated(string campaignId, MapDto payload, string originClientId);
         Task MapUpdated(string campaignId, MapDto payload, string originClientId);
