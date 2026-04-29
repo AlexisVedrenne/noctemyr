@@ -157,7 +157,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 ### Partiel / placeholder
 - `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime. Manque : drag réordonner + UI appliquer dégâts/soins.
 - `GameJournalPanel.vue` — ✅ complet : TipTap editor, QDate popup, toggle isPublic inline, groupé par mois, SignalR realtime via `useRealtimeJournal`.
-- Statuts visuels tokens — 🟡 partiel : backend complet (entités, migration `AddTokenConditions`, CRUD `/api/admin/conditions`, endpoints token, SignalR), frontend complet (GameToken aura/ring/badges, TokenRadialMenu.vue, conditionStore, GamePage câblé, realtime). **Manque** : page/composant admin pour créer/éditer/supprimer les `ConditionDefinition` (tableau CRUD, color picker, icon picker mdi).
+- Statuts visuels tokens — ✅ complet : backend (entités, migration `AddTokenConditions`, CRUD `/api/admin/conditions`, endpoints token, SignalR), frontend (GameToken aura/ring/badges, TokenRadialMenu.vue, conditionStore, GamePage câblé, realtime), UI admin (onglet "Conditions" dans `/admin`, tableau CRUD, color picker natif, preview icône live, aura size conditionnelle).
 
 ### Phase 3 — ✅ COMPLÈTE (avril 2026)
 
@@ -244,7 +244,7 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`
-- Phase 2 restante : Statuts visuels tokens, Pings/marqueurs carte (voir `documents/roadmap.md`)
+- Phase 2 restante : Navigation carte joueurs (StageActivated), portails inter-étage, inventaire (Phase 2.5) (voir `documents/roadmap.md`)
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

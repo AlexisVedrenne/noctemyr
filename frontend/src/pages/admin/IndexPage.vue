@@ -21,6 +21,7 @@
     >
       <q-tab name="users" icon="mdi-account-multiple" label="Utilisateurs" />
       <q-tab name="invitations" icon="mdi-email-fast" label="Invitations" />
+      <q-tab name="conditions" icon="mdi-shield-star" label="Conditions" />
     </q-tabs>
 
     <!-- Users tab -->
@@ -233,7 +234,206 @@
           </template>
         </q-table>
       </q-tab-panel>
+      <!-- ===== CONDITIONS ===== -->
+      <q-tab-panel name="conditions" class="q-pa-none">
+        <div class="row justify-between items-center q-mb-md">
+          <div class="text-secondary text-caption">{{ conditionStore.definitions.length }} condition(s)</div>
+          <div class="row q-gutter-sm">
+            <q-btn
+              flat
+              dense
+              icon="mdi-refresh"
+              color="accent"
+              label="Actualiser"
+              no-caps
+              @click="conditionStore.fetchDefinitions()"
+            />
+            <q-btn
+              unelevated
+              icon="mdi-plus"
+              color="primary"
+              label="Nouvelle condition"
+              no-caps
+              @click="openCreateCondition"
+            />
+          </div>
+        </div>
+
+        <q-table
+          :rows="conditionStore.definitions"
+          :columns="conditionColumns"
+          row-key="id"
+          flat
+          class="admin-table"
+          :rows-per-page-options="[15, 25, 50]"
+        >
+          <!-- Icône + couleur -->
+          <template #body-cell-iconMdi="props">
+            <q-td :props="props">
+              <div class="row items-center q-gutter-xs">
+                <q-icon :name="props.row.iconMdi" :style="`color: ${props.row.color}`" size="20px" />
+                <span class="text-caption">{{ props.row.iconMdi }}</span>
+              </div>
+            </q-td>
+          </template>
+
+          <!-- Couleur -->
+          <template #body-cell-color="props">
+            <q-td :props="props">
+              <div class="row items-center q-gutter-xs">
+                <div :style="`width:16px; height:16px; border-radius:4px; background:${props.row.color}; border:1px solid rgba(255,255,255,0.15)`" />
+                <span class="text-caption text-secondary">{{ props.row.color }}</span>
+              </div>
+            </q-td>
+          </template>
+
+          <!-- Animation -->
+          <template #body-cell-animationType="props">
+            <q-td :props="props">
+              <span class="text-caption">{{ props.row.animationType }}</span>
+              <span class="text-caption text-secondary q-ml-xs">({{ props.row.animationSpeed }})</span>
+            </q-td>
+          </template>
+
+          <!-- Aura -->
+          <template #body-cell-showAura="props">
+            <q-td :props="props">
+              <q-badge v-if="props.row.showAura" class="badge-active">{{ props.row.auraSize }}</q-badge>
+              <span v-else class="text-caption text-secondary">—</span>
+            </q-td>
+          </template>
+
+          <!-- Actions -->
+          <template #body-cell-conditionActions="props">
+            <q-td :props="props">
+              <q-btn
+                flat round dense
+                icon="mdi-pencil"
+                color="accent"
+                size="sm"
+                @click="openEditCondition(props.row)"
+              >
+                <q-tooltip>Modifier</q-tooltip>
+              </q-btn>
+              <q-btn
+                flat round dense
+                icon="mdi-delete"
+                color="negative"
+                size="sm"
+                @click="confirmDeleteCondition(props.row)"
+              >
+                <q-tooltip>Supprimer</q-tooltip>
+              </q-btn>
+            </q-td>
+          </template>
+        </q-table>
+      </q-tab-panel>
     </q-tab-panels>
+
+    <!-- Dialog: condition -->
+    <q-dialog v-model="conditionDialog" persistent>
+      <q-card class="admin-dialog condition-dialog">
+        <q-card-section>
+          <div class="text-h6 text-gradient">{{ editingCondition ? 'Modifier la condition' : 'Nouvelle condition' }}</div>
+        </q-card-section>
+
+        <q-card-section class="q-pt-none q-gutter-sm column">
+          <div class="row q-gutter-sm">
+            <q-input
+              v-model="conditionForm.label"
+              label="Label *"
+              outlined dense color="primary"
+              class="admin-input col"
+            />
+            <q-input
+              v-model="conditionForm.key"
+              label="Clé unique *"
+              outlined dense color="primary"
+              class="admin-input col"
+              hint="Ex: poisoned, burning"
+            />
+          </div>
+
+          <div class="row q-gutter-sm items-center">
+            <q-input
+              v-model="conditionForm.iconMdi"
+              label="Icône MDI"
+              outlined dense color="primary"
+              class="admin-input col"
+              hint="Ex: mdi-skull"
+            />
+            <q-icon
+              :name="conditionForm.iconMdi"
+              :style="`color: ${conditionForm.color}`"
+              size="28px"
+              class="q-mt-xs"
+            />
+          </div>
+
+          <div class="row q-gutter-sm items-center">
+            <q-input
+              v-model="conditionForm.color"
+              label="Couleur (hex)"
+              outlined dense color="primary"
+              class="admin-input col"
+            />
+            <input
+              type="color"
+              :value="conditionForm.color"
+              @input="conditionForm.color = ($event.target as HTMLInputElement).value"
+              style="width: 40px; height: 40px; border: none; background: none; cursor: pointer; border-radius: 4px;"
+            />
+          </div>
+
+          <div class="row q-gutter-sm">
+            <q-select
+              v-model="conditionForm.animationType"
+              :options="animationTypeOptions"
+              label="Type d'animation"
+              outlined dense color="primary"
+              class="admin-input col"
+            />
+            <q-select
+              v-model="conditionForm.animationSpeed"
+              :options="animationSpeedOptions"
+              label="Vitesse"
+              outlined dense color="primary"
+              class="admin-input col"
+            />
+          </div>
+
+          <div class="row items-center q-gutter-md">
+            <q-toggle
+              v-model="conditionForm.showAura"
+              label="Afficher aura"
+              color="primary"
+            />
+            <q-select
+              v-if="conditionForm.showAura"
+              v-model="conditionForm.auraSize"
+              :options="auraSizeOptions"
+              label="Taille aura"
+              outlined dense color="primary"
+              class="admin-input"
+              style="min-width: 140px"
+            />
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Annuler" color="accent" v-close-popup no-caps />
+          <q-btn
+            unelevated
+            label="Enregistrer"
+            color="primary"
+            no-caps
+            :loading="savingCondition"
+            :disable="!conditionForm.label || !conditionForm.key"
+            @click="saveCondition"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <!-- Dialog: édition utilisateur -->
     <q-dialog v-model="editUserDialog">
@@ -320,14 +520,17 @@
 import { ref, onMounted } from 'vue';
 import { useQuasar } from 'quasar';
 import { AdminStore } from 'src/stores/admin';
+import { ConditionStore } from 'src/stores/condition';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import session from 'src/plugin/localStorage';
 import type { AdminUserDto, AdminInvitationDto } from 'src/interfaces/api/admin/adminDto';
 import type { RoleDto } from 'src/interfaces/api/user/roleDto';
+import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 const $q = useQuasar();
 const adminStore = AdminStore();
+const conditionStore = ConditionStore();
 const currentUserId = session.getUser()?.id ?? '';
 
 const activeTab = ref('users');
@@ -340,6 +543,16 @@ const userColumns = [
   { name: 'isEnabled', label: 'Statut', field: 'isEnabled', align: 'center' as const },
   { name: 'lastLogin', label: 'Dernière connexion', field: 'lastLogin', align: 'left' as const, sortable: true },
   { name: 'actions', label: '', field: 'actions', align: 'right' as const },
+];
+
+const conditionColumns = [
+  { name: 'label', label: 'Label', field: 'label', align: 'left' as const, sortable: true },
+  { name: 'key', label: 'Clé', field: 'key', align: 'left' as const },
+  { name: 'iconMdi', label: 'Icône', field: 'iconMdi', align: 'left' as const },
+  { name: 'color', label: 'Couleur', field: 'color', align: 'left' as const },
+  { name: 'animationType', label: 'Animation', field: 'animationType', align: 'left' as const },
+  { name: 'showAura', label: 'Aura', field: 'showAura', align: 'center' as const },
+  { name: 'conditionActions', label: '', field: 'conditionActions', align: 'right' as const },
 ];
 
 const invitationColumns = [
@@ -458,6 +671,73 @@ function confirmRevokeInvitation(invitation: AdminInvitationDto) {
   });
 }
 
+// --- Conditions ---
+const conditionDialog = ref(false);
+const editingCondition = ref<ConditionDefinitionDto | null>(null);
+const savingCondition = ref(false);
+
+type ConditionForm = Omit<ConditionDefinitionDto, 'id' | 'createdAt' | 'updatedAt'>;
+
+const emptyForm = (): ConditionForm => ({
+  key: '',
+  label: '',
+  iconMdi: 'mdi-shield-star',
+  color: '#ffffff',
+  animationType: 'none',
+  animationSpeed: 'normal',
+  showAura: false,
+  auraSize: 'medium',
+});
+const conditionForm = ref<ConditionForm>(emptyForm());
+
+const animationTypeOptions = ['none', 'pulse', 'glow', 'shake', 'flash', 'rotate'];
+const animationSpeedOptions = ['slow', 'normal', 'fast'];
+const auraSizeOptions = ['small', 'medium', 'large'];
+
+function openCreateCondition() {
+  editingCondition.value = null;
+  conditionForm.value = emptyForm();
+  conditionDialog.value = true;
+}
+
+function openEditCondition(cond: ConditionDefinitionDto) {
+  editingCondition.value = cond;
+  conditionForm.value = {
+    key: cond.key,
+    label: cond.label,
+    iconMdi: cond.iconMdi,
+    color: cond.color,
+    animationType: cond.animationType,
+    animationSpeed: cond.animationSpeed,
+    showAura: cond.showAura,
+    auraSize: cond.auraSize,
+  };
+  conditionDialog.value = true;
+}
+
+async function saveCondition() {
+  savingCondition.value = true;
+  if (editingCondition.value) {
+    await conditionStore.updateDefinition(editingCondition.value.id, conditionForm.value);
+  } else {
+    await conditionStore.createDefinition(conditionForm.value);
+  }
+  savingCondition.value = false;
+  conditionDialog.value = false;
+}
+
+function confirmDeleteCondition(cond: ConditionDefinitionDto) {
+  $q.dialog({
+    title: 'Supprimer la condition',
+    message: `Supprimer définitivement "${cond.label}" ?`,
+    cancel: { flat: true, label: 'Annuler', color: 'accent' },
+    ok: { unelevated: true, label: 'Supprimer', color: 'negative' },
+    persistent: true,
+  }).onOk(() => {
+    void conditionStore.deleteDefinition(cond.id);
+  });
+}
+
 // --- Utils ---
 function formatDate(iso: string): string {
   if (!iso) return '—';
@@ -472,7 +752,7 @@ function formatDate(iso: string): string {
 
 // --- Init ---
 onMounted(async () => {
-  await Promise.all([adminStore.fetchUsers(), adminStore.fetchInvitations()]);
+  await Promise.all([adminStore.fetchUsers(), adminStore.fetchInvitations(), conditionStore.fetchDefinitions()]);
 });
 </script>
 
@@ -578,5 +858,9 @@ onMounted(async () => {
 
 .admin-input :deep(.q-field__control) {
   background: rgba(10, 7, 4, 0.6);
+}
+
+.condition-dialog {
+  min-width: 520px;
 }
 </style>

@@ -190,7 +190,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - Backend complet : CombatController + CombatService + CombatRepository + 3 migrations
   - Ajout batch MJ : dialog group_add → liste tokens du stage non-participants, checkboxes, d20 auto-rollé par token, relance individuelle, appels séquentiels /join
   - ⚠️ Manque : drag pour réordonner
-- [~] **Statuts visuels sur les tokens** — conditions visuelles configurables par admin, appliquées MJ in-game
+- [x] **Statuts visuels sur les tokens** — conditions visuelles configurables par admin, appliquées MJ in-game
   - **Entité `ConditionDefinition`** — définitions gérées en DB, CRUD admin
     - `Key` (string unique, stable — utilisé par IGameSystem en Phase 5)
     - `Label` (string)
@@ -222,7 +222,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
     - Composant `TokenRadialMenu.vue`
   - ✅ Settings admin back : `GET|POST|PUT|DELETE /api/admin/conditions`
   - ✅ `conditionStore` Pinia — charge les définitions au boot
-  - 🔲 Settings admin front : tableau CRUD, color picker, icon picker mdi — **reporté**
+  - ✅ Settings admin front : onglet "Conditions" dans `/admin`, tableau CRUD, color picker natif, preview icône live, aura size conditionnelle
   - Duration non décrémentée pour l'instant (logique par tour → Phase 5 IGameSystem)
   - Foundation Phase 5 : `conditionKey` opaque côté backend → IGameSystem appelle les mêmes endpoints
 - [x] **Pings / marqueurs** — hold 1s sur carte = signal visuel animé visible par tous en temps réel (SignalR éphémère, 2.5s, cercle 80px + nom expéditeur, au-dessus du fog)
@@ -387,7 +387,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Systèmes de jeu (IGameSystem pattern Strategy) | 🚫 absent |
 | Fiches de personnage dynamiques | 🚫 absent |
 | Audio / musique / soundboard | 🚫 absent |
-| Statuts visuels sur tokens | 🟡 partiel — backend complet + visuels CSS + radial menu ✅, UI admin settings reportée |
+| Statuts visuels sur tokens | ✅ complet — backend + visuels CSS + radial menu + UI admin settings |
 | Nom token masquable (joueurs) | ✅ complet |
 | Visibilité token via lumière (LightVisibilityRange) | 🔲 planifié |
 | Fix ambiance couleur vs lumière token (layer ordering) | 🔲 planifié |
