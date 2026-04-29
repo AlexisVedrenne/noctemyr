@@ -2,7 +2,7 @@
   <div class="map-viewport">
     <div
       class="map-stage"
-      :style="computedStageStyle"
+      :style="stageStyle"
       @wheel.passive="$emit('wheel', $event)"
       @mousedown="$emit('pointerdown', $event)"
       @mousemove="$emit('pointermove', $event)"
@@ -11,23 +11,24 @@
       @dragover.prevent
       @drop="$emit('drop', $event)"
     >
-      <img
-        class="map-image"
-        :width="mapWidth"
-        :height="mapHeight"
-        :src="mapUrl"
-        draggable="false"
-      />
-      <div
-        class="map-grid"
-        :style="{
-          width: mapWidth + 'px',
-          height: mapHeight + 'px',
-          backgroundSize: gridSize + 'px ' + gridSize + 'px',
-        }"
-      ></div>
-
-      <slot />
+      <!-- Background: brightness/saturation filter applied only here, not on tokens/lights -->
+      <div class="scene-bg" :style="bgFilterStyle">
+        <img
+          class="map-image"
+          :width="mapWidth"
+          :height="mapHeight"
+          :src="mapUrl"
+          draggable="false"
+        />
+        <div
+          class="map-grid"
+          :style="{
+            width: mapWidth + 'px',
+            height: mapHeight + 'px',
+            backgroundSize: gridSize + 'px ' + gridSize + 'px',
+          }"
+        ></div>
+      </div>
 
       <!-- Global light — directional darkness gradient -->
       <div v-if="globalLightEnabled" class="global-light-overlay" :style="globalLightStyle" />
@@ -35,8 +36,10 @@
       <!-- Global light — color tint (light color cast over whole scene) -->
       <div v-if="globalLightEnabled && globalLightTintStyle" class="global-light-tint" :style="globalLightTintStyle" />
 
-      <!-- Ambient color tint overlay -->
+      <!-- Ambient color tint overlay — blends with filtered bg, below tokens/lights -->
       <div class="ambient-overlay" :style="ambientOverlayStyle" />
+
+      <slot />
     </div>
   </div>
 </template>
@@ -62,16 +65,14 @@ const props = defineProps<{
 }>();
 defineEmits(['wheel', 'pointerdown', 'pointermove', 'pointerup', 'drop']);
 
-// Merge incoming stageStyle with ambiance filters
-const computedStageStyle = computed(() => {
+// Brightness/saturation filter applied only to the background layer (map image + grid)
+const bgFilterStyle = computed(() => {
   const brightness = Math.max(0, props.ambientBrightness ?? 1);
   const saturation = Math.max(0, props.ambientSaturation ?? 1);
-  const base: Record<string, string> = {
-    ...props.stageStyle,
+  return {
     filter: `brightness(${brightness}) saturate(${saturation})`,
     transition: 'filter 180ms ease',
-  };
-  return base;
+  } as Record<string, string>;
 });
 
 // Darkness overlay via directional gradient
@@ -128,6 +129,13 @@ const ambientOverlayStyle = computed(() => {
 .map-stage {
   position: relative;
   z-index: 10;
+  isolation: isolate;
+}
+
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .global-light-overlay,
