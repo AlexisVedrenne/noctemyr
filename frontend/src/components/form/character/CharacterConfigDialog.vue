@@ -475,6 +475,24 @@
                 class="q-mt-sm"
               />
             </div>
+
+            <!-- Visibilité par lumière -->
+            <div>
+              <div class="text-subtitle2">Portée de visibilité par lumière (cases)</div>
+              <div class="text-caption text-grey">
+                Distance (en cases) depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision.
+                0 = désactivé.
+              </div>
+              <q-input
+                v-model.number="form.lightVisibilityRange"
+                type="number"
+                outlined
+                dense
+                class="q-mt-sm"
+                :min="0"
+                :step="1"
+              />
+            </div>
           </q-tab-panel>
         </q-tab-panels>
       </q-card-section>
@@ -569,6 +587,7 @@ const form = ref({
   lightColorHex: '#ffffff' as string,
   lightIntensity: 1 as number,
   lightAnimation: 'none' as 'none' | 'torch' | 'pulse',
+  lightVisibilityRange: 0 as number,
   isLore: false as boolean,
   hideNameForPlayers: false as boolean,
 });
@@ -624,6 +643,7 @@ onMounted(async () => {
   form.value.lightColorHex = c.lightColorHex ?? '#ffffff';
   form.value.lightIntensity = c.lightIntensity ?? 1;
   form.value.lightAnimation = c.lightAnimation ?? 'none';
+  form.value.lightVisibilityRange = c.lightVisibilityRange ?? 0;
   form.value.isLore = c.isLore ?? false;
   form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
 
@@ -683,6 +703,7 @@ async function submit() {
       lightColorHex: form.value.lightColorHex,
       lightIntensity: form.value.lightIntensity,
       lightAnimation: form.value.lightAnimation,
+      lightVisibilityRange: form.value.lightVisibilityRange,
       isLore: form.value.isLore,
       hideNameForPlayers: form.value.hideNameForPlayers,
       campaign: { id: campaignStore.currentCampaignId as string },

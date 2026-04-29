@@ -163,8 +163,35 @@ export function useVision(
       }
     }
 
+    // Light-based visibility: a token emitting light is visible to any viewer within its LightVisibilityRange (cells)
+    const allViewers = [...viewerTokens.value, ...ownedTokens.value];
+    for (const target of tokens()) {
+      if (visible.has(target.id)) continue;
+      if (!target.character?.lightEnabled) continue;
+      const lightVisRangePx = (target.character.lightVisibilityRange ?? 0) * gridSize();
+      if (lightVisRangePx <= 0) continue;
+
+      const tx = target.positionX + half;
+      const ty = target.positionY + half;
+
+      for (const viewer of allViewers) {
+        const vx = viewer.positionX + half;
+        const vy = viewer.positionY + half;
+        if (Math.sqrt((tx - vx) ** 2 + (ty - vy) ** 2) <= lightVisRangePx) {
+          visible.add(target.id);
+          break;
+        }
+      }
+    }
+
     return visible;
   });
 
-  return { visionShapes, lightShapes, visibleTokenIds, viewerTokens };
+  // Light shapes filtered to only visible tokens — fog and CSS glow must not reveal hidden tokens
+  const visibleLightShapes = computed((): LightShape[] => {
+    const ids = visibleTokenIds.value;
+    return lightShapes.value.filter((s) => ids.has(s.token.id));
+  });
+
+  return { visionShapes, lightShapes, visibleLightShapes, visibleTokenIds, viewerTokens };
 }

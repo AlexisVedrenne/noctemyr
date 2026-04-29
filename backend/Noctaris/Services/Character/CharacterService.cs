@@ -202,6 +202,7 @@ namespace Noctaris.Services.CharacterService
                 character.LightColorHex = characterDto.LightColorHex ?? "#ffffff";
                 character.LightIntensity = characterDto.LightIntensity;
                 character.LightAnimation = characterDto.LightAnimation ?? "none";
+                character.LightVisibilityRange = characterDto.LightVisibilityRange;
 
                 // --- Mise à jour timestamp ---
                 character.UpdatedAt = DateTime.UtcNow;

@@ -40,6 +40,7 @@ namespace Noctaris.Entities
         public string LightColorHex { get; set; } = "#ffffff";
         public double LightIntensity { get; set; } = 1;
         public string LightAnimation { get; set; } = "none"; // Enum côté TS
+        public double LightVisibilityRange { get; set; } = 0; // Cellules — portée depuis laquelle ce token est visible grâce à sa lumière
 
         // Lore
         public bool IsLore { get; set; } = false;

@@ -265,6 +265,7 @@
           :viewerTokens="viewerTokens"
           :gridSize="GRID_SIZE"
           :fogEnabled="fogConfig.enabled"
+          :visibleTokenIds="visibleTokenIds"
         />
         <FogOfWar
           ref="fogOfWarRef"
@@ -274,7 +275,7 @@
           :gridSize="GRID_SIZE"
           :tokens="tokens"
           :visionShapes="visionShapes"
-          :lightShapes="lightShapes"
+          :lightShapes="visibleLightShapes"
           :isMJ="isMJ"
           :currentUserId="currentUserId"
           :fogConfig="{
@@ -1169,7 +1170,7 @@ async function changeStatus(status: string) {
 // Tokens for current stage
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
 
-const { visionShapes, lightShapes, visibleTokenIds, viewerTokens } = useVision(
+const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useVision(
   () => tokens.value,
   () => isMJ.value,
   () => currentUserId.value,
@@ -1389,7 +1390,7 @@ async function onDrop(e: DragEvent) {
   position: absolute;
   transform: translate(-50%, -100%);
   cursor: grab;
-  z-index: 8500;
+  z-index: 500;
   pointer-events: all;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
   transition: transform 80ms;

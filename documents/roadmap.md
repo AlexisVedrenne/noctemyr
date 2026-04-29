@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 29 avril 2026
+> Dernière mise à jour : 29 avril 2026 (session 2)
 
 ---
 
@@ -167,12 +167,16 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
   - [x] UI MJ : marqueur draggable sur la carte, sauvegardé en DB via `SaveMapStageConfig`
   - [x] `activatedStageId` dans MapStore — découple le badge "Actif/Joueurs ici" de la navigation MJ locale
   - ⚠️ Spawn automatique au point d'apparition si aucun token présent — non implémenté (tokens ne se déplacent pas auto)
-- [ ] **Boutons de navigation inter-étage** — entité `StagePortal` (mapStageId source, posX, posY, targetStageId, targetX, targetY, label?)
-  - Placés sur la carte par le MJ (ex : devant un escalier)
-  - Joueur voit un bouton cliquable sur la carte → clic déplace son token au stage/position cible
-  - MJ voit le bouton en mode édition avec poignées pour repositionner
-  - Backend : `GET|POST|PUT|DELETE /api/mapstage/{id}/portals`
-  - SignalR : `TokenMovedToStage(tokenId, targetStageId, x, y)` — retire le token du stage source, le crée/déplace dans le target
+- [x] **Boutons de navigation inter-étage** — entité `StagePortal` (sourceStageId, posX, posY, targetStageId, targetX, targetY, label, icon)
+  - Placés sur la carte par le MJ en mode Préparation (dock gauche, outil `mdi-door-open`)
+  - Joueur sélectionne un token + clique un portail → token téléporté au stage/position cible
+  - MJ peut aussi traverser (hors Préparation), drag pour repositionner, bouton delete on hover
+  - Dialog création : label obligatoire, sélecteur portail retour (arrive à sa position, sinon spawn point)
+  - Visuel : carré sombre semi-transparent + icône blanche, z-index sous les modals
+  - Migration : `AddStagePortals`
+  - Backend complet : `POST|PUT|DELETE /api/map/stage/{id}/portals` + `POST .../traverse`
+  - SignalR : `TokenMovedToStage(campaignId, sourceStageId, targetStageId, token)` — switch stage view automatique côté client si token sélectionné
+  - `usePanZoom` : `fitView` + `centerOn` + `BASE_SCALE=0.2` (zoom confortable par défaut, caméra centrée sur token du joueur au chargement)
 - [x] **Vision MJ/Joueur (Foundry-like)** — restriction POV, présence minimale, multi-token, fog POV sélectionné
   - MJ sans sélection = fog caché (vue globale) ; avec sélection = POV token
   - Joueur sans sélection = présence 1 cellule par token owned ; avec sélection = vision full
@@ -393,7 +397,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Visibilité token via lumière (LightVisibilityRange) | 🔲 planifié |
 | Fix ambiance couleur vs lumière token (layer ordering) | 🔲 planifié |
 | Navigation carte joueurs (StageActivated, spawn point) | ✅ complet (broadcast + marqueur draggable, spawn auto non fait) |
-| Portails inter-étage (StagePortal, boutons carte) | 🔲 planifié |
+| Portails inter-étage (StagePortal, boutons carte) | ✅ complet (CRUD + traverse + SignalR + auto-camera) |
 | Inventaire générique (InventoryItem) | 🔲 planifié (Phase 2.5) |
 | Fiche personnage squelette (double-clic token) | 🔲 planifié (Phase 2.5) |
 | Don d'objet entre joueurs | 🔲 planifié (Phase 2.5) |

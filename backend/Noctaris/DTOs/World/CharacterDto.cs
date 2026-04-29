@@ -84,6 +84,9 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("lightAnimation")]
         public string LightAnimation { get; set; } = "none";
 
+        [JsonPropertyName("lightVisibilityRange")]
+        public double LightVisibilityRange { get; set; } = 0;
+
         // Lore
         [JsonPropertyName("isLore")]
         public bool IsLore { get; set; } = false;

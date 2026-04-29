@@ -29,10 +29,16 @@ const props = defineProps<{
   viewerTokens: TokenDto[];
   gridSize: number;
   fogEnabled: boolean;
+  visibleTokenIds: Set<string>;
 }>();
 
 const lightTokens = computed(() =>
-  props.tokens.filter((t) => t.character?.lightEnabled && (t.character.lightRangeMeters ?? 0) > 0),
+  props.tokens.filter(
+    (t) =>
+      t.character?.lightEnabled &&
+      (t.character.lightRangeMeters ?? 0) > 0 &&
+      props.visibleTokenIds.has(t.id),
+  ),
 );
 
 const visionTintTokens = computed(() =>

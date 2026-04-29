@@ -146,6 +146,9 @@ namespace Noctaris.Migrations
                     b.Property<double>("LightRangeMeters")
                         .HasColumnType("double precision");
 
+                    b.Property<double>("LightVisibilityRange")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid?>("MediaFileId")
                         .HasColumnType("uuid");
 
