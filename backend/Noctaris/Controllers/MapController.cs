@@ -170,5 +170,66 @@ public class MapController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
         }
     }
+
+    [HttpPost("stage/{stageId}/portals")]
+    [Authorize]
+    public async Task<IActionResult> CreatePortal([FromRoute] Guid stageId, [FromBody] StagePortalDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.CreatePortal(stageId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPut("stage/{stageId}/portals/{portalId}")]
+    [Authorize]
+    public async Task<IActionResult> UpdatePortal([FromRoute] Guid stageId, [FromRoute] Guid portalId, [FromBody] StagePortalDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.UpdatePortal(portalId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpDelete("stage/{stageId}/portals/{portalId}")]
+    [Authorize]
+    public async Task<IActionResult> DeletePortal([FromRoute] Guid stageId, [FromRoute] Guid portalId)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _mapService.DeletePortal(portalId, originClientId);
+            return Ok(new { message = "Portail supprimé." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPost("stage/{stageId}/portals/{portalId}/traverse")]
+    [Authorize]
+    public async Task<IActionResult> TraversePortal([FromRoute] Guid stageId, [FromRoute] Guid portalId, [FromBody] TraversePortalRequest request)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.TraversePortal(portalId, request.TokenId, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+}
+
+public class TraversePortalRequest
+{
+    public Guid TokenId { get; set; }
 }
 

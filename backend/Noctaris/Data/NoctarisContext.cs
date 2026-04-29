@@ -36,6 +36,7 @@ namespace Noctaris.Data
         public DbSet<EncounterTemplateEntry> EncounterTemplateEntries { get; set; }
         public DbSet<ConditionDefinition> ConditionDefinitions { get; set; }
         public DbSet<TokenCondition> TokenConditions { get; set; }
+        public DbSet<StagePortal> StagePortals { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -208,6 +209,18 @@ namespace Noctaris.Data
             modelBuilder.Entity<ConditionDefinition>()
                 .HasIndex(d => d.Key)
                 .IsUnique();
+
+            modelBuilder.Entity<StagePortal>()
+                .HasOne(p => p.SourceStage)
+                .WithMany(s => s.Portals)
+                .HasForeignKey(p => p.SourceStageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<StagePortal>()
+                .HasOne(p => p.TargetStage)
+                .WithMany()
+                .HasForeignKey(p => p.TargetStageId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 

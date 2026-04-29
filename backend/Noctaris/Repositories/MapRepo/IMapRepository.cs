@@ -14,5 +14,10 @@ namespace Noctaris.Repositories.MapRepo
         Task<MapStage?> FetchMapStageByIdAsync(Guid id);
         Task DeleteMapStageAsync(MapStage stage);
         Task<MapStage?> FetchMapStageAsync(Guid id);
+        Task<ICollection<StagePortal>> FetchPortalsByStageAsync(Guid stageId);
+        Task<StagePortal?> FetchPortalByIdAsync(Guid id);
+        Task<StagePortal> CreatePortalAsync(StagePortal portal);
+        Task UpdatePortalAsync(StagePortal portal);
+        Task DeletePortalAsync(StagePortal portal);
     }
 }

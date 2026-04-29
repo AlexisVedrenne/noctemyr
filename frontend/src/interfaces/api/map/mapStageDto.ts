@@ -1,6 +1,7 @@
 // src/interfaces/api/mapStage.ts
 import { z } from 'zod';
 import { TokenDtoSchema } from './tokenDto';
+import { StagePortalDtoSchema } from './stagePortalDto';
 
 export const MapStageDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
@@ -28,6 +29,7 @@ export const MapStageDtoSchema = z.object({
   fogResolution: z.number().optional(),
   spawnPointX: z.number().optional(),
   spawnPointY: z.number().optional(),
+  portals: z.array(StagePortalDtoSchema).optional(),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

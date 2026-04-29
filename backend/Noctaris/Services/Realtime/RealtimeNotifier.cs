@@ -53,6 +53,9 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastStageActivated(string campaignId, MapStageDto stage, string? originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).StageActivated(campaignId, stage, originClientId ?? string.Empty);
 
+        public Task BroadcastTokenMovedToStage(string campaignId, string sourceStageId, string targetStageId, TokenDto token, string? originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, originClientId ?? string.Empty);
+
         //Map
         public Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).MapCreated(campaignId, payload, originClientId);

@@ -105,7 +105,6 @@
         >
           <q-tooltip>Rencontres</q-tooltip>
         </q-btn>
-
         <q-btn
           flat
           round
@@ -128,7 +127,7 @@
     </q-toolbar>
 
     <!-- Canvas / Map Area with pan & zoom -->
-    <div class="canvas-container">
+    <div class="canvas-container" ref="canvasContainerRef">
       <!-- Left Tool Dock -->
       <div class="tool-dock column">
         <q-btn round dense flat icon="pan_tool" color="accent" />
@@ -189,7 +188,15 @@
           </q-fab-action>
         </q-fab>
 
-        <!-- Quick lighting presets -->
+        <q-btn
+          v-if="isMJ && campaignStatus === 'Preparation'"
+          round dense flat
+          icon="mdi-door-open"
+          :color="addingPortal ? 'cyan-4' : 'accent'"
+          @click="addingPortal = !addingPortal"
+        >
+          <q-tooltip>{{ addingPortal ? 'Annuler placement' : 'Placer un portail' }}</q-tooltip>
+        </q-btn>
       </div>
 
       <!-- Spawn overlay (MJ en mode invocation) -->
@@ -231,7 +238,7 @@
           :mapWidth="MAP_WIDTH"
           :mapHeight="MAP_HEIGHT"
           :apiBase="apiBase!"
-          :zoom="zoom"
+          :zoom="scale"
           :selectedTokenId="tokenStore.selected.tokenId"
           :isMJ="isMJ"
           :currentUserId="currentUserId"
@@ -297,14 +304,103 @@
         class="spawn-point-marker"
         :class="{ dragging: draggingSpawn }"
         :style="{
-          left: (pan.x + (tempSpawnX ?? map.currentStage.spawnPointX ?? 0) * zoom) + 'px',
-          top: (pan.y + (tempSpawnY ?? map.currentStage.spawnPointY ?? 0) * zoom) + 'px',
+          left: (pan.x + (tempSpawnX ?? map.currentStage.spawnPointX ?? 0) * scale) + 'px',
+          top: (pan.y + (tempSpawnY ?? map.currentStage.spawnPointY ?? 0) * scale) + 'px',
         }"
         @pointerdown.stop="onSpawnPointerDown"
       >
         <q-icon name="mdi-map-marker-star" size="28px" color="yellow" />
         <q-tooltip>Point d'apparition joueurs (glisser pour déplacer)</q-tooltip>
       </div>
+
+      <!-- Portals -->
+      <template v-for="portal in (map.currentStage?.portals ?? [])" :key="portal.id">
+        <div
+          class="stage-portal"
+          :class="{
+            'stage-portal--editable': isMJ && campaignStatus === 'Preparation',
+            'stage-portal--dragging': draggingPortalId === portal.id,
+          }"
+          :style="{
+            left: (pan.x + (draggingPortalId === portal.id && draggingPortalPos ? draggingPortalPos.posX : portal.posX) * scale) + 'px',
+            top: (pan.y + (draggingPortalId === portal.id && draggingPortalPos ? draggingPortalPos.posY : portal.posY) * scale) + 'px',
+          }"
+          @click.stop="onPortalClick(portal)"
+          @pointerdown.stop="isMJ && campaignStatus === 'Preparation' ? onPortalPointerDown($event, portal) : undefined"
+        >
+          <q-icon :name="portal.icon || 'mdi-elevator'" size="20px" color="white" />
+          <q-btn
+            v-if="isMJ && campaignStatus === 'Preparation'"
+            class="portal-delete-btn"
+            flat round dense size="xs"
+            icon="delete" color="negative"
+            @click.stop="onDeletePortal(portal)"
+          />
+          <q-tooltip v-if="!isMJ">Emprunter ce portail</q-tooltip>
+        </div>
+      </template>
+
+      <!-- Portal placement overlay (MJ) -->
+      <div v-if="addingPortal && isMJ" class="spawn-overlay" @click="onPortalPlacementClick">
+        <q-icon name="mdi-door-open" size="48px" color="cyan-4" class="q-mb-sm" />
+        <div class="text-body2 text-cream">Cliquez sur la carte pour placer le portail</div>
+        <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="addingPortal = false" />
+      </div>
+
+      <!-- Portal config dialog -->
+      <q-dialog v-model="portalDialog" persistent>
+        <q-card style="min-width: 360px">
+          <q-card-section class="text-h6">Nouveau portail</q-card-section>
+          <q-card-section class="q-pt-none q-gutter-sm">
+            <q-input v-model="portalForm.label" label="Label *" dense outlined />
+            <q-select
+              v-model="portalForm.targetStageId"
+              :options="portalTargetOptions"
+              option-value="id"
+              option-label="label"
+              emit-value
+              map-options
+              label="Étage cible *"
+              dense outlined
+              @update:model-value="portalForm.returnPortalId = ''"
+            />
+            <q-select
+              v-model="portalForm.returnPortalId"
+              :options="portalReturnOptions"
+              option-value="id"
+              option-label="label"
+              emit-value
+              map-options
+              clearable
+              label="Portail retour (optionnel)"
+              hint="Si défini, arrive à ce portail. Sinon, spawn point de l'étage."
+              dense outlined
+              :disable="!portalForm.targetStageId || portalReturnOptions.length === 0"
+            />
+            <q-select
+              v-model="portalForm.icon"
+              :options="portalIconOptions"
+              option-value="value"
+              option-label="label"
+              emit-value
+              map-options
+              label="Icône"
+              dense outlined
+            >
+              <template #option="scope">
+                <q-item v-bind="scope.itemProps">
+                  <q-item-section avatar><q-icon :name="scope.opt.value" /></q-item-section>
+                  <q-item-section>{{ scope.opt.label }}</q-item-section>
+                </q-item>
+              </template>
+            </q-select>
+          </q-card-section>
+          <q-card-actions align="right">
+            <q-btn flat label="Annuler" v-close-popup />
+            <q-btn color="primary" label="Créer" @click="onConfirmCreatePortal" :disable="!portalForm.targetStageId || !portalForm.label" />
+          </q-card-actions>
+        </q-card>
+      </q-dialog>
 
       <!-- Overlays -->
       <div class="overlay-top-center text-grey-3">
@@ -470,6 +566,7 @@ import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
+import notify from 'src/plugin/notify';
 import { useGridSnap } from 'src/composables/useGridSnap';
 import { usePanZoom } from 'src/composables/usePanZoom';
 import { useVision } from 'src/composables/useVision';
@@ -504,6 +601,7 @@ import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
 
@@ -618,8 +716,8 @@ function _firePing() {
   const viewport = _ping.viewport;
   if (!viewport) return;
   const rect = viewport.getBoundingClientRect();
-  const worldX = (_ping.curX - rect.left - pan.x) / zoom.value;
-  const worldY = (_ping.curY - rect.top - pan.y) / zoom.value;
+  const worldX = (_ping.curX - rect.left - pan.x) / scale.value;
+  const worldY = (_ping.curY - rect.top - pan.y) / scale.value;
   const stageId = map.currentStage?.id;
   const senderName = session.getUser()?.pseudo ?? session.getUser()?.email ?? 'Anonyme';
   if (stageId && senderName) {
@@ -672,8 +770,8 @@ function onSpawnPointerDown(e: PointerEvent) {
 
   const onMove = (me: PointerEvent) => {
     const rect = container.getBoundingClientRect();
-    tempSpawnX.value = (me.clientX - rect.left - pan.x) / zoom.value;
-    tempSpawnY.value = (me.clientY - rect.top - pan.y) / zoom.value;
+    tempSpawnX.value = (me.clientX - rect.left - pan.x) / scale.value;
+    tempSpawnY.value = (me.clientY - rect.top - pan.y) / scale.value;
   };
   const onUp =  () => {
     window.removeEventListener('pointermove', onMove);
@@ -692,8 +790,8 @@ async function onSpawnClick(e: MouseEvent) {
   if (!spawningTemplateId.value) return;
   const el = e.currentTarget as HTMLElement;
   const rect = el.getBoundingClientRect();
-  const x = (e.clientX - rect.left - pan.x) / zoom.value;
-  const y = (e.clientY - rect.top - pan.y) / zoom.value;
+  const x = (e.clientX - rect.left - pan.x) / scale.value;
+  const y = (e.clientY - rect.top - pan.y) / scale.value;
   const stageId = map.currentStage?.id;
   const campaignId = campaign.currentCampaignId;
   if (!stageId || !campaignId) return;
@@ -704,6 +802,120 @@ async function onSpawnClick(e: MouseEvent) {
     const existing = tokenStore.tokensByStage[stageId] ?? [];
     if (!existing.find((t) => t.id === token.id)) tokenStore.addToken(stageId, token);
   }
+}
+
+// Portal management (MJ)
+const addingPortal = ref(false);
+const portalDialog = ref(false);
+const draggingPortalId = ref<string | null>(null);
+const draggingPortalPos = ref<{ posX: number; posY: number } | null>(null);
+const portalForm = ref({ posX: 0, posY: 0, targetStageId: '', label: '', icon: 'mdi-elevator', targetX: 0, targetY: 0, returnPortalId: '' });
+
+const portalTargetOptions = computed(() => {
+  const currentStageId = map.currentStage?.id;
+  return map.maps.flatMap((m) =>
+    (m.stages ?? [])
+      .filter((s) => s.id !== currentStageId)
+      .map((s) => ({ id: s.id, label: `${m.name} — ${s.name}` })),
+  );
+});
+
+const portalReturnOptions = computed(() => {
+  const targetStage = map.maps.flatMap((m) => m.stages ?? []).find((s) => s.id === portalForm.value.targetStageId);
+  return (targetStage?.portals ?? []).map((p) => ({ id: p.id, label: p.label || p.id }));
+});
+
+const portalIconOptions = [
+  { value: 'mdi-elevator', label: 'Ascenseur' },
+  { value: 'mdi-stairs-up', label: 'Escalier montant' },
+  { value: 'mdi-stairs-down', label: 'Escalier descendant' },
+  { value: 'mdi-gate', label: 'Portail' },
+  { value: 'mdi-arrow-right-circle', label: 'Passage' },
+];
+
+function onPortalPlacementClick(e: MouseEvent) {
+  if (!addingPortal.value || !isMJ.value) return;
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  const x = (e.clientX - rect.left - pan.x) / scale.value;
+  const y = (e.clientY - rect.top - pan.y) / scale.value;
+  portalForm.value = { posX: x, posY: y, targetStageId: '', label: '', icon: 'mdi-elevator', targetX: 0, targetY: 0, returnPortalId: '' };
+  addingPortal.value = false;
+  portalDialog.value = true;
+}
+
+async function onConfirmCreatePortal() {
+  const stageId = map.currentStage?.id;
+  if (!stageId || !portalForm.value.targetStageId || !portalForm.value.label) return;
+  const targetStage = map.maps.flatMap((m) => m.stages ?? []).find((s) => s.id === portalForm.value.targetStageId);
+  const returnPortal = portalForm.value.returnPortalId
+    ? (targetStage?.portals ?? []).find((p) => p.id === portalForm.value.returnPortalId)
+    : undefined;
+  portalForm.value.targetX = returnPortal?.posX ?? targetStage?.spawnPointX ?? 0;
+  portalForm.value.targetY = returnPortal?.posY ?? targetStage?.spawnPointY ?? 0;
+  try {
+    await api.post(`map/stage/${stageId}/portals`, portalForm.value);
+    if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
+  } catch {
+    notify.errorNotify('Erreur lors de la création du portail.');
+  }
+  portalDialog.value = false;
+}
+
+async function onDeletePortal(portal: StagePortalDto) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  try {
+    await api.delete(`map/stage/${stageId}/portals/${portal.id}`);
+    if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
+  } catch {
+    notify.errorNotify('Erreur lors de la suppression du portail.');
+  }
+}
+
+function onPortalPointerDown(e: PointerEvent, portal: StagePortalDto) {
+  if (!isMJ.value) return;
+  e.stopPropagation();
+  const container = (e.currentTarget as HTMLElement).closest('.canvas-container');
+  if (!container) return;
+  draggingPortalId.value = portal.id;
+  draggingPortalPos.value = { posX: portal.posX, posY: portal.posY };
+
+  const onMove = (me: PointerEvent) => {
+    const rect = container.getBoundingClientRect();
+    draggingPortalPos.value = {
+      posX: (me.clientX - rect.left - pan.x) / scale.value,
+      posY: (me.clientY - rect.top - pan.y) / scale.value,
+    };
+  };
+  const onUp = () => {
+    window.removeEventListener('pointermove', onMove);
+    const stageId = map.currentStage?.id;
+    const pos = draggingPortalPos.value;
+    draggingPortalId.value = null;
+    draggingPortalPos.value = null;
+    if (stageId && pos) {
+      api.put(`map/stage/${stageId}/portals/${portal.id}`, { ...portal, ...pos })
+        .then(() => { if (campaign.currentCampaignId) void map.fetchAll(campaign.currentCampaignId); })
+        .catch(() => notify.errorNotify('Erreur lors du déplacement du portail.'));
+    }
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp, { once: true });
+}
+
+function onPortalClick(portal: StagePortalDto) {
+  if (campaignStatus.value === 'Preparation') return;
+  const tokenId = tokenStore.selected.tokenId;
+  if (!tokenId) {
+    notify.infoNotify('Sélectionnez un token pour emprunter ce portail.');
+    return;
+  }
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  void api
+    .post(`map/stage/${stageId}/portals/${portal.id}/traverse`, { tokenId })
+    .catch(() => notify.errorNotify('Erreur lors de la traversée du portail.'));
 }
 
 // MapPin state
@@ -738,7 +950,7 @@ function onPinEdit(pin: MapPinDto) {
 function onPlacePinAt(x: number, y: number) {
   placingPin.value = false;
   editingPin.value = null;
-  pendingPinPos.value = { x: x / zoom.value, y: y / zoom.value };
+  pendingPinPos.value = { x: x / scale.value, y: y / scale.value };
   pinEditorOpen.value = true;
 }
 function onPinCreated(pin: MapPinDto) {
@@ -851,6 +1063,17 @@ onMounted(async () => {
       map.currentStageLevel = stage.level ?? 0;
       map.activatedStageId = stage.id;
     },
+    onTokenMovedToStage: (_campaignId, sourceStageId, targetStageId, token) => {
+      tokenStore.moveTokenToStage(sourceStageId, targetStageId, token);
+      if (token.id === tokenStore.selected.tokenId) {
+        const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === targetStageId));
+        const targetStage = targetMap?.stages?.find((s) => s.id === targetStageId);
+        if (targetMap && targetStage) {
+          if (map.currentMapId !== targetMap.id) map.setCurrentMap(targetMap.id);
+          map.currentStageLevel = targetStage.level ?? 0;
+        }
+      }
+    },
   });
 
   window.addEventListener('keydown', onKeyDown);
@@ -877,8 +1100,10 @@ const GRID_SIZE = computed(() => map.gridSize);
 const mapUrl = computed(() => map.mapUrl);
 
 // Pan & zoom
+const canvasContainerRef = ref<HTMLElement | null>(null);
 const {
   zoom,
+  scale,
   pan,
   stageStyle,
   onWheel,
@@ -887,7 +1112,8 @@ const {
   onPointerUp,
   zoomIn,
   zoomOut,
-  resetView,
+  fitView,
+  centerOn,
 } = usePanZoom(
   () => MAP_WIDTH.value,
   () => MAP_HEIGHT.value,
@@ -896,11 +1122,19 @@ const {
 watch(
   () => map.currentStageLevel,
   async () => {
-    resetView();
     const stageId = map.currentStage?.id;
     if (stageId) {
       await tokenStore.fetchAllByStage(stageId);
       await pinStore.fetchByStage(stageId);
+    }
+    const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
+    const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
+    fitView(vw, vh);
+    const myToken = (tokenStore.tokensByStage[stageId ?? ''] ?? []).find(
+      (t) => t.character?.owner?.id === currentUserId.value,
+    );
+    if (myToken) {
+      centerOn(myToken.positionX, myToken.positionY, vw, vh);
     }
   },
 );
@@ -1097,8 +1331,8 @@ async function onDrop(e: DragEvent) {
     const { id } = JSON.parse(data);
     const stageEl = e.currentTarget as HTMLElement;
     const rect = stageEl.getBoundingClientRect();
-    const localX = (e.clientX - rect.left) / zoom.value;
-    const localY = (e.clientY - rect.top) / zoom.value;
+    const localX = (e.clientX - rect.left) / scale.value;
+    const localY = (e.clientY - rect.top) / scale.value;
     const { snapToGrid } = useGridSnap(
       () => GRID_SIZE.value,
       () => MAP_WIDTH.value,
@@ -1163,6 +1397,55 @@ async function onDrop(e: DragEvent) {
   &.dragging {
     cursor: grabbing;
     filter: drop-shadow(0 4px 8px rgba(255,220,0,0.5));
+  }
+}
+
+.stage-portal {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  pointer-events: all;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: rgba(20, 20, 25, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  padding: 6px 8px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+
+  .portal-label {
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .portal-delete-btn {
+    opacity: 0;
+    transition: opacity 120ms;
+    position: absolute;
+    top: -8px;
+    right: -8px;
+  }
+
+  &.stage-portal--editable {
+    cursor: grab;
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    &:hover .portal-delete-btn {
+      opacity: 1;
+    }
+  }
+
+  &.stage-portal--dragging {
+    cursor: grabbing;
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
   }
 }
 

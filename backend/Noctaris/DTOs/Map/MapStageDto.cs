@@ -77,6 +77,10 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("spawnPointY")]
         public float SpawnPointY { get; set; } = 0;
 
+        // --- Portails inter-étage ---
+        [JsonPropertyName("portals")]
+        public ICollection<StagePortalDto> Portals { get; set; } = new List<StagePortalDto>();
+
         // --- Métadonnées ---
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

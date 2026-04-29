@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 28 avril 2026
+> Dernière mise à jour : 29 avril 2026
 
 ---
 
@@ -160,12 +160,13 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 - ~~**Notes de préparation MJ**~~ — abandonné, remplacé par MapPins
 - [x] **GameActorsPanel** — compléter l'UI de gestion des personnages en jeu
 - [x] **GameScenesPanel** — compléter l'UI de navigation entre cartes/stages
-- [ ] **Navigation carte joueurs (MapStage)** — rendre fonctionnel le changement de scène côté joueurs
-  - Côté joueurs : sélecteur de carte (stage) masqué — seul le MJ choisit la scène active
-  - MJ active une carte → tous les joueurs présents sont déplacés sur cette carte (broadcast SignalR `StageActivated`)
-  - Nouveau champ `SpawnPointX / SpawnPointY` sur `MapStage` — point d'apparition par défaut
-  - Lors de l'activation : si aucun token joueur présent sur la scène cible → spawn au point d'apparition
-  - UI MJ : indicateur visuel du point d'apparition sur la carte (draggable pour repositionner)
+- [x] **Navigation carte joueurs (MapStage)** — rendre fonctionnel le changement de scène côté joueurs
+  - [x] Côté joueurs : sélecteur de carte (stage) masqué — seul le MJ choisit la scène active
+  - [x] MJ active une carte → tous les joueurs présents sont déplacés sur cette carte (broadcast SignalR `StageActivated`)
+  - [x] Nouveau champ `SpawnPointX / SpawnPointY` sur `MapStage` — point d'apparition par défaut (migration `AddSpawnPoint`)
+  - [x] UI MJ : marqueur draggable sur la carte, sauvegardé en DB via `SaveMapStageConfig`
+  - [x] `activatedStageId` dans MapStore — découple le badge "Actif/Joueurs ici" de la navigation MJ locale
+  - ⚠️ Spawn automatique au point d'apparition si aucun token présent — non implémenté (tokens ne se déplacent pas auto)
 - [ ] **Boutons de navigation inter-étage** — entité `StagePortal` (mapStageId source, posX, posY, targetStageId, targetX, targetY, label?)
   - Placés sur la carte par le MJ (ex : devant un escalier)
   - Joueur voit un bouton cliquable sur la carte → clic déplace son token au stage/position cible
@@ -391,7 +392,7 @@ Table existante `CampaignUserRole` — enrichir l'enum : `MJ | CoMJ | Player`
 | Nom token masquable (joueurs) | ✅ complet |
 | Visibilité token via lumière (LightVisibilityRange) | 🔲 planifié |
 | Fix ambiance couleur vs lumière token (layer ordering) | 🔲 planifié |
-| Navigation carte joueurs (StageActivated, spawn point) | 🔲 planifié |
+| Navigation carte joueurs (StageActivated, spawn point) | ✅ complet (broadcast + marqueur draggable, spawn auto non fait) |
 | Portails inter-étage (StagePortal, boutons carte) | 🔲 planifié |
 | Inventaire générique (InventoryItem) | 🔲 planifié (Phase 2.5) |
 | Fiche personnage squelette (double-clic token) | 🔲 planifié (Phase 2.5) |

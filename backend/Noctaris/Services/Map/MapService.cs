@@ -2,6 +2,7 @@
 using Noctaris.DTOs.Map;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MapRepo;
+using Noctaris.Repositories.TokenRepo;
 using Noctaris.Entities;
 using Noctaris.Repositories.CampaignRepo;
 using System.Collections.ObjectModel;
@@ -17,14 +18,16 @@ namespace Noctaris.Services.MapService
         private readonly ICampaignRepository _campaignRepository;
         private readonly IMediaService _mediaService;
         private readonly IRealtimeNotifier _realtime;
+        private readonly ITokenRepository _tokenRepository;
 
-        public MapService(IMapper mapper, IMapRepository repository,ICampaignRepository campaignRepository,IMediaService mediaService,IRealtimeNotifier realtime)
+        public MapService(IMapper mapper, IMapRepository repository, ICampaignRepository campaignRepository, IMediaService mediaService, IRealtimeNotifier realtime, ITokenRepository tokenRepository)
         {
             _mapper = mapper;
             _mapRepository = repository;
             _campaignRepository = campaignRepository;
             _mediaService = mediaService;
             _realtime = realtime;
+            _tokenRepository = tokenRepository;
         }
 
         public async Task<ICollection<MapDto>> FetchAllMapFromCampaign(Guid idCampaign)
@@ -316,6 +319,111 @@ namespace Noctaris.Services.MapService
             {
                 throw new Exception("Impossible d'activer la carte.", ex);
             }
+        }
+
+        public async Task<StagePortalDto> CreatePortal(Guid stageId, StagePortalDto dto, string? originClientId)
+        {
+            try
+            {
+                var stage = await _mapRepository.FetchMapStageAsync(stageId)
+                    ?? throw new AppException("Stage introuvable.", 404);
+
+                var portal = new StagePortal
+                {
+                    SourceStageId = stageId,
+                    TargetStageId = dto.TargetStageId,
+                    PosX = dto.PosX,
+                    PosY = dto.PosY,
+                    TargetX = dto.TargetX,
+                    TargetY = dto.TargetY,
+                    Label = dto.Label,
+                    Icon = string.IsNullOrEmpty(dto.Icon) ? "mdi-door" : dto.Icon,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+
+                await _mapRepository.CreatePortalAsync(portal);
+                var updatedStage = await _mapRepository.FetchMapStageAsync(stageId);
+                var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+                await _realtime.BroadcastStageUpdated(stageId.ToString(), stageDto, originClientId ?? string.Empty);
+                return _mapper.Map<StagePortalDto>(portal);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de créer le portail.", ex); }
+        }
+
+        public async Task<StagePortalDto> UpdatePortal(Guid portalId, StagePortalDto dto, string? originClientId)
+        {
+            try
+            {
+                var portal = await _mapRepository.FetchPortalByIdAsync(portalId)
+                    ?? throw new AppException("Portail introuvable.", 404);
+
+                portal.PosX = dto.PosX;
+                portal.PosY = dto.PosY;
+                portal.TargetX = dto.TargetX;
+                portal.TargetY = dto.TargetY;
+                portal.TargetStageId = dto.TargetStageId;
+                portal.Label = dto.Label;
+                portal.Icon = string.IsNullOrEmpty(dto.Icon) ? "mdi-door" : dto.Icon;
+                portal.UpdatedAt = DateTime.UtcNow;
+
+                await _mapRepository.UpdatePortalAsync(portal);
+                var updatedStage = await _mapRepository.FetchMapStageAsync(portal.SourceStageId);
+                var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+                await _realtime.BroadcastStageUpdated(portal.SourceStageId.ToString(), stageDto, originClientId ?? string.Empty);
+                return _mapper.Map<StagePortalDto>(portal);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour le portail.", ex); }
+        }
+
+        public async Task DeletePortal(Guid portalId, string? originClientId)
+        {
+            try
+            {
+                var portal = await _mapRepository.FetchPortalByIdAsync(portalId)
+                    ?? throw new AppException("Portail introuvable.", 404);
+
+                var sourceStageId = portal.SourceStageId;
+                await _mapRepository.DeletePortalAsync(portal);
+                var updatedStage = await _mapRepository.FetchMapStageAsync(sourceStageId);
+                var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+                await _realtime.BroadcastStageUpdated(sourceStageId.ToString(), stageDto, originClientId ?? string.Empty);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de supprimer le portail.", ex); }
+        }
+
+        public async Task<TokenDto> TraversePortal(Guid portalId, Guid tokenId, string? originClientId)
+        {
+            try
+            {
+                var portal = await _mapRepository.FetchPortalByIdAsync(portalId)
+                    ?? throw new AppException("Portail introuvable.", 404);
+
+                var token = await _tokenRepository.FetchTokenByIdAsync(tokenId)
+                    ?? throw new AppException("Token introuvable.", 404);
+
+                if (token.StageId != portal.SourceStageId)
+                    throw new AppException("Ce token n'est pas sur la scène source du portail.", 400);
+
+                var sourceStageId = token.StageId.ToString();
+                token.StageId = portal.TargetStageId;
+                token.PositionX = portal.TargetX;
+                token.PositionY = portal.TargetY;
+                token.UpdatedAt = DateTime.UtcNow;
+
+                await _tokenRepository.UpdateTokenAsync(token);
+                var updatedToken = await _tokenRepository.FetchTokenByIdAsync(tokenId);
+                var tokenDto = _mapper.Map<TokenDto>(updatedToken);
+
+                var campaignId = portal.SourceStage.Map.Campaign.Id.ToString();
+                await _realtime.BroadcastTokenMovedToStage(campaignId, sourceStageId, portal.TargetStageId.ToString(), tokenDto, originClientId);
+                return tokenDto;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de traverser le portail.", ex); }
         }
     }
 }

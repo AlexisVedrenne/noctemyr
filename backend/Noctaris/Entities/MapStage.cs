@@ -13,6 +13,7 @@
         // --- Relations ---
         public Map Map { get; set; } = null!;
         public ICollection<Token> Tokens { get; set; } = new List<Token>();
+        public ICollection<StagePortal> Portals { get; set; } = new List<StagePortal>();
 
         // --- Média ---
         public Guid? MediaFileId { get; set; }

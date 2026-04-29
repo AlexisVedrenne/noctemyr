@@ -13,5 +13,9 @@ namespace Noctaris.Services.MapService
         Task SaveMapConfig(MapDto mapDto,string originClientId);
         Task SaveMapStageConfig(MapStageDto mapStageDto,string originClientId);
         Task<MapStageDto> ActivateStage(Guid stageId, string? originClientId);
+        Task<StagePortalDto> CreatePortal(Guid stageId, StagePortalDto dto, string? originClientId);
+        Task<StagePortalDto> UpdatePortal(Guid portalId, StagePortalDto dto, string? originClientId);
+        Task DeletePortal(Guid portalId, string? originClientId);
+        Task<TokenDto> TraversePortal(Guid portalId, Guid tokenId, string? originClientId);
     }
 }

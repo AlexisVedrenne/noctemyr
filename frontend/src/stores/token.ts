@@ -68,6 +68,13 @@ export const TokenStore = defineStore('token', {
       const t = arr.find((k) => k.id === tokenId);
       if (t && t.conditions) t.conditions = t.conditions.filter((c) => c.id !== conditionId);
     },
+    moveTokenToStage(sourceStageId: string, targetStageId: string, token: TokenDto) {
+      this.removeToken(sourceStageId, token.id);
+      if (!this.tokensByStage[targetStageId]) this.tokensByStage[targetStageId] = [];
+      const existing = this.tokensByStage[targetStageId].find((t) => t.id === token.id);
+      if (existing) Object.assign(existing, token);
+      else this.tokensByStage[targetStageId].push(token);
+    },
     // API actions
     async fetchAllByStage(stageId: string) {
       try {

@@ -20,6 +20,7 @@ namespace Noctaris.Repositories.MapRepo
             {
                 return await _context.Maps
                     .Include(m => m.Stages)
+                        .ThenInclude(s => s.Portals)
                     .Where(m => m.Campaign.Id == idCompaign).ToListAsync();
             }
             catch (Exception ex)
@@ -116,8 +117,9 @@ namespace Noctaris.Repositories.MapRepo
             try
             {
                 return await _context.MapStages
-                    .Include(s=>s.Map)
-                        .ThenInclude(m=>m.Campaign)
+                    .Include(s => s.Map)
+                        .ThenInclude(m => m.Campaign)
+                    .Include(s => s.Portals)
                     .SingleOrDefaultAsync(m => m.Id == id);
             }
             catch (Exception ex)
@@ -147,6 +149,76 @@ namespace Noctaris.Repositories.MapRepo
             catch (Exception ex)
             {
                 throw new Exception("Erreur lors de la récupération d'une carte.", ex);
+            }
+        }
+
+        public async Task<ICollection<StagePortal>> FetchPortalsByStageAsync(Guid stageId)
+        {
+            try
+            {
+                return await _context.StagePortals
+                    .Where(p => p.SourceStageId == stageId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération des portails.", ex);
+            }
+        }
+
+        public async Task<StagePortal?> FetchPortalByIdAsync(Guid id)
+        {
+            try
+            {
+                return await _context.StagePortals
+                    .Include(p => p.SourceStage)
+                        .ThenInclude(s => s.Map)
+                            .ThenInclude(m => m.Campaign)
+                    .SingleOrDefaultAsync(p => p.Id == id);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération d'un portail.", ex);
+            }
+        }
+
+        public async Task<StagePortal> CreatePortalAsync(StagePortal portal)
+        {
+            try
+            {
+                _context.StagePortals.Add(portal);
+                await _context.SaveChangesAsync();
+                return await FetchPortalByIdAsync(portal.Id) ?? portal;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la création d'un portail.", ex);
+            }
+        }
+
+        public async Task UpdatePortalAsync(StagePortal portal)
+        {
+            try
+            {
+                _context.StagePortals.Update(portal);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la mise à jour d'un portail.", ex);
+            }
+        }
+
+        public async Task DeletePortalAsync(StagePortal portal)
+        {
+            try
+            {
+                _context.StagePortals.Remove(portal);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la suppression d'un portail.", ex);
             }
         }
     }

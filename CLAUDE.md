@@ -35,7 +35,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 13 migrations nommées (dernière : AddEncounterTemplateEntryCount)
+Migrations/      → 15 migrations nommées (dernière : AddSpawnPoint)
 ```
 
 ## Architecture frontend
@@ -63,7 +63,7 @@ CampaignUserRole (jointure joueurs/rôles par campagne)
 
 **Entités importantes :**
 - `Character` : vision (range, angle, mode), lighting (range, color, intensity), token dimensions/scale/opacity
-- `MapStage` : dimensions, gridSize, lighting global, ambiance (color/brightness/saturation/volume), fog (enabled, explorationEnabled, opacités, couleur, résolution)
+- `MapStage` : dimensions, gridSize, lighting global, ambiance (color/brightness/saturation/volume), fog (enabled, explorationEnabled, opacités, couleur, résolution), spawnPointX/Y
 - `Token` : positionX, positionY, rotation — lié à Character + MapStage
 
 ---
@@ -81,6 +81,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `MapCreated/Updated/Deleted(campaignId, MapDto, originClientId)`
 - `StageCreated/Updated/Deleted(..., MapStageDto, originClientId)`
 - `StageTokensSnapshot(stageId, IEnumerable<TokenDto>)`
+- `StageActivated(campaignId, MapStageDto, originClientId)`
 
 `originClientId` = header `X-Client-Id` pour éviter l'écho.
 
@@ -221,6 +222,7 @@ dotnet ef database update
 12. `AddTokenConditions`
 13. `AddHideNameForPlayers`
 14. `AddCampaignTagsAndVisibility`
+15. `AddSpawnPoint`
 
 ---
 
@@ -244,7 +246,7 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`
-- Phase 2 restante : Navigation carte joueurs (StageActivated), portails inter-étage, inventaire (Phase 2.5) (voir `documents/roadmap.md`)
+- Phase 2 restante : portails inter-étage, inventaire (Phase 2.5) (voir `documents/roadmap.md`)
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1
@@ -254,7 +256,7 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 
 ---
 
-## Statuts visuels tokens — architecture (à implémenter)
+## Statuts visuels tokens — architecture
 
 **Deux entités :**
 

@@ -1214,6 +1214,52 @@ namespace Noctaris.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.StagePortal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Label")
+                        .HasColumnType("text");
+
+                    b.Property<float>("PosX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("PosY")
+                        .HasColumnType("real");
+
+                    b.Property<Guid>("SourceStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<float>("TargetX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("TargetY")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceStageId");
+
+                    b.HasIndex("TargetStageId");
+
+                    b.ToTable("StagePortals");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.TimelineEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1767,6 +1813,25 @@ namespace Noctaris.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.StagePortal", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapStage", "SourceStage")
+                        .WithMany("Portals")
+                        .HasForeignKey("SourceStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.MapStage", "TargetStage")
+                        .WithMany()
+                        .HasForeignKey("TargetStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SourceStage");
+
+                    b.Navigation("TargetStage");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.TimelineEvent", b =>
                 {
                     b.HasOne("Noctaris.Entities.World", "World")
@@ -1900,6 +1965,8 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.MapStage", b =>
                 {
+                    b.Navigation("Portals");
+
                     b.Navigation("Tokens");
                 });
 
