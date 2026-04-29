@@ -22,6 +22,8 @@ namespace Noctaris.Entities
         public int? TriggerMaxCount { get; set; }
         public float TriggerRadius { get; set; } = 2f;
 
+        public string? Folder { get; set; }
+
         public Guid AuthorId { get; set; }
         public User Author { get; set; } = null!;
 

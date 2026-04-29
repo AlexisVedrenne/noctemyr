@@ -1,4 +1,4 @@
-export type MapPinType = 'Text' | 'Image';
+export type MapPinType = 'Text' | 'Image' | 'PDF';
 
 export interface MapPinDto {
   id: string;
@@ -14,6 +14,7 @@ export interface MapPinDto {
   triggerOnApproach: boolean;
   triggerMaxCount?: number;
   triggerRadius: number;
+  folder?: string;
   authorPseudo?: string;
   createdAt: string;
   updatedAt: string;
@@ -32,6 +33,7 @@ export interface CreateMapPinDto {
   triggerOnApproach: boolean;
   triggerMaxCount?: number | undefined;
   triggerRadius: number;
+  folder?: string | undefined;
 }
 
 export interface UpdateMapPinDto {
@@ -46,4 +48,5 @@ export interface UpdateMapPinDto {
   triggerOnApproach: boolean;
   triggerMaxCount?: number | undefined;
   triggerRadius: number;
+  folder?: string | undefined;
 }

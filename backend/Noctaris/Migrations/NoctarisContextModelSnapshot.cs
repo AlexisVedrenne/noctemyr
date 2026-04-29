@@ -848,6 +848,9 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Folder")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsClickable")
                         .HasColumnType("boolean");
 

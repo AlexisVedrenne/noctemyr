@@ -49,6 +49,7 @@ namespace Noctaris.Services.MapPinService
                     TriggerOnApproach = dto.TriggerOnApproach,
                     TriggerMaxCount = dto.TriggerMaxCount,
                     TriggerRadius = dto.TriggerRadius,
+                    Folder = dto.Folder,
                     AuthorId = authorId,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
@@ -84,6 +85,7 @@ namespace Noctaris.Services.MapPinService
                 pin.TriggerOnApproach = dto.TriggerOnApproach;
                 pin.TriggerMaxCount = dto.TriggerMaxCount;
                 pin.TriggerRadius = dto.TriggerRadius;
+                pin.Folder = dto.Folder;
                 pin.UpdatedAt = DateTime.UtcNow;
 
                 await _repo.UpdateAsync(pin);

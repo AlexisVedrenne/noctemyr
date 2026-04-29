@@ -19,8 +19,10 @@
       :class="{
         'pin-marker--hidden': isMJ && !pin.isVisibleToPlayers && !isPreparation,
         'pin-marker--clickable': pin.isClickable || isMJ,
+        'pin-marker--dragging': isDragging,
       }"
-      @click="onClick"
+      @mousedown.stop="onMouseDown"
+      @click.stop="onClick"
       @contextmenu.prevent="isMJ && $emit('edit', pin)"
     >
       <q-icon :name="pinIcon" :color="pinColor" size="18px" />
@@ -42,30 +44,43 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, onBeforeUnmount } from 'vue';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
+
+const DRAG_THRESHOLD = 5;
+const PIN_CENTER_X = 12;
+const PIN_CENTER_Y = 12;
 
 const props = defineProps<{
   pin: MapPinDto;
   isMJ: boolean;
   gridSize: number;
   isPreparation: boolean;
+  scale?: number | undefined;
 }>();
 
 const emit = defineEmits<{
   (e: 'click', pin: MapPinDto): void;
   (e: 'edit', pin: MapPinDto): void;
+  (e: 'dragEnd', pin: MapPinDto, newX: number, newY: number): void;
 }>();
 
-const PIN_CENTER_X = 12;
-const PIN_CENTER_Y = 12;
+// Drag state
+const isDragging = ref(false);
+const dragX = ref(props.pin.posX);
+const dragY = ref(props.pin.posY);
+let hasDragged = false;
+let startClientX = 0;
+let startClientY = 0;
+let startPosX = 0;
+let startPosY = 0;
 
 const anchorStyle = computed(() => ({
   position: 'absolute' as const,
   left: '0px',
   top: '0px',
-  transform: `translate3d(${props.pin.posX - PIN_CENTER_X}px, ${props.pin.posY - PIN_CENTER_Y * 2}px, 0)`,
-  zIndex: 15,
+  transform: `translate3d(${(isDragging.value ? dragX.value : props.pin.posX) - PIN_CENTER_X}px, ${(isDragging.value ? dragY.value : props.pin.posY) - PIN_CENTER_Y * 2}px, 0)`,
+  zIndex: isDragging.value ? 20 : 15,
 }));
 
 const showRadius = computed(() => {
@@ -83,7 +98,11 @@ const radiusStyle = computed(() => {
   };
 });
 
-const pinIcon = computed(() => (props.pin.type === 'Image' ? 'image' : 'description'));
+const pinIcon = computed(() => {
+  if (props.pin.type === 'PDF') return 'picture_as_pdf';
+  if (props.pin.type === 'Image') return 'image';
+  return 'description';
+});
 
 const pinColor = computed(() => {
   if (!props.pin.isVisibleToPlayers) return 'grey-5';
@@ -91,9 +110,58 @@ const pinColor = computed(() => {
   return 'light-blue-3';
 });
 
+function onMouseDown(e: MouseEvent) {
+  if (!props.isMJ) return;
+  e.preventDefault();
+
+  hasDragged = false;
+  isDragging.value = false;
+  startClientX = e.clientX;
+  startClientY = e.clientY;
+  startPosX = props.pin.posX;
+  startPosY = props.pin.posY;
+  dragX.value = props.pin.posX;
+  dragY.value = props.pin.posY;
+
+  document.addEventListener('mousemove', onDocMouseMove);
+  document.addEventListener('mouseup', onDocMouseUp);
+  document.body.style.userSelect = 'none';
+}
+
+function onDocMouseMove(e: MouseEvent) {
+  const dxClient = e.clientX - startClientX;
+  const dyClient = e.clientY - startClientY;
+  if (!hasDragged && Math.abs(dxClient) < DRAG_THRESHOLD && Math.abs(dyClient) < DRAG_THRESHOLD) return;
+
+  hasDragged = true;
+  isDragging.value = true;
+  const s = props.scale ?? 1;
+  dragX.value = startPosX + dxClient / s;
+  dragY.value = startPosY + dyClient / s;
+}
+
+function onDocMouseUp() {
+  document.removeEventListener('mousemove', onDocMouseMove);
+  document.removeEventListener('mouseup', onDocMouseUp);
+  document.body.style.userSelect = '';
+
+  if (hasDragged) {
+    emit('dragEnd', props.pin, dragX.value, dragY.value);
+  }
+  isDragging.value = false;
+  hasDragged = false;
+}
+
 function onClick() {
+  if (hasDragged) return;
   if (props.pin.isClickable || props.isMJ) emit('click', props.pin);
 }
+
+onBeforeUnmount(() => {
+  document.removeEventListener('mousemove', onDocMouseMove);
+  document.removeEventListener('mouseup', onDocMouseUp);
+  document.body.style.userSelect = '';
+});
 </script>
 
 <style scoped>
@@ -106,8 +174,8 @@ function onClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 50px;
+  height: 50px;
   border-radius: 50% 50% 50% 0;
   background: rgba(15, 15, 25, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -119,6 +187,13 @@ function onClick() {
 .pin-marker--clickable:hover {
   transform: scale(1.25);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.pin-marker--dragging {
+  cursor: grabbing !important;
+  transform: scale(1.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+  border-color: rgba(201, 162, 39, 0.6);
+  transition: none;
 }
 .pin-marker--hidden {
   opacity: 0.45;

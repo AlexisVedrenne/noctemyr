@@ -102,6 +102,37 @@ export const MapPinStore = defineStore('mapPin', {
       }
     },
 
+    async movePinPosition(id: string, stageId: string, newX: number, newY: number) {
+      const pin = this.pinsByStage[stageId]?.find((p) => p.id === id);
+      if (!pin) return;
+      const oldX = pin.posX;
+      const oldY = pin.posY;
+      pin.posX = newX;
+      pin.posY = newY;
+      try {
+        const dto: UpdateMapPinDto = {
+          posX: newX,
+          posY: newY,
+          type: pin.type,
+          title: pin.title,
+          content: pin.content,
+          mediaFileId: pin.mediaFileId,
+          isVisibleToPlayers: pin.isVisibleToPlayers,
+          isClickable: pin.isClickable,
+          triggerOnApproach: pin.triggerOnApproach,
+          triggerMaxCount: pin.triggerMaxCount,
+          triggerRadius: pin.triggerRadius,
+          folder: pin.folder,
+        };
+        const { data } = await api.put(`mappin/${id}`, dto);
+        this.updatePin(stageId, data as MapPinDto);
+      } catch (error: unknown) {
+        pin.posX = oldX;
+        pin.posY = oldY;
+        handleError(error);
+      }
+    },
+
     async deletePin(id: string, stageId: string) {
       try {
         await api.delete(`mappin/${id}`);

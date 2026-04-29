@@ -256,9 +256,11 @@
           :placingPin="placingPin"
           :gridSize="GRID_SIZE"
           :isPreparation="campaignStatus === 'Preparation'"
+          :scale="scale"
           @pinClick="onPinClick"
           @pinEdit="onPinEdit"
           @placePinAt="onPlacePinAt"
+          @pinDragEnd="onPinDragEnd"
         />
         <TokenLightLayer
           :tokens="tokens"
@@ -960,6 +962,10 @@ function onPinCreated(pin: MapPinDto) {
 }
 function onPinUpdated() {
   editingPin.value = null;
+}
+function onPinDragEnd(pin: MapPinDto, newX: number, newY: number) {
+  if (!map.currentStage?.id) return;
+  void pinStore.movePinPosition(pin.id, map.currentStage.id, newX, newY);
 }
 
 function checkPinProximity(tokenId: string, tokenX: number, tokenY: number) {

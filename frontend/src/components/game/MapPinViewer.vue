@@ -4,15 +4,14 @@
       <!-- Header -->
       <div class="viewer-header">
         <div class="viewer-header-left">
-          <div class="viewer-type-badge" :class="pin?.type === 'Image' ? 'badge--image' : 'badge--text'">
-            <q-icon :name="pin?.type === 'Image' ? 'image' : 'article'" size="11px" />
-            {{ pin?.type === 'Image' ? 'Image' : 'Document' }}
+          <div class="viewer-type-badge" :class="typeBadgeClass">
+            <q-icon :name="typeIcon" size="11px" />
+            {{ typeLabel }}
           </div>
           <h2 class="viewer-title">{{ pin?.title || 'Sans titre' }}</h2>
         </div>
         <q-btn flat round dense icon="close" class="viewer-close-btn" v-close-popup />
       </div>
-
       <q-separator dark />
 
       <!-- Image -->
@@ -22,6 +21,17 @@
             :src="`${apiBase}/media/file/${pin.mediaFileId}`"
             class="viewer-image"
             alt=""
+          />
+        </div>
+      </template>
+
+      <!-- PDF -->
+      <template v-else-if="pin?.type === 'PDF' && pin.mediaFileId">
+        <div class="viewer-pdf-wrap">
+          <iframe
+            :src="`${apiBase}/media/file/${pin.mediaFileId}`"
+            class="viewer-pdf"
+            title="PDF"
           />
         </div>
       </template>
@@ -45,16 +55,33 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { api } from 'src/boot/axios';
 
 const open = defineModel<boolean>({ default: false });
 
-defineProps<{
+const props = defineProps<{
   pin: MapPinDto | null;
 }>();
 
 const apiBase = api.defaults.baseURL;
+
+const typeIcon = computed(() => {
+  if (props.pin?.type === 'PDF') return 'picture_as_pdf';
+  if (props.pin?.type === 'Image') return 'image';
+  return 'article';
+});
+const typeLabel = computed(() => {
+  if (props.pin?.type === 'PDF') return 'PDF';
+  if (props.pin?.type === 'Image') return 'Image';
+  return 'Document';
+});
+const typeBadgeClass = computed(() => {
+  if (props.pin?.type === 'PDF') return 'badge--pdf';
+  if (props.pin?.type === 'Image') return 'badge--image';
+  return 'badge--text';
+});
 </script>
 
 <style scoped>
@@ -105,6 +132,12 @@ const apiBase = api.defaults.baseURL;
   background: rgba(201, 162, 39, 0.1);
   color: #c9a227;
   border: 1px solid rgba(201, 162, 39, 0.22);
+}
+
+.badge--pdf {
+  background: rgba(229, 91, 19, 0.1);
+  color: #e55b13;
+  border: 1px solid rgba(229, 91, 19, 0.22);
 }
 
 .viewer-title {
@@ -182,6 +215,21 @@ const apiBase = api.defaults.baseURL;
 }
 .viewer-content :deep(.tiptap-render strong) { color: #f0e4d2; font-weight: 600; }
 .viewer-content :deep(.tiptap-render em) { color: #a89080; }
+
+/* PDF */
+.viewer-pdf-wrap {
+  padding: 0;
+  background: rgba(0, 0, 0, 0.15);
+  display: flex;
+  justify-content: center;
+}
+
+.viewer-pdf {
+  width: 100%;
+  height: 62vh;
+  border: none;
+  border-radius: 0;
+}
 
 /* Empty */
 .viewer-empty {

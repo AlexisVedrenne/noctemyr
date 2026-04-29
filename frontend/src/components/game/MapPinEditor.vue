@@ -25,6 +25,20 @@
           </template>
         </q-input>
 
+                <!-- Folder -->
+        <q-input
+          v-model="form.folder"
+          label="Dossier (optionnel)"
+          placeholder="Ex: Villes, Donjons/Niveau 1..."
+          dense outlined dark
+          color="accent"
+          clearable
+        >
+          <template #prepend>
+            <q-icon name="folder" color="accent" size="16px" />
+          </template>
+        </q-input>
+
         <!-- Type selector -->
         <div>
           <div class="field-label q-mb-xs">Type de contenu</div>
@@ -46,6 +60,15 @@
             >
               <q-icon name="image" size="15px" />
               Image
+            </button>
+            <button
+              type="button"
+              class="type-btn"
+              :class="{ 'type-btn--active': form.type === 'PDF' }"
+              @click="form.type = 'PDF'"
+            >
+              <q-icon name="picture_as_pdf" size="15px" />
+              PDF
             </button>
           </div>
         </div>
@@ -73,13 +96,14 @@
           </div>
         </template>
 
-        <!-- Image uploader -->
+        <!-- Image / PDF uploader -->
         <template v-else>
           <div>
-            <div class="field-label q-mb-xs">Image</div>
+            <div class="field-label q-mb-xs">{{ form.type }}</div>
             <div class="upload-wrapper">
               <MediaUploader
                 ref="mediaUploaderRef"
+                :type-media="form.type == 'PDF' ? '.pdf' : 'image/*'"
                 entity-type="MapPin"
                 :media-id="form.mediaFileId"
                 @update:media-id="form.mediaFileId = $event"
@@ -192,13 +216,14 @@ const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 const form = ref({
   title: '',
-  type: 'Text' as 'Text' | 'Image',
+  type: 'Text' as 'Text' | 'Image' | 'PDF',
   mediaFileId: undefined as string | undefined,
   isVisibleToPlayers: false,
   isClickable: true,
   triggerOnApproach: false,
   triggerRadius: 2,
   triggerMaxCountInput: undefined as number | undefined,
+  folder: undefined as string | undefined,
 });
 
 // TipTap editor
@@ -263,6 +288,7 @@ watch(
         triggerOnApproach: pin.triggerOnApproach,
         triggerRadius: pin.triggerRadius,
         triggerMaxCountInput: pin.triggerMaxCount ?? undefined,
+        folder: pin.folder ?? undefined,
       };
       editor.value?.commands.setContent(pin.content ?? '');
     } else {
@@ -282,6 +308,7 @@ function resetForm() {
     triggerOnApproach: false,
     triggerRadius: 2,
     triggerMaxCountInput: undefined,
+    folder: undefined,
   };
   editor.value?.commands.clearContent();
 }
@@ -307,6 +334,7 @@ async function onSubmit() {
         triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
         triggerRadius: form.value.triggerRadius,
+        folder: form.value.folder || undefined,
       };
       const updated = await pinStore.updatePinApi(props.pin.id, props.stageId, dto);
       if (updated) emit('updated', updated);
@@ -324,11 +352,12 @@ async function onSubmit() {
         triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
         triggerRadius: form.value.triggerRadius,
+        folder: form.value.folder || undefined,
       };
       const created = await pinStore.createPin(dto);
       if (!created) return;
 
-      if (form.value.type === 'Image') {
+      if (form.value.type === 'Image' || form.value.type === 'PDF') {
         const uploadedId = await mediaUploaderRef.value?.upload(created.id);
         if (uploadedId) {
           const updateDto: UpdateMapPinDto = {
@@ -343,6 +372,7 @@ async function onSubmit() {
             triggerOnApproach: created.triggerOnApproach,
             triggerMaxCount: created.triggerMaxCount ?? undefined,
             triggerRadius: created.triggerRadius,
+            folder: created.folder ?? undefined,
           };
           const updated = await pinStore.updatePinApi(created.id, props.stageId, updateDto);
           emit('created', updated ?? created);

@@ -12,8 +12,10 @@
       :isMJ="isMJ"
       :gridSize="gridSize"
       :isPreparation="isPreparation"
+      :scale="scale"
       @click="$emit('pinClick', $event)"
       @edit="$emit('pinEdit', $event)"
+      @dragEnd="onPinDragEnd"
     />
   </div>
 </template>
@@ -29,12 +31,14 @@ const props = defineProps<{
   placingPin?: boolean;
   gridSize: number;
   isPreparation: boolean;
+  scale?: number | undefined;
 }>();
 
 const emit = defineEmits<{
   (e: 'pinClick', pin: MapPinDto): void;
   (e: 'pinEdit', pin: MapPinDto): void;
   (e: 'placePinAt', x: number, y: number): void;
+  (e: 'pinDragEnd', pin: MapPinDto, newX: number, newY: number): void;
 }>();
 
 const visiblePins = computed(() =>
@@ -55,6 +59,10 @@ function getRelativeCoords(event: MouseEvent): { x: number; y: number } {
 function onLayerClick(event: MouseEvent) {
   const { x, y } = getRelativeCoords(event);
   emit('placePinAt', x, y);
+}
+
+function onPinDragEnd(pin: MapPinDto, newX: number, newY: number) {
+  emit('pinDragEnd', pin, newX, newY);
 }
 </script>
 

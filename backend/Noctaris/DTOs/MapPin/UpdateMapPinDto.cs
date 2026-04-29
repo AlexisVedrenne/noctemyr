@@ -15,5 +15,6 @@ namespace Noctaris.DTOs.MapPin
         public bool TriggerOnApproach { get; set; }
         public int? TriggerMaxCount { get; set; }
         public float TriggerRadius { get; set; }
+        public string? Folder { get; set; }
     }
 }
