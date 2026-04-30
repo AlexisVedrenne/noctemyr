@@ -50,6 +50,7 @@ namespace Noctaris.Services.MapPinService
                     TriggerMaxCount = dto.TriggerMaxCount,
                     TriggerRadius = dto.TriggerRadius,
                     Folder = dto.Folder,
+                    IsPickupable = dto.IsPickupable,
                     AuthorId = authorId,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
@@ -86,6 +87,7 @@ namespace Noctaris.Services.MapPinService
                 pin.TriggerMaxCount = dto.TriggerMaxCount;
                 pin.TriggerRadius = dto.TriggerRadius;
                 pin.Folder = dto.Folder;
+                pin.IsPickupable = dto.IsPickupable;
                 pin.UpdatedAt = DateTime.UtcNow;
 
                 await _repo.UpdateAsync(pin);

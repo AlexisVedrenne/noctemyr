@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Condition;
+using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
@@ -135,5 +136,18 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatTurnAdvanced(campaignId, session, originClientId);
+
+        //Inventory
+        public Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemAdded(campaignId, characterId, item, originClientId);
+
+        public Task BroadcastInventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemUpdated(campaignId, characterId, item, originClientId);
+
+        public Task BroadcastInventoryItemRemoved(string campaignId, string characterId, string itemId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemRemoved(campaignId, characterId, itemId, originClientId);
+
+        public Task BroadcastInventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemGiven(campaignId, fromCharacterId, toCharacterId, item, originClientId);
     }
 }

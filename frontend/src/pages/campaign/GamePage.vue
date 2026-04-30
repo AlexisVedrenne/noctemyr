@@ -244,6 +244,7 @@
           :currentUserId="currentUserId"
           :visibleTokenIds="visibleTokenIds"
           @select="handleSelect"
+          @openSheet="openCharacterSheet"
           @move="handleMove"
           @moveFinal="handleMoveFinal"
           @delete="handleDelete"
@@ -542,7 +543,14 @@
     />
 
     <!-- MapPin Viewer -->
-    <MapPinViewer v-model="pinViewerOpen" :pin="viewingPin" />
+    <MapPinViewer
+      v-model="pinViewerOpen"
+      :pin="viewingPin"
+      :isMJ="isMJ"
+      :currentUserId="currentUserId"
+      :campaignCharacters="characterStore.getCharacters"
+      :selectedCharacterId="selectedTokenCharacter?.id ?? null"
+    />
 
     <!-- MapPin Editor (placement + édition depuis carte) -->
     <MapPinEditor
@@ -597,11 +605,13 @@ import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
+import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import { MapPinStore } from 'src/stores/mapPin';
 import { JournalStore } from 'src/stores/journal';
 import { CombatStore } from 'src/stores/combat';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
+import { InventoryStore } from 'src/stores/inventory';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
@@ -666,6 +676,22 @@ const journalStore = JournalStore();
 const combatStore = CombatStore();
 const encounterStore = EncounterStore();
 const conditionStore = ConditionStore();
+const inventoryStore = InventoryStore();
+
+// Character sheet (defined after tokenStore is available; tokens computed is declared later but tokenStore is accessible)
+function openCharacterSheet(tokenId: string) {
+  const stageTokens = tokenStore.getTokensByStage(map.currentStage?.id);
+  const token = stageTokens.find((t) => t.id === tokenId);
+  if (!token?.character) return;
+  const character = token.character;
+  if (!isMJ.value && character.owner?.id !== currentUserId.value) return;
+  dialog.showDialogComponent(CharacterSheetDialog, () => {}, {
+    character,
+    isMJ: isMJ.value,
+    currentUserId: currentUserId.value,
+    campaignCharacters: characterStore.getCharacters,
+  });
+}
 
 // Radial menu state
 const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: number } }>({
@@ -1081,6 +1107,22 @@ onMounted(async () => {
         }
       }
     },
+    onInventoryItemAdded: (_campaignId, characterId, item, originClientId) => {
+      if (originClientId === clientId) return;
+      inventoryStore.realtimeItemAdded(characterId, item);
+    },
+    onInventoryItemUpdated: (_campaignId, characterId, item, originClientId) => {
+      if (originClientId === clientId) return;
+      inventoryStore.realtimeItemUpdated(characterId, item);
+    },
+    onInventoryItemRemoved: (_campaignId, characterId, itemId, originClientId) => {
+      if (originClientId === clientId) return;
+      inventoryStore.realtimeItemRemoved(characterId, itemId);
+    },
+    onInventoryItemGiven: (_campaignId, fromCharacterId, toCharacterId, item, originClientId) => {
+      if (originClientId === clientId) return;
+      inventoryStore.realtimeItemGiven(fromCharacterId, toCharacterId, item);
+    },
   });
 
   window.addEventListener('keydown', onKeyDown);
@@ -1175,6 +1217,12 @@ async function changeStatus(status: string) {
 
 // Tokens for current stage
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
+
+const selectedTokenCharacter = computed(() => {
+  const id = tokenStore.selected.tokenId;
+  if (!id) return null;
+  return tokens.value.find((t) => t.id === id)?.character ?? null;
+});
 
 const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useVision(
   () => tokens.value,

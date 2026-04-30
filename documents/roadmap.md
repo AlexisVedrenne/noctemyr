@@ -87,7 +87,7 @@ CharacterType
 - [x] **Pings / marqueurs** — hold 1s, cercle animé, SignalR éphémère
 - [x] **Nom de token masquable** — `HideNameForPlayers` sur Character
 - [x] **Visibilité token via lumière** — `LightVisibilityRange` (cellules), fog + CSS glow filtrés sur visibleTokenIds
-- [ ] **Fix ambiance couleur scène vs lumière token** — `mix-blend-mode` pour ne pas écraser les halos CSS des tokens
+- [x] **Fix ambiance couleur scène vs lumière token** — `ambient-overlay` déplacé dans `.scene-bg` (filter group), halos CSS tokens intacts
 - [x] **Templates de rencontres** — EncounterTemplate CRUD + spawn formation + overlay crosshair
 
 ### Phase 2.5 — Inventaire générique & mini fiche de personnage
@@ -96,29 +96,26 @@ CharacterType
 > L'inventaire est **générique par conception** : aucun champ spécifique à D&D, DBZ, etc.
 > Il fonctionnera quel que soit le système de jeu. Phase 5 enrichira les champs selon IGameSystem.
 
-- [ ] **Entité `InventoryItem`** — lié à `Character`
+- [x] **Entité `InventoryItem`** — lié à `Character`
   - `CharacterId` FK, `Name` (string), `Description?` (HTML/texte), `Quantity` (int, défaut 1)
   - `ImageMediaFileId?` FK → MediaFile (optionnel, pour afficher une image de l'objet)
   - `SourcePinId?` FK → MapPin (traçabilité : l'objet vient d'un pin récupéré)
   - `CreatedAt`
   - Migration : `AddInventory`
-- [ ] **Backend inventaire**
+- [x] **Backend inventaire**
   - `GET /api/character/{id}/inventory` — liste des items
   - `POST /api/character/{id}/inventory` — ajouter item (MJ ou owner du character)
   - `PUT /api/character/{id}/inventory/{itemId}` — modifier (quantité, description...)
   - `DELETE /api/character/{id}/inventory/{itemId}` — supprimer
   - `POST /api/character/{id}/inventory/{itemId}/give` — donner à un autre character (`{ targetCharacterId }`)
   - Règle auth : MJ peut tout modifier ; joueur uniquement les characters dont il est owner
-- [ ] **Fiche de personnage (squelette)** — `CharacterSheetDialog.vue`
+- [x] **Fiche de personnage (squelette)** — `CharacterSheetDialog.vue`
   - Ouverture : double-clic sur un token
-    - Joueur : uniquement ses tokens owned (`token.character.userId === currentUser.id`)
-    - MJ : n'importe quel token
-  - Onglets : **Infos** (nom, type, description, portrait) / **Inventaire** (liste items)
-  - Onglet Inventaire : liste déroulante, bouton ajouter, modifier quantité inline, bouton donner (dialog cible)
-  - Les données Phase 5 (stats, PV, compétences...) viendront se greffer comme onglets supplémentaires
-- [ ] **Don d'objet entre joueurs en jeu**
-  - Via fiche : bouton "Donner" sur un item → sélectionner un character cible (joueurs présents dans le stage)
-  - SignalR : `InventoryItemGiven(fromCharacterId, toCharacterId, item)` → toast chez le destinataire
+  - Onglets : **Infos** (nom, type, joueur, portrait) / **Inventaire** (liste items)
+  - Onglet Inventaire : liste, bouton ajouter, modifier quantité inline, bouton donner, supprimer
+- [x] **Don d'objet entre joueurs en jeu**
+  - Via fiche : bouton "Donner" → sélectionner un character cible
+  - SignalR : `InventoryItemGiven(fromCharacterId, toCharacterId, item)` → realtime
 
 ### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE (sauf)
 *Objectif : faire de World une vraie plateforme de narration*

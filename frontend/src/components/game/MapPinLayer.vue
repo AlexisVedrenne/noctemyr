@@ -41,11 +41,12 @@ const emit = defineEmits<{
   (e: 'pinDragEnd', pin: MapPinDto, newX: number, newY: number): void;
 }>();
 
-const visiblePins = computed(() =>
-  props.isMJ
-    ? props.pins
-    : props.pins.filter((p) => p.isVisibleToPlayers || p.isClickable),
-);
+const visiblePins = computed(() => {
+  const notPickedUp = props.pins.filter((p) => !p.isPickedUp);
+  return props.isMJ
+    ? notPickedUp
+    : notPickedUp.filter((p) => p.isVisibleToPlayers || p.isClickable);
+});
 
 function getRelativeCoords(event: MouseEvent): { x: number; y: number } {
   const el = event.currentTarget as HTMLElement;

@@ -50,22 +50,119 @@
           <span>Aucun contenu</span>
         </div>
       </template>
+
+      <!-- Loot footer -->
+      <div v-if="pin?.isPickupable && lootTargets.length > 0" class="viewer-loot-footer">
+        <q-btn
+          flat
+          no-caps
+          icon="mdi-bag-personal-outline"
+          label="Ramasser"
+          color="amber-6"
+          size="sm"
+          :loading="looting"
+          @click="onPickup"
+        />
+      </div>
+    </q-card>
+  </q-dialog>
+
+  <!-- Character select dialog (MJ ou plusieurs persos) -->
+  <q-dialog v-model="pickCharDialogOpen">
+    <q-card style="min-width: 280px; background: #1e1e2e; color: #e0e0e0;">
+      <q-card-section>
+        <div class="text-subtitle1">Qui ramasse « {{ pin?.title || 'l\'objet' }} » ?</div>
+      </q-card-section>
+      <q-card-section>
+        <q-select
+          v-model="pickCharId"
+          :options="lootTargets"
+          label="Personnage"
+          outlined dense color="accent"
+          option-label="name"
+          option-value="id"
+          emit-value
+          map-options
+        />
+      </q-card-section>
+      <q-card-actions align="right">
+        <q-btn flat no-caps label="Annuler" @click="pickCharDialogOpen = false" />
+        <q-btn
+          flat no-caps color="accent" label="Ramasser"
+          :disable="!pickCharId"
+          :loading="looting"
+          @click="submitPickup"
+        />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
+import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { api } from 'src/boot/axios';
+import { InventoryStore } from 'src/stores/inventory';
+import { MapPinStore } from 'src/stores/mapPin';
 
 const open = defineModel<boolean>({ default: false });
 
 const props = defineProps<{
   pin: MapPinDto | null;
+  isMJ?: boolean;
+  currentUserId?: string | null;
+  campaignCharacters?: CharacterDto[];
+  selectedCharacterId?: string | null;
 }>();
 
 const apiBase = api.defaults.baseURL;
+const inventoryStore = InventoryStore();
+const pinStore = MapPinStore();
+
+const lootTargets = computed<CharacterDto[]>(() => {
+  if (!props.campaignCharacters?.length) return [];
+  if (props.isMJ) return props.campaignCharacters;
+  return props.campaignCharacters.filter((c) => c.owner?.id === props.currentUserId);
+});
+
+const looting = ref(false);
+const pickCharDialogOpen = ref(false);
+const pickCharId = ref<string>('');
+
+function onPickup() {
+  if (!props.pin) return;
+  // Selected token's character takes priority
+  const selId = props.selectedCharacterId;
+  if (selId && lootTargets.value.some((c) => c.id === selId)) {
+    void doPickup(selId);
+    return;
+  }
+  if (lootTargets.value.length === 1) {
+    void doPickup(lootTargets.value[0]!.id);
+  } else {
+    pickCharId.value = lootTargets.value[0]?.id ?? '';
+    pickCharDialogOpen.value = true;
+  }
+}
+
+async function submitPickup() {
+  if (!pickCharId.value) return;
+  await doPickup(pickCharId.value);
+  pickCharDialogOpen.value = false;
+}
+
+async function doPickup(characterId: string) {
+  if (!props.pin || looting.value) return;
+  looting.value = true;
+  try {
+    await inventoryStore.pickupPin(characterId, props.pin.id);
+    pinStore.removePin(props.pin.mapStageId, props.pin.id);
+    open.value = false;
+  } finally {
+    looting.value = false;
+  }
+}
 
 const typeIcon = computed(() => {
   if (props.pin?.type === 'PDF') return 'picture_as_pdf';
@@ -240,5 +337,13 @@ const typeBadgeClass = computed(() => {
   padding: 40px 20px;
   color: #8a7868;
   font-size: 13px;
+}
+
+/* Loot footer */
+.viewer-loot-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 16px 12px;
+  border-top: 1px solid rgba(229, 91, 19, 0.12);
 }
 </style>

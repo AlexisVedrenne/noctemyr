@@ -35,6 +35,7 @@ namespace Noctaris.Repositories.MapPinRepo
                 return await _context.MapPins
                     .Include(p => p.Author)
                     .Include(p => p.MediaFile)
+                    .Include(p => p.PickedUpByCharacter)
                     .Where(p => p.MapStageId == stageId)
                     .OrderBy(p => p.CreatedAt)
                     .ToListAsync();

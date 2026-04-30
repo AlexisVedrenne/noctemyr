@@ -3,6 +3,7 @@
     class="game-token"
     :class="{ selected }"
     @click.stop="onClick"
+    @dblclick.stop="onDblClick"
     @mousedown.stop="onMouseDown"
     @contextmenu.prevent.stop="onContextMenu"
   >
@@ -58,6 +59,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'select'): void;
+  (e: 'openSheet'): void;
   (e: 'dragStart', ev: MouseEvent): void;
   (e: 'contextmenu', ev: MouseEvent): void;
 }>();
@@ -122,6 +124,7 @@ const boxStyle = computed(() => {
 const initial = computed(() => (props.name?.trim()?.charAt(0) || 'T').toUpperCase());
 
 function onClick() { emit('select'); }
+function onDblClick() { emit('openSheet'); }
 function onMouseDown(e: MouseEvent) { emit('dragStart', e); }
 function onContextMenu(e: MouseEvent) { emit('contextmenu', e); }
 </script>

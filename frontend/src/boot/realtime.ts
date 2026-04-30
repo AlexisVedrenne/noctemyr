@@ -13,6 +13,7 @@ import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
+import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -71,6 +72,11 @@ type Handlers = {
   onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
   // Ping events
   onPingReceived?: (stageId: string, x: number, y: number, senderName: string) => void;
+  // Inventory events
+  onInventoryItemAdded?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
+  onInventoryItemUpdated?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
+  onInventoryItemRemoved?: (campaignId: string, characterId: string, itemId: string, originClientId: string) => void;
+  onInventoryItemGiven?: (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -360,6 +366,31 @@ class RealtimeClient {
       (stageId: string, x: number, y: number, senderName: string) => {
         console.debug('[Realtime] PingReceived', { stageId, x, y, senderName });
         this.handlers.onPingReceived?.(stageId, x, y, senderName);
+      },
+    );
+
+    this.connection.on(
+      'InventoryItemAdded',
+      (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => {
+        this.handlers.onInventoryItemAdded?.(campaignId, characterId, item, originClientId);
+      },
+    );
+    this.connection.on(
+      'InventoryItemUpdated',
+      (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => {
+        this.handlers.onInventoryItemUpdated?.(campaignId, characterId, item, originClientId);
+      },
+    );
+    this.connection.on(
+      'InventoryItemRemoved',
+      (campaignId: string, characterId: string, itemId: string, originClientId: string) => {
+        this.handlers.onInventoryItemRemoved?.(campaignId, characterId, itemId, originClientId);
+      },
+    );
+    this.connection.on(
+      'InventoryItemGiven',
+      (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => {
+        this.handlers.onInventoryItemGiven?.(campaignId, fromCharacterId, toCharacterId, item, originClientId);
       },
     );
 

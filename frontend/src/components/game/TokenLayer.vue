@@ -18,6 +18,7 @@
         :selected="t.id === selectedTokenId"
         :conditions="t.conditions ?? []"
         @select="onSelect(t.id)"
+        @openSheet="emit('openSheet', t.id)"
         @dragStart="onTokenPointerDown(t, $event)"
         @contextmenu="onTokenContextMenu(t, $event)"
       />
@@ -47,6 +48,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   (e: 'select', id: string): void;
+  (e: 'openSheet', tokenId: string): void;
   (e: 'move', payload: { tokenId: string; x: number; y: number }): void;
   (e: 'moveFinal', payload: { tokenId: string; x: number; y: number }): void;
   (e: 'delete', id: string): void;

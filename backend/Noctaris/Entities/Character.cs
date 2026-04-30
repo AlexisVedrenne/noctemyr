@@ -15,6 +15,7 @@ namespace Noctaris.Entities
         public User? Owner { get; set; }
         public Campaign Campaign { get; set; } = null!;
         public ICollection<Token>? Tokens { get; set; }
+        public ICollection<InventoryItem>? InventoryItems { get; set; }
 
         // Média
         public Guid? MediaFileId { get; set; }        // Image principale

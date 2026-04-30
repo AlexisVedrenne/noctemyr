@@ -98,7 +98,11 @@
               <div class="pin-name" :class="{ 'pin-name--dimmed': !pin.isVisibleToPlayers }">
                 {{ pin.title || '(sans titre)' }}
               </div>
-              <div v-if="pin.triggerOnApproach || !pin.isVisibleToPlayers" class="pin-tags">
+              <div v-if="pin.isPickedUp || pin.triggerOnApproach || !pin.isVisibleToPlayers" class="pin-tags">
+                <span v-if="pin.isPickedUp" class="pin-tag pin-tag--pickedup">
+                  <q-icon name="mdi-bag-personal" size="9px" />
+                  Ramassé{{ pin.pickedUpByCharacterName ? ` par ${pin.pickedUpByCharacterName}` : '' }}
+                </span>
                 <span v-if="pin.triggerOnApproach" class="pin-tag pin-tag--approach">
                   <q-icon name="sensors" size="9px" />
                   Approche<template v-if="pin.triggerMaxCount"> · {{ pin.triggerMaxCount }}x</template>
@@ -461,6 +465,12 @@ function onDelete(pin: MapPinDto) {
   background: rgba(120, 100, 80, 0.15);
   color: #9a8878;
   border: 1px solid rgba(120, 100, 80, 0.25);
+}
+
+.pin-tag--pickedup {
+  background: rgba(201, 162, 39, 0.1);
+  color: #c9a227;
+  border: 1px solid rgba(201, 162, 39, 0.25);
 }
 
 .pin-actions {

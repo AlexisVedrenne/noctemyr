@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Condition;
+using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.Services.Realtime;
@@ -60,6 +61,11 @@ namespace Noctaris.Hubs
         Task CombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
         Task CombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId);
         Task CombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
+        //Inventory
+        Task InventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId);
+        Task InventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId);
+        Task InventoryItemRemoved(string campaignId, string characterId, string itemId, string originClientId);
+        Task InventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId);
     }
 
     [Authorize]

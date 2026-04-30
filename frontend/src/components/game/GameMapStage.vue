@@ -28,6 +28,8 @@
             backgroundSize: gridSize + 'px ' + gridSize + 'px',
           }"
         ></div>
+        <!-- Ambient color tint — scoped inside scene-bg so it never touches token lights -->
+        <div class="ambient-overlay" :style="ambientOverlayStyle" />
       </div>
 
       <!-- Global light — directional darkness gradient -->
@@ -35,9 +37,6 @@
 
       <!-- Global light — color tint (light color cast over whole scene) -->
       <div v-if="globalLightEnabled && globalLightTintStyle" class="global-light-tint" :style="globalLightTintStyle" />
-
-      <!-- Ambient color tint overlay — blends with filtered bg, below tokens/lights -->
-      <div class="ambient-overlay" :style="ambientOverlayStyle" />
 
       <slot />
     </div>

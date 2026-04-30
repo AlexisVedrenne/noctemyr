@@ -1,5 +1,6 @@
 ﻿using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Condition;
+using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Token;
@@ -61,5 +62,10 @@ namespace Noctaris.Services.Realtime
         Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
         Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId);
         Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
+        //Inventory
+        Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId);
+        Task BroadcastInventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId);
+        Task BroadcastInventoryItemRemoved(string campaignId, string characterId, string itemId, string originClientId);
+        Task BroadcastInventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId);
     }
 }

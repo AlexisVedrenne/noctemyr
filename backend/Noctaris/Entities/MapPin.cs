@@ -24,6 +24,11 @@ namespace Noctaris.Entities
 
         public string? Folder { get; set; }
 
+        public bool IsPickupable { get; set; } = false;
+        public bool IsPickedUp { get; set; } = false;
+        public Guid? PickedUpByCharacterId { get; set; }
+        public Character? PickedUpByCharacter { get; set; }
+
         public Guid AuthorId { get; set; }
         public User Author { get; set; } = null!;
 

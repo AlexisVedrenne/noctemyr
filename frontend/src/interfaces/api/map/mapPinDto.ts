@@ -15,6 +15,9 @@ export interface MapPinDto {
   triggerMaxCount?: number;
   triggerRadius: number;
   folder?: string;
+  isPickupable: boolean;
+  isPickedUp: boolean;
+  pickedUpByCharacterName?: string;
   authorPseudo?: string;
   createdAt: string;
   updatedAt: string;
@@ -34,6 +37,7 @@ export interface CreateMapPinDto {
   triggerMaxCount?: number | undefined;
   triggerRadius: number;
   folder?: string | undefined;
+  isPickupable: boolean;
 }
 
 export interface UpdateMapPinDto {
@@ -49,4 +53,5 @@ export interface UpdateMapPinDto {
   triggerMaxCount?: number | undefined;
   triggerRadius: number;
   folder?: string | undefined;
+  isPickupable: boolean;
 }

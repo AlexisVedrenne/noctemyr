@@ -1,0 +1,18 @@
+namespace Noctaris.Entities
+{
+    public class InventoryItem
+    {
+        public Guid Id { get; set; }
+        public Guid CharacterId { get; set; }
+        public Character Character { get; set; } = null!;
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public int Quantity { get; set; } = 1;
+        public Guid? ImageMediaFileId { get; set; }
+        public MediaFile? ImageMediaFile { get; set; }
+        public Guid? SourcePinId { get; set; }
+        public MapPin? SourcePin { get; set; }
+        public string? SourcePinType { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+}

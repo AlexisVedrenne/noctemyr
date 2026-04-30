@@ -37,6 +37,7 @@ namespace Noctaris.Data
         public DbSet<ConditionDefinition> ConditionDefinitions { get; set; }
         public DbSet<TokenCondition> TokenConditions { get; set; }
         public DbSet<StagePortal> StagePortals { get; set; }
+        public DbSet<InventoryItem> InventoryItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -99,6 +100,12 @@ namespace Noctaris.Data
                 .HasOne(p => p.MediaFile)
                 .WithMany()
                 .HasForeignKey(p => p.MediaFileId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<MapPin>()
+                .HasOne(p => p.PickedUpByCharacter)
+                .WithMany()
+                .HasForeignKey(p => p.PickedUpByCharacterId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<MapPinTriggerLog>()
@@ -221,6 +228,24 @@ namespace Noctaris.Data
                 .WithMany()
                 .HasForeignKey(p => p.TargetStageId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryItem>()
+                .HasOne(i => i.Character)
+                .WithMany(c => c.InventoryItems)
+                .HasForeignKey(i => i.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<InventoryItem>()
+                .HasOne(i => i.ImageMediaFile)
+                .WithMany()
+                .HasForeignKey(i => i.ImageMediaFileId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<InventoryItem>()
+                .HasOne(i => i.SourcePin)
+                .WithMany()
+                .HasForeignKey(i => i.SourcePinId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 

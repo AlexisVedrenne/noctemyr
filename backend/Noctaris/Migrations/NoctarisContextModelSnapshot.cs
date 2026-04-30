@@ -678,6 +678,48 @@ namespace Noctaris.Migrations
                     b.ToTable("ExplorationHistories");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.InventoryItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ImageMediaFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SourcePinId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourcePinType")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("ImageMediaFileId");
+
+                    b.HasIndex("SourcePinId");
+
+                    b.ToTable("InventoryItems");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -854,6 +896,12 @@ namespace Noctaris.Migrations
                     b.Property<bool>("IsClickable")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPickedUp")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPickupable")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsVisibleToPlayers")
                         .HasColumnType("boolean");
 
@@ -861,6 +909,9 @@ namespace Noctaris.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("MediaFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PickedUpByCharacterId")
                         .HasColumnType("uuid");
 
                     b.Property<float>("PosX")
@@ -894,6 +945,8 @@ namespace Noctaris.Migrations
                     b.HasIndex("MapStageId");
 
                     b.HasIndex("MediaFileId");
+
+                    b.HasIndex("PickedUpByCharacterId");
 
                     b.ToTable("MapPins");
                 });
@@ -1646,6 +1699,31 @@ namespace Noctaris.Migrations
                     b.Navigation("MapStage");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.InventoryItem", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Character", "Character")
+                        .WithMany("InventoryItems")
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.MediaFile", "ImageMediaFile")
+                        .WithMany()
+                        .HasForeignKey("ImageMediaFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Noctaris.Entities.MapPin", "SourcePin")
+                        .WithMany()
+                        .HasForeignKey("SourcePinId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Character");
+
+                    b.Navigation("ImageMediaFile");
+
+                    b.Navigation("SourcePin");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.Invitation", b =>
                 {
                     b.HasOne("Noctaris.Entities.User", "CreatedBy")
@@ -1723,11 +1801,18 @@ namespace Noctaris.Migrations
                         .HasForeignKey("MediaFileId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Noctaris.Entities.Character", "PickedUpByCharacter")
+                        .WithMany()
+                        .HasForeignKey("PickedUpByCharacterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Author");
 
                     b.Navigation("MapStage");
 
                     b.Navigation("MediaFile");
+
+                    b.Navigation("PickedUpByCharacter");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MapPinTriggerLog", b =>
@@ -1941,6 +2026,8 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.Character", b =>
                 {
+                    b.Navigation("InventoryItems");
+
                     b.Navigation("Tokens");
                 });
 

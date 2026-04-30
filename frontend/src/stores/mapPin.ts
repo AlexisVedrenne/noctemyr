@@ -119,6 +119,7 @@ export const MapPinStore = defineStore('mapPin', {
           mediaFileId: pin.mediaFileId,
           isVisibleToPlayers: pin.isVisibleToPlayers,
           isClickable: pin.isClickable,
+          isPickupable: pin.isPickupable,
           triggerOnApproach: pin.triggerOnApproach,
           triggerMaxCount: pin.triggerMaxCount,
           triggerRadius: pin.triggerRadius,

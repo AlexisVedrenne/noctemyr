@@ -138,6 +138,14 @@
 
             <div class="behavior-row">
               <div class="behavior-row-info">
+                <div class="behavior-row-name">Ramassable</div>
+                <div class="behavior-row-desc">Les joueurs peuvent récupérer cet objet dans leur inventaire</div>
+              </div>
+              <q-toggle v-model="form.isPickupable" color="amber-6" dense />
+            </div>
+
+            <div class="behavior-row">
+              <div class="behavior-row-info">
                 <div class="behavior-row-name">Déclenchement à l'approche</div>
                 <div class="behavior-row-desc">S'active quand un token s'approche</div>
               </div>
@@ -220,6 +228,7 @@ const form = ref({
   mediaFileId: undefined as string | undefined,
   isVisibleToPlayers: false,
   isClickable: true,
+  isPickupable: false,
   triggerOnApproach: false,
   triggerRadius: 2,
   triggerMaxCountInput: undefined as number | undefined,
@@ -285,6 +294,7 @@ watch(
         mediaFileId: pin.mediaFileId,
         isVisibleToPlayers: pin.isVisibleToPlayers,
         isClickable: pin.isClickable,
+        isPickupable: pin.isPickupable,
         triggerOnApproach: pin.triggerOnApproach,
         triggerRadius: pin.triggerRadius,
         triggerMaxCountInput: pin.triggerMaxCount ?? undefined,
@@ -305,6 +315,7 @@ function resetForm() {
     mediaFileId: undefined,
     isVisibleToPlayers: false,
     isClickable: true,
+    isPickupable: false,
     triggerOnApproach: false,
     triggerRadius: 2,
     triggerMaxCountInput: undefined,
@@ -331,6 +342,7 @@ async function onSubmit() {
         mediaFileId,
         isVisibleToPlayers: form.value.isVisibleToPlayers,
         isClickable: form.value.isClickable,
+        isPickupable: form.value.isPickupable,
         triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
         triggerRadius: form.value.triggerRadius,
@@ -349,6 +361,7 @@ async function onSubmit() {
         content,
         isVisibleToPlayers: form.value.isVisibleToPlayers,
         isClickable: form.value.isClickable,
+        isPickupable: form.value.isPickupable,
         triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
         triggerRadius: form.value.triggerRadius,
@@ -369,6 +382,7 @@ async function onSubmit() {
             mediaFileId: uploadedId,
             isVisibleToPlayers: created.isVisibleToPlayers,
             isClickable: created.isClickable,
+            isPickupable: created.isPickupable,
             triggerOnApproach: created.triggerOnApproach,
             triggerMaxCount: created.triggerMaxCount ?? undefined,
             triggerRadius: created.triggerRadius,
