@@ -212,6 +212,20 @@
         <div class="text-h5 text-grey-4 q-mt-md">Session en pause</div>
       </div>
 
+      <!-- Phase 4 — Pixi canvas (étape 1: background + grille + ambiance) -->
+      <PixiStage
+        :mapUrl="mapUrl"
+        :mapWidth="MAP_WIDTH"
+        :mapHeight="MAP_HEIGHT"
+        :gridSize="GRID_SIZE"
+        :panX="pan.x"
+        :panY="pan.y"
+        :scale="scale"
+        :ambientColor="lightProps.ambientColor"
+        :ambientBrightness="lightProps.ambientBrightness"
+        :ambientSaturation="lightProps.ambientSaturation"
+      />
+
       <!-- Viewport (map has its own resolution) -->
       <GameMapStage
         :stageStyle="stageStyle"
@@ -219,6 +233,7 @@
         :mapWidth="MAP_WIDTH"
         :mapHeight="MAP_HEIGHT"
         :gridSize="GRID_SIZE"
+        :hideBg="true"
         :globalLightEnabled="lightProps.globalLightEnabled"
         :globalLightIntensity="lightProps.globalLightIntensity"
         :globalLightColor="lightProps.globalLightColor"
@@ -604,6 +619,7 @@ import MapPinLayer from 'src/components/game/MapPinLayer.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
+import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import { MapPinStore } from 'src/stores/mapPin';

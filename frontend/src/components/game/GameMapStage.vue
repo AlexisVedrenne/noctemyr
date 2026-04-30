@@ -11,8 +11,8 @@
       @dragover.prevent
       @drop="$emit('drop', $event)"
     >
-      <!-- Background: brightness/saturation filter applied only here, not on tokens/lights -->
-      <div class="scene-bg" :style="bgFilterStyle">
+      <!-- Background: hidden when Pixi renders it (hideBg=true) -->
+      <div v-if="!hideBg" class="scene-bg" :style="bgFilterStyle">
         <img
           class="map-image"
           :width="mapWidth"
@@ -52,6 +52,7 @@ const props = defineProps<{
   mapHeight: number;
   gridSize: number;
   stageStyle: Record<string, string>;
+  hideBg?: boolean; // true = Pixi renders background (image + grid + ambient)
   // Global light
   globalLightEnabled?: boolean;
   globalLightIntensity?: number; // 0..1
@@ -128,7 +129,6 @@ const ambientOverlayStyle = computed(() => {
 .map-stage {
   position: relative;
   z-index: 10;
-  isolation: isolate;
 }
 
 .scene-bg {
