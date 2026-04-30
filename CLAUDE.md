@@ -204,6 +204,12 @@ dotnet ef migrations add <NomDeLaMigration>
 dotnet ef database update
 ```
 
+> **⚠️ IMPORTANT — Ne jamais éviter les changements DB par peur de "toucher la base".**
+> Si une feature nécessite un nouveau champ, une nouvelle entité, une FK ou une relation,
+> **il faut le faire sans hésiter** : modifier les entités C#, ajouter la config EF dans `NoctarisContext.cs`,
+> créer la migration avec la commande ci-dessus. Ne pas contourner avec des champs JSON, des champs
+> réutilisés à tort, ou des hacks client-side pour éviter la migration. Le schéma doit refléter le domaine.
+
 ---
 
 ## Migrations EF Core (ordre chronologique)
@@ -223,6 +229,10 @@ dotnet ef database update
 13. `AddHideNameForPlayers`
 14. `AddCampaignTagsAndVisibility`
 15. `AddSpawnPoint`
+16. `AddInventory`
+17. `AddMapPinIsPickable`
+18. `AddMapPinPickedUpAndItemSourceType`
+19. `AddMapPinPickedUpBy`
 
 ---
 
@@ -246,7 +256,7 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`
-- Phase 2 restante : portails inter-étage, inventaire (Phase 2.5) (voir `documents/roadmap.md`)
+- Phase 2 et 2.5 complètes. Phase 3 complète. Prochaine : Phase 4 (moteur carte Pixi.js) ou Phase 5 (systèmes de jeu). Voir `documents/roadmap.md`.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

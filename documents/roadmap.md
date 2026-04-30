@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 29 avril 2026 (session 2)
+> Dernière mise à jour : 30 avril 2026 (session 3)
 
 ---
 
@@ -69,10 +69,11 @@ CharacterType
   - Recherche fonctionnelle dans le panel (filtre par titre/contenu)
   - Déplacement par glissé-déposer des épingles existantes sur la carte
   - Support PDF : upload via MediaFile, viewer inline dans le viewer d'épingle
-- [ ] **MapPin récupérable → inventaire** — `IsPickable` bool sur MapPin
-  - Bouton "Récupérer" → crée un `InventoryItem` lié au Character owner du token
-  - Param `DisappearOnPick` optionnel
-  - Voir section Inventaire (Phase 2.5)
+- [x] **MapPin récupérable → inventaire** — `IsPickupable` bool sur MapPin
+  - Ramasser depuis MapPinViewer → crée un `InventoryItem` lié au Character du token sélectionné
+  - Pin marquée `IsPickedUp = true` en DB (soft-delete) — reste visible dans GamePinsPanel avec badge "Ramassé par [name]"
+  - Pin disparaît de la carte côté joueurs (filtré client-side dans MapPinLayer)
+  - Depuis l'inventaire : bouton œil ouvre MapPinViewer (supporte texte / image / PDF)
 - [x] **États de campagne** — Préparation / En cours / En pause / Terminée, broadcast SignalR
 - [x] **Paramètres génériques de campagne** — nom, cover, tags, isPublic ⚠️ persistés uniquement, pas d'effet gameplay
 - [x] **Fix vision token fantôme après suppression**
@@ -90,32 +91,31 @@ CharacterType
 - [x] **Fix ambiance couleur scène vs lumière token** — `ambient-overlay` déplacé dans `.scene-bg` (filter group), halos CSS tokens intacts
 - [x] **Templates de rencontres** — EncounterTemplate CRUD + spawn formation + overlay crosshair
 
-### Phase 2.5 — Inventaire générique & mini fiche de personnage
-*Objectif : poser les bases de la fiche perso sans dépendre du système de jeu (Phase 5)*
+### Phase 2.5 — Inventaire générique & mini fiche de personnage ✅ COMPLÈTE
 
 > L'inventaire est **générique par conception** : aucun champ spécifique à D&D, DBZ, etc.
 > Il fonctionnera quel que soit le système de jeu. Phase 5 enrichira les champs selon IGameSystem.
 
 - [x] **Entité `InventoryItem`** — lié à `Character`
-  - `CharacterId` FK, `Name` (string), `Description?` (HTML/texte), `Quantity` (int, défaut 1)
-  - `ImageMediaFileId?` FK → MediaFile (optionnel, pour afficher une image de l'objet)
-  - `SourcePinId?` FK → MapPin (traçabilité : l'objet vient d'un pin récupéré)
-  - `CreatedAt`
-  - Migration : `AddInventory`
+  - `CharacterId` FK, `Name`, `Description?`, `Quantity` (défaut 1)
+  - `ImageMediaFileId?` FK → MediaFile
+  - `SourcePinId?` FK → MapPin + `SourcePinType?` (traçabilité loot, permet replay viewer)
+  - Migrations : `AddInventory`, `AddMapPinIsPickable`, `AddMapPinPickedUpAndItemSourceType`, `AddMapPinPickedUpBy`
 - [x] **Backend inventaire**
-  - `GET /api/character/{id}/inventory` — liste des items
-  - `POST /api/character/{id}/inventory` — ajouter item (MJ ou owner du character)
-  - `PUT /api/character/{id}/inventory/{itemId}` — modifier (quantité, description...)
-  - `DELETE /api/character/{id}/inventory/{itemId}` — supprimer
-  - `POST /api/character/{id}/inventory/{itemId}/give` — donner à un autre character (`{ targetCharacterId }`)
-  - Règle auth : MJ peut tout modifier ; joueur uniquement les characters dont il est owner
-- [x] **Fiche de personnage (squelette)** — `CharacterSheetDialog.vue`
-  - Ouverture : double-clic sur un token
-  - Onglets : **Infos** (nom, type, joueur, portrait) / **Inventaire** (liste items)
-  - Onglet Inventaire : liste, bouton ajouter, modifier quantité inline, bouton donner, supprimer
-- [x] **Don d'objet entre joueurs en jeu**
-  - Via fiche : bouton "Donner" → sélectionner un character cible
-  - SignalR : `InventoryItemGiven(fromCharacterId, toCharacterId, item)` → realtime
+  - `GET /api/character/{id}/inventory`
+  - `POST /api/character/{id}/inventory`
+  - `PUT /api/character/{id}/inventory/{itemId}`
+  - `DELETE /api/character/{id}/inventory/{itemId}`
+  - `POST /api/character/{id}/inventory/give/{itemId}` — donne à un autre character
+  - `POST /api/character/{id}/inventory/pickup/{pinId}` — ramasse une MapPin → crée item, marque pin IsPickedUp
+  - Auth : MJ tout ; joueur uniquement ses characters
+- [x] **Fiche de personnage** — `CharacterSheetDialog.vue`
+  - Double-clic token → ouverture
+  - Onglets : **Infos** (nom, type, joueur, portrait) / **Inventaire**
+  - Inventaire : liste, ajouter, quantité inline ±, donner, supprimer
+  - Bouton œil sur item avec description ou image → ouvre MapPinViewer (texte/image/PDF)
+- [x] **Don d'objet** — sélecteur character cible, SignalR `InventoryItemGiven` realtime
+- [x] **Loot MapPin** — voir section MapPin ci-dessus
 
 ### Phase 3 — Richesse narrative (World) ✅ COMPLÈTE (sauf)
 *Objectif : faire de World une vraie plateforme de narration*
