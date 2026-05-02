@@ -10,6 +10,9 @@
       @mouseleave="$emit('pointerup', $event)"
       @dragover.prevent
       @drop="$emit('drop', $event)"
+      @click="$emit('click', $event)"
+      @dblclick="$emit('dblclick', $event)"
+      @contextmenu.prevent="$emit('contextmenu', $event)"
     >
       <!-- Background: hidden when Pixi renders it (hideBg=true) -->
       <div v-if="!hideBg" class="scene-bg" :style="bgFilterStyle">
@@ -63,7 +66,7 @@ const props = defineProps<{
   ambientBrightness?: number; // 0..2
   ambientSaturation?: number; // 0..2
 }>();
-defineEmits(['wheel', 'pointerdown', 'pointermove', 'pointerup', 'drop']);
+defineEmits(['wheel', 'pointerdown', 'pointermove', 'pointerup', 'drop', 'click', 'dblclick', 'contextmenu']);
 
 // Brightness/saturation filter applied only to the background layer (map image + grid)
 const bgFilterStyle = computed(() => {

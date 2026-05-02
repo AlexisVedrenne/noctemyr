@@ -3,3 +3,4 @@ yarn.lock
 node_modules
 .octogent
 backend/Noctaris/uploads
+.agents

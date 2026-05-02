@@ -22,7 +22,20 @@ export function usePanZoom(getMapWidth: () => number, getMapHeight: () => number
   function onWheel(e: WheelEvent) {
     const delta = Math.sign(e.deltaY);
     const factor = delta > 0 ? 0.9 : 1.1;
-    zoom.value = Math.max(0.2, Math.min(15, zoom.value * factor));
+    const newZoom = Math.max(0.2, Math.min(15, zoom.value * factor));
+    const newScale = newZoom * BASE_SCALE;
+
+    // Keep world point under cursor fixed
+    const viewport = (e.currentTarget as HTMLElement)?.parentElement;
+    const rect = viewport?.getBoundingClientRect();
+    if (rect) {
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      pan.x = mx - (mx - pan.x) * (newScale / scale.value);
+      pan.y = my - (my - pan.y) * (newScale / scale.value);
+    }
+
+    zoom.value = newZoom;
   }
   function onPointerDown(e: MouseEvent) {
     isPanning.value = true;

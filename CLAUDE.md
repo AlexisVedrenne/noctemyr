@@ -242,7 +242,7 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 - **Vision** : ce qu'un token peut voir (portée, angle, mode, ownership joueur/MJ). Système de permission/filtrage. Fonctionne **avec ou sans fog activé**.
 - **Fog of War** : l'overlay noir Pixi.js qui cache les zones non-explorées. Consomme les données de vision pour savoir quoi effacer. Optionnel par scène (`fogEnabled`).
-- **Lumières tokens** : halos CSS (`TokenLightLayer.vue`). Indépendants du fog. Fonctionnent même si `fogEnabled = false`.
+- **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode screen, gradient radial canvas 2D). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (étape 4 migration Phase 4).
 
 Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
@@ -252,11 +252,11 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 
 ## Points d'attention pour la prochaine session
 
-- Pixi.js uniquement dans `FogOfWar.vue`, le reste du jeu est HTML/CSS pur
+- **Phase 4 en cours — Migration Pixi.js** : étapes 0-4 complètes (canvas, background, pan/zoom, tokens, lumières). Prochaine : étape 5 (MapPinLayer) → 6 (FogOfWar unifié) → 7 (nettoyage). Voir `documents/plan-migration-pixi.md`.
+- Pixi.js maintenant dans : `BackgroundLayer.ts`, `PixiTokenLayer.ts`, `TokenSprite.ts`, `LightLayer.ts`, `FogOfWar.vue` (canvas séparé, migré en dernier)
+- `TokenLightLayer.vue` et `TokenLayer.vue` désactivés (remplacés Pixi)
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
-- Système vision/lumière à refactorer : voir `documents/feature-vision-lighting.md`
-- Phase 2 et 2.5 complètes. Phase 3 complète. Prochaine : Phase 4 (moteur carte Pixi.js) ou Phase 5 (systèmes de jeu). Voir `documents/roadmap.md`.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

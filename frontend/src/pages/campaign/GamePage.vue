@@ -212,8 +212,9 @@
         <div class="text-h5 text-grey-4 q-mt-md">Session en pause</div>
       </div>
 
-      <!-- Phase 4 — Pixi canvas (étape 1: background + grille + ambiance) -->
+      <!-- Phase 4 — Pixi canvas (étapes 1-3: background + grille + ambiance + tokens) -->
       <PixiStage
+        ref="pixiStageRef"
         :mapUrl="mapUrl"
         :mapWidth="MAP_WIDTH"
         :mapHeight="MAP_HEIGHT"
@@ -224,11 +225,23 @@
         :ambientColor="lightProps.ambientColor"
         :ambientBrightness="lightProps.ambientBrightness"
         :ambientSaturation="lightProps.ambientSaturation"
+        :tokens="tokens"
+        :visibleTokenIds="visibleTokenIds"
+        :selectedTokenId="tokenStore.selected.tokenId"
+        :isMJ="isMJ"
+        :currentUserId="currentUserId"
+        :apiBase="apiBase ?? ''"
+        :viewerTokens="viewerTokens"
+        :fogEnabled="fogConfig.enabled"
+        :pins="visiblePins"
+        :isPreparation="campaignStatus === 'Preparation'"
+        :pinDragOverride="pinDrag.active ? { pinId: pinDrag.pinId, x: pinDrag.x, y: pinDrag.y } : null"
+        :hoveredPinId="hoveredPinId"
       />
 
-      <!-- Viewport (map has its own resolution) -->
+      <!-- Viewport (HTML layers: fog — tokens/lights/pins now in Pixi) -->
       <GameMapStage
-        :stageStyle="stageStyle"
+        :stageStyle="mapStageStyle"
         :mapUrl="mapUrl"
         :mapWidth="MAP_WIDTH"
         :mapHeight="MAP_HEIGHT"
@@ -246,45 +259,14 @@
         @pointermove="onPointerMoveWrapped"
         @pointerup="onPointerUpWrapped"
         @drop="onDrop"
+        @click="onMapClick"
+        @dblclick="onMapDblClick"
+        @contextmenu.prevent="onMapContextMenu"
       >
-        <TokenLayer
-          :tokens="tokens"
-          :gridSize="GRID_SIZE"
-          :mapWidth="MAP_WIDTH"
-          :mapHeight="MAP_HEIGHT"
-          :apiBase="apiBase!"
-          :zoom="scale"
-          :selectedTokenId="tokenStore.selected.tokenId"
-          :isMJ="isMJ"
-          :currentUserId="currentUserId"
-          :visibleTokenIds="visibleTokenIds"
-          @select="handleSelect"
-          @openSheet="openCharacterSheet"
-          @move="handleMove"
-          @moveFinal="handleMoveFinal"
-          @delete="handleDelete"
-          @contextmenu="onTokenContextMenu"
-        />
-        <MapPinLayer
-          v-if="map.currentStage?.id"
-          :pins="pins"
-          :isMJ="isMJ"
-          :placingPin="placingPin"
-          :gridSize="GRID_SIZE"
-          :isPreparation="campaignStatus === 'Preparation'"
-          :scale="scale"
-          @pinClick="onPinClick"
-          @pinEdit="onPinEdit"
-          @placePinAt="onPlacePinAt"
-          @pinDragEnd="onPinDragEnd"
-        />
-        <TokenLightLayer
-          :tokens="tokens"
-          :viewerTokens="viewerTokens"
-          :gridSize="GRID_SIZE"
-          :fogEnabled="fogConfig.enabled"
-          :visibleTokenIds="visibleTokenIds"
-        />
+        <!-- MapPinLayer migré dans PixiStage (PinLayer.ts — étape 5) -->
+        <!-- <MapPinLayer ... /> -->
+        <!-- TokenLightLayer migré dans PixiStage (LightLayer.ts — étape 4) -->
+        <!-- <TokenLightLayer ... /> -->
         <FogOfWar
           ref="fogOfWarRef"
           v-if="fogConfig.enabled"
@@ -594,6 +576,7 @@ import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
 import notify from 'src/plugin/notify';
 import { useGridSnap } from 'src/composables/useGridSnap';
+import { useKeyRepeat } from 'src/composables/useKeyRepeat';
 import { usePanZoom } from 'src/composables/usePanZoom';
 import { useVision } from 'src/composables/useVision';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
@@ -612,10 +595,9 @@ import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
-import TokenLayer from 'src/components/game/TokenLayer.vue';
-import TokenLightLayer from 'src/components/game/TokenLightLayer.vue';
+// import TokenLightLayer from 'src/components/game/TokenLightLayer.vue'; // migré dans PixiStage (LightLayer.ts — étape 4)
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
-import MapPinLayer from 'src/components/game/MapPinLayer.vue';
+// import MapPinLayer from 'src/components/game/MapPinLayer.vue'; // migré dans PixiStage (PinLayer.ts — étape 5)
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import FogOfWar from 'src/components/game/FogOfWar.vue';
@@ -633,6 +615,9 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
+
+// Pixi stage ref
+const pixiStageRef = ref<InstanceType<typeof PixiStage> | null>(null);
 
 // Active panel (single) and dialog model
 const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
@@ -714,9 +699,6 @@ const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: numbe
   token: null,
   position: { x: 0, y: 0 },
 });
-function onTokenContextMenu(payload: { token: TokenDto; screenX: number; screenY: number }) {
-  radialMenu.value = { token: payload.token, position: { x: payload.screenX, y: payload.screenY } };
-}
 async function onAddCondition(tokenId: string, defId: string) {
   const stageId = map.currentStage?.id;
   if (!stageId) return;
@@ -774,9 +756,24 @@ function _cancelPing() {
   if (_ping.timer !== null) { clearTimeout(_ping.timer); _ping.timer = null; }
 }
 function onPointerDownWrapped(e: MouseEvent) {
+  const { x: worldX, y: worldY } = screenToWorld(e.clientX, e.clientY);
+
+  if (isMJ.value) {
+    const pinHit = hitTestPin(worldX, worldY);
+    if (pinHit) {
+      startPinDrag(pinHit, e, worldX, worldY);
+      return;
+    }
+  }
+
+  const hit = hitTestToken(worldX, worldY);
+  if (hit && isOwnerOf(hit)) {
+    startTokenDrag(hit, e, worldX, worldY);
+    return;
+  }
+
   _ping.startX = _ping.curX = e.clientX;
   _ping.startY = _ping.curY = e.clientY;
-  // currentTarget = .map-stage (transformé) → parentElement = .map-viewport (non-transformé)
   _ping.viewport = (e.currentTarget as HTMLElement | null)?.parentElement ?? null;
   _ping.timer = setTimeout(() => { _ping.timer = null; _firePing(); }, 1000);
   onPointerDown(e);
@@ -785,6 +782,9 @@ function onPointerMoveWrapped(e: MouseEvent) {
   _ping.curX = e.clientX;
   _ping.curY = e.clientY;
   if (_ping.timer !== null && Math.hypot(e.clientX - _ping.startX, e.clientY - _ping.startY) > 20) _cancelPing();
+  const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
+  const ph = hitTestPin(wx, wy);
+  hoveredPinId.value = ph ? ph.id : null;
   onPointerMove(e);
 }
 function onPointerUpWrapped(e: MouseEvent) {
@@ -992,12 +992,6 @@ function onPinEdit(pin: MapPinDto) {
   pendingPinPos.value = null;
   pinEditorOpen.value = true;
 }
-function onPlacePinAt(x: number, y: number) {
-  placingPin.value = false;
-  editingPin.value = null;
-  pendingPinPos.value = { x: x / scale.value, y: y / scale.value };
-  pinEditorOpen.value = true;
-}
 function onPinCreated(pin: MapPinDto) {
   pendingPinPos.value = null;
   viewingPin.value = pin;
@@ -1005,9 +999,55 @@ function onPinCreated(pin: MapPinDto) {
 function onPinUpdated() {
   editingPin.value = null;
 }
-function onPinDragEnd(pin: MapPinDto, newX: number, newY: number) {
-  if (!map.currentStage?.id) return;
-  void pinStore.movePinPosition(pin.id, map.currentStage.id, newX, newY);
+// Pins Pixi — visibility filter (mirrors MapPinLayer logic)
+const visiblePins = computed(() => {
+  const notPickedUp = pins.value.filter((p) => !p.isPickedUp);
+  return isMJ.value
+    ? notPickedUp
+    : notPickedUp.filter((p) => p.isVisibleToPlayers || p.isClickable);
+});
+
+const pinDrag = reactive({ active: false, pinId: '', x: 0, y: 0 });
+const hoveredPinId = ref<string | null>(null);
+
+const PIN_HIT_RADIUS = 22;
+function hitTestPin(worldX: number, worldY: number): MapPinDto | null {
+  for (const pin of visiblePins.value) {
+    const r = pin.isClickable
+      ? Math.max(PIN_HIT_RADIUS, pin.triggerRadius * GRID_SIZE.value)
+      : PIN_HIT_RADIUS;
+    if (Math.hypot(worldX - pin.posX, worldY - pin.posY) <= r) return pin;
+  }
+  return null;
+}
+
+const PIN_DRAG_THRESHOLD = 5;
+function startPinDrag(pin: MapPinDto, e: MouseEvent, worldX: number, worldY: number) {
+  const dx = worldX - pin.posX;
+  const dy = worldY - pin.posY;
+  const startClientX = e.clientX;
+  const startClientY = e.clientY;
+  let didDrag = false;
+  const onMove = (me: MouseEvent) => {
+    if (!didDrag && Math.hypot(me.clientX - startClientX, me.clientY - startClientY) < PIN_DRAG_THRESHOLD) return;
+    didDrag = true;
+    const wp = screenToWorld(me.clientX, me.clientY);
+    pinDrag.active = true;
+    pinDrag.pinId = pin.id;
+    pinDrag.x = wp.x - dx;
+    pinDrag.y = wp.y - dy;
+  };
+  const onUp = () => {
+    if (didDrag && map.currentStage?.id) {
+      void pinStore.movePinPosition(pin.id, map.currentStage.id, pinDrag.x, pinDrag.y);
+    }
+    pinDrag.active = false;
+    pinDrag.pinId = '';
+    suppressNextClick = didDrag;
+    window.removeEventListener('mousemove', onMove);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp, { once: true });
 }
 
 function checkPinProximity(tokenId: string, tokenX: number, tokenY: number) {
@@ -1036,9 +1076,52 @@ useRealtimeCombat(() => campaign.currentCampaignId);
 useRealtimeJournal(() => campaign.currentCampaignId);
 const route = useRoute();
 const router = useRouter();
+function isTypingTarget(el: EventTarget | null): boolean {
+  const node = el as HTMLElement | null;
+  if (!node) return false;
+  const tag = node.tagName?.toLowerCase() ?? '';
+  if (['input', 'textarea', 'select'].includes(tag)) return true;
+  if (node.isContentEditable) return true;
+  return false;
+}
+
 function onKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && tokenStore.selected.tokenId) {
-    tokenStore.deselect();
+  if (isTypingTarget(e.target)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if (e.key === 'Escape') {
+    if (tokenStore.selected.tokenId) tokenStore.deselect();
+    return;
+  }
+
+  if (e.key === 'Delete') {
+    const id = tokenStore.selected.tokenId;
+    if (!id) return;
+    const t = tokens.value.find((tk) => tk.id === id);
+    if (t && !isOwnerOf(t)) return;
+    e.preventDefault();
+    keyRepeat.clear();
+    if (id) void handleDelete(id);
+    return;
+  }
+
+  const dirs: Record<string, [number, number]> = {
+    ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  };
+  const dir = dirs[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  keyRepeat.trigger(() => moveSelectedTokenBy(dir[0], dir[1]));
+}
+
+function onKeyUp() {
+  keyRepeat.clear();
+  if (keyboardMoveTimeout) {
+    clearTimeout(keyboardMoveTimeout);
+    keyboardMoveTimeout = null;
+    const id = tokenStore.selected.tokenId;
+    const t = tokens.value.find((tk) => tk.id === id);
+    if (t) void handleMoveFinal({ tokenId: t.id, x: t.positionX, y: t.positionY });
   }
 }
 
@@ -1142,9 +1225,12 @@ onMounted(async () => {
   });
 
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('keyup', onKeyUp);
+  keyRepeat.clear();
   combatStore.reset();
   encounterStore.reset();
 });
@@ -1172,6 +1258,7 @@ const {
   pan,
   stageStyle,
   onWheel,
+
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -1183,6 +1270,170 @@ const {
   () => MAP_WIDTH.value,
   () => MAP_HEIGHT.value,
 );
+
+const mapStageStyle = computed(() => ({
+  ...stageStyle.value,
+  cursor: placingPin.value && isMJ.value ? 'crosshair' : '',
+}));
+
+// Grid snap (top-level — used by drag and drop)
+const { snapToGrid, clampToStage } = useGridSnap(
+  () => GRID_SIZE.value,
+  () => MAP_WIDTH.value,
+  () => MAP_HEIGHT.value,
+);
+
+// Helper: screen → world coordinates
+function screenToWorld(clientX: number, clientY: number) {
+  const rect = canvasContainerRef.value?.getBoundingClientRect();
+  if (!rect) return { x: 0, y: 0 };
+  return {
+    x: (clientX - rect.left - pan.x) / scale.value,
+    y: (clientY - rect.top - pan.y) / scale.value,
+  };
+}
+
+// Helper: owner check
+function isOwnerOf(t: TokenDto): boolean {
+  return isMJ.value || t.character?.owner?.id === currentUserId.value;
+}
+
+// Hit test token at world coordinates (visible tokens only)
+function hitTestToken(worldX: number, worldY: number): TokenDto | null {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return null;
+  // Iterate in reverse so top-rendered token wins
+  const list = [...tokens.value].reverse();
+  for (const t of list) {
+    if (!visibleTokenIds.value.has(t.id)) continue;
+    const wCells = t.character.tokenWidthCells ?? 1;
+    const hCells = t.character.tokenHeightCells ?? 1;
+    const w = wCells * GRID_SIZE.value;
+    const h = hCells * GRID_SIZE.value;
+    if (worldX >= t.positionX && worldX < t.positionX + w &&
+        worldY >= t.positionY && worldY < t.positionY + h) {
+      return t;
+    }
+  }
+  return null;
+}
+
+// Token drag state
+const tokenDrag = reactive({ active: false, tokenId: '', dx: 0, dy: 0 });
+let suppressNextClick = false;
+
+function startTokenDrag(t: TokenDto, e: MouseEvent, worldX: number, worldY: number) {
+  tokenDrag.active = true;
+  tokenDrag.tokenId = t.id;
+  tokenDrag.dx = worldX - t.positionX;
+  tokenDrag.dy = worldY - t.positionY;
+  let didDrag = false;
+
+  const startSnap = snapToGrid(t.positionX, t.positionY);
+  pixiStageRef.value?.showTokenHover(startSnap.x, startSnap.y, t.character.tokenWidthCells ?? 1, t.character.tokenHeightCells ?? 1, GRID_SIZE.value);
+
+  const onMove = (me: MouseEvent) => {
+    if (!tokenDrag.active) return;
+    didDrag = true;
+    const wp = screenToWorld(me.clientX, me.clientY);
+    const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
+    const wCells = tokens.value.find((tk) => tk.id === tokenDrag.tokenId)?.character.tokenWidthCells ?? 1;
+    const hCells = tokens.value.find((tk) => tk.id === tokenDrag.tokenId)?.character.tokenHeightCells ?? 1;
+    const clamped = clampToStage(x, y, wCells, hCells);
+    handleMove({ tokenId: tokenDrag.tokenId, x: clamped.x, y: clamped.y });
+    pixiStageRef.value?.showTokenHover(clamped.x, clamped.y, wCells, hCells, GRID_SIZE.value);
+  };
+  const onUp = () => {
+    if (!tokenDrag.active) return;
+    const t2 = tokens.value.find((tk) => tk.id === tokenDrag.tokenId);
+    if (t2) void handleMoveFinal({ tokenId: tokenDrag.tokenId, x: t2.positionX, y: t2.positionY });
+    tokenDrag.active = false;
+    tokenDrag.tokenId = '';
+    suppressNextClick = didDrag;
+    pixiStageRef.value?.hideTokenHover();
+    window.removeEventListener('mousemove', onMove);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp, { once: true });
+}
+
+function onMapClick(e: MouseEvent) {
+  if (suppressNextClick) { suppressNextClick = false; return; }
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  // Pin placement mode
+  if (placingPin.value && isMJ.value) {
+    const pinHit = hitTestPin(x, y);
+    if (!pinHit) {
+      placingPin.value = false;
+      editingPin.value = null;
+      pendingPinPos.value = { x, y };
+      pinEditorOpen.value = true;
+      return;
+    }
+  }
+
+  // Pin click
+  const pinHit = hitTestPin(x, y);
+  if (pinHit) {
+    onPinClick(pinHit);
+    return;
+  }
+
+  const hit = hitTestToken(x, y);
+  if (hit && isOwnerOf(hit)) {
+    handleSelect(hit.id);
+  } else if (!hit) {
+    tokenStore.deselect();
+  }
+}
+
+function onMapDblClick(e: MouseEvent) {
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+  const hit = hitTestToken(x, y);
+  if (hit) openCharacterSheet(hit.id);
+}
+
+function onMapContextMenu(e: MouseEvent) {
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  const pinHit = hitTestPin(x, y);
+  if (pinHit && isMJ.value) {
+    onPinEdit(pinHit);
+    return;
+  }
+
+  const hit = hitTestToken(x, y);
+  if (hit && isOwnerOf(hit)) {
+    radialMenu.value = { token: hit, position: { x: e.clientX, y: e.clientY } };
+  }
+}
+
+// Keyboard — token movement and delete
+const keyRepeat = useKeyRepeat();
+let keyboardMoveTimeout: ReturnType<typeof setTimeout> | null = null;
+
+function moveSelectedTokenBy(dxCells: number, dyCells: number) {
+  const id = tokenStore.selected.tokenId;
+  if (!id) return;
+  const t = tokens.value.find((tk) => tk.id === id);
+  if (!t || !isOwnerOf(t)) return;
+  const wCells = t.character.tokenWidthCells ?? 1;
+  const hCells = t.character.tokenHeightCells ?? 1;
+  const snapped = snapToGrid(t.positionX, t.positionY);
+  const target = clampToStage(
+    snapped.x + dxCells * GRID_SIZE.value,
+    snapped.y + dyCells * GRID_SIZE.value,
+    wCells,
+    hCells,
+  );
+  handleMove({ tokenId: t.id, x: target.x, y: target.y });
+  if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
+  keyboardMoveTimeout = setTimeout(() => {
+    const t2 = tokens.value.find((tk) => tk.id === id);
+    if (t2) void handleMoveFinal({ tokenId: id, x: t2.positionX, y: t2.positionY });
+  }, 500);
+}
 // Reset view when switching stage
 watch(
   () => map.currentStageLevel,

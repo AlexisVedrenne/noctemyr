@@ -1,0 +1,279 @@
+import { Container, Sprite, Graphics, Text, TextStyle, type Ticker } from 'pixi.js';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
+import { loadTextureCached } from './PixiTextureCache';
+
+const PAD = 2;
+const AURA_OFFSETS: Record<string, number> = { small: 14, medium: 28, large: 48 };
+const ANIM_SPEEDS: Record<string, number> = { slow: 0.008, normal: 0.018, fast: 0.04 };
+
+const _mdiCharCache = new Map<string, string>();
+function getMdiChar(iconName: string): string {
+  if (_mdiCharCache.has(iconName)) return _mdiCharCache.get(iconName)!;
+  const el = document.createElement('i');
+  el.className = `mdi ${iconName}`;
+  el.style.cssText = 'position:absolute;visibility:hidden;';
+  document.body.appendChild(el);
+  const raw = getComputedStyle(el, '::before').content;
+  document.body.removeChild(el);
+  const char = raw.replace(/^['"]+|['"]+$/g, '');
+  const result = char && char !== 'none' && char !== '' ? char : (iconName.split('-').pop()?.[0]?.toUpperCase() ?? '?');
+  _mdiCharCache.set(iconName, result);
+  return result;
+}
+
+export class TokenSprite extends Container {
+  readonly tokenId: string;
+
+  private auraGfx: Graphics;
+  private tokenGfx: Graphics;
+  private imageSprite: Sprite | null = null;
+  private loadedUrl = '';
+  private selectionGfx: Graphics;
+  private badgesContainer: Container;
+  private nameText: Text;
+
+  private animActive = false;
+  private phase = Math.random() * Math.PI * 2;
+  private animType = 'none';
+  private animSpeed = 0.018;
+  private ticker: Ticker;
+  private tickFn: () => void;
+
+  constructor(tokenId: string, ticker: Ticker) {
+    super();
+    this.tokenId = tokenId;
+    this.ticker = ticker;
+
+    this.auraGfx = new Graphics();
+    this.tokenGfx = new Graphics();
+    this.selectionGfx = new Graphics();
+    this.badgesContainer = new Container();
+    this.nameText = new Text({
+      text: '',
+      style: new TextStyle({
+        fontFamily: 'sans-serif',
+        fontSize: 13,
+        fill: '#ffffff',
+        fontWeight: '700',
+        stroke: { color: 0x000000, width: 3 },
+      }),
+    });
+    this.nameText.anchor.set(0.5, 0);
+
+    this.addChild(this.auraGfx);
+    this.addChild(this.tokenGfx);
+    this.addChild(this.selectionGfx);
+    this.addChild(this.badgesContainer);
+    this.addChild(this.nameText);
+
+    this.tickFn = () => this.animate();
+  }
+
+  update(
+    token: TokenDto,
+    gridSize: number,
+    selected: boolean,
+    apiBase: string,
+    displayName: string,
+  ): void {
+    this.position.set(token.positionX, token.positionY);
+    this.rotation = ((token.rotation ?? 0) * Math.PI) / 180;
+
+    const wCells = token.character.tokenWidthCells ?? 1;
+    const hCells = token.character.tokenHeightCells ?? 1;
+    const ratio = token.character.tokenScaleRatio ?? 1;
+    const opacity = token.character.tokenOpacity ?? 1;
+
+    const pxW = gridSize * wCells * ratio - PAD * 2;
+    const pxH = gridSize * hCells * ratio - PAD * 2;
+    const cellW = gridSize * wCells;
+    const cellH = gridSize * hCells;
+
+    const url = token.character.tokenMediaFileId
+      ? `${apiBase}/media/file/${token.character.tokenMediaFileId}`
+      : token.character.mediaFileId
+        ? `${apiBase}/media/file/${token.character.mediaFileId}`
+        : null;
+
+    this.drawFallback(pxW, pxH, token.character.name, opacity, !url || url !== this.loadedUrl);
+    if (url && url !== this.loadedUrl) void this.loadImage(url, pxW, pxH, opacity);
+
+    this.drawSelection(cellW, cellH, selected);
+    this.updateName(displayName, pxW, pxH);
+
+    const conditions = token.conditions ?? [];
+    this.drawAura(conditions, pxW, pxH);
+    this.drawBadges(conditions, pxW);
+    this.updateAnimation(conditions);
+  }
+
+  private drawFallback(w: number, h: number, name: string, opacity: number, show: boolean): void {
+    this.tokenGfx.clear();
+    if (!show) return;
+    this.tokenGfx
+      .roundRect(PAD, PAD, w, h, 4)
+      .fill({ color: 0x334155, alpha: opacity });
+    this.tokenGfx
+      .roundRect(PAD, PAD, w, h, 4)
+      .stroke({ color: 0xffffff, width: 1.5, alpha: opacity * 0.5 });
+
+    const initial = (name?.trim()?.[0] ?? 'T').toUpperCase();
+    const initText = new Text({
+      text: initial,
+      style: new TextStyle({
+        fontFamily: 'sans-serif',
+        fontSize: Math.max(14, Math.min(36, w * 0.45)),
+        fill: '#ffffff',
+        fontWeight: '700',
+      }),
+    });
+    initText.anchor.set(0.5, 0.5);
+    initText.position.set(PAD + w / 2, PAD + h / 2);
+    this.tokenGfx.addChild(initText);
+  }
+
+  private async loadImage(url: string, w: number, h: number, opacity: number): Promise<void> {
+    this.loadedUrl = url;
+    try {
+      const texture = await loadTextureCached(url);
+      if (this.loadedUrl !== url || this.destroyed) return;
+      if (!this.imageSprite) {
+        this.imageSprite = new Sprite();
+        this.addChildAt(this.imageSprite, this.getChildIndex(this.tokenGfx) + 1);
+      }
+      this.imageSprite.texture = texture;
+      this.imageSprite.position.set(PAD, PAD);
+      this.imageSprite.width = w;
+      this.imageSprite.height = h;
+      this.imageSprite.alpha = opacity;
+      this.imageSprite.visible = true;
+      this.tokenGfx.clear();
+    } catch {
+      this.loadedUrl = '';
+    }
+  }
+
+  private drawSelection(cellW: number, cellH: number, selected: boolean): void {
+    this.selectionGfx.clear();
+    if (selected) {
+      this.selectionGfx
+        .rect(0, 0, cellW, cellH)
+        .stroke({ color: 0x8b5cf6, width: 3, alpha: 1 });
+    }
+  }
+
+  private updateName(displayName: string, w: number, h: number): void {
+    this.nameText.text = displayName;
+    if (displayName) {
+      const fs = Math.max(10, Math.min(25, w * 0.25));
+      this.nameText.style.fontSize = fs;
+      this.nameText.position.set(PAD + w / 2, PAD + h + 2);
+      this.nameText.visible = true;
+    } else {
+      this.nameText.visible = false;
+    }
+  }
+
+  private drawAura(conditions: TokenConditionDto[], w: number, h: number): void {
+    this.auraGfx.clear();
+    const auraCond = conditions.find((c) => c.conditionDefinition?.showAura);
+    if (!auraCond?.conditionDefinition) return;
+    const def = auraCond.conditionDefinition;
+    const offset = AURA_OFFSETS[def.auraSize] ?? 28;
+    const cx = PAD + w / 2;
+    const cy = PAD + h / 2;
+    const r = Math.max(w, h) / 2 + offset;
+    const color = parseInt(def.color.replace('#', ''), 16);
+    for (let i = 5; i >= 1; i--) {
+      this.auraGfx.circle(cx, cy, (r * i) / 5).fill({ color, alpha: 0.50 * (i / 5) });
+    }
+  }
+
+  private drawBadges(conditions: TokenConditionDto[], w: number): void {
+    this.badgesContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const visible = conditions.filter((c) => c.conditionDefinition).slice(0, 4);
+    if (!visible.length) return;
+
+    const bs = Math.max(16, Math.min(32, w * 0.32));
+    const totalW = visible.length * (bs + 2) - 2;
+    const startX = PAD + w / 2 - totalW / 2;
+
+    visible.forEach((cond, i) => {
+      const def = cond.conditionDefinition;
+      if (!def) return;
+      const color = parseInt(def.color.replace('#', ''), 16);
+      const bx = startX + i * (bs + 2);
+      const by = PAD - bs - 3;
+
+      const bg = new Graphics();
+      bg.roundRect(bx, by, bs, bs, 3)
+        .fill({ color, alpha: 0.35 })
+        .stroke({ color, width: 1.5, alpha: 1 });
+
+      const iconChar = getMdiChar(def.iconMdi);
+      const letter = new Text({
+        text: iconChar,
+        style: new TextStyle({
+          fontFamily: '"Material Design Icons"',
+          fontSize: bs * 0.7,
+          fill: def.color,
+        }),
+      });
+      letter.anchor.set(0.5, 0.5);
+      letter.position.set(bx + bs / 2, by + bs / 2);
+
+      this.badgesContainer.addChild(bg);
+      this.badgesContainer.addChild(letter);
+    });
+  }
+
+  private updateAnimation(conditions: TokenConditionDto[]): void {
+    const animCond = conditions.find((c) => c.conditionDefinition?.animationType !== 'none');
+    if (!animCond?.conditionDefinition) {
+      if (this.animActive) {
+        this.ticker.remove(this.tickFn);
+        this.animActive = false;
+      }
+      return;
+    }
+    const def = animCond.conditionDefinition;
+    this.animType = def.animationType;
+    this.animSpeed = ANIM_SPEEDS[def.animationSpeed] ?? 0.018;
+    if (!this.animActive) {
+      this.ticker.add(this.tickFn);
+      this.animActive = true;
+    }
+  }
+
+  private animate(): void {
+    this.phase += this.animSpeed;
+    const v = Math.sin(this.phase);
+    switch (this.animType) {
+      case 'pulse':
+        this.auraGfx.alpha = 0.5 + v * 0.45;
+        this.auraGfx.scale.set(1 + v * 0.07);
+        break;
+      case 'glow':
+        this.auraGfx.alpha = 0.3 + v * 0.5;
+        break;
+      case 'shake':
+        this.auraGfx.x = v * 3;
+        break;
+      case 'flash':
+        this.auraGfx.alpha = (this.phase % (Math.PI * 2)) < Math.PI ? 0.55 : 0;
+        break;
+      case 'rotate':
+        this.auraGfx.rotation += this.animSpeed * 0.5;
+        break;
+    }
+  }
+
+  override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    if (this.animActive) {
+      this.ticker.remove(this.tickFn);
+      this.animActive = false;
+    }
+    super.destroy(options);
+  }
+}
