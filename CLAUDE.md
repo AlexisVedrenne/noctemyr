@@ -262,8 +262,11 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - ✅ Pose/édition : solid, invisible, door, window — CRUD complet + SignalR realtime
 - ✅ Sélection/déplacement : mode select, drag corps ou endpoint, Delete key
 - ✅ Collision tokens : les murs solid/invisible/door-fermée bloquent le déplacement
-- ❌ **Vision non bloquée** : les murs ne coupent pas la ligne de vue. Un token de l'autre côté d'un mur reste visible. Nécessite un raycasting pour clipper les `visionShapes` calculées dans `useVision.ts`.
-- ❌ **Rayon de vision non clippé** : le cercle de vision autour d'un token traverse les murs sans s'y écraser. La forme de vision devrait être un polygone calculé par raycasting depuis le token contre tous les murs bloquants — pas un simple cercle.
+- ✅ **Vision bloquée par murs** : raycasting complet — `visionRaycasting.ts` calcule un polygone de visibilité depuis chaque token contre tous les murs bloquants. `FogLayer.ts` dessine ce polygone au lieu du cercle. `visibleTokenIds` vérifie l'occlusion murale.
+- ✅ **Forme de vision polygone** : 180 rayons réguliers (2°) + rayons précis aux endpoints de murs = arc lisse en zone ouverte, ombre nette contre les murs.
+
+**Règles vision murs :** solid / invisible / door-fermée → bloquent vision. door-ouverte / window → laissent passer.
+**Fichier clé :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

@@ -362,6 +362,7 @@ const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useV
   () => currentUserId.value,
   () => tokenStore.selected.tokenId,
   () => GRID_SIZE.value,
+  () => walls.value,
 );
 
 const selectedTokenCharacter = computed(() => {

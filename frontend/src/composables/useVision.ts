@@ -1,5 +1,7 @@
 import { computed } from 'vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import { computeVisionPolygon, isVisionOccluded } from 'src/pixi/visionRaycasting';
 
 const PPM = 50;
 
@@ -10,6 +12,7 @@ export type VisionShape = {
   startRad: number;
   endRad: number;
   token: TokenDto;
+  polygon?: { x: number; y: number }[];
 };
 
 export type LightShape = {
@@ -25,6 +28,7 @@ export function useVision(
   currentUserId: () => string | null,
   selectedTokenId: () => string | null,
   gridSize: () => number,
+  walls: () => WallDto[],
 ) {
   // Tokens with full vision active (selected token for player/MJ, or all for MJ without selection)
   const viewerTokens = computed(() => {
@@ -55,12 +59,29 @@ export function useVision(
     const half = gridSize() / 2;
     const presenceRadius = gridSize();
 
+    const withPolygon = (
+      cx: number, cy: number, radius: number, startRad: number, endRad: number,
+    ) => {
+      const poly = computeVisionPolygon(cx, cy, radius, startRad, endRad, walls());
+      return poly.length >= 3 ? poly : undefined;
+    };
+
+    const pushShape = (
+      cx: number, cy: number, radius: number,
+      startRad: number, endRad: number, token: TokenDto,
+    ) => {
+      const shape: VisionShape = { cx, cy, radius, startRad, endRad, token };
+      const poly = withPolygon(cx, cy, radius, startRad, endRad);
+      if (poly) shape.polygon = poly;
+      shapes.push(shape);
+    };
+
     const addFullVision = (t: TokenDto) => {
       const cx = t.positionX + half;
       const cy = t.positionY + half;
 
       if (!t.character?.visionEnabled || (t.character.visionRangeMeters ?? 0) <= 0) {
-        shapes.push({ cx, cy, radius: presenceRadius, startRad: -Math.PI, endRad: Math.PI, token: t });
+        pushShape(cx, cy, presenceRadius, -Math.PI, Math.PI, t);
         return;
       }
 
@@ -70,25 +91,13 @@ export function useVision(
       const angleDeg = forcedFull ? 360 : (t.character.visionAngleDeg ?? 360);
       const angle = Math.max(0, Math.min(360, angleDeg));
       const halfRad = (angle * Math.PI) / 360;
-
-      shapes.push({
-        cx, cy,
-        radius: Math.max(range, presenceRadius),
-        startRad: angle < 360 ? -halfRad : -Math.PI,
-        endRad: angle < 360 ? halfRad : Math.PI,
-        token: t,
-      });
+      const startRad = angle < 360 ? -halfRad : -Math.PI;
+      const endRad = angle < 360 ? halfRad : Math.PI;
+      pushShape(cx, cy, Math.max(range, presenceRadius), startRad, endRad, t);
     };
 
     const addPresence = (t: TokenDto) => {
-      shapes.push({
-        cx: t.positionX + half,
-        cy: t.positionY + half,
-        radius: presenceRadius,
-        startRad: -Math.PI,
-        endRad: Math.PI,
-        token: t,
-      });
+      pushShape(t.positionX + half, t.positionY + half, presenceRadius, -Math.PI, Math.PI, t);
     };
 
     // Full vision for viewer tokens
@@ -156,7 +165,7 @@ export function useVision(
         const vy = viewer.positionY + half;
         const range = (viewer.character?.visionRangeMeters ?? 0) * PPM;
         const dist = Math.sqrt((tx - vx) ** 2 + (ty - vy) ** 2);
-        if (dist <= range) {
+        if (dist <= range && !isVisionOccluded(vx, vy, tx, ty, walls())) {
           visible.add(target.id);
           break;
         }
