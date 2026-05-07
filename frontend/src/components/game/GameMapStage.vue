@@ -14,27 +14,6 @@
       @dblclick="$emit('dblclick', $event)"
       @contextmenu.prevent="$emit('contextmenu', $event)"
     >
-      <!-- Background: hidden when Pixi renders it (hideBg=true) -->
-      <div v-if="!hideBg" class="scene-bg" :style="bgFilterStyle">
-        <img
-          class="map-image"
-          :width="mapWidth"
-          :height="mapHeight"
-          :src="mapUrl"
-          draggable="false"
-        />
-        <div
-          class="map-grid"
-          :style="{
-            width: mapWidth + 'px',
-            height: mapHeight + 'px',
-            backgroundSize: gridSize + 'px ' + gridSize + 'px',
-          }"
-        ></div>
-        <!-- Ambient color tint — scoped inside scene-bg so it never touches token lights -->
-        <div class="ambient-overlay" :style="ambientOverlayStyle" />
-      </div>
-
       <!-- Global light — directional darkness gradient -->
       <div v-if="globalLightEnabled" class="global-light-overlay" :style="globalLightStyle" />
 
@@ -50,33 +29,13 @@
 import { computed } from 'vue';
 
 const props = defineProps<{
-  mapUrl: string;
-  mapWidth: number;
-  mapHeight: number;
-  gridSize: number;
   stageStyle: Record<string, string>;
-  hideBg?: boolean; // true = Pixi renders background (image + grid + ambient)
-  // Global light
   globalLightEnabled?: boolean;
-  globalLightIntensity?: number; // 0..1
-  globalLightColor?: string; // hex
-  globalLightAngle?: number; // deg
-  // Ambiance
-  ambientColor?: string; // hex
-  ambientBrightness?: number; // 0..2
-  ambientSaturation?: number; // 0..2
+  globalLightIntensity?: number;
+  globalLightColor?: string;
+  globalLightAngle?: number;
 }>();
 defineEmits(['wheel', 'pointerdown', 'pointermove', 'pointerup', 'drop', 'click', 'dblclick', 'contextmenu']);
-
-// Brightness/saturation filter applied only to the background layer (map image + grid)
-const bgFilterStyle = computed(() => {
-  const brightness = Math.max(0, props.ambientBrightness ?? 1);
-  const saturation = Math.max(0, props.ambientSaturation ?? 1);
-  return {
-    filter: `brightness(${brightness}) saturate(${saturation})`,
-    transition: 'filter 180ms ease',
-  } as Record<string, string>;
-});
 
 // Darkness overlay via directional gradient
 const globalLightStyle = computed(() => {
@@ -110,15 +69,7 @@ const globalLightTintStyle = computed(() => {
   } as Record<string, string>;
 });
 
-// Ambient color overlay with blend
-const ambientOverlayStyle = computed(() => {
-  const color = props.ambientColor ?? '#ffffff';
-  if (color === '#ffffff' || color === '#FFFFFF') return { opacity: '0' } as Record<string, string>;
-  return {
-    backgroundColor: color,
-    opacity: '0.12',
-  } as Record<string, string>;
-});
+
 </script>
 
 <style scoped>
@@ -134,15 +85,8 @@ const ambientOverlayStyle = computed(() => {
   z-index: 10;
 }
 
-.scene-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .global-light-overlay,
-.global-light-tint,
-.ambient-overlay {
+.global-light-tint {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -152,7 +96,5 @@ const ambientOverlayStyle = computed(() => {
   mix-blend-mode: soft-light;
 }
 
-.ambient-overlay {
-  mix-blend-mode: multiply;
-}
+
 </style>

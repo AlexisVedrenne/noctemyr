@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 7 mai 2026 (session 4 — migration Pixi étapes 5+6 terminées)
+> Dernière mise à jour : 7 mai 2026 (session 4 — migration Pixi complète, étapes 0-7)
 
 ---
 

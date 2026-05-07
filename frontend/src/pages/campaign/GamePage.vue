@@ -251,21 +251,13 @@
         :mapStageId="fogConfig.id"
       />
 
-      <!-- Viewport (HTML layers: fog — tokens/lights/pins now in Pixi) -->
+      <!-- Viewport (HTML layer: global light overlay only — all rendering in Pixi) -->
       <GameMapStage
         :stageStyle="mapStageStyle"
-        :mapUrl="mapUrl"
-        :mapWidth="MAP_WIDTH"
-        :mapHeight="MAP_HEIGHT"
-        :gridSize="GRID_SIZE"
-        :hideBg="true"
         :globalLightEnabled="lightProps.globalLightEnabled"
         :globalLightIntensity="lightProps.globalLightIntensity"
         :globalLightColor="lightProps.globalLightColor"
         :globalLightAngle="lightProps.globalLightAngle"
-        :ambientColor="lightProps.ambientColor"
-        :ambientBrightness="lightProps.ambientBrightness"
-        :ambientSaturation="lightProps.ambientSaturation"
         @wheel="onWheel"
         @pointerdown="onPointerDownWrapped"
         @pointermove="onPointerMoveWrapped"
@@ -275,11 +267,6 @@
         @dblclick="onMapDblClick"
         @contextmenu.prevent="onMapContextMenu"
       >
-        <!-- MapPinLayer migré dans PixiStage (PinLayer.ts — étape 5) -->
-        <!-- <MapPinLayer ... /> -->
-        <!-- TokenLightLayer migré dans PixiStage (LightLayer.ts — étape 4) -->
-        <!-- <TokenLightLayer ... /> -->
-        <!-- FogOfWar migré dans PixiStage (FogLayer.ts — étape 6) -->
         <!-- Ping layer — au-dessus du fog -->
         <div
           v-for="ping in activePings"
@@ -587,12 +574,9 @@ import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
-// import TokenLightLayer from 'src/components/game/TokenLightLayer.vue'; // migré dans PixiStage (LightLayer.ts — étape 4)
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
-// import MapPinLayer from 'src/components/game/MapPinLayer.vue'; // migré dans PixiStage (PinLayer.ts — étape 5)
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
-// import FogOfWar from 'src/components/game/FogOfWar.vue'; // migré dans PixiStage (FogLayer.ts — étape 6)
 import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -612,7 +596,6 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 const pixiStageRef = ref<InstanceType<typeof PixiStage> | null>(null);
 
 // Active panel (single) and dialog model
-// fogOfWarRef removed — fog managed by pixiStageRef (FogLayer.ts — étape 6)
 const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 const activePanel = ref<Panel>(null);
 
