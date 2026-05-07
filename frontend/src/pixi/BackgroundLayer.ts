@@ -36,7 +36,7 @@ export class BackgroundLayer {
     this.ambientGraphics = new Graphics();
     this.container.addChild(this.gridGraphics);
     this.container.addChild(this.ambientGraphics);
-    parent.addChildAt(this.container, 0);
+    parent.addChild(this.container);
   }
 
   async loadMap(url: string, width: number, height: number): Promise<void> {

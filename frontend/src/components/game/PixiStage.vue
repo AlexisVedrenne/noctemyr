@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, shallowRef, onMounted, onBeforeUnmount, watch, watchEffect, nextTick } from 'vue';
 import type { Application } from 'pixi.js';
 import type { ShallowRef } from 'vue';
 import { Viewport } from 'pixi-viewport';
@@ -216,18 +216,16 @@ function syncTokens(): void {
   );
 }
 
-function syncPins(): void {
+watchEffect(() => {
   const pl = pinLayer.value;
   if (!pl) return;
   pl.setPins(
     props.pins ?? [],
     props.isMJ ?? false,
-    props.isPreparation ?? false,
-    props.gridSize ?? 64,
     props.pinDragOverride ?? null,
     props.hoveredPinId ?? null,
   );
-}
+});
 
 function syncLights(): void {
   const ll = lightLayer.value;
@@ -236,10 +234,7 @@ function syncLights(): void {
   ll.setVisionTints(props.viewerTokens ?? [], props.gridSize ?? 64, props.fogEnabled ?? false);
 }
 
-async function initBackground(vp: Viewport): Promise<void> {
-  const bg = new BackgroundLayer(vp);
-  bgLayer.value = bg;
-
+async function loadBackground(bg: BackgroundLayer): Promise<void> {
   const w = props.mapWidth ?? 0;
   const h = props.mapHeight ?? 0;
   const url = props.mapUrl ?? '';
@@ -271,6 +266,9 @@ onMounted(async () => {
   application.stage.addChild(vp);
   viewport.value = vp;
 
+  const bg = new BackgroundLayer(vp);
+  bgLayer.value = bg;
+
   const tl = new PixiTokenLayer(vp, application.ticker);
   tokenLayer.value = tl;
 
@@ -280,14 +278,20 @@ onMounted(async () => {
   const ll = new LightLayer(vp, application.ticker);
   lightLayer.value = ll;
 
-  // FogLayer must be last in z-order (topmost in viewport)
-  // app passed so FogLayer can render to its isolated RenderTexture
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
 
-  await initBackground(vp);
+  // Enforce z-order regardless of Pixi/pixi-viewport internal sorting
+  vp.sortableChildren = true;
+  bg.container.zIndex = 0;
+  tl.container.zIndex = 10;
+  pl.container.zIndex = 20;
+  ll.lightContainer.zIndex = 30;
+  ll.visionContainer.zIndex = 40;
+  fl.fogSprite.zIndex = 50;
+
+  await loadBackground(bg);
   syncTokens();
-  syncPins();
   syncLights();
 
   // Initial fog load
@@ -361,13 +365,6 @@ watch(
 watch(
   () => [props.tokens, props.visibleTokenIds, props.selectedTokenId, props.isMJ] as const,
   () => syncTokens(),
-  { deep: true },
-);
-
-// Pins
-watch(
-  () => [props.pins, props.isMJ, props.isPreparation, props.pinDragOverride, props.hoveredPinId] as const,
-  () => syncPins(),
   { deep: true },
 );
 

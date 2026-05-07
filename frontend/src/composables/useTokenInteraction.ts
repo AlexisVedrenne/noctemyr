@@ -1,0 +1,222 @@
+import { reactive } from 'vue';
+import type { Ref } from 'vue';
+import { MapStore } from 'src/stores/map';
+import { TokenStore } from 'src/stores/token';
+import { CharacterStore } from 'src/stores/character';
+import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
+import dialog from 'src/plugin/dialog';
+import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+
+export interface PixiStageApi {
+  showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
+  hideTokenHover: () => void;
+  saveExplorationManual: () => Promise<void>;
+  clearCharacterExploration: (characterId: string) => void;
+  resetFog: () => void;
+}
+
+export function useTokenInteraction(
+  getIsMJ: () => boolean,
+  getCurrentUserId: () => string | null,
+  getTokens: () => TokenDto[],
+  getVisibleTokenIds: () => Set<string>,
+  getGridSize: () => number,
+  snapToGrid: (x: number, y: number) => { x: number; y: number },
+  clampToStage: (x: number, y: number, w: number, h: number) => { x: number; y: number },
+  screenToWorld: (clientX: number, clientY: number) => { x: number; y: number },
+  pixiStageRef: Ref<PixiStageApi | null>,
+  checkPinProximity: (tokenId: string, x: number, y: number) => void,
+  setSuppressNextClick: (v: boolean) => void,
+) {
+  const map = MapStore();
+  const tokenStore = TokenStore();
+  const characterStore = CharacterStore();
+  const explorationHistoryStore = ExplorationHistoryStore();
+
+  const tokenDrag = reactive({ active: false, tokenId: '', dx: 0, dy: 0 });
+  let keyboardMoveTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  function isOwnerOf(t: TokenDto): boolean {
+    return getIsMJ() || t.character?.owner?.id === getCurrentUserId();
+  }
+
+  function hitTestToken(worldX: number, worldY: number): TokenDto | null {
+    if (!map.currentStage?.id) return null;
+    const list = [...getTokens()].reverse();
+    for (const t of list) {
+      if (!getVisibleTokenIds().has(t.id)) continue;
+      const w = (t.character.tokenWidthCells ?? 1) * getGridSize();
+      const h = (t.character.tokenHeightCells ?? 1) * getGridSize();
+      if (
+        worldX >= t.positionX &&
+        worldX < t.positionX + w &&
+        worldY >= t.positionY &&
+        worldY < t.positionY + h
+      )
+        return t;
+    }
+    return null;
+  }
+
+  function startTokenDrag(t: TokenDto, e: MouseEvent, worldX: number, worldY: number) {
+    tokenDrag.active = true;
+    tokenDrag.tokenId = t.id;
+    tokenDrag.dx = worldX - t.positionX;
+    tokenDrag.dy = worldY - t.positionY;
+    let didDrag = false;
+
+    const startSnap = snapToGrid(t.positionX, t.positionY);
+    pixiStageRef.value?.showTokenHover(
+      startSnap.x,
+      startSnap.y,
+      t.character.tokenWidthCells ?? 1,
+      t.character.tokenHeightCells ?? 1,
+      getGridSize(),
+    );
+
+    const onMove = (me: MouseEvent) => {
+      if (!tokenDrag.active) return;
+      didDrag = true;
+      const wp = screenToWorld(me.clientX, me.clientY);
+      const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
+      const token = getTokens().find((tk) => tk.id === tokenDrag.tokenId);
+      const wCells = token?.character.tokenWidthCells ?? 1;
+      const hCells = token?.character.tokenHeightCells ?? 1;
+      const clamped = clampToStage(x, y, wCells, hCells);
+      handleMove({ tokenId: tokenDrag.tokenId, x: clamped.x, y: clamped.y });
+      pixiStageRef.value?.showTokenHover(clamped.x, clamped.y, wCells, hCells, getGridSize());
+    };
+
+    const onUp = () => {
+      if (!tokenDrag.active) return;
+      const t2 = getTokens().find((tk) => tk.id === tokenDrag.tokenId);
+      if (t2) void handleMoveFinal({ tokenId: tokenDrag.tokenId, x: t2.positionX, y: t2.positionY });
+      tokenDrag.active = false;
+      tokenDrag.tokenId = '';
+      setSuppressNextClick(didDrag);
+      pixiStageRef.value?.hideTokenHover();
+      window.removeEventListener('mousemove', onMove);
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp, { once: true });
+  }
+
+  function handleSelect(id: string) {
+    if (map.currentStage?.id) tokenStore.select(map.currentStage.id, id);
+  }
+
+  function handleMove(payload: { tokenId: string; x: number; y: number }) {
+    const stageId = map.currentStage?.id;
+    if (!stageId) return;
+    tokenStore.updateTokenPosition(stageId, payload.tokenId, payload.x, payload.y);
+    tokenStore.scheduleUpdate(stageId, payload.tokenId);
+  }
+
+  async function handleDelete(tokenId: string) {
+    if (!map.currentStage?.id) return;
+    const token = getTokens().find((t) => t.id === tokenId);
+    const characterId = token?.character?.id;
+    await tokenStore.deleteToken(map.currentStage.id, tokenId);
+    if (characterId) {
+      pixiStageRef.value?.clearCharacterExploration(characterId);
+      await explorationHistoryStore.deleteExploration(characterId, map.currentStage.id);
+    }
+  }
+
+  async function handleMoveFinal(payload: { tokenId: string; x: number; y: number }) {
+    if (!map.currentStage?.id) return;
+    tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
+    await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId);
+    await pixiStageRef.value?.saveExplorationManual();
+    if (!getIsMJ()) {
+      const token = getTokens().find((t) => t.id === payload.tokenId);
+      if (token?.character?.owner?.id === getCurrentUserId()) {
+        checkPinProximity(payload.tokenId, payload.x, payload.y);
+      }
+    }
+  }
+
+  async function onDrop(
+    e: DragEvent,
+    snapToGridFn: (x: number, y: number) => { x: number; y: number },
+    getScale: () => number,
+  ) {
+    try {
+      const dt = e.dataTransfer;
+      if (!dt) return;
+      const data = dt.getData('application/x-noctaris-character');
+      if (!data) return;
+      const { id } = JSON.parse(data) as { id: string };
+      const stageEl = e.currentTarget as HTMLElement;
+      const rect = stageEl.getBoundingClientRect();
+      const { x, y } = snapToGridFn(
+        (e.clientX - rect.left) / getScale(),
+        (e.clientY - rect.top) / getScale(),
+      );
+      const stage = map.currentStage;
+      const character = characterStore.getCharacters.find((c) => c.id === id);
+      if (!stage || !character) return;
+      await tokenStore.createToken(character.id, stage.id, { positionX: x, positionY: y, rotation: 0 });
+    } catch (err) {
+      console.log(err);
+    }
+  }
+
+  function moveSelectedTokenBy(dxCells: number, dyCells: number) {
+    const id = tokenStore.selected.tokenId;
+    if (!id) return;
+    const t = getTokens().find((tk) => tk.id === id);
+    if (!t || !isOwnerOf(t)) return;
+    const wCells = t.character.tokenWidthCells ?? 1;
+    const hCells = t.character.tokenHeightCells ?? 1;
+    const snapped = snapToGrid(t.positionX, t.positionY);
+    const target = clampToStage(
+      snapped.x + dxCells * getGridSize(),
+      snapped.y + dyCells * getGridSize(),
+      wCells,
+      hCells,
+    );
+    handleMove({ tokenId: t.id, x: target.x, y: target.y });
+    if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
+    keyboardMoveTimeout = setTimeout(() => {
+      const t2 = getTokens().find((tk) => tk.id === id);
+      if (t2) void handleMoveFinal({ tokenId: id, x: t2.positionX, y: t2.positionY });
+    }, 500);
+  }
+
+  function flushKeyboardMove() {
+    if (!keyboardMoveTimeout) return;
+    clearTimeout(keyboardMoveTimeout);
+    keyboardMoveTimeout = null;
+    const id = tokenStore.selected.tokenId;
+    const t = getTokens().find((tk) => tk.id === id);
+    if (t) void handleMoveFinal({ tokenId: t.id, x: t.positionX, y: t.positionY });
+  }
+
+  function openCharacterSheet(tokenId: string) {
+    const token = getTokens().find((t) => t.id === tokenId);
+    if (!token?.character) return;
+    const character = token.character;
+    if (!getIsMJ() && character.owner?.id !== getCurrentUserId()) return;
+    dialog.showDialogComponent(CharacterSheetDialog, () => {}, {
+      character,
+      isMJ: getIsMJ(),
+      currentUserId: getCurrentUserId(),
+      campaignCharacters: characterStore.getCharacters,
+    });
+  }
+
+  return {
+    isOwnerOf,
+    hitTestToken,
+    startTokenDrag,
+    handleSelect,
+    handleDelete,
+    onDrop,
+    moveSelectedTokenBy,
+    flushKeyboardMove,
+    openCharacterSheet,
+  };
+}

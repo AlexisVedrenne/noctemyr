@@ -29,7 +29,7 @@ export class FogLayer {
   private mapHeight: number;
 
   private renderTexture: RenderTexture | null = null;
-  private fogSprite: Sprite;
+  readonly fogSprite: Sprite;
 
   // Pre-baked mask: white circles on transparent, accumulated incrementally.
   private explorationMask: RenderTexture | null = null;

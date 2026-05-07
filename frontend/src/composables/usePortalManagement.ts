@@ -1,0 +1,177 @@
+import { ref, computed } from 'vue';
+import { api } from 'src/boot/axios';
+import notify from 'src/plugin/notify';
+import { MapStore } from 'src/stores/map';
+import { CampaignStore } from 'src/stores/campaign';
+import { TokenStore } from 'src/stores/token';
+import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
+
+export const PORTAL_ICON_OPTIONS = [
+  { value: 'mdi-elevator', label: 'Ascenseur' },
+  { value: 'mdi-stairs-up', label: 'Escalier montant' },
+  { value: 'mdi-stairs-down', label: 'Escalier descendant' },
+  { value: 'mdi-gate', label: 'Portail' },
+  { value: 'mdi-arrow-right-circle', label: 'Passage' },
+];
+
+export function usePortalManagement(
+  getPan: () => { x: number; y: number },
+  getScale: () => number,
+  getIsMJ: () => boolean,
+  getCampaignStatus: () => string,
+  getContainerRef: () => HTMLElement | null,
+) {
+  const map = MapStore();
+  const campaign = CampaignStore();
+  const tokenStore = TokenStore();
+
+  const addingPortal = ref(false);
+  const portalDialog = ref(false);
+  const draggingPortalId = ref<string | null>(null);
+  const draggingPortalPos = ref<{ posX: number; posY: number } | null>(null);
+  const portalForm = ref({
+    posX: 0,
+    posY: 0,
+    targetStageId: '',
+    label: '',
+    icon: 'mdi-elevator',
+    targetX: 0,
+    targetY: 0,
+    returnPortalId: '',
+  });
+
+  const portalTargetOptions = computed(() => {
+    const currentStageId = map.currentStage?.id;
+    return map.maps.flatMap((m) =>
+      (m.stages ?? [])
+        .filter((s) => s.id !== currentStageId)
+        .map((s) => ({ id: s.id, label: `${m.name} — ${s.name}` })),
+    );
+  });
+
+  const portalReturnOptions = computed(() => {
+    const targetStage = map.maps
+      .flatMap((m) => m.stages ?? [])
+      .find((s) => s.id === portalForm.value.targetStageId);
+    return (targetStage?.portals ?? []).map((p) => ({ id: p.id, label: p.label || p.id }));
+  });
+
+  function onPortalPlacementClick(e: MouseEvent) {
+    if (!addingPortal.value || !getIsMJ()) return;
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const pan = getPan();
+    const scale = getScale();
+    portalForm.value = {
+      posX: (e.clientX - rect.left - pan.x) / scale,
+      posY: (e.clientY - rect.top - pan.y) / scale,
+      targetStageId: '',
+      label: '',
+      icon: 'mdi-elevator',
+      targetX: 0,
+      targetY: 0,
+      returnPortalId: '',
+    };
+    addingPortal.value = false;
+    portalDialog.value = true;
+  }
+
+  async function onConfirmCreatePortal() {
+    const stageId = map.currentStage?.id;
+    if (!stageId || !portalForm.value.targetStageId || !portalForm.value.label) return;
+    const targetStage = map.maps
+      .flatMap((m) => m.stages ?? [])
+      .find((s) => s.id === portalForm.value.targetStageId);
+    const returnPortal = portalForm.value.returnPortalId
+      ? (targetStage?.portals ?? []).find((p) => p.id === portalForm.value.returnPortalId)
+      : undefined;
+    portalForm.value.targetX = returnPortal?.posX ?? targetStage?.spawnPointX ?? 0;
+    portalForm.value.targetY = returnPortal?.posY ?? targetStage?.spawnPointY ?? 0;
+    try {
+      await api.post(`map/stage/${stageId}/portals`, portalForm.value);
+      if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
+    } catch {
+      notify.errorNotify('Erreur lors de la création du portail.');
+    }
+    portalDialog.value = false;
+  }
+
+  async function onDeletePortal(portal: StagePortalDto) {
+    const stageId = map.currentStage?.id;
+    if (!stageId) return;
+    try {
+      await api.delete(`map/stage/${stageId}/portals/${portal.id}`);
+      if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
+    } catch {
+      notify.errorNotify('Erreur lors de la suppression du portail.');
+    }
+  }
+
+  function onPortalPointerDown(e: PointerEvent, portal: StagePortalDto) {
+    if (!getIsMJ()) return;
+    e.stopPropagation();
+    const container = getContainerRef();
+    if (!container) return;
+    draggingPortalId.value = portal.id;
+    draggingPortalPos.value = { posX: portal.posX, posY: portal.posY };
+
+    const onMove = (me: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      const pan = getPan();
+      const scale = getScale();
+      draggingPortalPos.value = {
+        posX: (me.clientX - rect.left - pan.x) / scale,
+        posY: (me.clientY - rect.top - pan.y) / scale,
+      };
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      const stageId = map.currentStage?.id;
+      const pos = draggingPortalPos.value;
+      draggingPortalId.value = null;
+      draggingPortalPos.value = null;
+      if (stageId && pos) {
+        api
+          .put(`map/stage/${stageId}/portals/${portal.id}`, { ...portal, ...pos })
+          .then(() => {
+            if (campaign.currentCampaignId) void map.fetchAll(campaign.currentCampaignId);
+          })
+          .catch(() => notify.errorNotify('Erreur lors du déplacement du portail.'));
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+  }
+
+  function onPortalClick(portal: StagePortalDto) {
+    if (getCampaignStatus() === 'Preparation') return;
+    const tokenId = tokenStore.selected.tokenId;
+    if (!tokenId) {
+      notify.infoNotify('Sélectionnez un token pour emprunter ce portail.');
+      return;
+    }
+    const stageId = map.currentStage?.id;
+    if (!stageId) return;
+    void api
+      .post(`map/stage/${stageId}/portals/${portal.id}/traverse`, { tokenId })
+      .catch(() => notify.errorNotify('Erreur lors de la traversée du portail.'));
+  }
+
+  return {
+    addingPortal,
+    portalDialog,
+    draggingPortalId,
+    draggingPortalPos,
+    portalForm,
+    portalTargetOptions,
+    portalReturnOptions,
+    portalIconOptions: PORTAL_ICON_OPTIONS,
+    onPortalPlacementClick,
+    onConfirmCreatePortal,
+    onDeletePortal,
+    onPortalPointerDown,
+    onPortalClick,
+  };
+}

@@ -71,8 +71,8 @@ function makeVisionTexture(
 }
 
 export class LightLayer {
-  private lightContainer: Container;
-  private visionContainer: Container;
+  readonly lightContainer: Container;
+  readonly visionContainer: Container;
   private lights = new Map<string, LightEntry>();
   private visions = new Map<string, Sprite>();
   private ticker: Ticker;

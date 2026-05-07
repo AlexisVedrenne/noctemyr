@@ -1,0 +1,107 @@
+import type { Ref } from 'vue';
+import { realtime } from 'src/boot/realtime';
+import { MapStore } from 'src/stores/map';
+import { TokenStore } from 'src/stores/token';
+import { MapPinStore } from 'src/stores/mapPin';
+import { JournalStore } from 'src/stores/journal';
+import { InventoryStore } from 'src/stores/inventory';
+import type { PixiStageApi } from 'src/composables/useTokenInteraction';
+
+export function useGameRealtimeHandlers(
+  pixiStageRef: Ref<PixiStageApi | null>,
+  spawnPing: (x: number, y: number, senderName: string) => void,
+) {
+  const map = MapStore();
+  const tokenStore = TokenStore();
+  const pinStore = MapPinStore();
+  const journalStore = JournalStore();
+  const inventoryStore = InventoryStore();
+
+  function setupHandlers() {
+    const clientId = localStorage.getItem('noctaris-client-id') ?? '';
+
+    realtime.setHandlers({
+      onMapPinCreated: (stageId, pin, originClientId) => {
+        if (originClientId === clientId) return;
+        pinStore.addPin(stageId, pin);
+      },
+      onMapPinUpdated: (stageId, pin, originClientId) => {
+        if (originClientId === clientId) return;
+        pinStore.updatePin(stageId, pin);
+      },
+      onMapPinDeleted: (stageId, pinId, originClientId) => {
+        if (originClientId === clientId) return;
+        pinStore.removePin(stageId, pinId);
+      },
+      onMapPinVisibilityChanged: (stageId, pinId, isVisible, originClientId) => {
+        if (originClientId === clientId) return;
+        pinStore.updatePinVisibility(stageId, pinId, isVisible);
+      },
+      onJournalEntryCreated: (_campaignId, entry, originClientId) => {
+        if (originClientId === clientId) return;
+        journalStore.addEntry(entry);
+      },
+      onJournalEntryUpdated: (_campaignId, entry, originClientId) => {
+        if (originClientId === clientId) return;
+        journalStore.replaceEntry(entry);
+      },
+      onJournalEntryDeleted: (_campaignId, entryId, originClientId) => {
+        if (originClientId === clientId) return;
+        journalStore.removeEntry(entryId);
+      },
+      onConditionAdded: (stageId, tokenId, condition, originClientId) => {
+        if (originClientId === clientId) return;
+        tokenStore.addTokenCondition(stageId, tokenId, condition);
+      },
+      onConditionRemoved: (stageId, tokenId, conditionId, originClientId) => {
+        if (originClientId === clientId) return;
+        tokenStore.removeTokenCondition(stageId, tokenId, conditionId);
+      },
+      onPingReceived: (stageId, x, y, senderName) => {
+        if (map.currentStage?.id !== stageId) return;
+        spawnPing(x, y, senderName);
+      },
+      onStageActivated: (_campaignId, stage) => {
+        const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));
+        if (!targetMap) return;
+        if (map.currentMapId !== targetMap.id) map.setCurrentMap(targetMap.id);
+        map.currentStageLevel = stage.level ?? 0;
+        map.activatedStageId = stage.id;
+      },
+      onTokenMovedToStage: (_campaignId, sourceStageId, targetStageId, token) => {
+        tokenStore.moveTokenToStage(sourceStageId, targetStageId, token);
+        if (token.id === tokenStore.selected.tokenId) {
+          const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === targetStageId));
+          const targetStage = targetMap?.stages?.find((s) => s.id === targetStageId);
+          if (targetMap && targetStage) {
+            if (map.currentMapId !== targetMap.id) map.setCurrentMap(targetMap.id);
+            map.currentStageLevel = targetStage.level ?? 0;
+          }
+        }
+      },
+      onInventoryItemAdded: (_campaignId, characterId, item, originClientId) => {
+        if (originClientId === clientId) return;
+        inventoryStore.realtimeItemAdded(characterId, item);
+      },
+      onInventoryItemUpdated: (_campaignId, characterId, item, originClientId) => {
+        if (originClientId === clientId) return;
+        inventoryStore.realtimeItemUpdated(characterId, item);
+      },
+      onInventoryItemRemoved: (_campaignId, characterId, itemId, originClientId) => {
+        if (originClientId === clientId) return;
+        inventoryStore.realtimeItemRemoved(characterId, itemId);
+      },
+      onInventoryItemGiven: (_campaignId, fromCharacterId, toCharacterId, item, originClientId) => {
+        if (originClientId === clientId) return;
+        inventoryStore.realtimeItemGiven(fromCharacterId, toCharacterId, item);
+      },
+      onFogReset: (stageId: string) => {
+        if (stageId === map.currentStage?.id) {
+          pixiStageRef.value?.resetFog();
+        }
+      },
+    });
+  }
+
+  return { setupHandlers };
+}

@@ -26,14 +26,12 @@ export const PIN_HIT_RADIUS = 22;
 
 class PinSprite extends Container {
   private bodyGfx: Graphics;
-  private radiusGfx: Graphics;
   private iconText: Text;
   private badgeGfx: Graphics;
   private labelText: Text;
 
   constructor() {
     super();
-    this.radiusGfx = new Graphics();
     this.bodyGfx = new Graphics();
     this.iconText = new Text({
       text: '',
@@ -45,7 +43,7 @@ class PinSprite extends Container {
       text: '',
       style: new TextStyle({
         fontFamily: 'sans-serif',
-        fontSize: 25,
+        fontSize: 30,
         fill: '#ffffff',
         fontWeight: '700',
         stroke: { color: 0x000000, width: 3 },
@@ -55,14 +53,13 @@ class PinSprite extends Container {
     this.labelText.position.set(0, -28);
     this.labelText.visible = false;
 
-    this.addChild(this.radiusGfx);
     this.addChild(this.bodyGfx);
     this.addChild(this.iconText);
     this.addChild(this.badgeGfx);
     this.addChild(this.labelText);
   }
 
-  update(pin: MapPinDto, isMJ: boolean, isPreparation: boolean, gridSize: number): void {
+  update(pin: MapPinDto, isMJ: boolean): void {
     this.position.set(pin.posX, pin.posY);
 
     const hidden = isMJ && !pin.isVisibleToPlayers;
@@ -86,18 +83,6 @@ class PinSprite extends Container {
     this.iconText.style.fill = iconColor;
     this.iconText.position.set(0, 0);
 
-    // Radius circle: visible to MJ in preparation only, never to players (but still hit-testable)
-    this.radiusGfx.clear();
-    const showRadius = isMJ && isPreparation && (pin.triggerOnApproach || pin.isClickable);
-    if (showRadius) {
-      const r = Math.max(pin.triggerRadius, 0.5) * gridSize;
-      const rc = pin.triggerOnApproach ? 0xffa000 : 0x64b5f6;
-      this.radiusGfx
-        .circle(0, 0, r)
-        .fill({ color: rc, alpha: 0.09 })
-        .stroke({ color: rc, width: 1.5, alpha: 0.7 });
-    }
-
     // Hidden badge (small dark dot, eye-off char)
     this.badgeGfx.clear();
     if (hidden) {
@@ -118,7 +103,7 @@ class PinSprite extends Container {
 }
 
 export class PinLayer {
-  private container: Container;
+  readonly container: Container;
   private sprites = new Map<string, PinSprite>();
 
   constructor(parent: Container) {
@@ -129,8 +114,6 @@ export class PinLayer {
   setPins(
     pins: MapPinDto[],
     isMJ: boolean,
-    isPreparation: boolean,
-    gridSize: number,
     dragOverride: { pinId: string; x: number; y: number } | null,
     hoveredPinId: string | null,
   ): void {
@@ -151,7 +134,7 @@ export class PinLayer {
           ? { ...pin, posX: dragOverride.x, posY: dragOverride.y }
           : pin;
 
-      sprite.update(effective, isMJ, isPreparation, gridSize);
+      sprite.update(effective, isMJ);
       sprite.showLabel(pin.id === hoveredPinId);
     }
 
