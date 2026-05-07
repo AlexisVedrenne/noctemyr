@@ -89,7 +89,7 @@ class RealtimeClient {
     if (this.connection) return;
     const token = session.getToken();
     const base = api.defaults.baseURL?.replace(/\/?$/, '') || '';
-    console.debug('[Realtime] init', { base });
+    // console.debug('[Realtime] init', { base });
     // Append a stable clientId in query to help the server correlate connections
     const clientKey = 'noctaris-client-id';
     let clientId = '';
@@ -126,21 +126,21 @@ class RealtimeClient {
     this.connection.on(
       'TokenCreated',
       (stageId: string, token: TokenDto, originClientId: string) => {
-        console.debug('[Realtime] TokenCreated', { stageId, token, originClientId });
+        // // console.debug('[Realtime] TokenCreated', { stageId, token, originClientId });
         this.handlers.onTokenCreated?.(stageId, token, originClientId);
       },
     );
     this.connection.on(
       'TokenUpdated',
       (stageId: string, payload: TokenUpdatedPayload, originClientId: string) => {
-        console.debug('[Realtime] TokenUpdated', { stageId, payload, originClientId });
+        // // console.debug('[Realtime] TokenUpdated', { stageId, payload, originClientId });
         this.handlers.onTokenUpdated?.(stageId, payload, originClientId);
       },
     );
     this.connection.on(
       'TokenDeleted',
       (stageId: string, tokenId: string, originClientId: string) => {
-        console.debug('[Realtime] TokenDeleted', { stageId, tokenId, originClientId });
+        // // console.debug('[Realtime] TokenDeleted', { stageId, tokenId, originClientId });
         this.handlers.onTokenDeleted?.(stageId, tokenId, originClientId);
       },
     );
@@ -148,21 +148,21 @@ class RealtimeClient {
     this.connection.on(
       'CharacterCreated',
       (campaignId: string, character: CharacterDto, originClientId: string) => {
-        console.debug('[Realtime] CharacterCreated', { campaignId, character, originClientId });
+        // // console.debug('[Realtime] CharacterCreated', { campaignId, character, originClientId });
         this.handlers.onCharacterCreated?.(campaignId, character, originClientId);
       },
     );
     this.connection.on(
       'CharacterUpdated',
       (campaignId: string, character: CharacterDto, originClientId: string) => {
-        console.debug('[Realtime] CharacterUpdated', { campaignId, character, originClientId });
+        // console.debug('[Realtime] CharacterUpdated', { campaignId, character, originClientId });
         this.handlers.onCharacterUpdated?.(campaignId, character, originClientId);
       },
     );
     this.connection.on(
       'CharacterDeleted',
       (campaignId: string, characterId: string, originClientId: string) => {
-        console.debug('[Realtime] CharacterDeleted', { campaignId, characterId, originClientId });
+        // console.debug('[Realtime] CharacterDeleted', { campaignId, characterId, originClientId });
         this.handlers.onCharacterDeleted?.(campaignId, characterId, originClientId);
       },
     );
@@ -171,56 +171,56 @@ class RealtimeClient {
     this.connection.on(
       'MapCreated',
       (campaignId: string, map: MapDto, originClientId: string) => {
-        console.debug('[Realtime] MapCreated', { campaignId, map, originClientId });
+        // console.debug('[Realtime] MapCreated', { campaignId, map, originClientId });
         this.handlers.onMapCreated?.(campaignId, map, originClientId);
       },
     );
     this.connection.on(
       'MapUpdated',
       (campaignId: string, map: MapDto, originClientId: string) => {
-        console.debug('[Realtime] MapUpdated', { campaignId, map, originClientId });
+        // console.debug('[Realtime] MapUpdated', { campaignId, map, originClientId });
         this.handlers.onMapUpdated?.(campaignId, map, originClientId);
       },
     );
     this.connection.on(
       'MapDeleted',
       (campaignId: string, mapId: string, originClientId: string) => {
-        console.debug('[Realtime] MapDeleted', { campaignId, mapId, originClientId });
+        // console.debug('[Realtime] MapDeleted', { campaignId, mapId, originClientId });
         this.handlers.onMapDeleted?.(campaignId, mapId, originClientId);
       },
     );
     this.connection.on(
       'StageCreated',
       (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => {
-        console.debug('[Realtime] StageCreated', { campaignId, mapId, stage, originClientId });
+        // console.debug('[Realtime] StageCreated', { campaignId, mapId, stage, originClientId });
         this.handlers.onStageCreated?.(campaignId, mapId, stage, originClientId);
       },
     );
     this.connection.on(
       'StageUpdated',
       (stageId: string, stage: MapStageDto, originClientId: string) => {
-        console.debug('[Realtime] StageUpdated', { stageId, stage, originClientId });
+        // console.debug('[Realtime] StageUpdated', { stageId, stage, originClientId });
         this.handlers.onStageUpdated?.(stageId, stage, originClientId);
       },
     );
     this.connection.on(
       'StageDeleted',
       (campaignId: string, mapId: string, stageId: string, originClientId: string) => {
-        console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
+        // console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
         this.handlers.onStageDeleted?.(campaignId, mapId, stageId, originClientId);
       },
     );
     this.connection.on(
       'StageActivated',
       (campaignId: string, stage: MapStageDto, originClientId: string) => {
-        console.debug('[Realtime] StageActivated', { campaignId, stage, originClientId });
+        // console.debug('[Realtime] StageActivated', { campaignId, stage, originClientId });
         this.handlers.onStageActivated?.(campaignId, stage, originClientId);
       },
     );
     this.connection.on(
       'TokenMovedToStage',
       (campaignId: string, sourceStageId: string, targetStageId: string, token: TokenDto, originClientId: string) => {
-        console.debug('[Realtime] TokenMovedToStage', { campaignId, sourceStageId, targetStageId, token, originClientId });
+        // console.debug('[Realtime] TokenMovedToStage', { campaignId, sourceStageId, targetStageId, token, originClientId });
         this.handlers.onTokenMovedToStage?.(campaignId, sourceStageId, targetStageId, token, originClientId);
       },
     );
@@ -228,14 +228,14 @@ class RealtimeClient {
     this.connection.on(
       'MessageCreated',
       (campaignId: string, message: ChatMessageDto, originClientId: string) => {
-        console.debug('[Realtime] MessageCreated', { campaignId, message, originClientId });
+        // console.debug('[Realtime] MessageCreated', { campaignId, message, originClientId });
         this.handlers.onMessageCreated?.(campaignId, message, originClientId);
       },
     );
     this.connection.on(
       'MessageDeleted',
       (campaignId: string, messageId: string, originClientId: string) => {
-        console.debug('[Realtime] MessageDeleted', { campaignId, messageId, originClientId });
+        // console.debug('[Realtime] MessageDeleted', { campaignId, messageId, originClientId });
         this.handlers.onMessageDeleted?.(campaignId, messageId, originClientId);
       },
     );
@@ -243,7 +243,7 @@ class RealtimeClient {
     this.connection.on(
       'CampaignStatusChanged',
       (campaignId: string, status: string, originClientId: string) => {
-        console.debug('[Realtime] CampaignStatusChanged', { campaignId, status, originClientId });
+        // console.debug('[Realtime] CampaignStatusChanged', { campaignId, status, originClientId });
         this.handlers.onCampaignStatusChanged?.(campaignId, status, originClientId);
       },
     );
@@ -293,56 +293,56 @@ class RealtimeClient {
     );
 
     this.connection.on('FogReset', (stageId: string) => {
-      console.debug('[Realtime] FogReset', { stageId });
+      // console.debug('[Realtime] FogReset', { stageId });
       this.handlers.onFogReset?.(stageId);
     });
 
     this.connection.on(
       'CombatStarted',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
-        console.debug('[Realtime] CombatStarted', { campaignId, session, originClientId });
+        // console.debug('[Realtime] CombatStarted', { campaignId, session, originClientId });
         this.handlers.onCombatStarted?.(campaignId, session, originClientId);
       },
     );
     this.connection.on(
       'CombatEnded',
       (campaignId: string, sessionId: string, originClientId: string) => {
-        console.debug('[Realtime] CombatEnded', { campaignId, sessionId, originClientId });
+        // console.debug('[Realtime] CombatEnded', { campaignId, sessionId, originClientId });
         this.handlers.onCombatEnded?.(campaignId, sessionId, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantAdded',
       (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
-        console.debug('[Realtime] CombatParticipantAdded', { campaignId, participant, originClientId });
+        // console.debug('[Realtime] CombatParticipantAdded', { campaignId, participant, originClientId });
         this.handlers.onCombatParticipantAdded?.(campaignId, participant, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantUpdated',
       (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
-        console.debug('[Realtime] CombatParticipantUpdated', { campaignId, participant, originClientId });
+        // console.debug('[Realtime] CombatParticipantUpdated', { campaignId, participant, originClientId });
         this.handlers.onCombatParticipantUpdated?.(campaignId, participant, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantRemoved',
       (campaignId: string, participantId: string, originClientId: string) => {
-        console.debug('[Realtime] CombatParticipantRemoved', { campaignId, participantId, originClientId });
+        // console.debug('[Realtime] CombatParticipantRemoved', { campaignId, participantId, originClientId });
         this.handlers.onCombatParticipantRemoved?.(campaignId, participantId, originClientId);
       },
     );
     this.connection.on(
       'CombatTurnAdvanced',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
-        console.debug('[Realtime] CombatTurnAdvanced', { campaignId, session, originClientId });
+        // console.debug('[Realtime] CombatTurnAdvanced', { campaignId, session, originClientId });
         this.handlers.onCombatTurnAdvanced?.(campaignId, session, originClientId);
       },
     );
     this.connection.on(
       'CombatSessionUpdated',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
-        console.debug('[Realtime] CombatSessionUpdated', { campaignId, session, originClientId });
+        // console.debug('[Realtime] CombatSessionUpdated', { campaignId, session, originClientId });
         this.handlers.onCombatSessionUpdated?.(campaignId, session, originClientId);
       },
     );
@@ -350,21 +350,21 @@ class RealtimeClient {
     this.connection.on(
       'ConditionAdded',
       (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => {
-        console.debug('[Realtime] ConditionAdded', { stageId, tokenId, condition, originClientId });
+        // console.debug('[Realtime] ConditionAdded', { stageId, tokenId, condition, originClientId });
         this.handlers.onConditionAdded?.(stageId, tokenId, condition, originClientId);
       },
     );
     this.connection.on(
       'ConditionRemoved',
       (stageId: string, tokenId: string, conditionId: string, originClientId: string) => {
-        console.debug('[Realtime] ConditionRemoved', { stageId, tokenId, conditionId, originClientId });
+        // console.debug('[Realtime] ConditionRemoved', { stageId, tokenId, conditionId, originClientId });
         this.handlers.onConditionRemoved?.(stageId, tokenId, conditionId, originClientId);
       },
     );
     this.connection.on(
       'PingReceived',
       (stageId: string, x: number, y: number, senderName: string) => {
-        console.debug('[Realtime] PingReceived', { stageId, x, y, senderName });
+        // console.debug('[Realtime] PingReceived', { stageId, x, y, senderName });
         this.handlers.onPingReceived?.(stageId, x, y, senderName);
       },
     );
@@ -394,7 +394,7 @@ class RealtimeClient {
       },
     );
 
-    console.debug('[Realtime] starting connection...');
+    // console.debug('[Realtime] starting connection...');
     await this.connection.start();
     console.info('[Realtime] started');
     // After start, (re)join desired groups
@@ -402,19 +402,19 @@ class RealtimeClient {
   }
 
   setHandlers(h: Handlers) {
-    console.debug('[Realtime] setHandlers');
+    // console.debug('[Realtime] setHandlers');
     this.handlers = { ...this.handlers, ...h };
   }
 
   async joinStage(stageId: string) {
-    console.debug('[Realtime] joinStage', stageId);
+    // console.debug('[Realtime] joinStage', stageId);
     this.desiredStages.add(stageId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('JoinStage', stageId);
     }
   }
   async leaveStage(stageId: string) {
-    console.debug('[Realtime] leaveStage', stageId);
+    // console.debug('[Realtime] leaveStage', stageId);
     this.desiredStages.delete(stageId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('LeaveStage', stageId);
@@ -422,14 +422,14 @@ class RealtimeClient {
   }
 
   async joinCampaign(campaignId: string) {
-    console.debug('[Realtime] joinCampaign', campaignId);
+    // console.debug('[Realtime] joinCampaign', campaignId);
     this.desiredCampaigns.add(campaignId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('JoinCampaign', campaignId);
     }
   }
   async leaveCampaign(campaignId: string) {
-    console.debug('[Realtime] leaveCampaign', campaignId);
+    // console.debug('[Realtime] leaveCampaign', campaignId);
     this.desiredCampaigns.delete(campaignId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('LeaveCampaign', campaignId);
@@ -441,7 +441,7 @@ class RealtimeClient {
     for (const stageId of this.desiredStages) {
       try {
         await this.connection.invoke('JoinStage', stageId);
-        console.debug('[Realtime] (flush) joined', stageId);
+        // console.debug('[Realtime] (flush) joined', stageId);
       } catch (e) {
         console.warn('[Realtime] (flush) join failed', stageId, e);
       }
@@ -449,7 +449,7 @@ class RealtimeClient {
     for (const campaignId of this.desiredCampaigns) {
       try {
         await this.connection.invoke('JoinCampaign', campaignId);
-        console.debug('[Realtime] (flush) joined campaign', campaignId);
+        // console.debug('[Realtime] (flush) joined campaign', campaignId);
       } catch (e) {
         console.warn('[Realtime] (flush) join campaign failed', campaignId, e);
       }

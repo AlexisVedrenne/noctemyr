@@ -227,7 +227,7 @@ namespace Noctaris.Data
                 .HasOne(p => p.TargetStage)
                 .WithMany()
                 .HasForeignKey(p => p.TargetStageId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<InventoryItem>()
                 .HasOne(i => i.Character)

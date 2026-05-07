@@ -22,14 +22,14 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
     return id;
   }
   const clientId = getClientId();
-  console.debug('[RealtimeTokens] setup with clientId', clientId);
+  // console.debug('[RealtimeTokens] setup with clientId', clientId);
 
   function handleCreated(stageId: string, token: TokenDto, originClientId: string) {
-    console.debug('[RealtimeTokens] onCreated', { stageId, tokenId: token?.id, originClientId });
+    // // console.debug('[RealtimeTokens] onCreated', { stageId, tokenId: token?.id, originClientId });
     if (originClientId === clientId) return;
     const current = getStageId();
     if (current !== stageId) {
-      console.debug('[RealtimeTokens] skip create: stage mismatch', { current, stageId });
+      // // console.debug('[RealtimeTokens] skip create: stage mismatch', { current, stageId });
       return;
     }
     if (current !== stageId) return;
@@ -42,22 +42,22 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
     payload: { id: string; positionX: number; positionY: number; rotation: number },
     originClientId: string,
   ) {
-    console.debug('[RealtimeTokens] onUpdated', { stageId, payload, originClientId });
+    // console.debug('[RealtimeTokens] onUpdated', { stageId, payload, originClientId });
     if (originClientId === clientId) return;
     const current = getStageId();
     if (current !== stageId) {
-      console.debug('[RealtimeTokens] skip update: stage mismatch', { current, stageId });
+      // // console.debug('[RealtimeTokens] skip update: stage mismatch', { current, stageId });
       return;
     }
     tokenStore.updateTokenPosition(stageId, payload.id, payload.positionX, payload.positionY);
     tokenStore.updateTokenRotation(stageId, payload.id, payload.rotation ?? 0);
   }
   function handleDeleted(stageId: string, tokenId: string, originClientId: string) {
-    console.debug('[RealtimeTokens] onDeleted', { stageId, tokenId, originClientId });
+    // // console.debug('[RealtimeTokens] onDeleted', { stageId, tokenId, originClientId });
     if (originClientId === clientId) return;
     const current = getStageId();
     if (current !== stageId) {
-      console.debug('[RealtimeTokens] skip delete: stage mismatch', { current, stageId });
+      // // console.debug('[RealtimeTokens] skip delete: stage mismatch', { current, stageId });
       return;
     }
     tokenStore.removeToken(stageId, tokenId);
@@ -77,13 +77,13 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
   async function join() {
     const id = getStageId();
     if (id) {
-      console.debug('[RealtimeTokens] joinStage', id);
+      // console.debug('[RealtimeTokens] joinStage', id);
       await realtime.joinStage(id);
     }
   }
   async function leave(prevId: string | null) {
     if (prevId) {
-      console.debug('[RealtimeTokens] leaveStage', prevId);
+      // console.debug('[RealtimeTokens] leaveStage', prevId);
       await realtime.leaveStage(prevId);
     }
   }
@@ -102,7 +102,7 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
 
   onBeforeUnmount(async () => {
     if (lastStage) {
-      console.debug('[RealtimeTokens] unmount leaveStage', lastStage);
+      // console.debug('[RealtimeTokens] unmount leaveStage', lastStage);
       await realtime.leaveStage(lastStage);
     }
   });

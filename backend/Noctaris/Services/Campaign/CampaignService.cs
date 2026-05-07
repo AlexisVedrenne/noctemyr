@@ -131,7 +131,9 @@ namespace Noctaris.Services.CampaignService
                 await _campaignRepository.DeleteCampaignAsync(id);
             }
             catch (AppException) { throw; }
-            catch (Exception ex) { throw new Exception("Impossible de supprimer la campagne.", ex); }
+            catch (Exception ex) { 
+                throw new Exception("Impossible de supprimer la campagne.", ex); 
+            }
         }
 
         public async Task AddPlayer(Guid campaignId, Guid playerId, Guid currentUserId, string? role)

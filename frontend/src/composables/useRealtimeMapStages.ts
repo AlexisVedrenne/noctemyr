@@ -41,7 +41,7 @@ export function useRealtimeStageUpdates(getStageId: () => string | null, mapStor
   watch(
     getStageId,
     () => {
-      console.log('Stage changed to', getStageId());
+      // console.log('Stage changed to', getStageId());
     },
     { immediate: true },
   );

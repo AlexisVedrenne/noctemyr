@@ -136,6 +136,7 @@
         <q-btn round dense flat icon="place" color="accent" />
         <q-separator spaced dark />
         <q-fab
+          v-if="isMJ"
           padding="0.5rem"
           round
           dense
@@ -159,6 +160,7 @@
         </q-fab>
 
         <q-fab
+          v-if="isMJ"
           padding="0.5rem"
           round
           dense
@@ -237,6 +239,16 @@
         :isPreparation="campaignStatus === 'Preparation'"
         :pinDragOverride="pinDrag.active ? { pinId: pinDrag.pinId, x: pinDrag.x, y: pinDrag.y } : null"
         :hoveredPinId="hoveredPinId"
+        :fogConfig="{
+          fogEnabled: fogConfig.enabled,
+          fogExplorationEnabled: fogConfig.explorationEnabled,
+          fogUnexploredOpacity: fogConfig.unexploredOpacity,
+          fogExploredOpacity: fogConfig.exploredOpacity,
+          fogColorHex: fogConfig.colorHex,
+        }"
+        :visionShapes="visionShapes"
+        :lightShapes="visibleLightShapes"
+        :mapStageId="fogConfig.id"
       />
 
       <!-- Viewport (HTML layers: fog — tokens/lights/pins now in Pixi) -->
@@ -267,27 +279,7 @@
         <!-- <MapPinLayer ... /> -->
         <!-- TokenLightLayer migré dans PixiStage (LightLayer.ts — étape 4) -->
         <!-- <TokenLightLayer ... /> -->
-        <FogOfWar
-          ref="fogOfWarRef"
-          v-if="fogConfig.enabled"
-          :width="MAP_WIDTH"
-          :height="MAP_HEIGHT"
-          :gridSize="GRID_SIZE"
-          :tokens="tokens"
-          :visionShapes="visionShapes"
-          :lightShapes="visibleLightShapes"
-          :isMJ="isMJ"
-          :currentUserId="currentUserId"
-          :fogConfig="{
-            mapStageId: fogConfig.id,
-            fogEnabled: fogConfig.enabled,
-            fogExplorationEnabled: fogConfig.explorationEnabled,
-            fogUnexploredOpacity: fogConfig.unexploredOpacity,
-            fogExploredOpacity: fogConfig.exploredOpacity,
-            fogColorHex: fogConfig.colorHex,
-            fogResolution: fogConfig.resolution,
-          }"
-        />
+        <!-- FogOfWar migré dans PixiStage (FogLayer.ts — étape 6) -->
         <!-- Ping layer — au-dessus du fog -->
         <div
           v-for="ping in activePings"
@@ -600,7 +592,7 @@ import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
 // import MapPinLayer from 'src/components/game/MapPinLayer.vue'; // migré dans PixiStage (PinLayer.ts — étape 5)
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
-import FogOfWar from 'src/components/game/FogOfWar.vue';
+// import FogOfWar from 'src/components/game/FogOfWar.vue'; // migré dans PixiStage (FogLayer.ts — étape 6)
 import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -620,7 +612,7 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 const pixiStageRef = ref<InstanceType<typeof PixiStage> | null>(null);
 
 // Active panel (single) and dialog model
-const fogOfWarRef = ref<InstanceType<typeof FogOfWar> | null>(null);
+// fogOfWarRef removed — fog managed by pixiStageRef (FogLayer.ts — étape 6)
 const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 const activePanel = ref<Panel>(null);
 
@@ -1222,6 +1214,11 @@ onMounted(async () => {
       if (originClientId === clientId) return;
       inventoryStore.realtimeItemGiven(fromCharacterId, toCharacterId, item);
     },
+    onFogReset: (stageId: string) => {
+      if (stageId === map.currentStage?.id) {
+        pixiStageRef.value?.resetFog();
+      }
+    },
   });
 
   window.addEventListener('keydown', onKeyDown);
@@ -1625,7 +1622,7 @@ async function handleDelete(tokenId: string) {
   const characterId = token?.character?.id;
   await tokenStore.deleteToken(map.currentStage.id, tokenId);
   if (characterId) {
-    fogOfWarRef.value?.clearCharacterExploration(characterId);
+    pixiStageRef.value?.clearCharacterExploration(characterId);
     await explorationHistoryStore.deleteExploration(characterId, map.currentStage.id);
   }
 }
@@ -1635,7 +1632,7 @@ async function handleMoveFinal(payload: { tokenId: string; x: number; y: number 
 
   tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
   await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId);
-  await fogOfWarRef.value?.saveExplorationManual();
+  await pixiStageRef.value?.saveExplorationManual();
 
   // Check proximity triggers (only for owned tokens of current player)
   if (!isMJ.value) {

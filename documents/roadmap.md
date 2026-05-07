@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 30 avril 2026 (session 3)
+> Dernière mise à jour : 7 mai 2026 (session 4 — migration Pixi étapes 5+6 terminées)
 
 ---
 
@@ -135,7 +135,7 @@ CharacterType
 > prudemment : FogOfWar est sensible et une tentative précédente avait cassé le fog.
 > Stratégie : migrer couche par couche en gardant FogOfWar intact jusqu'en dernier.
 
-- [ ] **Migration rendu carte → Pixi.js** — fond image, grille, overlays sur un seul canvas
+- [x] **Migration rendu carte → Pixi.js** — fond image, grille, overlays, tokens, lumières, épingles, fog sur un seul canvas unifié (`PixiStage.vue` + couches `BackgroundLayer`, `PixiTokenLayer`, `LightLayer`, `PinLayer`, `FogLayer`)
 - [ ] **Système de murs** — dessin de segments sur la carte, stockés en DB
   - Types : mur plein, mur invisible, porte (ouverte/fermée), fenêtre
   - Broadcast état porte en temps réel (SignalR)

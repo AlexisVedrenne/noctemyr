@@ -12,8 +12,13 @@ import { BackgroundLayer } from 'src/pixi/BackgroundLayer';
 import { PixiTokenLayer } from 'src/pixi/PixiTokenLayer';
 import { LightLayer } from 'src/pixi/LightLayer';
 import { PinLayer } from 'src/pixi/PinLayer';
+import { FogLayer } from 'src/pixi/FogLayer';
+import type { FogRenderConfig } from 'src/pixi/FogLayer';
+import { useFogExploration } from 'src/composables/useFogExploration';
+import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
+import type { VisionShape, LightShape } from 'src/composables/useVision';
 
 const props = defineProps<{
   // Map / background
@@ -42,6 +47,11 @@ const props = defineProps<{
   isPreparation?: boolean;
   pinDragOverride?: { pinId: string; x: number; y: number } | null;
   hoveredPinId?: string | null;
+  // Fog
+  fogConfig?: FogRenderConfig;
+  visionShapes?: VisionShape[];
+  lightShapes?: LightShape[];
+  mapStageId?: string;
 }>();
 
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -51,17 +61,138 @@ const viewport = shallowRef<Viewport | null>(null);
 const tokenLayer = shallowRef<PixiTokenLayer | null>(null);
 const lightLayer = shallowRef<LightLayer | null>(null);
 const pinLayer = shallowRef<PinLayer | null>(null);
+const fogLayer = shallowRef<FogLayer | null>(null);
+
+const tokenStore = TokenStore();
+
+const {
+  explorationHistory,
+  accumulateExploration,
+  saveAllCharacterExplorations,
+  loadExplorationForAllTokens,
+  loadExplorationForSelectedToken,
+  clearCharacterExploration: clearExploration,
+  resetExploration,
+} = useFogExploration();
+
+// Throttle for exploration history accumulation
+let updateHistoryTimeout: ReturnType<typeof setTimeout> | null = null;
+// Debounce for auto-save
+let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+const initialLoadDone = ref(false);
+
+function updateFog(): void {
+  const fl = fogLayer.value;
+  const config = props.fogConfig;
+  if (!fl || !config) return;
+
+  // Sync map dimensions — may be 0 at FogLayer construction time if map not yet loaded
+  fl.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0);
+
+  if (!config.fogEnabled) {
+    fl.setVisible(false);
+    return;
+  }
+
+  // MJ without selected token → full visibility, hide fog
+  if (props.isMJ && !tokenStore.selected.tokenId) {
+    fl.setVisible(false);
+    return;
+  }
+
+  fl.setVisible(true);
+
+  if (config.fogExplorationEnabled) {
+    accumulateExploration(props.visionShapes ?? [], props.lightShapes ?? []);
+  }
+
+  fl.buildBaseFog(config, explorationHistory.value);
+  fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+}
+
+function throttledUpdateHistory(): void {
+  if (updateHistoryTimeout) return;
+  updateHistoryTimeout = setTimeout(() => {
+    const config = props.fogConfig;
+    if (config?.fogExplorationEnabled) {
+      accumulateExploration(props.visionShapes ?? [], props.lightShapes ?? []);
+      if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+      autoSaveTimeout = setTimeout(() => {
+        void saveAllCharacterExplorations(props.mapStageId ?? '');
+        autoSaveTimeout = null;
+      }, 2000);
+    }
+    if (props.fogConfig) {
+      fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value);
+      fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+    }
+    updateHistoryTimeout = null;
+  }, 100);
+}
+
+function resetFog(): void {
+  resetExploration();
+  fogLayer.value?.resetCaches();
+  updateFog();
+}
+
+function revealAll(): void {
+  fogLayer.value?.setVisible(false);
+}
+
+function clearCharacterExploration(characterId: string): void {
+  clearExploration(characterId);
+  fogLayer.value?.resetCaches();
+  updateFog();
+}
+
+async function saveExplorationManual(): Promise<void> {
+  await saveAllCharacterExplorations(props.mapStageId ?? '');
+}
+
+async function loadFogForTokens(): Promise<void> {
+  if (!props.mapStageId) return;
+  await loadExplorationForAllTokens(
+    props.tokens ?? [],
+    props.mapStageId,
+    props.isMJ ?? false,
+    props.currentUserId ?? null,
+  );
+  updateFog();
+}
+
+async function loadFogForSelectedToken(): Promise<void> {
+  if (!props.mapStageId) return;
+  await loadExplorationForSelectedToken(
+    props.tokens ?? [],
+    props.mapStageId,
+    props.isMJ ?? false,
+    props.currentUserId ?? null,
+    props.selectedTokenId ?? null,
+  );
+  updateFog();
+}
 
 defineExpose<{
   app: ShallowRef<Application | null>;
   viewport: ShallowRef<Viewport | null>;
   showTokenHover: (x: number, y: number, wCells: number, hCells: number, gridSize: number) => void;
   hideTokenHover: () => void;
+  updateFog: () => void;
+  resetFog: () => void;
+  revealAll: () => void;
+  clearCharacterExploration: (characterId: string) => void;
+  saveExplorationManual: () => Promise<void>;
 }>({
   app,
   viewport,
   showTokenHover: (x, y, wCells, hCells, gridSize) => tokenLayer.value?.showHover(x, y, wCells, hCells, gridSize),
   hideTokenHover: () => tokenLayer.value?.hideHover(),
+  updateFog,
+  resetFog,
+  revealAll,
+  clearCharacterExploration,
+  saveExplorationManual,
 });
 
 function syncViewport(): void {
@@ -149,13 +280,30 @@ onMounted(async () => {
   const ll = new LightLayer(vp, application.ticker);
   lightLayer.value = ll;
 
+  // FogLayer must be last in z-order (topmost in viewport)
+  // app passed so FogLayer can render to its isolated RenderTexture
+  const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  fogLayer.value = fl;
+
   await initBackground(vp);
   syncTokens();
   syncPins();
   syncLights();
+
+  // Initial fog load
+  if (props.fogConfig?.fogEnabled) {
+    if ((props.tokens ?? []).length > 0) {
+      initialLoadDone.value = true;
+      await loadFogForTokens();
+    } else {
+      updateFog();
+    }
+  }
 });
 
 onBeforeUnmount(() => {
+  if (updateHistoryTimeout) clearTimeout(updateHistoryTimeout);
+  if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
   bgLayer.value?.destroy();
   bgLayer.value = null;
   tokenLayer.value?.destroy();
@@ -164,6 +312,8 @@ onBeforeUnmount(() => {
   pinLayer.value = null;
   lightLayer.value?.destroy();
   lightLayer.value = null;
+  fogLayer.value?.destroy();
+  fogLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
@@ -183,6 +333,8 @@ watch(
     if (props.mapUrl !== url || !bgLayer.value) return;
     bg.drawGrid(w, h, props.gridSize ?? 64);
     bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
+    fogLayer.value?.setSize(w, h);
+    updateFog();
     syncViewport();
   },
 );
@@ -224,6 +376,93 @@ watch(
   () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled] as const,
   () => syncLights(),
   { deep: true },
+);
+
+// Fog — isMJ change
+watch(
+  () => props.isMJ,
+  () => updateFog(),
+);
+
+// Fog — config change
+const fogConfigKey = ref('');
+watch(
+  () => {
+    const c = props.fogConfig;
+    if (!c) return '';
+    return `${c.fogEnabled}|${c.fogExplorationEnabled}|${c.fogUnexploredOpacity}|${c.fogExploredOpacity}|${c.fogColorHex}`;
+  },
+  (newKey) => {
+    if (newKey !== fogConfigKey.value) {
+      fogConfigKey.value = newKey;
+      updateFog();
+    }
+  },
+);
+
+// Fog — real-time vision clearing (not throttled)
+watch(
+  () =>
+    [...(props.visionShapes ?? []), ...(props.lightShapes ?? [])]
+      .map((s) => `${s.cx.toFixed(0)}:${s.cy.toFixed(0)}:${s.radius}`)
+      .join('|'),
+  () => {
+    const fl = fogLayer.value;
+    const config = props.fogConfig;
+    if (!fl || !config?.fogEnabled) return;
+    if (props.isMJ && !tokenStore.selected.tokenId) return;
+    fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+  },
+);
+
+// Fog — exploration history accumulation (throttled)
+const tokenHistoryKey = ref('');
+watch(
+  () =>
+    (props.visionShapes ?? [])
+      .map((s) => `${s.token.id}:${Math.round(s.cx / 10)}:${Math.round(s.cy / 10)}`)
+      .join('|'),
+  (newKey) => {
+    if (newKey !== tokenHistoryKey.value) {
+      tokenHistoryKey.value = newKey;
+      throttledUpdateHistory();
+    }
+  },
+);
+
+// Fog — initial load when tokens arrive
+watch(
+  () => (props.tokens ?? []).length,
+  async (newLen) => {
+    if (newLen > 0 && !initialLoadDone.value && props.fogConfig?.fogEnabled) {
+      initialLoadDone.value = true;
+      await loadFogForTokens();
+    }
+  },
+);
+
+// Fog — reload when selected token changes
+watch(
+  () => tokenStore.selected.tokenId,
+  async () => {
+    await loadFogForSelectedToken();
+  },
+);
+
+// Fog — reset and reload on stage change
+watch(
+  () => props.mapStageId,
+  async () => {
+    fogLayer.value?.resetCaches();
+    resetExploration();
+    // If tokens are already present, reload immediately (count may not change between stages)
+    if ((props.tokens ?? []).length > 0 && props.fogConfig?.fogEnabled) {
+      initialLoadDone.value = true;
+      await loadFogForTokens();
+    } else {
+      initialLoadDone.value = false;
+    }
+  },
 );
 </script>
 

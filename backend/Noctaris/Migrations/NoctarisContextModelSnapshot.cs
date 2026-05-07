@@ -1915,7 +1915,7 @@ namespace Noctaris.Migrations
                     b.HasOne("Noctaris.Entities.MapStage", "TargetStage")
                         .WithMany()
                         .HasForeignKey("TargetStageId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("SourceStage");
