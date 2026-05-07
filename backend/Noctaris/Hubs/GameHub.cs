@@ -68,6 +68,7 @@ namespace Noctaris.Hubs
         Task InventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId);
         //Wall
         Task WallCreated(string stageId, WallDto wall, string originClientId);
+        Task WallUpdated(string stageId, WallDto wall, string originClientId);
         Task WallDeleted(string stageId, string wallId, string originClientId);
     }
 

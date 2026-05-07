@@ -23,6 +23,12 @@ export function useRealtimeWalls(getStageId: () => string | null) {
     wallStore.onWallCreated(stageId, wall);
   }
 
+  function handleWallUpdated(stageId: string, wall: WallDto, originClientId: string): void {
+    if (originClientId === clientId) return;
+    if (getStageId() !== stageId) return;
+    wallStore.onWallUpdated(stageId, wall);
+  }
+
   function handleWallDeleted(stageId: string, wallId: string, originClientId: string): void {
     if (originClientId === clientId) return;
     if (getStageId() !== stageId) return;
@@ -31,6 +37,7 @@ export function useRealtimeWalls(getStageId: () => string | null) {
 
   realtime.setHandlers({
     onWallCreated: handleWallCreated,
+    onWallUpdated: handleWallUpdated,
     onWallDeleted: handleWallDeleted,
   });
 

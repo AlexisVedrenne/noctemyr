@@ -22,6 +22,7 @@ namespace Noctaris.Repositories.MapRepo
         Task<ICollection<Wall>> FetchWallsByStageAsync(Guid stageId);
         Task<Wall?> FetchWallByIdAsync(Guid id);
         Task<Wall> CreateWallAsync(Wall wall);
+        Task UpdateWallAsync(Wall wall);
         Task DeleteWallAsync(Wall wall);
     }
 }

@@ -17,6 +17,7 @@ export function useGameKeyboard(
   getTokens: () => TokenDto[],
   isOwnerOf: (t: TokenDto) => boolean,
   onEscape: () => void,
+  onDeletePressed?: () => boolean,
 ) {
   const keyRepeat = useKeyRepeat();
 
@@ -30,6 +31,7 @@ export function useGameKeyboard(
     }
 
     if (e.key === 'Delete') {
+      if (onDeletePressed?.()) { e.preventDefault(); return; }
       const id = getSelectedTokenId();
       if (!id) return;
       const t = getTokens().find((tk) => tk.id === id);

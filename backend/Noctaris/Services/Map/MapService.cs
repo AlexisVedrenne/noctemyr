@@ -469,6 +469,33 @@ namespace Noctaris.Services.MapService
             catch (Exception ex) { throw new Exception("Impossible de créer le mur.", ex); }
         }
 
+        public async Task<WallDto> UpdateWall(Guid wallId, WallDto dto, string? originClientId)
+        {
+            try
+            {
+                var wall = await _mapRepository.FetchWallByIdAsync(wallId)
+                    ?? throw new AppException("Mur introuvable.", 404);
+
+                wall.X1 = dto.X1;
+                wall.Y1 = dto.Y1;
+                wall.X2 = dto.X2;
+                wall.Y2 = dto.Y2;
+                wall.Type = dto.Type;
+                wall.IsDoorOpen = dto.IsDoorOpen;
+                wall.UpdatedAt = DateTime.UtcNow;
+
+                await _mapRepository.UpdateWallAsync(wall);
+                var result = _mapper.Map<WallDto>(wall);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastWallUpdated(wall.MapStageId.ToString(), result, originClientId);
+
+                return result;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour le mur.", ex); }
+        }
+
         public async Task DeleteWall(Guid wallId, string? originClientId)
         {
             try

@@ -240,6 +240,20 @@ public class MapController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpPut("stage/{stageId}/walls/{wallId}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateWall([FromRoute] Guid stageId, [FromRoute] Guid wallId, [FromBody] WallDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.UpdateWall(wallId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpDelete("stage/{stageId}/walls/{wallId}")]
     [Authorize]
     public async Task<IActionResult> DeleteWall([FromRoute] Guid stageId, [FromRoute] Guid wallId)

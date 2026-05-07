@@ -75,6 +75,7 @@
         :wallMode="wallMode"
         :wallAnchor="drawingAnchor"
         :wallPreviewPos="wallPreviewPos"
+        :selectedWallId="selectedWallId"
       />
 
       <GameMapStage
@@ -435,7 +436,9 @@ const {
 
 const {
   wallMode, drawingAnchor, previewPos: wallPreviewPos,
+  selectedWallId,
   setWallMode, onWallMouseMove, onWallClick, onWallRightClick, onWallEscape,
+  startWallDragSetup, deleteSelectedWall,
 } = useWallEditor(() => map.currentStage?.id);
 
 useRealtimeWalls(() => map.currentStage?.id ?? null);
@@ -477,6 +480,7 @@ const {
   pixiStageRef,
   checkPinProximity,
   setSuppressNextClick,
+  () => walls.value,
 );
 
 const { onKeyDown, onKeyUp } = useGameKeyboard(
@@ -489,6 +493,13 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   () => {
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) tokenStore.deselect();
+  },
+  () => {
+    if (wallMode.value === 'select' && selectedWallId.value) {
+      void deleteSelectedWall();
+      return true;
+    }
+    return false;
   },
 );
 
@@ -552,14 +563,70 @@ async function onRadialDeleteToken(tokenId: string) {
 // Map stage style
 const mapStageStyle = computed(() => ({
   ...stageStyle.value,
-  cursor: (placingPin.value || wallMode.value) && isMJ.value ? 'crosshair' : '',
+  cursor:
+    wallMode.value === 'select' && isMJ.value
+      ? 'default'
+      : (placingPin.value || wallMode.value) && isMJ.value
+        ? 'crosshair'
+        : '',
 }));
+
+function onWallPointerDown(wx: number, wy: number): void {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  const dragInfo = startWallDragSetup(wx, wy);
+  if (!dragInfo) return;
+
+  const { wall } = dragInfo;
+  const origX1 = wall.x1, origY1 = wall.y1, origX2 = wall.x2, origY2 = wall.y2;
+  const startWx = wx, startWy = wy;
+  let didDrag = false;
+
+  const onMove = (me: MouseEvent) => {
+    const wp = screenToWorld(me.clientX, me.clientY);
+    didDrag = true;
+    if (dragInfo.kind === 'endpoint') {
+      if (dragInfo.point === 'start') {
+        wallStore.updateWallLocal(stageId, wall.id, { x1: wp.x, y1: wp.y, x2: origX2, y2: origY2 });
+      } else {
+        wallStore.updateWallLocal(stageId, wall.id, { x1: origX1, y1: origY1, x2: wp.x, y2: wp.y });
+      }
+    } else {
+      const dx = wp.x - startWx;
+      const dy = wp.y - startWy;
+      wallStore.updateWallLocal(stageId, wall.id, {
+        x1: origX1 + dx, y1: origY1 + dy,
+        x2: origX2 + dx, y2: origY2 + dy,
+      });
+    }
+  };
+
+  const onUp = async () => {
+    window.removeEventListener('mousemove', onMove);
+    if (!didDrag) return;
+    const current = wallStore.getByStage(stageId).find((w) => w.id === wall.id);
+    if (!current) return;
+    await wallStore.updateWall(stageId, wall.id, {
+      x1: current.x1, y1: current.y1, x2: current.x2, y2: current.y2,
+    });
+  };
+
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', () => { void onUp(); }, { once: true });
+}
 
 // Pointer wrappers (orchestrate: ping + pin drag + token drag + pan)
 function onPointerDownWrapped(e: MouseEvent) {
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
 
-  // Wall mode: no panning, no drag, no ping
+  // Select mode: right-click → pan; left-click → select/drag wall
+  if (wallMode.value === 'select' && isMJ.value) {
+    if (e.button === 2) { onPointerDown(e); return; }
+    onWallPointerDown(wx, wy);
+    return;
+  }
+
+  // Draw modes: no panning, no drag, no ping
   if (wallMode.value && isMJ.value) return;
 
   if (isMJ.value) {
@@ -621,6 +688,8 @@ function onMapDblClick(e: MouseEvent) {
 }
 async function onMapContextMenu(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  if (wallMode.value === 'select' && isMJ.value) return; // right-click used for panning
 
   if (wallMode.value && isMJ.value) {
     await onWallRightClick(x, y);

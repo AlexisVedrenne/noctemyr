@@ -154,6 +154,9 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).WallCreated(stageId, wall, originClientId);
 
+        public Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).WallUpdated(stageId, wall, originClientId);
+
         public Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
     }

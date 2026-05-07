@@ -15,7 +15,7 @@ import { PinLayer } from 'src/pixi/PinLayer';
 import { FogLayer } from 'src/pixi/FogLayer';
 import type { FogRenderConfig } from 'src/pixi/FogLayer';
 import { WallLayer } from 'src/pixi/WallLayer';
-import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
+import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -55,9 +55,10 @@ const props = defineProps<{
   mapStageId?: string;
   // Walls
   walls?: WallDto[];
-  wallMode?: WallType | null;
+  wallMode?: WallEditorMode | null;
   wallAnchor?: { x: number; y: number } | null;
   wallPreviewPos?: { x: number; y: number } | null;
+  selectedWallId?: string | null;
 }>();
 
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -455,9 +456,9 @@ watch(
 
 // Walls
 watch(
-  () => [props.walls, props.isMJ, props.gridSize] as const,
+  () => [props.walls, props.isMJ, props.gridSize, props.selectedWallId] as const,
   () => {
-    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.gridSize ?? 64);
+    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
   },
   { deep: true },
 );
@@ -470,7 +471,7 @@ watch(
     const anchor = props.wallAnchor;
     const preview = props.wallPreviewPos;
     const mode = props.wallMode;
-    if (anchor && preview && mode) {
+    if (anchor && preview && mode && mode !== 'select') {
       wl.setPreview(anchor.x, anchor.y, preview.x, preview.y, mode);
     } else {
       wl.clearPreview();

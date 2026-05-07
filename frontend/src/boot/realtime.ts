@@ -80,6 +80,7 @@ type Handlers = {
   onInventoryItemGiven?: (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => void;
   // Wall events
   onWallCreated?: (stageId: string, wall: WallDto, originClientId: string) => void;
+  onWallUpdated?: (stageId: string, wall: WallDto, originClientId: string) => void;
   onWallDeleted?: (stageId: string, wallId: string, originClientId: string) => void;
 };
 
@@ -402,6 +403,12 @@ class RealtimeClient {
       'WallCreated',
       (stageId: string, wall: WallDto, originClientId: string) => {
         this.handlers.onWallCreated?.(stageId, wall, originClientId);
+      },
+    );
+    this.connection.on(
+      'WallUpdated',
+      (stageId: string, wall: WallDto, originClientId: string) => {
+        this.handlers.onWallUpdated?.(stageId, wall, originClientId);
       },
     );
     this.connection.on(

@@ -33,6 +33,7 @@ export class WallLayer {
   private _walls: WallDto[] = [];
   private _isMJ = false;
   private _gridSize = 64;
+  private _selectedWallId: string | null = null;
   private _preview: { x1: number; y1: number; x2: number; y2: number; type: WallType } | null = null;
 
   constructor(app: Application, parent: Container, mapWidth: number, mapHeight: number) {
@@ -64,12 +65,19 @@ export class WallLayer {
     }
   }
 
-  private _drawSegment(g: Graphics, x1: number, y1: number, x2: number, y2: number, type: WallType, alpha: number): void {
-    const color = WALL_COLOR[type] ?? 0xe53935;
-    const width = (WALL_WIDTH_RATIO[type] ?? 0.08) * this._gridSize;
+  private _drawSegment(g: Graphics, x1: number, y1: number, x2: number, y2: number, type: WallType, alpha: number, selected = false): void {
+    const color = selected ? 0xffffff : (WALL_COLOR[type] ?? 0xe53935);
+    const baseWidth = (WALL_WIDTH_RATIO[type] ?? 0.08) * this._gridSize;
+    const width = selected ? baseWidth * 1.6 : baseWidth;
     g.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, width, alpha, cap: 'round' });
     g.circle(x1, y1, width * 0.6).fill({ color, alpha });
     g.circle(x2, y2, width * 0.6).fill({ color, alpha });
+    // Endpoint drag handles
+    if (selected) {
+      const hr = this._gridSize * 0.14;
+      g.circle(x1, y1, hr).stroke({ color: 0xffffff, width: 2, alpha: 1 });
+      g.circle(x2, y2, hr).stroke({ color: 0xffffff, width: 2, alpha: 1 });
+    }
   }
 
   private _redraw(): void {
@@ -79,7 +87,8 @@ export class WallLayer {
 
     for (const wall of this._walls) {
       if (wall.type === 'invisible' && !this._isMJ) continue;
-      this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, WALL_ALPHA[wall.type] ?? 0.85);
+      const isSelected = wall.id === this._selectedWallId;
+      this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, WALL_ALPHA[wall.type] ?? 0.85, isSelected);
     }
 
     if (this._preview) {
@@ -91,10 +100,11 @@ export class WallLayer {
     g.destroy();
   }
 
-  setWalls(walls: WallDto[], isMJ: boolean, gridSize = 64): void {
+  setWalls(walls: WallDto[], isMJ: boolean, gridSize = 64, selectedWallId: string | null = null): void {
     this._walls = walls;
     this._isMJ = isMJ;
     this._gridSize = gridSize;
+    this._selectedWallId = selectedWallId;
     this._redraw();
   }
 

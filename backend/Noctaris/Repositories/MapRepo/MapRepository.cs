@@ -264,6 +264,19 @@ namespace Noctaris.Repositories.MapRepo
             }
         }
 
+        public async Task UpdateWallAsync(Wall wall)
+        {
+            try
+            {
+                _context.Walls.Update(wall);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la mise à jour d'un mur.", ex);
+            }
+        }
+
         public async Task DeleteWallAsync(Wall wall)
         {
             try

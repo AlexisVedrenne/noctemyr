@@ -7,6 +7,8 @@ import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import dialog from 'src/plugin/dialog';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import { tokenMovementBlocked } from 'src/pixi/wallCollision';
 
 export interface PixiStageApi {
   showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
@@ -28,6 +30,7 @@ export function useTokenInteraction(
   pixiStageRef: Ref<PixiStageApi | null>,
   checkPinProximity: (tokenId: string, x: number, y: number) => void,
   setSuppressNextClick: (v: boolean) => void,
+  getWalls: () => WallDto[] = () => [],
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -84,6 +87,9 @@ export function useTokenInteraction(
       const wCells = token?.character.tokenWidthCells ?? 1;
       const hCells = token?.character.tokenHeightCells ?? 1;
       const clamped = clampToStage(x, y, wCells, hCells);
+      const oldX = token?.positionX ?? clamped.x;
+      const oldY = token?.positionY ?? clamped.y;
+      if (tokenMovementBlocked(oldX, oldY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls())) return;
       handleMove({ tokenId: tokenDrag.tokenId, x: clamped.x, y: clamped.y });
       pixiStageRef.value?.showTokenHover(clamped.x, clamped.y, wCells, hCells, getGridSize());
     };
@@ -178,6 +184,7 @@ export function useTokenInteraction(
       wCells,
       hCells,
     );
+    if (tokenMovementBlocked(snapped.x, snapped.y, target.x, target.y, wCells, hCells, getGridSize(), getWalls())) return;
     handleMove({ tokenId: t.id, x: target.x, y: target.y });
     if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
     keyboardMoveTimeout = setTimeout(() => {

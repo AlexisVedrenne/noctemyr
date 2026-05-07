@@ -1,4 +1,5 @@
 export type WallType = 'solid' | 'invisible' | 'door' | 'window';
+export type WallEditorMode = WallType | 'select';
 
 export interface WallDto {
   id: string;

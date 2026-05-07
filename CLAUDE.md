@@ -257,6 +257,13 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - `TokenLightLayer.vue` et `TokenLayer.vue` désactivés (remplacés Pixi)
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
+
+**Système de murs — état actuel (mai 2026) :**
+- ✅ Pose/édition : solid, invisible, door, window — CRUD complet + SignalR realtime
+- ✅ Sélection/déplacement : mode select, drag corps ou endpoint, Delete key
+- ✅ Collision tokens : les murs solid/invisible/door-fermée bloquent le déplacement
+- ❌ **Vision non bloquée** : les murs ne coupent pas la ligne de vue. Un token de l'autre côté d'un mur reste visible. Nécessite un raycasting pour clipper les `visionShapes` calculées dans `useVision.ts`.
+- ❌ **Rayon de vision non clippé** : le cercle de vision autour d'un token traverse les murs sans s'y écraser. La forme de vision devrait être un polygone calculé par raycasting depuis le token contre tous les murs bloquants — pas un simple cercle.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

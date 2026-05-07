@@ -1,8 +1,9 @@
 import { ref } from 'vue';
 import { WallStore } from 'src/stores/wall';
-import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
+import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 
-const HIT_THRESHOLD = 8;
+const HIT_THRESHOLD = 12;
+const ENDPOINT_THRESHOLD = 15;
 
 function hitTestWall(wx: number, wy: number, walls: WallDto[]): WallDto | null {
   for (const wall of walls) {
@@ -17,14 +18,19 @@ function hitTestWall(wx: number, wy: number, walls: WallDto[]): WallDto | null {
   return null;
 }
 
+export type WallDragInfo =
+  | { kind: 'endpoint'; wall: WallDto; point: 'start' | 'end' }
+  | { kind: 'body'; wall: WallDto };
+
 export function useWallEditor(getStageId: () => string | undefined) {
   const wallStore = WallStore();
 
-  const wallMode = ref<WallType | null>(null);
+  const wallMode = ref<WallEditorMode | null>(null);
   const drawingAnchor = ref<{ x: number; y: number } | null>(null);
   const previewPos = ref<{ x: number; y: number } | null>(null);
+  const selectedWallId = ref<string | null>(null);
 
-  function setWallMode(type: WallType): void {
+  function setWallMode(type: WallEditorMode): void {
     if (wallMode.value === type) {
       cancelDrawing();
       wallMode.value = null;
@@ -37,10 +43,11 @@ export function useWallEditor(getStageId: () => string | undefined) {
   function cancelDrawing(): void {
     drawingAnchor.value = null;
     previewPos.value = null;
+    if (wallMode.value !== 'select') selectedWallId.value = null;
   }
 
   function onWallMouseMove(wx: number, wy: number): void {
-    if (!wallMode.value) return;
+    if (!wallMode.value || wallMode.value === 'select') return;
     previewPos.value = { x: wx, y: wy };
   }
 
@@ -49,13 +56,19 @@ export function useWallEditor(getStageId: () => string | undefined) {
     const stageId = getStageId();
     if (!stageId) return false;
 
+    if (wallMode.value === 'select') {
+      const walls = wallStore.getByStage(stageId);
+      const hit = hitTestWall(wx, wy, walls);
+      selectedWallId.value = hit?.id ?? null;
+      return true;
+    }
+
     if (!drawingAnchor.value) {
       drawingAnchor.value = { x: wx, y: wy };
       return true;
     }
 
     const a = drawingAnchor.value;
-    // Ignore zero-length segment
     if (Math.hypot(wx - a.x, wy - a.y) < 2) return true;
 
     await wallStore.createWall(stageId, {
@@ -65,7 +78,6 @@ export function useWallEditor(getStageId: () => string | undefined) {
       isDoorOpen: false,
     });
 
-    // Chain: new anchor at B
     drawingAnchor.value = { x: wx, y: wy };
     return true;
   }
@@ -78,26 +90,76 @@ export function useWallEditor(getStageId: () => string | undefined) {
     const walls = wallStore.getByStage(stageId);
     const hit = hitTestWall(wx, wy, walls);
     if (hit) {
+      if (selectedWallId.value === hit.id) selectedWallId.value = null;
       await wallStore.deleteWall(stageId, hit.id);
       return true;
     }
     return false;
   }
 
+  // Returns drag info for the pointerdown position. Selects the wall.
+  // Priority: endpoints of already-selected wall → body of any wall (selects it).
+  function startWallDragSetup(wx: number, wy: number): WallDragInfo | null {
+    if (wallMode.value !== 'select') return null;
+    const stageId = getStageId();
+    if (!stageId) return null;
+    const walls = wallStore.getByStage(stageId);
+
+    // Check endpoints of the already-selected wall first
+    if (selectedWallId.value) {
+      const sel = walls.find((w) => w.id === selectedWallId.value);
+      if (sel) {
+        if (Math.hypot(wx - sel.x1, wy - sel.y1) <= ENDPOINT_THRESHOLD)
+          return { kind: 'endpoint', wall: sel, point: 'start' };
+        if (Math.hypot(wx - sel.x2, wy - sel.y2) <= ENDPOINT_THRESHOLD)
+          return { kind: 'endpoint', wall: sel, point: 'end' };
+        if (hitTestWall(wx, wy, [sel])) return { kind: 'body', wall: sel };
+      }
+    }
+
+    // Hit-test all walls (select a new one)
+    const hit = hitTestWall(wx, wy, walls);
+    if (!hit) {
+      selectedWallId.value = null;
+      return null;
+    }
+    selectedWallId.value = hit.id;
+
+    if (Math.hypot(wx - hit.x1, wy - hit.y1) <= ENDPOINT_THRESHOLD)
+      return { kind: 'endpoint', wall: hit, point: 'start' };
+    if (Math.hypot(wx - hit.x2, wy - hit.y2) <= ENDPOINT_THRESHOLD)
+      return { kind: 'endpoint', wall: hit, point: 'end' };
+    return { kind: 'body', wall: hit };
+  }
+
+  async function deleteSelectedWall(): Promise<boolean> {
+    if (!selectedWallId.value) return false;
+    const stageId = getStageId();
+    if (!stageId) return false;
+    const id = selectedWallId.value;
+    selectedWallId.value = null;
+    await wallStore.deleteWall(stageId, id);
+    return true;
+  }
+
   function onWallEscape(): void {
     cancelDrawing();
     wallMode.value = null;
+    selectedWallId.value = null;
   }
 
   return {
     wallMode,
     drawingAnchor,
     previewPos,
+    selectedWallId,
     setWallMode,
     cancelDrawing,
     onWallMouseMove,
     onWallClick,
     onWallRightClick,
+    startWallDragSetup,
+    deleteSelectedWall,
     onWallEscape,
   };
 }

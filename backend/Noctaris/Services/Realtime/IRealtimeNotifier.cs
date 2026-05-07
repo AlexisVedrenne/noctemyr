@@ -69,6 +69,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastInventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId);
         //Wall
         Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId);
+        Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallDeleted(string stageId, string wallId, string originClientId);
     }
 }

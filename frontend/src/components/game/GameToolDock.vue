@@ -14,6 +14,13 @@
       direction="right"
     >
       <q-fab-action
+        :color="wallMode === 'select' ? 'cyan-4' : 'secondary'"
+        icon="mdi-cursor-default"
+        @click="emit('setWallMode', 'select')"
+      >
+        <q-tooltip>Sélectionner / déplacer des murs</q-tooltip>
+      </q-fab-action>
+      <q-fab-action
         :color="wallMode === 'solid' ? 'red-6' : 'secondary'"
         icon="mdi-wall"
         @click="emit('setWallMode', 'solid')"
@@ -84,19 +91,20 @@
 </template>
 
 <script setup lang="ts">
+import type { WallEditorMode } from 'src/interfaces/api/map/wallDto';
+
 type Preset = 'night' | 'sunrise' | 'day' | 'sunset';
-type WallType = 'solid' | 'invisible' | 'door' | 'window';
 
 defineProps<{
   isMJ: boolean;
   isPreparation: boolean;
   addingPortal: boolean;
-  wallMode?: WallType | null;
+  wallMode?: WallEditorMode | null;
 }>();
 
 const emit = defineEmits<{
   applyPreset: [preset: Preset];
   togglePortal: [];
-  setWallMode: [type: WallType];
+  setWallMode: [type: WallEditorMode];
 }>();
 </script>
