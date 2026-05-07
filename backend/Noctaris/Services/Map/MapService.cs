@@ -425,5 +425,65 @@ namespace Noctaris.Services.MapService
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de traverser le portail.", ex); }
         }
+
+        public async Task<ICollection<WallDto>> GetWalls(Guid stageId)
+        {
+            try
+            {
+                var walls = await _mapRepository.FetchWallsByStageAsync(stageId);
+                return _mapper.Map<ICollection<WallDto>>(walls);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les murs.", ex); }
+        }
+
+        public async Task<WallDto> CreateWall(Guid stageId, WallDto dto, string? originClientId)
+        {
+            try
+            {
+                var stage = await _mapRepository.FetchMapStageByIdAsync(stageId)
+                    ?? throw new AppException("Stage introuvable.", 404);
+
+                var wall = new Wall
+                {
+                    MapStageId = stageId,
+                    X1 = dto.X1,
+                    Y1 = dto.Y1,
+                    X2 = dto.X2,
+                    Y2 = dto.Y2,
+                    Type = string.IsNullOrWhiteSpace(dto.Type) ? "solid" : dto.Type,
+                    IsDoorOpen = dto.IsDoorOpen,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+
+                var created = await _mapRepository.CreateWallAsync(wall);
+                var result = _mapper.Map<WallDto>(created);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastWallCreated(stageId.ToString(), result, originClientId);
+
+                return result;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de créer le mur.", ex); }
+        }
+
+        public async Task DeleteWall(Guid wallId, string? originClientId)
+        {
+            try
+            {
+                var wall = await _mapRepository.FetchWallByIdAsync(wallId)
+                    ?? throw new AppException("Mur introuvable.", 404);
+
+                var stageId = wall.MapStageId.ToString();
+                await _mapRepository.DeleteWallAsync(wall);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastWallDeleted(stageId, wallId.ToString(), originClientId);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de supprimer le mur.", ex); }
+        }
     }
 }

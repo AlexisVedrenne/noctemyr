@@ -1,0 +1,116 @@
+import { Graphics, RenderTexture, Sprite, type Application } from 'pixi.js';
+import type { Container } from 'pixi.js';
+import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
+
+const WALL_COLOR: Record<WallType, number> = {
+  solid: 0xe53935,
+  invisible: 0x888888,
+  door: 0xfdd835,
+  window: 0x64b5f6,
+};
+
+const WALL_WIDTH_RATIO: Record<WallType, number> = {
+  solid: 0.08,
+  invisible: 0.04,
+  door: 0.08,
+  window: 0.06,
+};
+
+const WALL_ALPHA: Record<WallType, number> = {
+  solid: 0.85,
+  invisible: 0.35,
+  door: 0.85,
+  window: 0.7,
+};
+
+export class WallLayer {
+  private app: Application;
+  private mapWidth: number;
+  private mapHeight: number;
+  private renderTexture: RenderTexture | null = null;
+  readonly wallSprite: Sprite;
+
+  private _walls: WallDto[] = [];
+  private _isMJ = false;
+  private _gridSize = 64;
+  private _preview: { x1: number; y1: number; x2: number; y2: number; type: WallType } | null = null;
+
+  constructor(app: Application, parent: Container, mapWidth: number, mapHeight: number) {
+    this.app = app;
+    this.mapWidth = mapWidth;
+    this.mapHeight = mapHeight;
+
+    this.wallSprite = new Sprite();
+    parent.addChild(this.wallSprite);
+
+    if (mapWidth > 0 && mapHeight > 0) {
+      this._createTexture(mapWidth, mapHeight);
+    }
+  }
+
+  private _createTexture(w: number, h: number): void {
+    this.renderTexture?.destroy(true);
+    this.renderTexture = RenderTexture.create({ width: w, height: h });
+    this.wallSprite.texture = this.renderTexture;
+  }
+
+  setSize(w: number, h: number): void {
+    if (w === this.mapWidth && h === this.mapHeight) return;
+    this.mapWidth = w;
+    this.mapHeight = h;
+    if (w > 0 && h > 0) {
+      this._createTexture(w, h);
+      this._redraw();
+    }
+  }
+
+  private _drawSegment(g: Graphics, x1: number, y1: number, x2: number, y2: number, type: WallType, alpha: number): void {
+    const color = WALL_COLOR[type] ?? 0xe53935;
+    const width = (WALL_WIDTH_RATIO[type] ?? 0.08) * this._gridSize;
+    g.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, width, alpha, cap: 'round' });
+    g.circle(x1, y1, width * 0.6).fill({ color, alpha });
+    g.circle(x2, y2, width * 0.6).fill({ color, alpha });
+  }
+
+  private _redraw(): void {
+    if (!this.renderTexture || this.mapWidth <= 0 || this.mapHeight <= 0) return;
+
+    const g = new Graphics();
+
+    for (const wall of this._walls) {
+      if (wall.type === 'invisible' && !this._isMJ) continue;
+      this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, WALL_ALPHA[wall.type] ?? 0.85);
+    }
+
+    if (this._preview) {
+      const p = this._preview;
+      this._drawSegment(g, p.x1, p.y1, p.x2, p.y2, p.type, 0.45);
+    }
+
+    this.app.renderer.render({ container: g, target: this.renderTexture, clear: true });
+    g.destroy();
+  }
+
+  setWalls(walls: WallDto[], isMJ: boolean, gridSize = 64): void {
+    this._walls = walls;
+    this._isMJ = isMJ;
+    this._gridSize = gridSize;
+    this._redraw();
+  }
+
+  setPreview(x1: number, y1: number, x2: number, y2: number, type: WallType): void {
+    this._preview = { x1, y1, x2, y2, type };
+    this._redraw();
+  }
+
+  clearPreview(): void {
+    if (!this._preview) return;
+    this._preview = null;
+    this._redraw();
+  }
+
+  destroy(): void {
+    this.renderTexture?.destroy(true);
+    this.wallSprite.destroy();
+  }
+}

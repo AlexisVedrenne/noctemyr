@@ -13,17 +13,33 @@
       color="accent"
       direction="right"
     >
-      <q-fab-action color="secondary" icon="mdi-wall">
-        <q-tooltip>Mur (bloque la lumière)</q-tooltip>
+      <q-fab-action
+        :color="wallMode === 'solid' ? 'red-6' : 'secondary'"
+        icon="mdi-wall"
+        @click="emit('setWallMode', 'solid')"
+      >
+        <q-tooltip>Mur plein (bloque vision + lumière)</q-tooltip>
       </q-fab-action>
-      <q-fab-action color="secondary" icon="mdi-square-outline">
+      <q-fab-action
+        :color="wallMode === 'invisible' ? 'grey-5' : 'secondary'"
+        icon="mdi-square-outline"
+        @click="emit('setWallMode', 'invisible')"
+      >
         <q-tooltip>Mur invisible</q-tooltip>
       </q-fab-action>
-      <q-fab-action color="secondary" icon="mdi-door">
+      <q-fab-action
+        :color="wallMode === 'door' ? 'yellow-6' : 'secondary'"
+        icon="mdi-door"
+        @click="emit('setWallMode', 'door')"
+      >
         <q-tooltip>Porte</q-tooltip>
       </q-fab-action>
-      <q-fab-action color="secondary" icon="mdi-window-closed-variant">
-        <q-tooltip>Fenêtre (laisse passer la lumère)</q-tooltip>
+      <q-fab-action
+        :color="wallMode === 'window' ? 'light-blue-4' : 'secondary'"
+        icon="mdi-window-closed-variant"
+        @click="emit('setWallMode', 'window')"
+      >
+        <q-tooltip>Fenêtre (laisse passer la lumière)</q-tooltip>
       </q-fab-action>
     </q-fab>
 
@@ -69,15 +85,18 @@
 
 <script setup lang="ts">
 type Preset = 'night' | 'sunrise' | 'day' | 'sunset';
+type WallType = 'solid' | 'invisible' | 'door' | 'window';
 
 defineProps<{
   isMJ: boolean;
   isPreparation: boolean;
   addingPortal: boolean;
+  wallMode?: WallType | null;
 }>();
 
 const emit = defineEmits<{
   applyPreset: [preset: Preset];
   togglePortal: [];
+  setWallMode: [type: WallType];
 }>();
 </script>

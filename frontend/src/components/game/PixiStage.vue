@@ -14,12 +14,13 @@ import { LightLayer } from 'src/pixi/LightLayer';
 import { PinLayer } from 'src/pixi/PinLayer';
 import { FogLayer } from 'src/pixi/FogLayer';
 import type { FogRenderConfig } from 'src/pixi/FogLayer';
+import { WallLayer } from 'src/pixi/WallLayer';
+import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { VisionShape, LightShape } from 'src/composables/useVision';
-
 const props = defineProps<{
   // Map / background
   mapUrl?: string;
@@ -52,6 +53,11 @@ const props = defineProps<{
   visionShapes?: VisionShape[];
   lightShapes?: LightShape[];
   mapStageId?: string;
+  // Walls
+  walls?: WallDto[];
+  wallMode?: WallType | null;
+  wallAnchor?: { x: number; y: number } | null;
+  wallPreviewPos?: { x: number; y: number } | null;
 }>();
 
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -62,6 +68,7 @@ const tokenLayer = shallowRef<PixiTokenLayer | null>(null);
 const lightLayer = shallowRef<LightLayer | null>(null);
 const pinLayer = shallowRef<PinLayer | null>(null);
 const fogLayer = shallowRef<FogLayer | null>(null);
+const wallLayer = shallowRef<WallLayer | null>(null);
 
 const tokenStore = TokenStore();
 
@@ -269,6 +276,9 @@ onMounted(async () => {
   const bg = new BackgroundLayer(vp);
   bgLayer.value = bg;
 
+  const wl = new WallLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  wallLayer.value = wl;
+
   const tl = new PixiTokenLayer(vp, application.ticker);
   tokenLayer.value = tl;
 
@@ -281,14 +291,8 @@ onMounted(async () => {
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
 
-  // Enforce z-order regardless of Pixi/pixi-viewport internal sorting
-  vp.sortableChildren = true;
-  bg.container.zIndex = 0;
-  tl.container.zIndex = 10;
-  pl.container.zIndex = 20;
-  ll.lightContainer.zIndex = 30;
-  ll.visionContainer.zIndex = 40;
-  fl.fogSprite.zIndex = 50;
+  // Render order controlled by insertion order (bg first = behind, fl last = on top).
+  // Do NOT use sortableChildren — Pixi.js 8 zIndex sort can conflict with async sprite loads.
 
   await loadBackground(bg);
   syncTokens();
@@ -318,6 +322,8 @@ onBeforeUnmount(() => {
   lightLayer.value = null;
   fogLayer.value?.destroy();
   fogLayer.value = null;
+  wallLayer.value?.destroy();
+  wallLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
@@ -338,6 +344,7 @@ watch(
     bg.drawGrid(w, h, props.gridSize ?? 64);
     bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
     fogLayer.value?.setSize(w, h);
+    wallLayer.value?.setSize(w, h);
     updateFog();
     syncViewport();
   },
@@ -443,6 +450,31 @@ watch(
   () => tokenStore.selected.tokenId,
   async () => {
     await loadFogForSelectedToken();
+  },
+);
+
+// Walls
+watch(
+  () => [props.walls, props.isMJ, props.gridSize] as const,
+  () => {
+    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.gridSize ?? 64);
+  },
+  { deep: true },
+);
+
+watch(
+  () => [props.wallMode, props.wallAnchor, props.wallPreviewPos] as const,
+  () => {
+    const wl = wallLayer.value;
+    if (!wl) return;
+    const anchor = props.wallAnchor;
+    const preview = props.wallPreviewPos;
+    const mode = props.wallMode;
+    if (anchor && preview && mode) {
+      wl.setPreview(anchor.x, anchor.y, preview.x, preview.y, mode);
+    } else {
+      wl.clearPreview();
+    }
   },
 );
 

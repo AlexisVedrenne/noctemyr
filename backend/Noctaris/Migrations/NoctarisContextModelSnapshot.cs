@@ -1473,6 +1473,47 @@ namespace Noctaris.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.Wall", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDoorOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<float>("X1")
+                        .HasColumnType("real");
+
+                    b.Property<float>("X2")
+                        .HasColumnType("real");
+
+                    b.Property<float>("Y1")
+                        .HasColumnType("real");
+
+                    b.Property<float>("Y2")
+                        .HasColumnType("real");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapStageId");
+
+                    b.ToTable("Walls");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.World", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1981,6 +2022,17 @@ namespace Noctaris.Migrations
                     b.Navigation("Picture");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.Wall", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany("Walls")
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MapStage");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.World", b =>
                 {
                     b.HasOne("Noctaris.Entities.MediaFile", "Cover")
@@ -2061,6 +2113,8 @@ namespace Noctaris.Migrations
                     b.Navigation("Portals");
 
                     b.Navigation("Tokens");
+
+                    b.Navigation("Walls");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MediaFolder", b =>

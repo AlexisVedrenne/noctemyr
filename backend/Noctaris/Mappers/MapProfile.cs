@@ -18,6 +18,8 @@ namespace Noctaris.Mappers
 
             CreateMap<StagePortal, StagePortalDto>().ReverseMap();
 
+            CreateMap<Wall, WallDto>().ReverseMap();
+
             CreateMap<ConditionDefinition, ConditionDefinitionDto>().ReverseMap();
             CreateMap<TokenCondition, TokenConditionDto>().ReverseMap();
         }

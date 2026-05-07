@@ -18,8 +18,10 @@
         :isMJ="isMJ"
         :isPreparation="campaignStatus === 'Preparation'"
         :addingPortal="addingPortal"
+        :wallMode="wallMode"
         @applyPreset="applyPreset"
         @togglePortal="addingPortal = !addingPortal"
+        @setWallMode="setWallMode"
       />
 
       <!-- Spawn overlay -->
@@ -69,6 +71,10 @@
         :visionShapes="visionShapes"
         :lightShapes="visibleLightShapes"
         :mapStageId="fogConfig.id"
+        :walls="walls"
+        :wallMode="wallMode"
+        :wallAnchor="drawingAnchor"
+        :wallPreviewPos="wallPreviewPos"
       />
 
       <GameMapStage
@@ -145,6 +151,7 @@
         @cancelAddPortal="addingPortal = false"
         @confirmCreatePortal="onConfirmCreatePortal"
         @update:portalDialog="portalDialog = $event"
+        @update:portalForm="(v) => Object.assign(portalForm, v)"
       />
 
       <!-- Scene name + stage selector -->
@@ -252,6 +259,9 @@ import { useCustomDice } from 'src/composables/useCustomDice';
 import { usePingSystem } from 'src/composables/usePingSystem';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
+import { useWallEditor } from 'src/composables/useWallEditor';
+import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
+import { WallStore } from 'src/stores/wall';
 import { usePinInteraction } from 'src/composables/usePinInteraction';
 import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
@@ -287,6 +297,7 @@ const conditionStore = ConditionStore();
 const combatStore = CombatStore();
 const encounterStore = EncounterStore();
 const pinStore = MapPinStore();
+const wallStore = WallStore();
 
 // Route / router
 const route = useRoute();
@@ -423,6 +434,15 @@ const {
 );
 
 const {
+  wallMode, drawingAnchor, previewPos: wallPreviewPos,
+  setWallMode, onWallMouseMove, onWallClick, onWallRightClick, onWallEscape,
+} = useWallEditor(() => map.currentStage?.id);
+
+useRealtimeWalls(() => map.currentStage?.id ?? null);
+
+const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
+
+const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
   pendingPinPos, pinDrag, hoveredPinId, hitTestPin, startPinDrag, checkPinProximity,
   onPinClick, onPinEdit, onPinCreated, onPinUpdated,
@@ -466,7 +486,10 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   () => tokenStore.selected.tokenId,
   () => tokens.value,
   isOwnerOf,
-  () => { if (tokenStore.selected.tokenId) tokenStore.deselect(); },
+  () => {
+    if (wallMode.value) { onWallEscape(); return; }
+    if (tokenStore.selected.tokenId) tokenStore.deselect();
+  },
 );
 
 const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing);
@@ -529,12 +552,15 @@ async function onRadialDeleteToken(tokenId: string) {
 // Map stage style
 const mapStageStyle = computed(() => ({
   ...stageStyle.value,
-  cursor: placingPin.value && isMJ.value ? 'crosshair' : '',
+  cursor: (placingPin.value || wallMode.value) && isMJ.value ? 'crosshair' : '',
 }));
 
 // Pointer wrappers (orchestrate: ping + pin drag + token drag + pan)
 function onPointerDownWrapped(e: MouseEvent) {
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
+
+  // Wall mode: no panning, no drag, no ping
+  if (wallMode.value && isMJ.value) return;
 
   if (isMJ.value) {
     const pinHit = hitTestPin(wx, wy);
@@ -551,6 +577,7 @@ function onPointerDownWrapped(e: MouseEvent) {
 function onPointerMoveWrapped(e: MouseEvent) {
   updatePing(e.clientX, e.clientY);
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
+  onWallMouseMove(wx, wy);
   hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
   onPointerMove(e);
 }
@@ -560,9 +587,14 @@ function onPointerUpWrapped(e: MouseEvent) {
 }
 
 // Map click handlers
-function onMapClick(e: MouseEvent) {
+async function onMapClick(e: MouseEvent) {
   if (suppressNextClick) { suppressNextClick = false; return; }
   const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  if (wallMode.value && isMJ.value) {
+    await onWallClick(x, y);
+    return;
+  }
 
   if (placingPin.value && isMJ.value) {
     const pinHit = hitTestPin(x, y);
@@ -587,8 +619,14 @@ function onMapDblClick(e: MouseEvent) {
   const hit = hitTestToken(x, y);
   if (hit) openCharacterSheet(hit.id);
 }
-function onMapContextMenu(e: MouseEvent) {
+async function onMapContextMenu(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+  if (wallMode.value && isMJ.value) {
+    await onWallRightClick(x, y);
+    return;
+  }
+
   const pinHit = hitTestPin(x, y);
   if (pinHit && isMJ.value) { onPinEdit(pinHit); return; }
   const hit = hitTestToken(x, y);

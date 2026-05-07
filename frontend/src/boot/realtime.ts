@@ -14,6 +14,7 @@ import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDt
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -77,6 +78,9 @@ type Handlers = {
   onInventoryItemUpdated?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
   onInventoryItemRemoved?: (campaignId: string, characterId: string, itemId: string, originClientId: string) => void;
   onInventoryItemGiven?: (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => void;
+  // Wall events
+  onWallCreated?: (stageId: string, wall: WallDto, originClientId: string) => void;
+  onWallDeleted?: (stageId: string, wallId: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -391,6 +395,19 @@ class RealtimeClient {
       'InventoryItemGiven',
       (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => {
         this.handlers.onInventoryItemGiven?.(campaignId, fromCharacterId, toCharacterId, item, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'WallCreated',
+      (stageId: string, wall: WallDto, originClientId: string) => {
+        this.handlers.onWallCreated?.(stageId, wall, originClientId);
+      },
+    );
+    this.connection.on(
+      'WallDeleted',
+      (stageId: string, wallId: string, originClientId: string) => {
+        this.handlers.onWallDeleted?.(stageId, wallId, originClientId);
       },
     );
 

@@ -38,9 +38,13 @@
     <q-card style="min-width: 360px">
       <q-card-section class="text-h6">Nouveau portail</q-card-section>
       <q-card-section class="q-pt-none q-gutter-sm">
-        <q-input v-model="portalForm.label" label="Label *" dense outlined />
+        <q-input
+          :model-value="portalForm.label"
+          label="Label *" dense outlined
+          @update:model-value="emit('update:portalForm', { ...portalForm, label: String($event) })"
+        />
         <q-select
-          v-model="portalForm.targetStageId"
+          :model-value="portalForm.targetStageId"
           :options="portalTargetOptions"
           option-value="id"
           option-label="label"
@@ -48,10 +52,10 @@
           map-options
           label="Étage cible *"
           dense outlined
-          @update:model-value="portalForm.returnPortalId = ''"
+          @update:model-value="emit('update:portalForm', { ...portalForm, targetStageId: String($event), returnPortalId: '' })"
         />
         <q-select
-          v-model="portalForm.returnPortalId"
+          :model-value="portalForm.returnPortalId"
           :options="portalReturnOptions"
           option-value="id"
           option-label="label"
@@ -62,9 +66,10 @@
           hint="Si défini, arrive à ce portail. Sinon, spawn point de l'étage."
           dense outlined
           :disable="!portalForm.targetStageId || portalReturnOptions.length === 0"
+          @update:model-value="emit('update:portalForm', { ...portalForm, returnPortalId: String($event ?? '') })"
         />
         <q-select
-          v-model="portalForm.icon"
+          :model-value="portalForm.icon"
           :options="portalIconOptions"
           option-value="value"
           option-label="label"
@@ -72,6 +77,7 @@
           map-options
           label="Icône"
           dense outlined
+          @update:model-value="emit('update:portalForm', { ...portalForm, icon: String($event) })"
         >
           <template #option="scope">
             <q-item v-bind="scope.itemProps">
@@ -121,6 +127,17 @@ defineProps<{
   portalIconOptions: { value: string; label: string }[];
 }>();
 
+type PortalForm = {
+  label: string;
+  targetStageId: string;
+  returnPortalId: string;
+  icon: string;
+  posX: number;
+  posY: number;
+  targetX: number;
+  targetY: number;
+};
+
 const emit = defineEmits<{
   portalClick: [portal: StagePortalDto];
   portalPointerDown: [e: PointerEvent, portal: StagePortalDto];
@@ -129,6 +146,7 @@ const emit = defineEmits<{
   cancelAddPortal: [];
   confirmCreatePortal: [];
   'update:portalDialog': [v: boolean];
+  'update:portalForm': [v: PortalForm];
 }>();
 </script>
 

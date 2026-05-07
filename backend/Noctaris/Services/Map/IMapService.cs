@@ -17,5 +17,8 @@ namespace Noctaris.Services.MapService
         Task<StagePortalDto> UpdatePortal(Guid portalId, StagePortalDto dto, string? originClientId);
         Task DeletePortal(Guid portalId, string? originClientId);
         Task<TokenDto> TraversePortal(Guid portalId, Guid tokenId, string? originClientId);
+        Task<ICollection<WallDto>> GetWalls(Guid stageId);
+        Task<WallDto> CreateWall(Guid stageId, WallDto dto, string? originClientId);
+        Task DeleteWall(Guid wallId, string? originClientId);
     }
 }

@@ -14,6 +14,7 @@
         public Map Map { get; set; } = null!;
         public ICollection<Token> Tokens { get; set; } = new List<Token>();
         public ICollection<StagePortal> Portals { get; set; } = new List<StagePortal>();
+        public ICollection<Wall> Walls { get; set; } = new List<Wall>();
 
         // --- Média ---
         public Guid? MediaFileId { get; set; }

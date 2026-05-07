@@ -21,6 +21,8 @@ namespace Noctaris.Repositories.MapRepo
                 return await _context.Maps
                     .Include(m => m.Stages)
                         .ThenInclude(s => s.Portals)
+                    .Include(m => m.Stages)
+                        .ThenInclude(s => s.Walls)
                     .Where(m => m.Campaign.Id == idCompaign).ToListAsync();
             }
             catch (Exception ex)
@@ -219,6 +221,59 @@ namespace Noctaris.Repositories.MapRepo
             catch (Exception ex)
             {
                 throw new Exception("Erreur lors de la suppression d'un portail.", ex);
+            }
+        }
+
+        public async Task<ICollection<Wall>> FetchWallsByStageAsync(Guid stageId)
+        {
+            try
+            {
+                return await _context.Walls
+                    .Where(w => w.MapStageId == stageId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération des murs.", ex);
+            }
+        }
+
+        public async Task<Wall?> FetchWallByIdAsync(Guid id)
+        {
+            try
+            {
+                return await _context.Walls.SingleOrDefaultAsync(w => w.Id == id);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération d'un mur.", ex);
+            }
+        }
+
+        public async Task<Wall> CreateWallAsync(Wall wall)
+        {
+            try
+            {
+                _context.Walls.Add(wall);
+                await _context.SaveChangesAsync();
+                return wall;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la création d'un mur.", ex);
+            }
+        }
+
+        public async Task DeleteWallAsync(Wall wall)
+        {
+            try
+            {
+                _context.Walls.Remove(wall);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la suppression d'un mur.", ex);
             }
         }
     }

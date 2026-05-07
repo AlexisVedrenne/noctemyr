@@ -213,6 +213,47 @@ public class MapController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpGet("stage/{stageId}/walls")]
+    [Authorize]
+    public async Task<IActionResult> GetWalls([FromRoute] Guid stageId)
+    {
+        try
+        {
+            var result = await _mapService.GetWalls(stageId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPost("stage/{stageId}/walls")]
+    [Authorize]
+    public async Task<IActionResult> CreateWall([FromRoute] Guid stageId, [FromBody] WallDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.CreateWall(stageId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpDelete("stage/{stageId}/walls/{wallId}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteWall([FromRoute] Guid stageId, [FromRoute] Guid wallId)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _mapService.DeleteWall(wallId, originClientId);
+            return Ok(new { message = "Mur supprimé." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpPost("stage/{stageId}/portals/{portalId}/traverse")]
     [Authorize]
     public async Task<IActionResult> TraversePortal([FromRoute] Guid stageId, [FromRoute] Guid portalId, [FromBody] TraversePortalRequest request)

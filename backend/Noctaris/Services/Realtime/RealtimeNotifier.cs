@@ -149,5 +149,12 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastInventoryItemGiven(string campaignId, string fromCharacterId, string toCharacterId, InventoryItemDto item, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemGiven(campaignId, fromCharacterId, toCharacterId, item, originClientId);
+
+        //Wall
+        public Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).WallCreated(stageId, wall, originClientId);
+
+        public Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
     }
 }
