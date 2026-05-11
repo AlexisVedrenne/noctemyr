@@ -1,6 +1,8 @@
 import { Container, Graphics, Color, RenderTexture, Sprite, type Application } from 'pixi.js';
 import type { BLEND_MODES } from 'pixi.js';
 import type { VisionShape, LightShape } from 'src/composables/useVision';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
 
 export type ExplorationCircle = {
   cx: number;
@@ -8,6 +10,7 @@ export type ExplorationCircle = {
   radius: number;
   startRad: number;
   endRad: number;
+  polygon?: { x: number; y: number }[];
 };
 
 export type FogRenderConfig = {
@@ -89,7 +92,7 @@ export class FogLayer {
   // Incrementally bake new circles into the exploration mask texture.
   // Only circles not yet baked (index >= explorationMaskCount) are drawn.
   // Renders without clear=true so previous circles accumulate.
-  private _updateExplorationMask(circles: ExplorationCircle[]): void {
+  private _updateExplorationMask(circles: ExplorationCircle[], walls: WallDto[]): void {
     if (!this.explorationMask || this.mapWidth <= 0 || this.mapHeight <= 0) return;
 
     const newCircles = circles.slice(this.explorationMaskCount);
@@ -97,9 +100,16 @@ export class FogLayer {
 
     const g = new Graphics();
     for (const c of newCircles) {
-      this._drawArc(g, c.cx, c.cy, c.radius, c.startRad, c.endRad);
-      // Fill each circle individually — avoids compound-path triangulation
-      // issues that occur when 100+ overlapping arcs share a single fill().
+      const poly = walls.length > 0
+        ? computeVisionPolygon(c.cx, c.cy, c.radius, c.startRad, c.endRad, walls)
+        : [];
+      if (poly.length >= 3) {
+        g.moveTo(poly[0]!.x, poly[0]!.y);
+        for (let i = 1; i < poly.length; i++) g.lineTo(poly[i]!.x, poly[i]!.y);
+        g.closePath();
+      } else {
+        this._drawArc(g, c.cx, c.cy, c.radius, c.startRad, c.endRad);
+      }
       g.fill({ color: 0xffffff });
     }
     // clear: false → accumulate onto existing mask content
@@ -108,7 +118,7 @@ export class FogLayer {
     this.explorationMaskCount = circles.length;
   }
 
-  buildBaseFog(config: FogRenderConfig, explorationHistory: ExplorationCircle[]): void {
+  buildBaseFog(config: FogRenderConfig, explorationHistory: ExplorationCircle[], walls: WallDto[] = []): void {
     this.cachedConfig = config;
 
     // Full rebuild if circle count decreased (reset) or mask doesn't exist yet.
@@ -119,7 +129,7 @@ export class FogLayer {
       this._createExplorationMask(this.mapWidth, this.mapHeight);
     }
 
-    this._updateExplorationMask(explorationHistory);
+    this._updateExplorationMask(explorationHistory, walls);
     this._render();
   }
 
@@ -184,6 +194,11 @@ export class FogLayer {
 
     this.app.renderer.render({ container: scene, target: this.renderTexture, clear: true });
     scene.destroy({ children: true });
+  }
+
+  // Force full re-bake of exploration mask on next buildBaseFog (e.g. walls changed).
+  invalidateExplorationMask(): void {
+    this._createExplorationMask(this.mapWidth, this.mapHeight);
   }
 
   resetCaches(): void {

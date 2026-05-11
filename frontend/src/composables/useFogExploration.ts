@@ -52,22 +52,27 @@ export function useFogExploration() {
 
         for (let step = 0; step <= steps; step++) {
           const t = steps > 0 ? step / steps : 0;
-          addCircleForCharacter(characterId, {
+          const c: ExplorationCircle = {
             cx: prevPos.cx + dx * t,
             cy: prevPos.cy + dy * t,
             radius: shape.radius,
             startRad: shape.startRad,
             endRad: shape.endRad,
-          });
+          };
+          // Only store polygon for the exact current position; interpolated steps use arc fallback
+          if (t === 1 && shape.polygon) c.polygon = shape.polygon;
+          addCircleForCharacter(characterId, c);
         }
       } else {
-        addCircleForCharacter(characterId, {
+        const c: ExplorationCircle = {
           cx: shape.cx,
           cy: shape.cy,
           radius: shape.radius,
           startRad: shape.startRad,
           endRad: shape.endRad,
-        });
+        };
+        if (shape.polygon) c.polygon = shape.polygon;
+        addCircleForCharacter(characterId, c);
       }
 
       previousTokenPositions.value.set(shape.token.id, currentPos);
@@ -104,6 +109,7 @@ export function useFogExploration() {
           endRadians: c.endRad,
           orderIndex: i,
           createdAt: now,
+          polygonPoints: c.polygon,
         })),
         updatedAt: now,
         createdAt: now,
@@ -134,13 +140,17 @@ export function useFogExploration() {
 
       if (data?.explorationCircles?.length) {
         const sorted = [...data.explorationCircles].sort((a, b) => a.orderIndex - b.orderIndex);
-        const circles = sorted.map((c) => ({
-          cx: c.centerX,
-          cy: c.centerY,
-          radius: c.radius,
-          startRad: c.startRadians,
-          endRad: c.endRadians,
-        }));
+        const circles: ExplorationCircle[] = sorted.map((c) => {
+          const circle: ExplorationCircle = {
+            cx: c.centerX,
+            cy: c.centerY,
+            radius: c.radius,
+            startRad: c.startRadians,
+            endRad: c.endRadians,
+          };
+          if (c.polygonPoints) circle.polygon = c.polygonPoints;
+          return circle;
+        });
         explorationHistory.value.push(...circles);
         explorationByCharacter.value.set(characterId, circles);
       }
@@ -200,18 +210,21 @@ export function useFogExploration() {
       selectedToken.character.id,
       mapStageId,
     );
-    explorationHistory.value =
-      data?.explorationCircles?.length
-        ? [...data.explorationCircles]
-            .sort((a, b) => a.orderIndex - b.orderIndex)
-            .map((c) => ({
+    explorationHistory.value = data?.explorationCircles?.length
+      ? [...data.explorationCircles]
+          .sort((a, b) => a.orderIndex - b.orderIndex)
+          .map((c): ExplorationCircle => {
+            const circle: ExplorationCircle = {
               cx: c.centerX,
               cy: c.centerY,
               radius: c.radius,
               startRad: c.startRadians,
               endRad: c.endRadians,
-            }))
-        : [];
+            };
+            if (c.polygonPoints) circle.polygon = c.polygonPoints;
+            return circle;
+          })
+      : [];
   }
 
   function clearCharacterExploration(characterId: string): void {

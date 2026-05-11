@@ -114,7 +114,7 @@ function updateFog(): void {
     accumulateExploration(props.visionShapes ?? [], props.lightShapes ?? []);
   }
 
-  fl.buildBaseFog(config, explorationHistory.value);
+  fl.buildBaseFog(config, explorationHistory.value, props.walls ?? []);
   fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
 }
 
@@ -131,7 +131,7 @@ function throttledUpdateHistory(): void {
       }, 2000);
     }
     if (props.fogConfig) {
-      fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value);
+      fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
       fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
     }
     updateHistoryTimeout = null;
@@ -459,6 +459,10 @@ watch(
   () => [props.walls, props.isMJ, props.isPreparation, props.gridSize, props.selectedWallId] as const,
   () => {
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
+    fogLayer.value?.invalidateExplorationMask();
+    if (props.fogConfig) {
+      fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
+    }
   },
   { deep: true },
 );

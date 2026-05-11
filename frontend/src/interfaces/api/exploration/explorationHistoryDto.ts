@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const ExplorationPointSchema = z.object({ x: z.number(), y: z.number() });
+
 export const ExplorationCircleDtoSchema = z.object({
   id: z.string().uuid().optional(),
   explorationHistoryId: z.string().uuid().optional(),
@@ -10,6 +12,7 @@ export const ExplorationCircleDtoSchema = z.object({
   endRadians: z.number(),
   orderIndex: z.number(),
   createdAt: z.string(),
+  polygonPoints: z.array(ExplorationPointSchema).optional(),
 });
 
 export const ExplorationHistoryDtoSchema = z.object({
