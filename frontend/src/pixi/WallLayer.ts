@@ -4,7 +4,7 @@ import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
 
 const WALL_COLOR: Record<WallType, number> = {
   solid: 0xe53935,
-  invisible: 0x888888,
+  invisible: 0x5C5C5C,
   door: 0xfdd835,
   window: 0x64b5f6,
 };
@@ -18,7 +18,7 @@ const WALL_WIDTH_RATIO: Record<WallType, number> = {
 
 const WALL_ALPHA: Record<WallType, number> = {
   solid: 0.85,
-  invisible: 0.35,
+  invisible: 0.85,
   door: 0.85,
   window: 0.7,
 };

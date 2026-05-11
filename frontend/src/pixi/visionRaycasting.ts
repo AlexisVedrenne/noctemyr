@@ -2,6 +2,7 @@ import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
 export function blocksVision(wall: WallDto): boolean {
   if (wall.type === 'window') return false;
+  if(wall.type ==="invisible") return false;
   if (wall.type === 'door' && wall.isDoorOpen) return false;
   return true;
 }
