@@ -56,9 +56,9 @@ export function computeVisionPolygon(
   }
 
   // Add regular angle samples so open areas render as a smooth circle (not a polygon).
-  // One sample every ~2° keeps the arc visually round while staying cheap.
-  const STEP = Math.PI / 90;
-  const sweepStart = isFull ? -Math.PI : startRad;
+  // 5° steps keep vertex count < 150 for any realistic wall count (earcut fails above ~196 vertices).
+  const STEP = Math.PI / 36;
+  const sweepStart = isFull ? -Math.PI + 1e-10 : startRad;
   const sweepEnd = isFull ? Math.PI : endRad;
   for (let a = sweepStart; a < sweepEnd; a += STEP) rawAngles.push(a);
   rawAngles.push(sweepEnd);
@@ -90,7 +90,6 @@ export function computeVisionPolygon(
   };
 
   const polygon: { x: number; y: number }[] = [];
-  if (!isFull) polygon.push({ x: cx, y: cy });
   for (const a of angles) polygon.push(castRay(a));
   return polygon;
 }
