@@ -32,6 +32,7 @@ export class WallLayer {
 
   private _walls: WallDto[] = [];
   private _isMJ = false;
+  private _isPreparation = false;
   private _gridSize = 64;
   private _selectedWallId: string | null = null;
   private _preview: { x1: number; y1: number; x2: number; y2: number; type: WallType } | null = null;
@@ -85,7 +86,10 @@ export class WallLayer {
 
     const g = new Graphics();
 
+    const showWalls = this._isMJ && this._isPreparation;
+
     for (const wall of this._walls) {
+      if (!showWalls) continue;
       if (wall.type === 'invisible' && !this._isMJ) continue;
       const isSelected = wall.id === this._selectedWallId;
       this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, WALL_ALPHA[wall.type] ?? 0.85, isSelected);
@@ -100,9 +104,10 @@ export class WallLayer {
     g.destroy();
   }
 
-  setWalls(walls: WallDto[], isMJ: boolean, gridSize = 64, selectedWallId: string | null = null): void {
+  setWalls(walls: WallDto[], isMJ: boolean, isPreparation: boolean, gridSize = 64, selectedWallId: string | null = null): void {
     this._walls = walls;
     this._isMJ = isMJ;
+    this._isPreparation = isPreparation;
     this._gridSize = gridSize;
     this._selectedWallId = selectedWallId;
     this._redraw();

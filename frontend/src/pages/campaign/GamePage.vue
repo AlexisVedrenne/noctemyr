@@ -155,6 +155,30 @@
         @update:portalForm="(v) => Object.assign(portalForm, v)"
       />
 
+      <!-- Door buttons (hors mode préparation) -->
+      <template v-if="campaignStatus !== 'Preparation'">
+        <div
+          v-for="door in doorButtonList"
+          :key="'door-' + door.id"
+          class="door-btn"
+          :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen }"
+          :style="{ left: door.sx + 'px', top: door.sy + 'px' }"
+          @click.stop="onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked)"
+          @contextmenu.stop.prevent="isMJ ? onDoorRightClick(door.id) : undefined"
+        >
+          <q-icon
+            :name="door.isDoorOpen ? 'mdi-door-open' : 'mdi-door-closed'"
+            size="20px"
+            :color="door.isDoorLocked ? 'red-4' : 'yellow-6'"
+          />
+          <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
+          <q-tooltip>
+            {{ door.isDoorLocked ? 'Porte verrouillée' : door.isDoorOpen ? 'Fermer la porte' : 'Ouvrir la porte' }}
+            {{ isMJ && !door.isDoorLocked ? '' : '' }}
+          </q-tooltip>
+        </div>
+      </template>
+
       <!-- Scene name + stage selector -->
       <div class="overlay-top-center text-grey-3">
         <div class="row justify-center">
@@ -446,6 +470,33 @@ useRealtimeWalls(() => map.currentStage?.id ?? null);
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
 
+// Door buttons — visible hors mode préparation
+const doorButtonList = computed(() => {
+  if (campaignStatus.value === 'Preparation') return [];
+  return walls.value
+    .filter((w) => w.type === 'door')
+    .map((w) => ({
+      id: w.id,
+      isDoorOpen: w.isDoorOpen,
+      isDoorLocked: w.isDoorLocked,
+      sx: pan.x + ((w.x1 + w.x2) / 2) * scale.value,
+      sy: pan.y + ((w.y1 + w.y2) / 2) * scale.value,
+    }));
+});
+
+function onDoorClick(wallId: string, isDoorOpen: boolean, isDoorLocked: boolean): void {
+  if (isDoorLocked && !isMJ.value) return;
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  void wallStore.toggleDoor(stageId, wallId);
+}
+
+function onDoorRightClick(wallId: string): void {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  void wallStore.toggleLock(stageId, wallId);
+}
+
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
   pendingPinPos, pinDrag, hoveredPinId, hitTestPin, startPinDrag, checkPinProximity,
@@ -712,6 +763,14 @@ function openCampaignSettings() {
   });
 }
 
+// Quitter le mode édition murs si on sort de la préparation
+watch(
+  () => campaignStatus.value,
+  (status) => {
+    if (status !== 'Preparation' && wallMode.value) onWallEscape();
+  },
+);
+
 // Stage switch: reload tokens/pins + re-center
 watch(
   () => map.currentStageLevel,
@@ -819,6 +878,38 @@ onBeforeUnmount(() => {
   &.pin-radius--click {
     background: rgba(100, 181, 246, 0.09);
     border: 1.5px solid rgba(100, 181, 246, 0.7);
+  }
+}
+
+.door-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(255, 200, 50, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.75);
+    border-color: rgba(255, 220, 80, 0.9);
+  }
+
+  &.door-btn--locked {
+    border-color: rgba(220, 50, 50, 0.7);
+    &:hover { border-color: rgba(255, 80, 80, 0.9); }
+  }
+
+  .door-lock-badge {
+    position: absolute;
+    bottom: 0;
+    right: 0;
   }
 }
 

@@ -456,9 +456,9 @@ watch(
 
 // Walls
 watch(
-  () => [props.walls, props.isMJ, props.gridSize, props.selectedWallId] as const,
+  () => [props.walls, props.isMJ, props.isPreparation, props.gridSize, props.selectedWallId] as const,
   () => {
-    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
+    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
   },
   { deep: true },
 );

@@ -10,4 +10,5 @@ export interface WallDto {
   y2: number;
   type: WallType;
   isDoorOpen: boolean;
+  isDoorLocked: boolean;
 }

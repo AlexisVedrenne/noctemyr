@@ -12,6 +12,7 @@ namespace Noctaris.Entities
         // solid | invisible | door | window
         public string Type { get; set; } = "solid";
         public bool IsDoorOpen { get; set; } = false;
+        public bool IsDoorLocked { get; set; } = false;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }

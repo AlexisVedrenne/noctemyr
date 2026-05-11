@@ -10,5 +10,6 @@ namespace Noctaris.DTOs.Map
         public float Y2 { get; set; }
         public string Type { get; set; } = "solid";
         public bool IsDoorOpen { get; set; } = false;
+        public bool IsDoorLocked { get; set; } = false;
     }
 }

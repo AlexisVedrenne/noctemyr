@@ -36,6 +36,26 @@ export const WallStore = defineStore('wall', () => {
     // Store already reflects local update; backend confirms
   }
 
+  async function toggleDoor(stageId: string, wallId: string): Promise<void> {
+    const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
+    if (!wall) return;
+    const updated = { ...wall, isDoorOpen: !wall.isDoorOpen };
+    wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
+      wallsByStage.value[stageId] ?? []
+    ).map((w) => (w.id === wallId ? updated : w));
+    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+  }
+
+  async function toggleLock(stageId: string, wallId: string): Promise<void> {
+    const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
+    if (!wall) return;
+    const updated = { ...wall, isDoorLocked: !wall.isDoorLocked };
+    wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
+      wallsByStage.value[stageId] ?? []
+    ).map((w) => (w.id === wallId ? updated : w));
+    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+  }
+
   function updateWallLocal(
     stageId: string,
     wallId: string,
@@ -77,7 +97,9 @@ export const WallStore = defineStore('wall', () => {
 
   function onWallUpdated(stageId: string, wall: WallDto): void {
     if (!wallsByStage.value[stageId]) return;
-    wallsByStage.value[stageId] = wallsByStage.value[stageId].map((w) => (w.id === wall.id ? wall : w));
+    wallsByStage.value[stageId] = wallsByStage.value[stageId].map((w) =>
+      w.id === wall.id ? wall : w,
+    );
   }
 
   return {
@@ -86,6 +108,8 @@ export const WallStore = defineStore('wall', () => {
     createWall,
     updateWall,
     updateWallLocal,
+    toggleDoor,
+    toggleLock,
     deleteWall,
     onWallCreated,
     onWallUpdated,

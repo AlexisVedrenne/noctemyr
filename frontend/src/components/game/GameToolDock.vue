@@ -6,7 +6,7 @@
     <q-btn round dense flat icon="place" color="accent" />
     <q-separator spaced dark />
     <q-fab
-      v-if="isMJ"
+      v-if="isMJ && isPreparation"
       padding="0.5rem"
       round dense flat
       icon="mdi-home-city"
