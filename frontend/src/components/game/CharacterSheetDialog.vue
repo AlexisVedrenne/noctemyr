@@ -62,6 +62,7 @@
         <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
           <SimpleJdrCharacterSheet
             v-if="gameSystemKey === 'simple-jdr'"
+            :inCombat="false"
             :character-id="character.id"
             :sheet-data="localSheetData"
             :can-edit="canEdit"

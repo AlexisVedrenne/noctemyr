@@ -159,16 +159,9 @@
     </div>
 
     <!-- Combat -->
-    <div v-if="campaignId" class="q-mb-md">
+    <div v-if="campaignId && inCombat" class="q-mb-md">
       <div class="text-subtitle2 text-grey-4 q-mb-xs">Combat</div>
       <div class="row q-col-gutter-xs">
-        <div class="col-6">
-          <q-btn
-            unelevated dense no-caps size="sm" color="amber-9" class="full-width"
-            icon="bolt" label="Initiative"
-            @click="sendRoll(rollInitiative(sheet), 'Initiative')"
-          />
-        </div>
         <div class="col-6">
           <q-btn
             unelevated dense no-caps size="sm" color="red-9" class="full-width"
@@ -207,44 +200,6 @@
       </div>
     </div>
 
-    <!-- État combat -->
-    <div class="q-mb-sm">
-      <div class="text-subtitle2 text-grey-4 q-mb-xs">État</div>
-      <div class="row items-center q-gutter-sm">
-        <q-toggle
-          v-if="canEdit"
-          :model-value="sheet.isUnconscious"
-          label="Inconscient"
-          color="negative"
-          dense
-          @update:model-value="patchField('isUnconscious', $event)"
-        />
-        <q-chip v-else-if="sheet.isUnconscious" color="negative" icon="warning" dense>Inconscient</q-chip>
-        <template v-if="sheet.isUnconscious">
-          <q-btn
-            v-if="campaignId"
-            flat dense no-caps size="sm" color="grey-5"
-            icon="casino" label="Jet de mort"
-            @click="sendRoll(rollDeathSave(), 'Jet de mort')"
-          />
-          <div class="row items-center q-gutter-xs q-ml-sm">
-            <q-icon v-for="i in 3" :key="'s'+i"
-              :name="i <= sheet.deathSaveSuccesses ? 'check_circle' : 'radio_button_unchecked'"
-              color="positive" size="sm"
-              :class="canEdit ? 'cursor-pointer' : ''"
-              @click="canEdit ? patchField('deathSaveSuccesses', i <= sheet.deathSaveSuccesses ? i - 1 : i) : undefined"
-            />
-            <q-icon v-for="i in 3" :key="'f'+i"
-              :name="i <= sheet.deathSaveFailures ? 'cancel' : 'radio_button_unchecked'"
-              color="negative" size="sm" class="q-ml-xs"
-              :class="canEdit ? 'cursor-pointer' : ''"
-              @click="canEdit ? patchField('deathSaveFailures', i <= sheet.deathSaveFailures ? i - 1 : i) : undefined"
-            />
-          </div>
-        </template>
-      </div>
-    </div>
-
     <!-- Stat edit dialog -->
     <q-dialog v-model="statEditOpen">
       <q-card style="min-width: 260px; background: #1e1e2e;">
@@ -277,14 +232,15 @@ import {
   type SimpleJdrSheet, type StatKey, type SpellKey
 } from './types'
 import {
-  rollCheck, rollInitiative,
+  rollCheck,
   rollAttackMelee, rollAttackRange,
   rollDamageMelee, rollDamageRange,
-  rollSpell, rollDeathSave
+  rollSpell
 } from './diceFormulas'
 
 const props = defineProps<{
   characterId: string
+  inCombat:boolean |undefined
   sheetData: string | null | undefined
   canEdit: boolean
   campaignId?: string | null

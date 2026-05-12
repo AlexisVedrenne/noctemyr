@@ -12,6 +12,7 @@ export const CombatStore = defineStore('combat', {
   state: () => ({
     session: null as CombatSessionDto | null,
     loading: false,
+    targetParticipantId: null as string | null,
   }),
 
   getters: {
@@ -134,9 +135,14 @@ export const CombatStore = defineStore('combat', {
       }
     },
 
+    setTarget(participantId: string | null) {
+      this.targetParticipantId = participantId;
+    },
+
     reset() {
       this.session = null;
       this.loading = false;
+      this.targetParticipantId = null;
     },
 
     // Local state helpers used by realtime composable

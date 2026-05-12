@@ -19,9 +19,6 @@ export interface SimpleJdrSheet {
   talent: TalentKey | null
   spells: SpellKey[]
   magicEnabled: boolean
-  isUnconscious: boolean
-  deathSaveSuccesses: number
-  deathSaveFailures: number
 }
 
 export const WEAPONS: Record<WeaponKey, { label: string; dice: string }> = {
@@ -69,9 +66,6 @@ export function defaultSheet(): SimpleJdrSheet {
     weapon: null, armor: null, talent: null,
     spells: [],
     magicEnabled: false,
-    isUnconscious: false,
-    deathSaveSuccesses: 0,
-    deathSaveFailures: 0,
   }
 }
 

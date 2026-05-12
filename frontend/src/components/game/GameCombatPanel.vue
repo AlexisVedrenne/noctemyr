@@ -155,6 +155,16 @@
             <div v-else class="hp-text text-caption text-center cursor-pointer" @click="openHpDialog(p)">—</div>
           </div>
 
+          <!-- Target button -->
+          <q-btn
+            flat round dense size="xs"
+            :icon="combatStore.targetParticipantId === p.id ? 'mdi-target' : 'mdi-target-variant'"
+            :color="combatStore.targetParticipantId === p.id ? 'negative' : 'grey-7'"
+            @click.stop="combatStore.setTarget(combatStore.targetParticipantId === p.id ? null : p.id)"
+          >
+            <q-tooltip>{{ combatStore.targetParticipantId === p.id ? 'Déscibler' : 'Cibler' }}</q-tooltip>
+          </q-btn>
+
           <!-- MJ controls -->
           <div v-if="isMJ" class="mj-col">
             <q-btn flat round dense size="xs" icon="close" color="grey-6" @click.stop="onRemoveParticipant(p.id)">

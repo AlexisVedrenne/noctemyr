@@ -252,6 +252,22 @@
       @startSpawning="onStartSpawning"
     />
 
+    <GameCombatSheetPanel
+      v-if="selectedToken?.character"
+      v-model="sheetPanelOpen"
+      :character-id="selectedToken.character.id"
+      :character-name="selectedToken.character.name"
+      :character-image-id="selectedToken.character.mediaFileId"
+      :sheet-data="selectedToken.character.sheetData ?? null"
+      :game-system-key="campaign.currentCampaign?.gameSystemKey ?? ''"
+      :campaign-id="campaign.currentCampaignId ?? null"
+      :author-id="selectedToken.character.id"
+      :can-edit="selectedTokenCanEdit"
+      :in-combat="combatStore.hasActiveSession"
+      :is-my-turn="isSelectedTokenTurn"
+      :target="combatTarget"
+    />
+
     <TokenRadialMenu
       v-if="radialMenu.token"
       :token="radialMenu.token"
@@ -340,6 +356,8 @@ import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
+import GameCombatSheetPanel from 'src/components/game/GameCombatSheetPanel.vue';
+import type { CombatTarget } from 'src/game-systems/combatTypes';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
@@ -440,6 +458,42 @@ const selectedTokenCharacter = computed(() => {
   const id = tokenStore.selected.tokenId;
   if (!id) return null;
   return tokens.value.find((t) => t.id === id)?.character ?? null;
+});
+
+// Character sheet left panel
+const selectedToken = computed(() => {
+  const id = tokenStore.selected.tokenId;
+  if (!id) return null;
+  return tokens.value.find((t) => t.id === id) ?? null;
+});
+
+const sheetPanelOpen = ref(false);
+watch(
+  () => tokenStore.selected.tokenId,
+  (id) => { sheetPanelOpen.value = !!(id && tokens.value.find((t) => t.id === id)?.character); },
+  { immediate: true },
+);
+
+const selectedTokenCanEdit = computed(() =>
+  isMJ.value || selectedToken.value?.character?.owner?.id === currentUserId.value,
+);
+
+const isSelectedTokenTurn = computed(() => {
+  const active = combatStore.activeParticipant;
+  return !!active && active.tokenId === selectedToken.value?.id;
+});
+
+const combatTarget = computed((): CombatTarget | null => {
+  const id = combatStore.targetParticipantId;
+  if (!id) return null;
+  const p = combatStore.orderedParticipants.find((x) => x.id === id);
+  if (!p) return null;
+  const token = tokens.value.find((t) => t.id === p.tokenId);
+  const rawSheet = token?.character?.sheetData;
+  const defense = rawSheet
+    ? (() => { try { return (JSON.parse(rawSheet) as Record<string, unknown>)?.defense as number | undefined; } catch { return undefined; } })()
+    : undefined;
+  return { participantId: id, name: p.name, defense, currentHp: p.currentHp, maxHp: p.maxHp };
 });
 
 // Light & fog from stage

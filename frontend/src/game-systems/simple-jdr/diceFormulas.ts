@@ -37,6 +37,3 @@ export function rollSpell(sheet: SimpleJdrSheet): string {
   return `1d20${sign(sheet.esprit)}`
 }
 
-export function rollDeathSave(): string {
-  return '1d20'
-}

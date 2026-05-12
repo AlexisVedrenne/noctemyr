@@ -63,9 +63,6 @@ namespace Noctaris.GameSystems
             if (obj.ContainsKey("talent"))          target.Talent = patch.Talent;
             if (obj.ContainsKey("spells"))          target.Spells = patch.Spells;
             if (obj.ContainsKey("magicEnabled"))    target.MagicEnabled = patch.MagicEnabled;
-            if (obj.ContainsKey("isUnconscious"))   target.IsUnconscious = patch.IsUnconscious;
-            if (obj.ContainsKey("deathSaveSuccesses")) target.DeathSaveSuccesses = patch.DeathSaveSuccesses;
-            if (obj.ContainsKey("deathSaveFailures"))  target.DeathSaveFailures = patch.DeathSaveFailures;
         }
 
         private static SimpleJdrSheet DefaultSheet() => new()
@@ -77,9 +74,6 @@ namespace Noctaris.GameSystems
             Weapon = null, Armor = null, Talent = null,
             Spells = [],
             MagicEnabled = false,
-            IsUnconscious = false,
-            DeathSaveSuccesses = 0,
-            DeathSaveFailures = 0,
         };
 
         private static int ArmorDefenseBonus(string? armor) => armor switch
@@ -114,8 +108,5 @@ namespace Noctaris.GameSystems
         public string? Talent { get; set; }
         public List<string> Spells { get; set; } = [];
         public bool MagicEnabled { get; set; }
-        public bool IsUnconscious { get; set; }
-        public int DeathSaveSuccesses { get; set; }
-        public int DeathSaveFailures { get; set; }
     }
 }
