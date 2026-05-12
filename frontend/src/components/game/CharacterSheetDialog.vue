@@ -2,13 +2,18 @@
   <q-dialog ref="dialogRef" @hide="onDialogHide">
     <q-card class="sheet-card">
       <!-- Header -->
-      <q-card-section class="row items-center q-pb-none">
-        <q-avatar v-if="portraitUrl" size="48px" class="q-mr-sm">
-          <q-img :src="portraitUrl" fit="cover" />
+      <q-card-section class="header-section row items-center q-pb-sm">
+        <q-avatar size="72px" class="q-mr-md char-avatar">
+          <q-img v-if="portraitUrl" :src="portraitUrl" fit="cover" />
+          <q-icon v-else name="person" size="36px" color="grey-6" />
         </q-avatar>
-        <div>
-          <div class="text-h6 text-accent">{{ character.name }}</div>
-          <div class="text-caption text-grey-5">{{ character.type?.name }}</div>
+        <div class="column justify-center">
+          <div class="text-h6 text-weight-bold text-accent">{{ character.name }}</div>
+          <div class="text-caption text-grey-4">{{ character.type?.name }}</div>
+          <div v-if="character.owner" class="text-caption text-grey-6 row items-center no-wrap">
+            <q-icon name="person_outline" size="12px" class="q-mr-xs" />
+            {{ character.owner.pseudo || character.owner.firstName || 'Joueur' }}
+          </div>
         </div>
         <q-space />
         <q-btn flat round icon="close" @click="onDialogCancel" />
@@ -23,41 +28,12 @@
         indicator-color="accent"
         class="q-px-md"
       >
-        <q-tab no-caps name="infos" icon="person" label="Infos" />
         <q-tab v-if="gameSystemKey" no-caps name="sheet" icon="casino" label="Fiche" />
         <q-tab no-caps name="inventory" icon="mdi-bag-personal" label="Inventaire" />
       </q-tabs>
       <q-separator />
 
-      <q-tab-panels v-model="tab" animated style="min-height: 300px">
-        <!-- INFOS TAB -->
-        <q-tab-panel name="infos" class="q-pa-md">
-          <div class="column q-gutter-sm">
-            <div v-if="portraitUrl" class="row justify-center q-mb-sm">
-              <q-img :src="portraitUrl" fit="cover" style="width: 120px; height: 120px; border-radius: 12px;" />
-            </div>
-            <q-field label="Nom" stack-label borderless>
-              <template #control>
-                <div class="self-center">{{ character.name }}</div>
-              </template>
-            </q-field>
-            <q-field label="Type" stack-label borderless>
-              <template #control>
-                <q-chip v-if="character.type" dense>
-                  {{ character.type.name }}
-                </q-chip>
-              </template>
-            </q-field>
-            <q-field v-if="character.owner" label="Joueur" stack-label borderless>
-              <template #control>
-                <div class="self-center">
-                  {{ character.owner.pseudo || character.owner.firstName || 'Joueur' }}
-                </div>
-              </template>
-            </q-field>
-          </div>
-        </q-tab-panel>
-
+      <q-tab-panels v-model="tab" animated class="tab-panels">
         <!-- SHEET TAB -->
         <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
           <SimpleJdrCharacterSheet
@@ -80,9 +56,7 @@
             </div>
             <q-btn
               v-if="canEdit"
-              flat
-              round
-              dense
+              flat round dense
               icon="add"
               color="accent"
               @click="openAddDialog"
@@ -108,60 +82,42 @@
 
               <!-- Quantity -->
               <q-item-section side style="min-width: 80px">
-                <div class="row items-center q-gutter-xs" v-if="canEdit">
-                  <q-btn
-                    flat
-                    round
-                    dense
-                    size="xs"
-                    icon="remove"
-                    @click="changeQty(item, -1)"
-                    :disable="item.quantity <= 1"
-                  />
+                <div v-if="canEdit" class="row items-center q-gutter-xs">
+                  <q-btn flat round dense size="xs" icon="remove" @click="changeQty(item, -1)" :disable="item.quantity <= 1" />
                   <span class="text-caption text-weight-medium">{{ item.quantity }}</span>
-                  <q-btn
-                    flat
-                    round
-                    dense
-                    size="xs"
-                    icon="add"
-                    @click="changeQty(item, +1)"
-                  />
+                  <q-btn flat round dense size="xs" icon="add" @click="changeQty(item, +1)" />
                 </div>
                 <span v-else class="text-caption">x{{ item.quantity }}</span>
               </q-item-section>
 
               <!-- Actions -->
               <q-item-section v-if="canEdit" side>
-                <div class="row">
+                <div class="row items-center">
                   <q-btn
                     v-if="campaignCharacters.length > 1"
-                    flat
-                    round
-                    dense
-                    size="xs"
+                    flat round dense size="xs"
                     icon="mdi-account-arrow-right"
-                    color="primary"
+                    color="grey-5"
                     @click="openGiveDialog(item)"
                   >
-                    <q-tooltip>Donner</q-tooltip>
+                    <q-tooltip>Donner à un autre personnage</q-tooltip>
                   </q-btn>
                   <q-btn
-                    flat
-                    round
-                    dense
-                    size="xs"
+                    flat round dense size="xs"
                     icon="delete"
-                    color="negative"
-                    @click="deleteItem(item)"
-                  />
+                    class="delete-btn"
+                    @click="confirmDeleteItem(item)"
+                  >
+                    <q-tooltip>Supprimer</q-tooltip>
+                  </q-btn>
                 </div>
               </q-item-section>
             </q-item>
 
             <q-item v-if="items.length === 0">
-              <q-item-section class="text-center text-grey-6 q-py-md">
-                Inventaire vide
+              <q-item-section class="text-center q-py-lg">
+                <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-8" class="q-mb-sm self-center" />
+                <div class="text-grey-6 text-caption">Inventaire vide</div>
               </q-item-section>
             </q-item>
           </q-list>
@@ -198,13 +154,10 @@
             v-model="giveTarget"
             :options="giveTargetOptions"
             label="Personnage cible"
-            outlined
-            dense
-            color="accent"
+            outlined dense color="accent"
             option-label="name"
             option-value="id"
-            emit-value
-            map-options
+            emit-value map-options
           />
         </q-card-section>
         <q-card-actions align="right">
@@ -221,7 +174,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { useDialogPluginComponent } from 'quasar';
+import { useDialogPluginComponent, useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { MapPinDto, MapPinType } from 'src/interfaces/api/map/mapPinDto';
@@ -240,9 +193,10 @@ const props = defineProps<{
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogCancel } = useDialogPluginComponent();
+const $q = useQuasar();
 
 const inventoryStore = InventoryStore();
-const tab = ref('infos');
+const tab = ref(props.gameSystemKey ? 'sheet' : 'inventory');
 const localSheetData = ref<string | null | undefined>(props.character.sheetData);
 
 const portraitUrl = computed(() => {
@@ -302,8 +256,15 @@ async function changeQty(item: InventoryItemDto, delta: number) {
   });
 }
 
-async function deleteItem(item: InventoryItemDto) {
-  await inventoryStore.deleteItem(props.character.id, item.id);
+function confirmDeleteItem(item: InventoryItemDto) {
+  $q.dialog({
+    title: 'Supprimer',
+    message: `Supprimer « ${item.name} » ?`,
+    cancel: { flat: true, label: 'Annuler' },
+    ok: { flat: true, color: 'negative', label: 'Supprimer' },
+  }).onOk( () => {
+    void inventoryStore.deleteItem(props.character.id, item.id);
+  });
 }
 
 // Item content viewer
@@ -365,9 +326,36 @@ async function submitGive() {
 
 <style scoped>
 .sheet-card {
-  width: 420px;
+  width: 500px;
   max-width: 95vw;
   background: #1e1e2e;
   color: #e0e0e0;
+}
+
+.header-section {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, transparent 60%);
+  border-bottom: 1px solid rgba(139, 92, 246, 0.12);
+}
+
+.char-avatar {
+  flex-shrink: 0;
+  border: 2px solid rgba(139, 92, 246, 0.5);
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.3);
+  border-radius: 50% !important;
+  overflow: hidden;
+}
+
+.tab-panels {
+  min-height: 360px;
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.delete-btn {
+  color: rgba(255, 255, 255, 0.2) !important;
+  transition: color 0.15s;
+}
+.delete-btn:hover {
+  color: #f44336 !important;
 }
 </style>

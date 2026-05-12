@@ -9,16 +9,39 @@
           :class="{ 'cursor-pointer': !!campaignId }"
           @click="campaignId ? rollStat(stat.key) : undefined"
         >
-          <div class="text-caption text-grey-5">{{ stat.label }}</div>
+          <div class="text-caption text-grey-5 q-mb-xs">{{ stat.label }}</div>
           <div class="text-h5 text-accent">{{ formatStat(sheet[stat.key]) }}</div>
+          <q-icon v-if="campaignId" name="mdi-dice-d20" size="xs" class="dice-hint" />
           <q-tooltip v-if="campaignId">Lancer {{ rollCheck(sheet, stat.key) }}</q-tooltip>
-          <q-btn
-            v-if="canEdit"
-            flat round dense size="xs"
-            class="stat-edit-btn"
-            icon="edit"
-            @click.stop="editStat(stat.key)"
-          />
+          <!-- Edit trigger -->
+          <div v-if="canEdit" class="stat-edit-trigger" @click.stop>
+            <q-icon name="edit" size="xs" />
+            <q-popup-edit
+              :model-value="sheet[stat.key]"
+              @save="(val: unknown) => patchField(stat.key, Number(val))"
+              v-slot="scope"
+            >
+              <div style="min-width: 130px;">
+                <div class="text-caption text-grey-4 q-mb-sm">{{ stat.label }}</div>
+                <q-input
+                  v-model.number="scope.value"
+                  type="number"
+                  min="-5"
+                  max="5"
+                  dense
+                  autofocus
+                  outlined
+                  color="accent"
+                  label="Valeur (-5 à +5)"
+                  @keyup.enter="scope.set"
+                >
+                  <template #append>
+                    <q-btn flat round dense icon="check" size="xs" color="accent" @click="scope.set" />
+                  </template>
+                </q-input>
+              </div>
+            </q-popup-edit>
+          </div>
         </q-card>
       </div>
     </div>
@@ -41,8 +64,8 @@
           {{ sheet.pvCurrent }} / {{ sheet.pvMax }}
         </div>
         <template v-if="canEdit">
-          <q-btn flat round dense size="xs" icon="remove" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
-          <q-btn flat round dense size="xs" icon="add" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
+          <q-btn flat round dense size="sm" icon="remove" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
+          <q-btn flat round dense size="sm" icon="add" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </template>
       </div>
       <!-- Mana -->
@@ -60,8 +83,8 @@
           {{ sheet.manaCurrent }} / {{ sheet.manaMax }}
         </div>
         <template v-if="canEdit">
-          <q-btn flat round dense size="xs" icon="remove" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
-          <q-btn flat round dense size="xs" icon="add" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
+          <q-btn flat round dense size="sm" icon="remove" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
+          <q-btn flat round dense size="sm" icon="add" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
         </template>
       </div>
     </div>
@@ -199,27 +222,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Stat edit dialog -->
-    <q-dialog v-model="statEditOpen">
-      <q-card style="min-width: 260px; background: #1e1e2e;">
-        <q-card-section>
-          <div class="text-subtitle1 text-accent">Modifier {{ editingStatLabel }}</div>
-        </q-card-section>
-        <q-card-section>
-          <q-input
-            v-model.number="editingStatValue"
-            type="number" min="-5" max="5"
-            outlined dense color="accent"
-            label="Valeur (-5 à +5)"
-          />
-        </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat no-caps label="Annuler" @click="statEditOpen = false" />
-          <q-btn flat no-caps color="accent" label="Enregistrer" @click="submitStatEdit" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
   </div>
 </template>
 
@@ -240,7 +242,7 @@ import {
 
 const props = defineProps<{
   characterId: string
-  inCombat:boolean |undefined
+  inCombat: boolean | undefined
   sheetData: string | null | undefined
   canEdit: boolean
   campaignId?: string | null
@@ -280,7 +282,6 @@ function formatStat(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`
 }
 
-// Computed models for selects
 const weaponModel = computed({
   get: () => sheet.value.weapon,
   set: () => {},
@@ -321,23 +322,6 @@ async function toggleSpell(key: SpellKey, checked: boolean) {
   await patch({ spells })
 }
 
-// Stat editing
-const statEditOpen = ref(false)
-const editingStat = ref<StatKey>('force')
-const editingStatValue = ref(0)
-const editingStatLabel = computed(() => STATS.find((s) => s.key === editingStat.value)?.label ?? '')
-
-function editStat(key: StatKey) {
-  editingStat.value = key
-  editingStatValue.value = sheet.value[key]
-  statEditOpen.value = true
-}
-
-async function submitStatEdit() {
-  statEditOpen.value = false
-  await patch({ [editingStat.value]: editingStatValue.value })
-}
-
 async function patch(data: Record<string, unknown>) {
   try {
     const res = await api.put<{ sheetData: string }>(`/character/${props.characterId}/sheet`, data)
@@ -353,18 +337,38 @@ async function patch(data: Record<string, unknown>) {
 
 <style scoped>
 .stat-card {
-  background: rgba(255,255,255,0.04);
-  border-color: rgba(139,92,246,0.2);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(139, 92, 246, 0.2);
   border-radius: 8px;
   position: relative;
 }
-.stat-edit-btn {
+
+.stat-edit-trigger {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  opacity: 0.5;
+  top: 3px;
+  right: 3px;
+  opacity: 0;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.5);
+  transition: opacity 0.15s;
 }
-.stat-edit-btn:hover {
+
+.stat-card:hover .stat-edit-trigger {
+  opacity: 1;
+}
+
+.dice-hint {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.stat-card:hover .dice-hint {
   opacity: 1;
 }
 </style>
