@@ -14,5 +14,6 @@ namespace Noctaris.Services.CharacterService
         Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign);
         Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId);
         Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
+        Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, string? originClientId);
     }
 }

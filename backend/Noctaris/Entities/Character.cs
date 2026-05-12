@@ -49,6 +49,9 @@ namespace Noctaris.Entities
         // Affichage
         public bool HideNameForPlayers { get; set; } = false;
 
+        // Fiche de personnage (JSONB — structure définie par le système de jeu)
+        public string? SheetData { get; set; }
+
         // Métadonnées
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

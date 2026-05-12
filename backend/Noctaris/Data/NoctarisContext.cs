@@ -56,6 +56,10 @@ namespace Noctaris.Data
                 .WithMany(c => c.Characters)
                 .OnDelete(DeleteBehavior.Cascade); // Si la campagne est supprimée → supprime les persos
 
+            modelBuilder.Entity<Character>()
+                .Property(c => c.SheetData)
+                .HasColumnType("jsonb");
+
             // Relation Personnage → Propriétaire (User)
             modelBuilder.Entity<Character>()
                 .HasOne(c => c.Owner)

@@ -48,6 +48,22 @@
               <q-icon name="article" color="accent" />
             </template>
           </q-input>
+
+          <q-select
+            v-if="!isEdit"
+            v-model="form.gameSystemKey"
+            :options="gameSystemOptions"
+            label="Système de jeu"
+            outlined
+            color="accent"
+            emit-value
+            map-options
+            class="q-mb-md"
+          >
+            <template #prepend>
+              <q-icon name="casino" color="accent" />
+            </template>
+          </q-select>
         </q-card-section>
 
         <q-card-actions align="right">
@@ -75,6 +91,7 @@ import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
+import { GAME_SYSTEM_LABELS } from 'src/game-systems';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -94,9 +111,15 @@ const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
+const gameSystemOptions = Object.entries(GAME_SYSTEM_LABELS).map(([key, label]) => ({
+  value: key,
+  label,
+}));
+
 const form = ref<CampaignDto>({
   name: '',
   description: '',
+  gameSystemKey: 'simple-jdr',
   world: { id: String(route.params.id || '') },
   worldId: String(route.params.id || ''),
 });

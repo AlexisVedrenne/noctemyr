@@ -95,6 +95,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("hideNameForPlayers")]
         public bool HideNameForPlayers { get; set; } = false;
 
+        // Fiche de personnage
+        [JsonPropertyName("sheetData")]
+        public string? SheetData { get; set; }
+
         // Métadonnées
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

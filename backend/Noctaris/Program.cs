@@ -47,6 +47,7 @@ using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.TokenService;
 using Noctaris.Services.WorldService;
+using Noctaris.GameSystems;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -134,6 +135,10 @@ builder.Services.AddScoped<IConditionService, ConditionService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
+
+// --- Systèmes de jeu ---
+builder.Services.AddSingleton<IGameSystem, SimpleJdrGameSystem>();
+builder.Services.AddSingleton<GameSystemRegistry>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {
     o.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;

@@ -15,6 +15,7 @@ export const CampaignDtoSchema = z.object({
   coverMediaFileId: z.string().nullable().optional(),
   tags: z.string().nullable().optional(),
   isPublic: z.boolean().nullable().optional(),
+  gameSystemKey: z.string().nullable().optional(),
   world: z
     .lazy(() => WorldDtoSchema)
     .nullable()

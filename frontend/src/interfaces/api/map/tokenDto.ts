@@ -45,6 +45,7 @@ export const CharacterLightDtoSchema = z.object({
   lightIntensity: z.number().optional(),
   lightAnimation: z.enum(['none', 'torch', 'pulse']).optional(),
   lightVisibilityRange: z.number().optional(),
+  sheetData: z.string().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

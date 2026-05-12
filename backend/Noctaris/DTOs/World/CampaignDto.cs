@@ -28,6 +28,8 @@ namespace Noctaris.DTOs.World
         public string Tags { get; set; } = string.Empty;
         [JsonPropertyName("isPublic")]
         public bool IsPublic { get; set; } = false;
+        [JsonPropertyName("gameSystemKey")]
+        public string GameSystemKey { get; set; } = "simple-jdr";
         [JsonPropertyName("players")]
         public ICollection<CampaignPlayerDto>? Players { get; set; }
         [JsonPropertyName("maps")]

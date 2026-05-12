@@ -13,6 +13,7 @@ export const ChatMessageDtoSchema = z.object({
   diceFormula: z.string().nullable().optional(),
   diceTotal: z.number().nullable().optional(),
   diceDetails: z.string().nullable().optional(),
+  diceLabel: z.string().nullable().optional(),
   updatedAt: z.string(),
   createdAt: z.string(),
 });

@@ -4,6 +4,7 @@ import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
 import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
+import { CampaignStore } from 'src/stores/campaign';
 import dialog from 'src/plugin/dialog';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -36,6 +37,7 @@ export function useTokenInteraction(
   const tokenStore = TokenStore();
   const characterStore = CharacterStore();
   const explorationHistoryStore = ExplorationHistoryStore();
+  const campaignStore = CampaignStore();
 
   const tokenDrag = reactive({ active: false, tokenId: '', dx: 0, dy: 0 });
   let keyboardMoveTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -212,6 +214,7 @@ export function useTokenInteraction(
       isMJ: getIsMJ(),
       currentUserId: getCurrentUserId(),
       campaignCharacters: characterStore.getCharacters,
+      gameSystemKey: campaignStore.currentCampaign?.gameSystemKey ?? null,
     });
   }
 

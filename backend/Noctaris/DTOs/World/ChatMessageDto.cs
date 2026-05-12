@@ -26,6 +26,8 @@ namespace Noctaris.DTOs.World
         public int? DiceTotal { get; set; }
         [JsonPropertyName("diceDetails")]
         public string? DiceDetails { get; set; }
+        [JsonPropertyName("diceLabel")]
+        public string? DiceLabel { get; set; }
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; }
         [JsonPropertyName("createdAt")]

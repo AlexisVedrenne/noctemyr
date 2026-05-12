@@ -17,6 +17,7 @@
         public string? DiceFormula { get; set; }
         public int? DiceTotal { get; set; }
         public string? DiceDetails { get; set; }
+        public string? DiceLabel { get; set; }
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

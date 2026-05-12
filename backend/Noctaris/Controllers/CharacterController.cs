@@ -118,6 +118,26 @@ public class CharacterController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
         }
     }
+    [HttpPut("{id}/sheet")]
+    [Authorize]
+    public async Task<IActionResult> UpdateSheet([FromRoute] Guid id, [FromBody] System.Text.Json.JsonElement patch)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            var dto = await _characterService.UpdateSheet(id, patch.GetRawText(), originClientId);
+            return Ok(dto);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la mise à jour de la fiche : {ex.Message}" });
+        }
+    }
+
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteCharacter([FromRoute] Guid id)

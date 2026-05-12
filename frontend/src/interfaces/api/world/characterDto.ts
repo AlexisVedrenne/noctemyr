@@ -51,6 +51,7 @@ export const CharacterDtoSchema = z.object({
   lightVisibilityRange: z.number().optional(),
   isLore: z.boolean().optional(),
   hideNameForPlayers: z.boolean().optional(),
+  sheetData: z.string().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

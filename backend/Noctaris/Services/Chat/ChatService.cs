@@ -120,14 +120,21 @@ namespace Noctaris.Services.ChatService
                     }
                 }
 
+                // Extrait le label optionnel entre crochets : "1d20+2 [Force]"
+                string? diceLabel = null;
+                var labelMatch = System.Text.RegularExpressions.Regex.Match(formula, @"\[(.+?)\]\s*$");
+                if (labelMatch.Success)
+                    diceLabel = labelMatch.Groups[1].Value;
+
                 try
                 {
-                    var roll = _dice.Roll(formula);
+                    var roll = _dice.Roll(formula); // DiceService strip le label avant parsing
                     message.MessageType = 1;
-                    message.Content = roll.Formula;
+                    message.Content = diceLabel != null ? $"{roll.Formula} [{diceLabel}]" : roll.Formula;
                     message.DiceFormula = roll.Formula;
                     message.DiceTotal = roll.Total;
                     message.DiceDetails = roll.DetailsJson;
+                    message.DiceLabel = diceLabel;
                 }
                 catch (ArgumentException ex)
                 {

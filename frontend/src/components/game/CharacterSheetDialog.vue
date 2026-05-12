@@ -24,6 +24,7 @@
         class="q-px-md"
       >
         <q-tab no-caps name="infos" icon="person" label="Infos" />
+        <q-tab v-if="gameSystemKey" no-caps name="sheet" icon="casino" label="Fiche" />
         <q-tab no-caps name="inventory" icon="mdi-bag-personal" label="Inventaire" />
       </q-tabs>
       <q-separator />
@@ -55,6 +56,19 @@
               </template>
             </q-field>
           </div>
+        </q-tab-panel>
+
+        <!-- SHEET TAB -->
+        <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
+          <SimpleJdrCharacterSheet
+            v-if="gameSystemKey === 'simple-jdr'"
+            :character-id="character.id"
+            :sheet-data="localSheetData"
+            :can-edit="canEdit"
+            :campaign-id="character.campaign?.id ?? null"
+            :author-id="currentUserId"
+            @updated="localSheetData = $event"
+          />
         </q-tab-panel>
 
         <!-- INVENTORY TAB -->
@@ -213,12 +227,14 @@ import type { MapPinDto, MapPinType } from 'src/interfaces/api/map/mapPinDto';
 import { InventoryStore } from 'src/stores/inventory';
 import { api } from 'src/boot/axios';
 import MapPinViewer from './MapPinViewer.vue';
+import SimpleJdrCharacterSheet from 'src/game-systems/simple-jdr/SimpleJdrCharacterSheet.vue';
 
 const props = defineProps<{
   character: CharacterDto;
   isMJ: boolean;
   currentUserId: string | null;
   campaignCharacters: CharacterDto[];
+  gameSystemKey?: string | null;
 }>();
 
 defineEmits([...useDialogPluginComponent.emits]);
@@ -226,6 +242,7 @@ const { dialogRef, onDialogHide, onDialogCancel } = useDialogPluginComponent();
 
 const inventoryStore = InventoryStore();
 const tab = ref('infos');
+const localSheetData = ref<string | null | undefined>(props.character.sheetData);
 
 const portraitUrl = computed(() => {
   const id = props.character.mediaFileId;

@@ -2,6 +2,7 @@
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.GameSystems;
 using Noctaris.Repositories.WorldRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.UserRepo;
@@ -23,8 +24,9 @@ namespace Noctaris.Services.CharacterService
         private readonly ITokenRepository _tokenRepository;
         private readonly IMediaRepository _mediaRepository;
         private readonly IRealtimeNotifier _realtime;
+        private readonly GameSystemRegistry _gameSystemRegistry;
 
-        public CharacterService(ICharacterRepository characterRepository,IUserRepository userRepository,ICampaignRepository campaignRepository,ICharacterTypeRepository characterTypeRepository,ITokenRepository tokenRepository,IMediaRepository mediaRepository, IMapper mapper,IRealtimeNotifier realtime)
+        public CharacterService(ICharacterRepository characterRepository,IUserRepository userRepository,ICampaignRepository campaignRepository,ICharacterTypeRepository characterTypeRepository,ITokenRepository tokenRepository,IMediaRepository mediaRepository, IMapper mapper,IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry)
         {
             _mapper = mapper;
             _characterRepository = characterRepository;
@@ -34,6 +36,7 @@ namespace Noctaris.Services.CharacterService
             _tokenRepository = tokenRepository;
             _mediaRepository = mediaRepository;
             _realtime = realtime;
+            _gameSystemRegistry = gameSystemRegistry;
         }
 
         public async Task<CharacterDto> FetchCharacterById(Guid id)
@@ -280,6 +283,34 @@ namespace Noctaris.Services.CharacterService
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de récupérer les personnages du monde.", ex); }
+        }
+
+        public async Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, string? originClientId)
+        {
+            try
+            {
+                var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
+                if (character == null)
+                    throw new AppException("Personnage introuvable.", 404);
+
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(character.Campaign.Id);
+                if (campaign == null)
+                    throw new AppException("Campagne introuvable.", 404);
+
+                var gameSystem = _gameSystemRegistry.Get(campaign.GameSystemKey);
+                character.SheetData = gameSystem.ComputeSheet(character.SheetData, patchJson);
+                character.UpdatedAt = DateTime.UtcNow;
+
+                await _characterRepository.UpdateCharacterAsync(character);
+
+                CharacterDto dto = _mapper.Map<CharacterDto>(character);
+                if (originClientId != null)
+                    await _realtime.BroadcastCharacterUpdated(campaign.Id.ToString(), dto, originClientId);
+
+                return dto;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour la fiche.", ex); }
         }
 
         public async Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign)

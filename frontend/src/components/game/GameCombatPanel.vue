@@ -135,11 +135,24 @@
           </div>
 
           <!-- HP (MJ only) -->
-          <div v-if="isMJ" class="hp-col">
+          <div v-if="isMJ" class="hp-col" @click.stop>
             <div class="hp-bar-track">
               <div class="hp-bar-fill" :style="hpBarStyle(p)" />
             </div>
-            <div class="hp-text text-caption">{{ p.maxHp > 0 ? `${p.currentHp}/${p.maxHp}` : '—' }}</div>
+            <div
+              v-if="p.maxHp > 0"
+              class="hp-text text-caption row items-center justify-center q-gutter-xs no-wrap"
+            >
+              <q-btn flat round dense size="xs" icon="remove" color="negative"
+                @click="applyHpDelta(p, -1)" :disable="p.currentHp <= 0" />
+              <span
+                class="cursor-pointer"
+                @click="openHpDialog(p)"
+              >{{ p.currentHp }}/{{ p.maxHp }}</span>
+              <q-btn flat round dense size="xs" icon="add" color="positive"
+                @click="applyHpDelta(p, +1)" :disable="p.currentHp >= p.maxHp" />
+            </div>
+            <div v-else class="hp-text text-caption text-center cursor-pointer" @click="openHpDialog(p)">—</div>
           </div>
 
           <!-- MJ controls -->
@@ -280,6 +293,46 @@
       </q-card>
     </q-dialog>
 
+    <!-- HP edit dialog (MJ) -->
+    <q-dialog v-model="hpDialogOpen">
+      <q-card style="min-width: 260px; background: #1e1e2e;">
+        <q-card-section>
+          <div class="text-subtitle2 text-accent">
+            {{ hpTarget?.name }} — PV
+          </div>
+        </q-card-section>
+        <q-card-section class="column q-gutter-sm">
+          <q-input
+            v-model.number="hpEditCurrent"
+            label="PV actuels"
+            type="number" dense outlined color="accent"
+            :min="0" :max="hpEditMax"
+          />
+          <q-input
+            v-model.number="hpEditMax"
+            label="PV max"
+            type="number" dense outlined color="accent"
+            :min="1"
+          />
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <div class="text-caption text-grey-6">Application rapide :</div>
+          <div class="row q-gutter-xs q-mt-xs">
+            <q-btn dense no-caps size="sm" color="negative" label="-5" @click="hpEditCurrent = Math.max(0, hpEditCurrent - 5)" />
+            <q-btn dense no-caps size="sm" color="negative" label="-3" @click="hpEditCurrent = Math.max(0, hpEditCurrent - 3)" />
+            <q-btn dense no-caps size="sm" color="negative" label="-1" @click="hpEditCurrent = Math.max(0, hpEditCurrent - 1)" />
+            <q-btn dense no-caps size="sm" color="positive" label="+1" @click="hpEditCurrent = Math.min(hpEditMax, hpEditCurrent + 1)" />
+            <q-btn dense no-caps size="sm" color="positive" label="+3" @click="hpEditCurrent = Math.min(hpEditMax, hpEditCurrent + 3)" />
+            <q-btn dense no-caps size="sm" color="positive" label="+5" @click="hpEditCurrent = Math.min(hpEditMax, hpEditCurrent + 5)" />
+          </div>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="Annuler" @click="hpDialogOpen = false" />
+          <q-btn flat no-caps color="accent" label="Appliquer" @click="submitHpEdit" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
   </div>
 </template>
 
@@ -293,6 +346,7 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
+import { parseSheet } from 'src/game-systems/simple-jdr/types';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
@@ -362,7 +416,7 @@ function openBatchDialog() {
   const stageTokens = tokenStore.getTokensByStage(props.stageId);
   batchItems.value = stageTokens
     .filter((t) => !joinedTokenIds.has(t.id))
-    .map((t) => ({ token: t, selected: true, initiative: rollD20() }));
+    .map((t) => ({ token: t, selected: true, initiative: rollInitiativeForToken(t) }));
   batchDialogOpen.value = true;
 }
 
@@ -370,8 +424,26 @@ function rollD20(): number {
   return Math.floor(Math.random() * 20) + 1;
 }
 
+function rollInitiativeForToken(token: TokenDto): number {
+  const key = campaignStore.currentCampaign?.gameSystemKey;
+  if (key === 'simple-jdr' && token.character?.sheetData) {
+    const sheet = parseSheet(token.character.sheetData);
+    return rollD20() + sheet.agilite;
+  }
+  return rollD20();
+}
+
+function hpForToken(token: TokenDto): { currentHp: number; maxHp: number } {
+  const key = campaignStore.currentCampaign?.gameSystemKey;
+  if (key === 'simple-jdr' && token.character?.sheetData) {
+    const sheet = parseSheet(token.character.sheetData);
+    return { currentHp: sheet.pvCurrent, maxHp: sheet.pvMax };
+  }
+  return { currentHp: 0, maxHp: 0 };
+}
+
 function rerollInitiative(item: BatchItem) {
-  item.initiative = rollD20();
+  item.initiative = rollInitiativeForToken(item.token);
 }
 
 function toggleBatchAll(val: boolean) {
@@ -385,10 +457,18 @@ async function onBatchJoin() {
   batchLoading.value = true;
   try {
     for (const item of selected) {
-      await combatStore.joinWithToken(
+      const hp = hpForToken(item.token);
+      await combatStore.addParticipant(
         campaignStore.currentCampaignId,
         combatStore.session.id,
-        { tokenId: item.token.id, initiative: item.initiative },
+        {
+          name: item.token.character?.name ?? item.token.id,
+          characterId: item.token.character?.id,
+          initiative: item.initiative,
+          currentHp: hp.currentHp,
+          maxHp: hp.maxHp,
+          hpVisible: true,
+        },
       );
     }
     batchDialogOpen.value = false;
@@ -430,13 +510,50 @@ async function onRemoveParticipant(participantId: string) {
   );
 }
 
+// HP edit
+const hpDialogOpen = ref(false);
+const hpTarget = ref<CombatParticipantDto | null>(null);
+const hpEditCurrent = ref(0);
+const hpEditMax = ref(1);
+
+function openHpDialog(p: CombatParticipantDto) {
+  hpTarget.value = p;
+  hpEditCurrent.value = p.currentHp;
+  hpEditMax.value = p.maxHp > 0 ? p.maxHp : 10;
+  hpDialogOpen.value = true;
+}
+
+async function submitHpEdit() {
+  if (!hpTarget.value || !campaignStore.currentCampaignId || !combatStore.session) return;
+  hpDialogOpen.value = false;
+  await combatStore.updateParticipant(
+    campaignStore.currentCampaignId,
+    combatStore.session.id,
+    hpTarget.value.id,
+    { currentHp: hpEditCurrent.value, maxHp: hpEditMax.value },
+  );
+}
+
+async function applyHpDelta(p: CombatParticipantDto, delta: number) {
+  if (!campaignStore.currentCampaignId || !combatStore.session) return;
+  const newHp = Math.max(0, Math.min(p.maxHp, p.currentHp + delta));
+  await combatStore.updateParticipant(
+    campaignStore.currentCampaignId,
+    combatStore.session.id,
+    p.id,
+    { currentHp: newHp },
+  );
+}
+
 // Join flow (player + token selected)
 const joinDialogOpen = ref(false);
 const joinInitiative = ref<number | null>(null);
 const joiningCombat = ref(false);
 
 function openJoinDialog() {
-  joinInitiative.value = Math.floor(Math.random() * 20) + 1;
+  joinInitiative.value = selectedToken.value
+    ? rollInitiativeForToken(selectedToken.value)
+    : rollD20();
   joinDialogOpen.value = true;
 }
 

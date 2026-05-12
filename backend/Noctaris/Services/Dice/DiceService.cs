@@ -21,7 +21,9 @@ namespace Noctaris.Services.Dice
 
         public DiceRollResult Roll(string formula)
         {
-            var cleaned = formula.Trim().Replace(" ", "");
+            // Retire le label optionnel entre crochets : "1d20+2 [Force]" → "1d20+2"
+            var withoutLabel = Regex.Replace(formula.Trim(), @"\s*\[.*?\]\s*$", "");
+            var cleaned = withoutLabel.Replace(" ", "");
             var match = DiceRegex.Match(cleaned);
 
             if (!match.Success)

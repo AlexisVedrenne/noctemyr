@@ -47,15 +47,25 @@
           <!-- Dice roll / secret roll display -->
           <template v-if="msg.messageType === 1 || msg.messageType === 2">
             <div class="dice-roll">
-              <span class="dice-formula">🎲 {{ msg.diceFormula }}</span>
+              <span class="dice-formula">
+                🎲 {{ msg.diceFormula }}
+                <span v-if="msg.diceLabel" class="dice-label-tag">{{ msg.diceLabel }}</span>
+              </span>
               <div class="dice-dice-row">
                 <span
                   v-for="(die, i) in parseDiceDetails(msg.diceDetails)"
                   :key="i"
                   class="dice-die"
+                  :class="{
+                    'dice-die--crit': msg.diceFormula?.startsWith('1d20') && die === 20,
+                    'dice-die--fail': msg.diceFormula?.startsWith('1d20') && die === 1,
+                  }"
                 >{{ die }}</span>
               </div>
-              <span class="dice-total">= {{ msg.diceTotal }}</span>
+              <span class="dice-total" :class="{
+                'dice-total--crit': isCrit(msg),
+                'dice-total--fail': isFumble(msg),
+              }">= {{ msg.diceTotal }}</span>
             </div>
           </template>
           <div v-else class="chat-content">{{ msg.content }}</div>
@@ -173,6 +183,18 @@ function whisperTargetName(targetId: string): string {
 function parseDiceDetails(json: string | null | undefined): number[] {
   if (!json) return [];
   try { return JSON.parse(json) as number[]; } catch { return []; }
+}
+
+function isCrit(msg: { diceFormula?: string | null | undefined; diceDetails?: string | null | undefined }): boolean {
+  if (!msg.diceFormula?.startsWith('1d20')) return false;
+  const rolls = parseDiceDetails(msg.diceDetails);
+  return rolls.length === 1 && rolls[0] === 20;
+}
+
+function isFumble(msg: { diceFormula?: string | null | undefined; diceDetails?: string | null | undefined }): boolean {
+  if (!msg.diceFormula?.startsWith('1d20')) return false;
+  const rolls = parseDiceDetails(msg.diceDetails);
+  return rolls.length === 1 && rolls[0] === 1;
 }
 
 function formatTime(iso: string): string {
@@ -440,12 +462,40 @@ defineExpose({ quickRoll });
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
+.dice-label-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.15);
+  color: #c4b5fd;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.dice-die--crit {
+  background: rgba(251, 191, 36, 0.3);
+  border-color: rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+}
+
+.dice-die--fail {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+}
+
 .dice-total {
   font-size: 18px;
   font-weight: 700;
   color: #a78bfa;
   font-family: 'Plus Jakarta Sans', sans-serif;
   margin-left: auto;
+
+  &--crit { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
+  &--fail { color: #ef4444; }
 }
 
 .chat-send-btn {
