@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 7 mai 2026 (session 4 — migration Pixi complète, étapes 0-7)
+> Dernière mise à jour : 12 mai 2026 (session 5 — Phase 4 complète : murs, LOS, lumières, jour/nuit)
 
 ---
 
@@ -127,24 +127,28 @@ CharacterType
 - [ ] Lien optionnel entre World (`parentWorldId`) pour les univers alternatifs/liés
 - [ ] Page Personnages globale (tous mes persos, filtrables par type/campagne)
 
-### Phase 4 — Moteur de carte avancé
+### Phase 4 — Moteur de carte avancé ✅ COMPLÈTE
 *Objectif : table virtuelle à la Foundry VTT*
 
-> ⚠️ Cette phase nécessite une migration du rendu de GameMapStage vers Pixi.js complet.
-> Actuellement HTML/CSS + Pixi.js (FogOfWar uniquement). La migration doit être faite
-> prudemment : FogOfWar est sensible et une tentative précédente avait cassé le fog.
-> Stratégie : migrer couche par couche en gardant FogOfWar intact jusqu'en dernier.
-
 - [x] **Migration rendu carte → Pixi.js** — fond image, grille, overlays, tokens, lumières, épingles, fog sur un seul canvas unifié (`PixiStage.vue` + couches `BackgroundLayer`, `PixiTokenLayer`, `LightLayer`, `PinLayer`, `FogLayer`)
-- [ ] **Système de murs** — dessin de segments sur la carte, stockés en DB
+- [x] **Système de murs** — dessin de segments sur la carte, stockés en DB
   - Types : mur plein, mur invisible, porte (ouverte/fermée), fenêtre
+  - Sélection, déplacement, suppression ; collision tokens
   - Broadcast état porte en temps réel (SignalR)
-- [ ] **Line-of-sight dynamique** — raycasting sur les murs, intégré au canvas Pixi.js
-  - La vision des tokens est bloquée par les murs
-  - Mise à jour temps réel au mouvement
-- [ ] **Lumières manuelles** — sources placées sur la carte (torche, lanterne...)
-  - Rayon, couleur, intensité, flickering optionnel
-  - Interagit avec le line-of-sight
+  - Interaction porte joueurs en mode jeu
+- [x] **Line-of-sight dynamique** — raycasting sur les murs, intégré au canvas Pixi.js
+  - Vision bloquée par murs (`visionRaycasting.ts`, `computeVisionPolygon`)
+  - Exploration fog clippée par les murs
+  - Mise à jour temps réel au mouvement + invalidation sur changement de murs
+- [x] **Lumières manuelles** — sources statiques placées sur la carte (torche, lanterne...)
+  - Rayon, couleur, intensité, atténuation, animation (torch/pulse)
+  - Halo glow Pixi.js `blend:add` LOS-clippé ; interagit avec le fog
+  - Gestion via `lightSourceStore`, CRUD backend + SignalR realtime
+- [x] **Cycle jour/nuit + intégration lumière** — `DayNightLayer.ts`
+  - Overlay de ténèbres `blend:multiply` interpolé sur keyframes horaires (0h–24h)
+  - Lumières percent les ténèbres via gradient doux LOS-clippé (`blend:erase`)
+  - Intégration correcte avec `LightLayer` (halos au-dessus des ténèbres, transitions naturelles)
+  - Contrôle temps MJ dans `GameScenesPanel`, SignalR `TimeOfDayChanged`
 
 ### Phase 5 — Systèmes de jeu & fiches de personnage
 *Objectif : Noctaris devient agnostique au système de règles*

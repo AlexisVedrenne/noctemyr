@@ -311,21 +311,17 @@ onMounted(async () => {
   const pl = new PinLayer(vp);
   pinLayer.value = pl;
 
+  // Render order: bg → walls → tokens → pins → daynight (darkness, multiply) → lights (glow, add) → fog
+  // Darkness composited with multiply: unlit areas darken scene, transparent holes leave scene unchanged.
+  // Lights (add) above darkness: glows render on top of the darkened scene, visible in lit areas.
+  const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  dayNightLayer.value = dl;
+
   const ll = new LightLayer(vp, application.ticker);
   lightLayer.value = ll;
 
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
-
-  const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
-  dayNightLayer.value = dl;
-
-  // Render order: bg → walls → tokens → lights (glow) → daynight (darkness) → fog
-  // DayNightLayer inserts after FogLayer creation but its sprite is added to vp directly,
-  // so we move it before fogSprite to keep fog above darkness.
-  if (fl.fogSprite.parent === vp) {
-    vp.addChildAt(dl.darkSprite, vp.getChildIndex(fl.fogSprite));
-  }
 
   await loadBackground(bg);
   syncTokens();

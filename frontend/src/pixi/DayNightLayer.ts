@@ -1,4 +1,4 @@
-import { Container, Graphics, RenderTexture, Sprite, type Application } from 'pixi.js';
+import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
 import type { BLEND_MODES } from 'pixi.js';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -47,14 +47,45 @@ function interpolate(timeOfDay: number): { r: number; g: number; b: number; opac
   };
 }
 
-// function hexToRgb(hex: string): [number, number, number] {
-//   const c = hex.replace('#', '');
-//   return [
-//     parseInt(c.substring(0, 2), 16) || 255,
-//     parseInt(c.substring(2, 4), 16) || 200,
-//     parseInt(c.substring(4, 6), 16) || 100,
-//   ];
-// }
+/**
+ * Soft radial eraser texture: white → transparent, clipped to LOS polygon.
+ * Used to punch smooth light holes through the darkness overlay.
+ * Mirrors makeLightTexture from LightLayer but produces a white→transparent
+ * gradient instead of a colored one, and is intended for erase blend mode.
+ */
+function makeDarknessEraser(
+  range: number,
+  brightPct: number,
+  polygon: { x: number; y: number }[] | undefined,
+  cx: number,
+  cy: number,
+): Texture {
+  const size = Math.max(4, Math.ceil(range * 2));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  if (polygon && polygon.length >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
+    for (let i = 1; i < polygon.length; i++) {
+      ctx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
+    }
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  if (brightPct > 0.01 && brightPct < 0.99) {
+    grad.addColorStop(brightPct, 'rgba(255,255,255,1)');
+  }
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return Texture.from(canvas);
+}
 
 interface LightPolygonCacheEntry {
   polygon: { x: number; y: number }[];
@@ -81,6 +112,7 @@ export class DayNightLayer {
     this.mapHeight = mapHeight;
 
     this.darkSprite = new Sprite();
+    this.darkSprite.blendMode = 'multiply';
     this.darkSprite.visible = false;
     viewport.addChild(this.darkSprite);
 
@@ -124,8 +156,8 @@ export class DayNightLayer {
 
     // Build a cheap params key — skip render if nothing changed
     const lightKey = [
-      ...tokenLights.map((t) => `t:${t.id}:${t.positionX}:${t.positionY}:${t.character?.lightRangeMeters ?? 0}`),
-      ...staticLights.map((l) => `s:${l.id}:${l.positionX}:${l.positionY}:${l.rangeMeters}:${l.isActive}`),
+      ...tokenLights.map((t) => `t:${t.id}:${t.positionX}:${t.positionY}:${t.character?.lightRangeMeters ?? 0}:${t.character?.lightAttenuationMeters ?? 0}`),
+      ...staticLights.map((l) => `s:${l.id}:${l.positionX}:${l.positionY}:${l.rangeMeters}:${l.attenuationMeters ?? 0}:${l.isActive}`),
     ].join('|');
     const paramsKey = `${timeOfDay.toFixed(2)}|${this.wallsVersion}|${lightKey}`;
 
@@ -160,23 +192,6 @@ export class DayNightLayer {
     return polygon;
   }
 
-  private _drawLightErase(
-    g: Graphics,
-    polygon: { x: number; y: number }[],
-    cx: number,
-    cy: number,
-    radius: number,
-  ): void {
-    if (polygon.length >= 3) {
-      g.moveTo(polygon[0]!.x, polygon[0]!.y);
-      for (let i = 1; i < polygon.length; i++) g.lineTo(polygon[i]!.x, polygon[i]!.y);
-      g.closePath();
-    } else {
-      g.circle(cx, cy, radius);
-    }
-    g.fill({ color: 0xffffff });
-  }
-
   private _render(
     r: number, g: number, b: number, opacity: number,
     _timeOfDay: number,
@@ -188,6 +203,7 @@ export class DayNightLayer {
     const w = this.mapWidth;
     const h = this.mapHeight;
     const scene = new Container();
+    const eraserTextures: Texture[] = [];
 
     // 1. Base darkness
     const darkness = new Graphics();
@@ -195,11 +211,7 @@ export class DayNightLayer {
     darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
     scene.addChild(darkness);
 
-    // 2. Erase darkness where light sources illuminate (LOS-clipped)
-    const eraseGraphics = new Graphics();
-    let hasErase = false;
-
-    // Token lights
+    // 2. Per-light soft gradient erasure (LOS-clipped, hard at walls, soft at range edge)
     for (const t of tokenLights) {
       if (!t.character?.lightEnabled) continue;
       const range = (t.character.lightRangeMeters ?? 0) * PPM;
@@ -207,28 +219,37 @@ export class DayNightLayer {
       const half = gridSize / 2;
       const cx = t.positionX + half;
       const cy = t.positionY + half;
+      const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
+      const brightPct = Math.max(0, (range - attenuation) / range);
       const polygon = this._getPolygon(`t_${t.id}`, cx, cy, range, walls);
-      this._drawLightErase(eraseGraphics, polygon, cx, cy, range);
-      hasErase = true;
+      const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      eraserTextures.push(texture);
+      const eraser = new Sprite(texture);
+      eraser.blendMode = 'erase' as BLEND_MODES;
+      eraser.position.set(cx - range, cy - range);
+      scene.addChild(eraser);
     }
 
-    // Static lights
     for (const l of staticLights) {
       if (!l.isActive) continue;
       const range = l.rangeMeters * PPM;
       if (range <= 0) continue;
-      const polygon = this._getPolygon(`s_${l.id}`, l.positionX, l.positionY, range, walls);
-      this._drawLightErase(eraseGraphics, polygon, l.positionX, l.positionY, range);
-      hasErase = true;
-    }
-
-    if (hasErase) {
-      eraseGraphics.blendMode = 'erase' as BLEND_MODES;
-      scene.addChild(eraseGraphics);
+      const cx = l.positionX;
+      const cy = l.positionY;
+      const attPPM = (l.attenuationMeters ?? 0) * PPM;
+      const brightPct = Math.max(0, (range - attPPM) / range);
+      const polygon = this._getPolygon(`s_${l.id}`, cx, cy, range, walls);
+      const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      eraserTextures.push(texture);
+      const eraser = new Sprite(texture);
+      eraser.blendMode = 'erase' as BLEND_MODES;
+      eraser.position.set(cx - range, cy - range);
+      scene.addChild(eraser);
     }
 
     this.app.renderer.render({ container: scene, target: this.renderTexture!, clear: true });
     scene.destroy({ children: true });
+    for (const tex of eraserTextures) tex.destroy(true);
   }
 
   destroy(): void {

@@ -242,11 +242,14 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 - **Vision** : ce qu'un token peut voir (portée, angle, mode, ownership joueur/MJ). Système de permission/filtrage. Fonctionne **avec ou sans fog activé**.
 - **Fog of War** : l'overlay noir Pixi.js qui cache les zones non-explorées. Consomme les données de vision pour savoir quoi effacer. Optionnel par scène (`fogEnabled`).
-- **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode screen, gradient radial canvas 2D). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (étape 4 migration Phase 4).
+- **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode `add`, gradient radial canvas 2D, LOS-clippé). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (remplacé Pixi Phase 4).
+- **Cycle jour/nuit** : `DayNightLayer.ts` — overlay de ténèbres `blend:multiply` en RenderTexture, percé par gradient doux par source lumineuse (`blend:erase`). Doit être instancié **avant** `LightLayer` — les halos `add` doivent être au-dessus des ténèbres pour que le rendu soit intégré.
+
+**Ordre z Viewport Pixi (critique) :** `BackgroundLayer → WallLayer → PixiTokenLayer → PinLayer → DayNightLayer → LightLayer → FogLayer`
 
 Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
-Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
+Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynnight.md` pour le détail d'implémentation.
 
 ---
 
