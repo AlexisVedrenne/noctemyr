@@ -339,6 +339,12 @@ export const MapStore = defineStore('map', {
         }
       }
     },
+    patchStageTimeOfDay(stageId: string, timeOfDay: number) {
+      for (const m of this.maps) {
+        const stage = m.stages?.find((s) => s.id === stageId);
+        if (stage) { stage.timeOfDay = timeOfDay; return; }
+      }
+    },
   },
 });
 

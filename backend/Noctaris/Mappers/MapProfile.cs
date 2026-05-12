@@ -20,6 +20,8 @@ namespace Noctaris.Mappers
 
             CreateMap<Wall, WallDto>().ReverseMap();
 
+            CreateMap<LightSource, LightSourceDto>().ReverseMap();
+
             CreateMap<ConditionDefinition, ConditionDefinitionDto>().ReverseMap();
             CreateMap<TokenCondition, TokenConditionDto>().ReverseMap();
         }

@@ -16,6 +16,8 @@ import { FogLayer } from 'src/pixi/FogLayer';
 import type { FogRenderConfig } from 'src/pixi/FogLayer';
 import { WallLayer } from 'src/pixi/WallLayer';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
+import { DayNightLayer } from 'src/pixi/DayNightLayer';
+import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -59,6 +61,10 @@ const props = defineProps<{
   wallAnchor?: { x: number; y: number } | null;
   wallPreviewPos?: { x: number; y: number } | null;
   selectedWallId?: string | null;
+  // DayNight
+  dayNightEnabled?: boolean;
+  timeOfDay?: number;
+  staticLights?: LightSourceDto[];
 }>();
 
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -70,6 +76,7 @@ const lightLayer = shallowRef<LightLayer | null>(null);
 const pinLayer = shallowRef<PinLayer | null>(null);
 const fogLayer = shallowRef<FogLayer | null>(null);
 const wallLayer = shallowRef<WallLayer | null>(null);
+const dayNightLayer = shallowRef<DayNightLayer | null>(null);
 
 const tokenStore = TokenStore();
 
@@ -238,8 +245,26 @@ watchEffect(() => {
 function syncLights(): void {
   const ll = lightLayer.value;
   if (!ll) return;
-  ll.setLights(props.tokens ?? [], props.visibleTokenIds ?? new Set(), props.gridSize ?? 64);
+  ll.setLights(props.tokens ?? [], props.visibleTokenIds ?? new Set(), props.gridSize ?? 64, props.walls ?? []);
   ll.setVisionTints(props.viewerTokens ?? [], props.gridSize ?? 64, props.fogEnabled ?? false);
+  ll.setStaticLights(props.staticLights ?? [], props.walls ?? []);
+}
+
+function syncDayNight(): void {
+  const dl = dayNightLayer.value;
+  if (!dl) return;
+  if (!props.dayNightEnabled) {
+    dl.darkSprite.visible = false;
+    return;
+  }
+  const tokenLightsAll = (props.tokens ?? []).filter((t) => t.character?.lightEnabled);
+  dl.update(
+    props.timeOfDay ?? 12,
+    tokenLightsAll,
+    props.staticLights ?? [],
+    props.walls ?? [],
+    props.gridSize ?? 64,
+  );
 }
 
 async function loadBackground(bg: BackgroundLayer): Promise<void> {
@@ -292,12 +317,20 @@ onMounted(async () => {
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
 
-  // Render order controlled by insertion order (bg first = behind, fl last = on top).
-  // Do NOT use sortableChildren — Pixi.js 8 zIndex sort can conflict with async sprite loads.
+  const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  dayNightLayer.value = dl;
+
+  // Render order: bg → walls → tokens → lights (glow) → daynight (darkness) → fog
+  // DayNightLayer inserts after FogLayer creation but its sprite is added to vp directly,
+  // so we move it before fogSprite to keep fog above darkness.
+  if (fl.fogSprite.parent === vp) {
+    vp.addChildAt(dl.darkSprite, vp.getChildIndex(fl.fogSprite));
+  }
 
   await loadBackground(bg);
   syncTokens();
   syncLights();
+  syncDayNight();
 
   // Initial fog load
   if (props.fogConfig?.fogEnabled) {
@@ -325,6 +358,8 @@ onBeforeUnmount(() => {
   fogLayer.value = null;
   wallLayer.value?.destroy();
   wallLayer.value = null;
+  dayNightLayer.value?.destroy();
+  dayNightLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
@@ -346,6 +381,7 @@ watch(
     bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
     fogLayer.value?.setSize(w, h);
     wallLayer.value?.setSize(w, h);
+    dayNightLayer.value?.setSize(w, h);
     updateFog();
     syncViewport();
   },
@@ -378,7 +414,7 @@ watch(
 
 // Lights
 watch(
-  () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled] as const,
+  () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled, props.staticLights] as const,
   () => syncLights(),
   { deep: true },
 );
@@ -460,6 +496,9 @@ watch(
   () => {
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
     fogLayer.value?.invalidateExplorationMask();
+    dayNightLayer.value?.invalidateLightPolygons();
+    lightLayer.value?.invalidateLightPolygons();
+    syncLights();
     if (props.fogConfig) {
       fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
     }
@@ -481,6 +520,18 @@ watch(
       wl.clearPreview();
     }
   },
+);
+
+// DayNight — re-render when time, lights or walls change
+watch(
+  () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens] as const,
+  () => {
+    syncDayNight();
+    if (props.dayNightEnabled) {
+      dayNightLayer.value?.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0);
+    }
+  },
+  { deep: true },
 );
 
 // Fog — reset and reload on stage change

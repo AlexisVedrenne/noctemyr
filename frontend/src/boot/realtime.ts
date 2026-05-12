@@ -15,6 +15,7 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -82,6 +83,11 @@ type Handlers = {
   onWallCreated?: (stageId: string, wall: WallDto, originClientId: string) => void;
   onWallUpdated?: (stageId: string, wall: WallDto, originClientId: string) => void;
   onWallDeleted?: (stageId: string, wallId: string, originClientId: string) => void;
+  // LightSource events
+  onLightCreated?: (stageId: string, light: LightSourceDto, originClientId: string) => void;
+  onLightUpdated?: (stageId: string, light: LightSourceDto, originClientId: string) => void;
+  onLightDeleted?: (stageId: string, lightId: string, originClientId: string) => void;
+  onTimeOfDayChanged?: (stageId: string, timeOfDay: number, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -415,6 +421,31 @@ class RealtimeClient {
       'WallDeleted',
       (stageId: string, wallId: string, originClientId: string) => {
         this.handlers.onWallDeleted?.(stageId, wallId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'LightCreated',
+      (stageId: string, light: LightSourceDto, originClientId: string) => {
+        this.handlers.onLightCreated?.(stageId, light, originClientId);
+      },
+    );
+    this.connection.on(
+      'LightUpdated',
+      (stageId: string, light: LightSourceDto, originClientId: string) => {
+        this.handlers.onLightUpdated?.(stageId, light, originClientId);
+      },
+    );
+    this.connection.on(
+      'LightDeleted',
+      (stageId: string, lightId: string, originClientId: string) => {
+        this.handlers.onLightDeleted?.(stageId, lightId, originClientId);
+      },
+    );
+    this.connection.on(
+      'TimeOfDayChanged',
+      (stageId: string, timeOfDay: number, originClientId: string) => {
+        this.handlers.onTimeOfDayChanged?.(stageId, timeOfDay, originClientId);
       },
     );
 

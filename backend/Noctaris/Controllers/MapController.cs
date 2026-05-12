@@ -268,6 +268,75 @@ public class MapController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpGet("stage/{stageId}/lights")]
+    [Authorize]
+    public async Task<IActionResult> GetLightSources([FromRoute] Guid stageId)
+    {
+        try
+        {
+            var result = await _mapService.GetLightSources(stageId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPost("stage/{stageId}/lights")]
+    [Authorize]
+    public async Task<IActionResult> CreateLightSource([FromRoute] Guid stageId, [FromBody] LightSourceDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.CreateLightSource(stageId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPut("stage/{stageId}/lights/{lightId}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateLightSource([FromRoute] Guid stageId, [FromRoute] Guid lightId, [FromBody] LightSourceDto dto)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var result = await _mapService.UpdateLightSource(lightId, dto, originClientId);
+            return Ok(result);
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpDelete("stage/{stageId}/lights/{lightId}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteLightSource([FromRoute] Guid stageId, [FromRoute] Guid lightId)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _mapService.DeleteLightSource(lightId, originClientId);
+            return Ok(new { message = "Source lumineuse supprimée." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPut("stage/{stageId}/time")]
+    [Authorize]
+    public async Task<IActionResult> UpdateTimeOfDay([FromRoute] Guid stageId, [FromBody] UpdateTimeOfDayRequest request)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _mapService.UpdateTimeOfDay(stageId, request.TimeOfDay, originClientId);
+            return Ok(new { message = "Heure mise à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpPost("stage/{stageId}/portals/{portalId}/traverse")]
     [Authorize]
     public async Task<IActionResult> TraversePortal([FromRoute] Guid stageId, [FromRoute] Guid portalId, [FromBody] TraversePortalRequest request)
@@ -286,5 +355,10 @@ public class MapController : ControllerBase
 public class TraversePortalRequest
 {
     public Guid TokenId { get; set; }
+}
+
+public class UpdateTimeOfDayRequest
+{
+    public float TimeOfDay { get; set; }
 }
 

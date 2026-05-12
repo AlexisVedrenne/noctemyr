@@ -15,6 +15,7 @@
         public ICollection<Token> Tokens { get; set; } = new List<Token>();
         public ICollection<StagePortal> Portals { get; set; } = new List<StagePortal>();
         public ICollection<Wall> Walls { get; set; } = new List<Wall>();
+        public ICollection<LightSource> LightSources { get; set; } = new List<LightSource>();
 
         // --- Média ---
         public Guid? MediaFileId { get; set; }
@@ -38,6 +39,13 @@
         public double FogExploredOpacity { get; set; } = 0.5;    // 0..1
         public string FogColorHex { get; set; } = "#000000";
         public int FogResolution { get; set; } = 512;
+
+        // --- Cycle jour/nuit ---
+        public bool DayNightEnabled { get; set; } = false;
+        public float TimeOfDay { get; set; } = 12f;       // 0.0–24.0 heures
+        public float DayNightSpeed { get; set; } = 0f;    // 0 = figé, 1 = 1 min jeu / sec réel
+        public bool DayNightAffectsVision { get; set; } = false;
+        public float NightVisionMultiplier { get; set; } = 0.4f;
 
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;

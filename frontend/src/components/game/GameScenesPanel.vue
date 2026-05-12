@@ -18,6 +18,47 @@
       </div>
     </q-card-section>
 
+    <!-- Temps & Ambiance (scène active uniquement) -->
+    <template v-if="mapStore.currentStage">
+      <q-separator />
+      <q-card-section class="q-py-sm">
+        <div class="row items-center justify-between q-mb-sm">
+          <div class="section-label">Cycle jour / nuit</div>
+          <q-toggle
+            :model-value="mapStore.currentStage.dayNightEnabled ?? false"
+            color="amber-6"
+            dense
+            @update:model-value="onToggleDayNight"
+          />
+        </div>
+
+        <template v-if="mapStore.currentStage.dayNightEnabled">
+          <div class="row items-center q-gutter-xs q-mb-xs">
+            <q-icon :name="timeIcon" size="18px" color="amber-6" />
+            <span class="time-label">{{ formatTime(localTime) }}</span>
+          </div>
+
+          <q-slider
+            :model-value="localTime"
+            :min="0"
+            :max="24"
+            :step="0.25"
+            dark
+            color="amber-6"
+            class="q-mb-sm"
+            @update:model-value="onSliderChange"
+          />
+
+          <div class="row justify-center q-gutter-xs">
+            <q-btn dense flat no-caps size="sm" color="grey-5" label="−1h"  @click="adjustTime(-1)" />
+            <q-btn dense flat no-caps size="sm" color="grey-5" label="−15m" @click="adjustTime(-0.25)" />
+            <q-btn dense flat no-caps size="sm" color="grey-5" label="+15m" @click="adjustTime(0.25)" />
+            <q-btn dense flat no-caps size="sm" color="grey-5" label="+1h"  @click="adjustTime(1)" />
+          </div>
+        </template>
+      </q-card-section>
+    </template>
+
     <q-separator />
 
     <q-card-section class="no-padding">
@@ -132,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
@@ -148,6 +189,51 @@ const campaign = CampaignStore();
 const mapStore = MapStore();
 const search = ref('');
 const apiBase = api.defaults.baseURL;
+
+// Temps & Ambiance
+const localTime = ref(mapStore.currentStage?.timeOfDay ?? 12);
+watch(() => mapStore.currentStage?.timeOfDay, (t) => { if (t !== undefined) localTime.value = t; });
+
+const timeIcon = computed(() => {
+  const h = localTime.value;
+  if (h >= 6 && h < 8) return 'mdi-weather-sunset-up';
+  if (h >= 8 && h < 17) return 'wb_sunny';
+  if (h >= 17 && h < 20) return 'mdi-weather-sunset-down';
+  return 'dark_mode';
+});
+
+function formatTime(h: number): string {
+  const hours = Math.floor(h) % 24;
+  const mins = Math.round((h % 1) * 60);
+  return `${String(hours).padStart(2, '0')}h${String(mins).padStart(2, '0')}`;
+}
+
+let timeDebounce: ReturnType<typeof setTimeout> | null = null;
+
+function onSliderChange(v: number | null) {
+  if (v === null) return;
+  localTime.value = v;
+  const stageId = mapStore.currentStage?.id;
+  if (!stageId) return;
+  mapStore.patchStageTimeOfDay(stageId, v);
+  if (timeDebounce) clearTimeout(timeDebounce);
+  timeDebounce = setTimeout(() => {
+    void api.put(`map/stage/${stageId}/time`, { timeOfDay: v });
+    timeDebounce = null;
+  }, 400);
+}
+
+function adjustTime(delta: number) {
+  const raw = localTime.value + delta;
+  const clamped = Math.max(0, Math.min(24, raw));
+  onSliderChange(clamped);
+}
+
+async function onToggleDayNight(val: boolean) {
+  const stage = mapStore.currentStage;
+  if (!stage || !campaign.currentCampaignId) return;
+  await mapStore.saveStageConfig({ ...stage, dayNightEnabled: val }, campaign.currentCampaignId);
+}
 
 const filteredMaps = computed(() => {
   const s = search.value.trim().toLowerCase();
@@ -216,6 +302,21 @@ function onDeleteStage(s: MapStageDto) {
 </script>
 
 <style scoped>
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9a8878;
+}
+
+.time-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5d87a;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Boutons d'action carte — visibles au hover du header */
 .map-actions {
   opacity: 0;

@@ -68,7 +68,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("WorldId");
 
-                    b.ToTable("Campaigns");
+                    b.ToTable("Campaigns", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CampaignUserRole", b =>
@@ -98,7 +98,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("CampaignRoles");
+                    b.ToTable("CampaignRoles", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Character", b =>
@@ -201,7 +201,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("TypeId");
 
-                    b.ToTable("Characters");
+                    b.ToTable("Characters", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>
@@ -222,7 +222,7 @@ namespace Noctaris.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CharacterTypes");
+                    b.ToTable("CharacterTypes", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.ChatMessage", b =>
@@ -278,7 +278,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CampaignId");
 
-                    b.ToTable("ChatMessages");
+                    b.ToTable("ChatMessages", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CombatParticipant", b =>
@@ -331,7 +331,7 @@ namespace Noctaris.Migrations
                         .IsUnique()
                         .HasFilter("\"TokenId\" IS NOT NULL");
 
-                    b.ToTable("CombatParticipants");
+                    b.ToTable("CombatParticipants", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CombatSession", b =>
@@ -367,7 +367,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("MapStageId");
 
-                    b.ToTable("CombatSessions");
+                    b.ToTable("CombatSessions", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.ConditionDefinition", b =>
@@ -418,7 +418,7 @@ namespace Noctaris.Migrations
                     b.HasIndex("Key")
                         .IsUnique();
 
-                    b.ToTable("ConditionDefinitions");
+                    b.ToTable("ConditionDefinitions", (string)null);
 
                     b.HasData(
                         new
@@ -614,7 +614,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CampaignId");
 
-                    b.ToTable("EncounterTemplates");
+                    b.ToTable("EncounterTemplates", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.EncounterTemplateEntry", b =>
@@ -644,7 +644,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.ToTable("EncounterTemplateEntries");
+                    b.ToTable("EncounterTemplateEntries", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.ExplorationHistory", b =>
@@ -675,7 +675,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("MapStageId");
 
-                    b.ToTable("ExplorationHistories");
+                    b.ToTable("ExplorationHistories", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.InventoryItem", b =>
@@ -717,7 +717,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("SourcePinId");
 
-                    b.ToTable("InventoryItems");
+                    b.ToTable("InventoryItems", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Invitation", b =>
@@ -753,7 +753,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.ToTable("Invitations");
+                    b.ToTable("Invitations", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.JournalEntry", b =>
@@ -794,7 +794,58 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CampaignId");
 
-                    b.ToTable("JournalEntries");
+                    b.ToTable("JournalEntries", (string)null);
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.LightSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Animation")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<float>("AttenuationMeters")
+                        .HasColumnType("real");
+
+                    b.Property<string>("ColorHex")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<float>("Intensity")
+                        .HasColumnType("real");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<float>("PositionX")
+                        .HasColumnType("real");
+
+                    b.Property<float>("PositionY")
+                        .HasColumnType("real");
+
+                    b.Property<float>("RangeMeters")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapStageId");
+
+                    b.ToTable("LightSources", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.LoreArticle", b =>
@@ -839,7 +890,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("WorldId");
 
-                    b.ToTable("LoreArticles");
+                    b.ToTable("LoreArticles", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Map", b =>
@@ -872,7 +923,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CampaignId");
 
-                    b.ToTable("Maps");
+                    b.ToTable("Maps", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MapPin", b =>
@@ -948,7 +999,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("PickedUpByCharacterId");
 
-                    b.ToTable("MapPins");
+                    b.ToTable("MapPins", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MapPinTriggerLog", b =>
@@ -976,7 +1027,7 @@ namespace Noctaris.Migrations
                     b.HasIndex("MapPinId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("MapPinTriggerLogs");
+                    b.ToTable("MapPinTriggerLogs", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MapStage", b =>
@@ -1000,6 +1051,15 @@ namespace Noctaris.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DayNightAffectsVision")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("DayNightEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<float>("DayNightSpeed")
+                        .HasColumnType("real");
 
                     b.Property<string>("FogColorHex")
                         .IsRequired()
@@ -1049,10 +1109,16 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<float>("NightVisionMultiplier")
+                        .HasColumnType("real");
+
                     b.Property<float>("SpawnPointX")
                         .HasColumnType("real");
 
                     b.Property<float>("SpawnPointY")
+                        .HasColumnType("real");
+
+                    b.Property<float>("TimeOfDay")
                         .HasColumnType("real");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -1065,7 +1131,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("MapId");
 
-                    b.ToTable("MapStages");
+                    b.ToTable("MapStages", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MediaFile", b =>
@@ -1105,7 +1171,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("FolderId");
 
-                    b.ToTable("MediaFiles");
+                    b.ToTable("MediaFiles", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MediaFileLink", b =>
@@ -1131,7 +1197,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("FileId");
 
-                    b.ToTable("MediaFileLinks");
+                    b.ToTable("MediaFileLinks", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MediaFolder", b =>
@@ -1162,7 +1228,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("MediaFolders");
+                    b.ToTable("MediaFolders", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.MediaLink", b =>
@@ -1185,7 +1251,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("FolderId");
 
-                    b.ToTable("MediaLinks");
+                    b.ToTable("MediaLinks", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.PasswordResetToken", b =>
@@ -1214,7 +1280,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PasswordResetTokens");
+                    b.ToTable("PasswordResetTokens", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Role", b =>
@@ -1241,7 +1307,7 @@ namespace Noctaris.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
 
                     b.HasData(
                         new
@@ -1316,7 +1382,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("TargetStageId");
 
-                    b.ToTable("StagePortals");
+                    b.ToTable("StagePortals", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.TimelineEvent", b =>
@@ -1356,7 +1422,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("WorldId");
 
-                    b.ToTable("TimelineEvents");
+                    b.ToTable("TimelineEvents", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Token", b =>
@@ -1392,7 +1458,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("StageId");
 
-                    b.ToTable("Tokens");
+                    b.ToTable("Tokens", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.TokenCondition", b =>
@@ -1422,7 +1488,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("TokenId");
 
-                    b.ToTable("TokenConditions");
+                    b.ToTable("TokenConditions", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.User", b =>
@@ -1470,7 +1536,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("PictureId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Wall", b =>
@@ -1514,7 +1580,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("MapStageId");
 
-                    b.ToTable("Walls");
+                    b.ToTable("Walls", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.World", b =>
@@ -1549,7 +1615,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("Worlds");
+                    b.ToTable("Worlds", (string)null);
                 });
 
             modelBuilder.Entity("RoleUser", b =>
@@ -1564,7 +1630,7 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("UsersId");
 
-                    b.ToTable("RoleUser");
+                    b.ToTable("RoleUser", (string)null);
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Campaign", b =>
@@ -1795,6 +1861,17 @@ namespace Noctaris.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.LightSource", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany("LightSources")
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MapStage");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.LoreArticle", b =>
@@ -2113,6 +2190,8 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.MapStage", b =>
                 {
+                    b.Navigation("LightSources");
+
                     b.Navigation("Portals");
 
                     b.Navigation("Tokens");

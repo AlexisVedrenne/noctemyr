@@ -39,6 +39,7 @@ namespace Noctaris.Data
         public DbSet<StagePortal> StagePortals { get; set; }
         public DbSet<InventoryItem> InventoryItems { get; set; }
         public DbSet<Wall> Walls { get; set; }
+        public DbSet<LightSource> LightSources { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -252,6 +253,12 @@ namespace Noctaris.Data
                 .HasOne(w => w.MapStage)
                 .WithMany(s => s.Walls)
                 .HasForeignKey(w => w.MapStageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<LightSource>()
+                .HasOne(l => l.MapStage)
+                .WithMany(s => s.LightSources)
+                .HasForeignKey(l => l.MapStageId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);

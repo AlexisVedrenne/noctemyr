@@ -29,6 +29,12 @@ export const MapStageDtoSchema = z.object({
   fogResolution: z.number().optional(),
   spawnPointX: z.number().optional(),
   spawnPointY: z.number().optional(),
+  // Cycle jour/nuit
+  dayNightEnabled: z.boolean().optional(),
+  timeOfDay: z.number().optional(),
+  dayNightSpeed: z.number().optional(),
+  dayNightAffectsVision: z.boolean().optional(),
+  nightVisionMultiplier: z.number().optional(),
   portals: z.array(StagePortalDtoSchema).optional(),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
   updatedAt: z.string(), // Date en JSON = string ISO

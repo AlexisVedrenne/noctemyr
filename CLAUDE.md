@@ -263,10 +263,12 @@ Voir `documents/feature-vision-lighting.md` pour le détail d'implémentation.
 - ✅ Sélection/déplacement : mode select, drag corps ou endpoint, Delete key
 - ✅ Collision tokens : les murs solid/invisible/door-fermée bloquent le déplacement
 - ✅ **Vision bloquée par murs** : raycasting complet — `visionRaycasting.ts` calcule un polygone de visibilité depuis chaque token contre tous les murs bloquants. `FogLayer.ts` dessine ce polygone au lieu du cercle. `visibleTokenIds` vérifie l'occlusion murale.
-- ✅ **Forme de vision polygone** : 180 rayons réguliers (2°) + rayons précis aux endpoints de murs = arc lisse en zone ouverte, ombre nette contre les murs.
+- ✅ **Forme de vision polygone** : 72 rayons réguliers (5°) + rayons précis aux endpoints de murs = arc lisse en zone ouverte, ombre nette contre les murs. STEP = π/36 (était π/90) pour rester sous le seuil earcut (~196 vertices).
+- ✅ **Exploration fog clippée par murs** : `_updateExplorationMask` appelle `computeVisionPolygon` per cercle d'exploration. Quand les murs changent, `invalidateExplorationMask()` force un re-bake complet. Les cercles chargés depuis DB sont aussi re-clippés contre les murs actuels.
 
 **Règles vision murs :** solid / invisible / door-fermée → bloquent vision. door-ouverte / window → laissent passer.
 **Fichier clé :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`
+**Piège earcut PixiJS 8 :** earcut échoue silencieusement au-delà de ~196 vertices → polygone de vision invisible. Fix : STEP = π/36 garde le total < 150 vertices pour tout nombre de murs réaliste.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1

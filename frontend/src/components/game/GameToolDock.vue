@@ -58,8 +58,12 @@
       color="accent"
       direction="down"
     >
-      <q-fab-action color="secondary" icon="mdi-globe-light">
-        <q-tooltip>Lumière</q-tooltip>
+      <q-fab-action
+        :color="placingLight ? 'yellow-6' : 'secondary'"
+        icon="mdi-lightbulb-on"
+        @click="emit('toggleLightPlacement')"
+      >
+        <q-tooltip>{{ placingLight ? 'Annuler placement' : 'Placer une source lumineuse' }}</q-tooltip>
       </q-fab-action>
       <q-fab-action icon="dark_mode" color="secondary" @click="emit('applyPreset', 'night')">
         <q-tooltip>Mode nuit</q-tooltip>
@@ -72,9 +76,6 @@
       </q-fab-action>
       <q-fab-action icon="tonality" color="secondary" @click="emit('applyPreset', 'sunset')">
         <q-tooltip>Couché du soleil</q-tooltip>
-      </q-fab-action>
-      <q-fab-action icon="delete" color="negative">
-        <q-tooltip>Supprime toute les lumières</q-tooltip>
       </q-fab-action>
     </q-fab>
 
@@ -100,11 +101,13 @@ defineProps<{
   isPreparation: boolean;
   addingPortal: boolean;
   wallMode?: WallEditorMode | null;
+  placingLight?: boolean;
 }>();
 
 const emit = defineEmits<{
   applyPreset: [preset: Preset];
   togglePortal: [];
   setWallMode: [type: WallEditorMode];
+  toggleLightPlacement: [];
 }>();
 </script>

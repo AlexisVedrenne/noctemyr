@@ -159,5 +159,18 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
+
+        //LightSource
+        public Task BroadcastLightCreated(string stageId, LightSourceDto light, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).LightCreated(stageId, light, originClientId);
+
+        public Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).LightUpdated(stageId, light, originClientId);
+
+        public Task BroadcastLightDeleted(string stageId, string lightId, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).LightDeleted(stageId, lightId, originClientId);
+
+        public Task BroadcastTimeOfDayChanged(string stageId, float timeOfDay, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).TimeOfDayChanged(stageId, timeOfDay, originClientId);
     }
 }

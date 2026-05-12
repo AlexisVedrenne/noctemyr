@@ -275,6 +275,13 @@ namespace Noctaris.Services.MapService
                     : mapStageDto.FogColorHex;
                 mapStage.FogResolution = mapStageDto.FogResolution > 0 ? mapStageDto.FogResolution : 512;
 
+                // --- Cycle jour/nuit ---
+                mapStage.DayNightEnabled = mapStageDto.DayNightEnabled;
+                mapStage.TimeOfDay = Math.Clamp(mapStageDto.TimeOfDay, 0f, 24f);
+                mapStage.DayNightSpeed = mapStageDto.DayNightSpeed;
+                mapStage.DayNightAffectsVision = mapStageDto.DayNightAffectsVision;
+                mapStage.NightVisionMultiplier = Math.Clamp(mapStageDto.NightVisionMultiplier, 0f, 1f);
+
                 // --- Point d'apparition ---
                 mapStage.SpawnPointX = mapStageDto.SpawnPointX;
                 mapStage.SpawnPointY = mapStageDto.SpawnPointY;
@@ -511,6 +518,117 @@ namespace Noctaris.Services.MapService
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de supprimer le mur.", ex); }
+        }
+
+        public async Task<ICollection<LightSourceDto>> GetLightSources(Guid stageId)
+        {
+            try
+            {
+                var lights = await _mapRepository.FetchLightSourcesByStageAsync(stageId);
+                return _mapper.Map<ICollection<LightSourceDto>>(lights);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les sources lumineuses.", ex); }
+        }
+
+        public async Task<LightSourceDto> CreateLightSource(Guid stageId, LightSourceDto dto, string? originClientId)
+        {
+            try
+            {
+                _ = await _mapRepository.FetchMapStageByIdAsync(stageId)
+                    ?? throw new AppException("Stage introuvable.", 404);
+
+                var light = new LightSource
+                {
+                    MapStageId = stageId,
+                    PositionX = dto.PositionX,
+                    PositionY = dto.PositionY,
+                    Label = dto.Label,
+                    ColorHex = string.IsNullOrWhiteSpace(dto.ColorHex) ? "#ffc864" : dto.ColorHex,
+                    RangeMeters = dto.RangeMeters,
+                    AttenuationMeters = dto.AttenuationMeters,
+                    Intensity = dto.Intensity,
+                    Animation = string.IsNullOrWhiteSpace(dto.Animation) ? "none" : dto.Animation,
+                    IsActive = dto.IsActive,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+
+                var created = await _mapRepository.CreateLightSourceAsync(light);
+                var result = _mapper.Map<LightSourceDto>(created);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastLightCreated(stageId.ToString(), result, originClientId);
+
+                return result;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de créer la source lumineuse.", ex); }
+        }
+
+        public async Task<LightSourceDto> UpdateLightSource(Guid lightId, LightSourceDto dto, string? originClientId)
+        {
+            try
+            {
+                var light = await _mapRepository.FetchLightSourceByIdAsync(lightId)
+                    ?? throw new AppException("Source lumineuse introuvable.", 404);
+
+                light.PositionX = dto.PositionX;
+                light.PositionY = dto.PositionY;
+                light.Label = dto.Label;
+                light.ColorHex = string.IsNullOrWhiteSpace(dto.ColorHex) ? "#ffc864" : dto.ColorHex;
+                light.RangeMeters = dto.RangeMeters;
+                light.AttenuationMeters = dto.AttenuationMeters;
+                light.Intensity = dto.Intensity;
+                light.Animation = string.IsNullOrWhiteSpace(dto.Animation) ? "none" : dto.Animation;
+                light.IsActive = dto.IsActive;
+                light.UpdatedAt = DateTime.UtcNow;
+
+                await _mapRepository.UpdateLightSourceAsync(light);
+                var result = _mapper.Map<LightSourceDto>(light);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastLightUpdated(light.MapStageId.ToString(), result, originClientId);
+
+                return result;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour la source lumineuse.", ex); }
+        }
+
+        public async Task DeleteLightSource(Guid lightId, string? originClientId)
+        {
+            try
+            {
+                var light = await _mapRepository.FetchLightSourceByIdAsync(lightId)
+                    ?? throw new AppException("Source lumineuse introuvable.", 404);
+
+                var stageId = light.MapStageId.ToString();
+                await _mapRepository.DeleteLightSourceAsync(light);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastLightDeleted(stageId, lightId.ToString(), originClientId);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de supprimer la source lumineuse.", ex); }
+        }
+
+        public async Task UpdateTimeOfDay(Guid stageId, float timeOfDay, string? originClientId)
+        {
+            try
+            {
+                var stage = await _mapRepository.FetchMapStageByIdAsync(stageId)
+                    ?? throw new AppException("Stage introuvable.", 404);
+
+                stage.TimeOfDay = Math.Clamp(timeOfDay, 0f, 24f);
+                stage.UpdatedAt = DateTime.UtcNow;
+                await _mapRepository.UpdateMapStageAsync(stage);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastTimeOfDayChanged(stageId.ToString(), stage.TimeOfDay, originClientId);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour l'heure.", ex); }
         }
     }
 }

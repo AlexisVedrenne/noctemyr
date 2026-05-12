@@ -71,5 +71,10 @@ namespace Noctaris.Services.Realtime
         Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallDeleted(string stageId, string wallId, string originClientId);
+        //LightSource
+        Task BroadcastLightCreated(string stageId, LightSourceDto light, string originClientId);
+        Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId);
+        Task BroadcastLightDeleted(string stageId, string lightId, string originClientId);
+        Task BroadcastTimeOfDayChanged(string stageId, float timeOfDay, string originClientId);
     }
 }

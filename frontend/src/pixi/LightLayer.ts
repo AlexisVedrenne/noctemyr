@@ -1,9 +1,13 @@
 import { Container, Sprite, Texture, type Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
 
 const PPM = 50;
 
 interface LightEntry {
+  wrapper: Container;
   sprite: Sprite;
   tickFn: (() => void) | null;
   phase: number;
@@ -25,6 +29,17 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+/**
+ * Build a radial-gradient canvas texture for a light source.
+ *
+ * When `polygon` is provided (LOS-clipped, 3+ vertices) the canvas is clipped
+ * to that polygon before drawing the gradient, so the texture alpha outside
+ * the LOS boundary is 0.  No PixiJS mask needed — the clipping lives in the
+ * canvas pixel data itself.
+ *
+ * Canvas origin = world position (cx - range, cy - range).
+ * Gradient centre = canvas pixel (range, range) = world position (cx, cy).
+ */
 function makeLightTexture(
   range: number,
   r: number,
@@ -32,12 +47,28 @@ function makeLightTexture(
   b: number,
   alpha: number,
   brightPct: number,
+  polygon?: { x: number; y: number }[],
+  cx?: number,
+  cy?: number,
 ): Texture {
   const size = Math.max(4, Math.ceil(range * 2));
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+
+  if (polygon && polygon.length >= 3 && cx !== undefined && cy !== undefined) {
+    // Clip canvas draw operations to the LOS polygon.
+    // Polygon vertices are in world coords; offset so (cx, cy) → (range, range).
+    ctx.beginPath();
+    ctx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
+    for (let i = 1; i < polygon.length; i++) {
+      ctx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
+    }
+    ctx.closePath();
+    ctx.clip();
+  }
+
   const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
   grad.addColorStop(0, `rgba(${r},${g},${b},${alpha})`);
   if (brightPct > 0.01 && brightPct < 0.99) {
@@ -74,8 +105,10 @@ export class LightLayer {
   readonly lightContainer: Container;
   readonly visionContainer: Container;
   private lights = new Map<string, LightEntry>();
+  private staticLights = new Map<string, LightEntry>();
   private visions = new Map<string, Sprite>();
   private ticker: Ticker;
+  private wallsVersion = 0;
 
   constructor(parent: Container, ticker: Ticker) {
     this.ticker = ticker;
@@ -85,7 +118,7 @@ export class LightLayer {
     parent.addChild(this.visionContainer);
   }
 
-  setLights(tokens: TokenDto[], visibleIds: Set<string>, gridSize: number): void {
+  setLights(tokens: TokenDto[], visibleIds: Set<string>, gridSize: number, walls: WallDto[] = []): void {
     const seen = new Set<string>();
 
     for (const t of tokens) {
@@ -104,33 +137,28 @@ export class LightLayer {
       const alpha = Math.min(1, intensity * 0.55);
       const brightPct = Math.max(0, (range - attenuation * PPM) / range);
       const animation = t.character.lightAnimation ?? '';
-      const paramsKey = `${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}`;
+      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${this.wallsVersion}`;
 
       const existing = this.lights.get(t.id);
-
-      if (existing && existing.paramsKey === paramsKey) {
-        existing.sprite.position.set(cx, cy);
-        continue;
-      }
-
+      if (existing && existing.paramsKey === paramsKey) continue;
       if (existing) this._destroyLightEntry(existing);
 
       const [r, g, b] = hexToRgb(colorHex);
-      const texture = makeLightTexture(range, r, g, b, alpha, brightPct);
+      const polygon = walls.length > 0
+        ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
+        : [];
+      const texture = makeLightTexture(range, r, g, b, alpha, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+
+      const wrapper = new Container();
+      wrapper.position.set(cx, cy);
+      this.lightContainer.addChild(wrapper);
       const sprite = new Sprite(texture);
       sprite.blendMode = 'add';
       sprite.anchor.set(0.5);
-      sprite.position.set(cx, cy);
-      this.lightContainer.addChild(sprite);
+      wrapper.addChild(sprite);
 
-      const entry: LightEntry = {
-        sprite,
-        tickFn: null,
-        phase: Math.random() * Math.PI * 2,
-        paramsKey,
-      };
+      const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
 
-      // torch: ~18 frames/cycle at 60fps, two overlapping frequencies for organic feel
       if (animation === 'torch') {
         const fn = () => {
           entry.phase += 0.35;
@@ -139,7 +167,6 @@ export class LightLayer {
         };
         entry.tickFn = fn;
         this.ticker.add(fn);
-      // pulse: ~120 frames/cycle at 60fps (matches CSS 2s)
       } else if (animation === 'pulse') {
         const fn = () => {
           entry.phase += 0.052;
@@ -158,6 +185,80 @@ export class LightLayer {
       if (!seen.has(id)) {
         this._destroyLightEntry(entry);
         this.lights.delete(id);
+      }
+    }
+  }
+
+  invalidateLightPolygons(): void {
+    this.wallsVersion++;
+  }
+
+  setStaticLights(sources: LightSourceDto[], walls: WallDto[] = []): void {
+    const seen = new Set<string>();
+
+    for (const l of sources) {
+      if (!l.isActive) continue;
+      const range = l.rangeMeters * PPM;
+      if (range <= 0) continue;
+
+      seen.add(l.id);
+
+      const cx = l.positionX;
+      const cy = l.positionY;
+      const intensity = l.intensity ?? 1;
+      const colorHex = l.colorHex ?? '#ffc864';
+      const alpha = Math.min(1, intensity * 0.55);
+      const attPPM = (l.attenuationMeters ?? 0) * PPM;
+      const brightPct = Math.max(0, (range - attPPM) / range);
+      const animation = l.animation ?? 'none';
+      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${this.wallsVersion}`;
+
+      const existing = this.staticLights.get(l.id);
+      if (existing && existing.paramsKey === paramsKey) continue;
+      if (existing) this._destroyLightEntry(existing);
+
+      const [r, g, b] = hexToRgb(colorHex);
+      const polygon = walls.length > 0
+        ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
+        : [];
+      const texture = makeLightTexture(range, r, g, b, alpha, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+
+      const wrapper = new Container();
+      wrapper.position.set(cx, cy);
+      this.lightContainer.addChild(wrapper);
+      const sprite = new Sprite(texture);
+      sprite.blendMode = 'add';
+      sprite.anchor.set(0.5);
+      wrapper.addChild(sprite);
+
+      const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
+
+      if (animation === 'torch') {
+        const fn = () => {
+          entry.phase += 0.35;
+          sprite.alpha = 0.92 + Math.sin(entry.phase) * 0.08;
+          sprite.scale.set(0.995 + Math.sin(entry.phase * 0.87 + 1.3) * 0.015);
+        };
+        entry.tickFn = fn;
+        this.ticker.add(fn);
+      } else if (animation === 'pulse') {
+        const fn = () => {
+          entry.phase += 0.052;
+          const v = (Math.sin(entry.phase) + 1) / 2;
+          sprite.alpha = 0.7 + v * 0.3;
+          sprite.scale.set(1 + v * 0.15);
+        };
+        entry.tickFn = fn;
+        this.ticker.add(fn);
+      }
+
+      this.staticLights.set(l.id, entry);
+    }
+
+    for (const [id, entry] of this.staticLights) {
+      if (!seen.has(id)) {
+        this._destroyLightEntry(entry);
+        this.staticLights.delete(id);
       }
     }
   }
@@ -208,13 +309,16 @@ export class LightLayer {
 
   private _destroyLightEntry(entry: LightEntry): void {
     if (entry.tickFn) this.ticker.remove(entry.tickFn);
-    entry.sprite.removeFromParent();
     entry.sprite.destroy({ texture: true });
+    entry.wrapper.removeFromParent();
+    entry.wrapper.destroy({ children: false });
   }
 
   destroy(): void {
     for (const [, entry] of this.lights) this._destroyLightEntry(entry);
     this.lights.clear();
+    for (const [, entry] of this.staticLights) this._destroyLightEntry(entry);
+    this.staticLights.clear();
     for (const [, sprite] of this.visions) sprite.destroy({ texture: true });
     this.visions.clear();
     this.lightContainer.destroy({ children: true });

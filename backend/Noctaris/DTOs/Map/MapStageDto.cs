@@ -70,6 +70,22 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("fogResolution")]
         public int FogResolution { get; set; } = 512;
 
+        // --- Cycle jour/nuit ---
+        [JsonPropertyName("dayNightEnabled")]
+        public bool DayNightEnabled { get; set; } = false;
+
+        [JsonPropertyName("timeOfDay")]
+        public float TimeOfDay { get; set; } = 12f;
+
+        [JsonPropertyName("dayNightSpeed")]
+        public float DayNightSpeed { get; set; } = 0f;
+
+        [JsonPropertyName("dayNightAffectsVision")]
+        public bool DayNightAffectsVision { get; set; } = false;
+
+        [JsonPropertyName("nightVisionMultiplier")]
+        public float NightVisionMultiplier { get; set; } = 0.4f;
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;

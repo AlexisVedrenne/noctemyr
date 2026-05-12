@@ -19,9 +19,11 @@
         :isPreparation="campaignStatus === 'Preparation'"
         :addingPortal="addingPortal"
         :wallMode="wallMode"
+        :placingLight="placingLight"
         @applyPreset="applyPreset"
         @togglePortal="addingPortal = !addingPortal"
         @setWallMode="setWallMode"
+        @toggleLightPlacement="onToggleLightPlacement"
       />
 
       <!-- Spawn overlay -->
@@ -76,6 +78,9 @@
         :wallAnchor="drawingAnchor"
         :wallPreviewPos="wallPreviewPos"
         :selectedWallId="selectedWallId"
+        :dayNightEnabled="dayNightEnabled"
+        :timeOfDay="timeOfDay"
+        :staticLights="staticLights"
       />
 
       <GameMapStage
@@ -154,6 +159,31 @@
         @update:portalDialog="portalDialog = $event"
         @update:portalForm="(v) => Object.assign(portalForm, v)"
       />
+
+      <!-- Light source markers (MJ only) -->
+      <template v-if="isMJ">
+        <div
+          v-for="light in staticLights"
+          :key="'light-' + light.id"
+          class="light-marker"
+          :class="{
+            'light-marker--inactive': !light.isActive,
+            'light-marker--editing': placingLight,
+            'light-marker--dragging': draggingLight?.id === light.id,
+          }"
+          :style="{
+            left: (pan.x + (draggingLight?.id === light.id ? draggingLight.currentX : light.positionX) * scale) + 'px',
+            top: (pan.y + (draggingLight?.id === light.id ? draggingLight.currentY : light.positionY) * scale) + 'px',
+            '--light-color': light.colorHex,
+          }"
+          @pointerdown.stop="onLightPointerDown($event, light)"
+          @dblclick.stop="onLightMarkerDblClick(light)"
+          @contextmenu.stop.prevent="onLightRightClick(light)"
+        >
+          <q-icon name="mdi-lightbulb" size="16px" />
+          <q-tooltip v-if="light.label">{{ light.label }}</q-tooltip>
+        </div>
+      </template>
 
       <!-- Door buttons (hors mode préparation) -->
       <template v-if="campaignStatus !== 'Preparation'">
@@ -253,6 +283,18 @@
       @created="onPinCreated"
       @updated="onPinUpdated"
     />
+
+    <LightSourceDialog
+      v-if="map.currentStage?.id"
+      v-model="lightEditorOpen"
+      :stageId="map.currentStage.id"
+      :light="editingLight"
+      :gridSize="GRID_SIZE"
+      v-bind="pendingLightPos ? { initialPos: pendingLightPos } : {}"
+      @created="lightEditorOpen = false"
+      @updated="lightEditorOpen = false"
+      @deleted="lightEditorOpen = false"
+    />
   </q-page>
 </template>
 
@@ -286,7 +328,9 @@ import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
 import { useWallEditor } from 'src/composables/useWallEditor';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
+import { useRealtimeLights } from 'src/composables/useRealtimeLights';
 import { WallStore } from 'src/stores/wall';
+import { LightSourceStore } from 'src/stores/lightSource';
 import { usePinInteraction } from 'src/composables/usePinInteraction';
 import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
@@ -300,6 +344,8 @@ import PortalLayer from 'src/components/game/PortalLayer.vue';
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
+import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
+import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -323,6 +369,7 @@ const combatStore = CombatStore();
 const encounterStore = EncounterStore();
 const pinStore = MapPinStore();
 const wallStore = WallStore();
+const lightSourceStore = LightSourceStore();
 
 // Route / router
 const route = useRoute();
@@ -469,6 +516,83 @@ const {
 useRealtimeWalls(() => map.currentStage?.id ?? null);
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
+
+// Light placement
+const placingLight = ref(false);
+const lightEditorOpen = ref(false);
+const editingLight = ref<LightSourceDto | null>(null);
+const pendingLightPos = ref<{ x: number; y: number } | null>(null);
+
+const draggingLight = ref<{
+  id: string;
+  startScreenX: number;
+  startScreenY: number;
+  origX: number;
+  origY: number;
+  currentX: number;
+  currentY: number;
+  didDrag: boolean;
+} | null>(null);
+
+function onToggleLightPlacement() { placingLight.value = !placingLight.value; }
+
+function onLightMarkerDblClick(light: LightSourceDto) {
+  editingLight.value = light;
+  pendingLightPos.value = null;
+  lightEditorOpen.value = true;
+}
+
+async function onLightRightClick(light: LightSourceDto) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  await lightSourceStore.updateLight(stageId, light.id, { isActive: !light.isActive });
+}
+
+function onLightPointerDown(e: PointerEvent, light: LightSourceDto) {
+  e.stopPropagation();
+  const dl = {
+    id: light.id,
+    startScreenX: e.clientX,
+    startScreenY: e.clientY,
+    origX: light.positionX,
+    origY: light.positionY,
+    currentX: light.positionX,
+    currentY: light.positionY,
+    didDrag: false,
+  };
+  draggingLight.value = dl;
+
+  const onMove = (me: MouseEvent) => {
+    const dx = (me.clientX - dl.startScreenX) / scale.value;
+    const dy = (me.clientY - dl.startScreenY) / scale.value;
+    if (!dl.didDrag && Math.hypot(me.clientX - dl.startScreenX, me.clientY - dl.startScreenY) > 5) {
+      dl.didDrag = true;
+    }
+    dl.currentX = dl.origX + dx;
+    dl.currentY = dl.origY + dy;
+    draggingLight.value = { ...dl };
+  };
+
+  const onUp = async () => {
+    window.removeEventListener('mousemove', onMove);
+    const state = draggingLight.value;
+    draggingLight.value = null;
+    if (!state?.didDrag) return;
+    const stageId = map.currentStage?.id;
+    if (!stageId) return;
+    await lightSourceStore.updateLight(stageId, state.id, { positionX: state.currentX, positionY: state.currentY });
+  };
+
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', () => { void onUp(); }, { once: true });
+}
+
+// DayNight
+const timeOfDay = ref<number>(map.currentStage?.timeOfDay ?? 12);
+watch(() => map.currentStage?.timeOfDay, (t) => { if (t !== undefined) timeOfDay.value = t; }, { immediate: true });
+useRealtimeLights(() => map.currentStage?.id ?? null, (t) => { timeOfDay.value = t; });
+const dayNightEnabled = computed(() => map.currentStage?.dayNightEnabled ?? false);
+const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage?.id ?? ''));
 
 // Door buttons — visible hors mode préparation
 const doorButtonList = computed(() => {
@@ -618,7 +742,7 @@ const mapStageStyle = computed(() => ({
   cursor:
     wallMode.value === 'select' && isMJ.value
       ? 'default'
-      : (placingPin.value || wallMode.value) && isMJ.value
+      : (placingPin.value || wallMode.value || placingLight.value) && isMJ.value
         ? 'crosshair'
         : '',
 }));
@@ -712,6 +836,13 @@ async function onMapClick(e: MouseEvent) {
 
   if (wallMode.value && isMJ.value) {
     await onWallClick(x, y);
+    return;
+  }
+
+  if (placingLight.value && isMJ.value) {
+    editingLight.value = null;
+    pendingLightPos.value = { x, y };
+    lightEditorOpen.value = true;
     return;
   }
 
@@ -878,6 +1009,43 @@ onBeforeUnmount(() => {
   &.pin-radius--click {
     background: rgba(100, 181, 246, 0.09);
     border: 1.5px solid rgba(100, 181, 246, 0.7);
+  }
+}
+
+.light-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1.5px solid var(--light-color, #ffc864);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--light-color, #ffc864);
+  transition: background 0.15s, transform 0.15s;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.75);
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+
+  &.light-marker--inactive {
+    opacity: 0.4;
+    filter: grayscale(0.6);
+  }
+
+  &.light-marker--editing {
+    border-style: dashed;
+  }
+
+  &.light-marker--dragging {
+    cursor: grabbing;
+    transform: translate(-50%, -50%) scale(1.2);
+    z-index: 9999;
   }
 }
 

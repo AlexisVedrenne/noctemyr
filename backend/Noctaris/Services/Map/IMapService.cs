@@ -21,5 +21,10 @@ namespace Noctaris.Services.MapService
         Task<WallDto> CreateWall(Guid stageId, WallDto dto, string? originClientId);
         Task<WallDto> UpdateWall(Guid wallId, WallDto dto, string? originClientId);
         Task DeleteWall(Guid wallId, string? originClientId);
+        Task<ICollection<LightSourceDto>> GetLightSources(Guid stageId);
+        Task<LightSourceDto> CreateLightSource(Guid stageId, LightSourceDto dto, string? originClientId);
+        Task<LightSourceDto> UpdateLightSource(Guid lightId, LightSourceDto dto, string? originClientId);
+        Task DeleteLightSource(Guid lightId, string? originClientId);
+        Task UpdateTimeOfDay(Guid stageId, float timeOfDay, string? originClientId);
     }
 }

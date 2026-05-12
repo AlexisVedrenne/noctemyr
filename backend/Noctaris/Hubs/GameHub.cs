@@ -70,6 +70,11 @@ namespace Noctaris.Hubs
         Task WallCreated(string stageId, WallDto wall, string originClientId);
         Task WallUpdated(string stageId, WallDto wall, string originClientId);
         Task WallDeleted(string stageId, string wallId, string originClientId);
+        //LightSource
+        Task LightCreated(string stageId, LightSourceDto light, string originClientId);
+        Task LightUpdated(string stageId, LightSourceDto light, string originClientId);
+        Task LightDeleted(string stageId, string lightId, string originClientId);
+        Task TimeOfDayChanged(string stageId, float timeOfDay, string originClientId);
     }
 
     [Authorize]

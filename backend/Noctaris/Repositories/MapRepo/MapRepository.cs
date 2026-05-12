@@ -289,5 +289,71 @@ namespace Noctaris.Repositories.MapRepo
                 throw new Exception("Erreur lors de la suppression d'un mur.", ex);
             }
         }
+
+        public async Task<ICollection<LightSource>> FetchLightSourcesByStageAsync(Guid stageId)
+        {
+            try
+            {
+                return await _context.LightSources
+                    .Where(l => l.MapStageId == stageId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération des sources lumineuses.", ex);
+            }
+        }
+
+        public async Task<LightSource?> FetchLightSourceByIdAsync(Guid id)
+        {
+            try
+            {
+                return await _context.LightSources.SingleOrDefaultAsync(l => l.Id == id);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la récupération d'une source lumineuse.", ex);
+            }
+        }
+
+        public async Task<LightSource> CreateLightSourceAsync(LightSource light)
+        {
+            try
+            {
+                _context.LightSources.Add(light);
+                await _context.SaveChangesAsync();
+                return light;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la création d'une source lumineuse.", ex);
+            }
+        }
+
+        public async Task UpdateLightSourceAsync(LightSource light)
+        {
+            try
+            {
+                _context.LightSources.Update(light);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la mise à jour d'une source lumineuse.", ex);
+            }
+        }
+
+        public async Task DeleteLightSourceAsync(LightSource light)
+        {
+            try
+            {
+                _context.LightSources.Remove(light);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erreur lors de la suppression d'une source lumineuse.", ex);
+            }
+        }
     }
 }
