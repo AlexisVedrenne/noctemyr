@@ -7,6 +7,7 @@
       :statusColor="statusColor"
       :statusLabel="campaignStatusLabel"
       :activePanel="activePanel"
+      :chatOpen="chatOpen"
       @back="router.push({ name: 'campaign' })"
       @changeStatus="changeStatus"
       @openPanel="openPanel"
@@ -264,18 +265,76 @@
       :panelTitle="panelTitle"
       :isMJ="isMJ"
       :stageId="map.currentStage?.id ?? ''"
-      :customDice="customDice"
-      :customDiceFormula="customDiceFormula"
-      :customDiceValid="customDiceValid"
       ref="sidePanelRef"
       @close="closePanel"
-      @quickRoll="(f, s) => sidePanelRef?.quickRoll(f, s)"
-      @resetCustomDice="resetCustomDice"
-      @updateCustomDice="(field, val) => (customDice[field as keyof typeof customDice] = val as never)"
-      @rollCustomDice="rollCustomDice"
       @startPlacingPin="placingPin = true; closePanel()"
       @startSpawning="onStartSpawning"
     />
+
+    <!-- Floating chat panel -->
+    <Transition name="chat-slide">
+      <div v-if="chatPanelOpen" class="floating-chat">
+        <div class="floating-chat__header">
+          <div class="row items-center q-gutter-sm">
+            <q-icon name="chat" size="16px" />
+            <span class="text-subtitle2">Chat</span>
+          </div>
+          <div class="row items-center q-gutter-xs">
+            <q-btn dense flat round icon="mdi-dice-d20" color="accent" @click="chatPanelRef?.quickRoll('1d20', false)">
+              <q-tooltip>Lancer 1d20</q-tooltip>
+            </q-btn>
+            <q-btn dense flat round icon="mdi-dice-6" color="accent" @click="chatPanelRef?.quickRoll('1d6', false)">
+              <q-tooltip>Lancer 1d6</q-tooltip>
+            </q-btn>
+            <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" @click="chatPanelRef?.quickRoll('1d20', true)">
+              <q-tooltip>Jet secret 1d20</q-tooltip>
+            </q-btn>
+            <q-btn dense flat round icon="mdi-dice-multiple" color="accent">
+              <q-tooltip>Formule personnalisée</q-tooltip>
+              <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
+                <div class="custom-dice-popup q-pa-md column q-gutter-sm">
+                  <div class="text-caption text-grey-4">Formule personnalisée</div>
+                  <div class="row items-center q-gutter-xs">
+                    <q-input
+                      :model-value="customDice.count"
+                      @update:model-value="(v) => (customDice.count = v as never)"
+                      type="number" dense outlined dark label="Nb dés" style="width: 68px" :min="1" :max="100"
+                    />
+                    <span class="text-grey-3 text-weight-bold">d</span>
+                    <q-input
+                      :model-value="customDice.sides"
+                      @update:model-value="(v) => (customDice.sides = v as never)"
+                      type="number" dense outlined dark label="Faces" style="width: 68px" :min="2" :max="1000"
+                    />
+                    <q-input
+                      :model-value="customDice.modifier"
+                      @update:model-value="(v) => (customDice.modifier = v as never)"
+                      type="number" dense outlined dark label="±Mod" style="width: 68px"
+                    />
+                  </div>
+                  <div class="text-caption text-grey-5">→ {{ customDiceFormula }}</div>
+                  <q-toggle
+                    :model-value="customDice.secret"
+                    @update:model-value="(v) => (customDice.secret = v as never)"
+                    dense color="deep-purple-3" label="Jet secret" class="text-caption text-grey-4"
+                  />
+                  <q-btn
+                    :label="customDice.secret ? 'Lancer (secret)' : 'Lancer'"
+                    :color="customDice.secret ? 'deep-purple-3' : 'deep-purple-5'"
+                    dense unelevated :disable="!customDiceValid"
+                    @click="rollCustomDice" v-close-popup
+                  />
+                </div>
+              </q-menu>
+            </q-btn>
+            <q-separator vertical spaced color="white" style="opacity: 0.15" />
+            <q-btn dense flat round icon="close" color="grey-5" @click="chatOpen = false" />
+          </div>
+        </div>
+        <q-separator color="white" style="opacity: 0.08" />
+        <GameChatPanel ref="chatPanelRef" :isMJ="isMJ" />
+      </div>
+    </Transition>
 
     <CharacterSheetDialog
       v-if="selectedToken?.character"
@@ -380,6 +439,7 @@ import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
+import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
@@ -399,6 +459,7 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
+const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 
 // Stores
 const game = GameStore();
@@ -600,7 +661,7 @@ function setSuppressNextClick(v: boolean) { suppressNextClick = v; }
 const { applyPreset } = useLightPresets();
 
 const { customDice, customDiceFormula, customDiceValid, resetCustomDice, rollCustomDice } =
-  useCustomDice((f, s) => sidePanelRef.value?.quickRoll(f, s));
+  useCustomDice((f, s) => chatPanelRef.value?.quickRoll(f, s));
 
 const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePingSystem(
   () => map.currentStage?.id,
@@ -807,11 +868,14 @@ useRealtimeJournal(() => campaign.currentCampaignId);
 
 // Panel state
 const activePanel = ref<Panel>(null);
+const chatOpen = ref(false);
 const panelOpen = computed({
   get: () => activePanel.value !== null,
   set: (v: boolean) => { if (!v) activePanel.value = null; },
 });
+const chatPanelOpen = computed(() => chatOpen.value);
 function openPanel(p: Exclude<Panel, null>) {
+  if (p === 'chat') { chatOpen.value = !chatOpen.value; return; }
   activePanel.value = activePanel.value === p ? null : p;
 }
 function closePanel() { activePanel.value = null; }
@@ -1276,5 +1340,47 @@ onBeforeUnmount(() => {
   0%   { opacity: 1; }
   70%  { opacity: 1; }
   100% { opacity: 0; }
+}
+
+// ── Floating chat panel ───────────────────────────────────────────────
+.floating-chat {
+  position: fixed;
+  top: 50px;
+  right: 0;
+  width: 380px;
+  height: calc(100vh - 50px);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.floating-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.6);
+  flex-shrink: 0;
+}
+
+.custom-dice-popup {
+  background: #1e293b;
+  border-radius: 8px;
+  min-width: 220px;
+}
+
+.chat-slide-enter-active,
+.chat-slide-leave-active {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.chat-slide-enter-from,
+.chat-slide-leave-to {
+  transform: translateX(100%);
+  opacity: 0;
 }
 </style>

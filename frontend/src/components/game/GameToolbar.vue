@@ -87,7 +87,7 @@
       </q-btn>
       <q-btn
         flat round dense icon="chat"
-        :color="activePanel === 'chat' ? 'accent' : 'grey-5'"
+        :color="chatOpen ? 'accent' : 'grey-5'"
         @click="emit('openPanel', 'chat')"
       >
         <q-tooltip>Chat</q-tooltip>
@@ -114,6 +114,7 @@ defineProps<{
   statusColor: string;
   statusLabel: string;
   activePanel: Panel;
+  chatOpen: boolean;
 }>();
 
 const emit = defineEmits<{
