@@ -121,6 +121,31 @@
         </div>
       </GameMapStage>
 
+      <!-- Combat token overlays -->
+      <template v-if="combatStore.hasActiveSession">
+        <div
+          v-for="overlay in combatTokenOverlays"
+          :key="'combat-' + overlay.key"
+          class="combat-overlay"
+          :class="{
+            'combat-overlay--active': overlay.isActive,
+            'combat-overlay--target': overlay.isTarget,
+          }"
+          :style="{
+            left: overlay.screenX + 'px',
+            top: overlay.screenY + 'px',
+            width: overlay.widthPx + 'px',
+            height: overlay.heightPx + 'px',
+          }"
+        >
+          <q-icon
+            v-if="overlay.isActive"
+            name="mdi-crown"
+            class="combat-crown"
+          />
+        </div>
+      </template>
+
       <!-- Spawn point marker -->
       <div
         v-if="isMJ && map.currentStage"
@@ -252,17 +277,16 @@
       @startSpawning="onStartSpawning"
     />
 
-    <GameCombatSheetPanel
+    <CharacterSheetDialog
       v-if="selectedToken?.character"
       v-model="sheetPanelOpen"
-      :character-id="selectedToken.character.id"
-      :character-name="selectedToken.character.name"
-      :character-image-id="selectedToken.character.mediaFileId"
-      :sheet-data="selectedToken.character.sheetData ?? null"
-      :game-system-key="campaign.currentCampaign?.gameSystemKey ?? ''"
+      position="left"
+      :character="selectedToken.character"
+      :is-m-j="isMJ"
+      :current-user-id="currentUserId"
+      :campaign-characters="characterStore.getCharacters"
+      :game-system-key="campaign.currentCampaign?.gameSystemKey ?? null"
       :campaign-id="campaign.currentCampaignId ?? null"
-      :author-id="selectedToken.character.id"
-      :can-edit="selectedTokenCanEdit"
       :in-combat="combatStore.hasActiveSession"
       :is-my-turn="isSelectedTokenTurn"
       :target="combatTarget"
@@ -356,7 +380,7 @@ import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
-import GameCombatSheetPanel from 'src/components/game/GameCombatSheetPanel.vue';
+import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
@@ -474,9 +498,9 @@ watch(
   { immediate: true },
 );
 
-const selectedTokenCanEdit = computed(() =>
-  isMJ.value || selectedToken.value?.character?.owner?.id === currentUserId.value,
-);
+// const selectedTokenCanEdit = computed(() =>
+//   isMJ.value || selectedToken.value?.character?.owner?.id === currentUserId.value,
+// );
 
 const isSelectedTokenTurn = computed(() => {
   const active = combatStore.activeParticipant;
@@ -490,10 +514,49 @@ const combatTarget = computed((): CombatTarget | null => {
   if (!p) return null;
   const token = tokens.value.find((t) => t.id === p.tokenId);
   const rawSheet = token?.character?.sheetData;
-  const defense = rawSheet
-    ? (() => { try { return (JSON.parse(rawSheet) as Record<string, unknown>)?.defense as number | undefined; } catch { return undefined; } })()
-    : undefined;
-  return { participantId: id, name: p.name, defense, currentHp: p.currentHp, maxHp: p.maxHp };
+  let defense: number | undefined;
+  let sheetHp: number | undefined;
+  let sheetMaxHp: number | undefined;
+  if (rawSheet) {
+    try {
+      const parsed = JSON.parse(rawSheet) as Record<string, unknown>;
+      defense = parsed.defense as number | undefined;
+      sheetHp = parsed.pvCurrent as number | undefined;
+      sheetMaxHp = parsed.pvMax as number | undefined;
+    } catch { /* */ }
+  }
+  const characterId = token?.character?.id ?? p.characterId;
+  return {
+    participantId: id,
+    ...(characterId ? { characterId } : {}),
+    name: p.name,
+    defense,
+    currentHp: sheetHp ?? p.currentHp,
+    maxHp: sheetMaxHp ?? p.maxHp,
+  };
+});
+
+// Combat token overlays
+const combatTokenOverlays = computed(() => {
+  if (!combatStore.hasActiveSession || !combatStore.session) return [];
+  return combatStore.orderedParticipants
+    .map((p, idx) => {
+      if (!p.tokenId) return null;
+      const token = tokens.value.find((t) => t.id === p.tokenId);
+      if (!token) return null;
+      const wCells = token.character.tokenWidthCells ?? 1;
+      const hCells = token.character.tokenHeightCells ?? 1;
+      return {
+        key: p.id,
+        screenX: pan.x + token.positionX * scale.value,
+        screenY: pan.y + token.positionY * scale.value,
+        widthPx: wCells * GRID_SIZE.value * scale.value,
+        heightPx: hCells * GRID_SIZE.value * scale.value,
+        isActive: idx === (combatStore.session?.currentTurnIndex ?? -1),
+        isTarget: p.id === combatStore.targetParticipantId,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
 });
 
 // Light & fog from stage
@@ -1032,6 +1095,47 @@ onBeforeUnmount(() => {
   cursor: crosshair;
 
   .text-cream { color: #f0e4d2; }
+}
+
+// ── Combat overlays ──────────────────────────────────────────────────
+.combat-overlay {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 4px;
+  box-sizing: border-box;
+  z-index: 80;
+
+  &--active {
+    border: 2px solid rgba(201, 162, 39, 0.9);
+    box-shadow: 0 0 12px rgba(201, 162, 39, 0.5), inset 0 0 8px rgba(201, 162, 39, 0.08);
+    animation: combat-active-pulse 1.6s ease-in-out infinite;
+  }
+
+  &--target {
+    border: 2px dashed rgba(239, 68, 68, 0.9);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    animation: combat-target-spin 3s linear infinite;
+  }
+}
+
+.combat-crown {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  color: #f0c040;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+}
+
+@keyframes combat-active-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(201, 162, 39, 0.5), inset 0 0 8px rgba(201, 162, 39, 0.08); }
+  50%       { box-shadow: 0 0 22px rgba(201, 162, 39, 0.8), inset 0 0 14px rgba(201, 162, 39, 0.15); }
+}
+
+@keyframes combat-target-spin {
+  from { border-dash-offset: 0; }
+  to   { border-dash-offset: -40px; }
 }
 
 .spawn-point-marker {

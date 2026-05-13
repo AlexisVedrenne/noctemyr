@@ -13,7 +13,6 @@
           <div class="text-h5 text-accent">{{ formatStat(sheet[stat.key]) }}</div>
           <q-icon v-if="campaignId" name="mdi-dice-d20" size="xs" class="dice-hint" />
           <q-tooltip v-if="campaignId">Lancer {{ rollCheck(sheet, stat.key) }}</q-tooltip>
-          <!-- Edit trigger -->
           <div v-if="canEdit" class="stat-edit-trigger" @click.stop>
             <q-icon name="edit" size="xs" />
             <q-popup-edit
@@ -49,7 +48,6 @@
     <!-- Ressources -->
     <div class="text-subtitle2 text-grey-4 q-mb-xs">Ressources</div>
     <div class="q-mb-md">
-      <!-- PV -->
       <div class="row items-center q-gutter-sm q-mb-xs">
         <q-icon name="favorite" color="negative" />
         <div class="text-caption text-grey-4 col-2">PV</div>
@@ -68,7 +66,6 @@
           <q-btn flat round dense size="sm" icon="add" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </template>
       </div>
-      <!-- Mana -->
       <div v-if="sheet.magicEnabled" class="row items-center q-gutter-sm">
         <q-icon name="auto_awesome" color="primary" />
         <div class="text-caption text-grey-4 col-2">Mana</div>
@@ -89,7 +86,7 @@
       </div>
     </div>
 
-    <!-- Défense & Équipement -->
+    <!-- Équipement -->
     <div class="text-subtitle2 text-grey-4 q-mb-xs">Équipement</div>
     <div class="row q-col-gutter-sm q-mb-md">
       <div class="col-12">
@@ -184,19 +181,32 @@
     <!-- Combat -->
     <div v-if="campaignId && inCombat" class="q-mb-md">
       <div class="text-subtitle2 text-grey-4 q-mb-xs">Combat</div>
+
+      <!-- Cible info si présente -->
+      <div v-if="target" class="target-info q-mb-xs">
+        <q-icon name="mdi-target" color="negative" size="13px" />
+        <span class="text-caption text-grey-3">vs {{ target.name }}</span>
+        <span class="target-def-chip">Déf. {{ target.defense ?? '?' }}</span>
+        <span v-if="target.currentHp !== undefined" class="text-caption text-grey-5">
+          {{ target.currentHp }}/{{ target.maxHp ?? '?' }} PV
+        </span>
+      </div>
+
       <div class="row q-col-gutter-xs">
         <div class="col-6">
           <q-btn
             unelevated dense no-caps size="sm" color="red-9" class="full-width"
             icon="close_fullscreen" label="Attaque mêlée"
-            @click="sendRoll(rollAttackMelee(sheet), 'Attaque mêlée')"
+            :loading="resolving"
+            @click="resolveAttack('melee')"
           />
         </div>
         <div class="col-6">
           <q-btn
             unelevated dense no-caps size="sm" color="red-7" class="full-width"
             icon="arrow_outward" label="Attaque distance"
-            @click="sendRoll(rollAttackRange(sheet), 'Attaque distance')"
+            :loading="resolving"
+            @click="resolveAttack('range')"
           />
         </div>
         <div class="col-6">
@@ -229,6 +239,8 @@
 import { ref, computed, watch } from 'vue'
 import { api } from 'src/boot/axios'
 import { ChatStore } from 'src/stores/chat'
+import { CombatStore } from 'src/stores/combat'
+import type { CombatTarget } from 'src/game-systems/combatTypes'
 import {
   parseSheet, WEAPONS, ARMORS, TALENTS, SPELLS, STAT_LABELS,
   type SimpleJdrSheet, type StatKey, type SpellKey
@@ -243,6 +255,7 @@ import {
 const props = defineProps<{
   characterId: string
   inCombat: boolean | undefined
+  target?: CombatTarget | null
   sheetData: string | null | undefined
   canEdit: boolean
   campaignId?: string | null
@@ -254,12 +267,33 @@ const emit = defineEmits<{
 }>()
 
 const chatStore = ChatStore()
+const combatStore = CombatStore()
 const sheet = ref<SimpleJdrSheet>(parseSheet(props.sheetData))
+const resolving = ref(false)
 
 watch(() => props.sheetData, (val) => {
   sheet.value = parseSheet(val)
 })
 
+// ── Dice helpers ────────────────────────────────────────────────────
+function d20(): number { return Math.floor(Math.random() * 20) + 1 }
+
+function evalFormula(formula: string): { total: number; detail: string } {
+  const m = formula.match(/^(\d+)d(\d+)([+-]\d+)?$/)
+  if (!m) return { total: 0, detail: '?' }
+  const count = parseInt(m[1]!)
+  const sides = parseInt(m[2]!)
+  const bonus = m[3] ? parseInt(m[3]) : 0
+  const rolls: number[] = []
+  for (let i = 0; i < count; i++) rolls.push(Math.floor(Math.random() * sides) + 1)
+  const diceSum = rolls.reduce((a, b) => a + b, 0)
+  const total = Math.max(1, diceSum + bonus)
+  const rollPart = count === 1 ? `${rolls[0]}` : `[${rolls.join('+')}]=${diceSum}`
+  const bonusPart = bonus > 0 ? `+${bonus}` : bonus < 0 ? `${bonus}` : ''
+  return { total, detail: `${rollPart}${bonusPart}` }
+}
+
+// ── Chat ────────────────────────────────────────────────────────────
 async function sendRoll(formula: string, label: string) {
   if (!props.campaignId) return
   await chatStore.sendMessage(`/r ${formula} [${label}]`, props.campaignId, props.authorId)
@@ -269,6 +303,72 @@ async function rollStat(stat: StatKey) {
   await sendRoll(rollCheck(sheet.value, stat), STAT_LABELS[stat])
 }
 
+// ── Combat resolution ───────────────────────────────────────────────
+async function resolveAttack(type: 'melee' | 'range') {
+  if (!props.campaignId) return
+
+  const t = props.target
+  if (!t) {
+    // No target: plain roll to chat
+    const formula = type === 'melee' ? rollAttackMelee(sheet.value) : rollAttackRange(sheet.value)
+    await sendRoll(formula, type === 'melee' ? 'Attaque mêlée' : 'Attaque distance')
+    return
+  }
+
+  resolving.value = true
+  try {
+    const atkStat = type === 'melee' ? sheet.value.force : sheet.value.agilite
+    const talentBonus = type === 'range' && sheet.value.talent === 'tireur' ? 2 : 0
+    const die = d20()
+    const total = die + atkStat + talentBonus
+    const isNat20 = die === 20
+    const isNat1 = die === 1
+    const defense = t.defense ?? 10
+    const hit = isNat20 || (!isNat1 && total >= defense)
+    const typeLabel = type === 'melee' ? 'Attaque mêlée' : 'Attaque distance'
+    const bonusStr = (atkStat + talentBonus) >= 0 ? `+${atkStat + talentBonus}` : `${atkStat + talentBonus}`
+
+    let msg = `**${typeLabel}** vs *${t.name}* (Déf. ${defense}) — ${die}${bonusStr} = **${total}**`
+    if (isNat20) msg += ' ⚡ **CRITIQUE !**'
+    else if (isNat1) msg += ' 💀 Échec critique'
+    else if (hit) msg += ' ✅ Touché'
+    else msg += ' ❌ Raté'
+
+    if (hit && t.characterId) {
+      const dmgFormula = type === 'melee' ? rollDamageMelee(sheet.value) : rollDamageRange(sheet.value)
+      const { total: rawDmg, detail: dmgDetail } = evalFormula(dmgFormula)
+      let dmg = rawDmg
+      if (isNat20) dmg = dmg * 2
+      // Talent berserker: +2 dégâts si attaquant < 5 PV
+      if (sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 5) dmg += 2
+      msg += ` — Dégâts : ${dmgDetail}${isNat20 ? ' ×2' : ''} = **${dmg}**`
+
+      const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
+      msg += ` (${t.name} : ${newHp}/${t.maxHp ?? '?'} PV)`
+
+      // Apply to character sheet
+      await api.put(`/character/${t.characterId}/sheet`, { pvCurrent: newHp })
+
+      // Sync combat tracker HP
+      if (combatStore.session && props.campaignId) {
+        await combatStore.updateParticipant(
+          props.campaignId,
+          combatStore.session.id,
+          t.participantId,
+          { currentHp: newHp },
+        )
+      }
+
+      if (newHp === 0) msg += ' 💀 **Inconscient !**'
+    }
+
+    await chatStore.sendMessage(msg, props.campaignId, props.authorId)
+  } finally {
+    resolving.value = false
+  }
+}
+
+// ── Sheet mutations ─────────────────────────────────────────────────
 const STATS: { key: StatKey; label: string }[] = [
   { key: 'force',   label: 'Force' },
   { key: 'agilite', label: 'Agilité' },
@@ -282,22 +382,10 @@ function formatStat(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`
 }
 
-const weaponModel = computed({
-  get: () => sheet.value.weapon,
-  set: () => {},
-})
-const armorModel = computed({
-  get: () => sheet.value.armor,
-  set: () => {},
-})
-const talentModel = computed({
-  get: () => sheet.value.talent,
-  set: () => {},
-})
-const magicModel = computed({
-  get: () => sheet.value.magicEnabled,
-  set: () => {},
-})
+const weaponModel = computed({ get: () => sheet.value.weapon, set: () => {} })
+const armorModel = computed({ get: () => sheet.value.armor, set: () => {} })
+const talentModel = computed({ get: () => sheet.value.talent, set: () => {} })
+const magicModel = computed({ get: () => sheet.value.magicEnabled, set: () => {} })
 
 const weaponOptions = Object.entries(WEAPONS).map(([k, v]) => ({ label: `${v.label} (${v.dice})`, value: k }))
 const armorOptions = Object.entries(ARMORS).map(([k, v]) => ({ label: `${v.label} (+${v.defBonus} Déf)`, value: k }))
@@ -370,5 +458,25 @@ async function patch(data: Record<string, unknown>) {
 
 .stat-card:hover .dice-hint {
   opacity: 1;
+}
+
+.target-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.target-def-chip {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
 }
 </style>

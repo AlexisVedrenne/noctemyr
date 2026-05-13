@@ -63,4 +63,5 @@ export const TokenDtoSchema = z.object({
   createdAt: z.string(),
 });
 
+export type CharacterLightDto = z.infer<typeof CharacterLightDtoSchema>;
 export type TokenDto = z.infer<typeof TokenDtoSchema> & { conditions: TokenConditionDto[] };
