@@ -438,7 +438,7 @@ function rollInitiativeForToken(token: TokenDto): number {
   const key = campaignStore.currentCampaign?.gameSystemKey;
   if (key === 'simple-jdr' && token.character?.sheetData) {
     const sheet = parseSheet(token.character.sheetData);
-    return rollD20() + sheet.agilite;
+    return rollD20() + sheet.agilite + (sheet.talent === 'agile' ? 2 : 0);
   }
   return rollD20();
 }

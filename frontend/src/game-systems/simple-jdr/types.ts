@@ -1,8 +1,16 @@
 export type WeaponKey = 'dague' | 'epee' | 'hache_lourde' | 'arc'
 export type ArmorKey = 'legere' | 'moyenne' | 'lourde'
-export type TalentKey = 'berserker' | 'tireur' | 'mage_ne' | 'agile' | 'medecin' | 'leader'
-export type SpellKey = 'projectile_magique' | 'soin' | 'bouclier' | 'explosion'
+export type TalentKey = 'berserker' | 'tireur' | 'mage_ne' | 'agile'
+export type SpellKey =
+  | 'projectile_magique' | 'givre' | 'eclair'
+  | 'soin' | 'bouclier' | 'lien_mystique'
+  | 'explosion' | 'tempete' | 'resurrection'
+export type TechniqueKey =
+  | 'frappe_puissante' | 'parade' | 'cri_de_guerre'
+  | 'tir_precis' | 'esquive' | 'riposte'
+  | 'premiers_secours' | 'intimidation'
 export type StatKey = 'force' | 'agilite' | 'esprit' | 'social'
+export type SpellTier = 1 | 2 | 3
 
 export interface SimpleJdrSheet {
   force: number
@@ -18,14 +26,15 @@ export interface SimpleJdrSheet {
   armor: ArmorKey | null
   talent: TalentKey | null
   spells: SpellKey[]
+  techniques: TechniqueKey[]
   magicEnabled: boolean
 }
 
 export const WEAPONS: Record<WeaponKey, { label: string; dice: string }> = {
-  dague:       { label: 'Dague',        dice: '1d4' },
-  epee:        { label: 'Épée',         dice: '1d6' },
-  hache_lourde:{ label: 'Hache lourde', dice: '1d8' },
-  arc:         { label: 'Arc',          dice: '1d6' },
+  dague:        { label: 'Dague',        dice: '1d4' },
+  epee:         { label: 'Épée',         dice: '1d6' },
+  hache_lourde: { label: 'Hache lourde', dice: '1d8' },
+  arc:          { label: 'Arc',          dice: '1d6' },
 }
 
 export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPenalty: number }> = {
@@ -37,17 +46,48 @@ export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPena
 export const TALENTS: Record<TalentKey, { label: string; description: string }> = {
   berserker: { label: 'Berserker', description: '+2 dégâts sous 5 PV' },
   tireur:    { label: 'Tireur',    description: '+2 attaque à distance' },
-  mage_ne:   { label: 'Mage né',  description: '+3 mana' },
+  mage_ne:   { label: 'Mage né',  description: '+3 mana max' },
   agile:     { label: 'Agile',    description: '+2 initiative' },
-  medecin:   { label: 'Médecin',  description: 'Soins doublés hors combat' },
-  leader:    { label: 'Leader',   description: 'Alliés proches +1 moral' },
+
 }
 
-export const SPELLS: Record<SpellKey, { label: string; cost: number; effect: string }> = {
-  projectile_magique: { label: 'Projectile magique', cost: 1, effect: '1d6 dégâts' },
-  soin:               { label: 'Soin',               cost: 2, effect: 'Rend 1d8 PV' },
-  bouclier:           { label: 'Bouclier',            cost: 1, effect: '+2 défense 1 tour' },
-  explosion:          { label: 'Explosion',           cost: 3, effect: '1d10 zone' },
+export interface SpellDefinition {
+  label: string
+  cost: number
+  effect: string
+  tier: SpellTier
+}
+
+export const SPELLS: Record<SpellKey, SpellDefinition> = {
+  // Tier 1 — 1 mana
+  projectile_magique: { label: 'Projectile',    cost: 1, effect: '1d6+esprit dégâts',        tier: 1 },
+  givre:              { label: 'Givre',          cost: 1, effect: '1d4 dégâts, cible ralentie', tier: 1 },
+  eclair:             { label: 'Éclair',         cost: 1, effect: '1d4 dégâts, cible −2 atk',  tier: 1 },
+  // Tier 2 — 2 mana
+  soin:               { label: 'Soin',           cost: 2, effect: '1d8 PV récupérés',          tier: 2 },
+  bouclier:           { label: 'Bouclier',       cost: 2, effect: '+3 défense 1 tour',          tier: 2 },
+  lien_mystique:      { label: 'Lien mystique',  cost: 2, effect: 'Cible immobilisée 1 tour',   tier: 2 },
+  // Tier 3 — 3 mana
+  explosion:          { label: 'Explosion',      cost: 3, effect: '1d10+esprit, zone',          tier: 3 },
+  tempete:            { label: 'Tempête',        cost: 3, effect: '2d6 à tous ennemis proches', tier: 3 },
+  resurrection:       { label: 'Résurrection',   cost: 3, effect: 'Cible à 0 PV → 1d8 PV',    tier: 3 },
+}
+
+export interface TechniqueDefinition {
+  label: string
+  description: string
+  icon: string
+}
+
+export const TECHNIQUES: Record<TechniqueKey, TechniqueDefinition> = {
+  frappe_puissante: { label: 'Frappe puissante', description: '+1d4 dégâts bonus',            icon: 'mdi-axe' },
+  parade:           { label: 'Parade',           description: 'Annule une attaque reçue',     icon: 'mdi-shield-sword' },
+  cri_de_guerre:    { label: 'Cri de guerre',    description: 'Alliés +1 attaque ce tour',    icon: 'mdi-bullhorn' },
+  tir_precis:       { label: 'Tir précis',       description: 'Ignore 3 pts de défense',      icon: 'mdi-target-arrow' },
+  esquive:          { label: 'Esquive',          description: '+2 défense ce tour',            icon: 'mdi-run-fast' },
+  riposte:          { label: 'Riposte',          description: 'Contre-attaque 1d6 si raté',   icon: 'mdi-sword-cross' },
+  premiers_secours: { label: 'Premiers secours', description: 'Soigne 1d4 PV (hors combat)',  icon: 'mdi-medical-bag' },
+  intimidation:     { label: 'Intimidation',     description: 'Ennemi ciblé −2 attaque',      icon: 'mdi-account-alert' },
 }
 
 export const STAT_LABELS: Record<StatKey, string> = {
@@ -65,6 +105,7 @@ export function defaultSheet(): SimpleJdrSheet {
     defense: 10,
     weapon: null, armor: null, talent: null,
     spells: [],
+    techniques: [],
     magicEnabled: false,
   }
 }
@@ -72,7 +113,8 @@ export function defaultSheet(): SimpleJdrSheet {
 export function parseSheet(sheetData: string | null | undefined): SimpleJdrSheet {
   if (!sheetData) return defaultSheet()
   try {
-    return JSON.parse(sheetData) as SimpleJdrSheet
+    const parsed = JSON.parse(sheetData) as Partial<SimpleJdrSheet>
+    return { ...defaultSheet(), ...parsed }
   } catch {
     return defaultSheet()
   }

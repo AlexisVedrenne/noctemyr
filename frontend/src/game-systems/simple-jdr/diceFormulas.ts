@@ -10,7 +10,8 @@ function weaponDice(sheet: SimpleJdrSheet): string {
 }
 
 export function rollInitiative(sheet: SimpleJdrSheet): string {
-  return `1d20${sign(sheet.agilite)}`
+  const bonus = sheet.agilite + (sheet.talent === 'agile' ? 2 : 0)
+  return `1d20${sign(bonus)}`
 }
 
 export function rollAttackMelee(sheet: SimpleJdrSheet): string {

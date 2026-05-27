@@ -3,15 +3,15 @@
     :model-value="props.modelValue"
     @update:model-value="emit('update:modelValue', $event)"
     @hide="emit('update:modelValue', false)"
-    :position="position === 'left' ? 'left' : 'left'"
+    :position="isPanel ? 'left' : 'standard'"
     seamless
-    :transition-show="position === 'left' ? 'slide-right' : undefined"
-    :transition-hide="position === 'left' ? 'slide-left' : undefined"
+    :transition-show="isPanel ? 'slide-right' : undefined"
+    :transition-hide="isPanel ? 'slide-left' : undefined"
   >
-    <q-card :class="position === 'left' ? 'sheet-panel' : 'sheet-card'">
+    <q-card style="width: 50rem;"  :class="isPanel ? 'sheet-panel' : 'sheet-card'">
 
       <!-- ═══ MODE LEFT : header compact ═══ -->
-      <template v-if="position === 'left'">
+      <template v-if="isPanel">
         <q-card-section class="panel-header q-pa-sm">
           <div class="row items-center no-wrap q-gutter-xs">
             <q-avatar size="36px" :color="avatarColor(character.name)">
@@ -20,12 +20,14 @@
             </q-avatar>
             <div class="col min-width-0">
               <div class="text-caption text-cream text-weight-bold ellipsis">{{ character.name }}</div>
-              <div v-if="maxHp > 0" class="row items-center q-gutter-xs">
-                <div class="hp-bar-track col">
-                  <div class="hp-bar-fill" :style="hpBarStyle" />
+              <template v-if="summary">
+                <div v-for="res in summary.resources" :key="res.key" class="row items-center q-gutter-xs q-mt-xs">
+                  <div class="res-bar-track col">
+                    <div class="res-bar-fill" :style="resourceBarStyle(res)" />
+                  </div>
+                  <span class="text-caption text-muted hp-label">{{ res.current }}/{{ res.max }}</span>
                 </div>
-                <span class="text-caption text-muted hp-label">{{ currentHp }}/{{ maxHp }}</span>
-              </div>
+              </template>
             </div>
             <q-btn flat round dense size="xs" icon="close" color="grey-6"
               @click="emit('update:modelValue', false)" />
@@ -71,112 +73,99 @@
           <q-btn flat round icon="close" @click="emit('update:modelValue', false)" />
         </q-card-section>
       </template>
+    <!-- ── Tab bar ── -->
+    <div v-if="gameSystemKey" class="tab-bar">
+      <div class="tab-item" :class="{ 'tab-active': tab === 'sheet' }" @click="tab = 'sheet'">
+        <q-icon name="mdi-dice-d20" size="13px" />
+        <span>Fiche</span>
+      </div>
+      <div class="tab-item" :class="{ 'tab-active': tab === 'inventory' }" @click="tab = 'inventory'">
+        <q-icon name="mdi-bag-personal" size="13px" />
+        <span>Inventaire</span>
+      </div>
+    </div>
 
-      <!-- Tabs -->
-      <q-tabs
-        v-model="tab"
-        dense
-        align="left"
-        active-color="accent"
-        indicator-color="accent"
-        class="q-px-md"
-      >
-        <q-tab v-if="gameSystemKey" no-caps name="sheet" icon="casino" label="Fiche" />
-        <q-tab no-caps name="inventory" icon="mdi-bag-personal" label="Inventaire" />
-      </q-tabs>
-      <q-separator />
+    <!-- ── Content ── -->
+    <q-scroll-area :class="isPanel ? 'panel-scroll' : 'dialog-scroll'">
+      <q-tab-panels v-model="tab" animated>
+        <!-- SHEET TAB -->
+        <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
+          <SimpleJdrCharacterSheet
+            v-if="gameSystemKey === 'simple-jdr'"
+            :character-id="character.id"
+            :in-combat="inCombat"
+            :target="target ?? null"
+            :sheet-data="localSheetData"
+            :can-edit="canEdit"
+            :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
+            :author-id="character.id"
+            :compact="isPanel"
+            @updated="localSheetData = $event"
+            @summary="summary = $event"
+          />
+        </q-tab-panel>
 
-      <q-scroll-area :class="position === 'left' ? 'panel-scroll' : 'dialog-scroll'">
-        <q-tab-panels v-model="tab" animated>
-          <!-- SHEET TAB -->
-          <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
-            <SimpleJdrCharacterSheet
-              v-if="gameSystemKey === 'simple-jdr'"
-              :character-id="character.id"
-              :in-combat="inCombat"
-              :target="target ?? null"
-              :sheet-data="localSheetData"
-              :can-edit="canEdit"
-              :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
-              :author-id="character.id"
-              @updated="localSheetData = $event"
-            />
-          </q-tab-panel>
-
-          <!-- INVENTORY TAB -->
-          <q-tab-panel name="inventory" class="q-pa-sm">
-            <div class="row justify-between items-center q-mb-sm q-px-xs">
-              <div class="text-subtitle2">
-                {{ items.length }} objet{{ items.length !== 1 ? 's' : '' }}
-              </div>
-              <q-btn
-                v-if="canEdit"
-                flat round dense
-                icon="add"
-                color="accent"
-                @click="openAddDialog"
-              />
+        <!-- INVENTORY TAB -->
+        <q-tab-panel name="inventory" class="q-pa-sm">
+          <div class="row justify-between items-center q-mb-sm q-px-xs">
+            <div class="text-subtitle2">
+              {{ items.length }} objet{{ items.length !== 1 ? 's' : '' }}
             </div>
+            <q-btn v-if="canEdit" flat round dense icon="add" color="accent" @click="openAddDialog" />
+          </div>
 
-            <q-list separator>
-              <q-item v-for="item in items" :key="item.id" dense>
-                <q-item-section>
-                  <q-item-label class="row items-center q-gutter-xs">
-                    <span>{{ item.name }}</span>
-                    <q-btn
-                      v-if="item.description || item.imageMediaFileId"
-                      flat round dense size="xs"
-                      icon="visibility"
-                      color="grey-5"
-                      @click="openItemViewer(item)"
-                    >
-                      <q-tooltip>Voir le contenu</q-tooltip>
-                    </q-btn>
-                  </q-item-label>
-                </q-item-section>
+          <q-list separator>
+            <q-item v-for="item in items" :key="item.id" dense>
+              <q-item-section>
+                <q-item-label class="row items-center q-gutter-xs">
+                  <span>{{ item.name }}</span>
+                  <q-btn
+                    v-if="item.description || item.imageMediaFileId"
+                    flat round dense size="xs" icon="visibility" color="grey-5"
+                    @click="openItemViewer(item)"
+                  >
+                    <q-tooltip>Voir le contenu</q-tooltip>
+                  </q-btn>
+                </q-item-label>
+              </q-item-section>
 
-                <q-item-section side style="min-width: 80px">
-                  <div v-if="canEdit" class="row items-center q-gutter-xs">
-                    <q-btn flat round dense size="xs" icon="remove" @click="changeQty(item, -1)" :disable="item.quantity <= 1" />
-                    <span class="text-caption text-weight-medium">{{ item.quantity }}</span>
-                    <q-btn flat round dense size="xs" icon="add" @click="changeQty(item, +1)" />
-                  </div>
-                  <span v-else class="text-caption">x{{ item.quantity }}</span>
-                </q-item-section>
+              <q-item-section side style="min-width: 80px">
+                <div v-if="canEdit" class="row items-center q-gutter-xs">
+                  <q-btn flat round dense size="xs" icon="remove" @click="changeQty(item, -1)" :disable="item.quantity <= 1" />
+                  <span class="text-caption text-weight-medium">{{ item.quantity }}</span>
+                  <q-btn flat round dense size="xs" icon="add" @click="changeQty(item, +1)" />
+                </div>
+                <span v-else class="text-caption">x{{ item.quantity }}</span>
+              </q-item-section>
 
-                <q-item-section v-if="canEdit" side>
-                  <div class="row items-center">
-                    <q-btn
-                      v-if="campaignCharacters.length > 1"
-                      flat round dense size="xs"
-                      icon="mdi-account-arrow-right"
-                      color="grey-5"
-                      @click="openGiveDialog(item)"
-                    >
-                      <q-tooltip>Donner à un autre personnage</q-tooltip>
-                    </q-btn>
-                    <q-btn
-                      flat round dense size="xs"
-                      icon="delete"
-                      class="delete-btn"
-                      @click="confirmDeleteItem(item)"
-                    >
-                      <q-tooltip>Supprimer</q-tooltip>
-                    </q-btn>
-                  </div>
-                </q-item-section>
-              </q-item>
+              <q-item-section v-if="canEdit" side>
+                <div class="row items-center">
+                  <q-btn
+                    v-if="campaignCharacters.length > 1"
+                    flat round dense size="xs" icon="mdi-account-arrow-right" color="grey-5"
+                    @click="openGiveDialog(item)"
+                  >
+                    <q-tooltip>Donner à un autre personnage</q-tooltip>
+                  </q-btn>
+                  <q-btn flat round dense size="xs" icon="delete" class="delete-btn" @click="confirmDeleteItem(item)">
+                    <q-tooltip>Supprimer</q-tooltip>
+                  </q-btn>
+                </div>
+              </q-item-section>
+            </q-item>
 
-              <q-item v-if="items.length === 0">
-                <q-item-section class="text-center q-py-lg">
-                  <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-8" class="q-mb-sm self-center" />
-                  <div class="text-grey-6 text-caption">Inventaire vide</div>
-                </q-item-section>
-              </q-item>
-            </q-list>
-          </q-tab-panel>
-        </q-tab-panels>
-      </q-scroll-area>
+            <q-item v-if="items.length === 0">
+              <q-item-section class="text-center q-py-lg">
+                <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-8" class="q-mb-sm self-center" />
+                <div class="text-grey-6 text-caption">Inventaire vide</div>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-tab-panel>
+      </q-tab-panels>
+    </q-scroll-area>
+
+
     </q-card>
 
     <!-- Add/Edit item dialog -->
@@ -231,12 +220,13 @@ import { useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto } from 'src/interfaces/api/map/tokenDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
-import type { MapPinDto, MapPinType } from 'src/interfaces/api/map/mapPinDto';
+import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { InventoryStore } from 'src/stores/inventory';
 import { CombatStore } from 'src/stores/combat';
 import { api } from 'src/boot/axios';
-import { parseSheet } from 'src/game-systems/simple-jdr/types';
+import type { SheetSummary, SheetResourceSummary } from 'src/game-systems/sheetSummary';
+import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import MapPinViewer from './MapPinViewer.vue';
 import SimpleJdrCharacterSheet from 'src/game-systems/simple-jdr/SimpleJdrCharacterSheet.vue';
 
@@ -257,10 +247,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
 const $q = useQuasar();
-
 const inventoryStore = InventoryStore();
 const combatStore = CombatStore();
 
+const isPanel = computed(() => props.position === 'left');
 const tab = ref(props.gameSystemKey ? 'sheet' : 'inventory');
 const localSheetData = ref<string | null | undefined>(props.character.sheetData);
 
@@ -286,7 +276,7 @@ onMounted(() => {
   void inventoryStore.fetchInventory(props.character.id);
 });
 
-// ── Left-mode: HP bar ──────────────────────────────────────────────
+// ── Left-mode: header summary ─────────────────────────────────────
 const AVATAR_COLORS = [
   '#b3261e', '#e55b13', '#d18a47', '#c9a227', '#7da63f',
   '#2d7a6e', '#4a6b9a', '#7b4fa6', '#9a3d6e',
@@ -295,19 +285,22 @@ function avatarColor(name: string): string {
   return AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length] ?? '#e55b13';
 }
 
-const parsedSheet = computed(() => {
-  if (props.position !== 'left' || props.gameSystemKey !== 'simple-jdr') return null;
-  return parseSheet(localSheetData.value);
-});
-const currentHp = computed(() => parsedSheet.value?.pvCurrent ?? 0);
-const maxHp = computed(() => parsedSheet.value?.pvMax ?? 0);
-const hpBarStyle = computed(() => {
-  const pct = maxHp.value > 0 ? Math.max(0, Math.min(1, currentHp.value / maxHp.value)) : 0;
-  const r = Math.round(179 - pct * (179 - 125));
-  const g = Math.round(38 + pct * (166 - 38));
-  const b = Math.round(30 + pct * (63 - 30));
-  return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
-});
+const summary = ref<SheetSummary | null>(null);
+
+function resourceBarStyle(res: SheetResourceSummary): Record<string, string> {
+  const pct = res.max > 0 ? Math.max(0, Math.min(1, res.current / res.max)) : 0;
+  const width = `${Math.round(pct * 100)}%`;
+  if (res.color === 'hp') {
+    const r = Math.round(179 - pct * (179 - 125));
+    const g = Math.round(38 + pct * (166 - 38));
+    const b = Math.round(30 + pct * (63 - 30));
+    return { width, background: `rgb(${r}, ${g}, ${b})` };
+  }
+  if (res.color === 'mana') {
+    return { width, background: 'linear-gradient(90deg,#5b21b6,#8b5cf6)' };
+  }
+  return { width, background: '#666' };
+}
 
 // ── Inventory ──────────────────────────────────────────────────────
 const addDialogOpen = ref(false);
@@ -322,18 +315,15 @@ function openAddDialog() {
 
 async function submitItem() {
   if (!form.value.name.trim()) return;
+  const payload = {
+    name: form.value.name,
+    quantity: form.value.quantity,
+    ...(form.value.description ? { description: form.value.description } : {}),
+  };
   if (editingItem.value) {
-    await inventoryStore.updateItem(props.character.id, editingItem.value.id, {
-      name: form.value.name,
-      ...(form.value.description ? { description: form.value.description } : {}),
-      quantity: form.value.quantity,
-    });
+    await inventoryStore.updateItem(props.character.id, editingItem.value.id, payload);
   } else {
-    await inventoryStore.addItem(props.character.id, {
-      name: form.value.name,
-      ...(form.value.description ? { description: form.value.description } : {}),
-      quantity: form.value.quantity,
-    });
+    await inventoryStore.addItem(props.character.id, payload);
   }
   addDialogOpen.value = false;
 }
@@ -343,8 +333,8 @@ async function changeQty(item: InventoryItemDto, delta: number) {
   if (newQty < 1) return;
   await inventoryStore.updateItem(props.character.id, item.id, {
     name: item.name,
-    ...(item.description ? { description: item.description } : {}),
     quantity: newQty,
+    ...(item.description ? { description: item.description } : {}),
   });
 }
 
@@ -367,28 +357,9 @@ function openItemViewer(item: InventoryItemDto) {
   itemViewerOpen.value = true;
 }
 
-const syntheticPin = computed<MapPinDto | null>(() => {
-  const item = viewingItem.value;
-  if (!item) return null;
-  const type = (item.sourcePinType as MapPinType | undefined) ?? (item.imageMediaFileId ? 'Image' : 'Text');
-  return {
-    id: item.sourcePinId ?? '',
-    mapStageId: '',
-    posX: 0, posY: 0,
-    type,
-    title: item.name,
-    ...(item.description ? { content: item.description } : {}),
-    ...(item.imageMediaFileId ? { mediaFileId: item.imageMediaFileId } : {}),
-    isVisibleToPlayers: true,
-    isClickable: false,
-    isPickupable: false,
-    isPickedUp: false,
-    triggerOnApproach: false,
-    triggerRadius: 0,
-    createdAt: item.createdAt,
-    updatedAt: item.createdAt,
-  };
-});
+const syntheticPin = computed<MapPinDto | null>(() =>
+  viewingItem.value ? itemToMapPin(viewingItem.value) : null,
+);
 
 const giveDialogOpen = ref(false);
 const givingItem = ref<InventoryItemDto | null>(null);
@@ -464,6 +435,39 @@ async function submitGive() {
   min-height: 0;
 }
 
+/* ── Tab bar ── */
+.tab-bar {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+
+.tab-item:hover {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.tab-active {
+  color: #e8b467 !important;
+  border-bottom-color: #e8b467;
+}
+
 .turn-banner {
   display: flex;
   align-items: center;
@@ -509,14 +513,14 @@ async function submitGive() {
   flex-shrink: 0;
 }
 
-.hp-bar-track {
+.res-bar-track {
   height: 4px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 2px;
   overflow: hidden;
 }
 
-.hp-bar-fill {
+.res-bar-fill {
   height: 100%;
   border-radius: 2px;
   transition: width 300ms ease;
