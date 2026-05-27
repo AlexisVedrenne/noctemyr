@@ -339,7 +339,7 @@
     <CharacterSheetDialog
       v-if="selectedToken?.character"
       v-model="sheetPanelOpen"
-      position="left"
+      :position="combatStore.hasActiveSession ? 'left' : 'standard'"
       :character="selectedToken.character"
       :is-m-j="isMJ"
       :current-user-id="currentUserId"
@@ -398,7 +398,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { GameStore } from 'src/stores/game';
 import { CampaignStore } from 'src/stores/campaign';
@@ -553,11 +553,12 @@ const selectedToken = computed(() => {
 });
 
 const sheetPanelOpen = ref(false);
-watch(
-  () => tokenStore.selected.tokenId,
-  (id) => { sheetPanelOpen.value = !!(id && tokens.value.find((t) => t.id === id)?.character); },
-  { immediate: true },
-);
+watch(() => tokenStore.selected.tokenId, (id) => {
+  if (!id) { sheetPanelOpen.value = false; return; }
+  if (combatStore.hasActiveSession) {
+    sheetPanelOpen.value = !!(tokens.value.find((t) => t.id === id)?.character);
+  }
+});
 
 // const selectedTokenCanEdit = computed(() =>
 //   isMJ.value || selectedToken.value?.character?.owner?.id === currentUserId.value,
@@ -821,7 +822,7 @@ const radiusPins = computed(() => {
 const {
   isOwnerOf, hitTestToken, startTokenDrag,
   handleSelect, handleDelete, onDrop,
-  moveSelectedTokenBy, flushKeyboardMove, openCharacterSheet,
+  moveSelectedTokenBy, flushKeyboardMove,
 } = useTokenInteraction(
   () => isMJ.value,
   () => currentUserId.value,
@@ -1048,7 +1049,10 @@ async function onMapClick(e: MouseEvent) {
 function onMapDblClick(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
   const hit = hitTestToken(x, y);
-  if (hit) openCharacterSheet(hit.id);
+  if (hit && isOwnerOf(hit)) {
+    handleSelect(hit.id);
+    void nextTick(() => { sheetPanelOpen.value = true; });
+  }
 }
 async function onMapContextMenu(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
@@ -1352,10 +1356,10 @@ onBeforeUnmount(() => {
   z-index: 200;
   display: flex;
   flex-direction: column;
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(12px);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.5);
+  background: rgba(15, 23, 42, 0.25);
+  backdrop-filter: blur(16px);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 
@@ -1364,7 +1368,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.2);
   flex-shrink: 0;
 }
 

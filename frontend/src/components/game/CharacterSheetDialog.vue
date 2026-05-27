@@ -1,11 +1,10 @@
 <template>
   <q-dialog
-    :ref="(el: unknown) => { if (props.modelValue === undefined) (dialogRef as unknown as { value: unknown }).value = el }"
     :model-value="props.modelValue"
     @update:model-value="emit('update:modelValue', $event)"
-    @hide="onDialogHide"
-    :position="position === 'left' ? 'left' : 'standard'"
-    :seamless="position === 'left'"
+    @hide="emit('update:modelValue', false)"
+    :position="position === 'left' ? 'left' : 'left'"
+    seamless
     :transition-show="position === 'left' ? 'slide-right' : undefined"
     :transition-hide="position === 'left' ? 'slide-left' : undefined"
   >
@@ -69,7 +68,7 @@
             </div>
           </div>
           <q-space />
-          <q-btn flat round icon="close" @click="onDialogCancel" />
+          <q-btn flat round icon="close" @click="emit('update:modelValue', false)" />
         </q-card-section>
       </template>
 
@@ -228,7 +227,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import { useDialogPluginComponent, useQuasar } from 'quasar';
+import { useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto } from 'src/interfaces/api/map/tokenDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
@@ -256,8 +255,7 @@ const props = defineProps<{
   target?: CombatTarget | null;
 }>();
 
-const emit = defineEmits([...useDialogPluginComponent.emits, 'update:modelValue']);
-const { dialogRef, onDialogHide, onDialogCancel } = useDialogPluginComponent();
+const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
 const $q = useQuasar();
 
 const inventoryStore = InventoryStore();
@@ -438,8 +436,8 @@ async function submitGive() {
 }
 
 .dialog-scroll {
-  min-height: 360px;
-  max-height: 65vh;
+  height: 60vh;
+  max-height: 60vh;
 }
 
 /* ── Mode left (panneau combat) ── */

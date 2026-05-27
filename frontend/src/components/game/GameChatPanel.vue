@@ -385,11 +385,11 @@ defineExpose({ quickRoll });
 }
 
 .chat-filter-bar {
-  background: rgba(15, 23, 42, 0.3);
+  background: transparent;
 }
 
 .chat-whisper-row {
-  background: rgba(15, 23, 42, 0.3);
+  background: transparent;
 }
 
 .whisper-select {
@@ -409,7 +409,7 @@ defineExpose({ quickRoll });
 }
 
 .chat-input {
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.45);
   border-radius: 8px;
   padding: 2px 10px;
   backdrop-filter: blur(8px);
