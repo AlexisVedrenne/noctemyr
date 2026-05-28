@@ -1,133 +1,138 @@
 <template>
   <div class="tool-dock">
-    <div v-if="mapStore.currentStage?.dayNightEnabled" class="ambiance-panel">
-      <div class="section-label">Cycle jour / nuit</div>
-      <div class="row items-center q-gutter-xs q-mb-xs">
-        <q-icon :name="timeIcon" size="16px" color="amber-6" />
-        <span class="time-label">{{ formatTime(localTime) }}</span>
-      </div>
-      <q-slider
-        :model-value="localTime"
-        :min="0"
-        :max="24"
-        :step="0.25"
-        dark
-        color="amber-6"
-        class="q-mb-xs"
-        @update:model-value="onSliderChange"
-      />
-      <div class="time-btns">
-        <q-btn dense flat no-caps size="sm" color="grey-5" label="−1h" @click="adjustTime(-1)" />
-        <q-btn dense flat no-caps size="sm" color="grey-5" label="−15m" @click="adjustTime(-0.25)" />
-        <q-btn dense flat no-caps size="sm" color="grey-5" label="+15m" @click="adjustTime(0.25)" />
-        <q-btn dense flat no-caps size="sm" color="grey-5" label="+1h" @click="adjustTime(1)" />
-      </div>
-    </div>
-    <div class="tool-btns">
-      <q-btn round dense flat size="sm" icon="pan_tool" color="accent" />
-      <q-btn round dense flat size="sm" icon="mdi-ruler" color="accent" />
-      <q-btn round dense flat size="sm" icon="brush" color="accent" />
-      <q-btn round dense flat size="sm" icon="place" color="accent" />
-      <div class="dock-sep" />
-      <q-fab
-        v-if="isMJ && isPreparation"
-        round
-        dense
-        flat
-        icon="mdi-home-city"
-        color="accent"
-        direction="right"
-      >
-        <q-fab-action
-          :color="wallMode === 'select' ? 'cyan-4' : 'secondary'"
-          icon="mdi-cursor-default"
-          @click="emit('setWallMode', 'select')"
-        >
-          <q-tooltip>Sélectionner / déplacer des murs</q-tooltip>
-        </q-fab-action>
-        <q-fab-action
-          :color="wallMode === 'solid' ? 'red-6' : 'secondary'"
-          icon="mdi-wall"
-          @click="emit('setWallMode', 'solid')"
-        >
-          <q-tooltip>Mur plein (bloque vision + lumière)</q-tooltip>
-        </q-fab-action>
-        <q-fab-action
-          :color="wallMode === 'invisible' ? 'grey-5' : 'secondary'"
-          icon="mdi-square-outline"
-          @click="emit('setWallMode', 'invisible')"
-        >
-          <q-tooltip>Mur invisible</q-tooltip>
-        </q-fab-action>
-        <q-fab-action
-          :color="wallMode === 'door' ? 'yellow-6' : 'secondary'"
-          icon="mdi-door"
-          @click="emit('setWallMode', 'door')"
-        >
-          <q-tooltip>Porte</q-tooltip>
-        </q-fab-action>
-        <q-fab-action
-          :color="wallMode === 'window' ? 'light-blue-4' : 'secondary'"
-          icon="mdi-window-closed-variant"
-          @click="emit('setWallMode', 'window')"
-        >
-          <q-tooltip>Fenêtre (laisse passer la lumière)</q-tooltip>
-        </q-fab-action>
-        <q-fab-action
-          v-if="isMJ && isPreparation"
-          icon="mdi-door-open"
-          :color="addingPortal ? 'cyan-4' : 'secondary'"
-          @click="emit('togglePortal')"
-        >
-          <q-tooltip>{{ addingPortal ? 'Annuler placement' : 'Placer un portail' }}</q-tooltip>
-        </q-fab-action>
-      </q-fab>
+    <button class="tool-btn" type="button">
+      <q-icon name="mdi-hand-back-left-outline" size="17px" />
+      <q-tooltip anchor="center right" self="center left" :delay="300">Déplacer</q-tooltip>
+    </button>
+    <button class="tool-btn" type="button">
+      <q-icon name="mdi-ruler" size="17px" />
+      <q-tooltip anchor="center right" self="center left" :delay="300">Mesurer</q-tooltip>
+    </button>
+    <button class="tool-btn" type="button">
+      <q-icon name="mdi-brush-outline" size="17px" />
+      <q-tooltip anchor="center right" self="center left" :delay="300">Dessiner</q-tooltip>
+    </button>
+    <button class="tool-btn" type="button">
+      <q-icon name="mdi-map-marker-outline" size="17px" />
+      <q-tooltip anchor="center right" self="center left" :delay="300">Placer</q-tooltip>
+    </button>
 
-      <q-fab
-        v-if="isMJ"
-        round
-        dense
-        flat
-        icon="mdi-post-lamp"
-        color="accent"
-        direction="down"
+    <div class="col-sep" />
+
+    <!-- Murs (MJ + préparation) -->
+    <div v-if="isMJ && isPreparation" class="tool-row">
+      <button
+        class="tool-btn"
+        :class="{ 'tool-btn--active': expandedTool === 'walls' }"
+        type="button"
+        @click="toggleTool('walls')"
       >
-        <q-fab-action
-          :color="placingLight ? 'yellow-6' : 'secondary'"
-          icon="mdi-lightbulb-on"
-          @click="emit('toggleLightPlacement')"
-        >
-          <q-tooltip>{{ placingLight ? 'Annuler placement' : 'Placer la lumière' }}</q-tooltip>
-        </q-fab-action>
-      </q-fab>
+        <q-icon name="mdi-home-city-outline" size="17px" />
+        <q-tooltip anchor="center right" self="center left" :delay="300">Murs</q-tooltip>
+      </button>
+
+      <Transition name="subtool">
+        <div v-if="expandedTool === 'walls'" class="subtool-panel">
+          <p class="subtool-heading">Murs</p>
+
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': wallMode === 'select' }"
+            type="button"
+            @click="emit('setWallMode', 'select')"
+          >
+            <q-icon name="mdi-cursor-default" size="15px" />
+            <span>Sélectionner</span>
+          </button>
+
+          <div class="subtool-sep" />
+
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': wallMode === 'solid' }"
+            type="button"
+            @click="emit('setWallMode', 'solid')"
+          >
+            <q-icon name="mdi-wall" size="15px" class="icon--red" />
+            <span>Mur plein</span>
+          </button>
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': wallMode === 'invisible' }"
+            type="button"
+            @click="emit('setWallMode', 'invisible')"
+          >
+            <q-icon name="mdi-square-outline" size="15px" class="icon--grey" />
+            <span>Mur invisible</span>
+          </button>
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': wallMode === 'door' }"
+            type="button"
+            @click="emit('setWallMode', 'door')"
+          >
+            <q-icon name="mdi-door" size="15px" class="icon--amber" />
+            <span>Porte</span>
+          </button>
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': wallMode === 'window' }"
+            type="button"
+            @click="emit('setWallMode', 'window')"
+          >
+            <q-icon name="mdi-window-closed-variant" size="15px" class="icon--blue" />
+            <span>Fenêtre</span>
+          </button>
+
+          <div class="subtool-sep" />
+
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': addingPortal }"
+            type="button"
+            @click="emit('togglePortal')"
+          >
+            <q-icon name="mdi-door-open" size="15px" class="icon--teal" />
+            <span>{{ addingPortal ? 'Annuler portail' : 'Portail' }}</span>
+          </button>
+        </div>
+      </Transition>
+    </div>
+
+    <!-- Lumières (MJ) -->
+    <div v-if="isMJ && isPreparation" class="col-sep" />
+    <div v-if="isMJ" class="tool-row">
+      <button
+        class="tool-btn"
+        :class="{ 'tool-btn--active': expandedTool === 'lights' || placingLight }"
+        type="button"
+        @click="toggleTool('lights')"
+      >
+        <q-icon name="mdi-lamp-outline" size="17px" />
+        <q-tooltip anchor="center right" self="center left" :delay="300">Lumières</q-tooltip>
+      </button>
+
+      <Transition name="subtool">
+        <div v-if="expandedTool === 'lights'" class="subtool-panel">
+          <p class="subtool-heading">Lumières</p>
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': placingLight }"
+            type="button"
+            @click="emit('toggleLightPlacement')"
+          >
+            <q-icon name="mdi-lightbulb-on-outline" size="15px" class="icon--amber" />
+            <span>{{ placingLight ? 'Annuler placement' : 'Placer une lumière' }}</span>
+          </button>
+        </div>
+      </Transition>
     </div>
   </div>
 </template>
 
-
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { WallEditorMode } from 'src/interfaces/api/map/wallDto';
-import { MapStore } from 'src/stores/map';
-import { ref, computed, watch } from 'vue';
-import { api } from 'src/boot/axios';
-
-const mapStore = MapStore();
-const localTime = ref(mapStore.currentStage?.timeOfDay ?? 12);
-watch(
-  () => mapStore.currentStage?.timeOfDay,
-  (t) => {
-    if (t !== undefined) localTime.value = t;
-  },
-);
-const timeIcon = computed(() => {
-  const h = localTime.value;
-  if (h >= 6 && h < 8) return 'mdi-weather-sunset-up';
-  if (h >= 8 && h < 17) return 'wb_sunny';
-  if (h >= 17 && h < 20) return 'mdi-weather-sunset-down';
-  return 'dark_mode';
-});
-
-let timeDebounce: ReturnType<typeof setTimeout> | null = null;
 
 defineProps<{
   isMJ: boolean;
@@ -143,28 +148,156 @@ const emit = defineEmits<{
   toggleLightPlacement: [];
 }>();
 
-function onSliderChange(v: number | null) {
-  if (v === null) return;
-  localTime.value = v;
-  const stageId = mapStore.currentStage?.id;
-  if (!stageId) return;
-  mapStore.patchStageTimeOfDay(stageId, v);
-  if (timeDebounce) clearTimeout(timeDebounce);
-  timeDebounce = setTimeout(() => {
-    void api.put(`map/stage/${stageId}/time`, { timeOfDay: v });
-    timeDebounce = null;
-  }, 400);
-}
+const expandedTool = ref<'walls' | 'lights' | null>(null);
 
-function adjustTime(delta: number) {
-  const raw = localTime.value + delta;
-  const clamped = Math.max(0, Math.min(24, raw));
-  onSliderChange(clamped);
-}
-
-function formatTime(h: number): string {
-  const hours = Math.floor(h) % 24;
-  const mins = Math.round((h % 1) * 60);
-  return `${String(hours).padStart(2, '0')}h${String(mins).padStart(2, '0')}`;
+function toggleTool(tool: 'walls' | 'lights') {
+  expandedTool.value = expandedTool.value === tool ? null : tool;
 }
 </script>
+
+<style scoped lang="scss">
+$btn-size: 34px;
+$btn-radius: 9px;
+$btn-bg: rgba(255, 255, 255, 0.07);
+$btn-bg-hover: rgba(255, 255, 255, 0.13);
+$btn-color: rgba(165, 180, 252, 0.55);
+$btn-color-hover: rgba(238, 242, 255, 0.90);
+
+.tool-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px;
+  background: rgba(13, 12, 30, 0.90);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid rgba(99, 102, 241, 0.20);
+  border-radius: 14px;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  width: fit-content;
+}
+
+.col-sep {
+  width: $btn-size;
+  height: 1px;
+  background: rgba(167, 139, 250, 0.16);
+  margin: 3px 0;
+}
+
+.tool-btn {
+  width: $btn-size;
+  height: $btn-size;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: $btn-radius;
+  background: $btn-bg;
+  color: $btn-color;
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+
+  &:hover { background: $btn-bg-hover; color: $btn-color-hover; }
+  &--active {
+    background: rgba(99, 102, 241, 0.28) !important;
+    color: #818CF8 !important;
+    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+  }
+}
+
+// Expandable tool row — contains trigger button + floating sub-panel
+.tool-row {
+  position: relative;
+  width: $btn-size;
+  height: $btn-size;
+  flex-shrink: 0;
+}
+
+// Sub-tool panel — floats to the right of the dock
+.subtool-panel {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  background: rgba(13, 12, 30, 0.95);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 12px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.60),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+  min-width: 162px;
+  white-space: nowrap;
+}
+
+.subtool-heading {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(165, 180, 252, 0.30);
+  margin: 2px 6px 4px;
+}
+
+.subtool-sep {
+  height: 1px;
+  background: rgba(167, 139, 250, 0.12);
+  margin: 3px 4px;
+}
+
+.subtool-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(165, 180, 252, 0.60);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 130ms, color 130ms;
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.12);
+    color: rgba(238, 242, 255, 0.90);
+  }
+
+  &--active {
+    background: rgba(99, 102, 241, 0.20) !important;
+    color: #A78BFA !important;
+  }
+}
+
+// Icon color helpers
+.icon--red   { color: #F87171; }
+.icon--grey  { color: #9CA3AF; }
+.icon--amber { color: #FBBF24; }
+.icon--blue  { color: #60A5FA; }
+.icon--teal  { color: #34D399; }
+
+// Slide-in from left
+.subtool-enter-active,
+.subtool-leave-active {
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.subtool-enter-from,
+.subtool-leave-to {
+  opacity: 0;
+  transform: translateX(-6px);
+}
+</style>

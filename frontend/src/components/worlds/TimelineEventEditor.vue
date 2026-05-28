@@ -23,34 +23,33 @@
 
         <!-- Date + Ordre -->
         <div class="row-fields">
-          <div class="field-group" style="flex: 1">
-            <label class="field-label">Date fictive</label>
-            <input
-              v-model="form.fictiveDate"
-              class="field-input"
-              placeholder="Ex : An 342 du Roi Aldric"
-            />
-          </div>
-          <div class="field-group field-group--order">
-            <label class="field-label">Ordre</label>
-            <input
-              v-model.number="form.sortOrder"
-              type="number"
-              class="field-input field-input--number"
-            />
-          </div>
+          <q-input
+            v-model="form.fictiveDate"
+            outlined dense dark color="primary"
+            label="Date fictive"
+            placeholder="Ex : An 342 du Roi Aldric"
+            class="dialog-input"
+            style="flex: 1"
+          />
+          <q-input
+            v-model.number="form.sortOrder"
+            outlined dense dark color="primary"
+            type="number"
+            label="Ordre"
+            class="dialog-input"
+            style="width: 80px"
+          />
         </div>
 
         <!-- Titre -->
-        <div class="field-group">
-          <label class="field-label">Titre <span class="required">*</span></label>
-          <input
-            v-model="form.title"
-            class="field-input"
-            placeholder="Nom de l'événement"
-            autofocus
-          />
-        </div>
+        <q-input
+          v-model="form.title"
+          outlined dense dark color="primary"
+          label="Titre"
+          placeholder="Nom de l'événement"
+          class="dialog-input"
+          autofocus
+        />
 
         <!-- Description TipTap -->
         <div class="field-group">
@@ -295,11 +294,6 @@ function onSubmit() {
   display: flex;
   flex-direction: column;
   gap: 5px;
-
-  &--order {
-    width: 72px;
-    flex-shrink: 0;
-  }
 }
 
 .field-label {
@@ -311,36 +305,30 @@ function onSubmit() {
   color: rgba(165, 180, 252, 0.55);
 }
 
-.required { color: #818CF8; }
-
-.field-input {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  padding: 9px 12px;
-  outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-  box-sizing: border-box;
-
-  &::placeholder { color: rgba(165, 180, 252, 0.28); }
-
-  &:focus {
-    border-color: rgba(99, 102, 241, 0.55);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-radius: 8px !important;
   }
-
-  &--number {
-    text-align: center;
-    padding: 9px 6px;
-    appearance: textfield;
-    -moz-appearance: textfield;
-    &::-webkit-inner-spin-button,
-    &::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; }
+  :deep(.q-field__control::before) {
+    border-color: rgba(167, 139, 250, 0.22) !important;
   }
+  :deep(.q-field__control:hover::before) {
+    border-color: rgba(167, 139, 250, 0.45) !important;
+  }
+  :deep(.q-field__native),
+  :deep(.q-field__input) {
+    color: #EEF2FF !important;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    &::placeholder { color: rgba(165, 180, 252, 0.28) !important; }
+  }
+  :deep(.q-field__label) {
+    color: rgba(165, 180, 252, 0.55) !important;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+  }
+  :deep(.q-field--focused .q-field__label) { color: #A78BFA !important; }
 }
 
 // ── TipTap ──

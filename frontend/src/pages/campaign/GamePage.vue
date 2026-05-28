@@ -15,17 +15,20 @@
     />
 
     <div class="canvas-container" ref="canvasContainerRef">
-      <GameToolDock
-        :isMJ="isMJ"
-        :isPreparation="campaignStatus === 'Preparation'"
-        :addingPortal="addingPortal"
-        :wallMode="wallMode"
-        :placingLight="placingLight"
-        @applyPreset="applyPreset"
-        @togglePortal="addingPortal = !addingPortal"
-        @setWallMode="setWallMode"
-        @toggleLightPlacement="onToggleLightPlacement"
-      />
+      <div class="left-dock-group">
+        <GameDayNightPanel v-if="dayNightEnabled" />
+        <GameToolDock
+          :isMJ="isMJ"
+          :isPreparation="campaignStatus === 'Preparation'"
+          :addingPortal="addingPortal"
+          :wallMode="wallMode"
+          :placingLight="placingLight"
+          @applyPreset="applyPreset"
+          @togglePortal="addingPortal = !addingPortal"
+          @setWallMode="setWallMode"
+          @toggleLightPlacement="onToggleLightPlacement"
+        />
+      </div>
 
       <!-- Spawn overlay -->
       <div v-if="spawningTemplateId" class="spawn-overlay" @click="onSpawnClick">
@@ -438,6 +441,7 @@ import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
+import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';

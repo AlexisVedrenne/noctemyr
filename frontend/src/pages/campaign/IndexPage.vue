@@ -16,11 +16,6 @@
         <h1 class="hero-title">Mes Campagnes</h1>
         <p class="hero-subtitle">Reprenez vos aventures ou rejoignez celles des autres.</p>
 
-        <div class="hero-actions">
-          <q-btn unelevated rounded no-caps icon="mdi-plus" label="Créer une campagne"
-            class="btn-hero-primary" @click="openFormCampaign" />
-        </div>
-
         <div class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ ownedCampaigns.length }}</span>
@@ -40,8 +35,6 @@
       <div class="empty-state">
         <q-icon name="mdi-map-off" size="3rem" class="empty-icon q-mb-md" />
         <p class="empty-text q-mb-md">Aucune campagne pour le moment.</p>
-        <q-btn unelevated color="primary" label="Créer votre première campagne" no-caps
-          icon="mdi-plus" rounded @click="openFormCampaign" />
       </div>
     </div>
 
@@ -93,20 +86,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
-import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
 import { CampaignStore } from 'src/stores/campaign';
-import dialog from 'src/plugin/dialog';
 
 const campaignStore = CampaignStore();
 
 const ownedCampaigns = computed(() => campaignStore.getOwnedCampaigns);
 const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 
-function openFormCampaign() {
-  dialog.showDialogComponent(CampaignForm, async () => {
-    await campaignStore.fetchAll();
-  });
-}
 </script>
 
 <style scoped>
@@ -217,24 +203,6 @@ function openFormCampaign() {
   line-height: 1.5;
 }
 
-.hero-actions {
-  margin-bottom: 36px;
-}
-
-.btn-hero-primary {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  padding: 10px 22px !important;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
-  transition: all 180ms ease !important;
-}
-
-.btn-hero-primary:hover {
-  box-shadow: 0 6px 28px rgba(99, 102, 241, 0.60) !important;
-  transform: translateY(-2px);
-}
 
 .hero-stats {
   display: flex;
@@ -276,11 +244,11 @@ function openFormCampaign() {
   display: flex;
   flex-direction: column;
   gap: 36px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.70);
-  box-shadow:
-    0 2px 12px rgba(99, 102, 241, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  background: rgba(20, 17, 56, 0.60);
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
   border-radius: var(--radius-xl);
   padding: 28px 32px 32px;
 }
@@ -305,15 +273,15 @@ function openFormCampaign() {
 }
 
 .section-icon {
-  color: var(--color-primary);
-  opacity: 0.75;
+  color: #818CF8;
+  opacity: 0.85;
 }
 
 .section-title {
   font-family: 'Gloock', serif;
   font-size: 19px;
   font-weight: 400;
-  color: var(--color-text-primary);
+  color: rgba(238, 242, 255, 0.90);
   margin: 0;
   letter-spacing: 0.01em;
 }
@@ -330,19 +298,19 @@ function openFormCampaign() {
   flex-direction: column;
   align-items: center;
   padding: 48px 24px;
-  border: 1.5px dashed var(--color-border-strong);
+  border: 1.5px dashed rgba(99, 102, 241, 0.25);
   border-radius: var(--radius-md);
   text-align: center;
-  background: var(--color-bg-subtle);
+  background: rgba(99, 102, 241, 0.05);
 }
 
 .empty-icon {
-  color: var(--color-primary);
+  color: #818CF8;
   opacity: 0.40;
 }
 
 .empty-text {
-  color: var(--color-text-muted);
+  color: rgba(165, 180, 252, 0.60);
   font-size: 14px;
   margin: 0;
 }
