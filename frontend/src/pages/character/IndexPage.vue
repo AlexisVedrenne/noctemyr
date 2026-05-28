@@ -1,38 +1,62 @@
 <template>
-  <q-page class="char-page">
-    <!-- Header -->
-    <div class="page-header">
-      <h2 class="page-title text-gradient">Mes Personnages</h2>
-      <p class="page-sub">{{ totalCount }} personnage{{ totalCount > 1 ? 's' : '' }} dans {{ groups.length }} univers{{ groups.length > 1 ? '' : '' }}</p>
-    </div>
+  <q-page class="chars-page">
+
+    <!-- Ambient orbs -->
+    <div class="page-orb page-orb--a" />
+    <div class="page-orb page-orb--b" />
+
+    <!-- Hero -->
+    <section class="hero-section">
+      <div class="hero-orb hero-orb--1" />
+      <div class="hero-orb hero-orb--2" />
+      <div class="hero-orb hero-orb--3" />
+
+      <div class="hero-content">
+        <p class="hero-eyebrow">Roster & identités</p>
+        <h1 class="hero-title">Mes Personnages</h1>
+        <p class="hero-subtitle">Vos alter-egos à travers les campagnes et les univers.</p>
+
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <span class="hero-stat-value">{{ totalCount }}</span>
+            <span class="hero-stat-label">personnage{{ totalCount !== 1 ? 's' : '' }}</span>
+          </div>
+          <div class="hero-stat-sep" />
+          <div class="hero-stat">
+            <span class="hero-stat-value">{{ groups.length }}</span>
+            <span class="hero-stat-label">univers</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Loading -->
-    <div v-if="loading" class="empty-state column items-center">
-      <q-spinner-grid color="accent" size="3rem" />
+    <div v-if="loading" class="content-area content-area--center">
+      <q-spinner-grid color="primary" size="2.5rem" />
     </div>
 
     <!-- Empty -->
-    <div v-else-if="groups.length === 0" class="empty-state column items-center q-gutter-md">
-      <div class="empty-icon-wrap">
-        <q-icon name="mdi-account-group" size="3rem" color="grey-8" />
-      </div>
-      <div>
-        <div class="empty-title">Aucun personnage</div>
-        <div class="empty-sub">Rejoignez une campagne pour recevoir un personnage.</div>
+    <div v-else-if="groups.length === 0" class="content-area">
+      <div class="empty-state">
+        <q-icon name="mdi-account-group" size="3rem" class="empty-icon q-mb-md" />
+        <p class="empty-text q-mb-xs">Aucun personnage pour le moment.</p>
+        <p class="empty-sub">Rejoignez une campagne pour recevoir un personnage.</p>
       </div>
     </div>
 
-    <!-- Groupes par univers -->
-    <div v-else class="groups-wrap">
+    <!-- Groups -->
+    <div v-else class="content-area">
       <section v-for="group in groups" :key="group.worldId" class="world-group">
-        <!-- World header -->
+
         <div class="world-header">
-          <div class="world-header__line" />
-          <span class="world-header__name">{{ group.worldName }}</span>
-          <div class="world-header__line" />
+          <div class="world-header-line" />
+          <div class="world-header-label">
+            <q-icon name="mdi-earth" size="14px" />
+            {{ group.worldName }}
+          </div>
+          <div class="world-header-line" />
         </div>
 
-        <!-- Grille personnages -->
         <div class="chars-grid">
           <div
             v-for="character in group.characters"
@@ -40,7 +64,6 @@
             class="char-card"
             @click="openCharacter(character, group.worldId)"
           >
-            <!-- Portrait -->
             <div class="char-portrait">
               <img
                 v-if="character.mediaFileId"
@@ -49,51 +72,49 @@
                 class="portrait-img"
               />
               <div v-else class="portrait-placeholder">
-                <q-icon name="person" size="2.5rem" color="grey-7" />
+                <q-icon name="mdi-account" size="2.5rem" class="placeholder-icon" />
               </div>
-              <div class="portrait-gradient" />
+              <div class="portrait-overlay" />
+              <div v-if="character.isLore" class="lore-badge">
+                <q-icon name="mdi-book-open-variant" size="11px" />
+                Lore
+              </div>
             </div>
 
-            <!-- Infos -->
             <div class="char-body">
               <div class="char-name">{{ character.name }}</div>
               <div class="char-type">{{ character.type?.name }}</div>
               <div class="char-campaign">{{ character.campaign?.name }}</div>
             </div>
-
-            <!-- Badge lore -->
-            <div v-if="character.isLore" class="lore-badge">
-              <q-icon name="menu_book" size="12px" />
-              Lore
-            </div>
           </div>
         </div>
+
       </section>
     </div>
 
-    <!-- Dialog détail personnage -->
+    <!-- Dialog détail -->
     <q-dialog v-model="detailOpen" maximized transition-show="slide-up" transition-hide="slide-down">
       <div class="detail-root">
-        <!-- Topbar -->
+
         <div class="detail-topbar">
           <button class="topbar-back" @click="detailOpen = false">
-            <q-icon name="arrow_back" size="18px" />
+            <q-icon name="mdi-arrow-left" size="18px" />
             Retour
           </button>
           <div class="topbar-title">{{ activeCharacter?.name }}</div>
           <div style="width: 80px" />
         </div>
 
-        <!-- Contenu -->
         <div class="detail-scroll">
-          <!-- Hero -->
           <div class="char-hero">
             <div
               class="hero-bg"
-              :style="activeCharacter?.mediaFileId ? `background-image: url('${apiBase}/media/file/${activeCharacter.mediaFileId}')` : ''"
+              :style="activeCharacter?.mediaFileId
+                ? `background-image: url('${apiBase}/media/file/${activeCharacter.mediaFileId}')`
+                : ''"
             />
             <div class="hero-overlay" />
-            <div class="hero-content">
+            <div class="char-hero-content">
               <div class="hero-portrait-wrap">
                 <img
                   v-if="activeCharacter?.mediaFileId"
@@ -101,7 +122,7 @@
                   class="hero-portrait"
                 />
                 <div v-else class="hero-portrait hero-portrait--empty">
-                  <q-icon name="person" size="3rem" color="grey-6" />
+                  <q-icon name="mdi-account" size="3rem" style="color: rgba(165,180,252,0.50)" />
                 </div>
               </div>
               <div class="hero-meta">
@@ -112,7 +133,6 @@
             </div>
           </div>
 
-          <!-- Lore section — le joueur est toujours "owner" de ses propres histoires -->
           <div class="detail-lore">
             <LoreSection
               v-if="activeCharacter && activeWorldId"
@@ -121,13 +141,15 @@
               :characterId="activeCharacter.id"
             />
             <div v-else-if="activeCharacter && !activeWorldId" class="no-world-warn">
-              <q-icon name="warning" color="warning" size="20px" />
+              <q-icon name="mdi-alert-outline" color="warning" size="20px" />
               Impossible de charger le lore — univers introuvable.
             </div>
           </div>
         </div>
+
       </div>
     </q-dialog>
+
   </q-page>
 </template>
 
@@ -159,18 +181,13 @@ onMounted(async () => {
 
 const groups = computed<WorldGroup[]>(() => {
   const map = new Map<string, WorldGroup>();
-
   for (const char of characterStore.ownedCharacters) {
     const worldId = char.campaign?.worldId ?? char.campaign?.world?.id ?? '';
     const worldName = char.campaign?.world?.name ?? char.campaign?.name ?? 'Univers inconnu';
     if (!worldId) continue;
-
-    if (!map.has(worldId)) {
-      map.set(worldId, { worldId, worldName, characters: [] });
-    }
+    if (!map.has(worldId)) map.set(worldId, { worldId, worldName, characters: [] });
     map.get(worldId)!.characters.push(char);
   }
-
   return [...map.values()].sort((a, b) => a.worldName.localeCompare(b.worldName));
 });
 
@@ -186,131 +203,229 @@ function openCharacter(character: CharacterDto, worldId: string) {
 </script>
 
 <style scoped lang="scss">
-.char-page {
-  background: #0a0704;
-  min-height: 100vh;
-  color: #f0e8d8;
-  padding: 48px;
+.chars-page {
+  position: relative;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow: hidden;
+}
 
-  @media (max-width: 768px) {
-    padding: 24px 16px;
+/* ── Orbes ambiants ── */
+.page-orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page-orb--a {
+  top: 35%;
+  right: -100px;
+  width: 450px;
+  height: 360px;
+  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
+}
+
+.page-orb--b {
+  bottom: 15%;
+  left: 3%;
+  width: 320px;
+  height: 260px;
+  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.06) 0%, transparent 70%);
+}
+
+/* ── Hero ── */
+.hero-section {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #1A1542 0%, #2D1B69 45%, #1E1B4B 100%);
+  border-radius: var(--radius-xl);
+  padding: 48px 52px 44px;
+  overflow: hidden;
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero-orb--1 {
+  top: -80px; right: -60px;
+  width: 360px; height: 360px;
+  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.28) 0%, transparent 70%);
+}
+
+.hero-orb--2 {
+  bottom: -100px; left: 30%;
+  width: 260px; height: 200px;
+  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.22) 0%, transparent 70%);
+}
+
+.hero-orb--3 {
+  top: 10px; left: -40px;
+  width: 200px; height: 160px;
+  background: radial-gradient(ellipse, rgba(245, 158, 11, 0.06) 0%, transparent 70%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+
+.hero-eyebrow {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(165, 180, 252, 0.55);
+  margin: 0 0 12px;
+}
+
+.hero-title {
+  font-family: 'Gloock', serif;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 400;
+  color: #EEF2FF;
+  margin: 0 0 10px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.hero-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  color: rgba(165, 180, 252, 0.60);
+  margin: 0 0 32px;
+  line-height: 1.5;
+}
+
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.hero-stat-value {
+  font-family: 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #EEF2FF;
+  line-height: 1;
+}
+
+.hero-stat-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+}
+
+.hero-stat-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(165, 180, 252, 0.16);
+  flex-shrink: 0;
+}
+
+/* ── Content area ── */
+.content-area {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  border-radius: var(--radius-xl);
+  padding: 28px 32px 32px;
+
+  &--center {
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
   }
 }
 
-// ---- Header ----
-.page-header {
-  margin-bottom: 48px;
-}
-
-.page-title {
-  font-family: 'Gloock', serif;
-  font-size: 2.2rem;
-  font-weight: 400;
-  margin: 0 0 6px;
-  background: linear-gradient(135deg, #e55b13 0%, #c9a227 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.page-sub {
-  font-size: 0.85rem;
-  color: #6b5740;
-  margin: 0;
-}
-
-// ---- Empty ----
-.empty-state {
-  padding: 120px 0;
-  text-align: center;
-}
-
-.empty-icon-wrap {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: rgba(26, 18, 9, 0.8);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.empty-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.1rem;
-  color: #a08060;
-}
-
-.empty-sub {
-  font-size: 0.82rem;
-  color: #6b5740;
-  margin-top: 4px;
-}
-
-// ---- Groups ----
-.groups-wrap {
+/* ── World group ── */
+.world-group {
   display: flex;
   flex-direction: column;
-  gap: 48px;
 }
 
-.world-group {}
-
-// ---- World header ----
 .world-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
-.world-header__name {
-  font-family: 'Gloock', serif;
-  font-size: 1.1rem;
-  font-weight: 400;
-  color: #c9a227;
+.world-header-line {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.world-header-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  opacity: 0.75;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.world-header__line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, rgba(201, 162, 39, 0.25), transparent);
-
-  &:first-child {
-    background: linear-gradient(to left, rgba(201, 162, 39, 0.25), transparent);
-  }
-}
-
-// ---- Grille ----
+/* ── Chars grid ── */
 .chars-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
 }
 
-// ---- Card ----
+/* ── Char card ── */
 .char-card {
-  position: relative;
-  background: rgba(26, 18, 9, 0.85);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
+  background: var(--color-bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  box-shadow:
+    0 2px 8px rgba(99, 102, 241, 0.06),
+    0 0 0 1px rgba(99, 102, 241, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.35);
-    transform: translateY(-4px);
-    box-shadow: 0 8px 32px rgba(229, 91, 19, 0.12);
+    border-color: var(--color-border-hover);
+    transform: translateY(-3px);
+    box-shadow:
+      0 8px 24px rgba(99, 102, 241, 0.12),
+      0 0 0 1px rgba(99, 102, 241, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90);
+
+    .portrait-img { transform: scale(1.04); }
   }
 }
 
 .char-portrait {
   position: relative;
-  height: 200px;
+  height: 180px;
   overflow: hidden;
 }
 
@@ -318,6 +433,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 300ms ease;
 }
 
 .portrait-placeholder {
@@ -326,17 +442,41 @@ function openCharacter(character: CharacterDto, worldId: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1a0f08 0%, #2d1a0a 100%);
+  background: linear-gradient(135deg, #2D1B69 0%, #1E1B4B 100%);
 }
 
-.portrait-gradient {
+.placeholder-icon {
+  color: rgba(165, 180, 252, 0.40);
+}
+
+.portrait-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(10, 7, 4, 0.85) 100%);
+  background: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.16) 100%);
+}
+
+.lore-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  border-radius: 99px;
+  padding: 2px 8px 2px 6px;
+  color: #6366F1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
 }
 
 .char-body {
-  padding: 10px 14px 12px;
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -344,56 +484,56 @@ function openCharacter(character: CharacterDto, worldId: string) {
 
 .char-name {
   font-family: 'Gloock', serif;
-  font-size: 0.95rem;
+  font-size: 14px;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .char-type {
-  font-size: 0.7rem;
-  color: #d18a47;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-primary);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  opacity: 0.80;
 }
 
 .char-campaign {
-  font-size: 0.7rem;
-  color: #6b5740;
-  margin-top: 2px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: var(--color-text-muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-// ---- Badge lore ----
-.lore-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+/* ── Empty state ── */
+.empty-state {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #c9a227;
-  background: rgba(201, 162, 39, 0.12);
-  border: 1px solid rgba(201, 162, 39, 0.3);
-  border-radius: 4px;
-  padding: 3px 7px;
-  backdrop-filter: blur(6px);
+  padding: 48px 24px;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+  background: var(--color-bg-subtle);
 }
 
-// ---- Detail dialog ----
+.empty-icon { color: var(--color-primary); opacity: 0.40; }
+.empty-text { color: var(--color-text-muted); font-size: 14px; margin: 0; font-family: 'Inter', sans-serif; }
+.empty-sub { color: var(--color-text-muted); font-size: 12px; margin: 0; font-family: 'Inter', sans-serif; opacity: 0.70; }
+
+/* ── Detail dialog ── */
 .detail-root {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #0a0704;
+  background: #0F0E1A;
+  color: #EEF2FF;
 }
 
 .detail-topbar {
@@ -401,8 +541,8 @@ function openCharacter(character: CharacterDto, worldId: string) {
   align-items: center;
   justify-content: space-between;
   padding: 10px 24px;
-  background: rgba(13, 9, 5, 0.95);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: rgba(15, 14, 26, 0.95);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
   flex-shrink: 0;
   backdrop-filter: blur(8px);
 }
@@ -411,22 +551,23 @@ function openCharacter(character: CharacterDto, worldId: string) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #6b5740;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(165, 180, 252, 0.55);
   background: none;
   border: none;
   cursor: pointer;
   transition: color 150ms ease;
   width: 80px;
 
-  &:hover { color: #a08060; }
+  &:hover { color: #A5B4FC; }
 }
 
 .topbar-title {
   font-family: 'Gloock', serif;
   font-size: 1rem;
-  color: #f0e8d8;
+  color: #EEF2FF;
   text-align: center;
   flex: 1;
 }
@@ -434,14 +575,12 @@ function openCharacter(character: CharacterDto, worldId: string) {
 .detail-scroll {
   flex: 1;
   overflow-y: auto;
-  background: #0a0704;
 
   &::-webkit-scrollbar { width: 5px; }
-  &::-webkit-scrollbar-track { background: #080604; }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.2); border-radius: 3px; }
+  &::-webkit-scrollbar-track { background: rgba(15, 14, 26, 0.60); }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 3px; }
 }
 
-// ---- Hero ----
 .char-hero {
   position: relative;
   height: 280px;
@@ -451,20 +590,20 @@ function openCharacter(character: CharacterDto, worldId: string) {
 .hero-bg {
   position: absolute;
   inset: 0;
-  background-color: #1a1209;
+  background-color: #1E1B4B;
   background-size: cover;
   background-position: center top;
-  filter: blur(3px) brightness(0.4);
+  filter: blur(3px) brightness(0.35);
   transform: scale(1.05);
 }
 
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(10, 7, 4, 0.1) 0%, #0a0704 100%);
+  background: linear-gradient(to bottom, rgba(15, 14, 26, 0.10) 0%, #0F0E1A 100%);
 }
 
-.hero-content {
+.char-hero-content {
   position: relative;
   z-index: 1;
   height: 100%;
@@ -481,13 +620,13 @@ function openCharacter(character: CharacterDto, worldId: string) {
   height: 96px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(229, 91, 19, 0.4);
+  border: 2px solid rgba(99, 102, 241, 0.50);
 
   &--empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(26, 18, 9, 0.9);
+    background: rgba(30, 27, 75, 0.90);
   }
 }
 
@@ -501,25 +640,26 @@ function openCharacter(character: CharacterDto, worldId: string) {
   font-family: 'Gloock', serif;
   font-size: 2rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: #EEF2FF;
   margin: 0;
   line-height: 1.1;
 }
 
 .hero-type {
-  font-size: 0.75rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #d18a47;
+  color: #818CF8;
 }
 
 .hero-campaign {
-  font-size: 0.72rem;
-  color: #6b5740;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.50);
   margin-top: 2px;
 }
 
-// ---- Lore ----
 .detail-lore {
   padding: 40px 48px;
   max-width: 1100px;
@@ -534,15 +674,9 @@ function openCharacter(character: CharacterDto, worldId: string) {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #a08060;
-  font-size: 0.85rem;
+  color: rgba(165, 180, 252, 0.60);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
   padding: 20px 0;
-}
-
-.text-gradient {
-  background: linear-gradient(135deg, #e55b13 0%, #c9a227 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 </style>

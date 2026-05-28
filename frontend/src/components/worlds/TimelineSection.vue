@@ -162,7 +162,7 @@ function onDelete(event: TimelineEventDto) {
 
 <style scoped lang="scss">
 .timeline-section {
-  color: #f0e8d8;
+  color: var(--color-text-primary);
 }
 
 .section-header {
@@ -176,28 +176,28 @@ function onDelete(event: TimelineEventDto) {
   font-family: 'Gloock', serif;
   font-size: 1.5rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 0 0 2px;
 }
 
 .section-sub {
   font-size: 0.78rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
 .btn-add {
-  background: rgba(229, 91, 19, 0.12);
-  border: 1px solid rgba(229, 91, 19, 0.3);
-  color: #e55b13;
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  color: var(--color-primary);
   font-size: 0.82rem;
   padding: 7px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background 150ms, border-color 150ms;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.2);
-    border-color: rgba(229, 91, 19, 0.5);
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.45);
   }
 }
 
@@ -211,8 +211,8 @@ function onDelete(event: TimelineEventDto) {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: rgba(26, 18, 9, 0.8);
-  border: 1px solid rgba(229, 91, 19, 0.12);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,12 +221,12 @@ function onDelete(event: TimelineEventDto) {
 .empty-title {
   font-family: 'Gloock', serif;
   font-size: 1.1rem;
-  color: #a08060;
+  color: var(--color-text-secondary);
 }
 
 .empty-sub {
   font-size: 0.82rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin-top: 4px;
 }
 
@@ -244,8 +244,8 @@ function onDelete(event: TimelineEventDto) {
   width: 2px;
   background: linear-gradient(
     to bottom,
-    rgba(229, 91, 19, 0.5) 0%,
-    rgba(229, 91, 19, 0.15) 70%,
+    rgba(99, 102, 241, 0.60) 0%,
+    rgba(99, 102, 241, 0.20) 70%,
     transparent 100%
   );
 }
@@ -276,9 +276,9 @@ function onDelete(event: TimelineEventDto) {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #e55b13;
-  border: 2px solid #0a0704;
-  box-shadow: 0 0 0 3px rgba(229, 91, 19, 0.2), 0 0 12px rgba(229, 91, 19, 0.35);
+  background: var(--color-primary);
+  border: 2px solid var(--color-bg-base);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.20), 0 0 12px rgba(99, 102, 241, 0.30);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -287,35 +287,36 @@ function onDelete(event: TimelineEventDto) {
   transition: box-shadow 150ms ease;
 
   &--private {
-    background: #3a2e20;
-    box-shadow: 0 0 0 3px rgba(100, 80, 50, 0.15);
-    color: #6b5740;
+    background: var(--color-text-disabled);
+    box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.15);
+    color: var(--color-text-muted);
   }
 
   &--add {
     background: transparent;
-    border: 2px dashed rgba(229, 91, 19, 0.4);
+    border: 2px dashed rgba(99, 102, 241, 0.40);
     box-shadow: none;
-    color: #e55b13;
+    color: var(--color-primary);
   }
 }
 
 .tl-row:hover .tl-dot:not(.tl-dot--private):not(.tl-dot--add) {
-  box-shadow: 0 0 0 4px rgba(229, 91, 19, 0.25), 0 0 20px rgba(229, 91, 19, 0.5);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25), 0 0 20px rgba(99, 102, 241, 0.45);
 }
 
 // ---- Accordion ----
 .tl-expansion {
   flex: 1;
-  background: rgba(22, 14, 7, 0.8);
-  border: 1px solid rgba(229, 91, 19, 0.1);
-  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  transition: border-color 200ms ease, box-shadow 200ms ease;
+  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.28);
-    box-shadow: 0 4px 24px rgba(229, 91, 19, 0.07);
+    border-color: var(--color-border-hover);
+    box-shadow: 0 8px 28px rgba(99, 102, 241, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
   }
 
   :deep(.q-expansion-item__container) {
@@ -327,11 +328,11 @@ function onDelete(event: TimelineEventDto) {
     min-height: unset;
     background: transparent;
 
-    &:hover { background: transparent; }
+    &:hover { background: var(--color-primary-soft); }
   }
 
   :deep(.q-item__section--side) {
-    color: rgba(229, 91, 19, 0.4);
+    color: rgba(99, 102, 241, 0.45);
     padding-right: 4px;
   }
 
@@ -360,10 +361,10 @@ function onDelete(event: TimelineEventDto) {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #c9a227;
-  background: rgba(201, 162, 39, 0.08);
-  border: 1px solid rgba(201, 162, 39, 0.2);
-  border-radius: 4px;
+  color: var(--color-accent);
+  background: var(--color-accent-dim);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-sm);
   padding: 2px 8px;
   white-space: nowrap;
 }
@@ -380,32 +381,32 @@ function onDelete(event: TimelineEventDto) {
   font-family: 'Gloock', serif;
   font-size: 1.05rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   line-height: 1.35;
 }
 
 // ---- Description ----
 .tl-description {
   padding: 14px 16px 16px;
-  border-top: 1px solid rgba(229, 91, 19, 0.08);
+  border-top: 1px solid var(--color-border);
   font-size: 0.88rem;
   line-height: 1.75;
-  color: #c0a888;
+  color: var(--color-text-secondary);
 
   :deep(p) { margin: 0 0 0.7em 0; }
   :deep(p:last-child) { margin-bottom: 0; }
-  :deep(strong) { color: #f0e4d2; font-weight: 600; }
-  :deep(em) { color: #d18a47; font-style: italic; }
+  :deep(strong) { color: var(--color-text-primary); font-weight: 600; }
+  :deep(em) { color: var(--color-accent); font-style: italic; }
   :deep(h1), :deep(h2), :deep(h3) {
     font-family: 'Gloock', serif;
     font-weight: 400;
-    color: #e8d8c0;
+    color: var(--color-text-primary);
     margin: 1em 0 0.3em;
   }
   :deep(blockquote) {
-    border-left: 3px solid rgba(201, 162, 39, 0.35);
+    border-left: 3px solid rgba(245, 158, 11, 0.35);
     padding-left: 14px;
-    color: #9a8060;
+    color: var(--color-text-muted);
     margin: 0.7em 0;
     font-style: italic;
   }
@@ -414,7 +415,7 @@ function onDelete(event: TimelineEventDto) {
   :deep(hr) {
     border: none;
     height: 1px;
-    background: linear-gradient(to right, transparent, rgba(229, 91, 19, 0.15), transparent);
+    background: linear-gradient(to right, transparent, var(--color-border-strong), transparent);
     margin: 1.2em 0;
   }
 }
@@ -423,7 +424,7 @@ function onDelete(event: TimelineEventDto) {
 .tl-add-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #e55b13;
+  color: var(--color-primary);
   padding: 12px 0;
 }
 

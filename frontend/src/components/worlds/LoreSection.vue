@@ -129,21 +129,21 @@ onMounted(async () => {
   }
 });
 
-// Gradients décoratifs déterministes par article
+// Gradients décoratifs déterministes par article — palette indigo design system
 const GRADIENTS = [
-  'linear-gradient(135deg, #1a0f08 0%, #2d1a0a 40%, #1f1208 100%)',
-  'linear-gradient(135deg, #0d1520 0%, #162535 40%, #0a1018 100%)',
-  'linear-gradient(135deg, #120a1e 0%, #1e1030 40%, #0e0815 100%)',
-  'linear-gradient(135deg, #0f1a10 0%, #1a2e14 40%, #0c1409 100%)',
-  'linear-gradient(135deg, #1e0e0e 0%, #2e1212 40%, #180a0a 100%)',
+  'linear-gradient(135deg, #1A1542 0%, #2D1B69 40%, #1E1B4B 100%)',
+  'linear-gradient(135deg, #0F1A35 0%, #1A2D50 40%, #0D1626 100%)',
+  'linear-gradient(135deg, #1A1042 0%, #26155A 40%, #160E38 100%)',
+  'linear-gradient(135deg, #1E1B4B 0%, #312E81 40%, #1A1542 100%)',
+  'linear-gradient(135deg, #1A1530 0%, #2D1B69 40%, #181335 100%)',
 ];
 
 const ACCENT_COLORS = [
-  'rgba(229, 91, 19, 0.35)',
-  'rgba(74, 107, 154, 0.4)',
-  'rgba(123, 79, 166, 0.35)',
-  'rgba(125, 166, 63, 0.3)',
-  'rgba(201, 162, 39, 0.35)',
+  'rgba(99, 102, 241, 0.40)',
+  'rgba(129, 140, 248, 0.35)',
+  'rgba(167, 139, 250, 0.40)',
+  'rgba(245, 158, 11, 0.30)',
+  'rgba(196, 181, 253, 0.35)',
 ];
 
 function cardGradient(article: LoreArticleDto): Record<string, string> {
@@ -199,7 +199,7 @@ function onDelete(article: LoreArticleDto) {
 
 <style scoped lang="scss">
 .lore-section {
-  color: #f0e8d8;
+  color: var(--color-text-primary);
 }
 
 .section-header {
@@ -213,28 +213,28 @@ function onDelete(article: LoreArticleDto) {
   font-family: 'Gloock', serif;
   font-size: 1.5rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 0 0 2px;
 }
 
 .section-sub {
   font-size: 0.78rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
 .btn-add {
-  background: rgba(229, 91, 19, 0.12);
-  border: 1px solid rgba(229, 91, 19, 0.3);
-  color: #e55b13;
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  color: var(--color-primary);
   font-size: 0.82rem;
   padding: 7px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background 150ms, border-color 150ms;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.2);
-    border-color: rgba(229, 91, 19, 0.5);
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.45);
   }
 }
 
@@ -248,8 +248,8 @@ function onDelete(article: LoreArticleDto) {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: rgba(26, 18, 9, 0.8);
-  border: 1px solid rgba(229, 91, 19, 0.12);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -258,12 +258,12 @@ function onDelete(article: LoreArticleDto) {
 .empty-title {
   font-family: 'Gloock', serif;
   font-size: 1.1rem;
-  color: #a08060;
+  color: var(--color-text-secondary);
 }
 
 .empty-sub {
   font-size: 0.82rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin-top: 4px;
 }
 
@@ -276,20 +276,18 @@ function onDelete(article: LoreArticleDto) {
 
 // ---- Card ----
 .lore-card {
-  background: rgba(26, 18, 9, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 200ms cubic-bezier(0.25, 0.8, 0.5, 1),
-              transform 200ms cubic-bezier(0.25, 0.8, 0.5, 1),
-              box-shadow 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
+  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.35);
-    transform: translateY(-4px);
-    box-shadow: 0 8px 32px rgba(229, 91, 19, 0.12);
+    border-color: var(--color-border-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(99, 102, 241, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
   }
 
   &--add {
@@ -299,13 +297,14 @@ function onDelete(article: LoreArticleDto) {
     justify-content: center;
     min-height: 180px;
     border-style: dashed;
-    border-color: rgba(229, 91, 19, 0.18);
-    background: rgba(26, 18, 9, 0.4);
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-elevated);
+    box-shadow: none;
     gap: 8px;
 
     &:hover {
-      background: rgba(229, 91, 19, 0.05);
-      border-color: rgba(229, 91, 19, 0.4);
+      background: var(--color-primary-dim);
+      border-color: var(--color-primary);
     }
   }
 }
@@ -313,10 +312,10 @@ function onDelete(article: LoreArticleDto) {
 .add-label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #e55b13;
+  color: var(--color-primary);
 }
 
-// ---- Card header ----
+// ---- Card header (zone décorative sombre, garde le fond indigo foncé) ----
 .card-header {
   height: 100px;
   position: relative;
@@ -348,7 +347,7 @@ function onDelete(article: LoreArticleDto) {
   font-family: 'Gloock', serif;
   font-size: 1rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   line-height: 1.3;
   overflow: hidden;
   display: -webkit-box;
@@ -358,7 +357,7 @@ function onDelete(article: LoreArticleDto) {
 
 .card-excerpt {
   font-size: 0.78rem;
-  color: #a08060;
+  color: var(--color-text-secondary);
   line-height: 1.5;
   overflow: hidden;
   display: -webkit-box;
@@ -385,10 +384,10 @@ function onDelete(article: LoreArticleDto) {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #d18a47;
-  background: rgba(209, 138, 71, 0.12);
-  border: 1px solid rgba(209, 138, 71, 0.2);
-  border-radius: 4px;
+  color: var(--color-primary);
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.20);
+  border-radius: var(--radius-sm);
   padding: 2px 7px;
 }
 

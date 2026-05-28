@@ -151,7 +151,7 @@ function openCharacter(character: CharacterDto) {
 
 <style scoped lang="scss">
 .chars-section {
-  color: #f0e8d8;
+  color: var(--color-text-primary);
 }
 
 .section-header {
@@ -165,13 +165,13 @@ function openCharacter(character: CharacterDto) {
   font-family: 'Gloock', serif;
   font-size: 1.5rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 0 0 2px;
 }
 
 .section-sub {
   font-size: 0.78rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
@@ -184,8 +184,8 @@ function openCharacter(character: CharacterDto) {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: rgba(26, 18, 9, 0.8);
-  border: 1px solid rgba(229, 91, 19, 0.12);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,12 +194,12 @@ function openCharacter(character: CharacterDto) {
 .empty-title {
   font-family: 'Gloock', serif;
   font-size: 1.1rem;
-  color: #a08060;
+  color: var(--color-text-secondary);
 }
 
 .empty-sub {
   font-size: 0.82rem;
-  color: #6b5740;
+  color: var(--color-text-muted);
   margin-top: 4px;
 }
 
@@ -212,17 +212,19 @@ function openCharacter(character: CharacterDto) {
 
 // ---- Card ----
 .char-card {
-  background: rgba(26, 18, 9, 0.85);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  position: relative;
+  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.35);
-    transform: translateY(-4px);
-    box-shadow: 0 8px 32px rgba(229, 91, 19, 0.12);
+    border-color: var(--color-border-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(99, 102, 241, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
   }
 }
 
@@ -244,13 +246,13 @@ function openCharacter(character: CharacterDto) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1a0f08 0%, #2d1a0a 100%);
+  background: linear-gradient(135deg, #1E1B4B 0%, #2D1B69 100%);
 }
 
 .portrait-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(10, 7, 4, 0.85) 100%);
+  background: linear-gradient(to bottom, transparent 40%, rgba(255, 255, 255, 0.08) 100%);
 }
 
 .char-body {
@@ -268,19 +270,18 @@ function openCharacter(character: CharacterDto) {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #c9a227;
-  background: rgba(201, 162, 39, 0.12);
-  border: 1px solid rgba(201, 162, 39, 0.3);
-  border-radius: 4px;
+  color: var(--color-accent);
+  background: var(--color-accent-dim);
+  border: 1px solid rgba(245, 158, 11, 0.30);
+  border-radius: var(--radius-sm);
   padding: 3px 7px;
-  backdrop-filter: blur(6px);
 }
 
 .char-name {
   font-family: 'Gloock', serif;
   font-size: 1rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   line-height: 1.3;
   overflow: hidden;
   white-space: nowrap;
@@ -289,7 +290,7 @@ function openCharacter(character: CharacterDto) {
 
 .char-type {
   font-size: 0.72rem;
-  color: #d18a47;
+  color: var(--color-primary);
   margin-top: 2px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -300,7 +301,7 @@ function openCharacter(character: CharacterDto) {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #0a0704;
+  background: var(--color-bg-base);
 }
 
 .detail-topbar {
@@ -308,10 +309,11 @@ function openCharacter(character: CharacterDto) {
   align-items: center;
   justify-content: space-between;
   padding: 10px 24px;
-  background: rgba(13, 9, 5, 0.95);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .topbar-back {
@@ -320,20 +322,20 @@ function openCharacter(character: CharacterDto) {
   gap: 6px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #6b5740;
+  color: var(--color-text-muted);
   background: none;
   border: none;
   cursor: pointer;
   transition: color 150ms ease;
   width: 80px;
 
-  &:hover { color: #a08060; }
+  &:hover { color: var(--color-text-secondary); }
 }
 
 .topbar-title {
   font-family: 'Gloock', serif;
   font-size: 1rem;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   text-align: center;
   flex: 1;
 }
@@ -341,11 +343,11 @@ function openCharacter(character: CharacterDto) {
 .detail-scroll {
   flex: 1;
   overflow-y: auto;
-  background: #0a0704;
+  background: var(--color-bg-base);
 
   &::-webkit-scrollbar { width: 5px; }
-  &::-webkit-scrollbar-track { background: #080604; }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.2); border-radius: 3px; }
+  &::-webkit-scrollbar-track { background: var(--color-bg-surface); }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 3px; }
 }
 
 // ---- Hero ----
@@ -358,7 +360,7 @@ function openCharacter(character: CharacterDto) {
 .hero-bg {
   position: absolute;
   inset: 0;
-  background-color: #1a1209;
+  background-color: #1E1B4B;
   background-size: cover;
   background-position: center top;
   filter: blur(3px) brightness(0.4);
@@ -368,7 +370,7 @@ function openCharacter(character: CharacterDto) {
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(10, 7, 4, 0.1) 0%, #0a0704 100%);
+  background: linear-gradient(to bottom, rgba(15, 14, 26, 0.10) 0%, var(--color-bg-base) 100%);
 }
 
 .hero-content {
@@ -390,13 +392,13 @@ function openCharacter(character: CharacterDto) {
   height: 96px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(229, 91, 19, 0.4);
+  border: 2px solid rgba(99, 102, 241, 0.40);
 
   &--empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(26, 18, 9, 0.9);
+    background: rgba(30, 27, 75, 0.90);
   }
 }
 
@@ -410,7 +412,7 @@ function openCharacter(character: CharacterDto) {
   font-family: 'Gloock', serif;
   font-size: 2rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: #EEF2FF;
   margin: 0;
   line-height: 1.1;
 }
@@ -419,7 +421,7 @@ function openCharacter(character: CharacterDto) {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #d18a47;
+  color: #A5B4FC;
 }
 
 // ---- Lore section inside detail ----

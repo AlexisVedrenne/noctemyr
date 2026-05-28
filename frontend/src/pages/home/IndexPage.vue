@@ -1,97 +1,118 @@
 <template>
-  <q-page class="home-page q-pa-lg">
-    <div class="energy-halo" />
+  <q-page class="home-page">
 
-    <!-- Greeting -->
-    <header class="home-header q-mb-xl">
-      <h4 class="text-gradient q-mb-xs">Bonjour, {{ userName }}</h4>
-      <p class="home-subtitle">Reprenez là où vous vous êtes arrêté.</p>
-    </header>
+    <!-- Ambient background decoration -->
+    <div class="page-orb page-orb--a" />
+    <div class="page-orb page-orb--b" />
 
-    <!-- Stats rapides -->
-    <section class="stats-row q-mb-xl">
-      <div class="stat-card" @click="router.push({ name: 'campaign' })">
-        <q-icon name="mdi-map" size="28px" class="stat-icon" />
-        <div class="stat-value">{{ totalCampaigns }}</div>
-        <div class="stat-label">Campagnes</div>
-      </div>
-      <div class="stat-card" @click="router.push({ name: 'world' })">
-        <q-icon name="mdi-earth" size="28px" class="stat-icon" />
-        <div class="stat-value">{{ totalWorlds }}</div>
-        <div class="stat-label">Univers</div>
-      </div>
-      <div class="stat-card" @click="router.push({ name: 'character' })">
-        <q-icon name="mdi-account-group" size="28px" class="stat-icon" />
-        <div class="stat-value">{{ totalCharacters }}</div>
-        <div class="stat-label">Personnages</div>
-      </div>
-    </section>
+    <!-- Hero -->
+    <section class="hero-section">
+      <div class="hero-orb hero-orb--1" />
+      <div class="hero-orb hero-orb--2" />
+      <div class="hero-orb hero-orb--3" />
 
-    <!-- Campagnes récentes -->
-    <section class="q-mb-xl">
-      <div class="row justify-between items-center q-mb-md">
-        <h6 class="section-title">Campagnes récentes</h6>
-        <q-btn
-          flat
-          dense
-          label="Voir tout"
-          color="primary"
-          no-caps
-          icon-right="mdi-chevron-right"
-          @click="router.push({ name: 'campaign' })"
-        />
-      </div>
+      <div class="hero-content">
+        <p class="hero-eyebrow">Table virtuelle de jeu de rôle</p>
+        <h1 class="hero-title">Bonjour, {{ userName }}</h1>
+        <p class="hero-subtitle">Où souhaitez-vous voyager aujourd'hui ?</p>
 
-      <!-- État vide -->
-      <div v-if="recentCampaigns.length === 0" class="empty-state">
-        <q-icon name="mdi-map-plus" size="3rem" class="empty-icon q-mb-md" />
-        <p class="text-secondary q-mb-md">Aucune campagne pour le moment.</p>
-        <q-btn
-          unelevated
-          color="primary"
-          label="Créer une campagne"
-          no-caps
-          icon="mdi-plus"
-          @click="router.push({ name: 'campaign' })"
-        />
-      </div>
-
-      <!-- Grille campagnes récentes -->
-      <div v-else class="recent-grid">
-        <card-campaign
-         v-for="campaign in recentCampaigns"
-          :key="campaign.id ?? ''"
-          @click="router.push({ name: 'campaign' })"
-          :campaign="campaign"
+        <div class="hero-actions">
+          <q-btn
+            unelevated rounded no-caps
+            icon="mdi-sword-cross"
+            label="Campagnes"
+            class="btn-hero-primary"
+            @click="router.push({ name: 'campaign' })"
           />
+          <q-btn
+            rounded no-caps
+            icon="mdi-earth"
+            label="Univers"
+            class="btn-hero-secondary"
+            @click="router.push({ name: 'world' })"
+          />
+          <q-btn
+            rounded no-caps
+            icon="mdi-account-group"
+            label="Personnages"
+            class="btn-hero-secondary"
+            @click="router.push({ name: 'character' })"
+          />
+        </div>
 
+        <div class="hero-stats">
+          <div class="hero-stat" @click="router.push({ name: 'campaign' })">
+            <span class="hero-stat-value">{{ totalCampaigns }}</span>
+            <span class="hero-stat-label">campagne{{ totalCampaigns !== 1 ? 's' : '' }}</span>
+          </div>
+          <div class="hero-stat-sep" />
+          <div class="hero-stat" @click="router.push({ name: 'world' })">
+            <span class="hero-stat-value">{{ totalWorlds }}</span>
+            <span class="hero-stat-label">univers</span>
+          </div>
+          <div class="hero-stat-sep" />
+          <div class="hero-stat" @click="router.push({ name: 'character' })">
+            <span class="hero-stat-value">{{ totalCharacters }}</span>
+            <span class="hero-stat-label">personnage{{ totalCharacters !== 1 ? 's' : '' }}</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Univers récents -->
-    <section v-if="recentWorlds.length > 0">
-      <div class="row justify-between items-center q-mb-md">
-        <h6 class="section-title">Univers récents</h6>
-        <q-btn
-          flat
-          dense
-          label="Voir tout"
-          color="primary"
-          no-caps
-          icon-right="mdi-chevron-right"
-          @click="router.push({ name: 'world' })"
-        />
-      </div>
-      <div class="recent-grid">
-        <WorldCard
-          v-for="world in recentWorlds"
-          :key="world.id ?? ''"
-          @click="router.push({ name: 'worldDetail', params: { id: world.id ?? '' } })"
-          :world="world"
-          type="shared"
-        />
-      </div>
-    </section>
+    <!-- Content -->
+    <div class="content-area">
+
+      <!-- Campagnes récentes -->
+      <section class="content-section">
+        <div class="section-header">
+          <div class="section-header-left">
+            <q-icon name="mdi-map" size="20px" class="section-icon" />
+            <h2 class="section-title">Campagnes récentes</h2>
+          </div>
+          <q-btn flat dense label="Voir tout" color="primary" no-caps icon-right="mdi-chevron-right"
+            @click="router.push({ name: 'campaign' })" />
+        </div>
+
+        <div v-if="recentCampaigns.length === 0" class="empty-state">
+          <q-icon name="mdi-map-plus" size="3rem" class="empty-icon q-mb-md" />
+          <p class="empty-text q-mb-md">Aucune campagne pour le moment.</p>
+          <q-btn unelevated color="primary" label="Créer une campagne" no-caps icon="mdi-plus" rounded
+            @click="router.push({ name: 'campaign' })" />
+        </div>
+
+        <div v-else class="card-grid">
+          <card-campaign
+            v-for="campaign in recentCampaigns"
+            :key="campaign.id ?? ''"
+            @click="router.push({ name: 'campaign' })"
+            :campaign="campaign"
+          />
+        </div>
+      </section>
+
+      <!-- Univers récents -->
+      <section v-if="recentWorlds.length > 0" class="content-section">
+        <div class="section-header">
+          <div class="section-header-left">
+            <q-icon name="mdi-earth" size="20px" class="section-icon" />
+            <h2 class="section-title">Univers récents</h2>
+          </div>
+          <q-btn flat dense label="Voir tout" color="primary" no-caps icon-right="mdi-chevron-right"
+            @click="router.push({ name: 'world' })" />
+        </div>
+        <div class="card-grid">
+          <WorldCard
+            v-for="world in recentWorlds"
+            :key="world.id ?? ''"
+            @click="router.push({ name: 'worldDetail', params: { id: world.id ?? '' } })"
+            :world="world"
+            type="shared"
+          />
+        </div>
+      </section>
+
+    </div>
+
   </q-page>
 </template>
 
@@ -132,153 +153,259 @@ const recentWorlds = computed(() =>
 <style scoped>
 .home-page {
   position: relative;
-  max-width: 1200px;
-  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow: hidden;
 }
 
-.home-subtitle {
-  color: #a08060;
-  font-size: 15px;
-  margin: 0;
+/* ── Orbes ambiants de la page ── */
+.page-orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
 }
 
-/* Stats */
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+.page-orb--a {
+  top: 40%;
+  right: -120px;
+  width: 500px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
+}
+
+.page-orb--b {
+  bottom: 10%;
+  left: 5%;
+  width: 350px;
+  height: 280px;
+  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.06) 0%, transparent 70%);
+}
+
+/* ── Hero ── */
+.hero-section {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #1A1542 0%, #2D1B69 45%, #1E1B4B 100%);
+  border-radius: var(--radius-xl);
+  padding: 48px 52px 44px;
+  overflow: hidden;
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero-orb--1 {
+  top: -80px;
+  right: -60px;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.28) 0%, transparent 70%);
+}
+
+.hero-orb--2 {
+  bottom: -100px;
+  left: 25%;
+  width: 280px;
+  height: 220px;
+  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.22) 0%, transparent 70%);
+}
+
+.hero-orb--3 {
+  top: 10px;
+  left: -40px;
+  width: 200px;
+  height: 180px;
+  background: radial-gradient(ellipse, rgba(245, 158, 11, 0.07) 0%, transparent 70%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
   max-width: 600px;
 }
 
-.stat-card {
-  background: rgba(26, 18, 9, 0.7);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
-  padding: 20px 16px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 200ms ease;
-}
-
-.stat-card:hover {
-  border-color: rgba(229, 91, 19, 0.3);
-  transform: translateY(-3px);
-  background: rgba(26, 18, 9, 0.9);
-}
-
-.stat-icon {
-  color: #e55b13;
-  margin-bottom: 8px;
-}
-
-.stat-value {
-  font-size: 28px;
+.hero-eyebrow {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
   font-weight: 600;
-  color: #f0e8d8;
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #a08060;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: rgba(165, 180, 252, 0.55);
+  margin: 0 0 12px;
 }
 
-/* Section title */
-.section-title {
+.hero-title {
   font-family: 'Gloock', serif;
-  font-size: 16px;
-  color: #f0e8d8;
-  margin: 0;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 400;
+  color: #EEF2FF;
+  margin: 0 0 10px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
-/* Recent grid */
-.recent-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+.hero-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  color: rgba(165, 180, 252, 0.60);
+  margin: 0 0 32px;
+  line-height: 1.5;
 }
 
-.recent-card {
-  position: relative;
-  height: 160px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(229, 91, 19, 0.12);
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 36px;
+}
+
+.btn-hero-primary {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  padding: 10px 22px !important;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
+  transition: all 180ms ease !important;
+}
+
+.btn-hero-primary:hover {
+  box-shadow: 0 6px 28px rgba(99, 102, 241, 0.60) !important;
+  transform: translateY(-2px);
+}
+
+.btn-hero-secondary {
+  border: 1px solid rgba(167, 139, 250, 0.30) !important;
+  color: rgba(196, 181, 253, 0.85) !important;
+  font-size: 14px !important;
+  background: transparent !important;
+  transition: all 150ms ease !important;
+}
+
+.btn-hero-secondary:hover {
+  background: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(167, 139, 250, 0.55) !important;
+  color: #C4B5FD !important;
+}
+
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
   cursor: pointer;
-  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
+  transition: opacity 150ms;
 }
 
-.recent-card:hover {
-  border-color: rgba(229, 91, 19, 0.35);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 32px rgba(229, 91, 19, 0.12);
+.hero-stat:hover { opacity: 0.75; }
+
+.hero-stat-value {
+  font-family: 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #EEF2FF;
+  line-height: 1;
 }
 
-.recent-card-bg {
-  position: absolute;
-  inset: 0;
-  background: rgba(26, 18, 9, 0.9) center/cover no-repeat;
+.hero-stat-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
 }
 
-.recent-card-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(10, 7, 4, 0.95) 0%, rgba(10, 7, 4, 0.4) 100%);
+.hero-stat-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(165, 180, 252, 0.16);
+  flex-shrink: 0;
 }
 
-.recent-card-content {
+/* ── Content area ── */
+.content-area {
   position: relative;
-  z-index: 2;
-  height: 100%;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 14px;
+  gap: 36px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow:
+    0 2px 12px rgba(99, 102, 241, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  border-radius: var(--radius-xl);
+  padding: 28px 32px 32px;
 }
 
-.recent-card-badge {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #e55b13;
-  margin-bottom: 4px;
+/* ── Sections ── */
+.content-section {
+  display: flex;
+  flex-direction: column;
 }
 
-.recent-card-title {
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-icon {
+  color: var(--color-primary);
+  opacity: 0.75;
+}
+
+.section-title {
   font-family: 'Gloock', serif;
-  font-size: 15px;
-  color: #f0e8d8;
-  line-height: 1.2;
-  margin-bottom: 4px;
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--color-text-primary);
+  margin: 0;
+  letter-spacing: 0.01em;
 }
 
-.recent-card-meta {
-  font-size: 12px;
-  color: #a08060;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.4;
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 
-/* Empty state */
+/* ── Empty state ── */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48px 24px;
-  border: 1px dashed rgba(229, 91, 19, 0.2);
-  border-radius: 10px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
   text-align: center;
+  background: var(--color-bg-subtle);
 }
 
 .empty-icon {
-  color: rgba(229, 91, 19, 0.4);
+  color: var(--color-primary);
+  opacity: 0.40;
+}
+
+.empty-text {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin: 0;
 }
 </style>

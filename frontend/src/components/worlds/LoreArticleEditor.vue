@@ -44,7 +44,7 @@
 
           <!-- Tags -->
           <div class="page-tags-row">
-            <q-icon name="label_outline" size="14px" color="grey-7" class="q-mr-xs" />
+            <q-icon name="mdi-tag-outline" size="14px" class="tag-icon q-mr-xs" />
             <div class="tags-chips">
               <span v-for="(tag, i) in form.tags" :key="tag" class="tag-chip">
                 {{ tag }}
@@ -171,7 +171,7 @@ function onSubmit() {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #080604;
+  background: var(--color-bg-base);
 }
 
 // ---- Topbar ----
@@ -180,26 +180,28 @@ function onSubmit() {
   align-items: center;
   gap: 16px;
   padding: 10px 24px;
-  background: rgba(13, 9, 5, 0.95);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .topbar-back {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-family: 'Inter', sans-serif;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #6b5740;
+  color: var(--color-text-muted);
   background: none;
   border: none;
   cursor: pointer;
   transition: color 150ms ease;
   flex-shrink: 0;
 
-  &:hover { color: #a08060; }
+  &:hover { color: var(--color-text-secondary); }
 }
 
 .topbar-center {
@@ -208,11 +210,12 @@ function onSubmit() {
 }
 
 .topbar-label {
+  font-family: 'Inter', sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #6b5740;
+  color: var(--color-text-muted);
 }
 
 .topbar-right {
@@ -227,33 +230,45 @@ function onSubmit() {
   align-items: center;
   gap: 5px;
   padding: 5px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-full);
+  font-family: 'Inter', sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 150ms ease;
-  background: rgba(229, 91, 19, 0.08);
-  border: 1px solid rgba(229, 91, 19, 0.2);
-  color: #6b5740;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+
+  &:hover {
+    background: var(--color-primary-dim);
+    border-color: rgba(99, 102, 241, 0.30);
+    color: var(--color-primary);
+  }
 
   &--public {
-    background: rgba(201, 162, 39, 0.1);
-    border-color: rgba(201, 162, 39, 0.3);
-    color: #c9a227;
+    background: var(--color-primary-dim);
+    border-color: rgba(99, 102, 241, 0.30);
+    color: var(--color-primary);
   }
 }
 
 .btn-save {
-  background: linear-gradient(135deg, #e55b13, #d18a47);
-  color: #f0e8d8;
-  font-size: 0.82rem;
+  background: var(--color-primary) !important;
+  color: #fff !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem !important;
   font-weight: 600;
-  padding: 7px 18px;
-  border-radius: 6px;
-  border: none;
-  transition: filter 150ms ease;
+  padding: 7px 18px !important;
+  border-radius: var(--radius-sm) !important;
+  transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease !important;
+  box-shadow: 0 1px 3px rgba(99, 102, 241, 0.25);
 
-  &:hover { filter: brightness(1.1); }
+  &:hover {
+    background: var(--color-primary-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35) !important;
+  }
 }
 
 // ---- Scroll zone ----
@@ -261,13 +276,11 @@ function onSubmit() {
   flex: 1;
   overflow-y: auto;
   padding: 48px 24px 80px;
-  background:
-    radial-gradient(ellipse 50% 30% at 50% 0%, rgba(229, 91, 19, 0.03) 0%, transparent 60%),
-    #080604;
+  background: var(--color-bg-base);
 
   &::-webkit-scrollbar { width: 5px; }
-  &::-webkit-scrollbar-track { background: #080604; }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.2); border-radius: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.20); border-radius: 3px; }
 }
 
 // ---- Page ----
@@ -285,16 +298,21 @@ function onSubmit() {
   font-family: 'Gloock', serif;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   line-height: 1.2;
   margin-bottom: 16px;
 
   &::placeholder {
-    color: #3d2e1e;
+    color: var(--color-text-disabled);
   }
 }
 
 // ---- Tags ----
+.tag-icon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
 .page-tags-row {
   display: flex;
   align-items: center;
@@ -314,45 +332,47 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 4px;
+  font-family: 'Inter', sans-serif;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #d18a47;
-  background: rgba(209, 138, 71, 0.12);
-  border: 1px solid rgba(209, 138, 71, 0.25);
-  border-radius: 4px;
+  color: var(--color-primary);
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.20);
+  border-radius: var(--radius-sm);
   padding: 3px 8px;
 }
 
 .tag-remove {
   background: none;
   border: none;
-  color: #a06030;
+  color: var(--color-text-muted);
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
   padding: 0;
   transition: color 150ms;
 
-  &:hover { color: #e55b13; }
+  &:hover { color: var(--color-danger); }
 }
 
 .tag-input {
   background: none;
   border: none;
   outline: none;
+  font-family: 'Inter', sans-serif;
   font-size: 0.75rem;
-  color: #a08060;
+  color: var(--color-text-secondary);
   min-width: 120px;
 
-  &::placeholder { color: #3d2e1e; }
+  &::placeholder { color: var(--color-text-muted); }
 }
 
 // ---- Divider ----
 .page-divider {
   height: 1px;
-  background: linear-gradient(to right, rgba(229, 91, 19, 0.15), rgba(229, 91, 19, 0.04));
+  background: linear-gradient(to right, var(--color-border-strong), transparent);
   margin-bottom: 24px;
 }
 
@@ -362,7 +382,7 @@ function onSubmit() {
   gap: 4px;
   padding: 8px 0;
   margin-bottom: 8px;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.07);
+  border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
 }
 
@@ -379,19 +399,19 @@ function onSubmit() {
   height: 32px;
   background: none;
   border: none;
-  border-radius: 6px;
-  color: #6b5740;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
   cursor: pointer;
   transition: background 150ms, color 150ms;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.08);
-    color: #d18a47;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
   }
 
   &.active {
-    background: rgba(201, 162, 39, 0.12);
-    color: #c9a227;
+    background: var(--color-primary-dim);
+    color: var(--color-primary);
   }
 }
 
@@ -400,10 +420,11 @@ function onSubmit() {
   outline: none;
   min-height: 50vh;
   padding: 8px 0 40px;
-  color: #c8b89a;
+  font-family: 'Inter', sans-serif;
+  color: var(--color-text-primary);
   font-size: 1rem;
   line-height: 1.8;
-  caret-color: #e55b13;
+  caret-color: var(--color-primary);
 }
 
 .tiptap-editor :deep(.ProseMirror p) { margin: 0 0 1em 0; }
@@ -413,9 +434,9 @@ function onSubmit() {
   font-family: 'Gloock', serif;
   font-size: 1.7em;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 1.2em 0 0.4em;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  border-bottom: 1px solid var(--color-border);
   padding-bottom: 6px;
 }
 
@@ -423,36 +444,37 @@ function onSubmit() {
   font-family: 'Gloock', serif;
   font-size: 1.25em;
   font-weight: 400;
-  color: #e8d8c0;
+  color: var(--color-text-primary);
   margin: 1.1em 0 0.3em;
 }
 
 .tiptap-editor :deep(.ProseMirror h3) {
+  font-family: 'Inter', sans-serif;
   font-size: 0.85em;
   font-weight: 700;
-  color: #d18a47;
+  color: var(--color-primary);
   text-transform: uppercase;
   letter-spacing: 0.07em;
   margin: 1em 0 0.3em;
 }
 
-.tiptap-editor :deep(.ProseMirror strong) { color: #f0e4d2; font-weight: 700; }
-.tiptap-editor :deep(.ProseMirror em) { color: #d18a47; font-style: italic; }
+.tiptap-editor :deep(.ProseMirror strong) { color: var(--color-text-primary); font-weight: 700; }
+.tiptap-editor :deep(.ProseMirror em) { color: var(--color-accent); font-style: italic; }
 
 .tiptap-editor :deep(.ProseMirror blockquote) {
   margin: 1.2em 0;
   padding: 14px 20px 14px 24px;
-  background: rgba(201, 162, 39, 0.04);
-  border-left: 3px solid rgba(201, 162, 39, 0.35);
-  border-radius: 0 6px 6px 0;
-  color: #b8a080;
+  background: var(--color-primary-soft);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--color-text-secondary);
   font-style: italic;
 }
 
 .tiptap-editor :deep(.ProseMirror hr) {
   border: none;
   height: 1px;
-  background: linear-gradient(to right, transparent, rgba(229, 91, 19, 0.2), transparent);
+  background: linear-gradient(to right, transparent, var(--color-border-strong), transparent);
   margin: 2em auto;
   width: 60%;
 }
@@ -463,7 +485,7 @@ function onSubmit() {
 
 .tiptap-editor :deep(.ProseMirror .is-editor-empty:first-child::before) {
   content: 'Commencez à écrire votre récit…';
-  color: #3d2e1e;
+  color: var(--color-text-disabled);
   float: left;
   height: 0;
   pointer-events: none;

@@ -1,35 +1,39 @@
 <template>
   <q-page class="world-detail-page">
-    <!-- LOADING -->
+
+    <!-- Loading -->
     <div v-if="loading" class="loading-container column items-center justify-center">
-      <q-spinner-grid color="accent" size="4rem" />
-      <p class="q-mt-md" style="color: #a08060">Chargement de l'univers...</p>
+      <q-spinner-grid color="primary" size="3rem" />
+      <p class="loading-text q-mt-md">Chargement de l'univers...</p>
     </div>
 
     <template v-else-if="world">
-      <!-- HEADER IMMERSIF -->
+
+      <!-- Header immersif -->
       <div class="world-header">
         <div
           class="header-bg"
-          :style="world.cover?.id ? `background-image: url('${api.defaults.baseURL}/media/file/${world.cover.id}')` : ''"
+          :style="world.cover?.id
+            ? `background-image: url('${api.defaults.baseURL}/media/file/${world.cover.id}')`
+            : ''"
+          :class="{ 'header-bg--placeholder': !world.cover?.id }"
         />
         <div class="header-overlay" />
         <div class="header-content">
-          <h1 class="world-title text-gradient">{{ world.name }}</h1>
+          <h1 class="world-title">{{ world.name }}</h1>
           <p class="world-description">{{ world.description }}</p>
-          <div class="row q-gutter-sm justify-center">
-            <q-btn
-              v-if="isOwner"
-              no-caps unelevated
-              icon="settings" label="Gérer"
-              class="btn-manage"
-              @click="editWorld"
-            />
-          </div>
+          <q-btn
+            v-if="isOwner"
+            no-caps rounded unelevated
+            icon="mdi-cog-outline"
+            label="Gérer"
+            class="btn-manage"
+            @click="editWorld"
+          />
         </div>
       </div>
 
-      <!-- ONGLETS -->
+      <!-- Tabs bar sticky -->
       <div class="world-tabs-bar">
         <q-tabs
           v-model="tab"
@@ -42,7 +46,7 @@
         </q-tabs>
       </div>
 
-      <!-- CONTENU -->
+      <!-- Panels -->
       <q-tab-panels v-model="tab" animated transition-prev="fade" transition-next="fade" class="world-panels">
         <q-tab-panel name="lore" class="panel-inner">
           <LoreSection :worldId="world.id ?? ''" :isOwner="isOwner" />
@@ -50,16 +54,17 @@
         <q-tab-panel name="timeline" class="panel-inner">
           <TimelineSection :worldId="world.id ?? ''" :isOwner="isOwner" />
         </q-tab-panel>
-        <q-tab-panel name="campaigns" class="panel-inner">
-          <CampaignList :campaigns="world.campaigns ?? []" :isOwner="isOwner" @refresh="refresh" />
-        </q-tab-panel>
         <q-tab-panel name="characters" class="panel-inner">
           <WorldCharactersSection :worldId="world.id ?? ''" :isOwner="isOwner" />
+        </q-tab-panel>
+        <q-tab-panel name="campaigns" class="panel-inner">
+          <CampaignList :campaigns="world.campaigns ?? []" :isOwner="isOwner" @refresh="refresh" />
         </q-tab-panel>
         <q-tab-panel name="members" class="panel-inner">
           <MemberList :members="players ?? []" :owner="world.owner ?? null" />
         </q-tab-panel>
       </q-tab-panels>
+
     </template>
   </q-page>
 </template>
@@ -90,15 +95,12 @@ const isOwner = ref(false);
 const players = ref<UserDto[]>();
 
 const tabs = [
-  { name: 'lore', label: 'Lore', icon: 'menu_book' },
-  { name: 'timeline', label: 'Chronologie', icon: 'timeline' },
-  { name: 'characters', label: 'Personnages', icon: 'people' },
-  { name: 'campaigns', label: 'Campagnes', icon: 'map' },
-  { name: 'members', label: 'Membres', icon: 'group' },
+  { name: 'lore',       label: 'Lore',         icon: 'mdi-book-open-variant' },
+  { name: 'timeline',   label: 'Chronologie',   icon: 'mdi-timeline' },
+  { name: 'characters', label: 'Personnages',    icon: 'mdi-account-group' },
+  { name: 'campaigns',  label: 'Campagnes',      icon: 'mdi-map' },
+  { name: 'members',    label: 'Membres',        icon: 'mdi-account-multiple' },
 ];
-
-// switchTab no longer needed — q-tabs handles it
-
 
 onMounted(async () => {
   await refresh();
@@ -126,36 +128,53 @@ function editWorld() {
 
 <style scoped lang="scss">
 .world-detail-page {
-  background: #0a0704;
+  background: var(--color-bg-base);
   min-height: 100vh;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
 }
 
+/* ── Loading ── */
 .loading-container {
   min-height: 60vh;
 }
 
-// ---- Header ----
+.loading-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* ── Header immersif ── */
 .world-header {
   position: relative;
-  height: 340px;
+  height: 320px;
   overflow: hidden;
 }
 
 .header-bg {
   position: absolute;
   inset: 0;
-  background-color: #1a1209;
+  background-color: #1E1B4B;
   background-size: cover;
   background-position: center;
-  filter: blur(2px) brightness(0.5);
+  filter: blur(2px) brightness(0.45);
   transform: scale(1.04);
+
+  &--placeholder {
+    background: linear-gradient(135deg, #1A1542 0%, #2D1B69 50%, #1E1B4B 100%);
+    filter: none;
+    transform: none;
+  }
 }
 
 .header-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(10, 7, 4, 0.2) 0%, #0a0704 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(20, 17, 56, 0.20) 0%,
+    rgba(15, 14, 26, 0.96) 100%
+  );
 }
 
 .header-content {
@@ -172,39 +191,45 @@ function editWorld() {
 
 .world-title {
   font-family: 'Gloock', serif;
-  font-size: 2.8rem;
+  font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 400;
-  margin: 0 0 8px;
+  color: #EEF2FF;
+  margin: 0 0 10px;
   line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
 .world-description {
-  color: #a08060;
-  font-size: 0.95rem;
+  font-family: 'Inter', sans-serif;
+  color: rgba(165, 180, 252, 0.65);
+  font-size: 15px;
   max-width: 560px;
   margin: 0 0 20px;
   line-height: 1.5;
 }
 
 .btn-manage {
-  background: rgba(229, 91, 19, 0.15);
-  border: 1px solid rgba(229, 91, 19, 0.35);
-  color: #e55b13;
-  font-size: 0.82rem;
-  padding: 6px 16px;
-  border-radius: 6px;
-  transition: background 150ms ease, border-color 150ms ease;
+  background: rgba(99, 102, 241, 0.18) !important;
+  border: 1px solid rgba(99, 102, 241, 0.40) !important;
+  color: #A5B4FC !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px !important;
+  padding: 6px 18px !important;
+  transition: all 150ms ease !important;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.25);
-    border-color: rgba(229, 91, 19, 0.6);
+    background: rgba(99, 102, 241, 0.30) !important;
+    border-color: rgba(99, 102, 241, 0.65) !important;
+    color: #C4B5FD !important;
   }
 }
 
-// ---- Onglets ----
+/* ── Tabs bar sticky ── */
 .world-tabs-bar {
-  background: #0a0704;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.12);
+  background: var(--color-bg-surface);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -213,24 +238,26 @@ function editWorld() {
 
 .world-tabs {
   :deep(.q-tab) {
-    color: #6b5740;
-    font-size: 0.82rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    padding: 0 18px;
+    font-family: 'Inter', sans-serif;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 0 16px;
     min-height: 48px;
     transition: color 150ms ease;
 
-    &:hover { color: #a08060; }
-    &.q-tab--active { color: #e55b13; }
+    &:hover { color: var(--color-text-secondary); }
+    &.q-tab--active { color: var(--color-primary); }
   }
 
+  :deep(.q-tab__indicator) { background: var(--color-primary); }
   :deep(.q-tabs__content) { flex-wrap: nowrap; }
 }
 
-// ---- Contenu panels ----
+/* ── Panels ── */
 .world-panels {
-  background: #0a0704 !important;
+  background: var(--color-bg-base) !important;
 
   :deep(.q-tab-panel) { padding: 0; }
 }
@@ -243,13 +270,5 @@ function editWorld() {
   @media (max-width: 768px) {
     padding: 24px 16px;
   }
-}
-
-// Gradient titre (partagé)
-.text-gradient {
-  background: linear-gradient(135deg, #e55b13 0%, #c9a227 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 </style>

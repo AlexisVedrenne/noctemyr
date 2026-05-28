@@ -1,85 +1,79 @@
 <template>
-  <q-page class="bg-dark text-white">
-    <q-img src="~assets/images/bg-login.png" :style="{ height: '100vh' }" fit="cover">
-      <!-- Filtre sombre pour plus de lisibilité -->
-      <div class="absolute-full bg-opacity-40" />
+  <q-page class="login-page">
+    <!-- Background CSS — plus de dépendance image -->
+    <div class="login-bg" />
 
-      <!-- Contenu centré -->
-      <div class="absolute-full flex flex-center">
-        <q-card
-          flat
-          bordered
-          class="q-pa-lg glass-card"
-          :style="{
-            width: q.screen.gt.sm ? '28rem' : '90%',
-          }"
-        >
-          <q-card-section>
-            <div class="column items-center q-gutter-md">
-              <LogoView />
+    <!-- Card centrée -->
+    <div class="absolute-full flex flex-center" style="z-index: 1">
+      <div class="login-card">
+        <LogoView />
 
-              <hp class="text-center title q-mt-md">Portail des Fractures</hp>
+        <p class="login-title">Table virtuelle de jeu de rôle</p>
 
-              <q-form class="full-width q-mt-md" @submit="submit">
-                <q-input
-                  v-model="login.pseudo"
-                  label="Identifiant"
-                  color="secondary"
-                  outlined
-                  class="q-mb-md"
-                  :rules="[(val) => !!val || 'Champ requis.']"
-                >
-                  <template v-slot:prepend>
-                    <q-icon name="person" color="secondary" />
-                  </template>
-                </q-input>
+          <q-form class="login-form" @submit="submit">
+            <q-input
+              v-model="login.pseudo"
+              label="Identifiant"
+              color="primary"
+              outlined
+              class="q-mb-sm"
+              :rules="[(val) => !!val || 'Champ requis.']"
+            >
+              <template v-slot:prepend>
+                <q-icon name="mdi-account-outline" color="primary" />
+              </template>
+            </q-input>
 
-                <q-input
-                  v-model="login.password"
-                  :type="isPwd ? 'password' : 'text'"
-                  label="Mot de passe"
-                  color="secondary"
-                  outlined
-                  :rules="[(val) => !!val || 'Champ requis.']"
-                >
-                  <template v-slot:prepend>
-                    <q-icon name="lock" color="secondary" />
-                  </template>
-                  <template v-slot:append>
-                    <q-icon
-                      :name="isPwd ? 'visibility_off' : 'visibility'"
-                      color="secondary"
-                      class="cursor-pointer"
-                      @click="isPwd = !isPwd"
-                    />
-                  </template>
-                </q-input>
-
-                <div class="row justify-between items-center q-mt-sm">
-                  <div class="row items-center q-gutter-xs">
-                    <q-toggle v-model="isRememberMe" color="secondary" size="sm" />
-                    <p class="text-caption">Se souvenir de moi</p>
-                  </div>
-                  <q-btn flat label="Mot de passe oublié ?" color="secondary" no-caps dense @click="openForgotPassword" />
-                </div>
-
-                <q-btn
-                  type="submit"
-                  color="secondary"
-                  glossy
-                  unelevated
-                  rounded
-                  class="full-width q-mt-md"
-                  :loading="loading"
-                  label="Se connecter"
-                  no-caps
+            <q-input
+              v-model="login.password"
+              :type="isPwd ? 'password' : 'text'"
+              label="Mot de passe"
+              color="primary"
+              outlined
+              :rules="[(val) => !!val || 'Champ requis.']"
+            >
+              <template v-slot:prepend>
+                <q-icon name="mdi-lock-outline" color="primary" />
+              </template>
+              <template v-slot:append>
+                <q-icon
+                  :name="isPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                  color="primary"
+                  class="cursor-pointer"
+                  @click="isPwd = !isPwd"
                 />
-              </q-form>
+              </template>
+            </q-input>
+
+            <div class="row justify-between items-center login-footer-row">
+              <div class="row items-center q-gutter-xs">
+                <q-toggle v-model="isRememberMe" color="primary" size="sm" />
+                <span class="remember-label">Se souvenir de moi</span>
+              </div>
+              <q-btn
+                flat
+                label="Mot de passe oublié ?"
+                color="primary"
+                no-caps
+                dense
+                class="forgot-btn"
+                @click="openForgotPassword"
+              />
             </div>
-          </q-card-section>
-        </q-card>
+
+            <q-btn
+              type="submit"
+              color="primary"
+              unelevated
+              rounded
+              class="full-width login-submit q-mt-md"
+              :loading="loading"
+              label="Se connecter"
+              no-caps
+            />
+          </q-form>
+        </div>
       </div>
-    </q-img>
   </q-page>
 </template>
 
@@ -125,3 +119,116 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.login-page {
+  position: relative;
+  background: #1A1542;
+}
+
+.login-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 30% at 60% 50%, rgba(109, 40, 217, 0.20) 0%, transparent 60%),
+    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
+}
+
+.login-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  box-shadow:
+    0 24px 64px rgba(99, 102, 241, 0.20),
+    0 0 0 1px rgba(255, 255, 255, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  padding: 40px 36px;
+  width: 420px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.login-title {
+  font-family: 'Gloock', serif;
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: rgba(107, 114, 128, 0.85);
+  margin: 6px 0 20px;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.login-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Override Quasar input styles dans la card */
+.login-form :deep(.q-field__control) {
+  background: rgba(255, 255, 255, 0.70);
+  border-radius: 10px;
+}
+
+.login-form :deep(.q-field--outlined .q-field__control:before) {
+  border-color: rgba(99, 102, 241, 0.20);
+  border-radius: 10px;
+}
+
+.login-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+  border-color: #6366F1;
+  border-radius: 10px;
+}
+
+.login-form :deep(.q-field__label) {
+  color: #6B7280;
+}
+
+.login-form :deep(.q-field__native) {
+  color: #1E1B4B;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-footer-row {
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+.remember-label {
+  font-size: 13px;
+  color: #6B7280;
+  font-family: 'Inter', sans-serif;
+}
+
+.forgot-btn {
+  font-size: 13px !important;
+  color: #6366F1 !important;
+}
+
+.login-submit {
+  height: 44px;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
+  transition: all 180ms ease !important;
+}
+
+.login-submit:hover {
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
+  transform: translateY(-1px);
+}
+</style>

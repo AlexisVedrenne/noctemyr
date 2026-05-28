@@ -1,19 +1,24 @@
-/* Sidebar navigation */
+/* ============================================================
+   SIDEBAR — navigation latérale, light theme, verre doux
+   ============================================================ */
 
 /* Layout global */
 .layout-noctaris {
-  background: radial-gradient(circle at center, #1a1109 0%, #0b0704 85%);
-  color: #f0e8d8;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
 }
 
 .main-content {
   min-height: 100vh;
+  background: transparent;
 }
 
-/* Drawer Quasar override */
+/* Drawer Quasar — vrai verre (1 seul élément = OK perf) */
 .sidebar.q-drawer {
-  background: rgba(13, 9, 4, 0.97) !important;
-  border-right: 1px solid rgba(229, 91, 19, 0.15) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(12px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
+  border-right: 1px solid var(--color-border) !important;
   display: flex;
   flex-direction: column;
 }
@@ -23,7 +28,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 12px;
+  padding: 14px 12px;
   min-height: 60px;
   cursor: pointer;
   transition: background 150ms ease;
@@ -31,22 +36,22 @@
 }
 
 .sidebar-header:hover {
-  background: rgba(229, 91, 19, 0.06);
+  background: var(--color-primary-soft);
 }
 
 .sidebar-toggle-icon {
-  color: rgba(160, 128, 96, 0.6);
+  color: var(--color-text-muted);
   font-size: 20px;
-  transition: color 150ms;
+  transition: color 150ms, transform 150ms;
 }
 
 .sidebar-header:hover .sidebar-toggle-icon {
-  color: rgba(229, 91, 19, 0.8);
+  color: var(--color-primary);
 }
 
 /* Séparateurs */
 .sidebar-sep.q-separator {
-  background: rgba(229, 91, 19, 0.12) !important;
+  background: var(--color-border) !important;
   margin: 4px 0;
 }
 
@@ -54,51 +59,50 @@
 .sidebar-section-label {
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.10em;
   text-transform: uppercase;
-  color: rgba(160, 128, 96, 0.5);
-  padding: 8px 16px 4px;
+  color: var(--color-text-muted);
+  padding: 8px 16px 2px;
+  font-family: 'Inter', sans-serif;
 }
 
 /* Items nav */
 .sidebar-nav .q-item.sidebar-item,
 .sidebar-bottom .q-item.sidebar-item {
-  border-left: 2px solid transparent;
-  border-radius: 0 8px 8px 0;
-  margin: 1px 8px 1px 0;
+  border-radius: 8px;
+  margin: 2px 8px;
   min-height: 40px;
-  color: #a08060;
-  transition: all 150ms ease;
+  color: var(--color-text-muted);
+  transition: background 150ms ease, color 150ms ease;
 }
 
 .sidebar-nav .q-item.sidebar-item:hover,
 .sidebar-bottom .q-item.sidebar-item:hover {
-  background: rgba(229, 91, 19, 0.08);
-  color: #f0e8d8;
+  background: var(--color-primary-soft);
+  color: var(--color-text-secondary);
 }
 
+/* Item actif */
 .sidebar-nav .q-item.sidebar-item.sidebar-item--active {
-  border-left-color: #e55b13;
-  background: rgba(229, 91, 19, 0.12);
-  color: #f0e8d8;
+  background: var(--color-primary-dim);
+  color: var(--color-primary);
 }
 
-.sidebar-nav .q-item.sidebar-item.sidebar-item--active .q-icon,
-.sidebar-nav .q-item.sidebar-item.sidebar-item--active .q-item__section {
-  color: #e55b13;
+.sidebar-nav .q-item.sidebar-item.sidebar-item--active .q-icon {
+  color: var(--color-primary);
 }
 
 /* Danger (déconnexion) */
 .sidebar-item--danger {
-  color: rgba(179, 38, 30, 0.7) !important;
+  color: rgba(239, 68, 68, 0.65) !important;
 }
 
 .sidebar-item--danger:hover {
-  background: rgba(179, 38, 30, 0.1) !important;
-  color: #e57373 !important;
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: var(--color-danger) !important;
 }
 
-/* Spacer pousse le bas vers le bas */
+/* Spacer */
 .sidebar-spacer {
   flex: 1;
 }
@@ -111,38 +115,45 @@
 
 /* Avatar utilisateur */
 .user-avatar.q-avatar {
-  background: linear-gradient(135deg, #e55b13, #c9a227) !important;
-  color: #f0e8d8 !important;
-  font-size: 12px;
+  background: linear-gradient(135deg, #6366F1, #A78BFA) !important;
+  color: #ffffff !important;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .sidebar-user-name {
   font-size: 13px;
   font-weight: 500;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-family: 'Inter', sans-serif;
 }
 
 .sidebar-user-role {
   font-size: 11px;
-  color: #a08060;
+  color: var(--color-text-muted);
   line-height: 1.2;
+  font-family: 'Inter', sans-serif;
 }
 
-/* Quasar q-drawer mini mode — override padding */
+/* Mini mode */
 .sidebar.q-drawer--mini .sidebar-header {
   justify-content: center;
-  padding: 16px 0;
+  padding: 14px 0;
 }
 
 .sidebar.q-drawer--mini .sidebar-nav .q-item.sidebar-item,
 .sidebar.q-drawer--mini .sidebar-bottom .q-item.sidebar-item {
-  margin: 1px 4px 1px 0;
-  border-radius: 0 6px 6px 0;
-  padding: 0 12px;
+  margin: 2px 4px;
+  border-radius: 8px;
+  padding: 0 10px;
   justify-content: center;
+}
+
+/* Profile item */
+.sidebar-item--profile:hover {
+  background: var(--color-primary-soft) !important;
 }

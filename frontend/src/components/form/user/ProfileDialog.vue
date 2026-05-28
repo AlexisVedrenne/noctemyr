@@ -1,8 +1,8 @@
 <template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <q-card class="profile-card">
+    <div class="profile-dialog">
 
-      <!-- HEADER -->
+      <!-- Header -->
       <div class="profile-header">
         <div class="avatar-ring">
           <div class="avatar-inner">
@@ -14,38 +14,37 @@
           <div class="header-sub">{{ profileForm.firstName }} {{ profileForm.lastName }}</div>
         </div>
         <button class="close-btn" @click="onDialogCancel">
-          <q-icon name="close" size="18px" />
+          <q-icon name="mdi-close" size="18px" />
         </button>
       </div>
 
-      <!-- TABS -->
+      <!-- Tabs -->
       <q-tabs
         v-model="activeTab"
         dense
         no-caps
         align="justify"
-        active-color="accent"
-        indicator-color="accent"
+        active-color="primary"
+        indicator-color="primary"
         class="profile-tabs"
       >
-        <q-tab name="profile" icon="person" label="Profil" />
-        <q-tab name="password" icon="lock" label="Sécurité" />
+        <q-tab name="profile" icon="mdi-account-outline" label="Profil" />
+        <q-tab name="password" icon="mdi-lock-outline" label="Sécurité" />
       </q-tabs>
 
-      <!-- CONTENT -->
+      <!-- Panels -->
       <q-tab-panels v-model="activeTab" animated class="profile-panels">
 
-        <!-- PROFIL -->
+        <!-- Profil -->
         <q-tab-panel name="profile" class="q-pa-none">
           <q-form @submit="submitProfile" class="column q-gutter-sm">
 
-            <!-- ID de partage -->
             <div class="id-block">
               <div class="id-label">Identifiant de partage</div>
               <div class="id-row">
                 <code class="id-value">{{ userId ?? '—' }}</code>
                 <button v-if="userId" class="id-copy" @click.prevent="copyId">
-                  <q-icon name="content_copy" size="14px" />
+                  <q-icon name="mdi-content-copy" size="14px" />
                 </button>
               </div>
             </div>
@@ -53,104 +52,81 @@
             <q-input
               v-model="profileForm.pseudo"
               label="Pseudo"
-              outlined
-              dark
-              color="accent"
+              outlined dark
+              color="primary"
               class="profile-input"
               :rules="[(val) => !!val || 'Pseudo requis']"
             >
-              <template #prepend><q-icon name="badge" color="grey-6" /></template>
+              <template #prepend><q-icon name="mdi-badge-account-outline" color="primary" /></template>
             </q-input>
 
-            <div class="row q-col-gutter-sm">
-              <div class="col-6">
-                <q-input
-                  v-model="profileForm.firstName"
-                  label="Prénom"
-                  outlined
-                  dark
-                  color="accent"
-                  class="profile-input"
-                  :rules="[(val) => !!val || 'Requis']"
-                >
-                  <template #prepend><q-icon name="person" color="grey-6" /></template>
-                </q-input>
-              </div>
-              <div class="col-6">
-                <q-input
-                  v-model="profileForm.lastName"
-                  label="Nom"
-                  outlined
-                  dark
-                  color="accent"
-                  class="profile-input"
-                  :rules="[(val) => !!val || 'Requis']"
-                >
-                  <template #prepend><q-icon name="person_outline" color="grey-6" /></template>
-                </q-input>
-              </div>
+            <div class="name-row">
+              <q-input
+                v-model="profileForm.firstName"
+                label="Prénom"
+                outlined dark
+                color="primary"
+                class="profile-input"
+                :rules="[(val) => !!val || 'Requis']"
+              >
+                <template #prepend><q-icon name="mdi-account-outline" color="primary" /></template>
+              </q-input>
+              <q-input
+                v-model="profileForm.lastName"
+                label="Nom"
+                outlined dark
+                color="primary"
+                class="profile-input"
+                :rules="[(val) => !!val || 'Requis']"
+              >
+                <template #prepend><q-icon name="mdi-account-circle-outline" color="primary" /></template>
+              </q-input>
             </div>
 
             <div class="form-actions">
               <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
-              <q-btn
-                label="Sauvegarder"
-                type="submit"
-                no-caps
-                unelevated
-                class="btn-save"
-                :loading="loadingProfile"
-              />
+              <q-btn label="Sauvegarder" type="submit" no-caps unelevated rounded
+                class="btn-save" :loading="loadingProfile" />
             </div>
           </q-form>
         </q-tab-panel>
 
-        <!-- PASSWORD -->
+        <!-- Sécurité -->
         <q-tab-panel name="password" class="q-pa-none">
           <q-form @submit="submitPassword" class="column q-gutter-sm">
 
             <q-input
               v-model="passwordForm.currentPassword"
               label="Mot de passe actuel"
-              outlined
-              dark
-              type="password"
-              color="accent"
+              outlined dark type="password"
+              color="primary"
               class="profile-input"
               :rules="[(val) => !!val || 'Requis']"
             >
-              <template #prepend><q-icon name="lock" color="grey-6" /></template>
+              <template #prepend><q-icon name="mdi-lock-outline" color="primary" /></template>
             </q-input>
 
             <q-input
               v-model="passwordForm.newPassword"
               label="Nouveau mot de passe"
-              outlined
-              dark
-              type="password"
-              color="accent"
+              outlined dark type="password"
+              color="primary"
               class="profile-input"
               :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères']"
             >
-              <template #prepend><q-icon name="lock_open" color="grey-6" /></template>
+              <template #prepend><q-icon name="mdi-lock-open-outline" color="primary" /></template>
             </q-input>
 
             <div class="form-actions">
               <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
-              <q-btn
-                label="Modifier"
-                type="submit"
-                no-caps
-                unelevated
-                class="btn-save"
-                :loading="loadingPassword"
-              />
+              <q-btn label="Modifier" type="submit" no-caps unelevated rounded
+                class="btn-save" :loading="loadingPassword" />
             </div>
           </q-form>
         </q-tab-panel>
 
       </q-tab-panels>
-    </q-card>
+    </div>
   </q-dialog>
 </template>
 
@@ -214,42 +190,47 @@ async function submitPassword() {
 </script>
 
 <style scoped lang="scss">
-.profile-card {
-  width: 420px;
+.profile-dialog {
+  width: 440px;
   max-width: 95vw;
-  background: #120d08;
-  border: 1px solid rgba(229, 91, 19, 0.2);
-  border-radius: 14px;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(229, 91, 19, 0.06);
-  color: #f0e8d8;
+  color: #EEF2FF;
 }
 
-// ---- Header ----
+// ── Header ──
 .profile-header {
   position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 24px 20px 20px;
-  background: linear-gradient(135deg, #1a0f08 0%, #1f1208 100%);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
 }
 
 .avatar-ring {
   flex-shrink: 0;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   padding: 2px;
-  background: linear-gradient(135deg, #e55b13, #c9a227);
+  background: linear-gradient(135deg, #6366F1, #A78BFA);
 }
 
 .avatar-inner {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #1a0f08;
+  background: rgba(20, 17, 56, 0.90);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -257,8 +238,8 @@ async function submitPassword() {
 
 .avatar-initials {
   font-family: 'Gloock', serif;
-  font-size: 1.2rem;
-  color: #e55b13;
+  font-size: 1.1rem;
+  color: #A78BFA;
   line-height: 1;
 }
 
@@ -269,8 +250,8 @@ async function submitPassword() {
 
 .header-name {
   font-family: 'Gloock', serif;
-  font-size: 1.1rem;
-  color: #f0e8d8;
+  font-size: 1.05rem;
+  color: #EEF2FF;
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -278,8 +259,9 @@ async function submitPassword() {
 }
 
 .header-sub {
-  font-size: 0.75rem;
-  color: #6b5740;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.55);
   margin-top: 2px;
 }
 
@@ -290,62 +272,64 @@ async function submitPassword() {
   background: none;
   border: none;
   cursor: pointer;
-  color: #6b5740;
+  color: rgba(165, 180, 252, 0.45);
   display: flex;
   align-items: center;
   padding: 4px;
-  border-radius: 4px;
-  transition: color 150ms ease;
+  border-radius: 6px;
+  transition: color 150ms ease, background 150ms ease;
 
-  &:hover { color: #a08060; }
+  &:hover {
+    color: #EEF2FF;
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
-// ---- Tabs ----
+// ── Tabs ──
 .profile-tabs {
-  background: #0e0905;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: rgba(10, 8, 30, 0.40);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
 
   :deep(.q-tab) {
-    color: #6b5740;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    color: rgba(165, 180, 252, 0.50);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
     min-height: 44px;
     transition: color 150ms ease;
 
-    &:hover { color: #a08060; }
-    &.q-tab--active { color: #e55b13; }
+    &:hover { color: rgba(165, 180, 252, 0.80); }
+    &.q-tab--active { color: #818CF8; }
   }
 
   :deep(.q-tab__indicator) {
-    background: #e55b13;
+    background: #818CF8;
   }
 }
 
-// ---- Panels ----
+// ── Panels ──
 .profile-panels {
   background: transparent;
   padding: 20px;
 
-  :deep(.q-tab-panel) {
-    padding: 0;
-  }
+  :deep(.q-tab-panel) { padding: 0; }
 }
 
-// ---- ID block ----
+// ── ID block ──
 .id-block {
-  background: rgba(229, 91, 19, 0.05);
-  border: 1px solid rgba(229, 91, 19, 0.12);
+  background: rgba(99, 102, 241, 0.07);
+  border: 1px solid rgba(167, 139, 250, 0.15);
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 4px;
 }
 
 .id-label {
-  font-size: 0.68rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #6b5740;
+  letter-spacing: 0.08em;
+  color: rgba(165, 180, 252, 0.50);
   margin-bottom: 4px;
 }
 
@@ -357,10 +341,10 @@ async function submitPassword() {
 }
 
 .id-value {
-  font-size: 0.72rem;
-  color: #d18a47;
+  font-size: 11px;
+  color: #A5B4FC;
   word-break: break-all;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 .id-copy {
@@ -368,30 +352,46 @@ async function submitPassword() {
   background: none;
   border: none;
   cursor: pointer;
-  color: #6b5740;
+  color: rgba(165, 180, 252, 0.45);
   display: flex;
   align-items: center;
   padding: 2px;
   border-radius: 4px;
   transition: color 150ms ease;
 
-  &:hover { color: #e55b13; }
+  &:hover { color: #818CF8; }
 }
 
-// ---- Inputs ----
+// ── Name row ──
+.name-row {
+  display: flex;
+  gap: 12px;
+
+  > * { flex: 1; min-width: 0; }
+}
+
+// ── Inputs ──
 .profile-input {
   :deep(.q-field__control) {
-    background: rgba(10, 7, 4, 0.6);
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
   }
-  :deep(.q-field__label) {
-    color: #6b5740;
+
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.22);
+    border-radius: 10px;
   }
-  :deep(.q-field__native) {
-    color: #f0e8d8;
+
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: #818CF8;
+    border-radius: 10px;
   }
+
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.65); }
+  :deep(.q-field__native) { color: #EEF2FF; font-family: 'Inter', sans-serif; }
 }
 
-// ---- Actions ----
+// ── Actions ──
 .form-actions {
   display: flex;
   align-items: center;
@@ -404,22 +404,32 @@ async function submitPassword() {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 0.8rem;
-  color: #6b5740;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
   padding: 8px 12px;
   border-radius: 6px;
-  transition: color 150ms ease;
+  transition: color 150ms ease, background 150ms ease;
 
-  &:hover { color: #a08060; }
+  &:hover {
+    color: rgba(165, 180, 252, 0.90);
+    background: rgba(255, 255, 255, 0.05);
+  }
 }
 
 .btn-save {
-  background: linear-gradient(135deg, #e55b13, #c94a08) !important;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
   color: #fff !important;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 8px 20px;
-  border-radius: 8px;
-  letter-spacing: 0.02em;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+  transition: all 180ms ease !important;
+
+  &:hover {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
 }
 </style>

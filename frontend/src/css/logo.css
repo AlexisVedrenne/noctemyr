@@ -25,8 +25,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(229, 91, 19, 0.25) 0%,
-    rgba(213, 135, 63, 0.05) 60%,
+    rgba(99, 102, 241, 0.22) 0%,
+    rgba(167, 139, 250, 0.06) 60%,
     transparent 80%
   );
   filter: blur(60px);
@@ -39,13 +39,13 @@
 .logo-image {
   position: relative;
   z-index: 2;
-  border-radius: 12px;
-  box-shadow: 0 0 25px rgba(213, 135, 63, 0.25);
-  transition: box-shadow 0.3s ease;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
 }
 
 .logo-wrapper:hover .logo-image {
-  box-shadow: 0 0 40px rgba(229, 91, 19, 0.4);
+  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.40);
 }
 
 /* --- Texte --- */
@@ -53,27 +53,24 @@
   position: relative;
   z-index: 2;
   font-family: 'Gloock', serif;
-  font-weight: 600;
-  background: linear-gradient(90deg, #e55b13, #d18a47);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 15px rgba(229, 91, 19, 0.25);
-  transition: text-shadow 0.3s ease;
+  font-weight: 400;
+  color: #6366F1;
+  letter-spacing: 0.08em;
+  transition: opacity 0.3s ease;
 }
 
 .logo-wrapper:hover .logo-text {
-  text-shadow: 0 0 25px rgba(229, 91, 19, 0.35);
+  opacity: 0.85;
 }
 
 /* --- Animation halo --- */
 @keyframes pulse-glow {
   0% {
     transform: translate(-50%, -50%) scale(1);
-    opacity: 0.6;
+    opacity: 0.5;
   }
   100% {
     transform: translate(-50%, -50%) scale(1.15);
-    opacity: 0.9;
+    opacity: 0.85;
   }
 }

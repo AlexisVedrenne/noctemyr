@@ -1,30 +1,42 @@
 <template>
   <q-dialog ref="dialogRef" @hide="onDialogHide">
-    <q-card class="q-pa-md" style="min-width: 380px; background: #1a1a2e; border: 1px solid rgba(0,255,255,0.15)">
-      <q-card-section class="q-pb-none">
-        <div class="text-h6 text-accent text-center">Mot de passe oublié</div>
-        <p class="text-grey-5 text-center q-mt-xs">Entrez votre email pour recevoir un lien de réinitialisation.</p>
-      </q-card-section>
+    <div class="forgot-dialog">
+      <div class="forgot-header">
+        <q-icon name="mdi-lock-reset" size="32px" class="forgot-icon" />
+        <h6 class="forgot-title">Mot de passe oublié</h6>
+        <p class="forgot-subtitle">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+      </div>
 
-      <q-form @submit="submit" class="q-mt-md q-px-sm">
+      <q-form @submit="submit" class="forgot-form">
         <q-input
           v-model="email"
           label="Email"
           outlined
-          color="accent"
+          color="primary"
           type="email"
+          dark
           :rules="[(val) => !!val || 'Email requis.']"
-          class="q-mb-md"
+          class="q-mb-sm"
         >
-          <template #prepend><q-icon name="email" color="accent" /></template>
+          <template #prepend>
+            <q-icon name="mdi-email-outline" color="primary" />
+          </template>
         </q-input>
 
-        <q-card-actions align="right">
-          <q-btn flat label="Annuler" color="grey-6" @click="onDialogCancel" no-caps />
-          <q-btn label="Envoyer" color="accent" rounded no-caps type="submit" :loading="loading" />
-        </q-card-actions>
+        <div class="forgot-actions">
+          <q-btn flat label="Annuler" no-caps class="btn-cancel" @click="onDialogCancel" />
+          <q-btn
+            label="Envoyer le lien"
+            no-caps
+            rounded
+            unelevated
+            type="submit"
+            :loading="loading"
+            class="btn-send"
+          />
+        </div>
       </q-form>
-    </q-card>
+    </div>
   </q-dialog>
 </template>
 
@@ -53,3 +65,115 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.forgot-dialog {
+  background: rgba(20, 17, 56, 0.80);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.40),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 32px 28px 24px;
+  width: 400px;
+  max-width: 90vw;
+}
+
+.forgot-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.forgot-icon {
+  color: #818CF8;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.50));
+}
+
+.forgot-title {
+  font-family: 'Gloock', serif;
+  font-size: 1.2rem;
+  font-weight: 400;
+  color: #EEF2FF;
+  letter-spacing: 0.02em;
+  margin: 0 0 6px;
+}
+
+.forgot-subtitle {
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.75);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 280px;
+}
+
+.forgot-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Input dark dans le dialog */
+.forgot-form :deep(.q-field__control) {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+}
+
+.forgot-form :deep(.q-field--outlined .q-field__control:before) {
+  border-color: rgba(167, 139, 250, 0.25);
+  border-radius: 10px;
+}
+
+.forgot-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+  border-color: #818CF8;
+  border-radius: 10px;
+}
+
+.forgot-form :deep(.q-field__label) {
+  color: rgba(165, 180, 252, 0.70);
+}
+
+.forgot-form :deep(.q-field__native) {
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+
+.forgot-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-cancel {
+  color: rgba(165, 180, 252, 0.60) !important;
+  font-size: 13px !important;
+}
+
+.btn-cancel:hover {
+  color: rgba(165, 180, 252, 0.90) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.btn-send {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+  transition: all 180ms ease !important;
+}
+
+.btn-send:hover {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+  transform: translateY(-1px);
+}
+</style>

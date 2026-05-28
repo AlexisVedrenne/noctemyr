@@ -85,7 +85,7 @@ function openCreate() {
 
 <style scoped lang="scss">
 .campaigns-section {
-  color: #f0e8d8;
+  color: var(--color-text-primary);
 }
 
 .section-header {
@@ -99,21 +99,22 @@ function openCreate() {
   font-family: 'Gloock', serif;
   font-size: 1.4rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .btn-add {
-  background: rgba(229, 91, 19, 0.12);
-  border: 1px solid rgba(229, 91, 19, 0.3);
-  color: #e55b13;
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  color: var(--color-primary);
   font-size: 0.8rem;
   padding: 6px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  transition: background 150ms, border-color 150ms;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.2);
-    border-color: rgba(229, 91, 19, 0.5);
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.45);
   }
 }
 
@@ -123,7 +124,7 @@ function openCreate() {
 }
 
 .empty-text {
-  color: #a08060;
+  color: var(--color-text-secondary);
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -135,21 +136,21 @@ function openCreate() {
 }
 
 .add-card {
-  background: rgba(26, 18, 9, 0.6);
-  border: 2px dashed rgba(229, 91, 19, 0.2);
-  border-radius: 10px;
+  background: var(--color-bg-subtle);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
   min-height: 200px;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition: all 150ms ease;
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.45);
-    background: rgba(229, 91, 19, 0.05);
+    border-color: var(--color-primary);
+    background: var(--color-primary-dim);
   }
 }
 
 .add-label {
   font-size: 0.82rem;
-  color: #e55b13;
+  color: var(--color-primary);
   font-weight: 600;
 }
 </style>

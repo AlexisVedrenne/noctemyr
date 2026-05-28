@@ -1,5 +1,6 @@
 <template>
   <div class="campaign-card" @click="go">
+
     <!-- Cover -->
     <div class="card-cover">
       <img
@@ -10,36 +11,43 @@
       />
       <div v-else class="cover-placeholder" />
       <div class="cover-overlay" />
-      <div class="status-badge">
-        <span class="status-dot" :class="`status-dot--${statusKey(campaign.status)}`" />
+      <div class="status-badge" :class="`status-badge--${statusKey(campaign.status)}`">
+        <span class="status-dot" />
         {{ statusLabel(campaign.status) }}
       </div>
     </div>
 
     <!-- Body -->
     <div class="card-body">
-      <div class="card-name">{{ campaign.name }}</div>
+      <div class="card-title-row">
+        <q-icon name="mdi-map" size="16px" class="card-type-icon" />
+        <div class="card-name">{{ campaign.name }}</div>
+      </div>
+
       <div class="card-desc">{{ campaign.description || 'Aucune description.' }}</div>
 
       <div class="card-footer">
         <div class="players-count">
-          <q-icon name="groups" size="15px" color="grey-6" class="q-mr-xs" />
+          <q-icon name="mdi-account-group" size="15px" />
           <span>{{ campaign.players?.length ?? 0 }} joueur{{ (campaign.players?.length ?? 0) > 1 ? 's' : '' }}</span>
         </div>
         <div class="card-actions" @click.stop>
-          <q-btn flat dense round size="xs" icon="play_arrow" color="accent"
+          <q-btn flat dense round size="sm" icon="mdi-play-circle-outline" class="btn-play"
             :to="{ name: 'gameCampaign', params: { id: campaign.id } }">
             <q-tooltip>Rejoindre</q-tooltip>
           </q-btn>
-          <q-btn v-if="isOwner" flat dense round size="xs" icon="edit" color="grey-5" @click="editCampaign">
+          <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit"
+            @click="editCampaign">
             <q-tooltip>Modifier</q-tooltip>
           </q-btn>
-          <q-btn v-if="isOwner" flat dense round size="xs" icon="delete" color="negative" @click="deleteCampaign">
+          <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete"
+            @click="deleteCampaign">
             <q-tooltip>Supprimer</q-tooltip>
           </q-btn>
         </div>
       </div>
     </div>
+
   </div>
 </template>
 
@@ -110,24 +118,31 @@ function editCampaign() {
 
 <style scoped lang="scss">
 .campaign-card {
-  background: rgba(26, 18, 9, 0.85);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
+  background: var(--color-bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  box-shadow:
+    0 2px 8px rgba(99, 102, 241, 0.06),
+    0 0 0 1px rgba(99, 102, 241, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
 
   &:hover {
-    border-color: rgba(229, 91, 19, 0.35);
-    background: rgba(33, 22, 8, 0.95);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 24px rgba(229, 91, 19, 0.1);
+    border-color: var(--color-border-hover);
+    transform: translateY(-3px);
+    box-shadow:
+      0 8px 24px rgba(99, 102, 241, 0.12),
+      0 0 0 1px rgba(99, 102, 241, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90);
   }
 }
 
+/* ── Cover ── */
 .card-cover {
   position: relative;
-  height: 130px;
+  height: 140px;
   overflow: hidden;
 }
 
@@ -135,26 +150,26 @@ function editCampaign() {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.55);
-  transition: filter 180ms ease;
+  transition: transform 300ms ease;
 
   .campaign-card:hover & {
-    filter: brightness(0.65);
+    transform: scale(1.04);
   }
 }
 
 .cover-placeholder {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #1a0f08 0%, #2d1308 40%, #1a0d14 100%);
+  background: linear-gradient(135deg, #1E1B4B 0%, #2D1B69 55%, #1A1542 100%);
 }
 
 .cover-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(26, 18, 9, 0.95) 100%);
+  background: linear-gradient(to bottom, transparent 35%, rgba(0, 0, 0, 0.18) 100%);
 }
 
+/* ── Status badge ── */
 .status-badge {
   position: absolute;
   top: 10px;
@@ -162,16 +177,17 @@ function editCampaign() {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #f0e8d8;
-  background: rgba(10, 7, 4, 0.75);
-  backdrop-filter: blur(6px);
-  border-radius: 20px;
-  padding: 3px 9px 3px 7px;
-  border: 1px solid rgba(229, 91, 19, 0.15);
+  border-radius: 99px;
+  padding: 3px 10px 3px 7px;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+  color: var(--color-text-secondary);
 }
 
 .status-dot {
@@ -180,38 +196,58 @@ function editCampaign() {
   border-radius: 50%;
   flex-shrink: 0;
 
-  &--active { background: #7da63f; box-shadow: 0 0 6px #7da63f; }
-  &--paused { background: #e2b644; }
-  &--ended { background: #6b5740; }
-  &--prep { background: #4a6b9a; }
+  .status-badge--active & {
+    background: #10B981;
+    box-shadow: 0 0 5px rgba(16, 185, 129, 0.65);
+  }
+  .status-badge--paused & { background: #F59E0B; }
+  .status-badge--ended  & { background: #9CA3AF; }
+  .status-badge--prep   & { background: #6366F1; }
 }
 
+/* ── Body ── */
 .card-body {
-  padding: 12px 14px 14px;
+  padding: 14px 16px 14px;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.card-type-icon {
+  color: var(--color-primary);
+  opacity: 0.55;
+  flex-shrink: 0;
 }
 
 .card-name {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #f0e8d8;
-  margin-bottom: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .card-desc {
-  font-size: 0.78rem;
-  color: #a08060;
-  line-height: 1.45;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-bottom: 10px;
-  min-height: 2.3em;
+  margin-bottom: 12px;
+  min-height: 2.25em;
+  padding-left: 24px;
 }
 
+/* ── Footer ── */
 .card-footer {
   display: flex;
   align-items: center;
@@ -221,18 +257,34 @@ function editCampaign() {
 .players-count {
   display: flex;
   align-items: center;
-  font-size: 0.73rem;
-  color: #6b5740;
+  gap: 5px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .card-actions {
   display: flex;
-  gap: 0;
+  gap: 2px;
   opacity: 0;
   transition: opacity 150ms ease;
 
   .campaign-card:hover & {
     opacity: 1;
   }
+}
+
+.btn-play {
+  color: var(--color-primary) !important;
+}
+
+.btn-edit {
+  color: var(--color-text-muted) !important;
+  &:hover { color: var(--color-primary) !important; }
+}
+
+.btn-delete {
+  color: var(--color-text-muted) !important;
+  &:hover { color: var(--color-danger) !important; }
 }
 </style>

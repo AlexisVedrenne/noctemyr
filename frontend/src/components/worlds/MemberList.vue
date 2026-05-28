@@ -2,17 +2,20 @@
   <section class="members-section">
     <!-- Header -->
     <div class="section-header">
-      <div class="row items-center q-gutter-sm">
-        <q-icon name="group" color="accent" size="22px" />
+      <div class="header-left">
+        <q-icon name="mdi-account-group" size="20px" class="header-icon" />
         <h3 class="section-title">Membres</h3>
-        <q-badge outline color="accent" :label="`${totalCount} au total`" class="q-ml-sm" />
       </div>
+      <span class="count-pill">{{ totalCount }}</span>
     </div>
 
     <!-- Empty -->
-    <div v-if="!owner && !members?.length" class="empty-state column items-center">
-      <q-icon name="groups" size="4rem" color="grey-8" />
-      <p class="empty-text q-mt-md">Aucun membre associé à cet univers.</p>
+    <div v-if="!owner && !members?.length" class="empty-state">
+      <div class="empty-icon-wrap">
+        <q-icon name="mdi-account-multiple-outline" size="2rem" class="empty-icon" />
+      </div>
+      <div class="empty-title">Aucun membre</div>
+      <div class="empty-sub">Aucun membre associé à cet univers.</div>
     </div>
 
     <!-- Liste -->
@@ -27,7 +30,7 @@
           <div class="member-sub">Créateur de l'univers</div>
         </div>
         <div class="member-role member-role--mj">
-          <q-icon name="workspace_premium" size="12px" class="q-mr-xs" />
+          <q-icon name="mdi-crown-outline" size="12px" class="role-icon" />
           MJ
         </div>
       </div>
@@ -73,134 +76,206 @@ function initials(name: string): string {
 }
 
 const AVATAR_COLORS = [
-  '#b3261e', '#e55b13', '#d18a47', '#c9a227', '#7da63f',
-  '#2d7a6e', '#4a6b9a', '#7b4fa6', '#9a3d6e',
+  '#6366F1', '#7C3AED', '#EC4899', '#F59E0B', '#10B981',
+  '#0EA5E9', '#8B5CF6', '#F43F5E', '#14B8A6',
 ];
 
 function avatarColor(name: string): string {
   const idx = (name.charCodeAt(0) ?? 0) % AVATAR_COLORS.length;
-  return AVATAR_COLORS[idx] ?? '#e55b13';
+  return AVATAR_COLORS[idx] ?? AVATAR_COLORS[0]!;
 }
 </script>
 
 <style scoped lang="scss">
 .members-section {
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   max-width: 560px;
   margin: 0 auto;
 }
 
+/* ── Header ── */
 .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-icon {
+  color: var(--color-primary);
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 
 .section-title {
   font-family: 'Gloock', serif;
   font-size: 1.4rem;
   font-weight: 400;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   margin: 0;
+  line-height: 1.2;
 }
 
+.count-pill {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-primary-dim);
+  border: 1px solid rgba(99, 102, 241, 0.20);
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+  line-height: 1.6;
+}
+
+/* ── Empty ── */
 .empty-state {
   padding: 60px 0;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-.empty-text {
-  color: #a08060;
-  font-size: 0.9rem;
+.empty-icon-wrap {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
 }
 
+.empty-icon {
+  color: var(--color-text-muted);
+}
+
+.empty-title {
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.empty-sub {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* ── Liste ── */
 .members-list {
-  background: rgba(26, 18, 9, 0.7);
-  border: 1px solid rgba(229, 91, 19, 0.12);
-  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  backdrop-filter: blur(10px);
 }
 
+/* ── Row ── */
 .member-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 14px;
+  padding: 14px 18px;
   transition: background 120ms ease;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.04);
+    background: var(--color-primary-soft);
   }
 
   &--owner {
-    background: rgba(201, 162, 39, 0.05);
+    background: var(--color-primary-dim);
 
     &:hover {
-      background: rgba(201, 162, 39, 0.08);
+      background: rgba(99, 102, 241, 0.14);
     }
   }
 }
 
 .member-separator {
   height: 1px;
-  background: rgba(229, 91, 19, 0.08);
-  margin: 0 16px;
+  background: var(--color-border);
+  margin: 0;
 }
 
+/* ── Avatar ── */
 .member-avatar {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.78rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
+  color: #fff;
   letter-spacing: 0.03em;
 }
 
+/* ── Info ── */
 .member-info {
   flex: 1;
   min-width: 0;
 }
 
 .member-name {
-  font-size: 0.88rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #f0e8d8;
+  color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.3;
 }
 
 .member-sub {
+  font-family: 'Inter', sans-serif;
   font-size: 0.72rem;
-  color: #6b5740;
-  margin-top: 1px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
 }
 
+/* ── Role badge ── */
 .member-role {
   display: flex;
   align-items: center;
-  font-size: 0.68rem;
+  gap: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 3px 9px;
-  border-radius: 20px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
+  line-height: 1.4;
 
   &--mj {
-    background: rgba(201, 162, 39, 0.15);
-    border: 1px solid rgba(201, 162, 39, 0.35);
-    color: #c9a227;
+    background: var(--color-primary-dim);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    color: var(--color-primary);
   }
 
   &--player {
-    background: rgba(229, 91, 19, 0.1);
-    border: 1px solid rgba(229, 91, 19, 0.25);
-    color: #e55b13;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text-secondary);
   }
+}
+
+.role-icon {
+  flex-shrink: 0;
 }
 </style>
