@@ -4,7 +4,7 @@
     <q-scroll-area ref="scrollAreaRef" class="chat-messages">
       <div class="q-pa-sm chat-messages-inner">
         <div v-if="chatStore.loading" class="text-center q-py-md">
-          <q-spinner color="accent" size="24px" />
+          <q-spinner color="primary" size="24px" />
         </div>
         <div v-else-if="filteredMessages.length === 0" class="chat-empty">
           Aucun message pour l'instant.
@@ -23,9 +23,9 @@
             <span class="chat-author">{{ msg.author?.name ? msg.author.name : msg.senderPseudo }}</span>
             <span v-if="msg.author" class="chat-pseudo">{{ msg.author?.name ? msg.senderPseudo : "" }}</span>
           </div>
-          <!-- Whisper badge contextuel -->
+          <!-- Whisper badge -->
           <span v-if="msg.targetUserId" class="chat-whisper-badge">
-            <q-icon name="lock" size="10px" />
+            <q-icon name="mdi-lock-outline" size="10px" />
             <span v-if="msg.targetUserId === currentUserId">chuchoté à vous</span>
             <span v-else>→ {{ whisperTargetName(msg.targetUserId) }}</span>
           </span>
@@ -38,7 +38,7 @@
             v-if="isMJ"
             flat dense round
             icon="mdi-delete"
-            color="negative"
+            color="red-4"
             size="10px"
             class="chat-delete-btn"
             @click.stop="chatStore.deleteMessage(msg.id)"
@@ -73,20 +73,32 @@
       </div>
     </q-scroll-area>
 
-    <q-separator color="white" style="opacity: 0.08" />
+    <div class="chat-divider" />
 
     <!-- Filter bar -->
-    <div class="chat-filter-bar q-px-sm q-py-xs row items-center q-gutter-xs">
-      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'all' ? 'accent' : 'grey-6'" label="Tout" @click="rollFilter = 'all'" />
-      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'rolls' ? 'deep-purple-4' : 'grey-6'" icon="mdi-dice-multiple" label="Jets" @click="rollFilter = 'rolls'" />
-      <q-btn dense flat no-caps size="sm" :color="rollFilter === 'messages' ? 'positive' : 'grey-6'" icon="chat" label="Messages" @click="rollFilter = 'messages'" />
+    <div class="chat-filter-bar">
+      <button
+        class="filter-chip"
+        :class="{ 'filter-chip--active': rollFilter === 'all' }"
+        @click="rollFilter = 'all'"
+      >Tout</button>
+      <button
+        class="filter-chip"
+        :class="{ 'filter-chip--active': rollFilter === 'rolls' }"
+        @click="rollFilter = 'rolls'"
+      ><q-icon name="mdi-dice-multiple" size="12px" /> Jets</button>
+      <button
+        class="filter-chip"
+        :class="{ 'filter-chip--active': rollFilter === 'messages' }"
+        @click="rollFilter = 'messages'"
+      ><q-icon name="mdi-chat-outline" size="12px" /> Messages</button>
     </div>
 
-    <q-separator color="white" style="opacity: 0.08" />
+    <div class="chat-divider" />
 
     <!-- Whisper selector -->
-    <div class="chat-whisper-row q-px-sm q-py-xs row items-center q-gutter-xs">
-      <q-icon name="lock" size="14px" :color="whisperTarget ? 'amber-5' : 'grey-6'" />
+    <div class="chat-whisper-row">
+      <q-icon name="mdi-lock-outline" size="13px" :color="whisperTarget ? 'amber-4' : 'blue-grey-6'" />
       <q-select
         v-model="whisperTarget"
         :options="players"
@@ -104,16 +116,16 @@
           </q-item>
         </template>
         <template #selected>
-          <span v-if="whisperTarget" class="text-amber-5 text-caption">→ {{ whisperTarget.pseudo }}</span>
-          <span v-else class="text-grey-6 text-caption">Message public</span>
+          <span v-if="whisperTarget" class="whisper-target-label">→ {{ whisperTarget.pseudo }}</span>
+          <span v-else class="whisper-public-label">Message public</span>
         </template>
       </q-select>
     </div>
 
-    <q-separator color="white" style="opacity: 0.08" />
+    <div class="chat-divider" />
 
     <!-- Input -->
-    <q-card-actions class="q-pa-sm chat-input-row">
+    <div class="chat-input-row">
       <q-input
         v-model="message"
         dense dark borderless
@@ -123,8 +135,15 @@
         :max-height="80"
         @keydown.enter.prevent="onEnter"
       />
-      <q-btn flat dense round icon="send" :color="whisperTarget ? 'amber-5' : 'positive'" :disable="!canSend" class="chat-send-btn" @click="sendMessage" />
-    </q-card-actions>
+      <q-btn
+        flat dense round
+        icon="mdi-send"
+        :color="whisperTarget ? 'amber-4' : 'primary'"
+        :disable="!canSend"
+        class="chat-send-btn"
+        @click="sendMessage"
+      />
+    </div>
   </div>
 </template>
 
@@ -271,6 +290,7 @@ defineExpose({ quickRoll });
   background: transparent;
 }
 
+/* ── Messages area ──────────────────────────────────────── */
 .chat-messages {
   flex: 1 1 300px;
   min-height: 300px;
@@ -279,33 +299,50 @@ defineExpose({ quickRoll });
 .chat-messages-inner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .chat-empty {
-  color: rgba(248, 250, 252, 0.3);
-  font-size: 13px;
+  color: rgba(165, 180, 252, 0.30);
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
   text-align: center;
   padding: 24px 0;
 }
 
+/* ── Chat message bubble ────────────────────────────────── */
 .chat-message {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(30, 41, 59, 0.5);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(20, 17, 56, 0.50);
+  border: 1px solid rgba(99, 102, 241, 0.10);
   transition: background 200ms ease;
   position: relative;
 
   &:hover {
-    background: rgba(30, 41, 59, 0.75);
-
+    background: rgba(20, 17, 56, 0.75);
     .chat-delete-btn { opacity: 1; }
+  }
+
+  &--roll {
+    border-color: rgba(129, 140, 248, 0.25);
+    background: rgba(99, 102, 241, 0.08);
+  }
+
+  &--whisper {
+    border-color: rgba(251, 191, 36, 0.25);
+    background: rgba(251, 191, 36, 0.05);
+    font-style: italic;
+  }
+
+  &--secret {
+    border-color: rgba(167, 139, 250, 0.25);
+    background: rgba(15, 10, 30, 0.60);
+    opacity: 0.88;
   }
 }
 
@@ -315,23 +352,7 @@ defineExpose({ quickRoll });
   transition: opacity 150ms ease;
 }
 
-.chat-message--roll {
-  border-color: rgba(139, 92, 246, 0.3);
-  background: rgba(139, 92, 246, 0.08);
-}
-
-.chat-message--whisper {
-  border-color: rgba(251, 191, 36, 0.3);
-  background: rgba(251, 191, 36, 0.05);
-  font-style: italic;
-}
-
-.chat-message--secret {
-  border-color: rgba(99, 102, 241, 0.3);
-  background: rgba(15, 10, 30, 0.6);
-  opacity: 0.88;
-}
-
+/* ── Message meta ───────────────────────────────────────── */
 .chat-author-block {
   display: flex;
   flex-direction: column;
@@ -340,21 +361,21 @@ defineExpose({ quickRoll });
 
 .chat-author {
   font-weight: 600;
-  font-size: 13px;
-  color: #22C55E;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  color: #818CF8;
+  font-family: 'Inter', sans-serif;
 }
 
 .chat-pseudo {
   font-size: 10px;
-  color: rgba(248, 250, 252, 0.4);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: rgba(165, 180, 252, 0.40);
+  font-family: 'Inter', sans-serif;
 }
 
 .chat-whisper-badge {
   font-size: 10px;
-  color: #fbbf24;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #FBBF24;
+  font-family: 'Inter', sans-serif;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -362,33 +383,78 @@ defineExpose({ quickRoll });
 
 .chat-secret-badge {
   font-size: 10px;
-  color: #818cf8;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #A78BFA;
+  font-family: 'Inter', sans-serif;
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
 .chat-time {
-  font-size: 11px;
-  color: rgba(248, 250, 252, 0.35);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 10px;
+  color: rgba(165, 180, 252, 0.28);
+  font-family: 'Inter', sans-serif;
 }
 
 .chat-content {
   width: 100%;
   font-size: 13px;
-  color: #F8FAFC;
+  color: #EEF2FF;
   line-height: 1.5;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   word-break: break-word;
 }
 
+/* ── Divider ────────────────────────────────────────────── */
+.chat-divider {
+  height: 1px;
+  background: rgba(99, 102, 241, 0.10);
+  flex-shrink: 0;
+}
+
+/* ── Filter bar ─────────────────────────────────────────── */
 .chat-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
   background: transparent;
 }
 
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  background: transparent;
+  color: rgba(165, 180, 252, 0.45);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 150ms;
+
+  &:hover {
+    border-color: rgba(99, 102, 241, 0.35);
+    color: #A5B4FC;
+    background: rgba(99, 102, 241, 0.06);
+  }
+
+  &--active {
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.45);
+    color: #818CF8;
+  }
+}
+
+/* ── Whisper row ────────────────────────────────────────── */
 .chat-whisper-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   background: transparent;
 }
 
@@ -396,42 +462,71 @@ defineExpose({ quickRoll });
   font-size: 12px;
 
   :deep(.q-field__native) {
-    color: #F8FAFC;
+    color: #EEF2FF;
     font-size: 12px;
+    font-family: 'Inter', sans-serif;
     padding: 0;
     min-height: unset;
   }
 }
 
+.whisper-target-label {
+  font-size: 12px;
+  color: #FBBF24;
+  font-family: 'Inter', sans-serif;
+}
+
+.whisper-public-label {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.40);
+  font-family: 'Inter', sans-serif;
+}
+
+/* ── Input row ──────────────────────────────────────────── */
 .chat-input-row {
-  gap: 4px;
+  display: flex;
   align-items: flex-end;
+  gap: 4px;
+  padding: 6px 8px;
 }
 
 .chat-input {
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 14, 26, 0.50);
   border-radius: 8px;
   padding: 2px 10px;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.14);
   transition: border-color 200ms ease;
 
   &:focus-within {
-    border-color: rgba(34, 197, 94, 0.4);
+    border-color: rgba(99, 102, 241, 0.45);
   }
 
   :deep(.q-field__native) {
-    color: #F8FAFC;
+    color: #EEF2FF;
     font-size: 13px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
   }
 
   :deep(textarea) {
-    color: #F8FAFC;
+    color: #EEF2FF;
     font-size: 13px;
+    font-family: 'Inter', sans-serif;
   }
 }
 
+.chat-send-btn {
+  cursor: pointer;
+  transition: opacity 200ms ease, transform 200ms ease;
+
+  &:not(:disabled):hover {
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+
+  &:disabled { opacity: 0.30; }
+}
+
+/* ── Dice rolls ─────────────────────────────────────────── */
 .dice-roll {
   width: 100%;
   display: flex;
@@ -442,9 +537,9 @@ defineExpose({ quickRoll });
 }
 
 .dice-formula {
-  font-size: 12px;
-  color: rgba(248, 250, 252, 0.5);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  color: rgba(165, 180, 252, 0.50);
+  font-family: 'Inter', sans-serif;
 }
 
 .dice-dice-row {
@@ -460,13 +555,25 @@ defineExpose({ quickRoll });
   min-width: 24px;
   height: 24px;
   padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(139, 92, 246, 0.25);
-  border: 1px solid rgba(139, 92, 246, 0.5);
-  color: #e9d5ff;
+  border-radius: 5px;
+  background: rgba(129, 140, 248, 0.20);
+  border: 1px solid rgba(129, 140, 248, 0.40);
+  color: #C4B5FD;
   font-size: 12px;
   font-weight: 600;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
+
+  &--crit {
+    background: rgba(251, 191, 36, 0.25);
+    border-color: rgba(251, 191, 36, 0.60);
+    color: #FDE68A;
+  }
+
+  &--fail {
+    background: rgba(239, 68, 68, 0.20);
+    border-color: rgba(239, 68, 68, 0.50);
+    color: #FCA5A5;
+  }
 }
 
 .dice-label-tag {
@@ -474,48 +581,22 @@ defineExpose({ quickRoll });
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 4px;
-  background: rgba(139, 92, 246, 0.15);
-  color: #c4b5fd;
+  background: rgba(99, 102, 241, 0.15);
+  color: #A5B4FC;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
   vertical-align: middle;
 }
 
-.dice-die--crit {
-  background: rgba(251, 191, 36, 0.3);
-  border-color: rgba(251, 191, 36, 0.7);
-  color: #fde68a;
-}
-
-.dice-die--fail {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: rgba(239, 68, 68, 0.6);
-  color: #fca5a5;
-}
-
 .dice-total {
   font-size: 18px;
   font-weight: 700;
-  color: #a78bfa;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #A78BFA;
+  font-family: 'Inter', sans-serif;
   margin-left: auto;
 
-  &--crit { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
-  &--fail { color: #ef4444; }
-}
-
-.chat-send-btn {
-  cursor: pointer;
-  transition: opacity 200ms ease, transform 200ms ease;
-
-  &:not(:disabled):hover {
-    opacity: 0.85;
-    transform: scale(1.1);
-  }
-
-  &:disabled {
-    opacity: 0.3;
-  }
+  &--crit { color: #FBBF24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.50); }
+  &--fail { color: #F87171; }
 }
 </style>

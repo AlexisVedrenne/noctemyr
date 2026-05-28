@@ -1,70 +1,94 @@
 <template>
   <q-dialog v-model="open" persistent>
-    <q-card dark style="min-width:360px;max-width:440px;width:100%">
-      <q-card-section class="row items-center justify-between q-pb-none">
-        <div class="text-subtitle1 text-accent">
-          {{ isEdit ? 'Modifier la source lumineuse' : 'Nouvelle source lumineuse' }}
+    <div class="light-dialog">
+      <div class="header-bar" />
+
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-lightbulb-on-outline" size="16px" />
         </div>
-        <q-btn flat round dense icon="close" color="grey-6" @click="onCancel" />
-      </q-card-section>
+        <div class="header-title">
+          {{ isEdit ? 'Modifier la source' : 'Nouvelle source lumineuse' }}
+        </div>
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="onCancel" />
+      </div>
 
-      <q-separator dark class="q-mt-sm" />
+      <div class="dialog-body">
+        <q-input
+          v-model="form.label"
+          label="Label (optionnel)"
+          outlined dense dark color="primary"
+          class="dialog-input"
+          clearable
+        >
+          <template #prepend>
+            <q-icon name="mdi-tag-outline" color="primary" size="18px" />
+          </template>
+        </q-input>
 
-      <q-card-section class="q-gutter-sm">
-        <q-input v-model="form.label" label="Label (optionnel)" dense outlined dark color="accent" clearable />
-
-        <div class="row items-center q-gutter-sm">
-          <q-input v-model="form.colorHex" label="Couleur" dense outlined dark color="accent" style="flex:1">
+        <div class="color-row">
+          <q-input
+            v-model="form.colorHex"
+            label="Couleur"
+            outlined dense dark color="primary"
+            class="dialog-input color-input"
+          >
             <template #prepend>
-              <div :style="{ width:'20px', height:'20px', borderRadius:'4px', background: form.colorHex, border: '1px solid rgba(255,255,255,0.2)' }" />
+              <div class="color-swatch" :style="{ background: form.colorHex }" />
             </template>
           </q-input>
-          <input type="color" v-model="form.colorHex" style="width:38px;height:38px;border:none;background:none;cursor:pointer;border-radius:4px;padding:2px" />
+          <input type="color" v-model="form.colorHex" class="color-picker" />
         </div>
 
-        <div>
-          <div class="field-label q-mb-xs">Portée : {{ rangeCells.toFixed(1) }} case{{ rangeCells >= 2 ? 's' : '' }}</div>
-          <q-slider v-model="rangeCells" :min="1" :max="30" :step="0.5" dark color="accent" />
+        <div class="field-group">
+          <div class="field-label">Portée — {{ rangeCells.toFixed(1) }} case{{ rangeCells >= 2 ? 's' : '' }}</div>
+          <q-slider v-model="rangeCells" :min="1" :max="30" :step="0.5" dark color="primary" />
         </div>
 
-        <div>
-          <div class="field-label q-mb-xs">Intensité : {{ form.intensity.toFixed(1) }}</div>
-          <q-slider v-model="form.intensity" :min="0" :max="2" :step="0.1" dark color="amber-6" />
+        <div class="field-group">
+          <div class="field-label">Intensité — {{ form.intensity.toFixed(1) }}</div>
+          <q-slider v-model="form.intensity" :min="0" :max="2" :step="0.1" dark color="secondary" />
         </div>
 
-        <div>
-          <div class="field-label q-mb-xs">Animation</div>
-          <div class="row q-gutter-xs">
-            <q-btn
+        <div class="field-group">
+          <div class="field-label">Animation</div>
+          <div class="anim-chips">
+            <button
               v-for="a in ANIMATIONS"
               :key="a.value"
-              dense no-caps size="sm"
-              :color="form.animation === a.value ? 'accent' : 'grey-8'"
-              :outline="form.animation !== a.value"
-              :label="a.label"
+              class="anim-chip"
+              :class="{ active: form.animation === a.value }"
               @click="form.animation = a.value"
-            />
+            >{{ a.label }}</button>
           </div>
         </div>
 
-        <div class="row items-center justify-between q-pt-xs">
-          <span class="field-label">Active</span>
-          <q-toggle v-model="form.isActive" color="accent" dense />
+        <div class="toggle-row">
+          <span class="field-label" style="margin-bottom:0">Active</span>
+          <q-toggle v-model="form.isActive" color="primary" dense />
         </div>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right" class="q-px-md q-pb-md">
-        <q-btn v-if="isEdit" flat icon="delete" color="negative" no-caps label="Supprimer" :loading="saving" @click="onDelete" />
-        <q-space />
-        <q-btn flat label="Annuler" color="grey-6" no-caps :disable="saving" @click="onCancel" />
+      <div class="dialog-footer">
+        <q-btn
+          v-if="isEdit"
+          flat icon="mdi-delete-outline"
+          no-caps label="Supprimer"
+          :loading="saving"
+          class="btn-delete"
+          @click="onDelete"
+        />
+        <div style="flex:1" />
+        <button class="btn-cancel" :disabled="saving" @click="onCancel">Annuler</button>
         <q-btn
           :label="isEdit ? 'Enregistrer' : 'Créer'"
-          :icon="isEdit ? 'save' : 'add'"
-          color="primary" no-caps :loading="saving"
+          :icon="isEdit ? 'mdi-content-save-outline' : 'mdi-plus'"
+          no-caps :loading="saving"
+          class="btn-submit"
           @click="onSubmit"
         />
-      </q-card-actions>
-    </q-card>
+      </div>
+    </div>
   </q-dialog>
 </template>
 
@@ -190,12 +214,218 @@ function onCancel() {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+.light-dialog {
+  width: 440px;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+}
+
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
 .field-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.55);
+  margin-bottom: 4px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-input {
+  flex: 1;
+}
+
+.color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+}
+
+.color-picker {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 2px;
+}
+
+.anim-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.anim-chip {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(165, 180, 252, 0.60);
+  transition: all 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover {
+    border-color: rgba(99, 102, 241, 0.50);
+    color: #A78BFA;
+    background: rgba(99, 102, 241, 0.10);
+  }
+
+  &.active {
+    background: rgba(99, 102, 241, 0.20);
+    border-color: rgba(99, 102, 241, 0.50);
+    color: #818CF8;
+  }
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover {
+    color: rgba(165, 180, 252, 0.90);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &:disabled {
+    opacity: 0.40;
+    cursor: not-allowed;
+  }
+}
+
+.btn-delete {
+  color: #F87171 !important;
+  font-size: 13px !important;
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
+}
+
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
 }
 </style>

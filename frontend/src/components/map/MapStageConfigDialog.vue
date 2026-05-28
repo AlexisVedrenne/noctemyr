@@ -1,494 +1,255 @@
-﻿<template>
+<template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <q-card class="dialog-card q-pa-md">
-      <q-card-section class="q-pb-none">
-        <div class="text-h6 text-accent">Configurer la carte (étage)</div>
-        <div class="text-caption text-grey-5">{{ form.name }}</div>
-      </q-card-section>
+    <div class="stage-config-dialog">
+      <div class="header-bar" />
 
-      <q-card-section class="q-pt-sm">
-        <q-tabs
-          inline-label
-          v-model="tab"
-          dense
-          align="left"
-          active-color="accent"
-          indicator-color="accent"
-        >
-          <q-tab no-caps name="general" icon="tune" label="Général" />
-          <q-tab no-caps name="lights" icon="wb_sunny" label="Lumière" />
-          <q-tab no-caps name="ambiance" icon="album" label="Ambiance" />
-          <q-tab no-caps name="fog" icon="cloud" label="Brouillard" />
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-layers-outline" size="16px" />
+        </div>
+        <div class="header-info">
+          <div class="header-title">Configurer la carte</div>
+          <div class="header-subtitle">{{ form.name }}</div>
+        </div>
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="onDialogCancel" :disable="loading" />
+      </div>
+
+      <div class="dialog-tabs">
+        <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
+          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
+          <q-tab name="lights" icon="mdi-weather-sunny" label="Lumière" />
+          <q-tab name="ambiance" icon="mdi-palette-outline" label="Ambiance" />
+          <q-tab name="fog" icon="mdi-weather-fog" label="Brouillard" />
         </q-tabs>
-        <q-separator />
+      </div>
 
+      <div class="panels-wrapper">
         <q-tab-panels v-model="tab" animated>
-          <!-- ========================= -->
-          <!--       GéNéRAL             -->
-          <!-- ========================= -->
-          <q-tab-panel name="general" class="q-pa-md column q-gutter-md">
-            <!-- Niveau -->
-            <div>
-              <div class="text-subtitle2">Niveau de la carte</div>
-              <div class="text-caption text-grey">
-                Détermine l'ordre vertical de la carte (0 = sol, 1 = étage supérieur, etc.).
-              </div>
-              <q-input
-                v-model.number="form.level"
-                type="number"
-                outlined
-                dense
-                color="accent"
-                class="q-mt-sm"
-              >
-                <template #prepend><q-icon name="mdi-stairs-up" color="accent" /></template>
-              </q-input>
-            </div>
 
-            <!-- Nom -->
-            <div>
-              <div class="text-subtitle2">Nom de la carte</div>
-              <div class="text-caption text-grey">
-                Identifie la carte dans la scène. Sert également pour les transitions et scripts.
-              </div>
-              <q-input v-model="form.name" outlined dense color="accent" class="q-mt-sm">
-                <template #prepend
-                  ><q-icon name="mdi-map-marker-radius-outline" color="accent"
-                /></template>
-              </q-input>
-            </div>
-
-            <!-- Taille -->
-            <div>
-              <div class="text-subtitle2">Dimensions de la carte</div>
-              <div class="text-caption text-grey">
-                Largeur et hauteur totales en pixels. Utilisé pour positionner les tokens et la
-                grille.
-              </div>
-              <div class="row q-gutter-sm q-mt-sm">
-                <q-input
-                  class="col"
-                  dense
-                  v-model.number="form.width"
-                  type="number"
-                  label="Largeur"
-                  outlined
-                  color="accent"
-                >
-                  <template #prepend
-                    ><q-icon name="mdi-arrow-expand-horizontal" color="accent"
-                  /></template>
-                </q-input>
-                <q-input
-                  class="col"
-                  dense
-                  v-model.number="form.height"
-                  type="number"
-                  label="Hauteur"
-                  outlined
-                  color="accent"
-                >
-                  <template #prepend
-                    ><q-icon name="mdi-arrow-expand-vertical" color="accent"
-                  /></template>
+          <!-- GÉNÉRAL -->
+          <q-tab-panel name="general">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="field-label">Nom de la carte</div>
+                <div class="field-hint">Identifie la carte dans la scène. Sert pour les transitions et scripts.</div>
+                <q-input v-model="form.name" outlined dense dark color="primary" class="dialog-input q-mt-xs">
+                  <template #prepend><q-icon name="mdi-map-marker-radius-outline" color="primary" size="18px" /></template>
                 </q-input>
               </div>
-            </div>
 
-            <!-- Image -->
-            <div>
-              <div class="text-subtitle2">Image de fond</div>
-              <div class="text-caption text-grey">
-                Choisissez l'image représentant la carte. Utilisée comme fond de la scène.
+              <div class="form-section">
+                <div class="field-label">Niveau de la carte</div>
+                <div class="field-hint">Ordre vertical (0 = sol, 1 = étage supérieur, etc.).</div>
+                <q-input v-model.number="form.level" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs">
+                  <template #prepend><q-icon name="mdi-stairs-up" color="primary" size="18px" /></template>
+                </q-input>
               </div>
 
-              <div class="row justify-center q-mt-sm q-mb-md">
-                <q-btn
-                  size="md"
-                  no-caps
-                  color="primary"
-                  icon="mdi-image-multiple"
-                  label="Choisir une carte"
-                  glossy
-                  rounded
-                  @click="openMediaExplorer = true"
-                />
+              <div class="form-section">
+                <div class="field-label">Dimensions (px)</div>
+                <div class="field-hint">Largeur et hauteur totales. Utilisées pour positionner les tokens et la grille.</div>
+                <div class="row q-gutter-sm q-mt-xs">
+                  <q-input class="col dialog-input" v-model.number="form.width" type="number" label="Largeur" outlined dense dark color="primary">
+                    <template #prepend><q-icon name="mdi-arrow-expand-horizontal" color="primary" size="18px" /></template>
+                  </q-input>
+                  <q-input class="col dialog-input" v-model.number="form.height" type="number" label="Hauteur" outlined dense dark color="primary">
+                    <template #prepend><q-icon name="mdi-arrow-expand-vertical" color="primary" size="18px" /></template>
+                  </q-input>
+                </div>
               </div>
 
-              <div v-if="form.mediaFileId" class="row justify-center">
-                <q-img
-                  :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
-                  height="10rem"
-                  width="10rem"
-                  style="border-radius: 20px"
-                  class="bg-grey-2"
-                />
+              <div class="form-section">
+                <div class="field-label">Image de fond</div>
+                <div class="field-hint">Image représentant la carte, utilisée comme fond de la scène.</div>
+                <div class="image-picker-area">
+                  <q-btn no-caps dense icon="mdi-image-multiple" label="Choisir une carte" class="btn-pick-media" @click="openMediaExplorer = true" />
+                  <q-img
+                    v-if="form.mediaFileId"
+                    :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                    height="9rem" width="9rem"
+                    class="media-thumb"
+                  />
+                  <div v-else class="media-empty">
+                    <q-icon name="mdi-image-off-outline" size="28px" />
+                  </div>
+                </div>
               </div>
             </div>
           </q-tab-panel>
 
-          <!-- ========================= -->
-          <!--        LUMIÃˆRE            -->
-          <!-- ========================= -->
-          <q-tab-panel name="lights" class="q-pa-md column q-gutter-md">
-            <!-- Lumière globale -->
-            <div>
-              <div class="text-subtitle2">Lumière directionnelle</div>
-              <div class="text-caption text-grey">
-                Simule une source lumineuse (soleil, lune, fenêtre). Applique une teinte colorée sur toute la scène et un gradient d'ombre du côté opposé à la source.
+          <!-- LUMIÈRE -->
+          <q-tab-panel name="lights">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="toggle-row">
+                  <div>
+                    <div class="field-label">Lumière directionnelle</div>
+                    <div class="field-hint">Simule soleil/lune/fenêtre. Teinte colorée + gradient d'ombre du côté opposé.</div>
+                  </div>
+                  <q-toggle v-model="form.globalLightEnabled" color="primary" />
+                </div>
               </div>
-              <q-toggle v-model="form.globalLightEnabled" color="primary" class="q-mt-sm" />
-            </div>
 
-            <!-- Intensité -->
-            <div>
-              <div class="text-subtitle2">Intensité</div>
-              <div class="text-caption text-grey">
-                Force de la source lumineuse. À <strong>1.0</strong> : pleine lumière, teinte colorée visible sur toute la carte.
-                En dessous de 1.0 : une zone d'ombre apparaît du côté opposé à la source (angle).
-                À <strong>0</strong> : obscurité quasi totale.
+              <div class="form-section">
+                <div class="field-label">Intensité</div>
+                <div class="field-hint">1.0 = pleine lumière, 0 = obscurité quasi totale. En dessous de 1.0, une zone d'ombre apparaît du côté opposé à la source.</div>
+                <div class="slider-row q-mt-xs">
+                  <q-slider v-model.number="form.globalLightIntensity" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                  <q-input v-model.number="form.globalLightIntensity" type="number" outlined dense dark color="primary" class="dialog-input slider-input" />
+                </div>
               </div>
-              <div class="row items-center q-gutter-md q-mt-sm">
-                <q-slider
-                  v-model.number="form.globalLightIntensity"
-                  :min="0"
-                  :max="1"
-                  :step="0.05"
-                  color="primary"
-                  class="col-8"
-                />
-                <q-input
-                  v-model.number="form.globalLightIntensity"
-                  type="number"
-                  outlined
-                  dense
-                  label="Intensité"
-                  class="col-3"
-                />
-              </div>
-            </div>
 
-            <!-- Couleur -->
-            <div>
-              <div class="text-subtitle2">Couleur de la lumière</div>
-              <div class="text-caption text-grey">
-                Teinte de la source. Blanc = lumière neutre (aucun effet de couleur).
-                Bleu = lumière de lune. Orange/rouge = torche, coucher de soleil. Rose = magie, portail...
-                La teinte est visible dès que la lumière est activée.
-              </div>
-              <q-input filled readonly v-model="form.globalLightColor" class="q-mt-sm">
-                <template #prepend>
-                  <div
-                    :style="{
-                      backgroundColor: form.globalLightColor,
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '6px',
-                      border: '1px solid #ccc',
-                    }"
-                  />
-                </template>
-                <template #append>
-                  <q-icon name="colorize" class="cursor-pointer">
+              <div class="form-section">
+                <div class="field-label">Couleur de la lumière</div>
+                <div class="field-hint">Blanc = neutre. Bleu = lune. Orange = torche. Rose = magie. La teinte est visible dès que la lumière est activée.</div>
+                <div class="color-picker-row q-mt-xs">
+                  <div class="color-swatch" :style="{ background: form.globalLightColor }" />
+                  <span class="color-value">{{ form.globalLightColor }}</span>
+                  <q-icon name="mdi-eyedropper" size="18px" class="color-trigger cursor-pointer">
                     <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-                      <q-color
-                        v-model="form.globalLightColor"
-                        format-model="hex"
-                        default-view="palette"
-                      />
+                      <q-color v-model="form.globalLightColor" format-model="hex" default-view="palette" />
                     </q-popup-proxy>
                   </q-icon>
-                </template>
-              </q-input>
-            </div>
-
-            <!-- Angle -->
-            <div>
-              <div class="text-subtitle2">Direction de la source (angle)</div>
-              <div class="text-caption text-grey">
-                D'où vient la lumière. Détermine de quel côté l'ombre apparaît (côté opposé).
-                0° = lumière vient du haut → ombre en bas. 90° = vient de la gauche → ombre à droite.
-                N'a d'effet visible que quand l'intensité est inférieure à 1.
+                </div>
               </div>
-              <q-input
-                v-model.number="form.globalLightAngle"
-                type="number"
-                outlined
-                dense
-                color="accent"
-                class="q-mt-sm"
-              >
-                <template #prepend><q-icon name="mdi-angle-right" color="accent" /></template>
-              </q-input>
+
+              <div class="form-section">
+                <div class="field-label">Direction de la source (angle)</div>
+                <div class="field-hint">D'où vient la lumière. 0° = haut → ombre en bas. 90° = gauche → ombre à droite. N'a d'effet que si l'intensité &lt; 1.</div>
+                <q-input v-model.number="form.globalLightAngle" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs">
+                  <template #prepend><q-icon name="mdi-angle-right" color="primary" size="18px" /></template>
+                </q-input>
+              </div>
             </div>
           </q-tab-panel>
 
-          <!-- ========================= -->
-          <!--        AMBIANCE           -->
-          <!-- ========================= -->
-          <q-tab-panel name="ambiance" class="q-pa-md column q-gutter-md">
-            <!-- Couleur dominante -->
-            <div>
-              <div class="text-subtitle2">Couleur dominante</div>
-              <div class="text-caption text-grey">
-                Filtre coloré appliqué à la scène (par ex. tons froids pour la nuit ou chauds pour
-                une caverne).
-              </div>
-              <q-input filled readonly v-model="form.ambientColor" class="q-mt-sm">
-                <template #prepend>
-                  <div
-                    :style="{
-                      backgroundColor: form.ambientColor,
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '6px',
-                      border: '1px solid #ccc',
-                    }"
-                  />
-                </template>
-                <template #append>
-                  <q-icon name="colorize" class="cursor-pointer">
+          <!-- AMBIANCE -->
+          <q-tab-panel name="ambiance">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="field-label">Couleur dominante</div>
+                <div class="field-hint">Filtre coloré appliqué à la scène (tons froids = nuit, chauds = caverne).</div>
+                <div class="color-picker-row q-mt-xs">
+                  <div class="color-swatch" :style="{ background: form.ambientColor }" />
+                  <span class="color-value">{{ form.ambientColor }}</span>
+                  <q-icon name="mdi-eyedropper" size="18px" class="color-trigger cursor-pointer">
                     <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-                      <q-color
-                        v-model="form.ambientColor"
-                        format-model="hex"
-                        default-view="palette"
-                      />
+                      <q-color v-model="form.ambientColor" format-model="hex" default-view="palette" />
                     </q-popup-proxy>
                   </q-icon>
-                </template>
-              </q-input>
-            </div>
-
-            <!-- Luminosité -->
-            <div>
-              <div class="text-subtitle2">Luminosité globale</div>
-              <div class="text-caption text-grey">
-                Ajuste la luminosité moyenne de la scène indépendamment de la lumière.
+                </div>
               </div>
-              <q-slider
-                v-model.number="form.ambientBrightness"
-                :min="0"
-                :max="1"
-                :step="0.05"
-                color="primary"
-                class="q-mt-sm"
-              />
-            </div>
 
-            <!-- Saturation -->
-            <div>
-              <div class="text-subtitle2">Saturation des couleurs</div>
-              <div class="text-caption text-grey">
-                Accentue ou atténue les couleurs de la carte pour renforcer l'ambiance visuelle.
+              <div class="form-section">
+                <div class="field-label">Luminosité globale</div>
+                <div class="field-hint">Ajuste la luminosité moyenne de la scène.</div>
+                <div class="slider-row q-mt-xs">
+                  <q-slider v-model.number="form.ambientBrightness" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                  <span class="slider-val">{{ Math.round(form.ambientBrightness * 100) }}%</span>
+                </div>
               </div>
-              <q-slider
-                v-model.number="form.ambientSaturation"
-                :min="0"
-                :max="2"
-                :step="0.1"
-                color="primary"
-                class="q-mt-sm"
-              />
-            </div>
 
-            <!-- Niveau sonore -->
-            <div>
-              <div class="text-subtitle2">Volume sonore ambiant</div>
-              <div class="text-caption text-grey">
-                Contrôle le niveau global des sons d'ambiance et musiques de fond liés à la carte.
+              <div class="form-section">
+                <div class="field-label">Saturation des couleurs</div>
+                <div class="field-hint">Accentue ou atténue les couleurs pour renforcer l'ambiance visuelle.</div>
+                <div class="slider-row q-mt-xs">
+                  <q-slider v-model.number="form.ambientSaturation" :min="0" :max="2" :step="0.1" color="primary" class="slider-track" />
+                  <span class="slider-val">{{ form.ambientSaturation.toFixed(1) }}</span>
+                </div>
               </div>
-              <q-slider
-                v-model.number="form.ambientVolume"
-                :min="0"
-                :max="1"
-                :step="0.05"
-                color="primary"
-                class="q-mt-sm"
-              />
+
+              <div class="form-section">
+                <div class="field-label">Volume sonore ambiant</div>
+                <div class="field-hint">Niveau global des sons d'ambiance et musiques de fond liés à la carte.</div>
+                <div class="slider-row q-mt-xs">
+                  <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                  <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
+                </div>
+              </div>
             </div>
           </q-tab-panel>
-          <!-- ========================= -->
-          <!--        BROUILLARD         -->
-          <!-- ========================= -->
-          <q-tab-panel name="fog" class="q-pa-md column q-gutter-md">
-            <!-- Activation du brouillard -->
-            <div>
-              <div class="text-subtitle2">Brouillard de guerre</div>
-              <div class="text-caption text-grey">
-                Active le brouillard de guerre. Les zones non explorées sont masquées aux joueurs.
-              </div>
-              <q-toggle v-model="form.fogEnabled" color="primary" class="q-mt-sm" />
-            </div>
 
-            <!-- Exploration progressive -->
-            <div>
-              <div class="text-subtitle2">Exploration progressive</div>
-              <div class="text-caption text-grey">
-                Permet de conserver les zones déjà visitées visibles, même hors du champ de vision
-                actuel.
-              </div>
-              <q-toggle
-                v-model="form.fogExplorationEnabled"
-                color="primary"
-                class="q-mt-sm"
-                :disable="!form.fogEnabled"
-              />
-            </div>
-
-            <!-- Opacités -->
-            <div>
-              <div class="text-subtitle2">Opacités du brouillard</div>
-              <div class="text-caption text-grey">
-                Ajuste la transparence du brouillard selon son état. 0 = totalement transparent, 1 =
-                complètement opaque.
+          <!-- BROUILLARD -->
+          <q-tab-panel name="fog">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="toggle-row">
+                  <div>
+                    <div class="field-label">Brouillard de guerre</div>
+                    <div class="field-hint">Les zones non explorées sont masquées aux joueurs.</div>
+                  </div>
+                  <q-toggle v-model="form.fogEnabled" color="primary" />
+                </div>
               </div>
 
-              <div class="row q-col-gutter-sm q-mt-sm">
-                <q-input
-                  class="col"
-                  dense
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  max="1"
-                  label="Zone non explorée"
-                  outlined
-                  color="accent"
-                  v-model.number="form.fogUnexploredOpacity"
-                  :disable="!form.fogEnabled"
-                />
-                <q-input
-                  class="col"
-                  dense
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  max="1"
-                  label="Zone explorée non visible"
-                  outlined
-                  color="accent"
-                  v-model.number="form.fogExploredOpacity"
-                  :disable="!form.fogEnabled"
-                />
-              </div>
-            </div>
-
-            <!-- Couleur -->
-            <div>
-              <div class="text-subtitle2">Couleur du brouillard</div>
-              <div class="text-caption text-grey">
-                Choisissez la teinte du brouillard masquant les zones non explorées.
+              <div class="form-section">
+                <div class="toggle-row">
+                  <div>
+                    <div class="field-label">Exploration progressive</div>
+                    <div class="field-hint">Zones déjà visitées restent visibles hors du champ de vision actuel.</div>
+                  </div>
+                  <q-toggle v-model="form.fogExplorationEnabled" color="primary" :disable="!form.fogEnabled" />
+                </div>
               </div>
 
-              <q-input
-                filled
-                readonly
-                v-model="form.fogColorHex"
-                class="q-mt-sm"
-                :disable="!form.fogEnabled"
-              >
-                <template #prepend>
-                  <div
-                    :style="{
-                      backgroundColor: form.fogColorHex,
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '6px',
-                      border: '1px solid #ccc',
-                    }"
-                  />
-                </template>
-                <template #append>
-                  <q-icon name="colorize" class="cursor-pointer">
-                    <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-                      <q-color
-                        v-model="form.fogColorHex"
-                        format-model="hex"
-                        default-view="palette"
-                      />
+              <div class="form-section">
+                <div class="field-label">Opacités du brouillard</div>
+                <div class="field-hint">0 = transparent, 1 = opaque.</div>
+                <div class="row q-gutter-sm q-mt-xs">
+                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" label="Non explorée" outlined dark color="primary" v-model.number="form.fogUnexploredOpacity" :disable="!form.fogEnabled" />
+                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" label="Explorée non visible" outlined dark color="primary" v-model.number="form.fogExploredOpacity" :disable="!form.fogEnabled" />
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="field-label">Couleur du brouillard</div>
+                <div class="field-hint">Teinte masquant les zones non explorées.</div>
+                <div class="color-picker-row q-mt-xs" :class="{ 'color-picker-disabled': !form.fogEnabled }">
+                  <div class="color-swatch" :style="{ background: form.fogColorHex }" />
+                  <span class="color-value">{{ form.fogColorHex }}</span>
+                  <q-icon name="mdi-eyedropper" size="18px" class="color-trigger cursor-pointer">
+                    <q-popup-proxy v-if="form.fogEnabled" cover transition-show="scale" transition-hide="scale">
+                      <q-color v-model="form.fogColorHex" format-model="hex" default-view="palette" />
                     </q-popup-proxy>
                   </q-icon>
-                </template>
-              </q-input>
-            </div>
-
-            <!-- Résolution -->
-            <div>
-              <div class="text-subtitle2">Résolution du brouillard</div>
-              <div class="text-caption text-grey">
-                Définit la précision de la grille de brouillard en pixels. Une résolution plus
-                faible améliore les performances.
+                </div>
               </div>
-              <q-input
-                v-model.number="form.fogResolution"
-                type="number"
-                outlined
-                dense
-                color="accent"
-                class="q-mt-sm"
-                label="Résolution (px)"
-                :disable="!form.fogEnabled"
-              >
-                <template #prepend><q-icon name="mdi-grid" color="accent" /></template>
-              </q-input>
-            </div>
 
-            <!-- Reset exploration -->
-            <div>
-              <q-separator class="q-mb-md" />
-              <div class="text-subtitle2">Réinitialiser l'exploration</div>
-              <div class="text-caption text-grey q-mb-sm">
-                Efface l'historique d'exploration de tous les personnages sur ce stage. Irréversible.
+              <div class="form-section">
+                <div class="field-label">Résolution (px)</div>
+                <div class="field-hint">Précision de la grille. Valeur plus faible = meilleures performances.</div>
+                <q-input v-model.number="form.fogResolution" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs" :disable="!form.fogEnabled">
+                  <template #prepend><q-icon name="mdi-grid" color="primary" size="18px" /></template>
+                </q-input>
               </div>
-              <q-btn
-                outline
-                color="negative"
-                icon="restart_alt"
-                label="Réinitialiser le brouillard"
-                no-caps
-                dense
-                :disable="!form.fogEnabled || !form.id"
-                @click="onResetFog"
-              />
+
+              <div class="danger-zone">
+                <div class="danger-title">Réinitialiser l'exploration</div>
+                <div class="field-hint">Efface l'historique d'exploration de tous les personnages. Irréversible.</div>
+                <q-btn no-caps dense icon="mdi-restart" label="Réinitialiser le brouillard" class="btn-danger q-mt-xs" :disable="!form.fogEnabled || !form.id" @click="onResetFog" />
+              </div>
             </div>
           </q-tab-panel>
 
         </q-tab-panels>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn
-          flat
-          label="Annuler"
-          color="grey-6"
-          @click="onDialogCancel"
-          no-caps
-          :disable="loading"
-        />
-        <q-btn
-          label="Enregistrer"
-          icon="save"
-          color="primary"
-          no-caps
-          :loading="loading"
-          @click="submit"
-        />
-      </q-card-actions>
-    </q-card>
+      <div class="dialog-footer">
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Annuler</button>
+        <q-btn label="Enregistrer" icon="mdi-content-save-outline" no-caps class="btn-submit" :loading="loading" @click="submit" />
+      </div>
+    </div>
 
     <q-dialog v-model="openMediaExplorer">
-      <q-card style="width: 90rem; max-width: 80vw">
-        <q-card-section>
-          <MediaExplorer
-            :modelValue="folders"
-            :baseFileUrl="`media/file`"
-            :creatFolder="creatingFolder"
-            @refresh="refresh"
-            @select:file="selectFile"
-          />
-        </q-card-section>
-      </q-card>
+      <div style="width: 90rem; max-width: 80vw; background: transparent">
+        <MediaExplorer
+          :modelValue="folders"
+          :baseFileUrl="`media/file`"
+          :creatFolder="creatingFolder"
+          @refresh="refresh"
+          @select:file="selectFile"
+        />
+      </div>
     </q-dialog>
   </q-dialog>
 </template>
@@ -651,31 +412,309 @@ async function submit() {
 }
 </script>
 
-<style scoped>
-.dialog-card {
+<style scoped lang="scss">
+.stage-config-dialog {
   width: 600px;
-  max-width: 95vw;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
 }
-.note-preview {
-  min-height: 300px;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 4px;
-  background: rgba(0,0,0,0.2);
-  color: #e0e0e0;
-  font-size: 0.9rem;
-  line-height: 1.6;
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+  flex-shrink: 0;
+}
+
+.header-info { flex: 1; }
+
+.header-title {
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+  line-height: 1.2;
+}
+
+.header-subtitle {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.50);
+  font-family: 'Inter', sans-serif;
+  margin-top: 2px;
+}
+
+.dialog-tabs {
+  padding: 0 16px;
+  background: rgba(99, 102, 241, 0.04);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+
+  :deep(.q-tabs__indicator) { background: #6366F1; height: 2px; }
+  :deep(.q-tab) {
+    color: rgba(165, 180, 252, 0.50);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 12px;
+  }
+  :deep(.q-tab--active) { color: #A78BFA; }
+  :deep(.q-tab:not(.q-tab--active):hover) { color: rgba(165, 180, 252, 0.80); }
+  :deep(.q-tab__icon) { font-size: 16px; }
+}
+
+.panels-wrapper {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+
+  :deep(.q-tab-panels) { background: transparent; }
+  :deep(.q-tab-panel) { padding: 0; background: transparent; }
 }
-.note-preview :deep(h1),
-.note-preview :deep(h2),
-.note-preview :deep(h3) {
-  color: #b39ddb;
-  margin: 0.5em 0 0.25em;
+
+.panel-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.note-preview :deep(ul) {
-  padding-left: 1.2em;
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.note-preview :deep(p) {
-  margin: 0.25em 0;
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.45);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+
+.dialog-input {
+  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+/* Toggle row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 10px;
+
+  :deep(.q-toggle__track) { opacity: 0.7; }
+}
+
+/* Slider row */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.slider-track { flex: 1; }
+
+.slider-input { width: 80px; flex-shrink: 0; }
+
+.slider-val {
+  width: 44px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  color: rgba(165, 180, 252, 0.70);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Color picker row */
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 8px;
+  transition: border-color 150ms;
+
+  &:hover { border-color: rgba(167, 139, 250, 0.35); }
+}
+
+.color-picker-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  flex-shrink: 0;
+}
+
+.color-value {
+  flex: 1;
+  font-size: 13px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  color: rgba(165, 180, 252, 0.75);
+  text-transform: uppercase;
+}
+
+.color-trigger {
+  color: rgba(165, 180, 252, 0.50);
+  flex-shrink: 0;
+  transition: color 150ms;
+  &:hover { color: #A78BFA; }
+}
+
+/* Image picker */
+.image-picker-area {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.btn-pick-media {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: 1px solid rgba(167, 139, 250, 0.25) !important;
+  color: #A78BFA !important;
+  border-radius: 8px !important;
+  &:hover { background: rgba(99, 102, 241, 0.25) !important; border-color: rgba(167, 139, 250, 0.45) !important; }
+}
+
+.media-thumb {
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  flex-shrink: 0;
+}
+
+.media-empty {
+  width: 9rem;
+  height: 9rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(167, 139, 250, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(165, 180, 252, 0.25);
+}
+
+/* Danger zone */
+.danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.18);
+  border-radius: 10px;
+}
+
+.danger-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #F87171;
+  font-family: 'Inter', sans-serif;
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(239, 68, 68, 0.30) !important;
+  color: #F87171 !important;
+  border-radius: 8px !important;
+  &:hover:not([disabled]) { background: rgba(239, 68, 68, 0.22) !important; border-color: rgba(239, 68, 68, 0.50) !important; }
+}
+
+/* Footer */
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+  &:hover { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+  &:hover:not([disabled]) { box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important; transform: translateY(-1px); }
 }
 </style>

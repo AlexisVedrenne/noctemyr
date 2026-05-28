@@ -1,37 +1,31 @@
 <template>
   <div class="encounter-panel">
     <!-- Header -->
-    <q-card-section class="q-pb-xs encounter-header">
-      <div class="row items-center q-gutter-sm">
-        <q-icon name="mdi-shield-sword" color="primary" size="sm" />
-        <div class="col text-subtitle2 text-cream">Rencontres</div>
-        <q-btn
-          dense flat round size="sm"
-          icon="add" color="accent"
-          @click="openCreateDialog"
-        >
-          <q-tooltip>Nouvelle rencontre</q-tooltip>
-        </q-btn>
-      </div>
-    </q-card-section>
-
-    <q-separator dark />
+    <div class="panel-header">
+      <q-icon name="mdi-shield-sword" color="primary" size="18px" />
+      <div class="panel-title">Rencontres</div>
+      <q-btn
+        dense flat round size="sm"
+        icon="mdi-plus" color="primary"
+        @click="openCreateDialog"
+      >
+        <q-tooltip>Nouvelle rencontre</q-tooltip>
+      </q-btn>
+    </div>
 
     <!-- Loading -->
-    <div v-if="encounterStore.loading" class="column items-center q-pa-xl">
-      <q-spinner color="accent" size="32px" />
+    <div v-if="encounterStore.loading" class="empty-state">
+      <q-spinner color="primary" size="28px" />
     </div>
 
     <!-- Empty state -->
-    <div
-      v-else-if="encounterStore.templates.length === 0"
-      class="column items-center justify-center text-center q-pa-xl empty-state"
-    >
-      <q-icon name="mdi-shield-sword" size="48px" color="grey-7" class="q-mb-md" />
-      <div class="text-body2 text-muted q-mb-sm">Aucun template de rencontre.</div>
+    <div v-else-if="encounterStore.templates.length === 0" class="empty-state">
+      <q-icon name="mdi-shield-sword" size="44px" class="empty-icon" />
+      <div class="empty-text">Aucun template de rencontre.</div>
       <q-btn
-        color="primary" no-caps
-        icon="add" label="Créer une rencontre"
+        no-caps unelevated
+        icon="mdi-plus" label="Créer une rencontre"
+        class="btn-create-first"
         @click="openCreateDialog"
       />
     </div>
@@ -44,15 +38,15 @@
         class="template-row"
       >
         <div class="template-info col">
-          <div class="template-name text-caption text-cream">{{ template.name }}</div>
-          <div class="template-count text-caption text-muted">
+          <div class="template-name">{{ template.name }}</div>
+          <div class="template-meta">
             {{ template.entries.reduce((s, e) => s + (e.count ?? 1), 0) }} token{{ template.entries.reduce((s, e) => s + (e.count ?? 1), 0) > 1 ? 's' : '' }}
             <span
               v-for="entry in template.entries.slice(0, 3)"
               :key="entry.id"
-              class="q-ml-xs entry-chip"
+              class="entry-chip"
             >{{ entry.characterName }}</span>
-            <span v-if="template.entries.length > 3" class="text-muted">
+            <span v-if="template.entries.length > 3" class="meta-more">
               +{{ template.entries.length - 3 }}
             </span>
           </div>
@@ -61,16 +55,16 @@
         <div class="template-actions">
           <q-btn
             flat round dense size="xs"
-            icon="mdi-play-circle" color="positive"
+            icon="mdi-play-circle-outline" color="green-4"
             :loading="encounterStore.spawning"
             @click="onSpawn(template.id)"
           >
             <q-tooltip>Invoquer sur la carte</q-tooltip>
           </q-btn>
-          <q-btn flat round dense size="xs" icon="edit" color="grey-5" @click="openEditDialog(template)">
+          <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEditDialog(template)">
             <q-tooltip>Modifier</q-tooltip>
           </q-btn>
-          <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(template)">
+          <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(template)">
             <q-tooltip>Supprimer</q-tooltip>
           </q-btn>
         </div>
@@ -79,39 +73,51 @@
 
     <!-- Create / Edit dialog -->
     <q-dialog v-model="editorOpen" persistent>
-      <q-card style="min-width: 400px; max-width: 520px; width: 100%" dark class="encounter-dialog">
-        <q-card-section class="row items-center dialog-header">
-          <q-icon name="mdi-shield-sword" color="primary" class="q-mr-sm" />
-          <div class="text-subtitle1 text-cream">{{ editingTemplate ? 'Modifier' : 'Nouvelle' }} rencontre</div>
-          <q-space />
-          <q-btn flat round dense icon="close" color="grey-5" v-close-popup />
-        </q-card-section>
+      <div class="encounter-dialog">
+        <div class="header-bar" />
 
-        <q-separator dark />
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon name="mdi-shield-sword" size="15px" />
+          </div>
+          <div class="header-title">
+            {{ editingTemplate ? 'Modifier' : 'Nouvelle' }} rencontre
+          </div>
+          <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="editorOpen = false" />
+        </div>
 
-        <q-card-section class="column q-gutter-md">
+        <div class="dialog-body">
           <!-- Name -->
           <q-input
             v-model="form.name"
             label="Nom de la rencontre"
-            dark outlined dense
+            outlined dense dark color="primary"
+            class="dialog-input"
             placeholder="Ex: Patrouille gobelin"
-          />
+          >
+            <template #prepend>
+              <q-icon name="mdi-tag-outline" color="primary" size="18px" />
+            </template>
+          </q-input>
 
           <!-- Character picker -->
           <div>
-            <div class="text-caption text-muted q-mb-xs">Personnages ({{ form.entries.length }})</div>
+            <div class="field-label">Personnages ({{ form.entries.length }})</div>
             <q-select
               v-model="pickerValue"
-              dark outlined dense
+              outlined dense dark color="primary"
               :options="characterOptions"
               option-label="label"
               option-value="value"
               label="Ajouter un personnage"
-              emit-value
-              map-options
+              emit-value map-options
+              class="dialog-input"
               @update:model-value="onAddCharacter"
-            />
+            >
+              <template #prepend>
+                <q-icon name="mdi-account-plus-outline" color="primary" size="18px" />
+              </template>
+            </q-select>
           </div>
 
           <!-- Entry list -->
@@ -121,43 +127,44 @@
               :key="entry.characterId"
               class="entry-row"
             >
-              <q-avatar size="28px" :color="avatarColor(entry.characterName)" class="q-mr-sm">
+              <q-avatar size="26px" :color="avatarColor(entry.characterName)">
                 <img
                   v-if="getCharacterImage(entry.characterId)"
                   :src="getCharacterImage(entry.characterId) ?? undefined"
                 />
                 <span v-else class="avatar-letter-xs">{{ entry.characterName.charAt(0).toUpperCase() }}</span>
               </q-avatar>
-              <span class="col text-caption text-cream ellipsis">{{ entry.characterName }}</span>
+              <span class="col entry-name ellipsis">{{ entry.characterName }}</span>
               <q-input
                 v-model.number="entry.count"
                 type="number"
-                dense outlined dark
+                dense outlined dark color="primary"
                 :min="1" :max="20"
-                style="width: 52px"
-                class="q-mr-xs"
+                class="entry-count-input dialog-input"
               >
                 <q-tooltip>Nombre de tokens</q-tooltip>
               </q-input>
-              <q-btn flat round dense size="xs" icon="close" color="grey-6" @click="removeEntry(idx)" />
+              <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" @click="removeEntry(idx)" />
             </div>
           </div>
-          <div v-else class="text-caption text-muted text-center q-pa-sm">
+          <div v-else class="no-entries">
             Aucun personnage ajouté.
           </div>
-        </q-card-section>
+        </div>
 
-        <q-card-actions align="right" class="dialog-footer">
-          <q-btn flat label="Annuler" color="grey-6" v-close-popup />
+        <div class="dialog-footer">
+          <button class="btn-cancel" @click="editorOpen = false">Annuler</button>
           <q-btn
-            color="primary"
             :label="editingTemplate ? 'Enregistrer' : 'Créer'"
+            :icon="editingTemplate ? 'mdi-content-save-outline' : 'mdi-plus'"
+            no-caps
+            class="btn-submit"
             :disable="!formValid || saving"
             :loading="saving"
             @click="onSave"
           />
-        </q-card-actions>
-      </q-card>
+        </div>
+      </div>
     </q-dialog>
   </div>
 </template>
@@ -332,74 +339,118 @@ function onSpawn(templateId: string) {
 </script>
 
 <style scoped lang="scss">
+/* ── Panel ───────────────────────────────────────────────── */
 .encounter-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(13, 9, 6, 0.4);
+  background: rgba(15, 14, 26, 0.85);
 }
 
-.encounter-header {
-  border-bottom: 1px solid rgba(229, 91, 19, 0.15);
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.14);
+  flex-shrink: 0;
 }
 
-.text-cream { color: #f0e4d2; }
-.text-muted { color: #9a8878; }
+.panel-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #EEF2FF;
+  letter-spacing: 0.01em;
+}
 
+/* ── Empty / loading ────────────────────────────────────── */
 .empty-state {
   flex: 1;
-  color: #9a8878;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  gap: 10px;
 }
 
+.empty-icon { color: rgba(99, 102, 241, 0.30); }
+
+.empty-text {
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.40);
+}
+
+.btn-create-first {
+  background: rgba(99, 102, 241, 0.15) !important;
+  color: #818CF8 !important;
+  border: 1px solid rgba(99, 102, 241, 0.30) !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  padding: 6px 14px !important;
+  margin-top: 4px;
+}
+
+/* ── Template list ──────────────────────────────────────── */
 .template-list {
   flex: 1;
   overflow-y: auto;
   padding: 4px 0;
 
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
 }
 
 .template-row {
   display: flex;
   align-items: center;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.06);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.06);
   transition: background 150ms ease;
   gap: 8px;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.04);
+    background: rgba(99, 102, 241, 0.04);
     .template-actions { opacity: 1; }
   }
 }
 
-.template-info {
-  min-width: 0;
-}
+.template-info { min-width: 0; }
 
 .template-name {
-  font-size: 0.82rem;
+  font-size: 12px;
   font-weight: 600;
-  color: #f0e4d2;
+  color: #EEF2FF;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.template-count {
-  font-size: 0.72rem;
-  color: #9a8878;
+.template-meta {
+  font-size: 10px;
+  color: rgba(165, 180, 252, 0.45);
   margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
 }
 
 .entry-chip {
-  background: rgba(229, 91, 19, 0.12);
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.20);
   border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 0.68rem;
-  color: #c8a070;
+  padding: 0 5px;
+  font-size: 9px;
+  color: #A5B4FC;
+}
+
+.meta-more {
+  color: rgba(165, 180, 252, 0.35);
+  font-size: 9px;
 }
 
 .template-actions {
@@ -410,6 +461,94 @@ function onSpawn(templateId: string) {
   transition: opacity 150ms ease;
 }
 
+/* ── Dialog ─────────────────────────────────────────────── */
+.encounter-dialog {
+  width: 500px;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+}
+
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(165, 180, 252, 0.55);
+  margin-bottom: 6px;
+}
+
+/* ── Entry list ─────────────────────────────────────────── */
 .entry-list {
   display: flex;
   flex-direction: column;
@@ -417,35 +556,96 @@ function onSpawn(templateId: string) {
   max-height: 220px;
   overflow-y: auto;
 
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
 }
 
 .entry-row {
   display: flex;
   align-items: center;
-  padding: 4px 8px;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+}
+
+.entry-name {
+  font-size: 12px;
+  color: #EEF2FF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-count-input {
+  width: 52px !important;
+  flex-shrink: 0;
+}
+
+.no-entries {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.35);
+  text-align: center;
+  padding: 12px;
+  border: 1px dashed rgba(99, 102, 241, 0.15);
+  border-radius: 8px;
+}
+
+/* ── Buttons ────────────────────────────────────────────── */
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
   border-radius: 6px;
-  background: rgba(229, 91, 19, 0.05);
-  border: 1px solid rgba(229, 91, 19, 0.1);
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
 }
 
-.encounter-dialog {
-  background: rgba(19, 12, 8, 0.97);
-  border: 1px solid rgba(229, 91, 19, 0.25);
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
 }
 
-.dialog-header {
-  background: rgba(229, 91, 19, 0.08);
+/* ── Inputs ─────────────────────────────────────────────── */
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-select__dropdown-icon) { color: rgba(165, 180, 252, 0.45); }
 }
 
-.dialog-footer {
-  background: rgba(229, 91, 19, 0.05);
-  border-top: 1px solid rgba(229, 91, 19, 0.12);
-}
-
+/* ── Misc ───────────────────────────────────────────────── */
 .avatar-letter-xs {
-  font-size: 0.7rem;
+  font-size: 0.70rem;
   font-weight: 700;
   color: #f0e4d2;
 }

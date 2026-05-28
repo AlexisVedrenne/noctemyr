@@ -35,50 +35,78 @@
 
   <!-- Portal creation dialog -->
   <q-dialog :model-value="portalDialog" @update:model-value="emit('update:portalDialog', $event)" persistent>
-    <q-card style="min-width: 360px">
-      <q-card-section class="text-h6">Nouveau portail</q-card-section>
-      <q-card-section class="q-pt-none q-gutter-sm">
+    <div class="portal-dialog">
+      <div class="header-bar" />
+
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-door-open" size="16px" />
+        </div>
+        <div class="header-title">Nouveau portail</div>
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="emit('update:portalDialog', false)" />
+      </div>
+
+      <div class="dialog-body">
         <q-input
           :model-value="portalForm.label"
-          label="Label *" dense outlined
+          label="Label *"
+          outlined dense dark color="primary"
+          class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, label: String($event) })"
-        />
+        >
+          <template #prepend>
+            <q-icon name="mdi-tag-outline" color="primary" size="18px" />
+          </template>
+        </q-input>
+
         <q-select
           :model-value="portalForm.targetStageId"
           :options="portalTargetOptions"
           option-value="id"
           option-label="label"
-          emit-value
-          map-options
+          emit-value map-options
           label="Étage cible *"
-          dense outlined
+          outlined dense dark color="primary"
+          class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, targetStageId: String($event), returnPortalId: '' })"
-        />
+        >
+          <template #prepend>
+            <q-icon name="mdi-layers-outline" color="primary" size="18px" />
+          </template>
+        </q-select>
+
         <q-select
           :model-value="portalForm.returnPortalId"
           :options="portalReturnOptions"
           option-value="id"
           option-label="label"
-          emit-value
-          map-options
-          clearable
+          emit-value map-options clearable
           label="Portail retour (optionnel)"
           hint="Si défini, arrive à ce portail. Sinon, spawn point de l'étage."
-          dense outlined
+          outlined dense dark color="primary"
+          class="dialog-input"
           :disable="!portalForm.targetStageId || portalReturnOptions.length === 0"
           @update:model-value="emit('update:portalForm', { ...portalForm, returnPortalId: String($event ?? '') })"
-        />
+        >
+          <template #prepend>
+            <q-icon name="mdi-arrow-u-left-top" color="primary" size="18px" />
+          </template>
+        </q-select>
+
         <q-select
           :model-value="portalForm.icon"
           :options="portalIconOptions"
           option-value="value"
           option-label="label"
-          emit-value
-          map-options
+          emit-value map-options
           label="Icône"
-          dense outlined
+          outlined dense dark color="primary"
+          class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, icon: String($event) })"
         >
+          <template #prepend>
+            <q-icon name="mdi-emoticon-outline" color="primary" size="18px" />
+          </template>
           <template #option="scope">
             <q-item v-bind="scope.itemProps">
               <q-item-section avatar><q-icon :name="scope.opt.value" /></q-item-section>
@@ -86,16 +114,20 @@
             </q-item>
           </template>
         </q-select>
-      </q-card-section>
-      <q-card-actions align="right">
-        <q-btn flat label="Annuler" v-close-popup />
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn-cancel" @click="emit('update:portalDialog', false)">Annuler</button>
         <q-btn
-          color="primary" label="Créer"
-          @click="emit('confirmCreatePortal')"
+          label="Créer"
+          icon="mdi-plus"
+          no-caps
+          class="btn-submit"
           :disable="!portalForm.targetStageId || !portalForm.label"
+          @click="emit('confirmCreatePortal')"
         />
-      </q-card-actions>
-    </q-card>
+      </div>
+    </div>
   </q-dialog>
 </template>
 
@@ -151,6 +183,134 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
+/* ── Dialog ─────────────────────────────────────────────── */
+.portal-dialog {
+  width: 440px;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+}
+
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover {
+    color: rgba(165, 180, 252, 0.90);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
+}
+
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-field__bottom) { color: rgba(165, 180, 252, 0.40); font-family: 'Inter', sans-serif; font-size: 11px; }
+  :deep(.q-select__dropdown-icon) { color: rgba(165, 180, 252, 0.45); }
+}
+
+/* ── GamePage overlays ───────────────────────────────────── */
 .spawn-overlay {
   position: absolute;
   inset: 0;

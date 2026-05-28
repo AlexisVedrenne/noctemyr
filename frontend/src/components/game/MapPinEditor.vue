@@ -1,73 +1,62 @@
 <template>
   <q-dialog v-model="open" persistent>
-    <q-card class="pin-editor-card" dark>
-      <!-- Header -->
-      <q-card-section class="editor-header q-pb-none">
-        <div class="text-subtitle1 text-accent">{{ isEdit ? 'Modifier l\'épingle' : 'Nouvelle épingle' }}</div>
-        <q-btn flat round dense icon="close" color="grey-6" @click="onCancel" />
-      </q-card-section>
+    <div class="pin-dialog">
+      <div class="header-bar" />
 
-      <q-separator dark class="q-mt-sm" />
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-map-marker-plus" size="16px" />
+        </div>
+        <div class="header-title">{{ isEdit ? 'Modifier l\'épingle' : 'Nouvelle épingle' }}</div>
+        <button class="header-close" @click="onCancel">
+          <q-icon name="mdi-close" size="16px" />
+        </button>
+      </div>
 
       <!-- Body -->
-      <q-card-section class="editor-body q-gutter-md">
+      <div class="dialog-body">
 
         <!-- Titre -->
         <q-input
           v-model="form.title"
           label="Titre"
-          placeholder="Nom de l'épingle..."
-          dense outlined dark autofocus
-          color="accent"
+          placeholder="Nom de l'épingle…"
+          outlined dense dark autofocus color="primary"
+          class="dialog-input"
         >
           <template #prepend>
-            <q-icon name="push_pin" color="accent" size="16px" />
+            <q-icon name="mdi-map-marker-outline" color="primary" size="16px" />
           </template>
         </q-input>
 
-                <!-- Folder -->
+        <!-- Dossier -->
         <q-input
           v-model="form.folder"
           label="Dossier (optionnel)"
-          placeholder="Ex: Villes, Donjons/Niveau 1..."
-          dense outlined dark
-          color="accent"
+          placeholder="Ex : Villes, Donjons/Niveau 1…"
+          outlined dense dark color="primary"
           clearable
+          class="dialog-input"
         >
           <template #prepend>
-            <q-icon name="folder" color="accent" size="16px" />
+            <q-icon name="mdi-folder-outline" color="primary" size="16px" />
           </template>
         </q-input>
 
         <!-- Type selector -->
         <div>
-          <div class="field-label q-mb-xs">Type de contenu</div>
+          <div class="field-label">Type de contenu</div>
           <div class="type-selector">
-            <button
-              type="button"
-              class="type-btn"
-              :class="{ 'type-btn--active': form.type === 'Text' }"
-              @click="form.type = 'Text'"
-            >
-              <q-icon name="article" size="15px" />
+            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Text' }" @click="form.type = 'Text'">
+              <q-icon name="mdi-text-box-outline" size="15px" />
               Texte
             </button>
-            <button
-              type="button"
-              class="type-btn"
-              :class="{ 'type-btn--active': form.type === 'Image' }"
-              @click="form.type = 'Image'"
-            >
-              <q-icon name="image" size="15px" />
+            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Image' }" @click="form.type = 'Image'">
+              <q-icon name="mdi-image-outline" size="15px" />
               Image
             </button>
-            <button
-              type="button"
-              class="type-btn"
-              :class="{ 'type-btn--active': form.type === 'PDF' }"
-              @click="form.type = 'PDF'"
-            >
-              <q-icon name="picture_as_pdf" size="15px" />
+            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'PDF' }" @click="form.type = 'PDF'">
+              <q-icon name="mdi-file-pdf-box" size="15px" />
               PDF
             </button>
           </div>
@@ -76,7 +65,7 @@
         <!-- TipTap editor -->
         <template v-if="form.type === 'Text'">
           <div>
-            <div class="field-label q-mb-xs">Contenu</div>
+            <div class="field-label">Contenu</div>
             <div class="tiptap-wrapper">
               <div v-if="editor" class="tiptap-toolbar">
                 <button
@@ -99,11 +88,11 @@
         <!-- Image / PDF uploader -->
         <template v-else>
           <div>
-            <div class="field-label q-mb-xs">{{ form.type }}</div>
+            <div class="field-label">{{ form.type }}</div>
             <div class="upload-wrapper">
               <MediaUploader
                 ref="mediaUploaderRef"
-                :type-media="form.type == 'PDF' ? '.pdf' : 'image/*'"
+                :type-media="form.type === 'PDF' ? '.pdf' : 'image/*'"
                 entity-type="MapPin"
                 :media-id="form.mediaFileId"
                 @update:media-id="form.mediaFileId = $event"
@@ -112,10 +101,10 @@
           </div>
         </template>
 
-        <!-- Behavior section -->
+        <!-- Comportement -->
         <div class="behavior-block">
           <div class="behavior-header">
-            <q-icon name="tune" size="13px" style="color: #7a6050" />
+            <q-icon name="mdi-tune-variant" size="13px" class="behavior-header-icon" />
             <span class="behavior-header-title">Comportement</span>
           </div>
 
@@ -125,7 +114,7 @@
                 <div class="behavior-row-name">Visible aux joueurs</div>
                 <div class="behavior-row-desc">Les joueurs peuvent voir cette épingle</div>
               </div>
-              <q-toggle v-model="form.isVisibleToPlayers" color="accent" dense />
+              <q-toggle v-model="form.isVisibleToPlayers" color="primary" dense />
             </div>
 
             <div class="behavior-row">
@@ -133,7 +122,7 @@
                 <div class="behavior-row-name">Cliquable</div>
                 <div class="behavior-row-desc">Ouvrir le contenu au clic</div>
               </div>
-              <q-toggle v-model="form.isClickable" color="accent" dense />
+              <q-toggle v-model="form.isClickable" color="primary" dense />
             </div>
 
             <div class="behavior-row">
@@ -141,7 +130,7 @@
                 <div class="behavior-row-name">Ramassable</div>
                 <div class="behavior-row-desc">Les joueurs peuvent récupérer cet objet dans leur inventaire</div>
               </div>
-              <q-toggle v-model="form.isPickupable" color="amber-6" dense />
+              <q-toggle v-model="form.isPickupable" color="amber-5" dense />
             </div>
 
             <div class="behavior-row">
@@ -153,14 +142,13 @@
             </div>
           </div>
 
-          <!-- Trigger fields -->
           <div class="trigger-row">
             <q-input
               v-model.number="form.triggerRadius"
               label="Rayon (cases)"
               type="number" min="0.5" step="0.5"
-              dense outlined dark color="accent"
-              style="max-width: 140px"
+              outlined dense dark color="primary"
+              class="dialog-input trigger-input"
             />
             <transition name="fade-slide">
               <q-input
@@ -169,28 +157,29 @@
                 label="Max déclenchements"
                 type="number" min="1"
                 placeholder="∞ infini"
-                dense outlined dark clearable color="accent"
-                style="max-width: 200px"
+                outlined dense dark clearable color="primary"
+                class="dialog-input trigger-input"
               />
             </transition>
           </div>
         </div>
 
-      </q-card-section>
+      </div>
 
       <!-- Footer -->
-      <q-card-actions align="right" class="q-pt-none q-px-md q-pb-md">
-        <q-btn flat label="Annuler" color="grey-6" no-caps :disable="saving" @click="onCancel" />
+      <div class="dialog-footer">
+        <button type="button" class="btn-cancel" :disabled="saving" @click="onCancel">
+          Annuler
+        </button>
         <q-btn
-          :label="isEdit ? 'Enregistrer' : 'Créer'"
-          :icon="isEdit ? 'save' : 'add'"
-          color="primary"
+          :label="isEdit ? 'Enregistrer' : 'Créer l\'épingle'"
           no-caps
           :loading="saving"
+          class="btn-submit"
           @click="onSubmit"
         />
-      </q-card-actions>
-    </q-card>
+      </div>
+    </div>
   </q-dialog>
 </template>
 
@@ -235,7 +224,6 @@ const form = ref({
   folder: undefined as string | undefined,
 });
 
-// TipTap editor
 const editor = useEditor({
   extensions: [StarterKit],
   content: '',
@@ -246,44 +234,43 @@ const editor = useEditor({
 
 const toolbarActions = computed(() => [
   {
-    icon: 'format_bold',
+    icon: 'mdi-format-bold',
     label: 'Gras',
     active: () => editor.value?.isActive('bold'),
     command: () => editor.value?.chain().focus().toggleBold().run(),
   },
   {
-    icon: 'format_italic',
+    icon: 'mdi-format-italic',
     label: 'Italique',
     active: () => editor.value?.isActive('italic'),
     command: () => editor.value?.chain().focus().toggleItalic().run(),
   },
   {
-    icon: 'format_list_bulleted',
+    icon: 'mdi-format-list-bulleted',
     label: 'Liste',
     active: () => editor.value?.isActive('bulletList'),
     command: () => editor.value?.chain().focus().toggleBulletList().run(),
   },
   {
-    icon: 'format_list_numbered',
+    icon: 'mdi-format-list-numbered',
     label: 'Liste numérotée',
     active: () => editor.value?.isActive('orderedList'),
     command: () => editor.value?.chain().focus().toggleOrderedList().run(),
   },
   {
-    icon: 'format_quote',
+    icon: 'mdi-format-quote-close',
     label: 'Citation',
     active: () => editor.value?.isActive('blockquote'),
     command: () => editor.value?.chain().focus().toggleBlockquote().run(),
   },
   {
-    icon: 'horizontal_rule',
+    icon: 'mdi-minus',
     label: 'Séparateur',
     active: () => false,
     command: () => editor.value?.chain().focus().setHorizontalRule().run(),
   },
 ]);
 
-// Populate form when editing
 watch(
   () => props.pin,
   (pin) => {
@@ -332,40 +319,25 @@ async function onSubmit() {
     if (isEdit.value && props.pin) {
       const uploadedId = await mediaUploaderRef.value?.upload(props.pin.id);
       const mediaFileId = uploadedId ?? form.value.mediaFileId;
-
       const dto: UpdateMapPinDto = {
-        posX: props.pin.posX,
-        posY: props.pin.posY,
-        type: form.value.type,
-        title: form.value.title || undefined,
-        content,
-        mediaFileId,
-        isVisibleToPlayers: form.value.isVisibleToPlayers,
-        isClickable: form.value.isClickable,
-        isPickupable: form.value.isPickupable,
-        triggerOnApproach: form.value.triggerOnApproach,
+        posX: props.pin.posX, posY: props.pin.posY,
+        type: form.value.type, title: form.value.title || undefined, content, mediaFileId,
+        isVisibleToPlayers: form.value.isVisibleToPlayers, isClickable: form.value.isClickable,
+        isPickupable: form.value.isPickupable, triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
-        triggerRadius: form.value.triggerRadius,
-        folder: form.value.folder || undefined,
+        triggerRadius: form.value.triggerRadius, folder: form.value.folder || undefined,
       };
       const updated = await pinStore.updatePinApi(props.pin.id, props.stageId, dto);
       if (updated) emit('updated', updated);
     } else {
       const pos = props.initialPos ?? { x: 0, y: 0 };
       const dto: CreateMapPinDto = {
-        mapStageId: props.stageId,
-        posX: pos.x,
-        posY: pos.y,
-        type: form.value.type,
-        title: form.value.title || undefined,
-        content,
-        isVisibleToPlayers: form.value.isVisibleToPlayers,
-        isClickable: form.value.isClickable,
-        isPickupable: form.value.isPickupable,
-        triggerOnApproach: form.value.triggerOnApproach,
+        mapStageId: props.stageId, posX: pos.x, posY: pos.y,
+        type: form.value.type, title: form.value.title || undefined, content,
+        isVisibleToPlayers: form.value.isVisibleToPlayers, isClickable: form.value.isClickable,
+        isPickupable: form.value.isPickupable, triggerOnApproach: form.value.triggerOnApproach,
         triggerMaxCount: form.value.triggerMaxCountInput ?? undefined,
-        triggerRadius: form.value.triggerRadius,
-        folder: form.value.folder || undefined,
+        triggerRadius: form.value.triggerRadius, folder: form.value.folder || undefined,
       };
       const created = await pinStore.createPin(dto);
       if (!created) return;
@@ -374,19 +346,13 @@ async function onSubmit() {
         const uploadedId = await mediaUploaderRef.value?.upload(created.id);
         if (uploadedId) {
           const updateDto: UpdateMapPinDto = {
-            posX: created.posX,
-            posY: created.posY,
-            type: created.type,
-            title: created.title ?? undefined,
-            content: created.content ?? undefined,
-            mediaFileId: uploadedId,
-            isVisibleToPlayers: created.isVisibleToPlayers,
-            isClickable: created.isClickable,
-            isPickupable: created.isPickupable,
+            posX: created.posX, posY: created.posY, type: created.type,
+            title: created.title ?? undefined, content: created.content ?? undefined,
+            mediaFileId: uploadedId, isVisibleToPlayers: created.isVisibleToPlayers,
+            isClickable: created.isClickable, isPickupable: created.isPickupable,
             triggerOnApproach: created.triggerOnApproach,
             triggerMaxCount: created.triggerMaxCount ?? undefined,
-            triggerRadius: created.triggerRadius,
-            folder: created.folder ?? undefined,
+            triggerRadius: created.triggerRadius, folder: created.folder ?? undefined,
           };
           const updated = await pinStore.updatePinApi(created.id, props.stageId, updateDto);
           emit('created', updated ?? created);
@@ -394,10 +360,8 @@ async function onSubmit() {
           return;
         }
       }
-
       emit('created', created);
     }
-
     open.value = false;
   } finally {
     saving.value = false;
@@ -415,43 +379,112 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.pin-editor-card {
-  min-width: 580px;
-  max-width: 780px;
-  width: 100%;
+/* ─── Dialog container ───────────────────────────────── */
+.pin-dialog {
+  width: 580px;
+  max-width: 96vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  /* q-card dark = rgba(25,15,8,0.6) + border orange via theme-dark.css */
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
 }
 
-.editor-header {
+/* ─── Header ─────────────────────────────────────────── */
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
 }
 
-.editor-body {
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+  flex-shrink: 0;
+}
+
+.header-title {
   flex: 1;
-  overflow-y: auto;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
 }
 
+.header-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(165, 180, 252, 0.45);
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.header-close:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
+
+/* ─── Body ───────────────────────────────────────────── */
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: calc(90vh - 135px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dialog-body::-webkit-scrollbar { width: 4px; }
+.dialog-body::-webkit-scrollbar-track { background: transparent; }
+.dialog-body::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.18); border-radius: 4px; }
+
+/* ─── Field label ────────────────────────────────────── */
 .field-label {
-  font-size: 11px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.55);
+  margin-bottom: 8px;
 }
 
-/* Type selector */
+/* ─── Type selector ──────────────────────────────────── */
 .type-selector {
   display: flex;
   gap: 6px;
   padding: 4px;
-  background: rgba(229, 91, 19, 0.04);
-  border: 1px solid rgba(229, 91, 19, 0.1);
-  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.05);
+  border: 1px solid rgba(167, 139, 250, 0.14);
+  border-radius: 10px;
 }
 
 .type-btn {
@@ -460,47 +493,46 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 8px 12px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
+  font-family: 'Inter', sans-serif;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 180ms ease;
+  transition: all 150ms ease;
   background: transparent;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.45);
 }
-
 .type-btn:hover {
-  color: #c8b090;
-  background: rgba(229, 91, 19, 0.06);
+  color: rgba(165, 180, 252, 0.80);
+  background: rgba(99, 102, 241, 0.08);
 }
-
 .type-btn--active {
-  background: rgba(201, 162, 39, 0.12) !important;
-  color: #c9a227 !important;
-  border-color: rgba(201, 162, 39, 0.25) !important;
+  background: rgba(99, 102, 241, 0.18) !important;
+  color: #818CF8 !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
 }
 
-/* TipTap */
+/* ─── TipTap ─────────────────────────────────────────── */
 .tiptap-wrapper {
-  border: 1px solid rgba(229, 91, 19, 0.15);
-  border-radius: 8px;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 10px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.2);
-  transition: border-color 150ms ease;
+  background: rgba(255, 255, 255, 0.04);
+  transition: border-color 150ms;
 }
-
 .tiptap-wrapper:focus-within {
-  border-color: rgba(201, 162, 39, 0.35);
+  border-color: rgba(99, 102, 241, 0.50);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.10);
 }
 
 .tiptap-toolbar {
   display: flex;
   gap: 2px;
   padding: 6px 8px;
-  background: rgba(229, 91, 19, 0.04);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: rgba(99, 102, 241, 0.05);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
   flex-wrap: wrap;
 }
 
@@ -511,142 +543,176 @@ onBeforeUnmount(() => {
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.45);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background 120ms, color 120ms;
 }
-
-.toolbar-btn:hover {
-  background: rgba(229, 91, 19, 0.1);
-  color: #d18a47;
-}
-
-.toolbar-btn--active {
-  background: rgba(201, 162, 39, 0.15) !important;
-  color: #c9a227 !important;
-}
+.toolbar-btn:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
+.toolbar-btn--active { background: rgba(99, 102, 241, 0.22) !important; color: #818CF8 !important; }
 
 .tiptap-editor :deep(.ProseMirror) {
-  min-height: 180px;
+  min-height: 160px;
   padding: 12px 14px;
   outline: none;
-  color: #d4c4b0;
+  color: rgba(238, 242, 255, 0.90);
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
   line-height: 1.65;
 }
-
 .tiptap-editor :deep(.ProseMirror p) { margin: 0 0 8px 0; }
 .tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
-.tiptap-editor :deep(.ProseMirror h1) {
-  font-size: 1.4em; font-weight: 700; color: #f0e4d2; margin: 12px 0 6px;
-}
-.tiptap-editor :deep(.ProseMirror h2) {
-  font-size: 1.2em; font-weight: 600; color: #e8d8c0; margin: 10px 0 5px;
-}
+.tiptap-editor :deep(.ProseMirror h1) { font-size: 1.4em; font-weight: 700; color: #EEF2FF; margin: 12px 0 6px; }
+.tiptap-editor :deep(.ProseMirror h2) { font-size: 1.2em; font-weight: 600; color: #EEF2FF; margin: 10px 0 5px; }
 .tiptap-editor :deep(.ProseMirror ul),
 .tiptap-editor :deep(.ProseMirror ol) { padding-left: 20px; }
 .tiptap-editor :deep(.ProseMirror li) { margin-bottom: 3px; }
 .tiptap-editor :deep(.ProseMirror blockquote) {
-  border-left: 3px solid rgba(201, 162, 39, 0.4);
+  border-left: 3px solid rgba(167, 139, 250, 0.40);
   padding-left: 14px;
-  color: #8a7060;
+  color: rgba(165, 180, 252, 0.70);
   margin: 8px 0;
   font-style: italic;
 }
 .tiptap-editor :deep(.ProseMirror hr) {
   border: none;
-  border-top: 1px solid rgba(229, 91, 19, 0.15);
+  border-top: 1px solid rgba(167, 139, 250, 0.15);
   margin: 14px 0;
 }
+.tiptap-editor :deep(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  color: rgba(165, 180, 252, 0.25);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
 
-/* Upload wrapper */
+/* ─── Upload wrapper ─────────────────────────────────── */
 .upload-wrapper {
-  background: rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(229, 91, 19, 0.1);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(167, 139, 250, 0.14);
+  border-radius: 10px;
   padding: 12px;
 }
 
-/* Behavior block */
+/* ─── Behavior block ─────────────────────────────────── */
 .behavior-block {
-  background: rgba(229, 91, 19, 0.03);
-  border: 1px solid rgba(229, 91, 19, 0.1);
-  border-radius: 10px;
-  overflow: hidden;
+  background: rgba(99, 102, 241, 0.04);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 12px;
 }
 
 .behavior-header {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.08);
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
 }
-
+.behavior-header-icon { color: rgba(165, 180, 252, 0.50); }
 .behavior-header-title {
-  font-size: 11px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.50);
 }
 
-.behavior-rows {
-  display: flex;
-  flex-direction: column;
-}
+.behavior-rows { display: flex; flex-direction: column; }
 
 .behavior-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 14px;
-  border-bottom: 1px solid rgba(229, 91, 19, 0.06);
-  transition: background 150ms ease;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.06);
+  transition: background 150ms;
 }
-
 .behavior-row:last-child { border-bottom: none; }
+.behavior-row:hover { background: rgba(99, 102, 241, 0.05); }
 
-.behavior-row:hover {
-  background: rgba(229, 91, 19, 0.03);
-}
-
-.behavior-row-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
+.behavior-row-info { display: flex; flex-direction: column; gap: 2px; }
 .behavior-row-name {
+  font-family: 'Inter', sans-serif;
   font-size: 13px;
   font-weight: 500;
-  color: #f0e4d2;
+  color: #EEF2FF;
 }
-
 .behavior-row-desc {
+  font-family: 'Inter', sans-serif;
   font-size: 11px;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.45);
 }
 
 .trigger-row {
   display: flex;
   gap: 12px;
-  padding: 10px 14px;
-  border-top: 1px solid rgba(229, 91, 19, 0.08);
+  padding: 12px 14px;
+  border-top: 1px solid rgba(167, 139, 250, 0.08);
   flex-wrap: wrap;
   align-items: flex-end;
 }
+.trigger-input { max-width: 180px; }
 
-/* Transitions */
-.fade-slide-enter-active,
-.fade-slide-leave-active {
+/* ─── Footer ─────────────────────────────────────────── */
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+}
+.btn-cancel:hover:not([disabled]) { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
+.btn-cancel[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+}
+.btn-submit:hover:not([disabled]) {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+  transform: translateY(-1px);
+}
+
+/* ─── Transitions ────────────────────────────────────── */
+.fade-slide-enter-active, .fade-slide-leave-active {
   transition: opacity 200ms ease, transform 200ms ease;
 }
-.fade-slide-enter-from,
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+.fade-slide-enter-from, .fade-slide-leave-to { opacity: 0; transform: translateY(-4px); }
+
+/* ─── Input overrides ────────────────────────────────── */
+.dialog-input {
+  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
 }
 </style>

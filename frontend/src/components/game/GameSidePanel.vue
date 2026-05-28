@@ -8,11 +8,14 @@
     transition-hide="slide-right"
   >
     <q-card class="side-panel">
-      <q-card-section class="row items-center justify-between">
-        <div class="text-subtitle2">{{ panelTitle }}</div>
-        <q-btn dense flat round icon="close" @click="emit('close')" />
+      <div class="panel-accent-bar" />
+      <q-card-section class="panel-header">
+        <div class="panel-title">{{ panelTitle }}</div>
+        <button class="panel-close" @click="emit('close')">
+          <q-icon name="mdi-close" size="16px" />
+        </button>
       </q-card-section>
-      <q-separator />
+      <div class="panel-separator" />
 
       <GameScenesPanel v-if="activePanel === 'scenes'" />
       <GameActorsPanel v-else-if="activePanel === 'actors'" />
@@ -58,3 +61,65 @@ const emit = defineEmits<{
   startSpawning: [templateId: string];
 }>();
 </script>
+
+<style scoped>
+.side-panel {
+  width: 320px;
+  max-width: 94vw;
+  height: calc(100dvh - 48px);
+  margin-top: 48px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 12, 28, 0.92) !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-left: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 0;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.panel-accent-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-family: 'Gloock', serif;
+  font-size: 15px;
+  color: #EEF2FF;
+}
+
+.panel-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(165, 180, 252, 0.45);
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.panel-close:hover {
+  background: rgba(99, 102, 241, 0.15);
+  color: #A5B4FC;
+}
+
+.panel-separator {
+  height: 1px;
+  background: rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+</style>

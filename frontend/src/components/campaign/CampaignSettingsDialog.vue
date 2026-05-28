@@ -1,319 +1,212 @@
 <template>
   <q-dialog ref="dialogRef" persistent maximized-mobile>
-    <q-card class="campaign-settings no-card-hover">
-      <!-- HEADER -->
-      <q-card-section class="row items-center justify-between header">
-        <div class="text-h6">Paramètres de campagne</div>
-        <q-btn flat round dense icon="close" @click="dialogRef?.hide()" />
-      </q-card-section>
+    <div class="campaign-settings-dialog">
+      <div class="header-bar" />
 
-      <q-separator />
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-cog-outline" size="16px" />
+        </div>
+        <div class="header-info">
+          <div class="header-title">Paramètres de campagne</div>
+          <div class="header-subtitle">{{ name || 'Campagne' }}</div>
+        </div>
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="dialogRef?.hide()" />
+      </div>
 
-      <!-- TABS -->
-      <q-tabs v-model="tab" dense align="left" class="tabs" no-caps>
-        <q-tab name="general" icon="tune" label="Général" />
-        <q-tab name="players" icon="group" label="Joueurs" />
-        <q-tab name="system" icon="settings" label="System" />
-        <q-tab name="combat" icon="shield" label="Combat" />
-      </q-tabs>
+      <div class="dialog-tabs">
+        <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
+          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
+          <q-tab name="players" icon="mdi-account-group-outline" label="Joueurs" />
+          <q-tab name="system" icon="mdi-cog-outline" label="Système" />
+          <q-tab name="combat" icon="mdi-shield-sword-outline" label="Combat" />
+        </q-tabs>
+      </div>
 
-      <q-separator />
-
-      <q-card-section class="content">
+      <div class="panels-wrapper">
         <q-tab-panels v-model="tab" animated keep-alive>
-          <!-- ================= GENERAL ================= -->
-          <q-tab-panel name="general" class="q-pa-none">
-            <div class="column q-gutter-md">
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Informations générales</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Définissez les informations principales visibles par tous les joueurs de la
-                    campagne.
-                  </div>
 
-                  <div class="column q-gutter-md q-mt-md">
-                    <!-- Cover -->
-                    <div>
-                      <div class="text-caption text-grey-7 q-pb-sm">Image de couverture</div>
-                      <MediaUploader
-                        ref="mediaUploaderRef"
-                        entityType="Campaign"
-                        :mediaId="coverMediaFileId ?? undefined"
-                      />
-                    </div>
-
-                    <div>
-                      <q-input v-model="name" label="Nom de la campagne" outlined dense />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Nom affiché dans les menus et invitations (ex : “Chroniques d’Eldoria").
-                      </div>
-                    </div>
-
-                    <div>
-                      <q-input
-                        v-model="description"
-                        label="Description"
-                        type="textarea"
-                        autogrow
-                        outlined
-                        dense
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Décris le contexte, le ton et les objectifs de la campagne.
-                      </div>
-                    </div>
-
-                    <!-- Tags -->
-                    <div>
-                      <q-select
-                        v-model="tags"
-                        label="Tags"
-                        outlined
-                        dense
-                        multiple
-                        use-chips
-                        use-input
-                        hide-dropdown-icon
-                        input-debounce="0"
-                        new-value-mode="add-unique"
-                        :options="[]"
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Appuie sur Entrée pour ajouter un tag. Ex : “fantaisie", “low-level".
-                      </div>
-                    </div>
-
-                    <!-- Visibilité -->
-                    <div>
-                      <q-toggle
-                        v-model="isPublic"
-                        color="accent"
-                        label="Campagne publique dans l’univers"
-                      />
-                      <div class="text-caption text-grey-6">
-                        Si activé, la campagne est visible par tous les membres de l’univers.
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="row justify-end q-mt-md">
-                    <q-btn
-                      color="primary"
-                      icon="save"
-                      label="Enregistrer"
-                      no-caps
-                      :loading="saving"
-                      @click="saveGeneral"
+          <!-- GÉNÉRAL -->
+          <q-tab-panel name="general">
+            <div class="panel-content">
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Informations générales</div>
+                  <div class="section-block-hint">Informations principales visibles par tous les joueurs de la campagne.</div>
+                </div>
+                <div class="section-block-body">
+                  <div class="form-section">
+                    <div class="field-label">Image de couverture</div>
+                    <MediaUploader
+                      ref="mediaUploaderRef"
+                      entityType="Campaign"
+                      :mediaId="coverMediaFileId ?? undefined"
                     />
                   </div>
-                </q-card-section>
-              </q-card>
+
+                  <div class="form-section">
+                    <q-input v-model="name" label="Nom de la campagne" outlined dense dark color="primary" class="dialog-input">
+                      <template #prepend><q-icon name="mdi-flag-outline" color="primary" size="18px" /></template>
+                    </q-input>
+                    <div class="field-hint q-mt-xs">Nom affiché dans les menus et invitations (ex : “Chroniques d'Eldoria").</div>
+                  </div>
+
+                  <div class="form-section">
+                    <q-input v-model="description" label="Description" type="textarea" autogrow outlined dark color="primary" class="dialog-input">
+                      <template #prepend><q-icon name="mdi-text-box-outline" color="primary" size="18px" /></template>
+                    </q-input>
+                    <div class="field-hint q-mt-xs">Contexte, ton et objectifs de la campagne.</div>
+                  </div>
+
+                  <div class="form-section">
+                    <q-select
+                      v-model="tags"
+                      label="Tags"
+                      outlined dense dark color="primary"
+                      multiple use-chips use-input hide-dropdown-icon
+                      input-debounce="0"
+                      new-value-mode="add-unique"
+                      :options="[]"
+                      class="dialog-input"
+                    />
+                    <div class="field-hint q-mt-xs">Entrée pour ajouter un tag. Ex : “fantaisie", “low-level".</div>
+                  </div>
+
+                  <div class="toggle-row">
+                    <div>
+                      <div class="field-label">Campagne publique</div>
+                      <div class="field-hint">Visible par tous les membres de l'univers.</div>
+                    </div>
+                    <q-toggle v-model="isPublic" color="primary" />
+                  </div>
+
+                  <div class="row justify-end q-mt-sm">
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="saving" @click="saveGeneral" />
+                  </div>
+                </div>
+              </div>
             </div>
           </q-tab-panel>
 
-          <!-- ================= PLAYERS ================= -->
-          <q-tab-panel name="players" class="q-pa-none">
-            <div class="column q-gutter-md">
-              <!-- ADD PLAYER -->
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Ajouter un joueur</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Ajoute un utilisateur existant via son identifiant et définis son rôle.
-                  </div>
-
-                  <q-form @submit="addPlayer" class="row q-col-gutter-sm q-mt-md items-center">
+          <!-- JOUEURS -->
+          <q-tab-panel name="players">
+            <div class="panel-content">
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Ajouter un joueur</div>
+                  <div class="section-block-hint">Identifiant utilisateur + rôle initial.</div>
+                </div>
+                <div class="section-block-body">
+                  <q-form @submit="addPlayer" class="row q-gutter-sm items-end">
                     <div class="col">
-                      <q-input v-model="searchUserId" label="ID utilisateur" outlined dense />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Identifiant unique du joueur (fourni par le système).
-                      </div>
+                      <q-input v-model="searchUserId" label="ID utilisateur" outlined dense dark color="primary" class="dialog-input" />
                     </div>
-
-                    <div style="min-width: 160px">
-                      <q-select
-                        v-model="newPlayerRole"
-                        :options="roleOptions"
-                        outlined
-                        dense
-                        emit-value
-                        map-options
-                        label="Rôle"
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Définit les permissions initiales du joueur.
-                      </div>
+                    <div style="min-width: 150px">
+                      <q-select v-model="newPlayerRole" :options="roleOptions" outlined dense dark color="primary" emit-value map-options label="Rôle" class="dialog-input" />
                     </div>
-
-                    <q-btn
-                      color="primary"
-                      icon="person_add"
-                      no-caps
-                      :loading="addingPlayer"
-                      type="submit"
-                    />
+                    <q-btn icon="mdi-account-plus" no-caps class="btn-add-player" :loading="addingPlayer" type="submit" />
                   </q-form>
-                </q-card-section>
-              </q-card>
+                </div>
+              </div>
 
-              <!-- PLAYER LIST -->
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Joueurs</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Liste des participants et leurs rôles dans la campagne.
-                  </div>
-                </q-card-section>
-
-                <q-separator />
-
-                <q-list separator>
-                  <q-item v-for="(p, index) in players" :key="index">
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Joueurs</div>
+                  <div class="section-block-hint">Participants et leurs rôles dans la campagne.</div>
+                </div>
+                <q-list class="player-list">
+                  <q-item v-for="(p, index) in players" :key="index" class="player-item">
                     <q-item-section avatar>
-                      <q-avatar size="36px" color="grey-8">
-                        <q-icon name="person" color="white" />
+                      <q-avatar size="34px" class="player-avatar">
+                        <q-icon name="mdi-account" size="18px" color="purple-3" />
                       </q-avatar>
                     </q-item-section>
-
                     <q-item-section>
-                      <q-item-label>{{ p.pseudo || 'Inconnu' }}</q-item-label>
-                      <q-item-label caption> {{ p.firstName }} {{ p.lastName }} </q-item-label>
+                      <q-item-label class="player-name">{{ p.pseudo || 'Inconnu' }}</q-item-label>
+                      <q-item-label caption class="player-caption">{{ p.firstName }} {{ p.lastName }}</q-item-label>
                     </q-item-section>
-
                     <q-item-section side>
                       <div class="row items-center q-gutter-sm">
                         <q-select
                           :model-value="p.campaignRole"
                           :options="roleOptions"
-                          outlined
-                          dense
-                          emit-value
-                          map-options
+                          outlined dense dark color="primary"
+                          emit-value map-options
+                          class="dialog-input role-select"
                           @update:model-value="(r) => updateRole(p.id!, r)"
                         />
-
-                        <q-btn
-                          flat
-                          round
-                          dense
-                          icon="delete"
-                          color="negative"
-                          @click="removePlayer(p.id!)"
-                        />
+                        <q-btn flat round dense icon="mdi-delete-outline" class="btn-icon-danger" @click="removePlayer(p.id!)" />
                       </div>
                     </q-item-section>
                   </q-item>
 
                   <q-item v-if="players.length === 0">
-                    <q-item-section class="text-center text-grey-6 q-py-md">
-                      Aucun joueur
+                    <q-item-section class="empty-state">
+                      <q-icon name="mdi-account-group-outline" size="28px" class="empty-icon" />
+                      <div>Aucun joueur</div>
                     </q-item-section>
                   </q-item>
                 </q-list>
-              </q-card>
+              </div>
 
-              <!-- PERMISSIONS -->
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Permissions des joueurs</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Contrôle ce que les joueurs peuvent faire dans la partie.
-                  </div>
-
-                  <div class="column q-gutter-sm q-mt-md">
-                    <q-toggle
-                      v-model="engine.permissions.playersCanMoveTokens"
-                      label="Déplacer tokens"
-                    />
-                    <div class="text-caption text-grey-6">
-                      Autorise le déplacement des éléments sur la carte.
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Permissions des joueurs</div>
+                  <div class="section-block-hint">Contrôle ce que les joueurs peuvent faire en partie.</div>
+                </div>
+                <div class="section-block-body">
+                  <div class="toggle-items">
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.permissions.playersCanMoveTokens" color="primary" label="Déplacer tokens" />
+                      <div class="field-hint">Autorise le déplacement des tokens sur la carte.</div>
                     </div>
-
-                    <q-toggle v-model="engine.permissions.playersCanRollDice" label="Lancer dés" />
-                    <div class="text-caption text-grey-6">
-                      Autorise les jets de dés côté joueur.
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.permissions.playersCanRollDice" color="primary" label="Lancer dés" />
+                      <div class="field-hint">Autorise les jets de dés côté joueur.</div>
                     </div>
-
-                    <q-toggle
-                      v-model="engine.permissions.playersCanEditCharacters"
-                      label="Éditer personnages"
-                    />
-                    <div class="text-caption text-grey-6">
-                      Permet la modification des fiches personnages.
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.permissions.playersCanEditCharacters" color="primary" label="Éditer personnages" />
+                      <div class="field-hint">Permet la modification des fiches personnages.</div>
                     </div>
                   </div>
-                </q-card-section>
-              </q-card>
+                </div>
+              </div>
             </div>
           </q-tab-panel>
 
-          <!-- ================= SYSTEM ================= -->
-          <q-tab-panel name="system" class="q-pa-none">
-            <div class="column q-gutter-md">
-              <!-- SYSTEM CORE -->
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Système de jeu</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Choisis le système de règles utilisé pour cette campagne.
+          <!-- SYSTÈME -->
+          <q-tab-panel name="system">
+            <div class="panel-content">
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Système de jeu</div>
+                  <div class="section-block-hint">Système de règles utilisé pour cette campagne.</div>
+                </div>
+                <div class="section-block-body">
+                  <div class="form-section">
+                    <q-select v-model="engine.ruleset.system" :options="rulesetOptions" outlined dense dark color="primary" emit-value map-options label="Système de jeu" class="dialog-input" />
+                    <div class="field-hint q-mt-xs">Définit l'univers de règles (dés, attributs, compétences).</div>
                   </div>
 
-                  <div class="column q-gutter-md q-mt-md">
-                    <div>
-                      <q-select
-                        v-model="engine.ruleset.system"
-                        :options="rulesetOptions"
-                        outlined
-                        dense
-                        emit-value
-                        map-options
-                        label="Système de jeu"
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Définit l'univers de règles (dés, attributs, compétences) de la campagne.
-                      </div>
-                    </div>
-
-                    <div v-if="engine.ruleset.system === 'custom'">
-                      <q-input
-                        v-model="engine.ruleset.customName"
-                        label="Nom du système personnalisé"
-                        outlined
-                        dense
-                        placeholder="ex : Maison de règles — Ère du Dragon"
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Nom libre pour identifier ton système maison.
-                      </div>
-                    </div>
-
-                    <div>
-                      <q-input
-                        v-model="engine.ruleset.edition"
-                        label="Édition / Version"
-                        outlined
-                        dense
-                        placeholder="ex : 5e, 2e, Revised..."
-                      />
-                      <div class="text-caption text-grey-6 q-mt-xs">
-                        Précise l'édition si plusieurs versions coexistent.
-                      </div>
-                    </div>
-                  </div>
-                </q-card-section>
-              </q-card>
-
-              <!-- GAMEPLAY LAYER -->
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Paramètres de gameplay</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Ajuste la manière dont les règles du système sont appliquées en jeu.
+                  <div v-if="engine.ruleset.system === 'custom'" class="form-section">
+                    <q-input v-model="engine.ruleset.customName" label="Nom du système personnalisé" outlined dense dark color="primary" class="dialog-input" placeholder="ex : Maison de règles — Ère du Dragon" />
+                    <div class="field-hint q-mt-xs">Nom libre pour identifier ton système maison.</div>
                   </div>
 
-                  <div class="q-mt-md">
-                    <!-- MODE -->
+                  <div class="form-section">
+                    <q-input v-model="engine.ruleset.edition" label="Édition / Version" outlined dense dark color="primary" class="dialog-input" placeholder="ex : 5e, 2e, Revised..." />
+                    <div class="field-hint q-mt-xs">Précise l'édition si plusieurs versions coexistent.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Paramètres de gameplay</div>
+                  <div class="section-block-hint">Ajuste la manière dont les règles sont appliquées en jeu.</div>
+                </div>
+                <div class="section-block-body">
+                  <div class="form-section">
                     <q-select
                       v-model="engine.gameplay.mode"
                       :options="[
@@ -321,100 +214,75 @@
                         { label: 'Tactique', value: 'tactical' },
                         { label: 'Sandbox', value: 'sandbox' },
                       ]"
-                      outlined
-                      dense
-                      emit-value
-                      map-options
+                      outlined dense dark color="primary"
+                      emit-value map-options
                       label="Orientation du gameplay"
+                      class="dialog-input"
                     />
-                    <div class="text-caption text-grey-6 q-mt-xs">
-                      Définit le style dominant de la partie : narration, stratégie ou liberté
-                      totale.
-                    </div>
+                    <div class="field-hint q-mt-xs">Style dominant : narration, stratégie ou liberté totale.</div>
                   </div>
 
-                  <div class="row q-col-gutter-md q-mt-md">
-                    <div class="col">
-                      <q-toggle v-model="engine.gameplay.turnBased" label="Tour par tour" />
-                      <div class="text-caption text-grey-6">
-                        Structure les actions en phases successives.
-                      </div>
+                  <div class="toggle-items q-mt-sm">
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.gameplay.turnBased" color="primary" label="Tour par tour" />
+                      <div class="field-hint">Structure les actions en phases successives.</div>
                     </div>
-
-                    <div class="col">
-                      <q-toggle v-model="engine.gameplay.realTime" label="Temps réel" />
-                      <div class="text-caption text-grey-6">
-                        Les actions sont résolues en continu sans tours définis.
-                      </div>
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.gameplay.realTime" color="primary" label="Temps réel" />
+                      <div class="field-hint">Actions résolues en continu sans tours définis.</div>
                     </div>
-
-                    <div class="col">
-                      <q-toggle v-model="engine.gameplay.gridBased" label="Grille tactique" />
-                      <div class="text-caption text-grey-6">
-                        Active l’utilisation d’une grille pour les déplacements et combats.
-                      </div>
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.gameplay.gridBased" color="primary" label="Grille tactique" />
+                      <div class="field-hint">Active la grille pour les déplacements et combats.</div>
                     </div>
                   </div>
-                </q-card-section>
-              </q-card>
+                </div>
+              </div>
             </div>
           </q-tab-panel>
 
-          <!-- ================= COMBAT ================= -->
-          <q-tab-panel name="combat" class="q-pa-none">
-            <div class="column q-gutter-md">
-              <q-card flat bordered class="section-card no-card-hover">
-                <q-card-section>
-                  <div class="section-title">Combat</div>
-                  <div class="text-caption text-grey-7 q-mt-xs">
-                    Paramètres de gestion des combats et de l’initiative.
+          <!-- COMBAT -->
+          <q-tab-panel name="combat">
+            <div class="panel-content">
+              <div class="section-block">
+                <div class="section-block-header">
+                  <div class="section-block-title">Paramètres de combat</div>
+                  <div class="section-block-hint">Gestion des combats et de l'initiative.</div>
+                </div>
+                <div class="section-block-body">
+                  <div class="form-section">
+                    <q-select
+                      v-model="engine.combat.initiativeMode"
+                      :options="[
+                        { label: 'Auto', value: 'auto' },
+                        { label: 'Manuel', value: 'manual' },
+                      ]"
+                      outlined dense dark color="primary"
+                      emit-value map-options
+                      label="Initiative"
+                      class="dialog-input"
+                    />
+                    <div class="field-hint q-mt-xs">Définit comment l'ordre des tours est calculé.</div>
                   </div>
 
-                  <q-select
-                    v-model="engine.combat.initiativeMode"
-                    :options="[
-                      { label: 'Auto', value: 'auto' },
-                      { label: 'Manuel', value: 'manual' },
-                    ]"
-                    outlined
-                    dense
-                    emit-value
-                    map-options
-                    label="Initiative"
-                  />
-
-                  <div class="text-caption text-grey-6 q-mt-xs">
-                    Définit comment l’ordre des tours est calculé.
-                  </div>
-
-                  <div class="column q-gutter-sm q-mt-md">
-                    <div>
-                      <q-toggle
-                        v-model="engine.combat.statusEffectsEnabled"
-                        label="Effets de statut"
-                      />
-                      <div class="text-caption text-grey-6">
-                        Active les effets (poison, stun, etc.).
-                      </div>
+                  <div class="toggle-items q-mt-sm">
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.combat.statusEffectsEnabled" color="primary" label="Effets de statut" />
+                      <div class="field-hint">Active les effets (poison, stun, etc.).</div>
                     </div>
-
-                    <div>
-                      <q-toggle
-                        v-model="engine.combat.showHpToPlayers"
-                        label="HP visibles joueurs"
-                      />
-                      <div class="text-caption text-grey-6">
-                        Affiche ou masque les points de vie.
-                      </div>
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.combat.showHpToPlayers" color="primary" label="HP visibles joueurs" />
+                      <div class="field-hint">Affiche ou masque les points de vie aux joueurs.</div>
                     </div>
                   </div>
-                </q-card-section>
-              </q-card>
+                </div>
+              </div>
             </div>
           </q-tab-panel>
+
         </q-tab-panels>
-      </q-card-section>
-    </q-card>
+      </div>
+    </div>
   </q-dialog>
 </template>
 
@@ -599,37 +467,267 @@ async function updateRole(playerId: string, role: string) {
 }
 </script>
 
-<style scoped>
-.campaign-settings {
-  width: 620px;
-  max-width: 95vw;
+<style scoped lang="scss">
+.campaign-settings-dialog {
+  width: 640px;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
 }
 
-.header {
-  padding-bottom: 8px;
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
 }
 
-.tabs {
-  padding: 0 12px;
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
 }
 
-.content {
-  padding: 16px;
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+  flex-shrink: 0;
 }
 
-/* Cards sections */
-.section-card {
-  border-radius: 12px;
+.header-info { flex: 1; }
+
+.header-title {
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+  line-height: 1.2;
 }
 
-.section-title {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.section-subtitle {
+.header-subtitle {
   font-size: 12px;
-  color: #8a8a8a;
+  color: rgba(165, 180, 252, 0.50);
+  font-family: 'Inter', sans-serif;
   margin-top: 2px;
+}
+
+.dialog-tabs {
+  padding: 0 16px;
+  background: rgba(99, 102, 241, 0.04);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+
+  :deep(.q-tabs__indicator) { background: #6366F1; height: 2px; }
+  :deep(.q-tab) {
+    color: rgba(165, 180, 252, 0.50);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 12px;
+  }
+  :deep(.q-tab--active) { color: #A78BFA; }
+  :deep(.q-tab:not(.q-tab--active):hover) { color: rgba(165, 180, 252, 0.80); }
+  :deep(.q-tab__icon) { font-size: 16px; }
+}
+
+.panels-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  :deep(.q-tab-panels) { background: transparent; }
+  :deep(.q-tab-panel) { padding: 0; background: transparent; }
+}
+
+.panel-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Section blocks */
+.section-block {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.section-block-header {
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
+}
+
+.section-block-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+
+.section-block-hint {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.45);
+  font-family: 'Inter', sans-serif;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.section-block-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Form elements */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.45);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+
+.dialog-input {
+  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-chip) {
+    background: rgba(99, 102, 241, 0.20);
+    color: #A78BFA;
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    border-radius: 6px;
+  }
+  :deep(.q-chip__icon) { color: #A78BFA; }
+}
+
+/* Toggle row (standalone) */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 10px;
+}
+
+/* Toggle list (multiple) */
+.toggle-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggle-item {
+  :deep(.q-toggle__label) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 13px; }
+}
+
+/* Player list */
+.player-list {
+  :deep(.q-item) { border-bottom: 1px solid rgba(167, 139, 250, 0.08); padding: 10px 16px; }
+  :deep(.q-item:last-child) { border-bottom: none; }
+}
+
+.player-avatar {
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+}
+
+.player-name {
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.player-caption {
+  color: rgba(165, 180, 252, 0.50) !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+}
+
+.role-select { width: 130px; }
+
+.btn-icon-danger {
+  color: rgba(248, 113, 113, 0.55) !important;
+  &:hover { color: #F87171 !important; background: rgba(239, 68, 68, 0.10) !important; }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  color: rgba(165, 180, 252, 0.35);
+  font-size: 13px;
+  font-style: italic;
+  font-family: 'Inter', sans-serif;
+  .empty-icon { opacity: 0.3; }
+}
+
+/* Buttons */
+.btn-add-player {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: 1px solid rgba(167, 139, 250, 0.25) !important;
+  color: #A78BFA !important;
+  border-radius: 8px !important;
+  height: 40px;
+  &:hover { background: rgba(99, 102, 241, 0.25) !important; }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+  &:hover:not([disabled]) { box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important; transform: translateY(-1px); }
 }
 </style>

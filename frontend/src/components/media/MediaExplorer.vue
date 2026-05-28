@@ -1,13 +1,35 @@
-﻿<template>
-  <div class="q-pa-md">
-    <q-splitter v-model="split" :limits="[15, 85]" unit="%">
+<template>
+  <div class="media-explorer">
+
+    <q-splitter v-model="split" :limits="[15, 85]" unit="%" dark class="explorer-splitter">
+
+      <!-- ── Panneau gauche : arbre des dossiers ── -->
       <template #before>
-        <div style="min-height: 50vh" class="q-pr-md column full-height media-left-pane">
-          <div class="row items-center q-mb-sm">
-            <q-input dense outlined v-model="filter" placeholder="Rechercher dossier" class="col" />
-            <q-btn flat dense round icon="refresh" class="q-ml-sm" @click="$emit('refresh')" />
+        <div class="left-pane media-left-pane">
+
+          <div class="left-toolbar">
+            <q-input
+              v-model="filter"
+              placeholder="Rechercher…"
+              outlined dense dark color="primary"
+              class="dialog-input flex-1"
+            >
+              <template #prepend>
+                <q-icon name="mdi-magnify" size="15px" color="primary" />
+              </template>
+            </q-input>
+            <button class="action-btn" @click="$emit('refresh')">
+              <q-icon name="mdi-refresh" size="16px" />
+              <q-tooltip>Rafraîchir</q-tooltip>
+            </button>
+            <button class="action-btn action-btn--primary" @click="onCreateFolderInCurrent()">
+              <q-icon name="mdi-folder-plus-outline" size="16px" />
+              <q-tooltip>Nouveau dossier</q-tooltip>
+            </button>
           </div>
+
           <q-tree
+            v-if="treeNodes.length"
             :nodes="treeNodes"
             node-key="id"
             label-key="label"
@@ -15,145 +37,160 @@
             :filter="filter"
             v-model:selected="selectedFolderId"
             default-expand-all
-            v-if="treeNodes.length"
+            dark
+            class="folder-tree"
           >
             <template #default-header="{ node }">
-              <div class="row items-center no-wrap">
+              <div class="tree-node">
                 <q-icon
-                  :name="currentFolder?.name == node.label ? 'mdi-folder-open' : 'mdi-folder'"
-                  class="q-mr-sm"
-                  color="accent"
+                  :name="currentFolder?.name === node.label ? 'mdi-folder-open' : 'mdi-folder'"
+                  size="16px"
+                  class="tree-node-icon"
                 />
-                <div class="text-weight-medium">{{ node.label }}</div>
+                <span class="tree-node-label">{{ node.label }}</span>
                 <q-menu context-menu @before-show="selectFolder(node.id)">
-                  <q-list dense>
-                    <q-item clickable v-close-popup @click="onAddSubfolder(node.id)">
-                      <q-item-section avatar><q-icon name="create_new_folder" /></q-item-section>
-                      <q-item-section>Ajouter sous dossier</q-item-section>
-                    </q-item>
-
-                    <q-item clickable v-close-popup @click="openRenameDialog(node)">
-                      <q-item-section avatar
-                        ><q-icon name="drive_file_rename_outline"
-                      /></q-item-section>
-                      <q-item-section>Renommer</q-item-section>
-                    </q-item>
-
-                    <q-item clickable v-close-popup @click="onDeleteFolder()">
-                      <q-item-section avatar><q-icon name="delete" /></q-item-section>
-                      <q-item-section>Supprimer</q-item-section>
-                    </q-item>
-                  </q-list>
+                  <div class="ctx-menu">
+                    <button class="ctx-item" @click="onAddSubfolder(node.id)">
+                      <q-icon name="mdi-folder-plus-outline" size="14px" />
+                      Sous-dossier
+                    </button>
+                    <button class="ctx-item" @click="openRenameDialog(node)">
+                      <q-icon name="mdi-pencil-outline" size="14px" />
+                      Renommer
+                    </button>
+                    <div class="ctx-divider" />
+                    <button class="ctx-item ctx-item--danger" @click="onDeleteFolder()">
+                      <q-icon name="mdi-delete-outline" size="14px" />
+                      Supprimer
+                    </button>
+                  </div>
                 </q-menu>
               </div>
             </template>
           </q-tree>
-          <div v-else class="text-grey q-mt-sm">Aucun dossier.</div>
+
+          <div v-else class="empty-tree">
+            <q-icon name="mdi-folder-outline" size="24px" class="empty-tree-icon" />
+            <span>Aucun dossier</span>
+          </div>
         </div>
-        <q-menu context-menu target=".media-left-pane">
-          <q-list dense>
-            <q-item clickable v-close-popup @click="onCreateFolderInCurrent()">
-              <q-item-section avatar><q-icon name="create_new_folder" /></q-item-section>
-              <q-item-section>Créer un dossier</q-item-section>
-            </q-item>
-          </q-list>
-        </q-menu>
       </template>
 
+      <!-- ── Panneau droit : contenu du dossier ── -->
       <template #after>
-        <div class="column full-height">
-          <div class="row items-center justify-between q-mb-sm">
-            <div class="row items-center q-gutter-xs q-ml-md">
-              <q-breadcrumbs separator="/">
-                <q-breadcrumbs-el
-                  v-for="(crumb, idx) in breadcrumbs"
-                  :key="crumb.id"
-                  :label="crumb.name"
-                  :class="{ 'text-primary': idx === breadcrumbs.length - 1 }"
+        <div class="right-pane">
+
+          <!-- Barre breadcrumb + actions -->
+          <div class="right-toolbar">
+            <div class="breadcrumb-row">
+              <q-icon name="mdi-folder-outline" size="14px" class="breadcrumb-root-icon" />
+              <template v-for="(crumb, idx) in breadcrumbs" :key="crumb.id">
+                <span class="breadcrumb-sep" v-if="idx > 0">/</span>
+                <button
+                  class="breadcrumb-item"
+                  :class="{ 'breadcrumb-item--active': idx === breadcrumbs.length - 1 }"
                   @click="selectFolder(crumb.id)"
-                />
-              </q-breadcrumbs>
+                >{{ crumb.name }}</button>
+              </template>
             </div>
-            <div class="row q-gutter-sm">
-              <q-btn
-                dense
-                flat
-                icon="upload"
-                :disable="!selectedFolderId"
-                @click="emitUpload(selectedFolderId!)"
-              >
-                <q-tooltip :delay="500">
-                  Charger un fichier dans le dossier courrant ({{ currentFolder?.name }})
-                </q-tooltip>
-              </q-btn>
-            </div>
+
+            <button
+              class="btn-upload"
+              :disabled="!selectedFolderId"
+              @click="emitUpload(selectedFolderId!)"
+            >
+              <q-icon name="mdi-upload" size="15px" />
+              Importer
+              <q-tooltip :delay="400">
+                Importer dans {{ currentFolder?.name }}
+              </q-tooltip>
+            </button>
           </div>
 
-          <q-separator />
+          <div class="right-separator" />
 
-          <div class="q-mt-md scroll q-ml-md">
-            <!-- Subfolders grid -->
-            <div v-if="currentFolder && currentFolder.subFolders?.length" class="q-mb-md">
-              <div class="text-caption text-grey-7 q-mb-xs">Dossiers</div>
-              <div class="row q-col-gutter-md">
+          <div class="content-area">
+
+            <!-- Sous-dossiers -->
+            <div v-if="currentFolder?.subFolders?.length" class="content-section">
+              <div class="section-label">
+                <q-icon name="mdi-folder-multiple-outline" size="13px" />
+                Dossiers
+              </div>
+              <div class="folder-grid">
                 <div
-                  class="col-12 col-sm-6 col-md-4 col-lg-3"
                   v-for="sf in currentFolder.subFolders"
                   :key="sf.id"
+                  class="folder-card"
+                  @click="selectFolder(sf.id)"
                 >
-                  <q-card class="folder-card cursor-pointer" @click="selectFolder(sf.id)">
-                    <q-card-section class="row items-center">
-                      <q-icon name="folder" size="28px" class="q-mr-sm" />
-                      <div class="ellipsis">{{ sf.name }}</div>
-                    </q-card-section>
-                  </q-card>
+                  <q-icon name="mdi-folder" size="22px" class="folder-card-icon" />
+                  <span class="folder-card-name">{{ sf.name }}</span>
                 </div>
               </div>
             </div>
 
-            <!-- Files grid -->
-            <div>
-              <div class="row items-center justify-between q-mb-xs">
-                <div class="text-caption text-grey-7">Fichiers</div>
-                <div class="row q-gutter-sm">
-                  <q-input dense outlined v-model="fileFilter" placeholder="Rechercher fichier" />
+            <!-- Fichiers -->
+            <div class="content-section">
+              <div class="section-header">
+                <div class="section-label">
+                  <q-icon name="mdi-image-multiple-outline" size="13px" />
+                  Fichiers
+                  <span class="section-count">{{ filteredFiles.length }}</span>
                 </div>
+                <q-input
+                  v-model="fileFilter"
+                  placeholder="Filtrer…"
+                  outlined dense dark color="primary"
+                  class="dialog-input file-search"
+                >
+                  <template #prepend>
+                    <q-icon name="mdi-magnify" size="14px" color="primary" />
+                  </template>
+                </q-input>
               </div>
 
-              <div v-if="filteredFiles.length" class="row q-col-gutter-md">
+              <div v-if="filteredFiles.length" class="file-grid">
                 <div
-                  class="col-12 col-sm-6 col-md-4 col-lg-3"
                   v-for="(f, index) in filteredFiles"
                   :key="index"
+                  class="file-card"
+                  @click="selectFile(f.id)"
                 >
-                  <q-card class="file-card cursor-pointer" @click="selectFile(f.id)">
+                  <div class="file-thumb">
                     <q-img
                       :src="`${api.defaults.baseURL}/${props.baseFileUrl}/${f.id}?thumbnail=true`"
-                      height="8rem"
-                      class="bg-grey-2"
+                      class="file-thumb-img"
                     />
-                    <q-card-section>
-                      <div class="text-body2 ellipsis" :title="f.name">{{ f.name }}</div>
-                      <div class="text-caption text-grey-7">{{ humanSize(f.size) }}</div>
-                    </q-card-section>
-                    <q-menu context-menu>
-                      <q-list dense>
-                        <q-item clickable v-close-popup @click="onDeleteFile(f)">
-                          <q-item-section avatar><q-icon name="delete" /></q-item-section>
-                          <q-item-section>Supprimer</q-item-section>
-                        </q-item>
-                      </q-list>
-                    </q-menu>
-                  </q-card>
+                  </div>
+                  <div class="file-info">
+                    <div class="file-name" :title="f.name">{{ f.name }}</div>
+                    <div class="file-size">{{ humanSize(f.size) }}</div>
+                  </div>
+
+                  <q-menu context-menu>
+                    <div class="ctx-menu">
+                      <button class="ctx-item ctx-item--danger" @click="onDeleteFile(f)">
+                        <q-icon name="mdi-delete-outline" size="14px" />
+                        Supprimer
+                      </button>
+                    </div>
+                  </q-menu>
                 </div>
               </div>
-              <div v-else class="text-grey">Aucun fichier.</div>
+
+              <div v-else class="empty-files">
+                <q-icon name="mdi-image-off-outline" size="28px" class="empty-files-icon" />
+                <span>Aucun fichier dans ce dossier</span>
+              </div>
             </div>
+
           </div>
         </div>
       </template>
     </q-splitter>
-    <!-- hidden input used for uploads -->
+
+    <!-- Input upload caché -->
     <input
       ref="fileInput"
       type="file"
@@ -162,34 +199,73 @@
       style="display: none"
       @change="onFileSelected"
     />
+
+    <!-- Dialog renommer -->
     <q-dialog v-model="renameDialog.open">
-      <q-card style="min-width: 300px">
+      <div class="mini-dialog">
+        <div class="header-bar" />
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon name="mdi-pencil-outline" size="14px" />
+          </div>
+          <div class="header-title">Renommer le dossier</div>
+          <button class="header-close" @click="renameDialog.open = false">
+            <q-icon name="mdi-close" size="14px" />
+          </button>
+        </div>
         <q-form @submit="confirmRename">
-          <q-card-section class="text-h6">Renommer le dossier</q-card-section>
-          <q-card-section>
-            <q-input v-model="renameDialog.newName" label="Nouveau nom" dense autofocus />
-          </q-card-section>
-          <q-card-actions align="right">
-            <q-btn no-caps flat label="Annuler" v-close-popup :disable="isRenaming" />
-            <q-btn no-caps color="primary" label="Valider" :loading="isRenaming" type="submit" />
-          </q-card-actions>
+          <div class="dialog-body">
+            <q-input
+              v-model="renameDialog.newName"
+              label="Nouveau nom"
+              outlined dense dark color="primary"
+              class="dialog-input"
+              autofocus
+            />
+          </div>
+          <div class="dialog-footer">
+            <button type="button" class="btn-cancel" :disabled="isRenaming" @click="renameDialog.open = false">
+              Annuler
+            </button>
+            <q-btn type="submit" label="Renommer" no-caps :loading="isRenaming" class="btn-submit" />
+          </div>
         </q-form>
-      </q-card>
+      </div>
     </q-dialog>
+
+    <!-- Dialog créer dossier -->
     <q-dialog v-model="createFolderModal.open">
-      <q-card style="min-width: 300px">
+      <div class="mini-dialog">
+        <div class="header-bar" />
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon name="mdi-folder-plus-outline" size="14px" />
+          </div>
+          <div class="header-title">Nouveau dossier</div>
+          <button class="header-close" @click="createFolderModal.open = false">
+            <q-icon name="mdi-close" size="14px" />
+          </button>
+        </div>
         <q-form @submit="confirmCreated">
-          <q-card-section class="text-h6">Créer un dossier</q-card-section>
-          <q-card-section>
-            <q-input v-model="createFolderModal.name" label="Nom" autofocus />
-          </q-card-section>
-          <q-card-actions align="right">
-            <q-btn no-caps flat label="Annuler" v-close-popup :disable="isCreating" />
-            <q-btn no-caps color="primary" label="Créer" :loading="isCreating" type="submit" />
-          </q-card-actions>
+          <div class="dialog-body">
+            <q-input
+              v-model="createFolderModal.name"
+              label="Nom du dossier"
+              outlined dense dark color="primary"
+              class="dialog-input"
+              autofocus
+            />
+          </div>
+          <div class="dialog-footer">
+            <button type="button" class="btn-cancel" :disabled="isCreating" @click="createFolderModal.open = false">
+              Annuler
+            </button>
+            <q-btn type="submit" label="Créer" no-caps :loading="isCreating" class="btn-submit" />
+          </div>
         </q-form>
-      </q-card>
+      </div>
     </q-dialog>
+
   </div>
 </template>
 
@@ -232,7 +308,6 @@ interface Node {
 
 const mediaStore = MediaStore();
 
-// === Props et Emits ===
 const props = defineProps<{
   modelValue: MediaFolder[];
   creatFolder: CreatingFolder;
@@ -247,7 +322,6 @@ const emit = defineEmits<{
   (e: 'select:file', id: string): void;
 }>();
 
-// === State ===
 const split = ref(25);
 const filter = ref('');
 const fileFilter = ref('');
@@ -295,7 +369,6 @@ function findNodeById(id: string | null) {
   return treeNodes.value.find((n) => n.id == id);
 }
 
-// === Computed ===
 interface TreeNode {
   id: string;
   label: string;
@@ -350,7 +423,6 @@ const filteredFiles = computed(() => {
   return files.filter((f) => (f.name || '').toLowerCase().includes(q));
 });
 
-// === Methods ===
 function selectFolder(id: string) {
   selectedFolderId.value = id;
   emit('update:selectedFolder', id);
@@ -467,14 +539,12 @@ function humanSize(bytes: number) {
   return `${n.toFixed(n < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
 }
 
-// === Lifecycle ===
 onMounted(() => {
   if (!selectedFolderId.value && props.modelValue?.length) {
     selectedFolderId.value = props.modelValue[0]?.id || null;
   }
 });
 
-// Keep selection valid when folders change
 watch(
   () => props.modelValue,
   (list) => {
@@ -494,15 +564,490 @@ watch(
 </script>
 
 <style scoped>
+/* ─── Root ───────────────────────────────────────────── */
+.media-explorer {
+  background: rgba(14, 12, 28, 0.98);
+  color: #EEF2FF;
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Splitter overrides ─────────────────────────────── */
+.explorer-splitter {
+  flex: 1;
+  min-height: 50vh;
+}
+:deep(.q-splitter__separator) {
+  background: rgba(167, 139, 250, 0.12) !important;
+  width: 1px !important;
+}
+:deep(.q-splitter__separator-area) {
+  width: 9px;
+}
+
+/* ─── Left pane ──────────────────────────────────────── */
+.left-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 10px 14px 14px;
+  border-right: 1px solid rgba(167, 139, 250, 0.10);
+  height: 100%;
+  min-height: 50vh;
+}
+
+.left-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.flex-1 { flex: 1; }
+
+/* ─── Tree ───────────────────────────────────────────── */
+.folder-tree {
+  flex: 1;
+  overflow-y: auto;
+}
+:deep(.q-tree__node--selected > .q-tree__node-header) {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border-radius: 6px;
+}
+:deep(.q-tree__node-header:hover) {
+  background: rgba(99, 102, 241, 0.08);
+  border-radius: 6px;
+}
+:deep(.q-tree__arrow) { color: rgba(165, 180, 252, 0.40); }
+:deep(.q-tree__node-header-content) { color: #EEF2FF; }
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tree-node-icon { color: #FBBF24; flex-shrink: 0; }
+.tree-node-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(238, 242, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.35);
+  text-align: center;
+}
+.empty-tree-icon { color: rgba(165, 180, 252, 0.18); }
+
+/* ─── Right pane ─────────────────────────────────────── */
+.right-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 50vh;
+}
+
+.right-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+/* Breadcrumb */
+.breadcrumb-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.breadcrumb-root-icon { color: rgba(165, 180, 252, 0.35); flex-shrink: 0; }
+.breadcrumb-sep {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.25);
+  flex-shrink: 0;
+}
+.breadcrumb-item {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.50);
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 120ms, background 120ms;
+  white-space: nowrap;
+}
+.breadcrumb-item:hover { color: #A5B4FC; background: rgba(99, 102, 241, 0.10); }
+.breadcrumb-item--active { color: #818CF8; font-weight: 500; cursor: default; }
+.breadcrumb-item--active:hover { background: none; }
+
+/* Upload btn */
+.btn-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(99, 102, 241, 0.10);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #A5B4FC;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-upload:hover:not([disabled]) {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(167, 139, 250, 0.40);
+}
+.btn-upload[disabled] { opacity: 0.35; cursor: not-allowed; }
+
+.right-separator {
+  height: 1px;
+  background: rgba(167, 139, 250, 0.08);
+  flex-shrink: 0;
+}
+
+/* ─── Content area ───────────────────────────────────── */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.content-section { display: flex; flex-direction: column; gap: 10px; }
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(165, 180, 252, 0.45);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.section-count {
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(99, 102, 241, 0.15);
+  border-radius: 10px;
+  padding: 1px 6px;
+  color: #818CF8;
+}
+.file-search { max-width: 160px; }
+
+/* ─── Folder grid ────────────────────────────────────── */
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.folder-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: rgba(30, 27, 75, 0.50);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms, transform 150ms;
+}
 .folder-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(167, 139, 250, 0.28);
+  transform: translateY(-2px);
 }
-.file-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-.ellipsis {
+.folder-card-icon { color: #FBBF24; }
+.folder-card-name {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: rgba(238, 242, 255, 0.75);
+  text-align: center;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* ─── File grid ──────────────────────────────────────── */
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.file-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(30, 27, 75, 0.50);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms, transform 150ms;
+}
+.file-card:hover {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.35);
+  transform: translateY(-2px);
+}
+
+.file-thumb {
+  height: 90px;
+  background: rgba(99, 102, 241, 0.06);
+  overflow: hidden;
+}
+.file-thumb-img { width: 100%; height: 100%; }
+
+.file-info {
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.file-name {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(238, 242, 255, 0.80);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.file-size {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  color: rgba(165, 180, 252, 0.40);
+}
+
+.empty-files {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.35);
+}
+.empty-files-icon { color: rgba(165, 180, 252, 0.15); }
+
+/* ─── Scrollbars ─────────────────────────────────────── */
+.content-area::-webkit-scrollbar,
+.folder-tree::-webkit-scrollbar { width: 4px; }
+.content-area::-webkit-scrollbar-track,
+.folder-tree::-webkit-scrollbar-track { background: transparent; }
+.content-area::-webkit-scrollbar-thumb,
+.folder-tree::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.18);
+  border-radius: 4px;
+}
+
+/* ─── Action buttons ─────────────────────────────────── */
+.action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(165, 180, 252, 0.45);
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+  flex-shrink: 0;
+}
+.action-btn:hover {
+  background: rgba(99, 102, 241, 0.12);
+  color: #A5B4FC;
+}
+.action-btn--primary { color: rgba(99, 102, 241, 0.70); }
+.action-btn--primary:hover {
+  background: rgba(99, 102, 241, 0.18);
+  color: #818CF8;
+}
+
+/* ─── Context menu ───────────────────────────────────── */
+.ctx-menu {
+  background: rgba(20, 17, 56, 0.97);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 10px;
+  padding: 4px;
+  min-width: 160px;
+}
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(238, 242, 255, 0.80);
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.ctx-item:hover { background: rgba(99, 102, 241, 0.15); color: #EEF2FF; }
+.ctx-item--danger { color: rgba(248, 113, 113, 0.70); }
+.ctx-item--danger:hover { background: rgba(239, 68, 68, 0.12); color: #F87171; }
+.ctx-divider { height: 1px; background: rgba(167, 139, 250, 0.10); margin: 4px 6px; }
+
+/* ─── Mini dialog (rename / create) ─────────────────── */
+.mini-dialog {
+  width: 340px;
+  max-width: 96vw;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+}
+.header-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+  flex-shrink: 0;
+}
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 0.95rem;
+  color: #EEF2FF;
+}
+.header-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(165, 180, 252, 0.40);
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.header-close:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
+
+.dialog-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+}
+.btn-cancel:hover:not([disabled]) { color: rgba(165, 180, 252, 0.90); background: rgba(255,255,255,0.05); }
+.btn-cancel[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 5px 18px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+}
+.btn-submit:hover:not([disabled]) {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+  transform: translateY(-1px);
+}
+
+/* ─── Input overrides ────────────────────────────────── */
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 13px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
 }
 </style>

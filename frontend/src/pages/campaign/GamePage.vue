@@ -292,41 +292,60 @@
             <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" @click="chatPanelRef?.quickRoll('1d20', true)">
               <q-tooltip>Jet secret 1d20</q-tooltip>
             </q-btn>
-            <q-btn dense flat round icon="mdi-dice-multiple" color="accent">
+            <q-btn dense flat round icon="mdi-dice-multiple" color="primary">
               <q-tooltip>Formule personnalisée</q-tooltip>
               <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
-                <div class="custom-dice-popup q-pa-md column q-gutter-sm">
-                  <div class="text-caption text-grey-4">Formule personnalisée</div>
-                  <div class="row items-center q-gutter-xs">
-                    <q-input
-                      :model-value="customDice.count"
-                      @update:model-value="(v) => (customDice.count = v as never)"
-                      type="number" dense outlined dark label="Nb dés" style="width: 68px" :min="1" :max="100"
-                    />
-                    <span class="text-grey-3 text-weight-bold">d</span>
-                    <q-input
-                      :model-value="customDice.sides"
-                      @update:model-value="(v) => (customDice.sides = v as never)"
-                      type="number" dense outlined dark label="Faces" style="width: 68px" :min="2" :max="1000"
-                    />
-                    <q-input
-                      :model-value="customDice.modifier"
-                      @update:model-value="(v) => (customDice.modifier = v as never)"
-                      type="number" dense outlined dark label="±Mod" style="width: 68px"
-                    />
+                <div class="custom-dice-popup">
+                  <div class="cdp-bar" />
+                  <div class="cdp-header">
+                    <div class="cdp-header-icon">
+                      <q-icon name="mdi-dice-multiple" size="14px" />
+                    </div>
+                    <span class="cdp-title">Formule personnalisée</span>
                   </div>
-                  <div class="text-caption text-grey-5">→ {{ customDiceFormula }}</div>
-                  <q-toggle
-                    :model-value="customDice.secret"
-                    @update:model-value="(v) => (customDice.secret = v as never)"
-                    dense color="deep-purple-3" label="Jet secret" class="text-caption text-grey-4"
-                  />
-                  <q-btn
-                    :label="customDice.secret ? 'Lancer (secret)' : 'Lancer'"
-                    :color="customDice.secret ? 'deep-purple-3' : 'deep-purple-5'"
-                    dense unelevated :disable="!customDiceValid"
-                    @click="rollCustomDice" v-close-popup
-                  />
+                  <div class="cdp-body">
+                    <div class="cdp-inputs-row">
+                      <q-input
+                        :model-value="customDice.count"
+                        @update:model-value="(v) => (customDice.count = v as never)"
+                        type="number" dense outlined dark color="primary"
+                        label="Dés" class="cdp-input" :min="1" :max="100"
+                      />
+                      <span class="cdp-sep">d</span>
+                      <q-input
+                        :model-value="customDice.sides"
+                        @update:model-value="(v) => (customDice.sides = v as never)"
+                        type="number" dense outlined dark color="primary"
+                        label="Faces" class="cdp-input" :min="2" :max="1000"
+                      />
+                      <span class="cdp-sep">±</span>
+                      <q-input
+                        :model-value="customDice.modifier"
+                        @update:model-value="(v) => (customDice.modifier = v as never)"
+                        type="number" dense outlined dark color="primary"
+                        label="Mod" class="cdp-input"
+                      />
+                    </div>
+                    <div class="cdp-formula">{{ customDiceFormula }}</div>
+                    <div class="cdp-toggle-row">
+                      <q-toggle
+                        :model-value="customDice.secret"
+                        @update:model-value="(v) => (customDice.secret = v as never)"
+                        dense color="secondary" label="Jet secret"
+                        class="cdp-toggle-label"
+                      />
+                    </div>
+                    <button
+                      class="cdp-roll-btn"
+                      :class="{ 'cdp-roll-btn--secret': customDice.secret }"
+                      :disabled="!customDiceValid"
+                      @click="rollCustomDice(); $event.stopPropagation()"
+                      v-close-popup
+                    >
+                      <q-icon :name="customDice.secret ? 'mdi-eye-off' : 'mdi-dice-d20'" size="15px" />
+                      {{ customDice.secret ? 'Lancer (secret)' : 'Lancer' }}
+                    </button>
+                  </div>
                 </div>
               </q-menu>
             </q-btn>
@@ -1376,10 +1395,153 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+/* ── Custom dice popup ──────────────────────────────────── */
 .custom-dice-popup {
-  background: #1e293b;
+  min-width: 260px;
+  background: rgba(20, 17, 56, 0.96);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 14px;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.50),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.cdp-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+}
+
+.cdp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 8px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
+}
+
+.cdp-header-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+}
+
+.cdp-title {
+  font-family: 'Gloock', serif;
+  font-size: 13px;
+  color: #EEF2FF;
+}
+
+.cdp-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cdp-inputs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cdp-sep {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(165, 180, 252, 0.55);
+  flex-shrink: 0;
+}
+
+.cdp-input {
+  width: 64px !important;
+
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 7px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 7px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 7px;
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.50); font-family: 'Inter', sans-serif; font-size: 11px; }
+  :deep(.q-field__native) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 13px; }
+}
+
+.cdp-formula {
+  font-size: 12px;
+  font-weight: 600;
+  color: #A78BFA;
+  font-family: 'Inter', sans-serif;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: 6px;
+  padding: 4px 10px;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.cdp-toggle-row {
+  display: flex;
+  align-items: center;
+}
+
+.cdp-toggle-label {
+  font-size: 12px !important;
+  color: rgba(165, 180, 252, 0.55) !important;
+  font-family: 'Inter', sans-serif;
+
+  :deep(.q-toggle__label) { font-size: 12px; color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+}
+
+.cdp-roll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 14px;
   border-radius: 8px;
-  min-width: 220px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.40);
+  transition: box-shadow 150ms, transform 150ms;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.55);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.40;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  &--secret {
+    background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.40);
+    &:hover:not(:disabled) { box-shadow: 0 6px 16px rgba(124, 58, 237, 0.55); }
+  }
 }
 
 .chat-slide-enter-active,

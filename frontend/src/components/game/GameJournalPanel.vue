@@ -1,35 +1,32 @@
 <template>
   <div class="journal-panel">
     <!-- Header -->
-    <q-card-section class="q-pb-xs journal-header">
-      <div class="row items-center q-gutter-sm">
-        <q-icon name="mdi-book-open-variant" color="primary" size="sm" />
-        <div class="col text-subtitle2 text-cream">Journal</div>
-        <q-btn
-          v-if="isMJ"
-          dense flat round size="sm"
-          icon="add" color="primary"
-          :loading="journalStore.loading"
-          @click="openCreate"
-        >
-          <q-tooltip>Nouvelle entrée</q-tooltip>
-        </q-btn>
-      </div>
-    </q-card-section>
-
-    <q-separator dark />
+    <div class="panel-header">
+      <q-icon name="mdi-book-open-variant" color="primary" size="18px" />
+      <div class="panel-title">Journal</div>
+      <q-btn
+        v-if="isMJ"
+        dense flat round size="sm"
+        icon="mdi-plus" color="primary"
+        :loading="journalStore.loading"
+        @click="openCreate"
+      >
+        <q-tooltip>Nouvelle entrée</q-tooltip>
+      </q-btn>
+    </div>
 
     <!-- Empty state -->
     <div
       v-if="groups.length === 0 && !journalStore.loading"
-      class="column items-center justify-center text-center q-pa-xl empty-state"
+      class="empty-state"
     >
-      <q-icon name="mdi-book-open-page-variant" size="48px" color="grey-7" class="q-mb-md" />
-      <div class="text-body2 text-muted q-mb-sm">Aucune entrée de journal.</div>
+      <q-icon name="mdi-book-open-page-variant" size="44px" class="empty-icon" />
+      <div class="empty-text">Aucune entrée de journal.</div>
       <q-btn
         v-if="isMJ"
-        color="primary" no-caps
-        icon="add" label="Créer une entrée"
+        no-caps unelevated
+        icon="mdi-plus" label="Créer une entrée"
+        class="btn-create-first"
         @click="openCreate"
       />
     </div>
@@ -37,7 +34,7 @@
     <!-- Grouped entries -->
     <div v-else class="journal-body">
       <div v-for="group in groups" :key="group.key">
-        <div class="group-label q-px-md q-py-xs">{{ group.label }}</div>
+        <div class="group-label">{{ group.label }}</div>
 
         <div
           v-for="entry in group.entries"
@@ -49,13 +46,13 @@
           <div class="entry-row" @click="toggleExpand(entry.id)">
             <q-icon
               :name="entry.isPublic ? 'mdi-eye' : 'mdi-lock'"
-              :color="entry.isPublic ? 'amber-5' : 'grey-7'"
-              size="14px"
+              :color="entry.isPublic ? 'amber-4' : 'blue-grey-6'"
+              size="13px"
               class="flex-shrink-0"
             />
 
             <div class="entry-meta col">
-              <div class="entry-title" :class="{ 'text-italic text-muted': !entry.isPublic }">
+              <div class="entry-title" :class="{ 'text-italic': !entry.isPublic }">
                 {{ entry.title }}
               </div>
               <div class="entry-sub">
@@ -68,24 +65,23 @@
               <q-btn
                 flat round dense size="xs"
                 :icon="entry.isPublic ? 'mdi-eye-off' : 'mdi-eye'"
-                :color="entry.isPublic ? 'amber-5' : 'grey-6'"
+                :color="entry.isPublic ? 'amber-4' : 'blue-grey-5'"
                 @click="onTogglePublic(entry)"
               >
                 <q-tooltip>{{ entry.isPublic ? 'Rendre privé' : 'Publier aux joueurs' }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="edit" color="grey-5" @click="openEdit(entry)">
+              <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEdit(entry)">
                 <q-tooltip>Modifier</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(entry)">
+              <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(entry)">
                 <q-tooltip>Supprimer</q-tooltip>
               </q-btn>
             </div>
 
             <q-icon
-              :name="expandedIds.has(entry.id) ? 'expand_less' : 'expand_more'"
+              :name="expandedIds.has(entry.id) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
               size="16px"
-              color="grey-7"
-              class="flex-shrink-0"
+              class="chevron flex-shrink-0"
             />
           </div>
 
@@ -103,40 +99,44 @@
 
     <!-- Create / Edit dialog -->
     <q-dialog v-model="dialogOpen" persistent>
-      <q-card class="journal-dialog" dark>
-        <q-card-section class="row items-center dialog-header">
-          <q-icon name="mdi-book-edit" color="primary" class="q-mr-sm" />
-          <div class="text-subtitle1 text-cream">
+      <div class="journal-dialog">
+        <div class="header-bar" />
+
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon name="mdi-book-edit-outline" size="16px" />
+          </div>
+          <div class="header-title">
             {{ editing ? 'Modifier l\'entrée' : 'Nouvelle entrée' }}
           </div>
-          <q-space />
-          <q-btn flat round dense icon="close" color="grey-5" v-close-popup />
-        </q-card-section>
+          <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="dialogOpen = false" />
+        </div>
 
-        <q-separator dark />
-
-        <q-card-section class="editor-body q-gutter-md">
+        <div class="dialog-body">
           <!-- Title -->
           <q-input
             v-model="form.title"
             label="Titre *"
-            dense outlined dark autofocus
+            outlined dense dark autofocus
             color="primary"
-          />
+            class="dialog-input"
+          >
+            <template #prepend>
+              <q-icon name="mdi-format-title" color="primary" size="18px" />
+            </template>
+          </q-input>
 
           <!-- Date + visibility -->
           <div class="row items-center q-gutter-sm">
-            <!-- QDate popup -->
             <q-input
               v-model="form.sessionDate"
               label="Date de session"
-              dense outlined dark readonly
+              outlined dense dark readonly
               color="primary"
-              class="col date-input"
-              :placeholder="form.sessionDate ? '' : 'Choisir une date...'"
+              class="col dialog-input date-input"
             >
               <template #append>
-                <q-icon name="event" class="cursor-pointer" color="grey-6">
+                <q-icon name="mdi-calendar" class="cursor-pointer" color="primary" size="18px">
                   <q-popup-proxy cover transition-show="scale" transition-hide="scale">
                     <q-date
                       v-model="form.sessionDate"
@@ -162,10 +162,9 @@
               </template>
             </q-input>
 
-            <!-- Visibility toggle -->
             <div class="visibility-toggle" :class="{ 'visibility-toggle--public': form.isPublic }">
-              <q-toggle v-model="form.isPublic" :color="form.isPublic ? 'amber-5' : 'grey-6'" dense />
-              <span class="text-caption" :class="form.isPublic ? 'text-amber-5' : 'text-muted'">
+              <q-toggle v-model="form.isPublic" color="primary" dense />
+              <span class="visibility-label">
                 {{ form.isPublic ? 'Visible joueurs' : 'Privé (MJ)' }}
               </span>
             </div>
@@ -173,7 +172,7 @@
 
           <!-- TipTap editor -->
           <div>
-            <div class="field-label q-mb-xs">Contenu</div>
+            <div class="field-label">Contenu</div>
             <div class="tiptap-wrapper">
               <div v-if="editor" class="tiptap-toolbar">
                 <button
@@ -191,19 +190,20 @@
               <editor-content v-if="editor" :editor="editor" class="tiptap-editor" />
             </div>
           </div>
-        </q-card-section>
+        </div>
 
-        <q-card-actions align="right" class="dialog-footer">
-          <q-btn flat label="Annuler" color="grey-6" v-close-popup />
+        <div class="dialog-footer">
+          <button class="btn-cancel" :disabled="saving" @click="dialogOpen = false">Annuler</button>
           <q-btn
-            color="primary"
             :label="editing ? 'Enregistrer' : 'Créer'"
-            :loading="saving"
+            :icon="editing ? 'mdi-content-save-outline' : 'mdi-plus'"
+            no-caps :loading="saving"
             :disable="!form.title.trim() || saving"
+            class="btn-submit"
             @click="onSubmit"
           />
-        </q-card-actions>
-      </q-card>
+        </div>
+      </div>
     </q-dialog>
   </div>
 </template>
@@ -407,58 +407,93 @@ function onDelete(entry: JournalEntryDto) {
 </script>
 
 <style scoped lang="scss">
+/* ── Panel ───────────────────────────────────────────────── */
 .journal-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(13, 9, 6, 0.4);
+  background: rgba(15, 14, 26, 0.85);
 }
 
-.journal-header {
-  border-bottom: 1px solid rgba(229, 91, 19, 0.15);
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.14);
+  flex-shrink: 0;
 }
 
-.text-cream { color: #f0e4d2; }
-.text-muted { color: #9a8878; }
+.panel-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #EEF2FF;
+  letter-spacing: 0.01em;
+}
+
 .flex-shrink-0 { flex-shrink: 0; }
 
+/* ── Empty state ────────────────────────────────────────── */
 .empty-state {
   flex: 1;
-  color: #9a8878;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  gap: 10px;
 }
 
+.empty-icon { color: rgba(99, 102, 241, 0.30); }
+
+.empty-text {
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.40);
+}
+
+.btn-create-first {
+  background: rgba(99, 102, 241, 0.15) !important;
+  color: #818CF8 !important;
+  border: 1px solid rgba(99, 102, 241, 0.30) !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  padding: 6px 14px !important;
+  margin-top: 4px;
+}
+
+/* ── Journal body ───────────────────────────────────────── */
 .journal-body {
   flex: 1;
   overflow-y: auto;
   padding: 8px 0;
 
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
 }
 
 .group-label {
-  font-size: 0.7rem;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: capitalize;
-  color: #c9a227;
-  border-left: 2px solid rgba(201, 162, 39, 0.5);
-  padding-top: 6px;
-  padding-bottom: 4px;
-  margin-top: 4px;
-  margin-bottom: 2px;
+  color: rgba(251, 191, 36, 0.70);
+  border-left: 2px solid rgba(251, 191, 36, 0.35);
+  padding: 5px 12px 4px 10px;
+  margin: 6px 0 2px;
 }
 
 .entry-card {
-  border-bottom: 1px solid rgba(229, 91, 19, 0.06);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.06);
   transition: background 120ms ease;
 
-  &:hover { background: rgba(229, 91, 19, 0.03); }
+  &:hover { background: rgba(99, 102, 241, 0.04); }
 
   &--expanded {
-    background: rgba(229, 91, 19, 0.05);
-    border-left: 2px solid rgba(229, 91, 19, 0.4);
+    background: rgba(99, 102, 241, 0.06);
+    border-left: 2px solid rgba(99, 102, 241, 0.35);
   }
 }
 
@@ -474,17 +509,19 @@ function onDelete(entry: JournalEntryDto) {
 .entry-meta { min-width: 0; }
 
 .entry-title {
-  font-size: 0.78rem;
+  font-size: 12px;
   font-weight: 600;
-  color: #f0e4d2;
+  color: #EEF2FF;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  &.text-italic { color: rgba(165, 180, 252, 0.55); }
 }
 
 .entry-sub {
-  font-size: 0.67rem;
-  color: #9a8878;
+  font-size: 10px;
+  color: rgba(165, 180, 252, 0.40);
   margin-top: 1px;
 }
 
@@ -498,49 +535,51 @@ function onDelete(entry: JournalEntryDto) {
   .entry-card:hover & { opacity: 1; }
 }
 
+.chevron { color: rgba(165, 180, 252, 0.30); }
+
 .entry-content {
-  padding: 8px 16px 12px 32px;
-  font-size: 0.82rem;
+  padding: 8px 14px 12px 28px;
+  font-size: 12px;
   line-height: 1.65;
-  color: #c8b89a;
-  border-top: 1px solid rgba(229, 91, 19, 0.08);
+  color: rgba(165, 180, 252, 0.70);
+  border-top: 1px solid rgba(99, 102, 241, 0.08);
 
   :deep(p) { margin: 0 0 6px 0; }
   :deep(p:last-child) { margin-bottom: 0; }
 
   :deep(h1), :deep(h2), :deep(h3) {
-    color: #c9a227;
+    color: rgba(251, 191, 36, 0.80);
     font-weight: 600;
     margin: 0.5em 0 0.25em;
   }
-  :deep(h1) { font-size: 1rem; }
-  :deep(h2) { font-size: 0.9rem; }
-  :deep(h3) { font-size: 0.82rem; }
+  :deep(h1) { font-size: 0.95rem; }
+  :deep(h2) { font-size: 0.87rem; }
+  :deep(h3) { font-size: 0.80rem; }
 
-  :deep(strong) { color: #f0e4d2; font-weight: 600; }
-  :deep(em) { color: #d18a47; font-style: italic; }
+  :deep(strong) { color: #EEF2FF; font-weight: 600; }
+  :deep(em) { color: #C4B5FD; font-style: italic; }
 
   :deep(code) {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(229, 91, 19, 0.2);
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.20);
     padding: 1px 5px;
     border-radius: 4px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.78rem;
-    color: #e55b13;
+    color: #818CF8;
   }
 
   :deep(blockquote) {
-    border-left: 3px solid rgba(201, 162, 39, 0.4);
+    border-left: 3px solid rgba(251, 191, 36, 0.35);
     padding-left: 12px;
-    color: #8a7060;
+    color: rgba(165, 180, 252, 0.45);
     margin: 6px 0;
     font-style: italic;
   }
 
   :deep(hr) {
     border: none;
-    border-top: 1px solid rgba(229, 91, 19, 0.2);
+    border-top: 1px solid rgba(99, 102, 241, 0.15);
     margin: 8px 0;
   }
 
@@ -552,45 +591,93 @@ function onDelete(entry: JournalEntryDto) {
 .entry-expand-leave-active { transition: opacity 100ms ease; }
 .entry-expand-enter-from, .entry-expand-leave-to { opacity: 0; }
 
-// Dialog
+/* ── Dialog ─────────────────────────────────────────────── */
 .journal-dialog {
-  min-width: 580px;
-  max-width: 780px;
-  width: 100%;
+  width: 620px;
+  max-width: 96vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  background: rgba(19, 12, 8, 0.97);
-  border: 1px solid rgba(229, 91, 19, 0.25);
-  border-radius: 10px;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
 }
 
 .dialog-header {
-  background: rgba(229, 91, 19, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+}
+
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
 }
 
 .dialog-footer {
-  background: rgba(229, 91, 19, 0.05);
-  border-top: 1px solid rgba(229, 91, 19, 0.12);
-}
-
-.editor-body {
-  flex: 1;
-  overflow-y: auto;
-
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
 }
 
 .date-input { min-width: 180px; }
 
 .field-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.55);
+  margin-bottom: 6px;
 }
 
 .visibility-toggle {
@@ -598,35 +685,93 @@ function onDelete(entry: JournalEntryDto) {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(229, 91, 19, 0.05);
-  border: 1px solid rgba(229, 91, 19, 0.15);
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.15);
   flex-shrink: 0;
   white-space: nowrap;
 
   &--public {
-    background: rgba(201, 162, 39, 0.08);
-    border-color: rgba(201, 162, 39, 0.25);
+    background: rgba(251, 191, 36, 0.08);
+    border-color: rgba(251, 191, 36, 0.25);
   }
 }
 
-// TipTap
+.visibility-label {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.60);
+
+  .visibility-toggle--public & { color: rgba(251, 191, 36, 0.80); }
+}
+
+/* ── Dialog inputs ──────────────────────────────────────── */
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+}
+
+/* ── Footer buttons ─────────────────────────────────────── */
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
+  &:disabled { opacity: 0.40; cursor: not-allowed; }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
+}
+
+/* ── TipTap ─────────────────────────────────────────────── */
 .tiptap-wrapper {
-  border: 1px solid rgba(229, 91, 19, 0.15);
-  border-radius: 8px;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 10px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.03);
   transition: border-color 150ms ease;
 
-  &:focus-within { border-color: rgba(201, 162, 39, 0.35); }
+  &:focus-within { border-color: rgba(99, 102, 241, 0.45); }
 }
 
 .tiptap-toolbar {
   display: flex;
   gap: 2px;
   padding: 6px 8px;
-  background: rgba(229, 91, 19, 0.04);
-  border-bottom: 1px solid rgba(229, 91, 19, 0.1);
+  background: rgba(99, 102, 241, 0.06);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
   flex-wrap: wrap;
 }
 
@@ -639,68 +784,69 @@ function onDelete(entry: JournalEntryDto) {
   border: none;
   border-radius: 5px;
   background: transparent;
-  color: #9a8878;
+  color: rgba(165, 180, 252, 0.45);
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease;
 
   &:hover {
-    background: rgba(229, 91, 19, 0.1);
-    color: #d18a47;
+    background: rgba(99, 102, 241, 0.12);
+    color: #A78BFA;
   }
 
   &--active {
-    background: rgba(201, 162, 39, 0.15) !important;
-    color: #c9a227 !important;
+    background: rgba(99, 102, 241, 0.20) !important;
+    color: #818CF8 !important;
   }
 }
 
 .tiptap-editor :deep(.ProseMirror) {
   min-height: 200px;
-  max-height: 340px;
+  max-height: 320px;
   overflow-y: auto;
   padding: 12px 14px;
   outline: none;
-  color: #d4c4b0;
+  color: #EEF2FF;
   font-size: 14px;
   line-height: 1.65;
+  font-family: 'Inter', sans-serif;
 
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: rgba(25, 15, 8, 0.4); }
-  &::-webkit-scrollbar-thumb { background: rgba(229, 91, 19, 0.3); border-radius: 2px; }
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
 }
 
 .tiptap-editor :deep(.ProseMirror p) { margin: 0 0 8px 0; }
 .tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
-.tiptap-editor :deep(.ProseMirror h1) { font-size: 1.3em; font-weight: 700; color: #c9a227; margin: 10px 0 5px; }
-.tiptap-editor :deep(.ProseMirror h2) { font-size: 1.1em; font-weight: 600; color: #c9a227; margin: 8px 0 4px; }
-.tiptap-editor :deep(.ProseMirror h3) { font-size: 1em; font-weight: 600; color: #d18a47; margin: 6px 0 3px; }
+.tiptap-editor :deep(.ProseMirror h1) { font-size: 1.3em; font-weight: 700; color: rgba(251, 191, 36, 0.90); margin: 10px 0 5px; }
+.tiptap-editor :deep(.ProseMirror h2) { font-size: 1.1em; font-weight: 600; color: rgba(251, 191, 36, 0.80); margin: 8px 0 4px; }
+.tiptap-editor :deep(.ProseMirror h3) { font-size: 1em; font-weight: 600; color: #C4B5FD; margin: 6px 0 3px; }
 .tiptap-editor :deep(.ProseMirror ul),
 .tiptap-editor :deep(.ProseMirror ol) { padding-left: 20px; }
 .tiptap-editor :deep(.ProseMirror li) { margin-bottom: 3px; }
 .tiptap-editor :deep(.ProseMirror blockquote) {
-  border-left: 3px solid rgba(201, 162, 39, 0.4);
+  border-left: 3px solid rgba(251, 191, 36, 0.35);
   padding-left: 14px;
-  color: #8a7060;
+  color: rgba(165, 180, 252, 0.45);
   margin: 8px 0;
   font-style: italic;
 }
 .tiptap-editor :deep(.ProseMirror hr) {
   border: none;
-  border-top: 1px solid rgba(229, 91, 19, 0.15);
+  border-top: 1px solid rgba(99, 102, 241, 0.18);
   margin: 14px 0;
 }
 .tiptap-editor :deep(.ProseMirror code) {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(229, 91, 19, 0.2);
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.20);
   padding: 1px 5px;
   border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.85em;
-  color: #e55b13;
+  color: #818CF8;
 }
 .tiptap-editor :deep(.ProseMirror .is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
-  color: #6b5740;
+  color: rgba(165, 180, 252, 0.25);
   float: left;
   height: 0;
   pointer-events: none;

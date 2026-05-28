@@ -1,112 +1,98 @@
 <template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <q-card class="dialog-card q-pa-md">
-      <q-card-section class="q-pb-none">
-        <div class="text-h6 text-accent">Configurer la scène</div>
-        <div class="text-caption text-grey-5">{{ map?.name }}</div>
-      </q-card-section>
+    <div class="map-config-dialog">
+      <div class="header-bar" />
 
-      <q-card-section class="q-pt-sm">
-        <q-tabs
-          inline-label
-          v-model="tab"
-          dense
-          align="left"
-          active-color="accent"
-          indicator-color="accent"
-        >
-          <q-tab no-caps name="general" icon="tune" label="Général" />
-          <q-tab no-caps name="stages" icon="map" label="Cartes" />
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-map-outline" size="16px" />
+        </div>
+        <div class="header-info">
+          <div class="header-title">Configurer la scène</div>
+          <div class="header-subtitle">{{ map?.name }}</div>
+        </div>
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="onDialogCancel" :disable="loading" />
+      </div>
+
+      <div class="dialog-tabs">
+        <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
+          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
+          <q-tab name="stages" icon="mdi-map-outline" label="Cartes" />
         </q-tabs>
-        <q-separator />
+      </div>
 
+      <div class="panels-wrapper">
         <q-tab-panels v-model="tab" animated>
           <!-- Général -->
-          <q-tab-panel name="general" class="q-pa-md column q-gutter-sm">
-            <!-- Nom de la scène -->
-            <div>
-              <div class="text-subtitle2">Nom de la scène</div>
-              <div class="text-caption text-grey">
-                Nom visible dans la liste des scènes et sur les interfaces de jeu.
+          <q-tab-panel name="general">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="field-label">Nom de la scène</div>
+                <div class="field-hint">Visible dans la liste des scènes et sur les interfaces de jeu.</div>
+                <q-input
+                  v-model="form.name"
+                  outlined dense dark color="primary"
+                  class="dialog-input q-mt-xs"
+                  :rules="[(val) => !!val || 'Nom requis.']"
+                >
+                  <template #prepend>
+                    <q-icon name="mdi-movie-open-outline" color="primary" size="18px" />
+                  </template>
+                </q-input>
               </div>
-              <q-input
-                v-model="form.name"
-                outlined
-                dense
-                color="accent"
-                class="q-mt-sm"
-                :rules="[(val) => !!val || 'Nom requis.']"
-              >
-                <template #prepend>
-                  <q-icon name="movie_creation" color="accent" />
-                </template>
-              </q-input>
-            </div>
 
-            <!-- Description -->
-            <div>
-              <div class="text-subtitle2">Description</div>
-              <div class="text-caption text-grey">
-                Informations générales sur la scène (ambiance, contexte, remarques...).
+              <div class="form-section">
+                <div class="field-label">Description</div>
+                <div class="field-hint">Informations générales sur la scène (ambiance, contexte, remarques...).</div>
+                <q-input
+                  v-model="form.description"
+                  type="textarea"
+                  outlined dark color="primary"
+                  autogrow
+                  class="dialog-input q-mt-xs"
+                >
+                  <template #prepend>
+                    <q-icon name="mdi-text-box-outline" color="primary" size="18px" />
+                  </template>
+                </q-input>
               </div>
-              <q-input
-                v-model="form.description"
-                type="textarea"
-                outlined
-                dense
-                color="accent"
-                autogrow
-                class="q-mt-sm"
-                :rules="[(val) => !!val || 'Description requise.']"
-              >
-                <template #prepend>
-                  <q-icon name="article" color="accent" />
-                </template>
-              </q-input>
-            </div>
 
-            <!-- Taille de grille -->
-            <div>
-              <div class="text-subtitle2">Taille de la grille (px)</div>
-              <div class="text-caption text-grey">
-                Définit la taille en pixels d’une cellule de la grille. Plus la valeur est élevée,
-                plus la grille est large à l’écran.
+              <div class="form-section">
+                <div class="field-label">Taille de la grille (px)</div>
+                <div class="field-hint">Taille en pixels d'une cellule. Plus la valeur est élevée, plus la grille est large à l'écran.</div>
+                <q-input
+                  v-model.number="form.gridSize"
+                  type="number"
+                  outlined dense dark color="primary"
+                  class="dialog-input q-mt-xs"
+                  :rules="[(val) => !!val || 'Taille requise.']"
+                >
+                  <template #prepend>
+                    <q-icon name="mdi-grid" color="primary" size="18px" />
+                  </template>
+                </q-input>
               </div>
-              <q-input
-                v-model.number="form.gridSize"
-                type="number"
-                outlined
-                dense
-                color="accent"
-                class="q-mt-sm"
-                :rules="[(val) => !!val || 'Taille requise.']"
-              >
-                <template #prepend>
-                  <q-icon name="grid_on" color="accent" />
-                </template>
-              </q-input>
             </div>
           </q-tab-panel>
 
           <!-- Cartes -->
-          <q-tab-panel name="stages" class="q-pa-md">
-            <div class="text-subtitle2">Cartes associées</div>
-            <div class="text-caption text-grey q-mb-md">
-              Chaque scène peut contenir plusieurs cartes représentant différents lieux ou états.
-            </div>
+          <q-tab-panel name="stages">
+            <div class="panel-content">
+              <div class="stages-header">
+                <div>
+                  <div class="field-label">Cartes associées</div>
+                  <div class="field-hint">Chaque scène peut contenir plusieurs cartes représentant différents lieux ou états.</div>
+                </div>
+                <q-btn
+                  label="Ajouter"
+                  icon="mdi-plus"
+                  no-caps dense size="sm"
+                  class="btn-add-stage"
+                  @click="openFormMapStage"
+                />
+              </div>
 
-            <div class="row justify-end q-mb-sm">
-              <q-btn
-                size="sm"
-                label="Ajouter une carte"
-                no-caps
-                color="secondary"
-                @click="openFormMapStage"
-              />
-            </div>
-
-            <div v-if="form.stages.length" class="column q-gutter-md">
-              <q-list bordered separator class="rounded-borders">
+              <q-list v-if="form.stages.length" bordered class="stages-list">
                 <ItemMapStage
                   :idMap="form.id"
                   v-for="(s, idx) in form.stages"
@@ -117,37 +103,30 @@
                   @move-up="moveStage(idx, -1)"
                   @move-down="moveStage(idx, 1)"
                   @deleted="onStageDeleted(idx)"
-                  class="bg-dark-2 text-white rounded-borders q-mb-xs"
                 />
               </q-list>
-            </div>
 
-            <div v-else class="flex flex-center text-grey text-italic q-pa-md">
-              Aucune carte enregistrée.
+              <div v-else class="empty-state">
+                <q-icon name="mdi-map-outline" size="32px" class="empty-icon" />
+                <div>Aucune carte enregistrée</div>
+              </div>
             </div>
           </q-tab-panel>
         </q-tab-panels>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn
-          flat
-          label="Fermer"
-          color="grey-6"
-          @click="onDialogCancel"
-          no-caps
-          :disable="loading"
-        />
+      <div class="dialog-footer">
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Fermer</button>
         <q-btn
           label="Enregistrer"
-          icon="save"
-          color="primary"
+          icon="mdi-content-save-outline"
           no-caps
+          class="btn-submit"
           :loading="loading"
           @click="submit"
         />
-      </q-card-actions>
-    </q-card>
+      </div>
+    </div>
   </q-dialog>
 </template>
 
@@ -338,14 +317,244 @@ async function submit() {
 }
 </script>
 
-<style scoped>
-.dialog-card {
-  width: 720px;
-  max-width: 95vw;
-  background: rgba(25, 25, 45, 0.95);
-  border: 1px solid rgba(139, 92, 246, 0.25);
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-  color: white;
+<style scoped lang="scss">
+.map-config-dialog {
+  width: 640px;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A78BFA;
+  flex-shrink: 0;
+}
+
+.header-info {
+  flex: 1;
+}
+
+.header-title {
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+  line-height: 1.2;
+}
+
+.header-subtitle {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.50);
+  font-family: 'Inter', sans-serif;
+  margin-top: 2px;
+}
+
+.dialog-tabs {
+  padding: 0 16px;
+  background: rgba(99, 102, 241, 0.04);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+
+  :deep(.q-tabs__indicator) {
+    background: #6366F1;
+    height: 2px;
+  }
+  :deep(.q-tab) {
+    color: rgba(165, 180, 252, 0.50);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 16px;
+  }
+  :deep(.q-tab--active) {
+    color: #A78BFA;
+  }
+  :deep(.q-tab:not(.q-tab--active):hover) {
+    color: rgba(165, 180, 252, 0.80);
+  }
+  :deep(.q-tab__icon) {
+    font-size: 16px;
+  }
+}
+
+.panels-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  :deep(.q-tab-panels) {
+    background: transparent;
+  }
+  :deep(.q-tab-panel) {
+    padding: 0;
+    background: transparent;
+  }
+}
+
+.panel-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.45);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.20);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+.stages-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.btn-add-stage {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: 1px solid rgba(167, 139, 250, 0.25) !important;
+  color: #A78BFA !important;
+  border-radius: 8px !important;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.25) !important;
+    border-color: rgba(167, 139, 250, 0.45) !important;
+  }
+}
+
+.stages-list {
+  border-radius: 10px;
+  border-color: rgba(167, 139, 250, 0.15);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+
+  :deep(.q-item) { color: #EEF2FF; }
+  :deep(.q-separator) { background: rgba(167, 139, 250, 0.10); }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: rgba(165, 180, 252, 0.35);
+  font-size: 13px;
+  font-style: italic;
+  font-family: 'Inter', sans-serif;
+
+  .empty-icon { opacity: 0.3; }
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.10);
+  flex-shrink: 0;
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
 }
 </style>
