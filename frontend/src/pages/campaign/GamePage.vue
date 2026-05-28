@@ -1395,6 +1395,10 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.floating-chat .q-btn {
+  color: white !important;
+}
+
 /* ── Custom dice popup ──────────────────────────────────── */
 .custom-dice-popup {
   min-width: 260px;
