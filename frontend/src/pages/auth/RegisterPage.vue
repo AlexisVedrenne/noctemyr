@@ -1,40 +1,100 @@
 <template>
-  <q-page class="flex flex-center bg-dark">
-    <q-card class="q-pa-lg" style="min-width: 400px; background: #1a1a2e; border: 1px solid rgba(0,255,255,0.15)">
-      <q-card-section class="text-center">
-        <div class="text-h6 text-accent">Créer votre compte</div>
-        <p class="text-grey-5 q-mt-xs">Vous avez été invité à rejoindre Noctaris.</p>
-      </q-card-section>
+  <q-page class="register-page">
+    <div class="register-bg" />
 
-      <q-banner v-if="invalidToken" class="bg-negative text-white q-mb-md rounded-borders">
-        Ce lien d'invitation est invalide ou a expiré.
-      </q-banner>
+    <div class="absolute-full flex flex-center" style="z-index: 1">
+      <div class="register-card">
+        <LogoView />
 
-      <q-form v-else @submit="submit" class="q-px-md q-pb-md">
-        <q-input v-model="form.pseudo" label="Pseudo" outlined color="accent"
-          :rules="[(val) => !!val || 'Requis.']" class="q-mb-md">
-          <template #prepend><q-icon name="badge" color="accent" /></template>
-        </q-input>
+        <div class="card-header">
+          <h1 class="card-title">Créer votre compte</h1>
+          <p class="card-subtitle">Vous avez été invité à rejoindre Noctaris.</p>
+        </div>
 
-        <q-input v-model="form.firstName" label="Prénom" outlined color="accent"
-          :rules="[(val) => !!val || 'Requis.']" class="q-mb-md">
-          <template #prepend><q-icon name="person" color="accent" /></template>
-        </q-input>
+        <!-- Token invalide -->
+        <div v-if="invalidToken" class="error-banner">
+          <q-icon name="mdi-alert-circle-outline" size="18px" />
+          Ce lien d'invitation est invalide ou a expiré.
+        </div>
 
-        <q-input v-model="form.lastName" label="Nom" outlined color="accent"
-          :rules="[(val) => !!val || 'Requis.']" class="q-mb-md">
-          <template #prepend><q-icon name="person_outline" color="accent" /></template>
-        </q-input>
+        <!-- Formulaire -->
+        <q-form v-else class="register-form" @submit="submit">
+          <q-input
+            v-model="form.pseudo"
+            label="Pseudo *"
+            color="primary"
+            outlined
+            :rules="[(val) => !!val || 'Requis.']"
+          >
+            <template #prepend>
+              <q-icon name="mdi-account-outline" color="primary" />
+            </template>
+          </q-input>
 
-        <q-input v-model="form.password" label="Mot de passe" outlined color="accent"
-          type="password" :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères.']" class="q-mb-md">
-          <template #prepend><q-icon name="lock" color="accent" /></template>
-        </q-input>
+          <div class="form-row">
+            <q-input
+              v-model="form.firstName"
+              label="Prénom *"
+              color="primary"
+              outlined
+              :rules="[(val) => !!val || 'Requis.']"
+              class="col"
+            >
+              <template #prepend>
+                <q-icon name="mdi-badge-account-outline" color="primary" />
+              </template>
+            </q-input>
 
-        <q-btn label="Créer mon compte" color="accent" class="full-width" rounded no-caps
-          type="submit" :loading="loading" />
-      </q-form>
-    </q-card>
+            <q-input
+              v-model="form.lastName"
+              label="Nom *"
+              color="primary"
+              outlined
+              :rules="[(val) => !!val || 'Requis.']"
+              class="col"
+            >
+              <template #prepend>
+                <q-icon name="mdi-badge-account-horizontal-outline" color="primary" />
+              </template>
+            </q-input>
+          </div>
+
+          <q-input
+            v-model="form.password"
+            label="Mot de passe *"
+            color="primary"
+            outlined
+            :type="showPwd ? 'text' : 'password'"
+            :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères.']"
+          >
+            <template #prepend>
+              <q-icon name="mdi-lock-outline" color="primary" />
+            </template>
+            <template #append>
+              <q-icon
+                :name="showPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                color="primary"
+                class="cursor-pointer"
+                @click="showPwd = !showPwd"
+              />
+            </template>
+          </q-input>
+
+          <q-btn
+            type="submit"
+            unelevated rounded no-caps
+            label="Créer mon compte"
+            class="full-width register-submit q-mt-sm"
+            :loading="loading"
+          />
+
+          <div class="login-link">
+            Déjà un compte ?
+            <router-link :to="{ name: 'login' }">Se connecter</router-link>
+          </div>
+        </q-form>
+      </div>
+    </div>
   </q-page>
 </template>
 
@@ -43,11 +103,13 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
+import LogoView from 'src/components/graphic/LogoView.vue';
 
 const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
 const invalidToken = ref(false);
+const showPwd = ref(false);
 const token = ref('');
 
 const form = ref({ pseudo: '', firstName: '', lastName: '', password: '' });
@@ -72,3 +134,146 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.register-page {
+  position: relative;
+  background: #1A1542;
+}
+
+.register-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 30% at 60% 50%, rgba(109, 40, 217, 0.20) 0%, transparent 60%),
+    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
+}
+
+.register-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  box-shadow:
+    0 24px 64px rgba(99, 102, 241, 0.20),
+    0 0 0 1px rgba(255, 255, 255, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  padding: 40px 36px;
+  width: 480px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-header {
+  text-align: center;
+  margin: 8px 0 4px;
+}
+
+.card-title {
+  font-family: 'Gloock', serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: #1E1B4B;
+  margin: 0 0 6px;
+  line-height: 1.2;
+}
+
+.card-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(239, 68, 68, 0.10);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #EF4444;
+}
+
+.register-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+
+/* Inputs */
+.register-form :deep(.q-field__control) {
+  background: rgba(255, 255, 255, 0.70);
+  border-radius: 10px;
+}
+.register-form :deep(.q-field--outlined .q-field__control:before) {
+  border-color: rgba(99, 102, 241, 0.20);
+  border-radius: 10px;
+}
+.register-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+  border-color: #6366F1;
+  border-radius: 10px;
+}
+.register-form :deep(.q-field__label) {
+  color: #6B7280;
+  font-family: 'Inter', sans-serif;
+}
+.register-form :deep(.q-field__native) {
+  color: #1E1B4B;
+  font-family: 'Inter', sans-serif;
+}
+.register-form :deep(.q-field--error .q-field__bottom) {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+}
+
+.register-submit {
+  height: 44px;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
+  transition: all 180ms ease !important;
+}
+.register-submit:hover {
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
+  transform: translateY(-1px);
+}
+
+.login-link {
+  text-align: center;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #6B7280;
+  margin-top: 8px;
+}
+.login-link a {
+  color: #6366F1;
+  text-decoration: none;
+  font-weight: 500;
+}
+.login-link a:hover {
+  text-decoration: underline;
+}
+</style>

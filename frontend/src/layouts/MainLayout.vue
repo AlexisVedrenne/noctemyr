@@ -175,8 +175,7 @@ const navItems = [
 ];
 
 const adminItems = [
-  { name: 'admin', label: 'Utilisateurs & Invitations', icon: 'mdi-shield-account' },
-  { name: 'characterTypes', label: 'Types de perso', icon: 'mdi-tag-multiple' },
+  { name: 'admin', label: 'Administration', icon: 'mdi-shield-account' },
 ];
 
 function isActive(name: string): boolean {
