@@ -155,7 +155,7 @@ import { TokenStore } from 'src/stores/token';
 import { realtime } from 'src/boot/realtime';
 import session from 'src/plugin/localStorage';
 import type { QScrollArea } from 'quasar';
-import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
+
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
 const props = defineProps<{ isMJ?: boolean }>();
@@ -247,12 +247,6 @@ function onEnter(e: KeyboardEvent) {
   void sendMessage();
 }
 
-function onMessageCreated(campaignId: string, msg: ChatMessageDto) {
-  if (campaignId !== campaignStore.currentCampaignId) return;
-  chatStore.addMessage(msg);
-  scrollToBottom();
-}
-
 function onMessageDeleted(_campaignId: string, messageId: string) {
   chatStore.removeMessage(messageId);
 }
@@ -266,7 +260,7 @@ onMounted(async () => {
     await campaignStore.fetchAllPlayerInCampaign();
   }
   scrollToBottom();
-  realtime.setHandlers({ onMessageCreated, onMessageDeleted });
+  realtime.setHandlers({ onMessageDeleted });
 });
 
 onBeforeUnmount(() => {

@@ -416,6 +416,12 @@
       @updated="lightEditorOpen = false"
       @deleted="lightEditorOpen = false"
     />
+
+    <ChatMessageToast
+      :toasts="chatToasts"
+      @open="chatOpen = true"
+      @dismiss="dismissChatToast"
+    />
   </q-page>
 </template>
 
@@ -423,6 +429,8 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { GameStore } from 'src/stores/game';
+import { ChatStore } from 'src/stores/chat';
+import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
@@ -463,6 +471,7 @@ import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
+import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
@@ -496,6 +505,7 @@ const encounterStore = EncounterStore();
 const pinStore = MapPinStore();
 const wallStore = WallStore();
 const lightSourceStore = LightSourceStore();
+const chatStore = ChatStore();
 
 // Route / router
 const route = useRoute();
@@ -898,6 +908,57 @@ const panelOpen = computed({
   set: (v: boolean) => { if (!v) activePanel.value = null; },
 });
 const chatPanelOpen = computed(() => chatOpen.value);
+
+// ── Chat toast notifications ──────────────────────────────────────────
+interface ChatToast {
+  id: string
+  sender: string
+  messageType: number
+  content: string
+  diceFormula?: string | null
+  diceDetails?: string | null
+  diceTotal?: number | null
+  diceLabel?: string | null
+  targetUserId?: string | null
+  whisperTargetName?: string | null
+}
+const chatToasts = ref<ChatToast[]>([])
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+watch(chatOpen, (val) => {
+  if (val && activePanel.value === null) { toastTimers.forEach(clearTimeout); toastTimers.clear(); chatToasts.value = [] }
+})
+
+function showChatToast(msg: ChatMessageDto) {
+  const sender = msg.author?.name ?? msg.senderPseudo ?? '?'
+  const all = (campaign.currentPlayers as unknown as { id: string; pseudo?: string }[]) ?? []
+  const whisperTargetName = msg.targetUserId ? (all.find(p => p.id === msg.targetUserId)?.pseudo ?? '?') : null
+  const toast: ChatToast = {
+    id: msg.id,
+    sender,
+    messageType: msg.messageType,
+    content: msg.content,
+    diceFormula: msg.diceFormula ?? null,
+    diceDetails: msg.diceDetails ?? null,
+    diceTotal: msg.diceTotal ?? null,
+    diceLabel: msg.diceLabel ?? null,
+    targetUserId: msg.targetUserId ?? null,
+    whisperTargetName,
+  }
+  chatToasts.value = [...chatToasts.value.slice(-2), toast]
+  toastTimers.set(msg.id, setTimeout(() => dismissChatToast(msg.id), 6000))
+}
+function dismissChatToast(id: string) {
+  chatToasts.value = chatToasts.value.filter(t => t.id !== id)
+  const t = toastTimers.get(id); if (t) { clearTimeout(t); toastTimers.delete(id) }
+}
+function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
+  if (campaignId !== campaign.currentCampaignId) return
+  chatStore.addMessage(msg)
+  if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+}
+realtime.setHandlers({ onMessageCreated: onChatMessageCreated })
+
 function openPanel(p: Exclude<Panel, null>) {
   if (p === 'chat') { chatOpen.value = !chatOpen.value; return; }
   activePanel.value = activePanel.value === p ? null : p;
