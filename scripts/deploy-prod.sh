@@ -89,29 +89,18 @@ else
 fi
 
 # --- 6. Down + Build + démarrage ---
-log "Arrêt de la stack existante..."
-docker compose down
+log "Arrêt des services app (Postgres conservé)..."
+docker compose stop api frontend 2>/dev/null || true
 log "Build et démarrage de la stack prod..."
 docker compose up -d --build
 ok "Stack démarrée"
 
 # --- 7. Attendre l'API ---
 log "Attente démarrage API (migrations EF Core incluses)..."
-MAX=60
-COUNT=0
-API_READY=false
-until curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" | grep -qE "^(200|403|400)$"; do
-    COUNT=$((COUNT+1))
-    if [ $COUNT -ge $MAX ]; then
-        warn "API longue à démarrer. Vérifie : docker compose logs api"
-        break
-    fi
-    sleep 3
-done
-if curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" | grep -qE "^(200|403|400)$"; then
+if timeout 120 docker compose logs -f api 2>/dev/null | grep -m1 "Now listening on" > /dev/null; then
     ok "API prête"
 else
-    warn "API toujours inaccessible. Le déploiement continue mais vérifie les logs."
+    warn "API toujours inaccessible après 120s. Vérifie : docker compose logs api"
 fi
 
 # --- 8. Bootstrap (optionnel) ---
