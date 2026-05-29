@@ -20,6 +20,7 @@
 
     <!-- Conditions sub-panel -->
     <div v-if="showConditions" class="conditions-panel" :style="conditionsPanelStyle">
+      <div class="conditions-accent-bar" />
       <div class="conditions-header">Conditions</div>
       <div class="conditions-list">
         <button
@@ -149,73 +150,120 @@ function onItemClick(item: MenuItem) {
   inset: 0;
   z-index: 9998;
 }
+
 .radial-center {
   width: 0;
   height: 0;
 }
+
+/* Radial items — dark glass pill */
 .radial-item {
   position: absolute;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: rgba(30, 20, 50, 0.92);
-  border: 1px solid rgba(139, 92, 246, 0.5);
+  background: rgba(20, 17, 56, 0.88);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   pointer-events: all;
-  transition: background 0.15s, transform 0.15s;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 150ms, border-color 150ms, box-shadow 150ms;
 }
+
 .radial-item:hover {
-  background: rgba(60, 40, 100, 0.95);
-  border-color: rgba(139, 92, 246, 0.9);
-  transform: calc(var(--tx, 0px) - 50%) calc(var(--ty, 0px) - 50%) scale(1.15);
+  background: rgba(99, 102, 241, 0.25);
+  border-color: rgba(167, 139, 250, 0.75);
+  box-shadow:
+    0 6px 20px rgba(99, 102, 241, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
+
 .radial-item.disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 
-/* Conditions panel */
+/* Conditions sub-panel — dark glass */
 .conditions-panel {
-  background: rgba(20, 14, 40, 0.96);
-  border: 1px solid rgba(139, 92, 246, 0.4);
-  border-radius: 8px;
-  padding: 8px;
-  min-width: 170px;
+  background: rgba(16, 14, 42, 0.92);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  border-radius: 12px;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.50),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  min-width: 180px;
   max-height: 260px;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
+
+.conditions-accent-bar {
+  height: 2px;
+  background: linear-gradient(90deg, #6366f1 0%, #a78bfa 55%, #f59e0b 100%);
+  flex-shrink: 0;
+}
+
 .conditions-header {
-  font-size: 0.7rem;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #9e8fc0;
-  margin-bottom: 6px;
-  padding-left: 2px;
+  letter-spacing: 0.10em;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  color: rgba(165, 180, 252, 0.50);
+  padding: 8px 10px 4px;
+  flex-shrink: 0;
 }
+
 .conditions-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  padding: 4px 6px 8px;
+  overflow-y: auto;
 }
+
 .condition-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 6px;
-  border-radius: 5px;
+  padding: 6px 8px;
+  border-radius: 7px;
   background: transparent;
   border: none;
   cursor: pointer;
   width: 100%;
   text-align: left;
-  color: #ccc;
-  font-size: 0.82rem;
-  transition: background 0.12s;
+  color: rgba(165, 180, 252, 0.65);
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  transition: background 120ms, color 120ms;
 }
-.condition-row:hover { background: rgba(139, 92, 246, 0.15); }
-.condition-row.active { background: rgba(139, 92, 246, 0.2); color: #fff; }
-.condition-label { flex: 1; }
+
+.condition-row:hover {
+  background: rgba(99, 102, 241, 0.14);
+  color: #eef2ff;
+}
+
+.condition-row.active {
+  background: rgba(99, 102, 241, 0.22);
+  color: #eef2ff;
+  border: 1px solid rgba(167, 139, 250, 0.20);
+}
+
+.condition-label {
+  flex: 1;
+}
 </style>

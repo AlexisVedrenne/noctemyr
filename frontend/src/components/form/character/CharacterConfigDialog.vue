@@ -1,323 +1,236 @@
-﻿<template>
+<template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <q-card class="dialog-card q-pa-md">
-      <q-card-section class="q-pb-none">
-        <div class="text-h6 text-accent">Configurer le personnage</div>
-        <div class="text-caption text-grey-5">{{ form.name }}</div>
-      </q-card-section>
+    <div class="char-config-dialog">
+      <div class="header-bar" />
 
-      <q-card-section class="q-pt-sm">
+      <div class="dialog-header">
+        <div class="header-icon">
+          <q-icon name="mdi-account-cog" size="16px" />
+        </div>
+        <div class="header-title">Configurer le personnage</div>
+        <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" @click="onDialogCancel" />
+      </div>
+
+      <div class="dialog-body">
         <q-tabs
-          inline-label
           v-model="tab"
+          inline-label
           dense
           align="left"
-          active-color="accent"
-          indicator-color="accent"
+          active-color="primary"
+          indicator-color="primary"
+          class="char-tabs"
         >
-          <q-tab no-caps name="general" icon="tune" label="Général" />
-          <q-tab no-caps name="apparence" icon="image" label="Apparence" />
-          <q-tab no-caps name="vision" icon="person" label="Vision" />
-          <q-tab no-caps name="lumiere" icon="person" label="lumière" />
+          <q-tab no-caps name="general" icon="mdi-tune" label="Général" />
+          <q-tab no-caps name="apparence" icon="mdi-image-outline" label="Apparence" />
+          <q-tab no-caps name="vision" icon="mdi-eye-outline" label="Vision" />
+          <q-tab no-caps name="lumiere" icon="mdi-lightbulb-outline" label="Lumière" />
         </q-tabs>
-        <q-separator />
+        <div class="tabs-separator" />
 
-        <q-tab-panels v-model="tab" animated>
-          <q-tab-panel name="general" class="q-pa-md column q-gutter-md">
-            <!-- Portrait -->
-            <div>
-              <div class="text-subtitle2">Portrait</div>
-              <div class="text-caption text-grey">
-                Sélectionnez le portrait du personnage utilisé dans les fiches et les dialogues.
-              </div>
-
-              <div class="column q-gutter-sm q-mt-sm">
-                <div v-if="form.mediaFileId" class="row justify-center">
-                  <q-img
-                    :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
-                    height="8rem"
-                    width="8rem"
-                    style="border-radius: 20px"
-                    class="bg-grey-2"
-                  />
+        <q-tab-panels v-model="tab" animated class="char-panels">
+          <!-- GÉNÉRAL -->
+          <q-tab-panel name="general" class="panel-content">
+            <div class="field-group">
+              <div class="field-label">Portrait</div>
+              <div class="field-desc">Portrait utilisé dans les fiches et les dialogues.</div>
+              <div class="image-picker">
+                <q-img
+                  v-if="form.mediaFileId"
+                  :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                  class="image-thumb"
+                />
+                <div v-else class="image-thumb image-thumb--empty">
+                  <q-icon name="mdi-account-outline" size="32px" color="grey-6" />
                 </div>
-
-                <div class="row justify-center">
-                  <q-btn
-                    size="md"
-                    no-caps
-                    color="primary"
-                    icon="mdi-image-multiple"
-                    label="Choisir une image"
-                    glossy
-                    rounded
-                    @click="openExplorer('portrait')"
-                  />
-                </div>
+                <q-btn
+                  no-caps unelevated
+                  color="primary"
+                  icon="mdi-image-multiple"
+                  label="Choisir une image"
+                  size="sm"
+                  class="q-mt-xs"
+                  @click="openExplorer('portrait')"
+                />
               </div>
             </div>
 
-            <!-- Informations principales -->
-            <div>
-              <div class="text-subtitle2">Informations principales</div>
-              <div class="text-caption text-grey">
-                Définissez le nom et le type de personnage associés ce jeton.
-              </div>
-
-              <div class="column q-gutter-sm q-mt-sm">
+            <div class="field-group">
+              <div class="field-label">Informations principales</div>
+              <div class="field-desc">Nom et type de personnage associés à ce jeton.</div>
+              <div class="fields-col">
                 <q-input
                   v-model="form.name"
-                  label="Nom du personnage"
-                  outlined
-                  dense
-                  color="accent"
+                  label="Nom du personnage *"
+                  outlined dense dark color="primary"
+                  class="dialog-input"
                   :rules="[(val) => !!val || 'Nom requis.']"
                 >
                   <template #prepend>
-                    <q-icon name="person" color="accent" />
+                    <q-icon name="mdi-account-outline" color="primary" size="18px" />
                   </template>
                 </q-input>
-
                 <q-select
                   v-model="form.typeId"
                   :options="typeOptions"
-                  label="Type de personnage"
-                  outlined
-                  dense
-                  color="accent"
-                  emit-value
-                  map-options
+                  label="Type de personnage *"
+                  outlined dense dark color="primary"
+                  emit-value map-options
+                  class="dialog-input"
                   :rules="[(val) => !!val || 'Type requis.']"
                 >
                   <template #prepend>
-                    <q-icon name="category" color="accent" />
+                    <q-icon name="mdi-shape-outline" color="primary" size="18px" />
                   </template>
                 </q-select>
               </div>
             </div>
 
-            <!-- Fait partie du lore -->
-            <div>
-              <div class="text-subtitle2">Personnage du lore</div>
-              <div class="text-caption text-grey">
-                Visible dans l'onglet Personnages de l'univers. Permet d'associer des articles de lore à ce personnage.
-              </div>
-              <q-toggle
-                v-model="form.isLore"
-                color="accent"
-                label="Fait partie de l'histoire"
-                class="q-mt-sm"
-              />
+            <div class="field-group">
+              <div class="field-label">Personnage du lore</div>
+              <div class="field-desc">Visible dans l'onglet Personnages de l'univers. Permet d'associer des articles de lore.</div>
+              <q-toggle v-model="form.isLore" dark color="primary" label="Fait partie de l'histoire" class="q-mt-sm" />
             </div>
 
-            <!-- Nom masqué joueurs -->
-            <div>
-              <div class="text-subtitle2">Affichage du nom</div>
-              <div class="text-caption text-grey">
-                Si activé, le nom du personnage est masqué pour les joueurs. Le MJ voit toujours le nom.
-              </div>
-              <q-toggle
-                v-model="form.hideNameForPlayers"
-                color="warning"
-                label="Masquer le nom aux joueurs"
-                class="q-mt-sm"
-              />
+            <div class="field-group">
+              <div class="field-label">Affichage du nom</div>
+              <div class="field-desc">Si activé, le nom du personnage est masqué pour les joueurs.</div>
+              <q-toggle v-model="form.hideNameForPlayers" dark color="warning" label="Masquer le nom aux joueurs" class="q-mt-sm" />
             </div>
 
-            <!-- Propriétaire -->
-            <div>
-              <div class="text-subtitle2">Propriétaire</div>
-              <div class="text-caption text-grey">
-                Attribuez un joueur ou un utilisateur comme propriétaire du personnage. Le
-                propriétaire peut contrôler le jeton en jeu.
-              </div>
-
+            <div class="field-group">
+              <div class="field-label">Propriétaire</div>
+              <div class="field-desc">Joueur pouvant contrôler ce jeton en jeu.</div>
               <q-select
                 v-model="form.ownerId"
                 :options="ownerOptions"
                 label="Propriétaire"
-                outlined
-                dense
-                color="accent"
-                emit-value
-                map-options
-                class="q-mt-sm"
+                outlined dense dark color="primary"
+                emit-value map-options
+                class="dialog-input q-mt-sm"
               >
                 <template #prepend>
-                  <q-icon name="person" color="accent" />
+                  <q-icon name="mdi-account-key-outline" color="primary" size="18px" />
                 </template>
               </q-select>
             </div>
           </q-tab-panel>
 
-          <q-tab-panel name="apparence" class="q-pa-md column q-gutter-md">
-            <!-- Image du jeton -->
-            <div>
-              <div class="text-subtitle2">Image du jeton</div>
-              <div class="text-caption text-grey">
-                Sélectionnez l'image représentant le jeton sur la scône. Les miniatures sont
-                générées automatiquement.
-              </div>
-
-              <div class="column q-gutter-sm q-mt-sm">
-                <div v-if="form.tokenMediaFileId" class="row justify-center">
-                  <q-img
-                    :src="`${api.defaults.baseURL}/media/file/${form.tokenMediaFileId}?thumbnail=true`"
-                    height="8rem"
-                    width="8rem"
-                    style="border-radius: 20px"
-                    class="bg-grey-2"
-                  />
+          <!-- APPARENCE -->
+          <q-tab-panel name="apparence" class="panel-content">
+            <div class="field-group">
+              <div class="field-label">Image du jeton</div>
+              <div class="field-desc">Image représentant le jeton sur la scène.</div>
+              <div class="image-picker">
+                <q-img
+                  v-if="form.tokenMediaFileId"
+                  :src="`${api.defaults.baseURL}/media/file/${form.tokenMediaFileId}?thumbnail=true`"
+                  class="image-thumb"
+                />
+                <div v-else class="image-thumb image-thumb--empty">
+                  <q-icon name="mdi-chess-pawn" size="32px" color="grey-6" />
                 </div>
-
-                <div class="row justify-center">
-                  <q-btn
-                    size="md"
-                    no-caps
-                    color="primary"
-                    icon="mdi-image-multiple"
-                    label="Choisir une image"
-                    glossy
-                    rounded
-                    @click="openExplorer('token')"
-                  />
-                </div>
+                <q-btn
+                  no-caps unelevated
+                  color="primary"
+                  icon="mdi-image-multiple"
+                  label="Choisir une image"
+                  size="sm"
+                  class="q-mt-xs"
+                  @click="openExplorer('token')"
+                />
               </div>
             </div>
 
-            <!-- Dimensions -->
-            <div>
-              <div class="text-subtitle2">Dimensions sur la grille</div>
-              <div class="text-caption text-grey">
-                Définit la largeur et la hauteur occupées par le jeton sur la grille (en cases).
-              </div>
-              <div class="row q-gutter-md q-mt-sm justify-center">
+            <div class="field-group">
+              <div class="field-label">Dimensions sur la grille</div>
+              <div class="field-desc">Largeur et hauteur occupées par le jeton (en cases).</div>
+              <div class="fields-row q-mt-sm">
                 <q-input
                   v-model.number="form.tokenWidthCells"
-                  dense
-                  outlined
-                  type="number"
-                  label="Largeur"
+                  dense outlined dark color="primary"
+                  type="number" label="Largeur"
+                  class="dialog-input"
                 />
                 <q-input
                   v-model.number="form.tokenHeightCells"
-                  dense
-                  outlined
-                  type="number"
-                  label="Hauteur"
+                  dense outlined dark color="primary"
+                  type="number" label="Hauteur"
+                  class="dialog-input"
                 />
               </div>
             </div>
 
-            <!-- Ratio -->
-            <div>
-              <div class="text-subtitle2">Ratio</div>
-              <div class="text-caption text-grey">
-                Ajuste le rapport d'échelle de l'image par rapport la grille.
-              </div>
-              <div class="row items-center q-gutter-md q-mt-sm justify-center">
+            <div class="field-group">
+              <div class="field-label">Ratio d'échelle</div>
+              <div class="field-desc">Rapport d'échelle de l'image par rapport à la grille.</div>
+              <div class="slider-row q-mt-sm">
                 <q-slider
                   v-model.number="form.tokenScaleRatio"
-                  :min="0.1"
-                  :max="2"
-                  :step="0.05"
-                  color="primary"
-                  class="col-6"
+                  :min="0.1" :max="2" :step="0.05"
+                  color="primary" dark
+                  class="slider-track"
                 />
                 <q-input
                   v-model.number="form.tokenScaleRatio"
-                  dense
-                  outlined
+                  dense outlined dark color="primary"
                   type="number"
-                  label="Ratio"
-                  class="col-3"
+                  class="dialog-input slider-input"
                 />
               </div>
             </div>
 
-            <!-- Opacité -->
-            <div>
-              <div class="text-subtitle2">Opacité du jeton</div>
-              <div class="text-caption text-grey">
-                Détermine la transparence du jeton sur la scône (1 = opaque, 0 = invisible).
-              </div>
-              <div class="row items-center q-gutter-md q-mt-sm justify-center">
+            <div class="field-group">
+              <div class="field-label">Opacité du jeton</div>
+              <div class="field-desc">Transparence du jeton sur la scène (1 = opaque, 0 = invisible).</div>
+              <div class="slider-row q-mt-sm">
                 <q-slider
                   v-model.number="form.tokenOpacity"
-                  :min="0"
-                  :max="1"
-                  :step="0.05"
-                  color="primary"
-                  class="col-6"
+                  :min="0" :max="1" :step="0.05"
+                  color="primary" dark
+                  class="slider-track"
                 />
                 <q-input
                   v-model.number="form.tokenOpacity"
-                  dense
-                  outlined
+                  dense outlined dark color="primary"
                   type="number"
-                  label="Opacité"
-                  class="col-3"
+                  class="dialog-input slider-input"
                 />
               </div>
             </div>
           </q-tab-panel>
 
-          <q-tab-panel name="vision" class="q-pa-md column q-gutter-md">
-            <!-- Vision activée -->
-            <div>
-              <div class="text-subtitle2">Vision activée</div>
-              <div class="text-caption text-grey">
-                Permet au jeton de voir les zones éclairées dans son champ de vision.
-              </div>
-              <q-toggle
-                v-model="form.visionEnabled"
-                color="primary"
-                emit-value
-                map-options
-                outlined
-                dense
-                class="q-mt-sm"
-              />
+          <!-- VISION -->
+          <q-tab-panel name="vision" class="panel-content">
+            <div class="field-group">
+              <div class="field-label">Vision activée</div>
+              <div class="field-desc">Permet au jeton de voir les zones éclairées dans son champ de vision.</div>
+              <q-toggle v-model="form.visionEnabled" dark color="primary" class="q-mt-sm" />
             </div>
 
-            <!-- Portée de vision -->
-            <div>
-              <div class="text-subtitle2">Portée de vision (ft)</div>
-              <div class="text-caption text-grey">
-                Distance maximale visible sans source de lumière.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Portée de vision (cases)</div>
+              <div class="field-desc">Distance maximale visible sans source de lumière.</div>
               <q-input
                 v-model.number="form.visionRangeMeters"
-                type="number"
-                outlined
-                dense
-                emit-value
-                map-options
-                class="q-mt-sm"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
               />
             </div>
 
-            <!-- Angle de vision -->
-            <div>
-              <div class="text-subtitle2">Angle de vision (degrés)</div>
-              <div class="text-caption text-grey">Angle du cône de vision (par défaut 360Â°).</div>
+            <div class="field-group">
+              <div class="field-label">Angle de vision (degrés)</div>
+              <div class="field-desc">Angle du cône de vision (par défaut 360°).</div>
               <q-input
                 v-model.number="form.visionAngleDeg"
-                type="number"
-                outlined
-                dense
-                emit-value
-                map-options
-                class="q-mt-sm"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
               />
             </div>
 
-            <!-- Mode de vision -->
-            <div>
-              <div class="text-subtitle2">Mode de vision</div>
-              <div class="text-caption text-grey">
-                Applique un effet visuel représentant un type de perception spécial.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Mode de vision</div>
+              <div class="field-desc">Effet visuel représentant un type de perception spécial.</div>
               <q-select
                 v-model="form.visionMode"
                 :options="[
@@ -326,141 +239,91 @@
                   { label: 'Vision aveugle', value: 'blindsight' },
                   { label: 'Vision véritable', value: 'truesight' },
                 ]"
-                emit-value
-                map-options
-                outlined
-                dense
-                class="q-mt-sm"
+                emit-value map-options
+                outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
               />
             </div>
           </q-tab-panel>
-          <q-tab-panel name="lumiere" class="q-pa-md column q-gutter-md">
-            <!-- lumière activée -->
-            <div>
-              <div class="text-subtitle2">lumière activée</div>
-              <div class="text-caption text-grey">
-                Permet au jeton d'émettre de la lumière visible sur la scône.
-              </div>
-              <q-toggle
-                v-model="form.lightEnabled"
-                color="primary"
-                emit-value
-                map-options
-                outlined
-                dense
-                class="q-mt-sm"
-              />
+
+          <!-- LUMIÈRE -->
+          <q-tab-panel name="lumiere" class="panel-content">
+            <div class="field-group">
+              <div class="field-label">Lumière activée</div>
+              <div class="field-desc">Permet au jeton d'émettre de la lumière visible sur la scène.</div>
+              <q-toggle v-model="form.lightEnabled" dark color="primary" class="q-mt-sm" />
             </div>
 
-            <!-- Portée de la lumière -->
-            <div>
-              <div class="text-subtitle2">Portée de la lumière (ft)</div>
-              <div class="text-caption text-grey">
-                Distance maximale d'éclairage complet autour du jeton.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Portée de la lumière (cases)</div>
+              <div class="field-desc">Distance maximale d'éclairage complet autour du jeton.</div>
               <q-input
                 v-model.number="form.lightRangeMeters"
-                type="number"
-                outlined
-                dense
-                class="q-mt-sm"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
                 :rules="[(v) => v >= 0 || '≥ 0']"
               />
             </div>
 
-            <!-- Atténuation -->
-            <div>
-              <div class="text-subtitle2">Atténuation (ft)</div>
-              <div class="text-caption text-grey">
-                Distance partir de laquelle la lumière commence faiblir.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Atténuation (cases)</div>
+              <div class="field-desc">Distance à partir de laquelle la lumière commence à faiblir.</div>
               <q-input
                 v-model.number="form.lightAttenuationMeters"
-                type="number"
-                outlined
-                dense
-                class="q-mt-sm"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
                 :rules="[(v) => v >= 0 || '≥ 0']"
               />
             </div>
 
-            <!-- Angle -->
-            <div>
-              <div class="text-subtitle2">Angle de la lumière (degrés)</div>
-              <div class="text-caption text-grey">
-                Angle du cône lumineux (par défaut 360Â° pour une lumière omnidirectionnelle).
-              </div>
+            <div class="field-group">
+              <div class="field-label">Angle de la lumière (degrés)</div>
+              <div class="field-desc">Angle du cône lumineux (360° = omnidirectionnel).</div>
               <q-input
                 v-model.number="form.lightAngleDeg"
-                type="number"
-                outlined
-                dense
-                class="q-mt-sm"
-                :rules="[(v) => (v >= 0 && v <= 360) || '0-360']"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
+                :rules="[(v) => (v >= 0 && v <= 360) || '0–360']"
               />
             </div>
 
-            <!-- Couleur -->
-            <div>
-              <div class="text-subtitle2">Couleur de la lumière</div>
-              <div class="text-caption text-grey">
-                Détermine la teinte du halo lumineux projeté.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Couleur de la lumière</div>
+              <div class="field-desc">Teinte du halo lumineux projeté.</div>
               <q-input
-                filled
-                readonly
+                filled readonly
                 v-model="form.lightColorHex"
-                class="q-mt-sm"
+                dark color="primary"
                 label="Couleur sélectionnée"
+                class="dialog-input q-mt-sm"
               >
+                <template #prepend>
+                  <div class="color-swatch" :style="{ backgroundColor: form.lightColorHex }" />
+                </template>
                 <template #append>
-                  <q-icon name="colorize" class="cursor-pointer">
+                  <q-icon name="mdi-eyedropper" class="cursor-pointer" color="primary">
                     <q-popup-proxy cover transition-show="scale" transition-hide="scale">
                       <q-color v-model="form.lightColorHex" format-model="hex" no-header />
                     </q-popup-proxy>
                   </q-icon>
                 </template>
-
-                <template #prepend>
-                  <div
-                    :style="{
-                      backgroundColor: form.lightColorHex,
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '6px',
-                      border: '1px solid #ccc',
-                    }"
-                  />
-                </template>
               </q-input>
             </div>
 
-            <!-- Intensité -->
-            <div>
-              <div class="text-subtitle2">Intensité</div>
-              <div class="text-caption text-grey">
-                Contrôle la luminosité du faisceau entre 0 (faible) et 1 (forte).
-              </div>
+            <div class="field-group">
+              <div class="field-label">Intensité</div>
+              <div class="field-desc">Luminosité du faisceau entre 0 (faible) et 1 (forte).</div>
               <q-slider
                 v-model.number="form.lightIntensity"
-                :min="0"
-                :max="1"
-                :step="0.05"
-                color="primary"
-                emit-value
-                map-options
-                outlined
-                dense
+                :min="0" :max="1" :step="0.05"
+                color="primary" dark
                 class="q-mt-sm"
               />
             </div>
 
-            <!-- Animation -->
-            <div>
-              <div class="text-subtitle2">Animation de lumière</div>
-              <div class="text-caption text-grey">
-                Simule un effet visuel comme une torche vacillante ou une pulsation magique.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Animation de lumière</div>
+              <div class="field-desc">Simule une torche vacillante ou une pulsation magique.</div>
               <q-select
                 v-model="form.lightAnimation"
                 :options="[
@@ -468,67 +331,51 @@
                   { label: 'Feu', value: 'torch' },
                   { label: 'Pulsation', value: 'pulse' },
                 ]"
-                emit-value
-                map-options
-                outlined
-                dense
-                class="q-mt-sm"
+                emit-value map-options
+                outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
               />
             </div>
 
-            <!-- Visibilité par lumière -->
-            <div>
-              <div class="text-subtitle2">Portée de visibilité par lumière (cases)</div>
-              <div class="text-caption text-grey">
-                Distance (en cases) depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision.
-                0 = désactivé.
-              </div>
+            <div class="field-group">
+              <div class="field-label">Portée de visibilité par lumière (cases)</div>
+              <div class="field-desc">Distance depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision. 0 = désactivé.</div>
               <q-input
                 v-model.number="form.lightVisibilityRange"
-                type="number"
-                outlined
-                dense
-                class="q-mt-sm"
-                :min="0"
-                :step="1"
+                type="number" outlined dense dark color="primary"
+                class="dialog-input q-mt-sm"
+                :min="0" :step="1"
               />
             </div>
           </q-tab-panel>
         </q-tab-panels>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right">
+      <div class="dialog-footer">
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Annuler</button>
         <q-btn
-          flat
-          label="Annuler"
-          color="grey-6"
-          @click="onDialogCancel"
-          no-caps
-          :disable="loading"
-        />
-        <q-btn
+          unelevated no-caps
+          icon="mdi-content-save-outline"
           label="Enregistrer"
-          icon="save"
-          color="primary"
-          no-caps
           :loading="loading"
+          class="btn-submit"
           @click="submit"
         />
-      </q-card-actions>
+      </div>
+    </div>
+  </q-dialog>
 
-      <q-dialog v-model="openMediaExplorer">
-        <q-card style="width: 90rem; max-width: 80vw">
-          <q-card-section>
-            <MediaExplorer
-              :modelValue="folders"
-              :baseFileUrl="`media/file`"
-              :creatFolder="creatingFolder"
-              @refresh="refresh"
-              @select:file="selectFile"
-            />
-          </q-card-section>
-        </q-card>
-      </q-dialog>
+  <q-dialog v-model="openMediaExplorer">
+    <q-card style="width: 90rem; max-width: 80vw">
+      <q-card-section>
+        <MediaExplorer
+          :modelValue="folders"
+          :baseFileUrl="`media/file`"
+          :creatFolder="creatingFolder"
+          @refresh="refresh"
+          @select:file="selectFile"
+        />
+      </q-card-section>
     </q-card>
   </q-dialog>
 </template>
@@ -564,22 +411,16 @@ const form = ref({
   name: '',
   typeId: '' as string | null,
   ownerId: '' as string | null,
-  mediaFileId: '' as string | null, // portrait
-  tokenMediaFileId: '' as string | null, // image du jeton
-
-  // Apparence
+  mediaFileId: '' as string | null,
+  tokenMediaFileId: '' as string | null,
   tokenWidthCells: 1 as number,
   tokenHeightCells: 1 as number,
   tokenScaleRatio: 1 as number,
   tokenOpacity: 1 as number,
-
-  // Vision
   visionEnabled: false as boolean,
   visionRangeMeters: 0 as number,
   visionAngleDeg: 360 as number,
   visionMode: 'basic' as 'basic' | 'darkvision' | 'blindsight' | 'truesight',
-
-  // lumière
   lightEnabled: false as boolean,
   lightRangeMeters: 0 as number,
   lightAttenuationMeters: 0 as number,
@@ -622,20 +463,14 @@ onMounted(async () => {
   form.value.ownerId = c.owner?.id || null;
   form.value.mediaFileId = c.mediaFileId || null;
   form.value.tokenMediaFileId = c.tokenMediaFileId || null;
-
-  // Apparence
   form.value.tokenWidthCells = c.tokenWidthCells ?? 1;
   form.value.tokenHeightCells = c.tokenHeightCells ?? 1;
   form.value.tokenScaleRatio = c.tokenScaleRatio ?? 1;
   form.value.tokenOpacity = c.tokenOpacity ?? 1;
-
-  // Vision
   form.value.visionEnabled = c.visionEnabled ?? false;
   form.value.visionRangeMeters = c.visionRangeMeters ?? 0;
   form.value.visionAngleDeg = c.visionAngleDeg ?? 360;
   form.value.visionMode = c.visionMode ?? 'basic';
-
-  // lumière
   form.value.lightEnabled = c.lightEnabled ?? false;
   form.value.lightRangeMeters = c.lightRangeMeters ?? 0;
   form.value.lightAttenuationMeters = c.lightAttenuationMeters ?? 0;
@@ -646,13 +481,7 @@ onMounted(async () => {
   form.value.lightVisibilityRange = c.lightVisibilityRange ?? 0;
   form.value.isLore = c.isLore ?? false;
   form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
-
-  creatingFolder.value = {
-    entityId: c.id,
-    entityType: 'Character',
-    name: null,
-    parentId: null,
-  };
+  creatingFolder.value = { entityId: c.id, entityType: 'Character', name: null, parentId: null };
   await refresh();
 });
 
@@ -685,17 +514,14 @@ async function submit() {
       owner: form.value.ownerId ? { id: form.value.ownerId } : undefined,
       mediaFileId: form.value.mediaFileId as string,
       tokenMediaFileId: form.value.tokenMediaFileId || undefined,
-      // Apparence
       tokenWidthCells: form.value.tokenWidthCells,
       tokenHeightCells: form.value.tokenHeightCells,
       tokenScaleRatio: form.value.tokenScaleRatio,
       tokenOpacity: form.value.tokenOpacity,
-      // Vision
       visionEnabled: form.value.visionEnabled,
       visionRangeMeters: form.value.visionRangeMeters,
       visionAngleDeg: form.value.visionAngleDeg,
       visionMode: form.value.visionMode,
-      // lumière
       lightEnabled: form.value.lightEnabled,
       lightRangeMeters: form.value.lightRangeMeters,
       lightAttenuationMeters: form.value.lightAttenuationMeters,
@@ -718,9 +544,280 @@ async function submit() {
 }
 </script>
 
-<style scoped>
-.dialog-card {
+<style scoped lang="scss">
+.char-config-dialog {
   width: 600px;
-  max-width: 95vw;
+  max-width: 96vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.82);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #eef2ff;
+}
+
+.header-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #6366f1 0%, #a78bfa 55%, #f59e0b 100%);
+  flex-shrink: 0;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: rgba(99, 102, 241, 0.08);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a78bfa;
+}
+
+.header-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #eef2ff;
+}
+
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(167, 139, 250, 0.1);
+  flex-shrink: 0;
+}
+
+// Tabs
+.char-tabs {
+  background: transparent;
+  flex-shrink: 0;
+  padding: 0 8px;
+
+  :deep(.q-tab) {
+    color: rgba(165, 180, 252, 0.5);
+    font-size: 13px;
+  }
+  :deep(.q-tab--active) {
+    color: #818cf8;
+  }
+  :deep(.q-tab__indicator) {
+    height: 2px;
+  }
+}
+
+.tabs-separator {
+  height: 1px;
+  background: rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.char-panels {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+
+  :deep(.q-tab-panel) {
+    background: transparent;
+  }
+}
+
+// Panel layout
+.panel-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(165, 180, 252, 0.85);
+  font-family: 'Inter', sans-serif;
+}
+
+.field-desc {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.4);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+
+// Image picker
+.image-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  margin-top: 8px;
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 12px;
+}
+
+.image-thumb {
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+}
+
+.image-thumb--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px dashed rgba(167, 139, 250, 0.25);
+}
+
+// Field layouts
+.fields-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.fields-row {
+  display: flex;
+  gap: 12px;
+
+  .dialog-input {
+    flex: 1;
+  }
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .slider-track {
+    flex: 1;
+  }
+
+  .slider-input {
+    width: 80px;
+    flex-shrink: 0;
+  }
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+}
+
+// Input overrides (dark glass theme)
+.dialog-input {
+  :deep(.q-field__control) {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined .q-field__control:before) {
+    border-color: rgba(167, 139, 250, 0.2);
+    border-radius: 8px;
+  }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) {
+    color: rgba(165, 180, 252, 0.55);
+    font-family: 'Inter', sans-serif;
+  }
+  :deep(.q-field__native),
+  :deep(.q-field__input) {
+    color: #eef2ff;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+  }
+  :deep(.q-field__native::placeholder) {
+    color: rgba(165, 180, 252, 0.28);
+  }
+  :deep(.q-select__dropdown-icon) {
+    color: rgba(165, 180, 252, 0.45);
+  }
+  :deep(.q-field--error .q-field__bottom) {
+    color: #f87171;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+  }
+}
+
+// Footer buttons
+.btn-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.55);
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: color 150ms, background 150ms;
+  font-family: 'Inter', sans-serif;
+
+  &:hover {
+    color: rgba(165, 180, 252, 0.9);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 20px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4) !important;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
+    transform: translateY(-1px);
+  }
 }
 </style>
