@@ -97,8 +97,9 @@ ok "Stack démarrée"
 
 # --- 7. Attendre l'API ---
 log "Attente démarrage API (migrations EF Core incluses)..."
-MAX=30
+MAX=60
 COUNT=0
+API_READY=false
 until curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" | grep -qE "^(200|403|400)$"; do
     COUNT=$((COUNT+1))
     if [ $COUNT -ge $MAX ]; then
@@ -107,7 +108,11 @@ until curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/boo
     fi
     sleep 3
 done
-ok "API prête"
+if curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" | grep -qE "^(200|403|400)$"; then
+    ok "API prête"
+else
+    warn "API toujours inaccessible. Le déploiement continue mais vérifie les logs."
+fi
 
 # --- 8. Bootstrap (optionnel) ---
 if [ "$DO_BOOTSTRAP" = true ]; then
