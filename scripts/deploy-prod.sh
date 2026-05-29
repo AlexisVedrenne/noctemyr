@@ -88,7 +88,9 @@ else
     ok "api.$DOMAIN -> $IP_API"
 fi
 
-# --- 6. Build + démarrage ---
+# --- 6. Down + Build + démarrage ---
+log "Arrêt de la stack existante..."
+docker compose down
 log "Build et démarrage de la stack prod..."
 docker compose up -d --build
 ok "Stack démarrée"
