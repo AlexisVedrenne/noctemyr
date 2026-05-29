@@ -23,8 +23,8 @@ namespace Noctaris.GameSystems
                 ApplyPatch(sheet, patch, patchJson);
 
             var statSum = sheet.Force + sheet.Agilite + sheet.Esprit + sheet.Social;
-            if (statSum > 6)
-                throw new Exceptions.AppException($"La somme des statistiques ne peut pas dépasser 6 (actuel : {statSum}).", 400);
+            if (statSum > sheet.StatPool)
+                throw new Exceptions.AppException($"La somme des statistiques ne peut pas dépasser {sheet.StatPool} (actuel : {statSum}).", 400);
 
             // Recalcul des dérivés
             sheet.PvMax = 10 + sheet.Force;
@@ -34,7 +34,14 @@ namespace Noctaris.GameSystems
             int agiliteEffective = sheet.Agilite + ArmorAgilityPenalty(sheet.Armor);
             sheet.Defense = 10 + agiliteEffective + ArmorDefenseBonus(sheet.Armor);
 
-            sheet.ManaMax = sheet.MagicEnabled ? (5 + sheet.Esprit) : 0;
+            sheet.ManaMax = sheet.Talent switch
+            {
+                "mage_ne"   => 6 + sheet.Esprit,
+                "berserker" => 4 + sheet.Force,
+                "tireur"    => 4 + sheet.Agilite,
+                "agile"     => 4 + sheet.Agilite,
+                _           => 0,
+            };
             if (sheet.ManaCurrent > sheet.ManaMax) sheet.ManaCurrent = sheet.ManaMax;
             if (sheet.ManaCurrent < 0) sheet.ManaCurrent = 0;
 
@@ -62,7 +69,9 @@ namespace Noctaris.GameSystems
             if (obj.ContainsKey("armor"))           target.Armor = patch.Armor;
             if (obj.ContainsKey("talent"))          target.Talent = patch.Talent;
             if (obj.ContainsKey("spells"))          target.Spells = patch.Spells;
+            if (obj.ContainsKey("techniques"))      target.Techniques = patch.Techniques;
             if (obj.ContainsKey("magicEnabled"))    target.MagicEnabled = patch.MagicEnabled;
+            if (obj.ContainsKey("statPool"))        target.StatPool = Math.Clamp(patch.StatPool, 1, 12);
         }
 
         private static SimpleJdrSheet DefaultSheet() => new()
@@ -73,7 +82,9 @@ namespace Noctaris.GameSystems
             Defense = 10,
             Weapon = null, Armor = null, Talent = null,
             Spells = [],
+            Techniques = [null, null, null],
             MagicEnabled = false,
+            StatPool = 6,
         };
 
         private static int ArmorDefenseBonus(string? armor) => armor switch
@@ -107,6 +118,8 @@ namespace Noctaris.GameSystems
         public string? Armor { get; set; }
         public string? Talent { get; set; }
         public List<string> Spells { get; set; } = [];
+        public List<string?> Techniques { get; set; } = [];
         public bool MagicEnabled { get; set; }
+        public int StatPool { get; set; } = 6;
     }
 }

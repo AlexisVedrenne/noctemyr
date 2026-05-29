@@ -26,21 +26,22 @@ export interface SimpleJdrSheet {
   armor: ArmorKey | null
   talent: TalentKey | null
   spells: SpellKey[]
-  techniques: TechniqueKey[]
+  techniques: (TechniqueKey | null)[]
   magicEnabled: boolean
+  statPool: number
 }
 
-export const WEAPONS: Record<WeaponKey, { label: string; dice: string }> = {
+export const WEAPONS: Record<WeaponKey, { label: string; dice: string; requires?: Partial<Record<StatKey, number>> }> = {
   dague:        { label: 'Dague',        dice: '1d4' },
-  epee:         { label: 'Épée',         dice: '1d6' },
-  hache_lourde: { label: 'Hache lourde', dice: '1d8' },
-  arc:          { label: 'Arc',          dice: '1d6' },
+  epee:         { label: 'Épée',         dice: '1d6', requires: { force: 1 } },
+  hache_lourde: { label: 'Hache lourde', dice: '1d8', requires: { force: 3 } },
+  arc:          { label: 'Arc',          dice: '1d6', requires: { agilite: 1 } },
 }
 
-export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPenalty: number }> = {
-  legere:  { label: 'Légère',  defBonus: 1, agiPenalty: 0  },
-  moyenne: { label: 'Moyenne', defBonus: 2, agiPenalty: -1 },
-  lourde:  { label: 'Lourde',  defBonus: 3, agiPenalty: -2 },
+export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPenalty: number; requires?: Partial<Record<StatKey, number>> }> = {
+  legere:  { label: 'Légère',  defBonus: 1, agiPenalty: 0,  requires: { force: 1 } },
+  moyenne: { label: 'Moyenne', defBonus: 2, agiPenalty: -1, requires: { force: 2 } },
+  lourde:  { label: 'Lourde',  defBonus: 3, agiPenalty: -2, requires: { force: 3 } },
 }
 
 export const TALENTS: Record<TalentKey, { label: string; description: string }> = {
@@ -77,17 +78,18 @@ export interface TechniqueDefinition {
   label: string
   description: string
   icon: string
+  cost: number
 }
 
 export const TECHNIQUES: Record<TechniqueKey, TechniqueDefinition> = {
-  frappe_puissante: { label: 'Frappe puissante', description: '+1d4 dégâts bonus',            icon: 'mdi-axe' },
-  parade:           { label: 'Parade',           description: 'Annule une attaque reçue',     icon: 'mdi-shield-sword' },
-  cri_de_guerre:    { label: 'Cri de guerre',    description: 'Alliés +1 attaque ce tour',    icon: 'mdi-bullhorn' },
-  tir_precis:       { label: 'Tir précis',       description: 'Ignore 3 pts de défense',      icon: 'mdi-target-arrow' },
-  esquive:          { label: 'Esquive',          description: '+2 défense ce tour',            icon: 'mdi-run-fast' },
-  riposte:          { label: 'Riposte',          description: 'Contre-attaque 1d6 si raté',   icon: 'mdi-sword-cross' },
-  premiers_secours: { label: 'Premiers secours', description: 'Soigne 1d4 PV (hors combat)',  icon: 'mdi-medical-bag' },
-  intimidation:     { label: 'Intimidation',     description: 'Ennemi ciblé −2 attaque',      icon: 'mdi-account-alert' },
+  frappe_puissante: { label: 'Frappe puissante', description: '+1d4 dégâts bonus',            icon: 'mdi-axe',           cost: 1 },
+  cri_de_guerre:    { label: 'Cri de guerre',    description: 'Alliés +1 attaque ce tour',    icon: 'mdi-bullhorn',      cost: 1 },
+  premiers_secours: { label: 'Premiers secours', description: 'Soigne 1d4 PV (hors combat)',  icon: 'mdi-medical-bag',   cost: 1 },
+  intimidation:     { label: 'Intimidation',     description: 'Ennemi ciblé −2 attaque',      icon: 'mdi-account-alert', cost: 1 },
+  esquive:          { label: 'Esquive',          description: '+2 défense ce tour',            icon: 'mdi-run-fast',      cost: 2 },
+  riposte:          { label: 'Riposte',          description: 'Contre-attaque 1d6 si raté',   icon: 'mdi-sword-cross',   cost: 2 },
+  tir_precis:       { label: 'Tir précis',       description: 'Ignore 3 pts de défense',      icon: 'mdi-target-arrow',  cost: 2 },
+  parade:           { label: 'Parade',           description: 'Annule une attaque reçue',     icon: 'mdi-shield-sword',  cost: 3 },
 }
 
 export const STAT_LABELS: Record<StatKey, string> = {
@@ -105,8 +107,9 @@ export function defaultSheet(): SimpleJdrSheet {
     defense: 10,
     weapon: null, armor: null, talent: null,
     spells: [],
-    techniques: [],
+    techniques: [null, null, null],
     magicEnabled: false,
+    statPool: 6,
   }
 }
 
@@ -114,7 +117,11 @@ export function parseSheet(sheetData: string | null | undefined): SimpleJdrSheet
   if (!sheetData) return defaultSheet()
   try {
     const parsed = JSON.parse(sheetData) as Partial<SimpleJdrSheet>
-    return { ...defaultSheet(), ...parsed }
+    const merged = { ...defaultSheet(), ...parsed }
+    if (!Array.isArray(merged.techniques)) merged.techniques = [null, null, null]
+    while (merged.techniques.length < 3) merged.techniques.push(null)
+    if (!Array.isArray(merged.spells)) merged.spells = []
+    return merged
   } catch {
     return defaultSheet()
   }
