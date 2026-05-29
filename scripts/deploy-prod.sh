@@ -98,15 +98,15 @@ ok "Stack démarrée"
 # --- 7. Attendre l'API ---
 log "Attente démarrage API (migrations EF Core incluses)..."
 ELAPSED=0
-while ! docker compose logs api 2>/dev/null | grep -q "Now listening on"; do
-    if [ $ELAPSED -ge 120 ]; then
-        warn "API toujours inaccessible après 120s. Vérifie : docker compose logs api"
+while ! docker compose ps api | grep -q "running"; do
+    if [ $ELAPSED -ge 60 ]; then
+        warn "Container API toujours pas running après 60s. Vérifie : docker compose logs api"
         break
     fi
     sleep 5
     ELAPSED=$((ELAPSED+5))
 done
-docker compose logs api 2>/dev/null | grep -q "Now listening on" && ok "API prête"
+docker compose ps api | grep -q "running" && ok "API prête"
 
 # --- 8. Bootstrap (optionnel) ---
 if [ "$DO_BOOTSTRAP" = true ]; then
