@@ -419,7 +419,13 @@ async function adjustStat(key: StatKey, delta: number) {
   if (next < 0) return
   if (next > STAT_MAX_PER) return
   if (delta > 0 && statPointsRemaining.value <= 0) return
-  await patchField(key, next)
+  if (key === 'force') {
+    const newPvMax = 20 + next * 2
+    const newPvCurrent = Math.min(sheet.value.pvCurrent, newPvMax)
+    await patch({ force: next, pvMax: newPvMax, pvCurrent: newPvCurrent })
+  } else {
+    await patchField(key, next)
+  }
 }
 
 // ── Talent (class) ────────────────────────────────────────────────────
@@ -469,7 +475,7 @@ async function castSpell(key: SpellKey) {
     const e = sheet.value.esprit
     const sign = e >= 0 ? `+${e}` : `${e}`
     switch (key) {
-      case 'projectile_magique': await applyDmgSpell(`1d6${e !== 0 ? sign : ''}`, '⚡ Projectile magique'); break
+      case 'projectile_magique': await applyDmgSpell(`1d4${e !== 0 ? sign : ''}`, '⚡ Projectile magique'); break
       case 'givre':              await applyDmgSpell('1d4', '❄️ Givre'); break
       case 'eclair':             await applyDmgSpell('1d4', '🌩️ Éclair aveuglant'); break
       case 'soin':               await applyHealSpell('1d8', '💚 Soin', false); break
@@ -584,7 +590,7 @@ async function resolveAttack(config: AttackConfig) {
   const dmgSign = dmgStatVal > 0 ? `+${dmgStatVal}` : dmgStatVal < 0 ? `${dmgStatVal}` : ''
   const dmgFormula = `${weaponD}${dmgSign}`
 
-  const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 5 ? 2 : 0
+  const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 10 ? 2 : 0
   const finalDmgFormula = rageBonus > 0 ? `${dmgFormula}+${rageBonus}` : dmgFormula
 
   const t = props.target

@@ -366,17 +366,15 @@
   </q-dialog>
 
   <q-dialog v-model="openMediaExplorer">
-    <q-card style="width: 90rem; max-width: 80vw">
-      <q-card-section>
-        <MediaExplorer
-          :modelValue="folders"
-          :baseFileUrl="`media/file`"
-          :creatFolder="creatingFolder"
-          @refresh="refresh"
-          @select:file="selectFile"
-        />
-      </q-card-section>
-    </q-card>
+    <div class="media-explorer-wrapper">
+      <MediaExplorer
+        :modelValue="folders"
+        :baseFileUrl="`media/file`"
+        :creatFolder="creatingFolder"
+        @refresh="refresh"
+        @select:file="selectFile"
+      />
+    </div>
   </q-dialog>
 </template>
 
@@ -782,6 +780,18 @@ async function submit() {
     font-family: 'Inter', sans-serif;
     font-size: 11px;
   }
+}
+
+// Media explorer wrapper
+.media-explorer-wrapper {
+  width: 90rem;
+  max-width: 80vw;
+  background: rgba(20, 17, 56, 0.95);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 // Footer buttons

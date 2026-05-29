@@ -27,7 +27,7 @@ namespace Noctaris.GameSystems
                 throw new Exceptions.AppException($"La somme des statistiques ne peut pas dépasser {sheet.StatPool} (actuel : {statSum}).", 400);
 
             // Recalcul des dérivés
-            sheet.PvMax = 10 + sheet.Force;
+            sheet.PvMax = 20 + sheet.Force * 2;
             if (sheet.PvCurrent > sheet.PvMax) sheet.PvCurrent = sheet.PvMax;
             if (sheet.PvCurrent < 0) sheet.PvCurrent = 0;
 
@@ -36,10 +36,8 @@ namespace Noctaris.GameSystems
 
             sheet.ManaMax = sheet.Talent switch
             {
-                "mage_ne"   => 6 + sheet.Esprit,
-                "berserker" => 4 + sheet.Force,
-                "tireur"    => 4 + sheet.Agilite,
-                "agile"     => 4 + sheet.Agilite,
+                "mage_ne"   => 10 + sheet.Esprit,
+                not null    => 10,
                 _           => 0,
             };
             if (sheet.ManaCurrent > sheet.ManaMax) sheet.ManaCurrent = sheet.ManaMax;
@@ -77,7 +75,7 @@ namespace Noctaris.GameSystems
         private static SimpleJdrSheet DefaultSheet() => new()
         {
             Force = 0, Agilite = 0, Esprit = 0, Social = 0,
-            PvMax = 10, PvCurrent = 10,
+            PvMax = 20, PvCurrent = 20,
             ManaMax = 0, ManaCurrent = 0,
             Defense = 10,
             Weapon = null, Armor = null, Talent = null,

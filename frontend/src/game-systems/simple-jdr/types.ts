@@ -45,9 +45,9 @@ export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPena
 }
 
 export const TALENTS: Record<TalentKey, { label: string; description: string }> = {
-  berserker: { label: 'Berserker', description: '+2 dégâts sous 5 PV' },
+  berserker: { label: 'Berserker', description: '+2 dégâts sous 10 PV' },
   tireur:    { label: 'Tireur',    description: '+2 attaque à distance' },
-  mage_ne:   { label: 'Mage né',  description: '+3 mana max' },
+  mage_ne:   { label: 'Mage né',  description: '10+esprit mana max' },
   agile:     { label: 'Agile',    description: '+2 initiative' },
 
 }
@@ -61,7 +61,7 @@ export interface SpellDefinition {
 
 export const SPELLS: Record<SpellKey, SpellDefinition> = {
   // Tier 1 — 1 mana
-  projectile_magique: { label: 'Projectile',    cost: 1, effect: '1d6+esprit dégâts',        tier: 1 },
+  projectile_magique: { label: 'Projectile',    cost: 1, effect: '1d4+esprit dégâts',        tier: 1 },
   givre:              { label: 'Givre',          cost: 1, effect: '1d4 dégâts, cible ralentie', tier: 1 },
   eclair:             { label: 'Éclair',         cost: 1, effect: '1d4 dégâts, cible −2 atk',  tier: 1 },
   // Tier 2 — 2 mana
@@ -102,8 +102,8 @@ export const STAT_LABELS: Record<StatKey, string> = {
 export function defaultSheet(): SimpleJdrSheet {
   return {
     force: 0, agilite: 0, esprit: 0, social: 0,
-    pvMax: 10, pvCurrent: 10,
-    manaMax: 0, manaCurrent: 0,
+    pvMax: 20, pvCurrent: 20,
+    manaMax: 10, manaCurrent: 10,
     defense: 10,
     weapon: null, armor: null, talent: null,
     spells: [],
@@ -121,6 +121,15 @@ export function parseSheet(sheetData: string | null | undefined): SimpleJdrSheet
     if (!Array.isArray(merged.techniques)) merged.techniques = [null, null, null]
     while (merged.techniques.length < 3) merged.techniques.push(null)
     if (!Array.isArray(merged.spells)) merged.spells = []
+    // Migrate old characters created before the rebalance
+    if (merged.pvMax <= 10) {
+      merged.pvMax = 20 + merged.force * 2
+      merged.pvCurrent = merged.pvMax
+    }
+    if (merged.manaMax < 10) {
+      merged.manaMax = 10
+      merged.manaCurrent = 10
+    }
     return merged
   } catch {
     return defaultSheet()

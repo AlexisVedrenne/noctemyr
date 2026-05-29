@@ -20,14 +20,6 @@
             </q-avatar>
             <div class="col min-width-0">
               <div class="panel-char-name ellipsis">{{ character.name }}</div>
-              <template v-if="summary">
-                <div v-for="res in summary.resources" :key="res.key" class="row items-center q-mt-xs" style="gap: 6px">
-                  <div class="res-bar-track col">
-                    <div class="res-bar-fill" :style="resourceBarStyle(res)" />
-                  </div>
-                  <span class="hp-label">{{ res.current }}/{{ res.max }}</span>
-                </div>
-              </template>
             </div>
             <q-btn flat round dense size="xs" icon="close" color="grey-6"
               @click="emit('update:modelValue', false)" />
@@ -236,7 +228,7 @@ import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { InventoryStore } from 'src/stores/inventory';
 import { CombatStore } from 'src/stores/combat';
 import { api } from 'src/boot/axios';
-import type { SheetSummary, SheetResourceSummary } from 'src/game-systems/sheetSummary';
+import type { SheetSummary } from 'src/game-systems/sheetSummary';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import MapPinViewer from './MapPinViewer.vue';
 import SimpleJdrCharacterSheet from 'src/game-systems/simple-jdr/SimpleJdrCharacterSheet.vue';
@@ -297,24 +289,6 @@ function avatarColor(name: string): string {
 }
 
 const summary = ref<SheetSummary | null>(null);
-
-function resourceBarStyle(res: SheetResourceSummary): Record<string, string> {
-  const pct = res.max > 0 ? Math.max(0, Math.min(1, res.current / res.max)) : 0;
-  const width = `${Math.round(pct * 100)}%`;
-  if (res.color === 'hp') {
-    const r = Math.round(179 - pct * (179 - 125));
-    const g = Math.round(38 + pct * (166 - 38));
-    const b = Math.round(30 + pct * (63 - 30));
-    return { width, background: `rgb(${r}, ${g}, ${b})` };
-  }
-  if (res.color === 'mana') {
-    return { width, background: 'linear-gradient(90deg,#5b21b6,#8b5cf6)' };
-  }
-  if (res.color === 'vigueur') {
-    return { width, background: 'linear-gradient(90deg,#b45309,#f59e0b)' };
-  }
-  return { width, background: '#666' };
-}
 
 // ── Inventory ──────────────────────────────────────────────────────
 const addDialogOpen = ref(false);
