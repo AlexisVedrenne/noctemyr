@@ -265,8 +265,12 @@ import { ref, computed, watch } from 'vue'
 import { api } from 'src/boot/axios'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
+import { TokenStore } from 'src/stores/token'
+import { MapStore } from 'src/stores/map'
 import type { CombatTarget } from 'src/game-systems/combatTypes'
 import type { SheetSummary } from 'src/game-systems/sheetSummary'
+import { vfxBus } from 'src/game-systems/vfxBus'
+import { attackVFX, deathVFX, spellVFX, techniqueVFX } from './vfx'
 import {
   parseSheet, WEAPONS, ARMORS, TALENTS, SPELLS, TECHNIQUES, STAT_LABELS,
   type SimpleJdrSheet, type StatKey, type SpellKey, type TechniqueKey, type SpellTier,
@@ -291,7 +295,22 @@ const emit = defineEmits<{
 
 const chatStore = ChatStore()
 const combatStore = CombatStore()
+const tokenStore = TokenStore()
+const mapStore = MapStore()
 const sheet = ref<SimpleJdrSheet>(parseSheet(props.sheetData))
+
+function charPos(characterId?: string): { x: number; y: number } | null {
+  if (!characterId) return null
+  const gs = mapStore.gridSize
+  for (const tokens of Object.values(tokenStore.tokensByStage)) {
+    const t = tokens?.find(tk => tk.character?.id === characterId)
+    if (t) return {
+      x: t.positionX + (t.character?.tokenWidthCells ?? 1) * gs / 2,
+      y: t.positionY + (t.character?.tokenHeightCells ?? 1) * gs / 2,
+    }
+  }
+  return null
+}
 const resolving = ref(false)
 const casting = ref<SpellKey | null>(null)
 const usingTechnique = ref<TechniqueKey | null>(null)
@@ -474,6 +493,10 @@ async function castSpell(key: SpellKey) {
     if (!props.campaignId) return
     const e = sheet.value.esprit
     const sign = e >= 0 ? `+${e}` : `${e}`
+    const srcPos = charPos(props.characterId)
+    const tgtPos = charPos(props.target?.characterId)
+    const fx = spellVFX(key, tgtPos?.x ?? srcPos?.x ?? 0, tgtPos?.y ?? srcPos?.y ?? 0, srcPos?.x, srcPos?.y)
+    fx.forEach(f => vfxBus.emit(f))
     switch (key) {
       case 'projectile_magique': await applyDmgSpell(`1d4${e !== 0 ? sign : ''}`, '⚡ Projectile magique'); break
       case 'givre':              await applyDmgSpell('1d4', '❄️ Givre'); break
@@ -538,6 +561,8 @@ async function useTechnique(key: TechniqueKey) {
   usingTechnique.value = key
   try {
     await patch({ manaCurrent: sheet.value.manaCurrent - cost })
+    const techPos = charPos(props.characterId)
+    if (techPos) techniqueVFX(key, techPos.x, techPos.y).forEach(f => vfxBus.emit(f))
     switch (key) {
       case 'frappe_puissante': await sendRoll('1d4', 'Frappe puissante – dégâts bonus'); break
       case 'parade':           await chatStore.sendMessage('🛡 **Parade** — annule les dégâts de la prochaine attaque reçue', props.campaignId, props.authorId); break
@@ -610,6 +635,12 @@ async function resolveAttack(config: AttackConfig) {
     else if (isNat1) msg += ' 💀 Échec critique'
     else if (hit) msg += ' ✅ Touché'
     else msg += ' ❌ Raté'
+    const srcPos = charPos(props.characterId)
+    const tgtPos = charPos(t.characterId)
+    if (tgtPos) {
+      for (const fx of attackVFX(hit, isNat20, isNat1, tgtPos.x, tgtPos.y, srcPos?.x, srcPos?.y))
+        vfxBus.emit(fx)
+    }
     if (hit && t.characterId) {
       const { total: rawDmg, detail: dmgDetail } = evalFormula(finalDmgFormula)
       const dmg = isNat20 ? rawDmg * 2 : rawDmg
@@ -620,7 +651,10 @@ async function resolveAttack(config: AttackConfig) {
       if (combatStore.session && props.campaignId) {
         await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
       }
-      if (newHp === 0) msg += ' 💀 **Inconscient !**'
+      if (newHp === 0) {
+        msg += ' 💀 **Inconscient !**'
+        if (tgtPos) vfxBus.emit(deathVFX(tgtPos.x, tgtPos.y))
+      }
     }
     await chatStore.sendMessage(msg, props.campaignId, props.authorId)
   } finally { resolving.value = false }

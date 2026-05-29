@@ -17,6 +17,7 @@ import type { FogRenderConfig } from 'src/pixi/FogLayer';
 import { WallLayer } from 'src/pixi/WallLayer';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 import { DayNightLayer } from 'src/pixi/DayNightLayer';
+import { VFXLayer } from 'src/pixi/VFXLayer';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
@@ -77,6 +78,7 @@ const pinLayer = shallowRef<PinLayer | null>(null);
 const fogLayer = shallowRef<FogLayer | null>(null);
 const wallLayer = shallowRef<WallLayer | null>(null);
 const dayNightLayer = shallowRef<DayNightLayer | null>(null);
+const vfxLayer = shallowRef<VFXLayer | null>(null);
 
 const tokenStore = TokenStore();
 
@@ -323,6 +325,9 @@ onMounted(async () => {
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
 
+  const vfl = new VFXLayer(vp, application.ticker);
+  vfxLayer.value = vfl;
+
   await loadBackground(bg);
   syncTokens();
   syncLights();
@@ -356,6 +361,8 @@ onBeforeUnmount(() => {
   wallLayer.value = null;
   dayNightLayer.value?.destroy();
   dayNightLayer.value = null;
+  vfxLayer.value?.destroy();
+  vfxLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
