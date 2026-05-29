@@ -98,7 +98,7 @@ ok "Stack démarrée"
 # --- 7. Attendre l'API ---
 log "Attente démarrage API (migrations EF Core incluses)..."
 ELAPSED=0
-while ! docker compose exec api curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" 2>/dev/null | grep -qE "^(200|403|400)$"; do
+while ! docker compose logs api 2>/dev/null | grep -q "Now listening on"; do
     if [ $ELAPSED -ge 120 ]; then
         warn "API toujours inaccessible après 120s. Vérifie : docker compose logs api"
         break
@@ -106,7 +106,7 @@ while ! docker compose exec api curl -s -o /dev/null -w "%{http_code}" "http://l
     sleep 5
     ELAPSED=$((ELAPSED+5))
 done
-docker compose exec api curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" 2>/dev/null | grep -qE "^(200|403|400)$" && ok "API prête"
+docker compose logs api 2>/dev/null | grep -q "Now listening on" && ok "API prête"
 
 # --- 8. Bootstrap (optionnel) ---
 if [ "$DO_BOOTSTRAP" = true ]; then
