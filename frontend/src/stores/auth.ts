@@ -3,7 +3,7 @@ import { api } from 'src/boot/axios';
 import { LoginDtoSchema, type LoginDto } from 'src/interfaces/ui/auth/loginDto';
 import { UserDtoSchema, type UserDto } from 'src/interfaces/api/user/userDto';
 import session from 'src/plugin/localStorage';
-import { initData } from 'src/boot/data';
+import { initData } from 'src/composables/useInitData';
 
 import notify from 'src/plugin/notify';
 import axios from 'axios';

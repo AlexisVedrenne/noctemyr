@@ -1,0 +1,138 @@
+#!/bin/bash
+# Noctaris — déploiement production VPS Debian
+# Usage : bash scripts/deploy-prod.sh [--install-docker] [--bootstrap]
+
+set -e
+
+INSTALL_DOCKER=false
+DO_BOOTSTRAP=false
+
+for arg in "$@"; do
+    case $arg in
+        --install-docker) INSTALL_DOCKER=true ;;
+        --bootstrap)      DO_BOOTSTRAP=true ;;
+    esac
+done
+
+# --- Couleurs ---
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+log()  { echo -e "${CYAN}[noctaris]${NC} $1"; }
+ok()   { echo -e "${GREEN}[OK]${NC} $1"; }
+warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
+err()  { echo -e "${RED}[ERR]${NC} $1"; exit 1; }
+
+# --- 1. Installer Docker (optionnel) ---
+if [ "$INSTALL_DOCKER" = true ]; then
+    log "Installation Docker..."
+    curl -fsSL https://get.docker.com | sh
+    systemctl enable docker
+    systemctl start docker
+    ok "Docker installé"
+fi
+
+# --- 2. Vérifier Docker ---
+if ! command -v docker &> /dev/null; then
+    err "Docker non trouvé. Lance : bash deploy-prod.sh --install-docker"
+fi
+
+# --- 3. Vérifier .env ---
+if [ ! -f ".env" ]; then
+    warn ".env absent. Création depuis .env.example..."
+    cp .env.example .env
+    err ".env créé. Remplis les valeurs puis relance le script."
+fi
+
+# Vérifier les variables critiques
+for var in DOMAIN POSTGRES_PASSWORD JWT_KEY ACME_EMAIL; do
+    val=$(grep "^${var}=" .env | cut -d '=' -f2-)
+    if [ -z "$val" ] || [[ "$val" == *"changeme"* ]]; then
+        err "Variable $var manquante ou non configurée dans .env"
+    fi
+done
+ok ".env valide"
+
+# --- 4. Préparer volume Traefik ---
+if [ ! -f "traefik/letsencrypt/acme.json" ]; then
+    log "Création volume Traefik Let's Encrypt..."
+    mkdir -p traefik/letsencrypt
+    touch traefik/letsencrypt/acme.json
+    chmod 600 traefik/letsencrypt/acme.json
+    ok "Volume Traefik prêt"
+else
+    # S'assurer que les permissions sont correctes
+    chmod 600 traefik/letsencrypt/acme.json
+fi
+
+# --- 5. Vérifier DNS ---
+DOMAIN=$(grep "^DOMAIN=" .env | cut -d '=' -f2-)
+log "Vérification DNS pour $DOMAIN..."
+
+IP_FRONT=$(dig +short "$DOMAIN" 2>/dev/null | tail -1)
+IP_API=$(dig +short "api.$DOMAIN" 2>/dev/null | tail -1)
+
+if [ -z "$IP_FRONT" ]; then
+    warn "$DOMAIN ne résout pas encore. Le certificat Let's Encrypt échouera."
+    warn "Configure le DNS OVH et attends la propagation avant de continuer."
+else
+    ok "$DOMAIN -> $IP_FRONT"
+fi
+
+if [ -z "$IP_API" ]; then
+    warn "api.$DOMAIN ne résout pas encore."
+else
+    ok "api.$DOMAIN -> $IP_API"
+fi
+
+# --- 6. Build + démarrage ---
+log "Build et démarrage de la stack prod..."
+docker compose up -d --build
+ok "Stack démarrée"
+
+# --- 7. Attendre l'API ---
+log "Attente démarrage API (migrations EF Core incluses)..."
+MAX=30
+COUNT=0
+until curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/api/auth/bootstrap" | grep -qE "^(200|403|400)$"; do
+    COUNT=$((COUNT+1))
+    if [ $COUNT -ge $MAX ]; then
+        warn "API longue à démarrer. Vérifie : docker compose logs api"
+        break
+    fi
+    sleep 3
+done
+ok "API prête"
+
+# --- 8. Bootstrap (optionnel) ---
+if [ "$DO_BOOTSTRAP" = true ]; then
+    log "Bootstrap SuperAdmin..."
+    RESULT=$(curl -s -o /dev/null -w "%{http_code}" \
+        -X POST "http://localhost:8080/api/auth/bootstrap" \
+        -H "Content-Type: application/json" \
+        -d '{"token":"bootstrap","pseudo":"Admin","password":"ChangeMe1!","firstName":"Admin","lastName":"Admin"}')
+
+    if [ "$RESULT" = "200" ]; then
+        ok "SuperAdmin créé. Mot de passe par défaut : ChangeMe1! — CHANGE-LE IMMÉDIATEMENT."
+    elif [ "$RESULT" = "403" ]; then
+        warn "Bootstrap déjà effectué (403). Compte SuperAdmin existe déjà."
+    else
+        warn "Bootstrap retourné HTTP $RESULT. Vérifie les logs."
+    fi
+fi
+
+# --- Résumé ---
+echo ""
+echo -e "${GREEN}=== Déploiement terminé ===${NC}"
+echo ""
+echo "  Frontend  -> https://$DOMAIN"
+echo "  API       -> https://api.$DOMAIN"
+echo ""
+echo "Commandes utiles :"
+echo "  docker compose logs -f          # logs en direct"
+echo "  docker compose ps               # statut services"
+echo "  docker compose restart api      # redémarrer l'API"
+echo "  git pull && docker compose up -d --build   # mise à jour"

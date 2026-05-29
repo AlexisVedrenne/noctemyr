@@ -1,0 +1,24 @@
+services:
+
+  traefik:
+    profiles: ["disabled"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_BASE_URL: http://localhost:8080/api
+    ports:
+      - "3000:80"
+    labels: []
+
+  api:
+    environment:
+      Cors__AllowedOrigins: http://localhost:3000
+    ports:
+      - "8080:8080"
+    labels: []
+
+  db:
+    ports:
+      - "5432:5432"

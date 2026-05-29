@@ -65,10 +65,13 @@ builder.Configuration["Storage:Path"] = uploadPath;
 var key = Encoding.ASCII.GetBytes(builder.Configuration["JwtKey"]);
 
 // --- CORS ---
+var frontendOrigins = builder.Configuration["Cors:AllowedOrigins"]?.Split(',', StringSplitOptions.RemoveEmptyEntries)
+    ?? new[] { "http://localhost:9000" };
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
-        policy.WithOrigins("http://localhost:9000") // ton front Vue/Quasar
+        policy.WithOrigins(frontendOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials());
@@ -201,6 +204,13 @@ builder.Services.AddSwaggerGen(c =>
 
 // --- Build ---
 var app = builder.Build();
+
+// --- Auto-migrations EF Core ---
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<NoctarisContext>();
+    db.Database.Migrate();
+}
 
 // --- Middleware / Pipeline ---
 if (app.Environment.IsDevelopment())
