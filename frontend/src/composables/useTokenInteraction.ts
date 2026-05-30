@@ -32,6 +32,7 @@ export function useTokenInteraction(
   checkPinProximity: (tokenId: string, x: number, y: number) => void,
   setSuppressNextClick: (v: boolean) => void,
   getWalls: () => WallDto[] = () => [],
+  getCampaignStatus: () => string = () => 'Active',
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -65,6 +66,7 @@ export function useTokenInteraction(
   }
 
   function startTokenDrag(t: TokenDto, e: MouseEvent, worldX: number, worldY: number) {
+    if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
     tokenDrag.active = true;
     tokenDrag.tokenId = t.id;
     tokenDrag.dx = worldX - t.positionX;
@@ -173,6 +175,7 @@ export function useTokenInteraction(
   }
 
   function moveSelectedTokenBy(dxCells: number, dyCells: number) {
+    if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
     const id = tokenStore.selected.tokenId;
     if (!id) return;
     const t = getTokens().find((tk) => tk.id === id);

@@ -37,10 +37,23 @@
         <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="spawningTemplateId = null" />
       </div>
 
-      <!-- Pause overlay -->
-      <div v-if="campaignStatus === 'Paused' && !isMJ" class="paused-overlay">
+      <!-- Preparation overlay (joueurs uniquement) -->
+      <div v-if="campaignStatus === 'Preparation' && !isMJ" class="status-overlay">
+        <q-icon name="mdi-castle" size="72px" color="grey-5" />
+        <div class="text-h5 text-grey-4 q-mt-md">Campagne en préparation</div>
+        <div class="text-body2 text-grey-6 q-mt-sm">La partie n'a pas encore commencé. Merci de patienter.</div>
+      </div>
+
+      <!-- Pause overlay (joueurs uniquement) -->
+      <div v-if="campaignStatus === 'Paused' && !isMJ" class="status-overlay">
         <q-icon name="pause_circle" size="72px" color="grey-4" />
         <div class="text-h5 text-grey-4 q-mt-md">Session en pause</div>
+      </div>
+
+      <!-- Ended overlay (joueurs uniquement) -->
+      <div v-if="campaignStatus === 'Ended' && !isMJ" class="status-overlay">
+        <q-icon name="mdi-flag-checkered" size="72px" color="grey-5" />
+        <div class="text-h5 text-grey-4 q-mt-md">La session est terminée</div>
       </div>
 
       <PixiStage
@@ -821,6 +834,7 @@ const doorButtonList = computed(() => {
 });
 
 function onDoorClick(wallId: string, isDoorOpen: boolean, isDoorLocked: boolean): void {
+  if (!isMJ.value && campaignStatus.value !== 'Active') return;
   if (isDoorLocked && !isMJ.value) return;
   const stageId = map.currentStage?.id;
   if (!stageId) return;
@@ -869,6 +883,7 @@ const {
   checkPinProximity,
   setSuppressNextClick,
   () => walls.value,
+  () => campaignStatus.value,
 );
 
 const { onKeyDown, onKeyUp } = useGameKeyboard(
@@ -1223,7 +1238,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-.paused-overlay {
+.status-overlay {
   position: absolute;
   inset: 0;
   z-index: 100;
@@ -1232,7 +1247,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.65);
-  pointer-events: none;
+  pointer-events: all;
 }
 
 .spawn-overlay {
