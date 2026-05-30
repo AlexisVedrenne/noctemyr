@@ -49,7 +49,7 @@ namespace Noctaris.Hubs
         //Fog
         Task FogReset(string stageId);
         //Ping
-        Task PingReceived(string stageId, float x, float y, string senderName);
+        Task PingReceived(string stageId, float x, float y, string senderName, string senderId);
         //Condition
         Task ConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task ConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
@@ -119,10 +119,10 @@ namespace Noctaris.Hubs
             await Clients.Caller.StageTokensSnapshot(stageId, tokens);
         }
 
-        public async Task SendPing(string stageId, float x, float y, string senderName)
+        public async Task SendPing(string stageId, float x, float y, string senderName, string senderId)
         {
             if (!string.IsNullOrWhiteSpace(stageId))
-                await Clients.Group(GroupName("stage", stageId)).PingReceived(stageId, x, y, senderName);
+                await Clients.Group(GroupName("stage", stageId)).PingReceived(stageId, x, y, senderName, senderId);
         }
     }
 }

@@ -197,6 +197,19 @@ namespace Noctaris.Services.CampaignService
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour le rôle.", ex); }
         }
 
+        public async Task UpdatePlayerProfile(Guid campaignId, Guid playerId, Guid currentUserId, string? color, string? pronouns)
+        {
+            try
+            {
+                if (!await IsAuthorizedToManage(campaignId, currentUserId))
+                    throw new AppException("Vous n'êtes pas autorisé à modifier ce joueur.", 401);
+
+                await _campaignRepository.UpdatePlayerProfileAsync(campaignId, playerId, color, pronouns);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour le profil joueur.", ex); }
+        }
+
         public async Task<string> GetMyRole(Guid campaignId, Guid userId)
         {
             try
@@ -226,6 +239,8 @@ namespace Noctaris.Services.CampaignService
                     FirstName = r.User.FirstName,
                     LastName = r.User.LastName,
                     CampaignRole = r.Name.ToString(),
+                    Color = r.Color,
+                    Pronouns = r.Pronouns,
                 }).ToList();
             }
             catch (AppException) { throw; }

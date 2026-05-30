@@ -73,7 +73,7 @@ type Handlers = {
   onConditionAdded?: (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => void;
   onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
   // Ping events
-  onPingReceived?: (stageId: string, x: number, y: number, senderName: string) => void;
+  onPingReceived?: (stageId: string, x: number, y: number, senderName: string, senderId: string) => void;
   // Inventory events
   onInventoryItemAdded?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
   onInventoryItemUpdated?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
@@ -374,9 +374,8 @@ class RealtimeClient {
     );
     this.connection.on(
       'PingReceived',
-      (stageId: string, x: number, y: number, senderName: string) => {
-        // console.debug('[Realtime] PingReceived', { stageId, x, y, senderName });
-        this.handlers.onPingReceived?.(stageId, x, y, senderName);
+      (stageId: string, x: number, y: number, senderName: string, senderId: string) => {
+        this.handlers.onPingReceived?.(stageId, x, y, senderName, senderId);
       },
     );
 
@@ -511,9 +510,9 @@ class RealtimeClient {
     }
   }
 
-  async sendPing(stageId: string, x: number, y: number, senderName: string) {
+  async sendPing(stageId: string, x: number, y: number, senderName: string, senderId: string) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('SendPing', stageId, x, y, senderName);
+      await this.connection.invoke('SendPing', stageId, x, y, senderName, senderId);
     }
   }
 }

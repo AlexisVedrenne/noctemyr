@@ -9,7 +9,7 @@ import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
 export function useGameRealtimeHandlers(
   pixiStageRef: Ref<PixiStageApi | null>,
-  spawnPing: (x: number, y: number, senderName: string) => void,
+  spawnPing: (x: number, y: number, senderName: string, senderId?: string) => void,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -57,9 +57,9 @@ export function useGameRealtimeHandlers(
         if (originClientId === clientId) return;
         tokenStore.removeTokenCondition(stageId, tokenId, conditionId);
       },
-      onPingReceived: (stageId, x, y, senderName) => {
+      onPingReceived: (stageId, x, y, senderName, senderId) => {
         if (map.currentStage?.id !== stageId) return;
-        spawnPing(x, y, senderName);
+        spawnPing(x, y, senderName, senderId);
       },
       onStageActivated: (_campaignId, stage) => {
         const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));

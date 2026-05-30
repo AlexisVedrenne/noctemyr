@@ -213,6 +213,23 @@ namespace Noctaris.Repositories.CampaignRepo
             }
         }
 
+        public async Task UpdatePlayerProfileAsync(Guid campaignId, Guid userId, string? color, string? pronouns)
+        {
+            try
+            {
+                var existing = await _context.CampaignRoles
+                    .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId)
+                    ?? throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
+
+                existing.Color = color;
+                existing.Pronouns = pronouns;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception($"Erreur lors de la mise à jour du profil : {ex.Message}", ex); }
+        }
+
         public async Task<CampaignUserRole?> GetUserRoleAsync(Guid campaignId, Guid userId)
         {
             return await _context.CampaignRoles

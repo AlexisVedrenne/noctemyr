@@ -13,6 +13,7 @@ namespace Noctaris.Repositories.CampaignRepo
         Task AddPlayerAsync(Campaign campaign, User player, CampaignRole role);
         Task RemovePlayerAsync(Guid campaignId, Guid userId);
         Task UpdatePlayerRoleAsync(Guid campaignId, Guid userId, CampaignRole role);
+        Task UpdatePlayerProfileAsync(Guid campaignId, Guid userId, string? color, string? pronouns);
         Task<CampaignUserRole?> GetUserRoleAsync(Guid campaignId, Guid userId);
         Task<ICollection<CampaignUserRole>> FetchAllUserRolesInCampaign(Guid campaignId);
         Task UpdateStatusAsync(Guid id, CampaignStatus status);

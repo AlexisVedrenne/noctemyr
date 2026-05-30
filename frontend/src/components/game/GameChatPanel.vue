@@ -20,7 +20,10 @@
           ]"
         >
           <div class="chat-author-block">
-            <span class="chat-author">{{ msg.author?.name ? msg.author.name : msg.senderPseudo }}</span>
+            <span
+              class="chat-author"
+              :style="playerColorFor(msg.author?.owner?.id) ? { color: playerColorFor(msg.author?.owner?.id) } : {}"
+            >{{ msg.author?.name ? msg.author.name : msg.senderPseudo }}</span>
             <span v-if="msg.author" class="chat-pseudo">{{ msg.author?.name ? msg.senderPseudo : "" }}</span>
           </div>
           <!-- Whisper badge -->
@@ -197,6 +200,12 @@ const canSend = computed(() => message.value.trim().length > 0);
 function whisperTargetName(targetId: string): string {
   const all = (campaignStore.currentPlayers as unknown as { id: string; pseudo?: string }[]) ?? [];
   return all.find((p) => p.id === targetId)?.pseudo ?? '?';
+}
+
+function playerColorFor(userId: string | null | undefined): string | undefined {
+  if (!userId) return undefined;
+  const p = campaignStore.currentPlayers?.find((pl) => pl.id === userId);
+  return p?.color ?? undefined;
 }
 
 function parseDiceDetails(json: string | null | undefined): number[] {

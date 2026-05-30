@@ -1,6 +1,7 @@
 import { ref, reactive } from 'vue';
 import { realtime } from 'src/boot/realtime';
 import session from 'src/plugin/localStorage';
+import { CampaignStore } from 'src/stores/campaign';
 
 export interface ActivePing {
   id: string;
@@ -23,6 +24,7 @@ export function usePingSystem(
   getPan: () => { x: number; y: number },
   getScale: () => number,
 ) {
+  const campaignStore = CampaignStore();
   const activePings = ref<ActivePing[]>([]);
 
   const _ping = reactive({
@@ -34,9 +36,17 @@ export function usePingSystem(
     timer: null as ReturnType<typeof setTimeout> | null,
   });
 
-  function spawnPing(x: number, y: number, senderName: string) {
+  function colorForPlayer(senderId: string | null | undefined, senderName: string): string {
+    if (senderId) {
+      const p = campaignStore.currentPlayers?.find((pl) => pl.id === senderId);
+      if (p?.color) return p.color;
+    }
+    return pingColorFor(senderName);
+  }
+
+  function spawnPing(x: number, y: number, senderName: string, senderId?: string) {
     const id = crypto.randomUUID();
-    activePings.value.push({ id, x, y, senderName, color: pingColorFor(senderName) });
+    activePings.value.push({ id, x, y, senderName, color: colorForPlayer(senderId, senderName) });
     setTimeout(() => {
       activePings.value = activePings.value.filter((p) => p.id !== id);
     }, 2500);
@@ -51,10 +61,12 @@ export function usePingSystem(
     const worldX = (_ping.curX - rect.left - pan.x) / scale;
     const worldY = (_ping.curY - rect.top - pan.y) / scale;
     const stageId = getStageId();
-    const senderName = session.getUser()?.pseudo ?? session.getUser()?.email ?? 'Anonyme';
+    const user = session.getUser();
+    const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
+    const senderId = user?.id ?? '';
     if (stageId && senderName) {
-      spawnPing(worldX, worldY, senderName);
-      void realtime.sendPing(stageId, worldX, worldY, senderName);
+      spawnPing(worldX, worldY, senderName, senderId);
+      void realtime.sendPing(stageId, worldX, worldY, senderName, senderId);
     }
   }
 

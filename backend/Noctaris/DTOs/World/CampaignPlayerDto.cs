@@ -17,5 +17,9 @@ namespace Noctaris.DTOs.World
         public MediaFileDto? Picture { get; set; }
         [JsonPropertyName("campaignRole")]
         public string CampaignRole { get; set; } = "Player";
+        [JsonPropertyName("color")]
+        public string? Color { get; set; }
+        [JsonPropertyName("pronouns")]
+        public string? Pronouns { get; set; }
     }
 }

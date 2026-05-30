@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 30 mai 2026 (ajout Phase 4.5 — Correctifs & UX joueur)
+> Dernière mise à jour : 30 mai 2026 (Phase 4.5 — 7/10 items complétés)
 
 ---
 
@@ -60,29 +60,20 @@ CharacterType
 
 #### Campagne — paramètres génériques
 - [ ] **Affichage paramètres campagne côté front** — `CampaignSettingsDialog` édite déjà `tags/isPublic/coverId`, mais les valeurs ne sont pas exploitées visuellement (tags affichés, cover sur header, badge public/privé)
-- [ ] **Blocage actions joueurs hors-session** — quand `campaign.status !== Active`, désactiver côté front : déplacement tokens, jets de dés, toute interaction canvas. Vérification aussi côté hub SignalR (Hub ne vérifie pas encore le statut).
+- [x] **Blocage actions joueurs hors-session** — overlays Preparation/Paused/Ended (non-MJ), `pointer-events: all`, guard dans `useTokenInteraction` + `onDoorClick`
 
 #### Configuration joueur dans campagne
-- [ ] **Pronoms par joueur** — nouveau champ `CampaignUserRole.Pronouns` (string libre, ex: "Il/Lui", "Elle/La", "Iel/Iel"). Affiché dans l'onglet joueur des settings campagne + visible dans les panneaux jeu (actors panel, chat).
-- [ ] **Couleur par joueur** — nouveau champ `CampaignUserRole.Color` (hex). Utilisée pour :
-  - Colorer le nom de l'expéditeur dans le chat
-  - Couleur des pings carte de ce joueur (remplace la couleur fixe)
-  - Potentiellement : highlight token owned par ce joueur
-- [ ] **Overlays état campagne** — états déjà en DB, overlays front à implémenter :
-  - `Active` → jeu normal, pas d'overlay
-  - `Preparation` → overlay plein écran : *"La campagne est en cours de préparation, merci de patienter."* (bloque toute interaction)
-  - `Paused` → overlay : *"Session en pause"* (interactions désactivées)
-  - `Ended` → overlay : *"La session est terminée"* (même comportement que pause)
+- [x] **Pronoms par joueur** — `CampaignUserRole.Pronouns`, endpoint `PUT /player/profile`, input dans settings onglet Joueurs
+- [x] **Couleur par joueur** — `CampaignUserRole.Color`, color picker natif dans settings, nom chat colorisé, pings colorisés par joueur via `senderId` dans l'event SignalR
+- [x] **Overlays état campagne** — Preparation (château), Paused (pause), Ended (drapeau) — bloquent toute interaction canvas côté joueurs
 
 #### Déplacement des tokens
-- [ ] **Preview ghost lors du drag** — pendant le drag, afficher une version semi-transparente (ghost) du token à la position cible. Le token d'origine reste en place. Validation au `mouseup` / `pointerup`. Annulation si `Escape` pendant le drag.
-- [ ] **Animation glissement fluide** — au drop et à la réception SignalR d'un `TokenUpdated`, tweener la position (`gsap` ou tween natif Pixi.js) plutôt que téléportation instantanée.
-- [ ] **MJ bypass collision murs** — les tokens déplacés par le MJ ignorent la collision murale. La vérification `blocksVision` / collision ne s'applique qu'aux joueurs.
-- [ ] **Joueurs : collision murs reste active** — comportement actuel à conserver et vérifier pour les joueurs.
+- [x] **Preview ghost lors du drag** — token reste en place, ghost violet au target, commit au `mouseup`, Escape annule. MJ bypass collision murs.
+- [ ] **Animation glissement fluide** — au drop et à la réception SignalR d'un `TokenUpdated`, tweener la position (tween natif Pixi.js) plutôt que téléportation instantanée.
+- [x] **MJ bypass collision murs** — implémenté dans le guard ghost drag
 
 #### Expérience joueur — sélection token
-- [ ] **Auto-sélection token propriétaire à la connexion** — à la connexion du joueur sur une scène active, sélectionner automatiquement son premier token owned. Empêcher la désélection totale (si le joueur tente de désélectionner tous ses tokens, re-sélectionner le premier).
-- [ ] **FOV restreint sans sélection** — alternative : si aucun token sélectionné, le joueur ne voit que la zone visible par l'ensemble de ses tokens propriétaires (fusion des polygones de vision), pas toute la carte.
+- [x] **Auto-sélection token propriétaire à la connexion** — `autoSelectPlayerToken` au mount + changement de scène. `handleSmartDeselect` re-sélectionne au lieu de vider.
 
 #### Map Pin — transfert d'objet
 - [ ] **Transfert direct sur la carte** — quand un MapPin `isPickable` est dans l'inventaire d'un token et que le joueur veut le donner, remplacer la liste déroulante par un mode interactif : cliquer directement sur un token sur la carte pour lui transférer l'objet. Sortie du mode avec `Escape` ou clic hors d'un token.

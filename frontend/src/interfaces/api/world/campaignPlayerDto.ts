@@ -6,6 +6,8 @@ export const CampaignPlayerDtoSchema = z.object({
   firstName: z.string().nullable().optional(),
   lastName: z.string().nullable().optional(),
   campaignRole: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  pronouns: z.string().nullable().optional(),
 });
 
 export type CampaignPlayerDto = z.infer<typeof CampaignPlayerDtoSchema>;

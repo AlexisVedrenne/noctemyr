@@ -262,6 +262,16 @@ export const CampaignStore = defineStore('campaign', {
         }
       }
     },
+    async updatePlayerProfile(campaignId: string, playerId: string, color: string | null, pronouns: string | null) {
+      try {
+        await api.put(`${baseUrl}/player/profile`, { idCampaign: campaignId, idPlayer: playerId, color, pronouns });
+        await this.fetchAllPlayerInCampaign();
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour du profil.');
+        }
+      }
+    },
   },
 });
 

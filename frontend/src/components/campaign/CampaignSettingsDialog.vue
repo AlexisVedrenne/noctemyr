@@ -117,16 +117,36 @@
                 <q-list class="player-list">
                   <q-item v-for="(p, index) in players" :key="index" class="player-item">
                     <q-item-section avatar>
-                      <q-avatar size="34px" class="player-avatar">
-                        <q-icon name="mdi-account" size="18px" color="purple-3" />
+                      <q-avatar size="34px" class="player-avatar" :style="p.color ? { borderColor: p.color, borderWidth: '2px', borderStyle: 'solid' } : {}">
+                        <q-icon name="mdi-account" size="18px" :style="p.color ? { color: p.color } : { color: 'var(--q-color-purple-3)' }" />
                       </q-avatar>
                     </q-item-section>
                     <q-item-section>
-                      <q-item-label class="player-name">{{ p.pseudo || 'Inconnu' }}</q-item-label>
-                      <q-item-label caption class="player-caption">{{ p.firstName }} {{ p.lastName }}</q-item-label>
+                      <q-item-label class="player-name" :style="p.color ? { color: p.color } : {}">{{ p.pseudo || 'Inconnu' }}</q-item-label>
+                      <q-item-label caption class="player-caption">
+                        {{ p.firstName }} {{ p.lastName }}
+                        <span v-if="p.pronouns" class="player-pronouns">· {{ p.pronouns }}</span>
+                      </q-item-label>
                     </q-item-section>
                     <q-item-section side>
                       <div class="row items-center q-gutter-sm">
+                        <q-input
+                          :model-value="p.pronouns ?? ''"
+                          placeholder="Pronoms"
+                          outlined dense dark color="primary"
+                          class="dialog-input pronouns-input"
+                          @update:model-value="(v) => savePlayerProfile(p.id!, p.color ?? null, v as string)"
+                        />
+                        <div class="color-picker-wrapper">
+                          <input
+                            type="color"
+                            :value="p.color ?? '#818cf8'"
+                            class="native-color-picker"
+                            title="Couleur joueur"
+                            @change="(e) => savePlayerProfile(p.id!, (e.target as HTMLInputElement).value, p.pronouns ?? null)"
+                          />
+                          <q-icon name="mdi-palette" size="16px" class="color-picker-icon" :style="p.color ? { color: p.color } : {}" />
+                        </div>
                         <q-select
                           :model-value="p.campaignRole"
                           :options="roleOptions"
@@ -465,6 +485,11 @@ async function updateRole(playerId: string, role: string) {
   if (!props.campaignId) return;
   await campaignStore.updatePlayerRole(props.campaignId, playerId, role);
 }
+
+async function savePlayerProfile(playerId: string, color: string | null, pronouns: string | null) {
+  if (!props.campaignId) return;
+  await campaignStore.updatePlayerProfile(props.campaignId, playerId, color || null, pronouns || null);
+}
 </script>
 
 <style scoped lang="scss">
@@ -691,6 +716,37 @@ async function updateRole(playerId: string, role: string) {
 }
 
 .role-select { width: 130px; }
+
+.pronouns-input { width: 100px; }
+
+.player-pronouns {
+  color: rgba(165, 180, 252, 0.60);
+  font-size: 11px;
+}
+
+.color-picker-wrapper {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.native-color-picker {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.color-picker-icon {
+  color: rgba(165, 180, 252, 0.6);
+  pointer-events: none;
+}
 
 .btn-icon-danger {
   color: rgba(248, 113, 113, 0.55) !important;

@@ -141,6 +141,20 @@ public class CampaignController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpPut("player/profile")]
+    [Authorize]
+    public async Task<IActionResult> UpdatePlayerProfile([FromBody] UpdatePlayerProfileDto dto)
+    {
+        try
+        {
+            var userId = GetUserId();
+            await _campaignService.UpdatePlayerProfile(dto.IdCampaign, dto.IdPlayer, userId, dto.Color, dto.Pronouns);
+            return Ok(new { message = "Profil joueur mis à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpGet("player/all/{campaignId}")]
     [Authorize]
     public async Task<IActionResult> GetAllPlayersInCampaign([FromRoute] Guid campaignId)
