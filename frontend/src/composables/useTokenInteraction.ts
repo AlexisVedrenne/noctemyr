@@ -14,6 +14,7 @@ import { tokenMovementBlocked } from 'src/pixi/wallCollision';
 export interface PixiStageApi {
   showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
   hideTokenHover: () => void;
+  showTokenGhost: (x: number, y: number, w: number, h: number, gridSize: number) => void;
   saveExplorationManual: () => Promise<void>;
   clearCharacterExploration: (characterId: string) => void;
   resetFog: () => void;
@@ -73,44 +74,52 @@ export function useTokenInteraction(
     tokenDrag.dy = worldY - t.positionY;
     let didDrag = false;
 
-    const startSnap = snapToGrid(t.positionX, t.positionY);
-    pixiStageRef.value?.showTokenHover(
-      startSnap.x,
-      startSnap.y,
-      t.character.tokenWidthCells ?? 1,
-      t.character.tokenHeightCells ?? 1,
-      getGridSize(),
-    );
+    const wCells = t.character.tokenWidthCells ?? 1;
+    const hCells = t.character.tokenHeightCells ?? 1;
+    let ghostX = t.positionX;
+    let ghostY = t.positionY;
 
     const onMove = (me: MouseEvent) => {
       if (!tokenDrag.active) return;
       didDrag = true;
       const wp = screenToWorld(me.clientX, me.clientY);
       const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
-      const token = getTokens().find((tk) => tk.id === tokenDrag.tokenId);
-      const wCells = token?.character.tokenWidthCells ?? 1;
-      const hCells = token?.character.tokenHeightCells ?? 1;
       const clamped = clampToStage(x, y, wCells, hCells);
-      const oldX = token?.positionX ?? clamped.x;
-      const oldY = token?.positionY ?? clamped.y;
-      if (tokenMovementBlocked(oldX, oldY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls())) return;
-      handleMove({ tokenId: tokenDrag.tokenId, x: clamped.x, y: clamped.y });
-      pixiStageRef.value?.showTokenHover(clamped.x, clamped.y, wCells, hCells, getGridSize());
+      // Players: wall collision blocks ghost movement. MJ: bypass.
+      if (!getIsMJ() && tokenMovementBlocked(ghostX, ghostY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls())) return;
+      ghostX = clamped.x;
+      ghostY = clamped.y;
+      pixiStageRef.value?.showTokenGhost(ghostX, ghostY, wCells, hCells, getGridSize());
+    };
+
+    const cleanup = () => {
+      tokenDrag.active = false;
+      tokenDrag.tokenId = '';
+      pixiStageRef.value?.hideTokenHover();
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('keydown', onEscape);
     };
 
     const onUp = () => {
       if (!tokenDrag.active) return;
-      const t2 = getTokens().find((tk) => tk.id === tokenDrag.tokenId);
-      if (t2) void handleMoveFinal({ tokenId: tokenDrag.tokenId, x: t2.positionX, y: t2.positionY });
-      tokenDrag.active = false;
-      tokenDrag.tokenId = '';
       setSuppressNextClick(didDrag);
-      pixiStageRef.value?.hideTokenHover();
-      window.removeEventListener('mousemove', onMove);
+      if (didDrag) {
+        handleMove({ tokenId: t.id, x: ghostX, y: ghostY });
+        void handleMoveFinal({ tokenId: t.id, x: ghostX, y: ghostY });
+      }
+      cleanup();
+    };
+
+    const onEscape = (ke: KeyboardEvent) => {
+      if (ke.key !== 'Escape') return;
+      setSuppressNextClick(false);
+      cleanup();
     };
 
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp, { once: true });
+    window.addEventListener('keydown', onEscape, { once: true });
   }
 
   function handleSelect(id: string) {

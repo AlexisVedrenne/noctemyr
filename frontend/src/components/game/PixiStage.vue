@@ -195,6 +195,7 @@ defineExpose<{
   viewport: ShallowRef<Viewport | null>;
   showTokenHover: (x: number, y: number, wCells: number, hCells: number, gridSize: number) => void;
   hideTokenHover: () => void;
+  showTokenGhost: (x: number, y: number, wCells: number, hCells: number, gridSize: number) => void;
   updateFog: () => void;
   resetFog: () => void;
   revealAll: () => void;
@@ -205,6 +206,7 @@ defineExpose<{
   viewport,
   showTokenHover: (x, y, wCells, hCells, gridSize) => tokenLayer.value?.showHover(x, y, wCells, hCells, gridSize),
   hideTokenHover: () => tokenLayer.value?.hideHover(),
+  showTokenGhost: (x, y, wCells, hCells, gridSize) => tokenLayer.value?.showGhost(x, y, wCells, hCells, gridSize),
   updateFog,
   resetFog,
   revealAll,

@@ -73,6 +73,16 @@ export class PixiTokenLayer {
       .stroke({ color: 0x8b5cf6, width: 2, alpha: 0.85 });
   }
 
+  showGhost(x: number, y: number, wCells: number, hCells: number, gridSize: number): void {
+    this.hoverGfx.clear();
+    const w = wCells * gridSize;
+    const h = hCells * gridSize;
+    this.hoverGfx
+      .roundRect(x + 2, y + 2, w - 4, h - 4, 6)
+      .fill({ color: 0x8b5cf6, alpha: 0.35 })
+      .stroke({ color: 0x8b5cf6, width: 2.5, alpha: 1 });
+  }
+
   hideHover(): void {
     this.hoverGfx.clear();
   }
