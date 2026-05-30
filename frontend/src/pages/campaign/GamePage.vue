@@ -895,7 +895,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   isOwnerOf,
   () => {
     if (wallMode.value) { onWallEscape(); return; }
-    if (tokenStore.selected.tokenId) tokenStore.deselect();
+    if (tokenStore.selected.tokenId) handleSmartDeselect();
   },
   () => {
     if (wallMode.value === 'select' && selectedWallId.value) {
@@ -1143,7 +1143,7 @@ async function onMapClick(e: MouseEvent) {
 
   const hit = hitTestToken(x, y);
   if (hit && isOwnerOf(hit)) { handleSelect(hit.id); }
-  else if (!hit) { tokenStore.deselect(); }
+  else if (!hit) { handleSmartDeselect(); }
 }
 function onMapDblClick(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
@@ -1178,6 +1178,20 @@ function openCampaignSettings() {
   });
 }
 
+function autoSelectPlayerToken(stageId: string) {
+  if (isMJ.value) return;
+  const owned = (tokenStore.tokensByStage[stageId] ?? []).find(
+    (t) => t.character?.owner?.id === currentUserId.value,
+  );
+  if (owned) tokenStore.select(stageId, owned.id);
+}
+
+function handleSmartDeselect() {
+  const stageId = map.currentStage?.id;
+  if (!stageId || isMJ.value) { tokenStore.deselect(); return; }
+  autoSelectPlayerToken(stageId);
+}
+
 // Quitter le mode édition murs si on sort de la préparation
 watch(
   () => campaignStatus.value,
@@ -1194,6 +1208,7 @@ watch(
     if (stageId) {
       await tokenStore.fetchAllByStage(stageId);
       await pinStore.fetchByStage(stageId);
+      autoSelectPlayerToken(stageId);
     }
     const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
     const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
@@ -1223,6 +1238,7 @@ onMounted(async () => {
   if (stageId) {
     await tokenStore.fetchAllByStage(stageId);
     await pinStore.fetchByStage(stageId);
+    autoSelectPlayerToken(stageId);
   }
   setupHandlers();
   window.addEventListener('keydown', onKeyDown);
