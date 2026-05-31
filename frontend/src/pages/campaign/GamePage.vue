@@ -105,6 +105,9 @@
         :dayNightEnabled="dayNightEnabled"
         :timeOfDay="timeOfDay"
         :staticLights="staticLights"
+        :weatherType="map.currentStage?.weatherType ?? 'none'"
+        :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
+        @thunder="onThunder"
       />
 
       <GameMapStage
@@ -482,7 +485,9 @@ import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
 import { useAmbientAudio } from 'src/composables/useAmbientAudio';
 import { usePlaylistAudio } from 'src/composables/usePlaylistAudio';
+import { useWeatherAudio } from 'src/composables/useWeatherAudio';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import type { WeatherType } from 'src/pixi/WeatherLayer';
 import { PlaylistStore } from 'src/stores/playlist';
 import { WallStore } from 'src/stores/wall';
 import { LightSourceStore } from 'src/stores/lightSource';
@@ -840,18 +845,39 @@ const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage
 // Ambient audio
 const { playStage: playAmbientStage, stopAll: stopAmbientAudio, setVolume: setAmbientVolume } = useAmbientAudio();
 const { play: playPlaylistTrack, stop: stopPlaylistAudio, setVolume: setPlaylistVolume } = usePlaylistAudio();
-const { musicVolume, ambientVolume: localAmbientVolume } = useLocalAudioMix();
+const { play: playWeather, stopAll: stopWeatherAudio, setVolume: setWeatherVolume, playThunder } = useWeatherAudio();
+const { musicVolume, ambientVolume: localAmbientVolume, weatherVolume: localWeatherVolume } = useLocalAudioMix();
 
 watch(
   () => map.currentStage,
   (stage) => {
-    if (stage) playAmbientStage(stage, apiBase ?? '');
-    else stopAmbientAudio();
+    if (stage) {
+      playAmbientStage(stage, apiBase ?? '');
+      playWeather(
+        (stage.weatherType ?? 'none') as WeatherType,
+        stage.weatherSoundEnabled ?? true,
+        stage.weatherSoundVolume ?? 0.5,
+        localWeatherVolume.value,
+      );
+    } else {
+      stopAmbientAudio();
+      stopWeatherAudio();
+    }
   },
   { immediate: true },
 );
 watch(localAmbientVolume, (v) => setAmbientVolume(v), { immediate: true });
 watch(musicVolume, (v) => setPlaylistVolume(v), { immediate: true });
+watch(localWeatherVolume, (v) => {
+  const stage = map.currentStage;
+  if (stage) setWeatherVolume(stage.weatherSoundVolume ?? 0.5, v);
+}, { immediate: true });
+
+function onThunder(): void {
+  const stage = map.currentStage;
+  if (!stage?.weatherSoundEnabled) return;
+  playThunder(stage.weatherSoundVolume ?? 0.5, localWeatherVolume.value);
+}
 
 // Playlist auto-advance (MJ only): when track ends with loopPlaylist, broadcast next
 function onPlaylistTrackEnded() {
@@ -1340,6 +1366,7 @@ onBeforeUnmount(() => {
   encounterStore.reset();
   stopAmbientAudio();
   stopPlaylistAudio();
+  stopWeatherAudio();
   playlistStore.clear();
 });
 </script>

@@ -80,6 +80,8 @@ namespace Noctaris.Hubs
         //Playlist
         Task PlaylistPlay(string campaignId, PlaylistTrackDto track, bool loopTrack, bool loopPlaylist, string originClientId);
         Task PlaylistStop(string campaignId, string originClientId);
+        //Weather
+        Task WeatherChanged(string stageId, string weatherType, float intensity, bool soundEnabled, float soundVolume, string originClientId);
     }
 
     [Authorize]

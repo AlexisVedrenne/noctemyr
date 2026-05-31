@@ -55,6 +55,16 @@
         />
         <span class="volume-val">{{ Math.round(ambientVolume * 100) }}%</span>
       </div>
+      <div class="volume-row">
+        <q-icon name="mdi-weather-lightning-rainy" size="14px" color="teal-3" />
+        <span class="volume-label">Météo</span>
+        <q-slider
+          v-model="weatherVolume"
+          :min="0" :max="1" :step="0.05"
+          color="teal-5" class="volume-slider"
+        />
+        <span class="volume-val">{{ Math.round(weatherVolume * 100) }}%</span>
+      </div>
     </div>
 
     <!-- Liste playlists (MJ seulement) -->
@@ -269,7 +279,7 @@ defineProps<{ isMJ: boolean }>();
 const playlistStore = PlaylistStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
-const { musicVolume, ambientVolume } = useLocalAudioMix();
+const { musicVolume, ambientVolume, weatherVolume } = useLocalAudioMix();
 
 const expandedPlaylists = ref<Set<string>>(new Set());
 const loopTrack = ref(false);

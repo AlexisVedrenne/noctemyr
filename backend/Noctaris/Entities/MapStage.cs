@@ -52,6 +52,12 @@
         public string? AmbientAudioYoutubeUrl { get; set; }
         public bool AmbientAudioLoop { get; set; } = true;
 
+        // --- Météo ---
+        public string WeatherType { get; set; } = "none";
+        public float WeatherIntensity { get; set; } = 0.5f;
+        public bool WeatherSoundEnabled { get; set; } = true;
+        public float WeatherSoundVolume { get; set; } = 0.5f;
+
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;
         public float SpawnPointY { get; set; } = 0;

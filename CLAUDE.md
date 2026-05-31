@@ -27,15 +27,15 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 ## Architecture backend
 
 ```
-Controllers/     → 10 contrôleurs REST
-Services/        → Auth, Campaign, Character, CharacterType, Encounter, Map, Media, Realtime, Token, World
+Controllers/     → 24 contrôleurs REST
+Services/        → Auth, Campaign, Character, CharacterType, Combat, Condition, Encounter, GameSystem, Inventory, Journal, LightSource, Lore, Map, MapPin, Media, Playlist, Realtime, Timeline, Token, Wall, World
 Repositories/    → Couche data access (pattern Repository)
-Entities/        → 19 entités EF Core
+Entities/        → 38 entités EF Core
 DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 15 migrations nommées (dernière : AddSpawnPoint)
+Migrations/      → 33 migrations nommées (dernière : AddPlaylist)
 ```
 
 ## Architecture frontend
@@ -44,8 +44,8 @@ Migrations/      → 15 migrations nommées (dernière : AddSpawnPoint)
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
 components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux...
 pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, visionRaycasting, wallCollision, PixiTextureCache
-stores/          → 13 stores Pinia (token, campaign, character, map, media, encounterTemplate...)
-composables/     → useGridSnap, useKeyRepeat, usePanZoom, useRealtime...
+stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin...)
+composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useGameRealtimeHandlers...
 boot/realtime.ts → Client SignalR (reconnexion auto + rejoin groupes)
 interfaces/      → DTOs TypeScript miroir du backend
 ```
@@ -88,7 +88,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 ---
 
-## État actuel (avril 2026)
+## État actuel (mai 2026)
 
 ### Phase 1 — Stabilisation & déploiement ✅ COMPLÈTE
 
@@ -191,6 +191,33 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `AddLoreAndTimeline` — LoreArticle + TimelineEvent
 - `AddIsLoreCharacter` — Character.IsLore + LoreArticle.CharacterId
 
+### Phase 4.6 — ✅ COMPLÈTE (mai 2026)
+
+Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 403 suppression tokens joueur, pin invisible joueur, journal privé joueur, couleurs joueurs chat, mise à jour campagne dynamique, overlay pause transparent, bouton Fullscreen.
+
+### Phase 6 — Audio & ambiance ✅ COMPLÈTE (mai 2026)
+
+- Audio d'ambiance par stage : `AmbientAudioFileId` + `AmbientAudioYoutubeUrl` sur `MapStage`
+- `useAmbientAudio.ts` — HTML5 Audio (fichiers) + YouTube IFrame API (lazy singleton), `playStage/stopAll/setVolume`
+- Toggle boucle : `AmbientAudioLoop: bool`, migration `AddAmbientAudioLoop`
+- Section "Son d'ambiance" fusionnée dans onglet Ambiance de `MapStageConfigDialog`
+- `GamePage.vue` — watch `currentStage` → play/stop auto
+
+**Migration :** `AddAmbientAudio`, `AddAmbientAudioLoop`
+
+### Phase 6.1 — Playlist MJ ✅ COMPLÈTE (mai 2026)
+
+- Entités `Playlist` (campaignId, name) + `PlaylistTrack` (playlistId, order, title, sourceType, mediaFileId?, youtubeUrl?)
+- CRUD `GET|POST|PUT|DELETE /api/playlist/campaign/{id}` + `/api/playlist/{id}/tracks` + `POST /tracks/reorder`
+- `POST /api/playlist/campaign/{id}/play|stop` — broadcast SignalR `PlaylistPlay/Stop` (commande + URL, pas bytes)
+- `usePlaylistAudio.ts` — HTML5 Audio + YouTube IFrame API (instance séparée de `useAmbientAudio`)
+- `useLocalAudioMix.ts` — `musicVolume` + `ambientVolume` persistés localStorage
+- `playlistStore.ts` — CRUD + état lecture (`currentTrack`, `isPlaying`, `loopTrack`, `loopPlaylist`)
+- `GamePlaylistPanel.vue` — MJ : CRUD + play par piste ; Joueurs : "En lecture" en lecture seule
+- `GamePage.vue` — SignalR handlers + auto-advance MJ si loopPlaylist
+
+**Migration :** `AddPlaylist`
+
 ---
 
 ## Règles absolues — Migrations EF Core
@@ -230,10 +257,24 @@ dotnet ef database update
 13. `AddHideNameForPlayers`
 14. `AddCampaignTagsAndVisibility`
 15. `AddSpawnPoint`
-16. `AddInventory`
-17. `AddMapPinIsPickable`
-18. `AddMapPinPickedUpAndItemSourceType`
-19. `AddMapPinPickedUpBy`
+16. `AddStagePortals`
+17. `AddLightVisibilityRange`
+18. `AddMapPinFolder`
+19. `AddInventory`
+20. `AddMapPinIsPickable`
+21. `AddMapPinPickedUpAndItemSourceType`
+22. `AddMapPinPickedUpBy`
+23. `FixStagePortalCascadeDelete`
+24. `AddWalls`
+25. `AddDoorLocked`
+26. `AddLightSourcesAndDayNightCycle`
+27. `AddGameSystem`
+28. `AddDiceLabel`
+29. `AddPlayerColorAndPronouns`
+30. `AddCampaignSettings`
+31. `AddAmbientAudio`
+32. `AddAmbientAudioLoop`
+33. `AddPlaylist`
 
 ---
 
@@ -257,9 +298,19 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 ## Points d'attention pour la prochaine session
 
 - **Phase 4 — Migration Pixi.js ✅ COMPLÈTE** (étapes 0-7). Canvas unifié, voir `documents/plan-migration-pixi.md`.
-- **Phase 4.5 — 12/14 items.** Reste : transfert objet interactif sur carte (MapPin pickable).
+- **Phase 4.5 ✅ COMPLÈTE** — MapPin pickable inclus.
+- **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
+- **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
+- **Phase 7** — prochaine phase (voir roadmap). Mesure distance, export/import, fog partagé, macros, météo.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
+
+**Architecture audio (mai 2026) :**
+- `useAmbientAudio.ts` — audio ambiance par stage (HTML5 Audio + YouTube IFrame API)
+- `usePlaylistAudio.ts` — playlist MJ (instance YouTube séparée de l'ambiance)
+- `useLocalAudioMix.ts` — seul point de contact entre préférences joueur et les deux couches audio
+- Modèle broadcast : MJ trigger play/stop via REST → SignalR `PlaylistPlay/Stop` → chaque joueur joue localement
+- `playlistStore.ts` — état lecture en cours + CRUD API
 
 **Animation glissement tokens (mai 2026) :**
 - `TokenSprite.ts` — `animateTo(x, y)` : tween 220ms ease-out via Ticker Pixi sur chaque sprite

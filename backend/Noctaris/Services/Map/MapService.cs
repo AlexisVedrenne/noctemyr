@@ -285,6 +285,12 @@ namespace Noctaris.Services.MapService
                 mapStage.DayNightAffectsVision = mapStageDto.DayNightAffectsVision;
                 mapStage.NightVisionMultiplier = Math.Clamp(mapStageDto.NightVisionMultiplier, 0f, 1f);
 
+                // --- Météo ---
+                mapStage.WeatherType = string.IsNullOrWhiteSpace(mapStageDto.WeatherType) ? "none" : mapStageDto.WeatherType;
+                mapStage.WeatherIntensity = Math.Clamp(mapStageDto.WeatherIntensity, 0f, 1f);
+                mapStage.WeatherSoundEnabled = mapStageDto.WeatherSoundEnabled;
+                mapStage.WeatherSoundVolume = Math.Clamp(mapStageDto.WeatherSoundVolume, 0f, 1f);
+
                 // --- Point d'apparition ---
                 mapStage.SpawnPointX = mapStageDto.SpawnPointX;
                 mapStage.SpawnPointY = mapStageDto.SpawnPointY;

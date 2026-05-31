@@ -20,6 +20,7 @@
           <q-tab name="lights" icon="mdi-weather-sunny" label="Lumière" />
           <q-tab name="ambiance" icon="mdi-palette-outline" label="Ambiance" />
           <q-tab name="fog" icon="mdi-weather-fog" label="Brouillard" />
+          <q-tab name="weather" icon="mdi-weather-lightning-rainy" label="Météo" />
         </q-tabs>
       </div>
 
@@ -310,6 +311,62 @@
             </div>
           </q-tab-panel>
 
+          <!-- MÉTÉO -->
+          <q-tab-panel name="weather">
+            <div class="panel-content">
+
+              <div class="form-section">
+                <div class="field-label">Type de météo</div>
+                <div class="field-hint">Effet visuel Pixi.js joué en temps réel sur la carte pour tous les joueurs.</div>
+                <q-select
+                  v-model="form.weatherType"
+                  :options="weatherTypeOptions"
+                  emit-value map-options outlined dense dark color="primary"
+                  class="dialog-input q-mt-xs"
+                >
+                  <template #prepend><q-icon name="mdi-weather-partly-cloudy" color="primary" size="18px" /></template>
+                </q-select>
+              </div>
+
+              <template v-if="form.weatherType !== 'none'">
+                <div class="form-section">
+                  <div class="field-label">Intensité</div>
+                  <div class="field-hint">Contrôle la densité des particules et le volume sonore de base.</div>
+                  <div class="slider-row q-mt-xs">
+                    <q-slider v-model.number="form.weatherIntensity" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                    <span class="slider-val">{{ Math.round(form.weatherIntensity * 100) }}%</span>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <div class="toggle-row">
+                    <div>
+                      <div class="field-label">Son météo</div>
+                      <div class="field-hint">Joue en boucle un son d'ambiance associé à la météo (3ème couche audio).</div>
+                    </div>
+                    <q-toggle v-model="form.weatherSoundEnabled" color="primary" />
+                  </div>
+                </div>
+
+                <div v-if="form.weatherSoundEnabled" class="form-section">
+                  <div class="field-label">Volume son météo</div>
+                  <div class="field-hint">Volume de base (multiplié par le volume local du joueur).</div>
+                  <div class="slider-row q-mt-xs">
+                    <q-slider v-model.number="form.weatherSoundVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                    <span class="slider-val">{{ Math.round(form.weatherSoundVolume * 100) }}%</span>
+                  </div>
+                </div>
+              </template>
+
+              <div v-if="form.weatherType === 'none'" class="weather-empty-state">
+                <q-icon name="mdi-weather-sunny" size="36px" class="q-mb-sm" />
+                <div>Aucune météo active</div>
+                <div class="field-hint q-mt-xs">Sélectionnez un type pour activer les effets visuels et sonores.</div>
+              </div>
+
+            </div>
+          </q-tab-panel>
+
         </q-tab-panels>
       </div>
 
@@ -364,9 +421,22 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
-const tab = ref<'general' | 'lights' | 'ambiance' | 'fog'>(
-  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog') ?? 'general'
+const tab = ref<'general' | 'lights' | 'ambiance' | 'fog' | 'weather'>(
+  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog' | 'weather') ?? 'general'
 );
+
+const weatherTypeOptions = [
+  { label: 'Aucun',                value: 'none',       icon: 'mdi-weather-sunny' },
+  { label: 'Pluie légère',         value: 'rain_light', icon: 'mdi-weather-rainy' },
+  { label: 'Pluie forte',          value: 'rain_heavy', icon: 'mdi-weather-pouring' },
+  { label: 'Orage',                value: 'storm',      icon: 'mdi-weather-lightning-rainy' },
+  { label: 'Brouillard',           value: 'fog',        icon: 'mdi-weather-fog' },
+  { label: 'Vent',                 value: 'wind',       icon: 'mdi-weather-windy' },
+  { label: 'Neige',                value: 'snow',       icon: 'mdi-weather-snowy' },
+  { label: 'Blizzard',             value: 'blizzard',   icon: 'mdi-weather-snowy-heavy' },
+  { label: 'Tempête de sable',     value: 'sandstorm',  icon: 'mdi-weather-dust' },
+  { label: 'Cendres',              value: 'ash',        icon: 'mdi-fire' },
+];
 const loading = ref(false);
 const openMediaExplorer = ref(false);
 const openAudioExplorer = ref(false);
@@ -416,6 +486,11 @@ const form = ref({
   fogExploredOpacity: 0.6,
   fogColorHex: '#000000',
   fogResolution: 64,
+  // Météo
+  weatherType: 'none',
+  weatherIntensity: 0.5,
+  weatherSoundEnabled: true,
+  weatherSoundVolume: 0.5,
 });
 
 const youtubeVideoId = computed(() => {
@@ -458,6 +533,11 @@ onMounted(async () => {
   form.value.fogExploredOpacity = s.fogExploredOpacity ?? 0.6;
   form.value.fogColorHex = s.fogColorHex ?? '#000000';
   form.value.fogResolution = s.fogResolution ?? 64;
+  // Météo
+  form.value.weatherType = s.weatherType ?? 'none';
+  form.value.weatherIntensity = s.weatherIntensity ?? 0.5;
+  form.value.weatherSoundEnabled = s.weatherSoundEnabled ?? true;
+  form.value.weatherSoundVolume = s.weatherSoundVolume ?? 0.5;
 
   if (props.idMap) {
     creatingFolder.value = {
@@ -525,6 +605,10 @@ async function submit() {
       ambientAudioFileId: form.value.audioSource === 'file' ? form.value.ambientAudioFileId : undefined,
       ambientAudioYoutubeUrl: form.value.audioSource === 'youtube' ? form.value.ambientAudioYoutubeUrl : undefined,
       ambientAudioLoop: form.value.ambientAudioLoop,
+      weatherType: form.value.weatherType,
+      weatherIntensity: form.value.weatherIntensity,
+      weatherSoundEnabled: form.value.weatherSoundEnabled,
+      weatherSoundVolume: form.value.weatherSoundVolume,
       fogEnabled: form.value.fogEnabled,
       fogExplorationEnabled: form.value.fogExplorationEnabled,
       fogUnexploredOpacity: form.value.fogUnexploredOpacity,
@@ -902,6 +986,19 @@ async function submit() {
   font-size: 12px;
   font-family: 'JetBrains Mono', 'Consolas', monospace;
   color: rgba(165, 180, 252, 0.55);
+}
+
+/* Weather empty state */
+.weather-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  color: rgba(165, 180, 252, 0.30);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
 }
 
 /* Footer */

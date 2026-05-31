@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 31 mai 2026 (Phase 6 — audio d'ambiance)
+> Dernière mise à jour : 31 mai 2026 (Phase 6.1 — playlist MJ ✅ complète)
 
 ---
 
@@ -128,9 +128,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 **Règle d'architecture :** `usePlaylistAudio` et `useAmbientAudio` sont deux composables indépendants instanciés séparément dans `GamePage.vue`. `useLocalAudioMix` est le seul point de contact entre les préférences joueur et les deux couches audio — aucun couplage direct entre elles.
 
-#### Reste à faire (Phase 6 suivante)
-- [ ] **Soundboard MJ** — sons ponctuels déclenchés à la demande (bruit de porte, tonnerre...)
-- [ ] **Streaming audio** — broadcast en temps réel aux joueurs connectés (via SignalR ou HLS)
+- [x] **Streaming audio** — broadcast SignalR : MJ trigger play/stop → tous les joueurs jouent la même piste localement (commande + URL, pas de bytes streaming). Implémenté via système playlist.
 
 ### Phase 7 — Expérience de jeu avancée
 

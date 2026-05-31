@@ -96,6 +96,19 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("ambientAudioLoop")]
         public bool AmbientAudioLoop { get; set; } = true;
 
+        // --- Météo ---
+        [JsonPropertyName("weatherType")]
+        public string WeatherType { get; set; } = "none";
+
+        [JsonPropertyName("weatherIntensity")]
+        public float WeatherIntensity { get; set; } = 0.5f;
+
+        [JsonPropertyName("weatherSoundEnabled")]
+        public bool WeatherSoundEnabled { get; set; } = true;
+
+        [JsonPropertyName("weatherSoundVolume")]
+        public float WeatherSoundVolume { get; set; } = 0.5f;
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;

@@ -18,6 +18,8 @@ import { WallLayer } from 'src/pixi/WallLayer';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 import { DayNightLayer } from 'src/pixi/DayNightLayer';
 import { VFXLayer } from 'src/pixi/VFXLayer';
+import { WeatherLayer } from 'src/pixi/WeatherLayer';
+import type { WeatherType } from 'src/pixi/WeatherLayer';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
@@ -66,7 +68,12 @@ const props = defineProps<{
   dayNightEnabled?: boolean;
   timeOfDay?: number;
   staticLights?: LightSourceDto[];
+  // Weather
+  weatherType?: string;
+  weatherIntensity?: number;
 }>();
+
+const emit = defineEmits<{ thunder: [delayMs: number] }>();
 
 const rootRef = ref<HTMLDivElement | null>(null);
 const { app, initApp, destroyApp } = usePixiApp();
@@ -79,6 +86,7 @@ const fogLayer = shallowRef<FogLayer | null>(null);
 const wallLayer = shallowRef<WallLayer | null>(null);
 const dayNightLayer = shallowRef<DayNightLayer | null>(null);
 const vfxLayer = shallowRef<VFXLayer | null>(null);
+const weatherLayer = shallowRef<WeatherLayer | null>(null);
 
 const tokenStore = TokenStore();
 
@@ -330,6 +338,12 @@ onMounted(async () => {
   const vfl = new VFXLayer(vp, application.ticker);
   vfxLayer.value = vfl;
 
+  // WeatherLayer — above FogLayer, below VFX
+  const wth = new WeatherLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  wth.onThunder = (delayMs) => emit('thunder', delayMs);
+  weatherLayer.value = wth;
+  wth.setWeather((props.weatherType ?? 'none') as WeatherType, props.weatherIntensity ?? 0.5);
+
   await loadBackground(bg);
   syncTokens();
   syncLights();
@@ -365,6 +379,8 @@ onBeforeUnmount(() => {
   dayNightLayer.value = null;
   vfxLayer.value?.destroy();
   vfxLayer.value = null;
+  weatherLayer.value?.destroy();
+  weatherLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
@@ -537,6 +553,14 @@ watch(
     }
   },
   { deep: true },
+);
+
+// Weather
+watch(
+  () => [props.weatherType, props.weatherIntensity] as const,
+  ([type, intensity]) => {
+    weatherLayer.value?.setWeather((type ?? 'none') as WeatherType, intensity ?? 0.5);
+  },
 );
 
 // Fog — reset and reload on stage change

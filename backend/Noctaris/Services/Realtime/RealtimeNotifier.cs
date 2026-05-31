@@ -183,5 +183,9 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastPlaylistStop(string campaignId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).PlaylistStop(campaignId, originClientId);
+
+        //Weather
+        public Task BroadcastWeatherChanged(string stageId, string weatherType, float intensity, bool soundEnabled, float soundVolume, string originClientId)
+            => _hub.Clients.Group(GroupName("stage", stageId)).WeatherChanged(stageId, weatherType, intensity, soundEnabled, soundVolume, originClientId);
     }
 }

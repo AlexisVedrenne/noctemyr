@@ -1152,6 +1152,19 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<float>("WeatherIntensity")
+                        .HasColumnType("real");
+
+                    b.Property<bool>("WeatherSoundEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<float>("WeatherSoundVolume")
+                        .HasColumnType("real");
+
+                    b.Property<string>("WeatherType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("Width")
                         .HasColumnType("integer");
 

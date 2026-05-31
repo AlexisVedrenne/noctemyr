@@ -81,5 +81,7 @@ namespace Noctaris.Services.Realtime
         //Playlist
         Task BroadcastPlaylistPlay(string campaignId, PlaylistTrackDto track, bool loopTrack, bool loopPlaylist, string originClientId);
         Task BroadcastPlaylistStop(string campaignId, string originClientId);
+        //Weather
+        Task BroadcastWeatherChanged(string stageId, string weatherType, float intensity, bool soundEnabled, float soundVolume, string originClientId);
     }
 }

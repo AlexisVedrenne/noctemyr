@@ -30,6 +30,11 @@ export const MapStageDtoSchema = z.object({
   ambientAudioFileId: z.string().optional(),
   ambientAudioYoutubeUrl: z.string().optional(),
   ambientAudioLoop: z.boolean().optional(),
+  // Météo
+  weatherType: z.string().optional(),
+  weatherIntensity: z.number().optional(),
+  weatherSoundEnabled: z.boolean().optional(),
+  weatherSoundVolume: z.number().optional(),
   spawnPointX: z.number().optional(),
   spawnPointY: z.number().optional(),
   // Cycle jour/nuit
