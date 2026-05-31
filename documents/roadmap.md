@@ -93,6 +93,11 @@ CharacterType
 - [x] **`useAmbientAudio.ts`** — HTML5 Audio pour fichiers (loop, volume), YouTube IFrame API (lazy-load singleton), `playStage` / `stopAll` / `setVolume`
 - [x] **`GamePage.vue`** — watch `currentStage` → play/stop auto, watch `ambientVolume` → setVolume, cleanup `onBeforeUnmount`
 
+#### Améliorations UI/UX audio (mai 2026)
+- [x] **Fusion onglet Audio → Ambiance** — section "Son d'ambiance" intégrée dans l'onglet Ambiance, sous les réglages visuels (couleur/luminosité/saturation). Onglet Audio supprimé.
+- [x] **Options audio conditionnelles** — volume et toggle boucle visibles uniquement si source ≠ Aucun
+- [x] **Toggle "Lecture en boucle"** — champ `AmbientAudioLoop: bool` (migration `AddAmbientAudioLoop`, défaut `false` en DB). `useAmbientAudio.ts` lit `stage.ambientAudioLoop ?? true` pour HTML5 Audio (`loop`) et YouTube IFrame API (`loop`/`playlist` params). Persisté dans `SaveMapStageConfig`.
+
 #### Reste à faire (Phase 6 suivante)
 - [ ] **Soundboard MJ** — sons ponctuels déclenchés à la demande (bruit de porte, tonnerre...)
 - [ ] **Streaming audio** — broadcast en temps réel aux joueurs connectés (via SignalR ou HLS)

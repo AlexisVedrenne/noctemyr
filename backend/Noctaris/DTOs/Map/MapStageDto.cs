@@ -93,6 +93,9 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("ambientAudioYoutubeUrl")]
         public string? AmbientAudioYoutubeUrl { get; set; }
 
+        [JsonPropertyName("ambientAudioLoop")]
+        public bool AmbientAudioLoop { get; set; } = true;
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;

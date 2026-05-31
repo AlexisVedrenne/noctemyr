@@ -1058,6 +1058,9 @@ namespace Noctaris.Migrations
                     b.Property<Guid?>("AmbientAudioFileId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AmbientAudioLoop")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("AmbientAudioYoutubeUrl")
                         .HasColumnType("text");
 

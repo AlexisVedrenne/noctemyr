@@ -50,6 +50,7 @@
         // --- Audio d'ambiance ---
         public Guid? AmbientAudioFileId { get; set; }
         public string? AmbientAudioYoutubeUrl { get; set; }
+        public bool AmbientAudioLoop { get; set; } = true;
 
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;

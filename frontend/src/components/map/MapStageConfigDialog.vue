@@ -19,7 +19,6 @@
           <q-tab name="general" icon="mdi-tune-variant" label="Général" />
           <q-tab name="lights" icon="mdi-weather-sunny" label="Lumière" />
           <q-tab name="ambiance" icon="mdi-palette-outline" label="Ambiance" />
-          <q-tab name="audio" icon="mdi-music-note" label="Audio" />
           <q-tab name="fog" icon="mdi-weather-fog" label="Brouillard" />
         </q-tabs>
       </div>
@@ -127,6 +126,10 @@
           <!-- AMBIANCE -->
           <q-tab-panel name="ambiance">
             <div class="panel-content">
+
+              <!-- Visuel -->
+              <div class="ambiance-section-title">Visuel</div>
+
               <div class="form-section">
                 <div class="field-label">Couleur dominante</div>
                 <div class="field-hint">Filtre coloré appliqué à la scène (tons froids = nuit, chauds = caverne).</div>
@@ -159,20 +162,10 @@
                 </div>
               </div>
 
-              <div class="form-section">
-                <div class="field-label">Volume sonore ambiant</div>
-                <div class="field-hint">Niveau global des sons d'ambiance et musiques de fond liés à la carte.</div>
-                <div class="slider-row q-mt-xs">
-                  <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
-                  <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
-                </div>
-              </div>
-            </div>
-          </q-tab-panel>
+              <!-- Séparateur Son -->
+              <div class="ambiance-section-divider" />
+              <div class="ambiance-section-title">Son d'ambiance</div>
 
-          <!-- AUDIO -->
-          <q-tab-panel name="audio">
-            <div class="panel-content">
               <div class="form-section">
                 <div class="field-label">Source audio</div>
                 <div class="field-hint">Musique ou ambiance jouée automatiquement quand cette carte est active.</div>
@@ -210,7 +203,7 @@
               <!-- YouTube -->
               <div v-if="form.audioSource === 'youtube'" class="form-section">
                 <div class="field-label">Lien YouTube</div>
-                <div class="field-hint">URL d'une vidéo ou playlist YouTube. Audio joué en boucle en arrière-plan.</div>
+                <div class="field-hint">URL d'une vidéo ou playlist YouTube. Audio joué en arrière-plan.</div>
                 <q-input
                   v-model="form.ambientAudioYoutubeUrl"
                   outlined dense dark color="primary"
@@ -230,14 +223,28 @@
                 </div>
               </div>
 
-              <div class="form-section">
-                <div class="field-label">Volume d'ambiance</div>
-                <div class="field-hint">Niveau sonore appliqué à la source audio de cette carte.</div>
-                <div class="slider-row q-mt-xs">
-                  <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
-                  <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
+              <!-- Options audio (visible si source sélectionnée) -->
+              <template v-if="form.audioSource !== 'none'">
+                <div class="form-section">
+                  <div class="toggle-row">
+                    <div>
+                      <div class="field-label">Lecture en boucle</div>
+                      <div class="field-hint">Rejoue automatiquement le son à la fin. Désactivé = lecture unique.</div>
+                    </div>
+                    <q-toggle v-model="form.ambientAudioLoop" color="primary" />
+                  </div>
                 </div>
-              </div>
+
+                <div class="form-section">
+                  <div class="field-label">Volume</div>
+                  <div class="field-hint">Niveau sonore appliqué à la source audio de cette carte.</div>
+                  <div class="slider-row q-mt-xs">
+                    <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                    <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
+                  </div>
+                </div>
+              </template>
+
             </div>
           </q-tab-panel>
 
@@ -357,8 +364,8 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
-const tab = ref<'general' | 'lights' | 'ambiance' | 'audio' | 'fog'>(
-  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'audio' | 'fog') ?? 'general'
+const tab = ref<'general' | 'lights' | 'ambiance' | 'fog'>(
+  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog') ?? 'general'
 );
 const loading = ref(false);
 const openMediaExplorer = ref(false);
@@ -401,6 +408,7 @@ const form = ref({
   audioSource: 'none' as AudioSource,
   ambientAudioFileId: undefined as string | undefined,
   ambientAudioYoutubeUrl: undefined as string | undefined,
+  ambientAudioLoop: true,
   // Brouillard de guerre
   fogEnabled: false,
   fogExplorationEnabled: true,
@@ -439,6 +447,7 @@ onMounted(async () => {
   // Audio
   form.value.ambientAudioFileId = s.ambientAudioFileId;
   form.value.ambientAudioYoutubeUrl = s.ambientAudioYoutubeUrl;
+  form.value.ambientAudioLoop = s.ambientAudioLoop ?? true;
   if (s.ambientAudioFileId) form.value.audioSource = 'file';
   else if (s.ambientAudioYoutubeUrl) form.value.audioSource = 'youtube';
   else form.value.audioSource = 'none';
@@ -515,6 +524,7 @@ async function submit() {
       ambientVolume: form.value.ambientVolume,
       ambientAudioFileId: form.value.audioSource === 'file' ? form.value.ambientAudioFileId : undefined,
       ambientAudioYoutubeUrl: form.value.audioSource === 'youtube' ? form.value.ambientAudioYoutubeUrl : undefined,
+      ambientAudioLoop: form.value.ambientAudioLoop,
       fogEnabled: form.value.fogEnabled,
       fogExplorationEnabled: form.value.fogExplorationEnabled,
       fogUnexploredOpacity: form.value.fogUnexploredOpacity,
@@ -798,6 +808,22 @@ async function submit() {
   color: #F87171 !important;
   border-radius: 8px !important;
   &:hover:not([disabled]) { background: rgba(239, 68, 68, 0.22) !important; border-color: rgba(239, 68, 68, 0.50) !important; }
+}
+
+/* Ambiance section separators */
+.ambiance-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(165, 180, 252, 0.40);
+  font-family: 'Inter', sans-serif;
+}
+
+.ambiance-section-divider {
+  height: 1px;
+  background: rgba(167, 139, 250, 0.10);
+  margin: 4px 0;
 }
 
 /* Audio source pills */
