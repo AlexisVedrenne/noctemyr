@@ -1,5 +1,5 @@
 <template>
-  <div class="daynight-panel">
+  <div v-if="isMJ" class="daynight-panel">
     <div class="panel-header">
       <q-icon :name="timeIcon" size="13px" class="time-icon" />
       <span class="time-label">{{ formatTime(localTime) }}</span>
@@ -24,6 +24,10 @@
 import { ref, computed, watch } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { api } from 'src/boot/axios';
+
+defineProps<{
+  isMJ: boolean;
+}>();
 
 const mapStore = MapStore();
 const localTime = ref(mapStore.currentStage?.timeOfDay ?? 12);

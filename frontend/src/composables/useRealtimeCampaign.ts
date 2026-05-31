@@ -173,6 +173,13 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
         campaignStore.currentCampaign = { ...campaignStore.currentCampaign, status };
       }
     },
+    onCampaignSettingsChanged: (campaignId, settingsJson) => {
+      const current = getCampaignId();
+      if (current !== campaignId) return;
+      if (campaignStore.currentCampaign) {
+        campaignStore.currentCampaign = { ...campaignStore.currentCampaign, settingsJson };
+      }
+    },
   });
 
   realtime.setHandlers({

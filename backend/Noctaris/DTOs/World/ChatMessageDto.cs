@@ -12,6 +12,8 @@ namespace Noctaris.DTOs.World
         public CharacterDto? Author { get; set; }
         [JsonPropertyName("senderPseudo")]
         public string SenderPseudo { get; set; } = string.Empty;
+        [JsonPropertyName("senderUserId")]
+        public Guid? SenderUserId { get; set; }
         [JsonPropertyName("campaign")]
         public CampaignDto? Campaign { get; set; }
         [JsonPropertyName("isShow")]

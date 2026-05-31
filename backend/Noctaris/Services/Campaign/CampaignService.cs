@@ -248,7 +248,7 @@ namespace Noctaris.Services.CampaignService
             catch (Exception ex) { throw new Exception("Impossible de récupérer les joueurs.", ex); }
         }
 
-        public async Task UpdateSettings(Guid id, CampaignSettingsDto dto, Guid userId)
+        public async Task UpdateSettings(Guid id, CampaignSettingsDto dto, Guid userId, string originClientId)
         {
             try
             {
@@ -257,6 +257,7 @@ namespace Noctaris.Services.CampaignService
 
                 var json = JsonSerializer.Serialize(dto);
                 await _campaignRepository.UpdateSettingsAsync(id, json);
+                await _realtime.BroadcastCampaignSettingsChanged(id.ToString(), json, originClientId);
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour les paramètres.", ex); }

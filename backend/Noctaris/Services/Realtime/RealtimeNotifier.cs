@@ -81,6 +81,9 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CampaignStatusChanged(campaignId, status, originClientId);
 
+        public Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).CampaignSettingsChanged(campaignId, settingsJson, originClientId);
+
         //Journal
         public Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryCreated(campaignId, entry, originClientId);

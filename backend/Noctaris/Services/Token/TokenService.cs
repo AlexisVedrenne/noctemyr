@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Noctaris.DTOs.Map;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.MapRepo;
 using Noctaris.Repositories.TokenRepo;
@@ -14,14 +15,16 @@ namespace Noctaris.Services.TokenService
         private readonly ITokenRepository _tokenRepository;
         private readonly ICharacterRepository _characterRepository;
         private readonly IMapRepository _mapRepository;
+        private readonly ICampaignRepository _campaignRepository;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
 
-        public TokenService(ITokenRepository tokenRepository, IMapper mapper,ICharacterRepository characterRepository, IMapRepository mapRepository, IRealtimeNotifier realtime)
+        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime)
         {
             _tokenRepository = tokenRepository;
             _characterRepository = characterRepository;
             _mapRepository = mapRepository;
+            _campaignRepository = campaignRepository;
             _mapper = mapper;
             _realtime = realtime;
         }
@@ -95,12 +98,19 @@ namespace Noctaris.Services.TokenService
                 throw new Exception("Impossible de mettre à jour le token.", ex);
             }
         }
-        public async Task DeleteToken(Guid id, string originClientId)
+        public async Task DeleteToken(Guid id, string originClientId, Guid userId)
         {
             try
             {
                 var token = await _tokenRepository.FetchTokenByIdAsync(id)
                         ?? throw new AppException("Token introuvable.", 404);
+
+                var stage = await _mapRepository.FetchMapStageAsync(token.StageId)
+                    ?? throw new AppException("Scène introuvable.", 404);
+                var role = await _campaignRepository.GetUserRoleAsync(stage.Map.Campaign.Id, userId);
+                if (role == null || role.Name != CampaignRole.GameMaster)
+                    throw new AppException("Seul le maître de jeu peut supprimer un token.", 403);
+
                 await _tokenRepository.DeleteTokenAsync(token);
                 if (originClientId != null)
                 {

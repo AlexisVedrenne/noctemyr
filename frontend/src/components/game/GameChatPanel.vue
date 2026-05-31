@@ -22,7 +22,7 @@
           <div class="chat-author-block">
             <span
               class="chat-author"
-              :style="playerColorFor(msg.author?.owner?.id) ? { color: playerColorFor(msg.author?.owner?.id) } : {}"
+              :style="senderColor(msg) ? { color: senderColor(msg) } : {}"
             >{{ msg.author?.name ? msg.author.name : msg.senderPseudo }}</span>
             <span v-if="msg.author" class="chat-pseudo">{{ msg.author?.name ? msg.senderPseudo : "" }}</span>
           </div>
@@ -207,7 +207,11 @@ function whisperTargetName(targetId: string): string {
 function playerColorFor(userId: string | null | undefined): string | undefined {
   if (!userId) return undefined;
   const p = campaignStore.currentPlayers?.find((pl) => pl.id === userId);
-  return p?.color ?? undefined;
+  return (p?.color && p.color !== '') ? p.color : undefined;
+}
+
+function senderColor(msg: { author?: { owner?: { id?: string | null | undefined } | null | undefined } | null | undefined; senderUserId?: string | null | undefined }): string | undefined {
+  return playerColorFor(msg.author?.owner?.id) ?? playerColorFor(msg.senderUserId);
 }
 
 function parseDiceDetails(json: string | null | undefined): number[] {

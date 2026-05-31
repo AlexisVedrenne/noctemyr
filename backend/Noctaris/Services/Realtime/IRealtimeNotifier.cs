@@ -40,6 +40,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastSecretRoll(string userId, string campaignId, ChatMessageDto message, string originClientId);
         //Campaign
         Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId);
+        Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
         //Journal
         Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);

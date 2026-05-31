@@ -124,6 +124,15 @@
             <q-icon name="mdi-lightbulb-on-outline" size="15px" class="icon--amber" />
             <span>{{ placingLight ? 'Annuler placement' : 'Placer une lumière' }}</span>
           </button>
+          <button
+            class="subtool-item"
+            :class="{ 'subtool-item--active': !showLightIcons }"
+            type="button"
+            @click="emit('toggleLightIcons')"
+          >
+            <q-icon :name="showLightIcons ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="15px" class="icon--amber" />
+            <span>{{ showLightIcons ? 'Masquer les icônes' : 'Afficher les icônes' }}</span>
+          </button>
         </div>
       </Transition>
     </div>
@@ -140,12 +149,14 @@ defineProps<{
   addingPortal: boolean;
   wallMode?: WallEditorMode | null;
   placingLight?: boolean;
+  showLightIcons?: boolean;
 }>();
 
 const emit = defineEmits<{
   togglePortal: [];
   setWallMode: [type: WallEditorMode];
   toggleLightPlacement: [];
+  toggleLightIcons: [];
 }>();
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);

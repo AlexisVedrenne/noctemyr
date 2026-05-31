@@ -53,6 +53,7 @@ type Handlers = {
   onMessageCreated?: (campaignId: string, message: ChatMessageDto, originClientId: string) => void;
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
   onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
+  onCampaignSettingsChanged?: (campaignId: string, settingsJson: string, originClientId: string) => void;
   onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
@@ -254,8 +255,14 @@ class RealtimeClient {
     this.connection.on(
       'CampaignStatusChanged',
       (campaignId: string, status: string, originClientId: string) => {
-        // console.debug('[Realtime] CampaignStatusChanged', { campaignId, status, originClientId });
         this.handlers.onCampaignStatusChanged?.(campaignId, status, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'CampaignSettingsChanged',
+      (campaignId: string, settingsJson: string, originClientId: string) => {
+        this.handlers.onCampaignSettingsChanged?.(campaignId, settingsJson, originClientId);
       },
     );
 

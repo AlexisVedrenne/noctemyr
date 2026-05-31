@@ -120,6 +120,8 @@ export class PinLayer {
     const seen = new Set<string>();
 
     for (const pin of pins) {
+      if (!isMJ && !pin.isVisibleToPlayers) continue;
+
       seen.add(pin.id);
 
       let sprite = this.sprites.get(pin.id);

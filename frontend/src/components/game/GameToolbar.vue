@@ -141,7 +141,7 @@
         <q-tooltip>Paramètres de la campagne</q-tooltip>
       </button>
 
-      <button class="panel-btn" type="button">
+      <button class="panel-btn" type="button" @click="emit('toggleFullscreen')">
         <q-icon name="mdi-fullscreen" size="18px" />
         <q-tooltip>Plein écran</q-tooltip>
       </button>
@@ -169,6 +169,7 @@ const emit = defineEmits<{
   changeStatus: [status: string];
   openPanel: [panel: Exclude<Panel, null>];
   openSettings: [];
+  toggleFullscreen: [];
 }>();
 
 const statusDotColor = computed(() => {

@@ -6,6 +6,7 @@ export const ChatMessageDtoSchema = z.object({
   content: z.string(),
   author: z.lazy(() => CharacterDtoSchema).nullable().optional(),
   senderPseudo: z.string().default(''),
+  senderUserId: z.string().nullable().optional(),
   campaign: z.object({ id: z.string().optional() }).passthrough().nullable().optional(),
   isShow: z.boolean(),
   targetUserId: z.string().nullable().optional(),

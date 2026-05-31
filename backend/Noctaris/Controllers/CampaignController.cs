@@ -175,7 +175,8 @@ public class CampaignController : ControllerBase
         try
         {
             var userId = GetUserId();
-            await _campaignService.UpdateSettings(id, dto, userId);
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
+            await _campaignService.UpdateSettings(id, dto, userId, originClientId);
             return Ok(new { message = "Paramètres mis à jour." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }

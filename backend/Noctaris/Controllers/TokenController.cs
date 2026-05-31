@@ -105,7 +105,8 @@ public class TokenController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            await _tokenService.DeleteToken(id, originClientId);
+            var userId = GetUserId();
+            await _tokenService.DeleteToken(id, originClientId, userId);
             return Ok(new { message = "Token supprimé." });
         }
         catch (AppException ex)
@@ -144,6 +145,13 @@ public class TokenController : ControllerBase
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    private Guid GetUserId()
+    {
+        var claim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(claim)) throw new AppException("Token invalide.", 401);
+        return Guid.Parse(claim);
     }
 }
 

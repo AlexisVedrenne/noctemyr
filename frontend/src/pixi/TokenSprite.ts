@@ -117,7 +117,13 @@ export class TokenSprite extends Container {
         : null;
 
     this.drawFallback(pxW, pxH, token.character.name, opacity, !url || url !== this.loadedUrl);
-    if (url && url !== this.loadedUrl) void this.loadImage(url, pxW, pxH, opacity);
+    if (url && url !== this.loadedUrl) {
+      void this.loadImage(url, pxW, pxH, opacity);
+    } else if (this.imageSprite) {
+      this.imageSprite.width = pxW;
+      this.imageSprite.height = pxH;
+      this.imageSprite.alpha = opacity;
+    }
 
     this.drawSelection(cellW, cellH, selected);
     this.updateName(displayName, pxW, pxH);

@@ -12,21 +12,24 @@
       @changeStatus="changeStatus"
       @openPanel="openPanel"
       @openSettings="openCampaignSettings"
+      @toggleFullscreen="toggleFullscreen"
     />
 
     <div class="canvas-container" ref="canvasContainerRef">
       <div class="left-dock-group">
-        <GameDayNightPanel v-if="dayNightEnabled" />
+        <GameDayNightPanel :isMJ="isMJ" v-if="dayNightEnabled" />
         <GameToolDock
           :isMJ="isMJ"
           :isPreparation="campaignStatus === 'Preparation'"
           :addingPortal="addingPortal"
           :wallMode="wallMode"
           :placingLight="placingLight"
+          :showLightIcons="showLightIcons"
           @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
           @toggleLightPlacement="onToggleLightPlacement"
+          @toggleLightIcons="showLightIcons = !showLightIcons"
         />
       </div>
 
@@ -51,11 +54,8 @@
         <div class="text-body2 text-grey-6 q-mt-sm">La partie n'a pas encore commencé. Merci de patienter.</div>
       </div>
 
-      <!-- Pause overlay (joueurs uniquement) -->
-      <div v-if="campaignStatus === 'Paused' && !isMJ" class="status-overlay">
-        <q-icon name="pause_circle" size="72px" color="grey-4" />
-        <div class="text-h5 text-grey-4 q-mt-md">Session en pause</div>
-      </div>
+      <!-- Pause overlay (joueurs uniquement) — bloque les interactions sans fond noir -->
+      <div v-if="campaignStatus === 'Paused' && !isMJ" class="status-overlay status-overlay--pause" />
 
       <!-- Ended overlay (joueurs uniquement) -->
       <div v-if="campaignStatus === 'Ended' && !isMJ" class="status-overlay">
@@ -209,8 +209,8 @@
         @update:portalForm="(v) => Object.assign(portalForm, v)"
       />
 
-      <!-- Light source markers (MJ only) -->
-      <template v-if="isMJ">
+      <!-- Light source markers (MJ only, masquables) -->
+      <template v-if="isMJ && showLightIcons">
         <div
           v-for="light in staticLights"
           :key="'light-' + light.id"
@@ -756,6 +756,7 @@ const { giveModeState, cancelGive } = useGiveMode();
 
 // Light placement
 const placingLight = ref(false);
+const showLightIcons = ref(true);
 const lightEditorOpen = ref(false);
 const editingLight = ref<LightSourceDto | null>(null);
 const pendingLightPos = ref<{ x: number; y: number } | null>(null);
@@ -926,7 +927,7 @@ useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
 useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 useRealtimeCombat(() => campaign.currentCampaignId);
-useRealtimeJournal(() => campaign.currentCampaignId);
+useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ.value);
 
 // Panel state
 const activePanel = ref<Panel>(null);
@@ -1196,6 +1197,14 @@ async function onMapContextMenu(e: MouseEvent) {
   }
 }
 
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    void document.documentElement.requestFullscreen();
+  } else {
+    void document.exitFullscreen();
+  }
+}
+
 // Campaign settings
 function openCampaignSettings() {
   dialog.showDialogComponent(CampaignSettingsDialog, () => {}, {
@@ -1289,6 +1298,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   background: rgba(0, 0, 0, 0.65);
   pointer-events: all;
+
+  &--pause {
+    background: transparent;
+  }
 }
 
 .spawn-overlay {
