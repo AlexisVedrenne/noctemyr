@@ -168,6 +168,20 @@ public class CampaignController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpPut("{id}/settings")]
+    [Authorize]
+    public async Task<IActionResult> UpdateCampaignSettings([FromRoute] Guid id, [FromBody] CampaignSettingsDto dto)
+    {
+        try
+        {
+            var userId = GetUserId();
+            await _campaignService.UpdateSettings(id, dto, userId);
+            return Ok(new { message = "Paramètres mis à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpPut("{id}/status")]
     [Authorize]
     public async Task<IActionResult> UpdateCampaignStatus([FromRoute] Guid id, [FromBody] UpdateCampaignStatusDto dto)

@@ -16,6 +16,7 @@ export const CampaignDtoSchema = z.object({
   tags: z.string().nullable().optional(),
   isPublic: z.boolean().nullable().optional(),
   gameSystemKey: z.string().nullable().optional(),
+  settingsJson: z.string().nullable().optional(),
   world: z
     .lazy(() => WorldDtoSchema)
     .nullable()

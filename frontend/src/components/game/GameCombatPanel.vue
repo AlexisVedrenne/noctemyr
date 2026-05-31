@@ -129,8 +129,8 @@
             <span class="init-val">{{ p.initiative }}</span>
           </div>
 
-          <!-- HP (MJ only) -->
-          <div v-if="isMJ" class="hp-col" @click.stop>
+          <!-- HP -->
+          <div v-if="isMJ || showHpToPlayers" class="hp-col" @click.stop>
             <div class="hp-bar-track">
               <div class="hp-bar-fill" :style="hpBarStyle(p)" />
             </div>
@@ -138,13 +138,13 @@
               v-if="p.maxHp > 0"
               class="hp-text row items-center justify-center q-gutter-xs no-wrap"
             >
-              <q-btn flat round dense size="xs" icon="remove" color="red-4"
+              <q-btn v-if="isMJ" flat round dense size="xs" icon="remove" color="red-4"
                 @click="applyHpDelta(p, -1)" :disable="p.currentHp <= 0" />
-              <span class="cursor-pointer hp-val" @click="openHpDialog(p)">{{ p.currentHp }}/{{ p.maxHp }}</span>
-              <q-btn flat round dense size="xs" icon="add" color="green-4"
+              <span class="hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && openHpDialog(p)">{{ p.currentHp }}/{{ p.maxHp }}</span>
+              <q-btn v-if="isMJ" flat round dense size="xs" icon="add" color="green-4"
                 @click="applyHpDelta(p, +1)" :disable="p.currentHp >= p.maxHp" />
             </div>
-            <div v-else class="hp-text text-center cursor-pointer hp-val" @click="openHpDialog(p)">—</div>
+            <div v-else class="hp-text text-center hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && openHpDialog(p)">—</div>
           </div>
 
           <!-- Target button -->
@@ -380,6 +380,12 @@ const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const characterStore = CharacterStore();
 const tokenStore = TokenStore();
+
+const showHpToPlayers = computed(() => {
+  const s = campaignStore.currentCampaign?.settingsJson;
+  if (!s) return true;
+  try { return JSON.parse(s)?.combat?.showHpToPlayers ?? true; } catch { return true; }
+});
 
 const apiBase = api.defaults.baseURL;
 

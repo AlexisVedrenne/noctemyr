@@ -156,6 +156,7 @@ import { ChatStore } from 'src/stores/chat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
 import { realtime } from 'src/boot/realtime';
+import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import session from 'src/plugin/localStorage';
 import type { QScrollArea } from 'quasar';
 
@@ -167,6 +168,7 @@ const { isMJ } = props;
 const chatStore = ChatStore();
 const campaignStore = CampaignStore();
 const tokenStore = TokenStore();
+const { canRollDice } = useCampaignPermissions();
 
 const message = ref('');
 const scrollAreaRef = ref<InstanceType<typeof QScrollArea> | null>(null);
@@ -247,6 +249,7 @@ function scrollToBottom() {
 async function sendMessage() {
   if (!canSend.value || !campaignStore.currentCampaignId) return;
   const content = message.value.trim();
+  if (!isMJ && (content.startsWith('/r ') || content.startsWith('/sr ')) && !canRollDice()) return;
   message.value = '';
   await chatStore.sendMessage(content, campaignStore.currentCampaignId, selectedCharacterId.value, whisperTarget.value?.id ?? null);
 }
@@ -278,6 +281,7 @@ onBeforeUnmount(() => {
 
 async function quickRoll(formula: string, secret = false) {
   if (!campaignStore.currentCampaignId) return;
+  if (!isMJ && !canRollDice()) return;
   const prefix = secret ? '/sr' : '/r';
   await chatStore.sendMessage(`${prefix} ${formula}`, campaignStore.currentCampaignId, selectedCharacterId.value, null);
 }

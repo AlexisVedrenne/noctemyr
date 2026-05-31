@@ -3,6 +3,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.GameSystems;
+using Noctaris.Helpers;
 using Noctaris.Repositories.WorldRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.UserRepo;
@@ -20,18 +21,20 @@ namespace Noctaris.Services.CharacterService
         private readonly ICharacterRepository _characterRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICampaignRepository _campaignRepository;
+        private readonly IWorldRepository _worldRepository;
         private readonly ICharacterTypeRepository _characterTypeRepository;
         private readonly ITokenRepository _tokenRepository;
         private readonly IMediaRepository _mediaRepository;
         private readonly IRealtimeNotifier _realtime;
         private readonly GameSystemRegistry _gameSystemRegistry;
 
-        public CharacterService(ICharacterRepository characterRepository,IUserRepository userRepository,ICampaignRepository campaignRepository,ICharacterTypeRepository characterTypeRepository,ITokenRepository tokenRepository,IMediaRepository mediaRepository, IMapper mapper,IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry)
+        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry)
         {
             _mapper = mapper;
             _characterRepository = characterRepository;
             _userRepository = userRepository;
             _campaignRepository = campaignRepository;
+            _worldRepository = worldRepository;
             _characterTypeRepository = characterTypeRepository;
             _tokenRepository = tokenRepository;
             _mediaRepository = mediaRepository;
@@ -285,7 +288,7 @@ namespace Noctaris.Services.CharacterService
             catch (Exception ex) { throw new Exception("Impossible de récupérer les personnages du monde.", ex); }
         }
 
-        public async Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, string? originClientId)
+        public async Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, Guid userId, string? originClientId)
         {
             try
             {
@@ -296,6 +299,20 @@ namespace Noctaris.Services.CharacterService
                 var campaign = await _campaignRepository.FetchCampaignByIdAsync(character.Campaign.Id);
                 if (campaign == null)
                     throw new AppException("Campagne introuvable.", 404);
+
+                var world = await _worldRepository.FetchWorldByIdAsync(campaign.WorldId);
+                var isMj = world?.Owner?.Id == userId ||
+                           (await _campaignRepository.GetUserRoleAsync(campaign.Id, userId))?.Name == CampaignRole.GameMaster;
+
+                if (!isMj)
+                {
+                    if (character.Owner?.Id != userId)
+                        throw new AppException("Vous ne pouvez pas modifier la fiche d'un personnage qui ne vous appartient pas.", 403);
+
+                    var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
+                    if (!settings.Permissions.PlayersCanEditCharacters)
+                        throw new AppException("La modification des fiches personnages est désactivée pour les joueurs.", 403);
+                }
 
                 var gameSystem = _gameSystemRegistry.Get(campaign.GameSystemKey);
                 character.SheetData = gameSystem.ComputeSheet(character.SheetData, patchJson);

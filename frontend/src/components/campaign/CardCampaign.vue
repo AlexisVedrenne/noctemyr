@@ -15,6 +15,9 @@
         <span class="status-dot" />
         {{ statusLabel(campaign.status) }}
       </div>
+      <div class="visibility-badge">
+        <q-icon :name="campaign.isPublic ? 'mdi-earth' : 'mdi-lock'" size="12px" />
+      </div>
     </div>
 
     <!-- Body -->
@@ -25,6 +28,10 @@
       </div>
 
       <div class="card-desc">{{ campaign.description || 'Aucune description.' }}</div>
+
+      <div v-if="parsedTags.length" class="card-tags">
+        <span v-for="tag in parsedTags" :key="tag" class="card-tag">{{ tag }}</span>
+      </div>
 
       <div class="card-footer">
         <div class="players-count">
@@ -52,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import dialog from 'src/plugin/dialog';
@@ -69,6 +77,12 @@ const router = useRouter();
 const campaignStore = CampaignStore();
 
 const apiBase = api.defaults.baseURL ?? '';
+
+const parsedTags = computed(() =>
+  props.campaign.tags
+    ? props.campaign.tags.split(',').map((t) => t.trim()).filter(Boolean)
+    : []
+);
 
 function statusKey(s?: string | null): string {
   switch (s) {
@@ -245,6 +259,44 @@ function editCampaign() {
   margin-bottom: 12px;
   min-height: 2.25em;
   padding-left: 24px;
+}
+
+/* ── Visibility badge ── */
+.visibility-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+
+/* ── Tags ── */
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding-left: 24px;
+}
+
+.card-tag {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--color-primary);
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  border-radius: 4px;
+  padding: 1px 6px;
 }
 
 /* ── Footer ── */

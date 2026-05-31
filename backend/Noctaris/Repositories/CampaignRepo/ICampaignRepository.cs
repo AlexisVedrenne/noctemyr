@@ -17,5 +17,6 @@ namespace Noctaris.Repositories.CampaignRepo
         Task<CampaignUserRole?> GetUserRoleAsync(Guid campaignId, Guid userId);
         Task<ICollection<CampaignUserRole>> FetchAllUserRolesInCampaign(Guid campaignId);
         Task UpdateStatusAsync(Guid id, CampaignStatus status);
+        Task UpdateSettingsAsync(Guid id, string settingsJson);
     }
 }

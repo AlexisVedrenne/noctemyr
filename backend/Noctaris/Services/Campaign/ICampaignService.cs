@@ -1,4 +1,5 @@
 using Noctaris.DTOs.World;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Noctaris.Services.CampaignService
@@ -17,5 +18,6 @@ namespace Noctaris.Services.CampaignService
         Task<string> GetMyRole(Guid campaignId, Guid userId);
         Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId);
         Task UpdateCampaignStatus(Guid id, string status, Guid userId, string originClientId);
+        Task UpdateSettings(Guid id, CampaignSettingsDto dto, Guid userId);
     }
 }

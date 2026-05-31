@@ -228,6 +228,7 @@ import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { InventoryStore } from 'src/stores/inventory';
 import { CombatStore } from 'src/stores/combat';
 import { api } from 'src/boot/axios';
+import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import type { SheetSummary } from 'src/game-systems/sheetSummary';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import MapPinViewer from './MapPinViewer.vue';
@@ -253,6 +254,7 @@ const $q = useQuasar();
 const inventoryStore = InventoryStore();
 const combatStore = CombatStore();
 
+const { canEditCharacters } = useCampaignPermissions();
 const isPanel = computed(() => props.position === 'left');
 const tab = ref(props.gameSystemKey ? 'sheet' : 'inventory');
 const localSheetData = ref<string | null | undefined>(props.character.sheetData);
@@ -267,9 +269,11 @@ const portraitUrl = computed(() => {
   return `${api.defaults.baseURL}/media/file/${id}?thumbnail=true`;
 });
 
-const canEdit = computed(
-  () => props.isMJ || props.character.owner?.id === props.currentUserId,
-);
+const canEdit = computed(() => {
+  if (props.isMJ) return true;
+  if (props.character.owner?.id !== props.currentUserId) return false;
+  return canEditCharacters();
+});
 
 const items = computed<InventoryItemDto[]>(
   () => inventoryStore.items[props.character.id] ?? [],

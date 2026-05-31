@@ -5,6 +5,7 @@ import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
 import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { CampaignStore } from 'src/stores/campaign';
+import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import dialog from 'src/plugin/dialog';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -41,6 +42,7 @@ export function useTokenInteraction(
   const explorationHistoryStore = ExplorationHistoryStore();
   const campaignStore = CampaignStore();
 
+  const { canMoveTokens } = useCampaignPermissions();
   const tokenDrag = reactive({ active: false, tokenId: '', dx: 0, dy: 0 });
   let keyboardMoveTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -68,6 +70,8 @@ export function useTokenInteraction(
 
   function startTokenDrag(t: TokenDto, e: MouseEvent, worldX: number, worldY: number) {
     if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
+    if (!getIsMJ() && !canMoveTokens()) return;
+    if (!isOwnerOf(t)) return;
     tokenDrag.active = true;
     tokenDrag.tokenId = t.id;
     tokenDrag.dx = worldX - t.positionX;
@@ -185,6 +189,7 @@ export function useTokenInteraction(
 
   function moveSelectedTokenBy(dxCells: number, dyCells: number) {
     if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
+    if (!getIsMJ() && !canMoveTokens()) return;
     const id = tokenStore.selected.tokenId;
     if (!id) return;
     const t = getTokens().find((tk) => tk.id === id);

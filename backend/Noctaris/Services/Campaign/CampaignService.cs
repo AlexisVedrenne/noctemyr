@@ -1,6 +1,7 @@
 using AutoMapper;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
+using System.Text.Json;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.WorldRepo;
 using Noctaris.Repositories.CampaignRepo;
@@ -245,6 +246,20 @@ namespace Noctaris.Services.CampaignService
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de récupérer les joueurs.", ex); }
+        }
+
+        public async Task UpdateSettings(Guid id, CampaignSettingsDto dto, Guid userId)
+        {
+            try
+            {
+                if (!await IsAuthorizedToManage(id, userId))
+                    throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 401);
+
+                var json = JsonSerializer.Serialize(dto);
+                await _campaignRepository.UpdateSettingsAsync(id, json);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour les paramètres.", ex); }
         }
 
         public async Task UpdateCampaignStatus(Guid id, string status, Guid userId, string originClientId)

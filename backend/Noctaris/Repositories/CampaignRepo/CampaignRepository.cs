@@ -271,5 +271,19 @@ namespace Noctaris.Repositories.CampaignRepo
                 throw new Exception($"Erreur lors de la mise à jour du statut : {ex.Message}", ex);
             }
         }
+
+        public async Task UpdateSettingsAsync(Guid id, string settingsJson)
+        {
+            try
+            {
+                var campaign = await _context.Campaigns.FindAsync(id)
+                    ?? throw new AppException("Campagne introuvable.", 404);
+                campaign.SettingsJson = settingsJson;
+                campaign.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception($"Erreur lors de la mise à jour des paramètres : {ex.Message}", ex); }
+        }
     }
 }

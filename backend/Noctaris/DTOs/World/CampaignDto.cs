@@ -30,6 +30,8 @@ namespace Noctaris.DTOs.World
         public bool IsPublic { get; set; } = false;
         [JsonPropertyName("gameSystemKey")]
         public string GameSystemKey { get; set; } = "simple-jdr";
+        [JsonPropertyName("settingsJson")]
+        public string? SettingsJson { get; set; }
         [JsonPropertyName("players")]
         public ICollection<CampaignPlayerDto>? Players { get; set; }
         [JsonPropertyName("maps")]

@@ -16,6 +16,7 @@
         public string Tags { get; set; } = string.Empty;
         public bool IsPublic { get; set; } = false;
         public string GameSystemKey { get; set; } = "simple-jdr";
+        public string? SettingsJson { get; set; }
         public CampaignStatus Status { get; set; } = CampaignStatus.Preparation;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

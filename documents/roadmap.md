@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 30 mai 2026 (Phase 4.5 — 7/10 items complétés)
+> Dernière mise à jour : 31 mai 2026 (Phase 4.5 — 11/14 items complétés)
 
 ---
 
@@ -59,7 +59,10 @@ CharacterType
 *Objectif : stabiliser l'expérience joueur sur la table virtuelle avant Phase 5*
 
 #### Campagne — paramètres génériques
-- [ ] **Affichage paramètres campagne côté front** — `CampaignSettingsDialog` édite déjà `tags/isPublic/coverId`, mais les valeurs ne sont pas exploitées visuellement (tags affichés, cover sur header, badge public/privé)
+- [x] **CardCampaign — tags + badge public/privé** — badge `mdi-lock`/`mdi-earth` en haut à gauche de la cover ; chips tags en footer (CSV→split). `CardCampaign.vue`.
+- [x] **Onglet Système — refonte + affichage gameSystemKey** — section "Paramètres de gameplay" retirée. Affichage read-only du système via `rulesetLabels` map. `CampaignSettingsDialog.vue`.
+- [x] **Onglet Joueurs — permissions branchées + enforced** — `Campaign.SettingsJson` (JSONB), `PUT /api/campaign/{id}/settings`, save/load dialog. Guards frontend : `useCampaignPermissions` dans `useTokenInteraction`, `GameChatPanel`, `CharacterSheetDialog`. Guards backend : `ChatService` (403 `/r`/`/sr`), `CharacterService.UpdateSheet` (403 non-owner + permission).
+- [x] **Onglet Combat — branché** — `engine.combat` persisté dans `SettingsJson`. `showHpToPlayers` lu dans `GameCombatPanel` (HP read-only pour joueurs si activé).
 - [x] **Blocage actions joueurs hors-session** — overlays Preparation/Paused/Ended (non-MJ), `pointer-events: all`, guard dans `useTokenInteraction` + `onDoorClick`
 
 #### Configuration joueur dans campagne

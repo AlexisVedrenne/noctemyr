@@ -272,6 +272,19 @@ export const CampaignStore = defineStore('campaign', {
         }
       }
     },
+    async updateSettings(campaignId: string, settings: object) {
+      try {
+        const { data } = await api.put(`${baseUrl}/${campaignId}/settings`, settings);
+        if (this.currentCampaign?.id === campaignId) {
+          this.currentCampaign = { ...this.currentCampaign, settingsJson: JSON.stringify(settings) };
+        }
+        notify.doneNotify(data.message ?? 'Paramètres mis à jour.');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour des paramètres.');
+        }
+      }
+    },
   },
 });
 

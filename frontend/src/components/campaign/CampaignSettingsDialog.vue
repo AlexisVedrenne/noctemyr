@@ -189,6 +189,9 @@
                       <div class="field-hint">Permet la modification des fiches personnages.</div>
                     </div>
                   </div>
+                  <div class="row justify-end q-mt-sm">
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="savingSettings" @click="saveSettings" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -200,60 +203,14 @@
               <div class="section-block">
                 <div class="section-block-header">
                   <div class="section-block-title">Système de jeu</div>
-                  <div class="section-block-hint">Système de règles utilisé pour cette campagne.</div>
+                  <div class="section-block-hint">Système de règles utilisé pour cette campagne. Défini à la création, non modifiable.</div>
                 </div>
                 <div class="section-block-body">
-                  <div class="form-section">
-                    <q-select v-model="engine.ruleset.system" :options="rulesetOptions" outlined dense dark color="primary" emit-value map-options label="Système de jeu" class="dialog-input" />
-                    <div class="field-hint q-mt-xs">Définit l'univers de règles (dés, attributs, compétences).</div>
-                  </div>
-
-                  <div v-if="engine.ruleset.system === 'custom'" class="form-section">
-                    <q-input v-model="engine.ruleset.customName" label="Nom du système personnalisé" outlined dense dark color="primary" class="dialog-input" placeholder="ex : Maison de règles — Ère du Dragon" />
-                    <div class="field-hint q-mt-xs">Nom libre pour identifier ton système maison.</div>
-                  </div>
-
-                  <div class="form-section">
-                    <q-input v-model="engine.ruleset.edition" label="Édition / Version" outlined dense dark color="primary" class="dialog-input" placeholder="ex : 5e, 2e, Revised..." />
-                    <div class="field-hint q-mt-xs">Précise l'édition si plusieurs versions coexistent.</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="section-block">
-                <div class="section-block-header">
-                  <div class="section-block-title">Paramètres de gameplay</div>
-                  <div class="section-block-hint">Ajuste la manière dont les règles sont appliquées en jeu.</div>
-                </div>
-                <div class="section-block-body">
-                  <div class="form-section">
-                    <q-select
-                      v-model="engine.gameplay.mode"
-                      :options="[
-                        { label: 'Roleplay', value: 'roleplay' },
-                        { label: 'Tactique', value: 'tactical' },
-                        { label: 'Sandbox', value: 'sandbox' },
-                      ]"
-                      outlined dense dark color="primary"
-                      emit-value map-options
-                      label="Orientation du gameplay"
-                      class="dialog-input"
-                    />
-                    <div class="field-hint q-mt-xs">Style dominant : narration, stratégie ou liberté totale.</div>
-                  </div>
-
-                  <div class="toggle-items q-mt-sm">
-                    <div class="toggle-item">
-                      <q-toggle v-model="engine.gameplay.turnBased" color="primary" label="Tour par tour" />
-                      <div class="field-hint">Structure les actions en phases successives.</div>
-                    </div>
-                    <div class="toggle-item">
-                      <q-toggle v-model="engine.gameplay.realTime" color="primary" label="Temps réel" />
-                      <div class="field-hint">Actions résolues en continu sans tours définis.</div>
-                    </div>
-                    <div class="toggle-item">
-                      <q-toggle v-model="engine.gameplay.gridBased" color="primary" label="Grille tactique" />
-                      <div class="field-hint">Active la grille pour les déplacements et combats.</div>
+                  <div class="system-display">
+                    <q-icon name="mdi-dice-d20" size="28px" class="system-icon" />
+                    <div>
+                      <div class="system-label">{{ currentSystemLabel }}</div>
+                      <div class="field-hint">Clé : {{ campaignStore.currentCampaign?.gameSystemKey ?? '—' }}</div>
                     </div>
                   </div>
                 </div>
@@ -294,6 +251,9 @@
                       <q-toggle v-model="engine.combat.showHpToPlayers" color="primary" label="HP visibles joueurs" />
                       <div class="field-hint">Affiche ou masque les points de vie aux joueurs.</div>
                     </div>
+                  </div>
+                  <div class="row justify-end q-mt-sm">
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="savingSettings" @click="saveSettings" />
                   </div>
                 </div>
               </div>
@@ -346,17 +306,23 @@ const saving = ref(false);
 const searchUserId = ref('');
 const newPlayerRole = ref('Player');
 const addingPlayer = ref(false);
-const rulesetOptions = [
-  { label: 'Donjons & Dragons 5e', value: 'dnd5e' },
-  { label: 'Pathfinder 2e', value: 'pf2e' },
-  { label: 'Call of Cthulhu 7e', value: 'coc7' },
-  { label: 'Savage Worlds', value: 'savage' },
-  { label: 'GURPS', value: 'gurps' },
-  { label: 'OSR / Retroclone', value: 'osr' },
-  { label: 'Warhammer Fantasy RPG', value: 'wfrp' },
-  { label: 'Starfinder', value: 'starfinder' },
-  { label: 'Personnalisé', value: 'custom' },
-];
+const rulesetLabels: Record<string, string> = {
+  'dnd5e': 'Donjons & Dragons 5e',
+  'pf2e': 'Pathfinder 2e',
+  'coc7': 'Call of Cthulhu 7e',
+  'savage': 'Savage Worlds',
+  'gurps': 'GURPS',
+  'osr': 'OSR / Retroclone',
+  'wfrp': 'Warhammer Fantasy RPG',
+  'starfinder': 'Starfinder',
+  'simple-jdr': 'Simple JDR',
+  'custom': 'Personnalisé',
+};
+
+const currentSystemLabel = computed(() => {
+  const key = campaignStore.currentCampaign?.gameSystemKey ?? '';
+  return rulesetLabels[key] ?? key;
+});
 
 const engine = ref({
   ruleset: {
@@ -408,6 +374,8 @@ const roleOptions = [
   { label: 'Observateur', value: 'Observer' },
 ];
 
+const savingSettings = ref(false);
+
 onMounted(async () => {
   const c = campaignStore.currentCampaign;
   name.value = c?.name ?? '';
@@ -420,12 +388,34 @@ onMounted(async () => {
     : [];
   isPublic.value = c?.isPublic ?? false;
   coverMediaFileId.value = c?.cover?.id ?? null;
+
+  if (c?.settingsJson) {
+    try {
+      const saved = JSON.parse(c.settingsJson);
+      if (saved.permissions) Object.assign(engine.value.permissions, saved.permissions);
+      if (saved.combat) Object.assign(engine.value.combat, saved.combat);
+    } catch { /* settingsJson malformé — on garde les defaults */ }
+  }
+
   if (props.campaignId) {
     creatingFolder.value.entityId = props.campaignId;
     folders.value = await mediaStore.fetchAllFolder('Campaign', props.campaignId);
     await campaignStore.fetchAllPlayerInCampaign();
   }
 });
+
+async function saveSettings() {
+  if (!props.campaignId) return;
+  savingSettings.value = true;
+  try {
+    await campaignStore.updateSettings(props.campaignId, {
+      permissions: engine.value.permissions,
+      combat: engine.value.combat,
+    });
+  } finally {
+    savingSettings.value = false;
+  }
+}
 
 async function saveGeneral() {
   if (!campaignStore.currentCampaign) return;
@@ -764,6 +754,27 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
   font-style: italic;
   font-family: 'Inter', sans-serif;
   .empty-icon { opacity: 0.3; }
+}
+
+/* System display */
+.system-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px;
+}
+
+.system-icon {
+  color: #A78BFA;
+  opacity: 0.80;
+  flex-shrink: 0;
+}
+
+.system-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #EEF2FF;
 }
 
 /* Buttons */

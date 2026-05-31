@@ -124,8 +124,11 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim)) return Unauthorized();
+            var userId = Guid.Parse(userIdClaim);
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            var dto = await _characterService.UpdateSheet(id, patch.GetRawText(), originClientId);
+            var dto = await _characterService.UpdateSheet(id, patch.GetRawText(), userId, originClientId);
             return Ok(dto);
         }
         catch (AppException ex)

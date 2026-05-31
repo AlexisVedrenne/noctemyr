@@ -4,6 +4,7 @@ using Noctaris.Data;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Helpers;
 using Noctaris.Repositories.ChatRepo;
 using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
@@ -49,6 +50,17 @@ namespace Noctaris.Services.ChatService
             return _mapper.Map<ICollection<ChatMessageDto>>(messages);
         }
 
+        private async Task<bool> IsMjInCampaign(Guid campaignId, Guid userId)
+        {
+            var campaign = await _context.Campaigns
+                .Include(c => c.World).ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == campaignId);
+            if (campaign?.World?.Owner?.Id == userId) return true;
+            var role = await _context.CampaignRoles
+                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
+            return role?.Name == CampaignRole.GameMaster;
+        }
+
         public async Task<ChatMessageDto> CreateMessageAsync(CreateChatMessageDto dto, string? originClientId, Guid userId, string userPseudo)
         {
             if (string.IsNullOrWhiteSpace(dto.Content))
@@ -56,6 +68,15 @@ namespace Noctaris.Services.ChatService
 
             var secretPrefixes = new[] { "/sr ", "/sr" };
             var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            var isDiceRoll = isSecretRoll || _dice.IsDiceRoll(dto.Content);
+
+            if (isDiceRoll && !await IsMjInCampaign(dto.CampaignId, userId))
+            {
+                var campaign = await _context.Campaigns.FindAsync(dto.CampaignId);
+                var settings = CampaignSettingsHelper.Parse(campaign?.SettingsJson);
+                if (!settings.Permissions.PlayersCanRollDice)
+                    throw new AppException("Les jets de dés sont désactivés pour les joueurs.", 403);
+            }
 
             if (isSecretRoll)
             {
