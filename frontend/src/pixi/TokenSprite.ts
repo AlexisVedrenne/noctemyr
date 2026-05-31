@@ -40,10 +40,21 @@ export class TokenSprite extends Container {
   private ticker: Ticker;
   private tickFn: () => void;
 
+  private _positioned = false;
+  private tweenActive = false;
+  private tweenStartX = 0;
+  private tweenStartY = 0;
+  private tweenTargetX = 0;
+  private tweenTargetY = 0;
+  private tweenElapsed = 0;
+  private tweenDuration = 220;
+  private tweenTickFn: () => void;
+
   constructor(tokenId: string, ticker: Ticker) {
     super();
     this.tokenId = tokenId;
     this.ticker = ticker;
+    this.tweenTickFn = () => this.stepTween();
 
     this.auraGfx = new Graphics();
     this.tokenGfx = new Graphics();
@@ -77,7 +88,16 @@ export class TokenSprite extends Container {
     apiBase: string,
     displayName: string,
   ): void {
-    this.position.set(token.positionX, token.positionY);
+    const newX = token.positionX;
+    const newY = token.positionY;
+    if (!this._positioned) {
+      this.position.set(newX, newY);
+      this.tweenTargetX = newX;
+      this.tweenTargetY = newY;
+      this._positioned = true;
+    } else if (Math.abs(newX - this.tweenTargetX) > 1 || Math.abs(newY - this.tweenTargetY) > 1) {
+      this.animateTo(newX, newY);
+    }
     this.rotation = ((token.rotation ?? 0) * Math.PI) / 180;
 
     const wCells = token.character.tokenWidthCells ?? 1;
@@ -269,7 +289,40 @@ export class TokenSprite extends Container {
     }
   }
 
+  private animateTo(targetX: number, targetY: number): void {
+    this.tweenStartX = this.position.x;
+    this.tweenStartY = this.position.y;
+    this.tweenTargetX = targetX;
+    this.tweenTargetY = targetY;
+    this.tweenElapsed = 0;
+    const dx = targetX - this.tweenStartX;
+    const dy = targetY - this.tweenStartY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    // 2ms per px, clamped: short moves ~200ms, long moves ≤500ms
+    this.tweenDuration = Math.max(150, Math.min(500, dist * 2));
+    if (!this.tweenActive) {
+      this.ticker.add(this.tweenTickFn);
+      this.tweenActive = true;
+    }
+  }
+
+  private stepTween(): void {
+    this.tweenElapsed += this.ticker.deltaMS;
+    const t = Math.min(this.tweenElapsed / this.tweenDuration, 1);
+    const eased = 1 - (1 - t) * (1 - t);
+    this.position.x = this.tweenStartX + (this.tweenTargetX - this.tweenStartX) * eased;
+    this.position.y = this.tweenStartY + (this.tweenTargetY - this.tweenStartY) * eased;
+    if (t >= 1) {
+      this.ticker.remove(this.tweenTickFn);
+      this.tweenActive = false;
+    }
+  }
+
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    if (this.tweenActive) {
+      this.ticker.remove(this.tweenTickFn);
+      this.tweenActive = false;
+    }
     if (this.animActive) {
       this.ticker.remove(this.tickFn);
       this.animActive = false;

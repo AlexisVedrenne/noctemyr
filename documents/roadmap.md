@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 31 mai 2026 (Phase 4.5 — 11/14 items complétés)
+> Dernière mise à jour : 31 mai 2026 (Phase 4.5 — 12/14 items complétés)
 
 ---
 
@@ -72,7 +72,7 @@ CharacterType
 
 #### Déplacement des tokens
 - [x] **Preview ghost lors du drag** — token reste en place, ghost violet au target, commit au `mouseup`, Escape annule. MJ bypass collision murs.
-- [ ] **Animation glissement fluide** — au drop et à la réception SignalR d'un `TokenUpdated`, tweener la position (tween natif Pixi.js) plutôt que téléportation instantanée.
+- [x] **Animation glissement fluide** — au drop et à la réception SignalR d'un `TokenUpdated`, tweener la position (tween natif Pixi.js) plutôt que téléportation instantanée.
 - [x] **MJ bypass collision murs** — implémenté dans le guard ghost drag
 
 #### Expérience joueur — sélection token

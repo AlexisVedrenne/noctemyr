@@ -18,7 +18,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 - Vue 3 Composition API + TypeScript
 - Quasar 2.x (Material Design)
 - Pinia (stores)
-- Pixi.js 8 (uniquement pour le brouillard de guerre dans `FogOfWar.vue`)
+- Pixi.js 8 (canvas unifié — toutes les couches carte : background, tokens, lumières, épingles, brouillard)
 - SignalR client (@microsoft/signalr)
 - Axios
 
@@ -42,7 +42,8 @@ Migrations/      → 15 migrations nommées (dernière : AddSpawnPoint)
 
 ```
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
-components/game/ → GameMapStage, TokenLayer, GameToken, FogOfWar, panneaux...
+components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux...
+pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, visionRaycasting, wallCollision, PixiTextureCache
 stores/          → 13 stores Pinia (token, campaign, character, map, media, encounterTemplate...)
 composables/     → useGridSnap, useKeyRepeat, usePanZoom, useRealtime...
 boot/realtime.ts → Client SignalR (reconnexion auto + rejoin groupes)
@@ -255,11 +256,15 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 
 ## Points d'attention pour la prochaine session
 
-- **Phase 4 en cours — Migration Pixi.js** : étapes 0-4 complètes (canvas, background, pan/zoom, tokens, lumières). Prochaine : étape 5 (MapPinLayer) → 6 (FogOfWar unifié) → 7 (nettoyage). Voir `documents/plan-migration-pixi.md`.
-- Pixi.js maintenant dans : `BackgroundLayer.ts`, `PixiTokenLayer.ts`, `TokenSprite.ts`, `LightLayer.ts`, `FogOfWar.vue` (canvas séparé, migré en dernier)
-- `TokenLightLayer.vue` et `TokenLayer.vue` désactivés (remplacés Pixi)
+- **Phase 4 — Migration Pixi.js ✅ COMPLÈTE** (étapes 0-7). Canvas unifié, voir `documents/plan-migration-pixi.md`.
+- **Phase 4.5 — 12/14 items.** Reste : transfert objet interactif sur carte (MapPin pickable).
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
+
+**Animation glissement tokens (mai 2026) :**
+- `TokenSprite.ts` — `animateTo(x, y)` : tween 220ms ease-out via Ticker Pixi sur chaque sprite
+- Premier positionnement : instantané. Moves suivants (local drop + SignalR `TokenUpdated`) : animés.
+- `stepTween()` tick séparé du tick animation conditions (deux `tickFn` indépendants)
 
 **Système de murs — état actuel (mai 2026) :**
 - ✅ Pose/édition : solid, invisible, door, window — CRUD complet + SignalR realtime
