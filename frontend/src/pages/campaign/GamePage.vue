@@ -37,6 +37,13 @@
         <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="spawningTemplateId = null" />
       </div>
 
+      <!-- Give mode overlay -->
+      <div v-if="giveModeState" class="spawn-overlay" @click="onGiveClick">
+        <q-icon name="mdi-account-arrow-right" size="48px" color="accent" class="q-mb-sm" />
+        <div class="text-body2 text-cream">Cliquez un token pour lui donner <strong>« {{ giveModeState.itemName }} »</strong></div>
+        <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="cancelGive" />
+      </div>
+
       <!-- Preparation overlay (joueurs uniquement) -->
       <div v-if="campaignStatus === 'Preparation' && !isMJ" class="status-overlay">
         <q-icon name="mdi-castle" size="72px" color="grey-5" />
@@ -452,6 +459,7 @@ import { CombatStore } from 'src/stores/combat';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
 import { MapPinStore } from 'src/stores/mapPin';
+import { InventoryStore } from 'src/stores/inventory';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
@@ -469,6 +477,7 @@ import { usePingSystem } from 'src/composables/usePingSystem';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
 import { useWallEditor } from 'src/composables/useWallEditor';
+import { useGiveMode } from 'src/composables/useGiveMode';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
 import { WallStore } from 'src/stores/wall';
@@ -517,6 +526,7 @@ const combatStore = CombatStore();
 const encounterStore = EncounterStore();
 const pinStore = MapPinStore();
 const wallStore = WallStore();
+const inventoryStore = InventoryStore();
 const lightSourceStore = LightSourceStore();
 const chatStore = ChatStore();
 
@@ -742,6 +752,8 @@ useRealtimeWalls(() => map.currentStage?.id ?? null);
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
 
+const { giveModeState, cancelGive } = useGiveMode();
+
 // Light placement
 const placingLight = ref(false);
 const lightEditorOpen = ref(false);
@@ -894,6 +906,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   () => tokens.value,
   isOwnerOf,
   () => {
+    if (giveModeState.value) { cancelGive(); return; }
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) handleSmartDeselect();
   },
@@ -1108,6 +1121,18 @@ function onPointerMoveWrapped(e: MouseEvent) {
 function onPointerUpWrapped(e: MouseEvent) {
   cancelPing();
   onPointerUp(e);
+}
+
+async function onGiveClick(e: MouseEvent) {
+  if (!giveModeState.value) return;
+  const { x, y } = screenToWorld(e.clientX, e.clientY);
+  const hit = hitTestToken(x, y);
+  if (hit && hit.character.id !== giveModeState.value.sourceCharacterId) {
+    await inventoryStore.giveItem(giveModeState.value.sourceCharacterId, giveModeState.value.itemId, {
+      targetCharacterId: hit.character.id,
+    });
+  }
+  cancelGive();
 }
 
 // Map click handlers

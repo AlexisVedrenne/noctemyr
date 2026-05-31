@@ -229,6 +229,7 @@ import { InventoryStore } from 'src/stores/inventory';
 import { CombatStore } from 'src/stores/combat';
 import { api } from 'src/boot/axios';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
+import { useGiveMode } from 'src/composables/useGiveMode';
 import type { SheetSummary } from 'src/game-systems/sheetSummary';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import MapPinViewer from './MapPinViewer.vue';
@@ -252,6 +253,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
 const $q = useQuasar();
 const inventoryStore = InventoryStore();
+const { startGive } = useGiveMode();
 const combatStore = CombatStore();
 
 const { canEditCharacters } = useCampaignPermissions();
@@ -362,9 +364,8 @@ const giveTargetOptions = computed(() =>
 );
 
 function openGiveDialog(item: InventoryItemDto) {
-  givingItem.value = item;
-  giveTarget.value = null;
-  giveDialogOpen.value = true;
+  startGive({ itemId: item.id, itemName: item.name, sourceCharacterId: props.character.id  });
+  emit('update:modelValue', false);
 }
 
 async function submitGive() {

@@ -64,7 +64,7 @@ export class TokenSprite extends Container {
       text: '',
       style: new TextStyle({
         fontFamily: 'sans-serif',
-        fontSize: 13,
+        fontSize: 50,
         fill: '#ffffff',
         fontWeight: '700',
         stroke: { color: 0x000000, width: 3 },
@@ -143,7 +143,7 @@ export class TokenSprite extends Container {
       text: initial,
       style: new TextStyle({
         fontFamily: 'sans-serif',
-        fontSize: Math.max(14, Math.min(36, w * 0.45)),
+        fontSize: Math.max(25, Math.min(50, w * 0.45)),
         fill: '#ffffff',
         fontWeight: '700',
       }),
@@ -186,7 +186,7 @@ export class TokenSprite extends Container {
   private updateName(displayName: string, w: number, h: number): void {
     this.nameText.text = displayName;
     if (displayName) {
-      const fs = Math.max(10, Math.min(25, w * 0.25));
+      const fs = Math.max(20, Math.min(50, w * 0.25));
       this.nameText.style.fontSize = fs;
       this.nameText.position.set(PAD + w / 2, PAD + h + 2);
       this.nameText.visible = true;

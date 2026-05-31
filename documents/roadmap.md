@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 31 mai 2026 (Phase 4.5 — 12/14 items complétés)
+> Dernière mise à jour : 31 mai 2026 (Phase 5 — systèmes de jeu ✅)
 
 ---
 
@@ -79,26 +79,26 @@ CharacterType
 - [x] **Auto-sélection token propriétaire à la connexion** — `autoSelectPlayerToken` au mount + changement de scène. `handleSmartDeselect` re-sélectionne au lieu de vider.
 
 #### Map Pin — transfert d'objet
-- [ ] **Transfert direct sur la carte** — quand un MapPin `isPickable` est dans l'inventaire d'un token et que le joueur veut le donner, remplacer la liste déroulante par un mode interactif : cliquer directement sur un token sur la carte pour lui transférer l'objet. Sortie du mode avec `Escape` ou clic hors d'un token.
+- [x] **Transfert direct sur la carte** — quand un MapPin `isPickable` est dans l'inventaire d'un token et que le joueur veut le donner, remplacer la liste déroulante par un mode interactif : cliquer directement sur un token sur la carte pour lui transférer l'objet. Sortie du mode avec `Escape` ou clic hors d'un token.
 
 ---
 
-### Phase 5 — Systèmes de jeu & fiches de personnage
+### Phase 5 — Systèmes de jeu & fiches de personnage ✅ COMPLÈTE
 *Objectif : Noctaris devient agnostique au système de règles*
 
-- [ ] **IGameSystem (pattern Strategy)** — interface backend, une classe par système
+- [x] **IGameSystem (pattern Strategy)** — interface backend, une classe par système
   - `DndGameSystem`, `DBZGameSystem`, `CoCGameSystem`, `HomebrewGameSystem`...
   - Chaque système définit : `CharacterSheetSchema`, `DiceFormulas`, `CombatRules`
   - Choix du système à la création de campagne
-- [ ] **Fiche de personnage dynamique** — rendu du formulaire selon le schéma du système
+- [x] **Fiche de personnage dynamique** — rendu du formulaire selon le schéma du système
   - Stats, compétences, PV, inventaire... selon le système
   - Données stockées en JSONB sur le Character
-- [ ] **Dés liés au système** — formules selon le système (d20, percentile, pool de dés...)
-- [ ] **Dés niveau 1** — `/r 2d6+3` dans le chat, résultat broadcasté à tous
-- [ ] **Dés niveau 2** — cliquer sur un stat de la fiche lance automatiquement le bon jet
-- [ ] **Dés niveau 3** — jet de dégâts soustrait automatiquement les PV de la cible
-- [ ] **Combat lié au système** — règles d'initiative, ordre de tour, calcul PV selon le système
-- [ ] **VFX combat sur canvas** — animations Pixi.js déclenchées par les actions (attaque, sort, dégâts)
+- [x] **Dés liés au système** — formules selon le système (d20, percentile, pool de dés...)
+- [x] **Dés niveau 1** — `/r 2d6+3` dans le chat, résultat broadcasté à tous
+- [x] **Dés niveau 2** — cliquer sur un stat de la fiche lance automatiquement le bon jet
+- [x] **Dés niveau 3** — jet de dégâts soustrait automatiquement les PV de la cible
+- [x] **Combat lié au système** — règles d'initiative, ordre de tour, calcul PV selon le système
+- [x] **VFX combat sur canvas** — animations Pixi.js déclenchées par les actions (attaque, sort, dégâts)
   - Déclenché via SignalR → visible par tous les joueurs en temps réel
 
 ### Phase 6 — Audio & ambiance
