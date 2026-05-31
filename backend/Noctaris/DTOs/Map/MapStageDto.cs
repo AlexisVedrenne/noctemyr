@@ -86,6 +86,13 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("nightVisionMultiplier")]
         public float NightVisionMultiplier { get; set; } = 0.4f;
 
+        // --- Audio d'ambiance ---
+        [JsonPropertyName("ambientAudioFileId")]
+        public Guid? AmbientAudioFileId { get; set; }
+
+        [JsonPropertyName("ambientAudioYoutubeUrl")]
+        public string? AmbientAudioYoutubeUrl { get; set; }
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;

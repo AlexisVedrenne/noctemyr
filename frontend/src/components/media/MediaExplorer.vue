@@ -158,7 +158,11 @@
                   @click="selectFile(f.id)"
                 >
                   <div class="file-thumb">
+                    <div v-if="isAudio(f)" class="file-thumb-audio">
+                      <q-icon name="mdi-music-note" size="30px" />
+                    </div>
                     <q-img
+                      v-else
                       :src="`${api.defaults.baseURL}/${props.baseFileUrl}/${f.id}?thumbnail=true`"
                       class="file-thumb-img"
                     />
@@ -194,7 +198,7 @@
     <input
       ref="fileInput"
       type="file"
-      accept="image/*"
+      :accept="props.accept ?? 'image/*'"
       multiple
       style="display: none"
       @change="onFileSelected"
@@ -312,6 +316,7 @@ const props = defineProps<{
   modelValue: MediaFolder[];
   creatFolder: CreatingFolder;
   baseFileUrl: string;
+  accept?: string;
 }>();
 
 const emit = defineEmits<{
@@ -462,6 +467,28 @@ async function confirmCreated() {
   }
 }
 
+const AUDIO_EXT = /\.(mp3|ogg|wav|flac|m4a|aac|opus|weba|webm)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|gif|bmp|webp|svg)$/i;
+
+function matchesAccept(file: File, accept: string): boolean {
+  return accept.split(',').some((token) => {
+    const t = token.trim();
+    if (t.endsWith('/*')) {
+      const category = t.slice(0, -2); // 'audio' | 'image' | ...
+      if (file.type) return file.type.startsWith(category + '/');
+      if (category === 'audio') return AUDIO_EXT.test(file.name);
+      if (category === 'image') return IMAGE_EXT.test(file.name);
+      return false;
+    }
+    if (t.startsWith('.')) return file.name.toLowerCase().endsWith(t.toLowerCase());
+    return file.type === t;
+  });
+}
+
+function isAudio(f: MediaFile): boolean {
+  return f.mimeType?.startsWith('audio/') || /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name);
+}
+
 async function onFileSelected(e: Event) {
   const input = e.target as HTMLInputElement;
   const files = Array.from(input.files || []);
@@ -469,17 +496,16 @@ async function onFileSelected(e: Event) {
     if (input) input.value = '';
     return;
   }
-  const imageFiles = files.filter(
-    (f) => f.type?.startsWith('image/') || /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(f.name),
-  );
-  if (!imageFiles.length) {
-    notify.errorNotify('Veuillez séléctionner une ou plusieurs images.');
+  const accept = props.accept ?? 'image/*';
+  const accepted = files.filter((f) => matchesAccept(f, accept));
+  if (!accepted.length) {
+    notify.errorNotify('Format de fichier non supporté.');
     input.value = '';
     return;
   }
   try {
-    loading.showLoading('Importation des images');
-    for (const file of imageFiles) {
+    loading.showLoading('Importation des fichiers');
+    for (const file of accepted) {
       const form = new FormData();
       form.append('file', file);
       form.append('folderId', uploadTargetFolderId.value);
@@ -830,6 +856,15 @@ watch(
   overflow: hidden;
 }
 .file-thumb-img { width: 100%; height: 100%; }
+.file-thumb-audio {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(167, 139, 250, 0.50);
+  background: rgba(99, 102, 241, 0.08);
+}
 
 .file-info {
   padding: 7px 8px;

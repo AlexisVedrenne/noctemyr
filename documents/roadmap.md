@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 31 mai 2026 (Phase 4.6 — correctifs & stabilisation)
+> Dernière mise à jour : 31 mai 2026 (Phase 6 — audio d'ambiance)
 
 ---
 
@@ -83,13 +83,17 @@ CharacterType
 
 ---
 
-### Phase 6 — Audio & ambiance
-*Objectif : l'atmosphère sonore de la table*
+### Phase 6 — Audio & ambiance ✅ COMPLÈTE
 
-> La propriété `volume` + ambiance existe déjà sur MapStage. C'est la bonne base.
+#### Audio d'ambiance par stage
+- [x] **Champ `AmbientAudioFileId` + `AmbientAudioYoutubeUrl` sur `MapStage`** — migration `AddAmbientAudio`, persisté via `SaveMapStageConfig`
+- [x] **Tab "Audio" dans `MapStageConfigDialog`** — 3 pills (Aucun / Fichier / YouTube), volume slider, preview thumbnail YouTube
+- [x] **Fichier audio depuis la médiathèque** — `MediaExplorer` avec prop `accept="audio/*"`, upload mp3/ogg/wav/flac/m4a/aac/opus, icône audio à la place du thumbnail image
+- [x] **Lien YouTube** — iframe YouTube Player API caché, lecture en boucle, volume synchronisé
+- [x] **`useAmbientAudio.ts`** — HTML5 Audio pour fichiers (loop, volume), YouTube IFrame API (lazy-load singleton), `playStage` / `stopAll` / `setVolume`
+- [x] **`GamePage.vue`** — watch `currentStage` → play/stop auto, watch `ambientVolume` → setVolume, cleanup `onBeforeUnmount`
 
-- [ ] **Playlists de musique par stage** — musique qui change automatiquement en changeant de scène
-- [ ] **Médiathèque audio** — upload de fichiers audio (mp3/ogg), organisés en dossiers (via MediaExplorer existant)
+#### Reste à faire (Phase 6 suivante)
 - [ ] **Soundboard MJ** — sons ponctuels déclenchés à la demande (bruit de porte, tonnerre...)
 - [ ] **Streaming audio** — broadcast en temps réel aux joueurs connectés (via SignalR ou HLS)
 

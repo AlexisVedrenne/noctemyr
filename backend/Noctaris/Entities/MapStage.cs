@@ -47,6 +47,10 @@
         public bool DayNightAffectsVision { get; set; } = false;
         public float NightVisionMultiplier { get; set; } = 0.4f;
 
+        // --- Audio d'ambiance ---
+        public Guid? AmbientAudioFileId { get; set; }
+        public string? AmbientAudioYoutubeUrl { get; set; }
+
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;
         public float SpawnPointY { get; set; } = 0;

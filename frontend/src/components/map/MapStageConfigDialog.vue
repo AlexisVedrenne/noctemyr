@@ -19,6 +19,7 @@
           <q-tab name="general" icon="mdi-tune-variant" label="Général" />
           <q-tab name="lights" icon="mdi-weather-sunny" label="Lumière" />
           <q-tab name="ambiance" icon="mdi-palette-outline" label="Ambiance" />
+          <q-tab name="audio" icon="mdi-music-note" label="Audio" />
           <q-tab name="fog" icon="mdi-weather-fog" label="Brouillard" />
         </q-tabs>
       </div>
@@ -169,6 +170,77 @@
             </div>
           </q-tab-panel>
 
+          <!-- AUDIO -->
+          <q-tab-panel name="audio">
+            <div class="panel-content">
+              <div class="form-section">
+                <div class="field-label">Source audio</div>
+                <div class="field-hint">Musique ou ambiance jouée automatiquement quand cette carte est active.</div>
+                <div class="audio-source-pills q-mt-sm">
+                  <button
+                    v-for="opt in audioSourceOptions"
+                    :key="opt.value"
+                    class="audio-pill"
+                    :class="{ 'audio-pill--active': form.audioSource === opt.value }"
+                    @click="form.audioSource = opt.value"
+                  >
+                    <q-icon :name="opt.icon" size="14px" class="q-mr-xs" />
+                    {{ opt.label }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Fichier audio -->
+              <div v-if="form.audioSource === 'file'" class="form-section">
+                <div class="field-label">Fichier audio</div>
+                <div class="field-hint">Sélectionnez un fichier audio depuis la médiathèque (mp3, ogg, wav).</div>
+                <div class="image-picker-area q-mt-xs">
+                  <q-btn no-caps dense icon="mdi-music-box-outline" label="Choisir un fichier" class="btn-pick-media" @click="openAudioExplorer = true" />
+                  <div v-if="form.ambientAudioFileId" class="audio-selected-badge">
+                    <q-icon name="mdi-music-note" size="16px" color="primary" />
+                    <span class="audio-selected-name">Fichier sélectionné</span>
+                    <q-btn flat round dense icon="mdi-close" size="xs" color="grey-5" @click="form.ambientAudioFileId = undefined" />
+                  </div>
+                  <div v-else class="audio-empty">
+                    <q-icon name="mdi-music-off" size="24px" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- YouTube -->
+              <div v-if="form.audioSource === 'youtube'" class="form-section">
+                <div class="field-label">Lien YouTube</div>
+                <div class="field-hint">URL d'une vidéo ou playlist YouTube. Audio joué en boucle en arrière-plan.</div>
+                <q-input
+                  v-model="form.ambientAudioYoutubeUrl"
+                  outlined dense dark color="primary"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  class="dialog-input q-mt-xs"
+                  clearable
+                >
+                  <template #prepend><q-icon name="mdi-youtube" color="red-4" size="18px" /></template>
+                </q-input>
+                <div v-if="youtubeVideoId" class="youtube-preview q-mt-sm">
+                  <img
+                    :src="`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`"
+                    class="youtube-thumb"
+                    alt="thumbnail"
+                  />
+                  <span class="youtube-id">ID : {{ youtubeVideoId }}</span>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="field-label">Volume d'ambiance</div>
+                <div class="field-hint">Niveau sonore appliqué à la source audio de cette carte.</div>
+                <div class="slider-row q-mt-xs">
+                  <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
+                  <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
+                </div>
+              </div>
+            </div>
+          </q-tab-panel>
+
           <!-- BROUILLARD -->
           <q-tab-panel name="fog">
             <div class="panel-content">
@@ -251,11 +323,24 @@
         />
       </div>
     </q-dialog>
+
+    <q-dialog v-model="openAudioExplorer">
+      <div style="width: 90rem; max-width: 80vw; background: transparent">
+        <MediaExplorer
+          :modelValue="folders"
+          :baseFileUrl="`media/file`"
+          :creatFolder="creatingFolder"
+          accept="audio/*"
+          @refresh="refresh"
+          @select:file="selectAudioFile"
+        />
+      </div>
+    </q-dialog>
   </q-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { MapStore } from 'src/stores/map';
@@ -272,11 +357,12 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
-const tab = ref<'general' | 'lights' | 'ambiance' | 'fog'>(
-  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog') ?? 'general'
+const tab = ref<'general' | 'lights' | 'ambiance' | 'audio' | 'fog'>(
+  (props.initialTab as 'general' | 'lights' | 'ambiance' | 'audio' | 'fog') ?? 'general'
 );
 const loading = ref(false);
 const openMediaExplorer = ref(false);
+const openAudioExplorer = ref(false);
 
 const folders = ref([]);
 const creatingFolder = ref({
@@ -285,6 +371,14 @@ const creatingFolder = ref({
   name: null as string | null,
   parentId: null as string | null,
 });
+
+const audioSourceOptions = [
+  { value: 'none', label: 'Aucun', icon: 'mdi-volume-off' },
+  { value: 'file', label: 'Fichier', icon: 'mdi-music-box-outline' },
+  { value: 'youtube', label: 'YouTube', icon: 'mdi-youtube' },
+] as const;
+
+type AudioSource = 'none' | 'file' | 'youtube';
 
 const form = ref({
   id: '',
@@ -303,6 +397,10 @@ const form = ref({
   ambientBrightness: 1,
   ambientSaturation: 1,
   ambientVolume: 1,
+  // Audio
+  audioSource: 'none' as AudioSource,
+  ambientAudioFileId: undefined as string | undefined,
+  ambientAudioYoutubeUrl: undefined as string | undefined,
   // Brouillard de guerre
   fogEnabled: false,
   fogExplorationEnabled: true,
@@ -310,6 +408,13 @@ const form = ref({
   fogExploredOpacity: 0.6,
   fogColorHex: '#000000',
   fogResolution: 64,
+});
+
+const youtubeVideoId = computed(() => {
+  const url = form.value.ambientAudioYoutubeUrl;
+  if (!url) return null;
+  const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?.[1] ?? null;
 });
 
 onMounted(async () => {
@@ -331,6 +436,12 @@ onMounted(async () => {
   form.value.ambientBrightness = s.ambientBrightness ?? 1;
   form.value.ambientSaturation = s.ambientSaturation ?? 1;
   form.value.ambientVolume = s.ambientVolume ?? 1;
+  // Audio
+  form.value.ambientAudioFileId = s.ambientAudioFileId;
+  form.value.ambientAudioYoutubeUrl = s.ambientAudioYoutubeUrl;
+  if (s.ambientAudioFileId) form.value.audioSource = 'file';
+  else if (s.ambientAudioYoutubeUrl) form.value.audioSource = 'youtube';
+  else form.value.audioSource = 'none';
   // Brouillard de guerre
   form.value.fogEnabled = s.fogEnabled ?? false;
   form.value.fogExplorationEnabled = s.fogExplorationEnabled ?? true;
@@ -367,6 +478,11 @@ function selectFile(mediaFileId: string) {
   img.src = `${api.defaults.baseURL}/media/file/${mediaFileId}`;
 }
 
+function selectAudioFile(mediaFileId: string) {
+  form.value.ambientAudioFileId = mediaFileId;
+  openAudioExplorer.value = false;
+}
+
 function onResetFog() {
   dialog.showDialog(
     'Réinitialiser le brouillard',
@@ -397,6 +513,8 @@ async function submit() {
       ambientBrightness: form.value.ambientBrightness,
       ambientSaturation: form.value.ambientSaturation,
       ambientVolume: form.value.ambientVolume,
+      ambientAudioFileId: form.value.audioSource === 'file' ? form.value.ambientAudioFileId : undefined,
+      ambientAudioYoutubeUrl: form.value.audioSource === 'youtube' ? form.value.ambientAudioYoutubeUrl : undefined,
       fogEnabled: form.value.fogEnabled,
       fogExplorationEnabled: form.value.fogExplorationEnabled,
       fogUnexploredOpacity: form.value.fogUnexploredOpacity,
@@ -680,6 +798,84 @@ async function submit() {
   color: #F87171 !important;
   border-radius: 8px !important;
   &:hover:not([disabled]) { background: rgba(239, 68, 68, 0.22) !important; border-color: rgba(239, 68, 68, 0.50) !important; }
+}
+
+/* Audio source pills */
+.audio-source-pills {
+  display: flex;
+  gap: 8px;
+}
+
+.audio-pill {
+  display: flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(165, 180, 252, 0.55);
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 150ms;
+
+  &:hover { border-color: rgba(167, 139, 250, 0.40); color: rgba(165, 180, 252, 0.85); }
+
+  &--active {
+    border-color: rgba(99, 102, 241, 0.60);
+    background: rgba(99, 102, 241, 0.15);
+    color: #A78BFA;
+  }
+}
+
+.audio-selected-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(99, 102, 241, 0.10);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 8px;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.80);
+  font-family: 'Inter', sans-serif;
+}
+
+.audio-selected-name {
+  flex: 1;
+  font-size: 12px;
+}
+
+.audio-empty {
+  width: 80px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px dashed rgba(167, 139, 250, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(165, 180, 252, 0.25);
+}
+
+.youtube-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.youtube-thumb {
+  width: 120px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(167, 139, 250, 0.20);
+  flex-shrink: 0;
+}
+
+.youtube-id {
+  font-size: 12px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  color: rgba(165, 180, 252, 0.55);
 }
 
 /* Footer */

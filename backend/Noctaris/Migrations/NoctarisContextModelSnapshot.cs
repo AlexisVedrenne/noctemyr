@@ -1055,6 +1055,12 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AmbientAudioFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AmbientAudioYoutubeUrl")
+                        .HasColumnType("text");
+
                     b.Property<double>("AmbientBrightness")
                         .HasColumnType("double precision");
 

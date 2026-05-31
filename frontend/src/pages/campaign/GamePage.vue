@@ -480,6 +480,7 @@ import { useWallEditor } from 'src/composables/useWallEditor';
 import { useGiveMode } from 'src/composables/useGiveMode';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
+import { useAmbientAudio } from 'src/composables/useAmbientAudio';
 import { WallStore } from 'src/stores/wall';
 import { LightSourceStore } from 'src/stores/lightSource';
 import { usePinInteraction } from 'src/composables/usePinInteraction';
@@ -831,6 +832,21 @@ watch(() => map.currentStage?.timeOfDay, (t) => { if (t !== undefined) timeOfDay
 useRealtimeLights(() => map.currentStage?.id ?? null, (t) => { timeOfDay.value = t; });
 const dayNightEnabled = computed(() => map.currentStage?.dayNightEnabled ?? false);
 const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage?.id ?? ''));
+
+// Ambient audio
+const { playStage: playAmbientStage, stopAll: stopAmbientAudio, setVolume: setAmbientVolume } = useAmbientAudio();
+watch(
+  () => map.currentStage,
+  (stage) => {
+    if (stage) playAmbientStage(stage, apiBase ?? '');
+    else stopAmbientAudio();
+  },
+  { immediate: true },
+);
+watch(
+  () => map.currentStage?.ambientVolume,
+  (v) => { if (v !== undefined) setAmbientVolume(v); },
+);
 
 // Door buttons — visible hors mode préparation
 const doorButtonList = computed(() => {
@@ -1284,6 +1300,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyUp);
   combatStore.reset();
   encounterStore.reset();
+  stopAmbientAudio();
 });
 </script>
 

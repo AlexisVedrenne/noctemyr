@@ -264,6 +264,8 @@ namespace Noctaris.Services.MapService
                 mapStage.AmbientBrightness = mapStageDto.AmbientBrightness;
                 mapStage.AmbientSaturation = mapStageDto.AmbientSaturation;
                 mapStage.AmbientVolume = mapStageDto.AmbientVolume;
+                mapStage.AmbientAudioFileId = mapStageDto.AmbientAudioFileId;
+                mapStage.AmbientAudioYoutubeUrl = mapStageDto.AmbientAudioYoutubeUrl;
 
                 // --- Brouillard de guerre ---
                 mapStage.FogEnabled = mapStageDto.FogEnabled;

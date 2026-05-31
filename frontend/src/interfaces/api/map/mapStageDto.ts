@@ -27,6 +27,8 @@ export const MapStageDtoSchema = z.object({
   fogExploredOpacity: z.number().optional(), // 0..1
   fogColorHex: z.string().optional(),
   fogResolution: z.number().optional(),
+  ambientAudioFileId: z.string().optional(),
+  ambientAudioYoutubeUrl: z.string().optional(),
   spawnPointX: z.number().optional(),
   spawnPointY: z.number().optional(),
   // Cycle jour/nuit
