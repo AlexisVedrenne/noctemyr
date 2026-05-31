@@ -4,6 +4,7 @@ using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
+using Noctaris.DTOs.Playlist;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -175,5 +176,12 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastTimeOfDayChanged(string stageId, float timeOfDay, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).TimeOfDayChanged(stageId, timeOfDay, originClientId);
+
+        //Playlist
+        public Task BroadcastPlaylistPlay(string campaignId, PlaylistTrackDto track, bool loopTrack, bool loopPlaylist, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).PlaylistPlay(campaignId, track, loopTrack, loopPlaylist, originClientId);
+
+        public Task BroadcastPlaylistStop(string campaignId, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).PlaylistStop(campaignId, originClientId);
     }
 }

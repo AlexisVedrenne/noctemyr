@@ -481,6 +481,9 @@ import { useGiveMode } from 'src/composables/useGiveMode';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
 import { useAmbientAudio } from 'src/composables/useAmbientAudio';
+import { usePlaylistAudio } from 'src/composables/usePlaylistAudio';
+import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { PlaylistStore } from 'src/stores/playlist';
 import { WallStore } from 'src/stores/wall';
 import { LightSourceStore } from 'src/stores/lightSource';
 import { usePinInteraction } from 'src/composables/usePinInteraction';
@@ -508,7 +511,7 @@ import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDial
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
@@ -530,6 +533,7 @@ const wallStore = WallStore();
 const inventoryStore = InventoryStore();
 const lightSourceStore = LightSourceStore();
 const chatStore = ChatStore();
+const playlistStore = PlaylistStore();
 
 // Route / router
 const route = useRoute();
@@ -835,6 +839,9 @@ const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage
 
 // Ambient audio
 const { playStage: playAmbientStage, stopAll: stopAmbientAudio, setVolume: setAmbientVolume } = useAmbientAudio();
+const { play: playPlaylistTrack, stop: stopPlaylistAudio, setVolume: setPlaylistVolume } = usePlaylistAudio();
+const { musicVolume, ambientVolume: localAmbientVolume } = useLocalAudioMix();
+
 watch(
   () => map.currentStage,
   (stage) => {
@@ -843,10 +850,40 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  () => map.currentStage?.ambientVolume,
-  (v) => { if (v !== undefined) setAmbientVolume(v); },
-);
+watch(localAmbientVolume, (v) => setAmbientVolume(v), { immediate: true });
+watch(musicVolume, (v) => setPlaylistVolume(v), { immediate: true });
+
+// Playlist auto-advance (MJ only): when track ends with loopPlaylist, broadcast next
+function onPlaylistTrackEnded() {
+  if (!isMJ.value || !playlistStore.loopPlaylist || !playlistStore.currentTrack) return;
+  const track = playlistStore.currentTrack;
+  const pl = playlistStore.playlists
+    .find((p) => p.tracks.some((t) => t.id === track.id));
+  if (!pl) return;
+  const sorted = [...pl.tracks].sort((a, b) => a.order - b.order);
+  const idx = sorted.findIndex((t) => t.id === track.id);
+  const next = sorted[(idx + 1) % sorted.length];
+  if (next && campaign.currentCampaignId) {
+    void playlistStore.broadcastPlay(
+      campaign.currentCampaignId,
+      next.id,
+      playlistStore.loopTrack,
+      playlistStore.loopPlaylist,
+    );
+  }
+}
+
+// PlaylistPlay / PlaylistStop SignalR
+realtime.setHandlers({
+  onPlaylistPlay: (_cid, track, loopTrack, loopPlaylist) => {
+    playlistStore.setPlaying(track, loopTrack, loopPlaylist);
+    playPlaylistTrack(track, musicVolume.value, loopTrack, apiBase ?? '', onPlaylistTrackEnded);
+  },
+  onPlaylistStop: () => {
+    playlistStore.setStopped();
+    stopPlaylistAudio();
+  },
+});
 
 // Door buttons — visible hors mode préparation
 const doorButtonList = computed(() => {
@@ -1017,6 +1054,7 @@ const panelTitle = computed(() => {
     case 'journal': return 'Journal';
     case 'combat': return 'Combat';
     case 'encounter': return 'Rencontres';
+    case 'playlist': return 'Playlist';
     default: return '';
   }
 });
@@ -1301,6 +1339,8 @@ onBeforeUnmount(() => {
   combatStore.reset();
   encounterStore.reset();
   stopAmbientAudio();
+  stopPlaylistAudio();
+  playlistStore.clear();
 });
 </script>
 

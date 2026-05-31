@@ -121,6 +121,16 @@
 
       <button
         class="panel-btn"
+        :class="{ 'panel-btn--active': activePanel === 'playlist' }"
+        type="button"
+        @click="emit('openPanel', 'playlist')"
+      >
+        <q-icon name="mdi-playlist-music" size="18px" />
+        <q-tooltip>Playlist</q-tooltip>
+      </button>
+
+      <button
+        class="panel-btn"
         :class="{ 'panel-btn--active': chatOpen }"
         type="button"
         @click="emit('openPanel', 'chat')"
@@ -152,7 +162,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
 const props = defineProps<{
   campaignName: string;

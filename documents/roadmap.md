@@ -98,6 +98,36 @@ CharacterType
 - [x] **Options audio conditionnelles** — volume et toggle boucle visibles uniquement si source ≠ Aucun
 - [x] **Toggle "Lecture en boucle"** — champ `AmbientAudioLoop: bool` (migration `AddAmbientAudioLoop`, défaut `false` en DB). `useAmbientAudio.ts` lit `stage.ambientAudioLoop ?? true` pour HTML5 Audio (`loop`) et YouTube IFrame API (`loop`/`playlist` params). Persisté dans `SaveMapStageConfig`.
 
+#### Phase 6.1 — Playlist MJ ✅ COMPLÈTE (mai 2026)
+
+Panneau dédié dans la session de jeu permettant au MJ de gérer une file de lecture musicale indépendante du son d'ambiance. Les deux couches audio jouent simultanément avec des volumes séparés.
+
+**Modèle de données :**
+- Entité `Playlist` (campaignId, name, createdAt/updatedAt) — playlists liées à la campagne
+- Entité `PlaylistTrack` (playlistId, order, title, sourceType: `file|youtube`, mediaFileId?, youtubeUrl?)
+- Migration `AddPlaylist` — cascade delete Campaign → Playlist → PlaylistTrack
+
+**Backend :**
+- [x] Migration `AddPlaylist` — entités `Playlist` + `PlaylistTrack`, cascade delete
+- [x] `GET|POST|PUT|DELETE /api/playlist/campaign/{id}` — CRUD playlists
+- [x] `GET|POST|PUT|DELETE /api/playlist/{id}/tracks` + `POST /tracks/reorder` — CRUD pistes + réordonnage
+- [x] `POST /api/playlist/campaign/{id}/play` + `/stop` — broadcast SignalR (pas de persistance état lecture)
+- [x] SignalR : `PlaylistPlay(campaignId, track, loopTrack, loopPlaylist, originClientId)` + `PlaylistStop` via groupe `campaign:{id}`
+- [x] `IGameClient` mis à jour (`PlaylistPlay`, `PlaylistStop`)
+
+**Frontend :**
+- [x] `GamePlaylistPanel.vue` — accessible MJ et joueurs
+  - MJ : liste des playlists expandables, CRUD pistes (fichier/YouTube), bouton play par piste, stop, toggles boucle piste + boucle playlist
+  - Joueurs : "En lecture" avec titre + badges boucle — pas de contrôle de file
+  - Les deux : sliders volume local musique + ambiance (persistés `localStorage`)
+- [x] `usePlaylistAudio.ts` — singleton module-level, HTML5 Audio + YouTube IFrame API (instance séparée de `useAmbientAudio`), `play(track, volume, loop, apiBase, onEnded)` / `stop` / `setVolume`
+- [x] `useLocalAudioMix.ts` — refs `musicVolume` + `ambientVolume` persistées dans `localStorage`, réactives
+- [x] `playlistStore.ts` — CRUD API + état lecture en cours (`currentTrack`, `isPlaying`, `loopTrack`, `loopPlaylist`)
+- [x] `GamePage.vue` — SignalR `PlaylistPlay/Stop` → `usePlaylistAudio` + `playlistStore`, auto-advance MJ si `loopPlaylist`, cleanup `onBeforeUnmount`
+- [x] Bouton `mdi-playlist-music` dans `GameToolbar.vue`
+
+**Règle d'architecture :** `usePlaylistAudio` et `useAmbientAudio` sont deux composables indépendants instanciés séparément dans `GamePage.vue`. `useLocalAudioMix` est le seul point de contact entre les préférences joueur et les deux couches audio — aucun couplage direct entre elles.
+
 #### Reste à faire (Phase 6 suivante)
 - [ ] **Soundboard MJ** — sons ponctuels déclenchés à la demande (bruit de porte, tonnerre...)
 - [ ] **Streaming audio** — broadcast en temps réel aux joueurs connectés (via SignalR ou HLS)

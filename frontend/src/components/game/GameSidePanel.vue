@@ -32,6 +32,7 @@
         :stageId="stageId || null"
         @startSpawning="emit('startSpawning', $event)"
       />
+      <GamePlaylistPanel v-else-if="activePanel === 'playlist'" :isMJ="isMJ" />
     </q-card>
   </q-dialog>
 </template>
@@ -43,8 +44,9 @@ import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
 import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
+import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
 defineProps<{
   modelValue: boolean;

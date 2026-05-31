@@ -3,6 +3,7 @@ using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
+using Noctaris.DTOs.Playlist;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 using System.Threading.Tasks;
@@ -77,5 +78,8 @@ namespace Noctaris.Services.Realtime
         Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId);
         Task BroadcastLightDeleted(string stageId, string lightId, string originClientId);
         Task BroadcastTimeOfDayChanged(string stageId, float timeOfDay, string originClientId);
+        //Playlist
+        Task BroadcastPlaylistPlay(string campaignId, PlaylistTrackDto track, bool loopTrack, bool loopPlaylist, string originClientId);
+        Task BroadcastPlaylistStop(string campaignId, string originClientId);
     }
 }

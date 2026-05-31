@@ -40,6 +40,8 @@ namespace Noctaris.Data
         public DbSet<InventoryItem> InventoryItems { get; set; }
         public DbSet<Wall> Walls { get; set; }
         public DbSet<LightSource> LightSources { get; set; }
+        public DbSet<Playlist> Playlists { get; set; }
+        public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -209,6 +211,18 @@ namespace Noctaris.Data
                 .HasOne(e => e.Character)
                 .WithMany()
                 .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Playlist>()
+                .HasOne(p => p.Campaign)
+                .WithMany()
+                .HasForeignKey(p => p.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlaylistTrack>()
+                .HasOne(t => t.Playlist)
+                .WithMany(p => p.Tracks)
+                .HasForeignKey(t => t.PlaylistId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<TokenCondition>()

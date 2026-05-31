@@ -16,6 +16,7 @@ import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
+import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -89,6 +90,9 @@ type Handlers = {
   onLightUpdated?: (stageId: string, light: LightSourceDto, originClientId: string) => void;
   onLightDeleted?: (stageId: string, lightId: string, originClientId: string) => void;
   onTimeOfDayChanged?: (stageId: string, timeOfDay: number, originClientId: string) => void;
+  // Playlist events
+  onPlaylistPlay?: (campaignId: string, track: PlaylistTrackDto, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => void;
+  onPlaylistStop?: (campaignId: string, originClientId: string) => void;
 };
 
 class RealtimeClient {
@@ -452,6 +456,18 @@ class RealtimeClient {
       'TimeOfDayChanged',
       (stageId: string, timeOfDay: number, originClientId: string) => {
         this.handlers.onTimeOfDayChanged?.(stageId, timeOfDay, originClientId);
+      },
+    );
+    this.connection.on(
+      'PlaylistPlay',
+      (campaignId: string, track: PlaylistTrackDto, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => {
+        this.handlers.onPlaylistPlay?.(campaignId, track, loopTrack, loopPlaylist, originClientId);
+      },
+    );
+    this.connection.on(
+      'PlaylistStop',
+      (campaignId: string, originClientId: string) => {
+        this.handlers.onPlaylistStop?.(campaignId, originClientId);
       },
     );
 

@@ -5,6 +5,7 @@ using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
+using Noctaris.DTOs.Playlist;
 using Noctaris.Services.Realtime;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
@@ -76,6 +77,9 @@ namespace Noctaris.Hubs
         Task LightUpdated(string stageId, LightSourceDto light, string originClientId);
         Task LightDeleted(string stageId, string lightId, string originClientId);
         Task TimeOfDayChanged(string stageId, float timeOfDay, string originClientId);
+        //Playlist
+        Task PlaylistPlay(string campaignId, PlaylistTrackDto track, bool loopTrack, bool loopPlaylist, string originClientId);
+        Task PlaylistStop(string campaignId, string originClientId);
     }
 
     [Authorize]
