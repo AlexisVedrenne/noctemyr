@@ -339,7 +339,7 @@ onMounted(async () => {
   vfxLayer.value = vfl;
 
   // WeatherLayer — above FogLayer, below VFX
-  const wth = new WeatherLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
+  const wth = new WeatherLayer(application);
   wth.onThunder = (delayMs) => emit('thunder', delayMs);
   weatherLayer.value = wth;
   wth.setWeather((props.weatherType ?? 'none') as WeatherType, props.weatherIntensity ?? 0.5);

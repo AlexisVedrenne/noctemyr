@@ -18,6 +18,20 @@ interface Particle {
   vy: number;
 }
 
+type DimConfig = { color: number; maxAlpha: number };
+
+const DIM: Partial<Record<WeatherType, DimConfig>> = {
+  rain_light: { color: 0x050a18, maxAlpha: 0.14 },
+  rain_heavy: { color: 0x030609, maxAlpha: 0.26 },
+  storm:      { color: 0x020305, maxAlpha: 0.40 },
+  fog:        { color: 0xc8d8e0, maxAlpha: 0.38 },
+  wind:       { color: 0x050810, maxAlpha: 0.08 },
+  snow:       { color: 0xd0e0f0, maxAlpha: 0.14 },
+  blizzard:   { color: 0xc0d0e0, maxAlpha: 0.32 },
+  sandstorm:  { color: 0x8b3d08, maxAlpha: 0.45 },
+  ash:        { color: 0x080808, maxAlpha: 0.38 },
+};
+
 function makeCanvasTexture(draw: (ctx: CanvasRenderingContext2D) => void, w: number, h: number): Texture {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -30,10 +44,9 @@ export class WeatherLayer {
   readonly container: Container;
 
   private app: Application;
-  private mapWidth: number;
-  private mapHeight: number;
 
   private particles: Particle[] = [];
+  private dimOverlay: Graphics | null = null;
   private fogOverlay: Graphics | null = null;
   private flashOverlay: Graphics | null = null;
   private boltGraphics: Graphics | null = null;
@@ -43,34 +56,33 @@ export class WeatherLayer {
   private currentIntensity = 0.5;
 
   private tickFn: ((t: Ticker) => void) | null = null;
-
-  // Fog animation
   private fogPhase = 0;
-
-  // Lightning state
   private lightningTimer = 0;
   private lightningInterval = 12000;
   private lightningPhase: 'none' | 'active' = 'none';
   private lightningPhaseTimer = 0;
 
-  // Textures (lazy, cached)
   private texRain: Texture | null = null;
   private texSnow: Texture | null = null;
   private texDust: Texture | null = null;
   private texAsh: Texture | null = null;
   private texWind: Texture | null = null;
 
-  /** Called when lightning strikes. Argument = thunder delay in ms. */
+  /** Called when lightning strikes. */
   onThunder: ((delayMs: number) => void) | null = null;
 
-  constructor(app: Application, viewport: Container, mapWidth: number, mapHeight: number) {
+  constructor(app: Application) {
     this.app = app;
-    this.mapWidth = mapWidth;
-    this.mapHeight = mapHeight;
     this.container = new Container();
     this.container.label = 'WeatherLayer';
-    viewport.addChild(this.container);
+    // Screen-space: child of stage, above viewport
+    app.stage.addChild(this.container);
   }
+
+  // ── Dimensions ────────────────────────────────────────────────────────────
+
+  private get W(): number { return this.app.screen.width; }
+  private get H(): number { return this.app.screen.height; }
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -79,12 +91,6 @@ export class WeatherLayer {
     this.currentType = type;
     this.currentIntensity = Math.max(0, Math.min(1, intensity));
     this._rebuild();
-  }
-
-  resize(mapWidth: number, mapHeight: number): void {
-    this.mapWidth = mapWidth;
-    this.mapHeight = mapHeight;
-    if (this.currentType !== 'none') this._rebuild();
   }
 
   destroy(): void {
@@ -156,6 +162,7 @@ export class WeatherLayer {
     this._stopTick();
     this.container.removeChildren();
     this.particles = [];
+    this.dimOverlay = null;
     this.fogOverlay = null;
     this.flashOverlay = null;
     this.boltGraphics = null;
@@ -164,6 +171,15 @@ export class WeatherLayer {
     this.fogPhase = 0;
 
     if (this.currentType === 'none') return;
+
+    // Dim overlay — first child, attenuates map luminosity
+    const dim = DIM[this.currentType];
+    if (dim) {
+      this.dimOverlay = new Graphics()
+        .rect(0, 0, this.W, this.H)
+        .fill({ color: dim.color, alpha: dim.maxAlpha * this.currentIntensity });
+      this.container.addChild(this.dimOverlay);
+    }
 
     const I = this.currentIntensity;
 
@@ -182,21 +198,11 @@ export class WeatherLayer {
     this._startTick();
   }
 
-  private _addParticle(tex: Texture, x: number, y: number, vx: number, vy: number, alpha: number, scale = 1): Particle {
-    const s = new Sprite(tex);
-    s.x = x; s.y = y; s.alpha = alpha;
-    s.scale.set(scale);
-    this.container.addChild(s);
-    const p: Particle = { sprite: s, vx, vy };
-    this.particles.push(p);
-    return p;
-  }
-
   private _spawnRain(count: number, speed: number, withLightning: boolean): void {
     const tex = this._rain();
     for (let i = 0; i < count; i++) {
-      const x = Math.random() * (this.mapWidth + 200) - 100;
-      const y = Math.random() * this.mapHeight;
+      const x = Math.random() * (this.W + 200) - 100;
+      const y = Math.random() * this.H;
       const vx = -2 - Math.random() * 2;
       const vy = speed + Math.random() * speed * 0.5;
       const s = new Sprite(tex);
@@ -220,6 +226,7 @@ export class WeatherLayer {
   }
 
   private _buildFog(): void {
+    // Fog uses dimOverlay as base; add animated secondary layer
     this.fogOverlay = new Graphics();
     this.container.addChild(this.fogOverlay);
     this._renderFog();
@@ -227,10 +234,11 @@ export class WeatherLayer {
 
   private _renderFog(): void {
     if (!this.fogOverlay) return;
-    const alpha = (0.2 + this.currentIntensity * 0.4) * (0.88 + Math.sin(this.fogPhase) * 0.12);
+    const pulse = 0.85 + Math.sin(this.fogPhase) * 0.15;
+    const alpha = (0.12 + this.currentIntensity * 0.18) * pulse;
     this.fogOverlay.clear()
-      .rect(0, 0, this.mapWidth, this.mapHeight)
-      .fill({ color: 0xc8dde8, alpha });
+      .rect(0, 0, this.W, this.H)
+      .fill({ color: 0xe8f0f4, alpha });
   }
 
   private _buildWind(): void {
@@ -238,76 +246,63 @@ export class WeatherLayer {
     const I = this.currentIntensity;
     const count = Math.round(60 + 100 * I);
     for (let i = 0; i < count; i++) {
-      const scaleX = 0.8 + Math.random() * 3 * I;
-      const vx = 5 + Math.random() * 10 * I;
-      const vy = (Math.random() - 0.5) * 0.8;
       const s = new Sprite(tex);
-      s.x = Math.random() * this.mapWidth;
-      s.y = Math.random() * this.mapHeight;
+      s.x = Math.random() * this.W;
+      s.y = Math.random() * this.H;
       s.alpha = 0.25 + Math.random() * 0.5;
-      s.scale.set(scaleX, 1);
+      s.scale.set(0.8 + Math.random() * 3 * I, 1);
+      const vx = 5 + Math.random() * 10 * I;
+      this.particles.push({ sprite: s, vx, vy: (Math.random() - 0.5) * 0.8 });
       this.container.addChild(s);
-      this.particles.push({ sprite: s, vx, vy });
     }
   }
 
   private _buildSnow(blizzard: boolean): void {
     const tex = this._snow();
     const I = this.currentIntensity;
-    const count = Math.round((blizzard ? 250 : 120) * I + 40);
+    const count = Math.round((blizzard ? 280 : 130) * I + 50);
     const windX = blizzard ? -(2 + I * 6) : -(Math.random() * 0.8);
     for (let i = 0; i < count; i++) {
       const sz = blizzard ? 0.4 + Math.random() * 1.5 : 0.6 + Math.random() * 2;
-      const vx = windX * (0.5 + Math.random());
-      const vy = 1 + Math.random() * (blizzard ? 3 : 1.5);
       const s = new Sprite(tex);
-      s.x = Math.random() * (this.mapWidth + 100);
-      s.y = Math.random() * this.mapHeight;
+      s.x = Math.random() * (this.W + 100);
+      s.y = Math.random() * this.H;
       s.alpha = 0.6 + Math.random() * 0.4;
       s.scale.set(sz);
+      this.particles.push({ sprite: s, vx: windX * (0.5 + Math.random()), vy: 1 + Math.random() * (blizzard ? 3 : 1.5) });
       this.container.addChild(s);
-      this.particles.push({ sprite: s, vx, vy });
     }
   }
 
   private _buildSandstorm(): void {
     const I = this.currentIntensity;
-    this.tintOverlay = new Graphics()
-      .rect(0, 0, this.mapWidth, this.mapHeight)
-      .fill({ color: 0xc87820, alpha: 0.1 + I * 0.22 });
-    this.container.addChild(this.tintOverlay);
-
     const tex = this._dust();
-    const count = Math.round(200 * I + 60);
+    const count = Math.round(220 * I + 70);
     for (let i = 0; i < count; i++) {
-      const vx = -(6 + Math.random() * 12 * I);
-      const vy = (Math.random() - 0.5) * 2;
       const sz = 0.5 + Math.random() * 3 * I;
       const s = new Sprite(tex);
-      s.x = Math.random() * (this.mapWidth + 300);
-      s.y = Math.random() * this.mapHeight;
+      s.x = Math.random() * (this.W + 300);
+      s.y = Math.random() * this.H;
       s.alpha = 0.35 + Math.random() * 0.55;
       s.scale.set(sz);
+      this.particles.push({ sprite: s, vx: -(6 + Math.random() * 12 * I), vy: (Math.random() - 0.5) * 2 });
       this.container.addChild(s);
-      this.particles.push({ sprite: s, vx, vy });
     }
   }
 
   private _buildAsh(): void {
     const I = this.currentIntensity;
     const tex = this._ash();
-    const count = Math.round(100 * I + 25);
+    const count = Math.round(110 * I + 30);
     for (let i = 0; i < count; i++) {
-      const vx = (Math.random() - 0.4) * 1.2;
-      const vy = 0.4 + Math.random() * 1.2;
       const sz = 0.5 + Math.random() * 2;
       const s = new Sprite(tex);
-      s.x = Math.random() * this.mapWidth;
-      s.y = Math.random() * this.mapHeight;
+      s.x = Math.random() * this.W;
+      s.y = Math.random() * this.H;
       s.alpha = 0.35 + Math.random() * 0.55;
       s.scale.set(sz);
+      this.particles.push({ sprite: s, vx: (Math.random() - 0.4) * 1.2, vy: 0.4 + Math.random() * 1.2 });
       this.container.addChild(s);
-      this.particles.push({ sprite: s, vx, vy });
     }
   }
 
@@ -316,20 +311,13 @@ export class WeatherLayer {
   private _triggerLightning(): void {
     this.lightningPhase = 'active';
     this.lightningPhaseTimer = 0;
-
     if (!this.flashOverlay || !this.boltGraphics) return;
-
-    // Screen flash
     this.flashOverlay.clear()
-      .rect(0, 0, this.mapWidth, this.mapHeight)
+      .rect(0, 0, this.W, this.H)
       .fill({ color: 0xffffff, alpha: 1 });
     this.flashOverlay.alpha = 0.65;
-
-    // Bolt
     this._drawBolt();
     this.boltGraphics.alpha = 0.9;
-
-    // Thunder callback (delayed)
     if (this.onThunder) {
       const delay = 400 + Math.random() * 2600;
       const cb = this.onThunder;
@@ -340,36 +328,28 @@ export class WeatherLayer {
   private _drawBolt(): void {
     if (!this.boltGraphics) return;
     this.boltGraphics.clear();
-
-    const startX = this.mapWidth * 0.15 + Math.random() * this.mapWidth * 0.7;
-    const endY   = this.mapHeight * 0.45 + Math.random() * this.mapHeight * 0.45;
+    const startX = this.W * 0.15 + Math.random() * this.W * 0.7;
+    const endY   = this.H * 0.45 + Math.random() * this.H * 0.45;
     const segs   = 7 + Math.floor(Math.random() * 6);
     const step   = endY / segs;
-
     let x = startX, y = 0;
-    const points: [number, number][] = [[x, y]];
+    const pts: [number, number][] = [[x, y]];
     for (let i = 0; i < segs; i++) {
       x += (Math.random() - 0.5) * 140;
       y += step;
-      points.push([x, y]);
+      pts.push([x, y]);
     }
-
-    this.boltGraphics.moveTo(points[0]![0], points[0]![1]);
-    for (let i = 1; i < points.length; i++) {
-      this.boltGraphics.lineTo(points[i]![0], points[i]![1]);
+    this.boltGraphics.moveTo(pts[0]![0], pts[0]![1]);
+    for (let i = 1; i < pts.length; i++) {
+      this.boltGraphics.lineTo(pts[i]![0], pts[i]![1]);
     }
     this.boltGraphics.stroke({ color: 0xddeeff, width: 2 + Math.random() * 2.5, alpha: 1 });
-
-    // Optional branch from mid-point
     if (Math.random() > 0.45) {
       const mid = Math.floor(segs * 0.4 + Math.random() * segs * 0.3);
-      const [bx, by] = points[mid]!;
+      const [bx, by] = pts[mid]!;
       this.boltGraphics.moveTo(bx, by);
       for (let i = 0; i < 4; i++) {
-        this.boltGraphics.lineTo(
-          bx + (Math.random() - 0.5) * 100,
-          by + (i + 1) * step * 0.55,
-        );
+        this.boltGraphics.lineTo(bx + (Math.random() - 0.5) * 100, by + (i + 1) * step * 0.55);
       }
       this.boltGraphics.stroke({ color: 0xc8ddff, width: 1.2, alpha: 0.65 });
     }
@@ -381,25 +361,21 @@ export class WeatherLayer {
     const tick = (ticker: Ticker) => {
       const dt = ticker.deltaMS;
 
-      // Move particles + wrap
       for (const p of this.particles) {
         p.sprite.x += p.vx;
         p.sprite.y += p.vy;
-
         const s = p.sprite;
-        if (s.y > this.mapHeight + 20)  { s.y = -20;  s.x = Math.random() * (this.mapWidth + 200) - 100; }
-        if (s.y < -30)                   { s.y = this.mapHeight + 10; }
-        if (s.x < -60)                   { s.x = this.mapWidth + 60;  s.y = Math.random() * this.mapHeight; }
-        if (s.x > this.mapWidth + 60)    { s.x = -60;                 s.y = Math.random() * this.mapHeight; }
+        if (s.y > this.H + 20)  { s.y = -20;   s.x = Math.random() * (this.W + 200) - 100; }
+        if (s.y < -30)           { s.y = this.H + 10; }
+        if (s.x < -60)           { s.x = this.W + 60;  s.y = Math.random() * this.H; }
+        if (s.x > this.W + 60)   { s.x = -60;          s.y = Math.random() * this.H; }
       }
 
-      // Fog pulse
       if (this.fogOverlay) {
         this.fogPhase += dt * 0.0005;
         this._renderFog();
       }
 
-      // Lightning
       if (this.flashOverlay && this.boltGraphics) {
         if (this.lightningPhase === 'none') {
           this.lightningTimer += dt;
@@ -413,12 +389,10 @@ export class WeatherLayer {
           if (this.lightningPhaseTimer < 80) {
             // peak flash
           } else if (this.lightningPhaseTimer < 200) {
-            const t = (this.lightningPhaseTimer - 80) / 120;
-            this.flashOverlay.alpha = 0.65 * (1 - t);
+            this.flashOverlay.alpha = 0.65 * (1 - (this.lightningPhaseTimer - 80) / 120);
           } else {
             this.flashOverlay.alpha = 0;
-            const t = (this.lightningPhaseTimer - 200) / 180;
-            this.boltGraphics.alpha = Math.max(0, 0.9 * (1 - t));
+            this.boltGraphics.alpha = Math.max(0, 0.9 * (1 - (this.lightningPhaseTimer - 200) / 180));
             if (this.lightningPhaseTimer > 380) {
               this.boltGraphics.alpha = 0;
               this.lightningPhase = 'none';
