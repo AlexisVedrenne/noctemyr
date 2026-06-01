@@ -24,11 +24,13 @@
           :isPreparation="campaignStatus === 'Preparation'"
           :addingPortal="addingPortal"
           :wallMode="wallMode"
+          :wallSnapEnabled="wallSnapEnabled"
           :placingLight="placingLight"
           :showLightIcons="showLightIcons"
           @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
+          @toggleWallSnap="toggleWallSnap"
           @toggleLightPlacement="onToggleLightPlacement"
           @toggleLightIcons="showLightIcons = !showLightIcons"
         />
@@ -102,6 +104,7 @@
         :wallMode="wallMode"
         :wallAnchor="drawingAnchor"
         :wallPreviewPos="wallPreviewPos"
+        :wallSnapTarget="wallSnapTarget"
         :selectedWallId="selectedWallId"
         :dayNightEnabled="dayNightEnabled"
         :timeOfDay="timeOfDay"
@@ -755,10 +758,10 @@ const {
 
 const {
   wallMode, drawingAnchor, previewPos: wallPreviewPos,
-  selectedWallId,
+  selectedWallId, wallSnapEnabled, snapTargetPos: wallSnapTarget,
   setWallMode, onWallMouseMove, onWallClick, onWallRightClick, onWallEscape,
-  startWallDragSetup, deleteSelectedWall,
-} = useWallEditor(() => map.currentStage?.id);
+  startWallDragSetup, deleteSelectedWall, toggleWallSnap, snapPoint: snapWallPoint,
+} = useWallEditor(() => map.currentStage?.id, () => GRID_SIZE.value);
 
 useRealtimeWalls(() => map.currentStage?.id ?? null);
 
@@ -1149,34 +1152,39 @@ function onWallPointerDown(wx: number, wy: number): void {
   const origX1 = wall.x1, origY1 = wall.y1, origX2 = wall.x2, origY2 = wall.y2;
   const startWx = wx, startWy = wy;
   let didDrag = false;
+  let finalX1 = origX1, finalY1 = origY1, finalX2 = origX2, finalY2 = origY2;
 
   const onMove = (me: MouseEvent) => {
     const wp = screenToWorld(me.clientX, me.clientY);
     didDrag = true;
+
     if (dragInfo.kind === 'endpoint') {
+      const sp = snapWallPoint(wp.x, wp.y);
       if (dragInfo.point === 'start') {
-        wallStore.updateWallLocal(stageId, wall.id, { x1: wp.x, y1: wp.y, x2: origX2, y2: origY2 });
+        finalX1 = sp.x; finalY1 = sp.y; finalX2 = origX2; finalY2 = origY2;
       } else {
-        wallStore.updateWallLocal(stageId, wall.id, { x1: origX1, y1: origY1, x2: wp.x, y2: wp.y });
+        finalX1 = origX1; finalY1 = origY1; finalX2 = sp.x; finalY2 = sp.y;
       }
     } else {
       const dx = wp.x - startWx;
       const dy = wp.y - startWy;
-      wallStore.updateWallLocal(stageId, wall.id, {
-        x1: origX1 + dx, y1: origY1 + dy,
-        x2: origX2 + dx, y2: origY2 + dy,
-      });
+      finalX1 = origX1 + dx; finalY1 = origY1 + dy;
+      finalX2 = origX2 + dx; finalY2 = origY2 + dy;
     }
+
+    // Direct render bypass — no Vue reactivity, no fog/light recalc during drag
+    const tempWalls = wallStore.getByStage(stageId).map((w) =>
+      w.id === wall.id ? { ...w, x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 } : w,
+    );
+    pixiStageRef.value?.setWallsDirect(tempWalls, selectedWallId.value);
   };
 
   const onUp = async () => {
     window.removeEventListener('mousemove', onMove);
     if (!didDrag) return;
-    const current = wallStore.getByStage(stageId).find((w) => w.id === wall.id);
-    if (!current) return;
-    await wallStore.updateWall(stageId, wall.id, {
-      x1: current.x1, y1: current.y1, x2: current.x2, y2: current.y2,
-    });
+    // Sync store once → triggers fog/light recalc one time
+    wallStore.updateWallLocal(stageId, wall.id, { x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 });
+    await wallStore.updateWall(stageId, wall.id, { x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 });
   };
 
   window.addEventListener('mousemove', onMove);
@@ -1194,8 +1202,22 @@ function onPointerDownWrapped(e: MouseEvent) {
     return;
   }
 
-  // Draw modes: no panning, no drag, no ping
-  if (wallMode.value && isMJ.value) return;
+  // Draw modes: set anchor on mousedown, support click-drag to create wall in one gesture
+  if (wallMode.value && isMJ.value) {
+    if (e.button !== 0) return;
+    void onWallClick(wx, wy); // sets anchor immediately on mousedown
+
+    const startWx = wx, startWy = wy;
+    const onDragUp = async (ue: MouseEvent) => {
+      const { x, y } = screenToWorld(ue.clientX, ue.clientY);
+      if (Math.hypot(x - startWx, y - startWy) >= 10) {
+        setSuppressNextClick(true);
+        await onWallClick(x, y); // completes the wall
+      }
+    };
+    window.addEventListener('mouseup', (ue) => { void onDragUp(ue); }, { once: true });
+    return;
+  }
 
   if (isMJ.value) {
     const pinHit = hitTestPin(wx, wy);

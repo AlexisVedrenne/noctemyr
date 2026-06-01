@@ -63,6 +63,7 @@ const props = defineProps<{
   wallMode?: WallEditorMode | null;
   wallAnchor?: { x: number; y: number } | null;
   wallPreviewPos?: { x: number; y: number } | null;
+  wallSnapTarget?: { x: number; y: number } | null;
   selectedWallId?: string | null;
   // DayNight
   dayNightEnabled?: boolean;
@@ -209,6 +210,7 @@ defineExpose<{
   revealAll: () => void;
   clearCharacterExploration: (characterId: string) => void;
   saveExplorationManual: () => Promise<void>;
+  setWallsDirect: (walls: WallDto[], selectedWallId: string | null) => void;
 }>({
   app,
   viewport,
@@ -220,6 +222,8 @@ defineExpose<{
   revealAll,
   clearCharacterExploration,
   saveExplorationManual,
+  setWallsDirect: (walls, selectedWallId) =>
+    wallLayer.value?.setWalls(walls, props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, selectedWallId),
 });
 
 function syncViewport(): void {
@@ -511,9 +515,9 @@ watch(
   },
 );
 
-// Walls
+// Walls — geometry changed: rebuild fog/lights
 watch(
-  () => [props.walls, props.isMJ, props.isPreparation, props.gridSize, props.selectedWallId] as const,
+  () => [props.walls, props.isMJ, props.isPreparation, props.gridSize] as const,
   () => {
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
     fogLayer.value?.invalidateExplorationMask();
@@ -527,8 +531,16 @@ watch(
   { deep: true },
 );
 
+// Walls — selection only: redraw highlights, no fog/light recalc
 watch(
-  () => [props.wallMode, props.wallAnchor, props.wallPreviewPos] as const,
+  () => props.selectedWallId,
+  () => {
+    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
+  },
+);
+
+watch(
+  () => [props.wallMode, props.wallAnchor, props.wallPreviewPos, props.wallSnapTarget] as const,
   () => {
     const wl = wallLayer.value;
     if (!wl) return;
@@ -540,6 +552,8 @@ watch(
     } else {
       wl.clearPreview();
     }
+    wl.setAnchor(anchor && mode && mode !== 'select' ? anchor : null);
+    wl.setSnapTarget(mode && mode !== 'select' ? (props.wallSnapTarget ?? null) : null);
   },
 );
 

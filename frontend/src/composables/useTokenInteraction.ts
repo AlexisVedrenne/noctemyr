@@ -19,6 +19,7 @@ export interface PixiStageApi {
   saveExplorationManual: () => Promise<void>;
   clearCharacterExploration: (characterId: string) => void;
   resetFog: () => void;
+  setWallsDirect: (walls: WallDto[], selectedWallId: string | null) => void;
 }
 
 export function useTokenInteraction(

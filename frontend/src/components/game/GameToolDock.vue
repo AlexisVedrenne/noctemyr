@@ -33,7 +33,8 @@
 
       <Transition name="subtool">
         <div v-if="expandedTool === 'walls'" class="subtool-panel">
-          <p class="subtool-heading">Murs</p>
+
+          <p class="subtool-heading">Outils</p>
 
           <button
             class="subtool-item"
@@ -46,6 +47,8 @@
           </button>
 
           <div class="subtool-sep" />
+
+          <p class="subtool-heading">Tracer</p>
 
           <button
             class="subtool-item"
@@ -86,13 +89,32 @@
 
           <div class="subtool-sep" />
 
+          <p class="subtool-heading">Options</p>
+
+          <button
+            class="subtool-item subtool-item--toggle"
+            :class="{ 'subtool-item--active': wallSnapEnabled }"
+            type="button"
+            @click="emit('toggleWallSnap')"
+          >
+            <q-icon name="mdi-magnet" size="15px" class="icon--purple" />
+            <span>Snap à la grille</span>
+            <q-icon
+              :name="wallSnapEnabled ? 'mdi-check-circle' : 'mdi-circle-outline'"
+              size="12px"
+              class="subtool-toggle-indicator"
+            />
+          </button>
+
+          <div class="subtool-sep" />
+
           <button
             class="subtool-item"
             :class="{ 'subtool-item--active': addingPortal }"
             type="button"
             @click="emit('togglePortal')"
           >
-            <q-icon name="mdi-door-open" size="15px" class="icon--teal" />
+            <q-icon name="mdi-transit-connection-variant" size="15px" class="icon--teal" />
             <span>{{ addingPortal ? 'Annuler portail' : 'Portail' }}</span>
           </button>
         </div>
@@ -148,6 +170,7 @@ defineProps<{
   isPreparation: boolean;
   addingPortal: boolean;
   wallMode?: WallEditorMode | null;
+  wallSnapEnabled?: boolean;
   placingLight?: boolean;
   showLightIcons?: boolean;
 }>();
@@ -155,6 +178,7 @@ defineProps<{
 const emit = defineEmits<{
   togglePortal: [];
   setWallMode: [type: WallEditorMode];
+  toggleWallSnap: [];
   toggleLightPlacement: [];
   toggleLightIcons: [];
 }>();
@@ -292,14 +316,30 @@ $btn-color-hover: rgba(238, 242, 255, 0.90);
     background: rgba(99, 102, 241, 0.20) !important;
     color: #A78BFA !important;
   }
+
+  &--toggle {
+    justify-content: flex-start;
+  }
+}
+
+.subtool-toggle-indicator {
+  margin-left: auto;
+  opacity: 0.45;
+  color: rgba(165, 180, 252, 0.60);
+
+  .subtool-item--active & {
+    opacity: 1;
+    color: #A78BFA;
+  }
 }
 
 // Icon color helpers
-.icon--red   { color: #F87171; }
-.icon--grey  { color: #9CA3AF; }
-.icon--amber { color: #FBBF24; }
-.icon--blue  { color: #60A5FA; }
-.icon--teal  { color: #34D399; }
+.icon--red    { color: #F87171; }
+.icon--grey   { color: #9CA3AF; }
+.icon--amber  { color: #FBBF24; }
+.icon--blue   { color: #60A5FA; }
+.icon--teal   { color: #34D399; }
+.icon--purple { color: #A78BFA; }
 
 // Slide-in from left
 .subtool-enter-active,

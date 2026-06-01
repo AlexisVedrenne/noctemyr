@@ -36,6 +36,8 @@ export class WallLayer {
   private _gridSize = 64;
   private _selectedWallId: string | null = null;
   private _preview: { x1: number; y1: number; x2: number; y2: number; type: WallType } | null = null;
+  private _anchor: { x: number; y: number } | null = null;
+  private _snapTarget: { x: number; y: number } | null = null;
 
   constructor(app: Application, parent: Container, mapWidth: number, mapHeight: number) {
     this.app = app;
@@ -100,6 +102,18 @@ export class WallLayer {
       this._drawSegment(g, p.x1, p.y1, p.x2, p.y2, p.type, 0.45);
     }
 
+    if (showWalls && this._anchor) {
+      const r = this._gridSize * 0.13;
+      g.circle(this._anchor.x, this._anchor.y, r).fill({ color: 0xffffff, alpha: 0.9 });
+      g.circle(this._anchor.x, this._anchor.y, r * 1.7).stroke({ color: 0xffffff, width: 1.5, alpha: 0.35 });
+    }
+
+    if (showWalls && this._snapTarget) {
+      const r = this._gridSize * 0.18;
+      g.circle(this._snapTarget.x, this._snapTarget.y, r).stroke({ color: 0xA78BFA, width: 2.5, alpha: 0.90 });
+      g.circle(this._snapTarget.x, this._snapTarget.y, r * 0.35).fill({ color: 0xA78BFA, alpha: 0.85 });
+    }
+
     this.app.renderer.render({ container: g, target: this.renderTexture, clear: true });
     g.destroy();
   }
@@ -121,6 +135,16 @@ export class WallLayer {
   clearPreview(): void {
     if (!this._preview) return;
     this._preview = null;
+    this._redraw();
+  }
+
+  setAnchor(pos: { x: number; y: number } | null): void {
+    this._anchor = pos;
+    this._redraw();
+  }
+
+  setSnapTarget(pos: { x: number; y: number } | null): void {
+    this._snapTarget = pos;
     this._redraw();
   }
 

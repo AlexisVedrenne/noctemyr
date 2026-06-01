@@ -22,13 +22,62 @@ export type WallDragInfo =
   | { kind: 'endpoint'; wall: WallDto; point: 'start' | 'end' }
   | { kind: 'body'; wall: WallDto };
 
-export function useWallEditor(getStageId: () => string | undefined) {
+export function useWallEditor(
+  getStageId: () => string | undefined,
+  getGridSize?: () => number,
+) {
   const wallStore = WallStore();
 
   const wallMode = ref<WallEditorMode | null>(null);
   const drawingAnchor = ref<{ x: number; y: number } | null>(null);
   const previewPos = ref<{ x: number; y: number } | null>(null);
   const selectedWallId = ref<string | null>(null);
+  const wallSnapEnabled = ref(false);
+  const snapTargetPos = ref<{ x: number; y: number } | null>(null);
+
+  function snapPoint(x: number, y: number): { x: number; y: number } {
+    // Wall magnet — snap to closest point on any wall (endpoint OR body)
+    const stageId = getStageId();
+    if (stageId) {
+      const walls = wallStore.getByStage(stageId);
+      const threshold = getGridSize ? Math.min(getGridSize() * 0.4, 28) : 24;
+      let closest: { x: number; y: number } | null = null;
+      let closestDist = threshold;
+      const anchor = drawingAnchor.value;
+
+      for (const w of walls) {
+        // Closest point on segment
+        const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
+        const lenSq = dx * dx + dy * dy;
+        let cx: number, cy: number;
+        if (lenSq === 0) {
+          cx = w.x1; cy = w.y1;
+        } else {
+          const t = Math.max(0, Math.min(1, ((x - w.x1) * dx + (y - w.y1) * dy) / lenSq));
+          cx = w.x1 + t * dx; cy = w.y1 + t * dy;
+        }
+        // Skip if this point is the current anchor (avoid self-snap at chain start)
+        if (anchor && Math.hypot(cx - anchor.x, cy - anchor.y) < 1) continue;
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < closestDist) { closestDist = d; closest = { x: cx, y: cy }; }
+      }
+
+      if (closest) {
+        snapTargetPos.value = closest;
+        return closest;
+      }
+    }
+    snapTargetPos.value = null;
+
+    // Grid snap
+    if (!wallSnapEnabled.value || !getGridSize) return { x, y };
+    const g = getGridSize();
+    return { x: Math.round(x / g) * g, y: Math.round(y / g) * g };
+  }
+
+  function toggleWallSnap(): void {
+    wallSnapEnabled.value = !wallSnapEnabled.value;
+  }
 
   function setWallMode(type: WallEditorMode): void {
     if (wallMode.value === type) {
@@ -48,7 +97,8 @@ export function useWallEditor(getStageId: () => string | undefined) {
 
   function onWallMouseMove(wx: number, wy: number): void {
     if (!wallMode.value || wallMode.value === 'select') return;
-    previewPos.value = { x: wx, y: wy };
+    const p = snapPoint(wx, wy);
+    previewPos.value = { x: p.x, y: p.y };
   }
 
   async function onWallClick(wx: number, wy: number): Promise<boolean> {
@@ -63,22 +113,24 @@ export function useWallEditor(getStageId: () => string | undefined) {
       return true;
     }
 
+    const p = snapPoint(wx, wy);
+
     if (!drawingAnchor.value) {
-      drawingAnchor.value = { x: wx, y: wy };
+      drawingAnchor.value = { x: p.x, y: p.y };
       return true;
     }
 
     const a = drawingAnchor.value;
-    if (Math.hypot(wx - a.x, wy - a.y) < 2) return true;
+    if (Math.hypot(p.x - a.x, p.y - a.y) < 2) return true;
 
     await wallStore.createWall(stageId, {
       x1: a.x, y1: a.y,
-      x2: wx, y2: wy,
+      x2: p.x, y2: p.y,
       type: wallMode.value,
       isDoorOpen: false,
     });
 
-    drawingAnchor.value = { x: wx, y: wy };
+    drawingAnchor.value = { x: p.x, y: p.y };
     return true;
   }
 
@@ -86,6 +138,12 @@ export function useWallEditor(getStageId: () => string | undefined) {
     if (!wallMode.value) return false;
     const stageId = getStageId();
     if (!stageId) return false;
+
+    // Draw mode with anchor set → cancel segment, don't delete anything
+    if (wallMode.value !== 'select' && drawingAnchor.value) {
+      cancelDrawing();
+      return true;
+    }
 
     const walls = wallStore.getByStage(stageId);
     const hit = hitTestWall(wx, wy, walls);
@@ -153,6 +211,8 @@ export function useWallEditor(getStageId: () => string | undefined) {
     drawingAnchor,
     previewPos,
     selectedWallId,
+    wallSnapEnabled,
+    snapTargetPos,
     setWallMode,
     cancelDrawing,
     onWallMouseMove,
@@ -161,5 +221,7 @@ export function useWallEditor(getStageId: () => string | undefined) {
     startWallDragSetup,
     deleteSelectedWall,
     onWallEscape,
+    toggleWallSnap,
+    snapPoint,
   };
 }

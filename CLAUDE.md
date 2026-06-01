@@ -326,10 +326,14 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - ✅ **Forme de vision polygone** : STEP dynamique (`max(36, 140 - nearby×6)`) + filtrage spatial `wallIntersectsCircle` — garantit < 140 vertices quel que soit le nombre de murs.
 - ✅ **Exploration fog clippée par murs** : `_updateExplorationMask` appelle `computeVisionPolygon` per cercle d'exploration. Quand les murs changent, `invalidateExplorationMask()` force un re-bake complet. Les cercles chargés depuis DB sont aussi re-clippés contre les murs actuels.
 - ✅ **Collision sub-grid** : `clampMovementToWall` (drag) glisse le token flush contre le mur — pas de gap d'une case. Keyboard garde `tokenMovementBlocked` (grid-snapped).
+- ✅ **Snap murs sur la grille** : toggle "Snap à la grille" dans le sous-menu Murs (icône magnet, violet). Quand activé, endpoints snappent sur intersections grille (`Math.round(x/g)*g`). Corps déplacé sans snap. Fonctionne en pose ET en drag endpoint.
+- ✅ **Magnet murs** : toujours actif, seuil `min(gridSize×0.4, 28px)`. Snape sur le point le plus proche sur tout segment (endpoint ET corps) via projection `t = clamp(dot/lenSq, 0,1)`. Priorité sur grid snap. Indicateur violet dans WallLayer. Anchor exclu pour éviter auto-snap sur départ segment.
+- ✅ **Ergonomie tracé** : click-drag pose anchor au mousedown + crée le mur au mouseup (seuil 10px). Indicateur anchor blanc visible. Clic droit avec anchor actif = annule segment (sans supprimer de mur).
 
 **Règles vision murs :** solid / invisible / door-fermée → bloquent vision. door-ouverte / window → laissent passer.
 **Fichier clé vision :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`, `wallIntersectsCircle()`
 **Fichier clé collision :** `src/pixi/wallCollision.ts` — `tokenMovementBlocked()` (clavier), `clampMovementToWall()` (drag)
+**Fichier clé wall editor :** `src/composables/useWallEditor.ts` — `wallSnapEnabled`, `snapTargetPos`, `snapPoint()`, `toggleWallSnap()`
 **Piège earcut PixiJS 8 :** earcut échoue silencieusement au-delà de ~196 vertices → polygone invisible. Fix actuel : filtrage spatial (murs hors portée exclus) + STEP dynamique → total garanti < 140 vertices.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)

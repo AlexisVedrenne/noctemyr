@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 1 juin 2026 (bug vision murs ✅, collision murs sub-grid ✅)
+> Dernière mise à jour : 1 juin 2026 (bug vision murs ✅, collision murs sub-grid ✅, snap murs grille ✅)
 
 ---
 
@@ -141,10 +141,14 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 ### Feature Walls — Améliorations prioritaires
 
 #### Ergonomie & fluidité
-- [ ] **Placement plus fluide** — revoir l'outil de pose des murs pour le rendre plus simple et intuitif à utiliser
+- [x] **Placement plus fluide** ✅
+  - **Click-drag** : mousedown pose l'anchor immédiatement, drag+release crée le mur en un geste (seuil 10px). Click-click reste disponible pour les segments en chaîne.
+  - **Indicateur anchor** : point blanc + halo dans `WallLayer.ts` (visible quand un anchor est posé).
+  - **Clic droit cancel segment** : en mode tracé avec anchor actif, clic droit annule le segment en cours (sans supprimer de mur). Sans anchor, clic droit supprime le mur sous le curseur.
 
-#### Magnétisme
-- [ ] **Murs magnétiques** — lorsqu'un endpoint de mur est proche d'un autre endpoint, il s'aligne automatiquement afin d'éviter les micro-espaces invisibles à l'œil nu
+#### Magnétisme & Snap
+- [x] **Snap murs sur la grille** — toggle "Snap à la grille" dans le sous-menu Murs. Quand activé, endpoints (pose + drag) s'alignent sur les intersections de grille (`Math.round`). Corps de mur déplacé en bloc sans snap (intentionnel). ✅
+- [x] **Murs magnétiques** ✅ — magnet toujours actif (seuil `min(gridSize × 0.4, 28px)`). Snape sur le **point le plus proche sur tout le segment** (endpoint ET corps du mur) via projection t∈[0,1]. Priorité sur grid snap. Indicateur violet (anneau + point) visible dans WallLayer. Anchor exclu des cibles pour éviter le snap sur le début du segment courant.
 
 #### Fenêtres
 - [ ] **Ouverture/fermeture dynamique des fenêtres** — les fenêtres peuvent être ouvertes ou fermées comme les portes (état persisté, impact sur vision et collision)
