@@ -10,7 +10,7 @@ import dialog from 'src/plugin/dialog';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
-import { tokenMovementBlocked } from 'src/pixi/wallCollision';
+import { tokenMovementBlocked, clampMovementToWall } from 'src/pixi/wallCollision';
 
 export interface PixiStageApi {
   showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
@@ -89,10 +89,15 @@ export function useTokenInteraction(
       const wp = screenToWorld(me.clientX, me.clientY);
       const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
       const clamped = clampToStage(x, y, wCells, hCells);
-      // Players: wall collision blocks ghost movement. MJ: bypass.
-      if (!getIsMJ() && tokenMovementBlocked(ghostX, ghostY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls())) return;
-      ghostX = clamped.x;
-      ghostY = clamped.y;
+      if (!getIsMJ()) {
+        // Slide token flush against walls instead of stopping a full grid-cell away.
+        const moved = clampMovementToWall(ghostX, ghostY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls());
+        ghostX = moved.x;
+        ghostY = moved.y;
+      } else {
+        ghostX = clamped.x;
+        ghostY = clamped.y;
+      }
       pixiStageRef.value?.showTokenGhost(ghostX, ghostY, wCells, hCells, getGridSize());
     };
 

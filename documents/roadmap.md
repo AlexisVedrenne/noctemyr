@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 1 juin 2026 (audio multi-couches ✅, météo panel rapide ✅, double-clic acteurs ✅)
+> Dernière mise à jour : 1 juin 2026 (bug vision murs ✅, collision murs sub-grid ✅)
 
 ---
 
@@ -150,12 +150,14 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 - [ ] **Ouverture/fermeture dynamique des fenêtres** — les fenêtres peuvent être ouvertes ou fermées comme les portes (état persisté, impact sur vision et collision)
 
 #### Bug vision avec beaucoup de murs
-- [ ] **Cercle de vision disparaît avec fog actif + grand nombre de murs** — le polygone de vision devient invisible au-delà d'un certain seuil de murs. Piste : earcut / raycasting Pixi sature quand trop d'intersections à calculer. Corriger sans régresser le raycasting existant.
-  - Déjà apparu mais pas reproduit avec autant de murs lors des tests précédents
-  - Voir `visionRaycasting.ts` — STEP = π/36, limite ~150 vertices ; investiguer si le vrai problème est le nombre de segments murs passés au raycasting
+- [x] **Cercle de vision disparaît avec fog actif + grand nombre de murs** ✅
+  - Cause : `72 + 6×N_murs` vertices → earcut silencieux au-delà de ~196
+  - Fix `visionRaycasting.ts` : filtrage spatial (`wallIntersectsCircle`) + STEP dynamique (`max(36, 140 - nearby×6)`)
 
 #### Collision tokens
-- [ ] **Zone de collision trop épaisse** — le blocage doit correspondre précisément à l'épaisseur réelle du trait du mur, pas à une hitbox plus large
+- [x] **Token bloqué avant le mur (gap jusqu'à une case)** ✅
+  - Cause : grid-snap + `t <= 1` bloquait quand le coin TOUCHAIT le mur
+  - Fix `wallCollision.ts` : `segmentsIntersectStrict` (t exclusif) + `clampMovementToWall` glisse le token sub-grid flush contre le mur au drag
 
 ---
 

@@ -301,6 +301,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Phase 4.5 ✅ COMPLÈTE** — MapPin pickable inclus.
 - **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
+- **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Phase 7** — prochaine phase (voir roadmap). Mesure distance, export/import, fog partagé, macros, météo.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
@@ -317,17 +318,19 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - Premier positionnement : instantané. Moves suivants (local drop + SignalR `TokenUpdated`) : animés.
 - `stepTween()` tick séparé du tick animation conditions (deux `tickFn` indépendants)
 
-**Système de murs — état actuel (mai 2026) :**
+**Système de murs — état actuel (juin 2026) :**
 - ✅ Pose/édition : solid, invisible, door, window — CRUD complet + SignalR realtime
 - ✅ Sélection/déplacement : mode select, drag corps ou endpoint, Delete key
 - ✅ Collision tokens : les murs solid/invisible/door-fermée bloquent le déplacement
 - ✅ **Vision bloquée par murs** : raycasting complet — `visionRaycasting.ts` calcule un polygone de visibilité depuis chaque token contre tous les murs bloquants. `FogLayer.ts` dessine ce polygone au lieu du cercle. `visibleTokenIds` vérifie l'occlusion murale.
-- ✅ **Forme de vision polygone** : 72 rayons réguliers (5°) + rayons précis aux endpoints de murs = arc lisse en zone ouverte, ombre nette contre les murs. STEP = π/36 (était π/90) pour rester sous le seuil earcut (~196 vertices).
+- ✅ **Forme de vision polygone** : STEP dynamique (`max(36, 140 - nearby×6)`) + filtrage spatial `wallIntersectsCircle` — garantit < 140 vertices quel que soit le nombre de murs.
 - ✅ **Exploration fog clippée par murs** : `_updateExplorationMask` appelle `computeVisionPolygon` per cercle d'exploration. Quand les murs changent, `invalidateExplorationMask()` force un re-bake complet. Les cercles chargés depuis DB sont aussi re-clippés contre les murs actuels.
+- ✅ **Collision sub-grid** : `clampMovementToWall` (drag) glisse le token flush contre le mur — pas de gap d'une case. Keyboard garde `tokenMovementBlocked` (grid-snapped).
 
 **Règles vision murs :** solid / invisible / door-fermée → bloquent vision. door-ouverte / window → laissent passer.
-**Fichier clé :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`
-**Piège earcut PixiJS 8 :** earcut échoue silencieusement au-delà de ~196 vertices → polygone de vision invisible. Fix : STEP = π/36 garde le total < 150 vertices pour tout nombre de murs réaliste.
+**Fichier clé vision :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`, `wallIntersectsCircle()`
+**Fichier clé collision :** `src/pixi/wallCollision.ts` — `tokenMovementBlocked()` (clavier), `clampMovementToWall()` (drag)
+**Piège earcut PixiJS 8 :** earcut échoue silencieusement au-delà de ~196 vertices → polygone invisible. Fix actuel : filtrage spatial (murs hors portée exclus) + STEP dynamique → total garanti < 140 vertices.
 **Templates de rencontres — architecture clé :**
 - `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
 - Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1
