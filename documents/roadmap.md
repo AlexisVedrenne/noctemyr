@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 31 mai 2026 (Phase 6.1 — playlist MJ ✅ complète)
+> Dernière mise à jour : 1 juin 2026 (Phase 7 — météo ✅ complète, murs prioritaires en cours)
 
 ---
 
@@ -132,8 +132,73 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 ### Phase 7 — Expérience de jeu avancée
 
+- [x] **Météo sur la carte** — overlay pluie/neige/brouillard visuel sur le canvas Pixi.js, audio spatial, persistence DB, panneau redesigné ✅
 - [ ] **Mesure de distance** — outil règle sur la carte, calcul en cases ou unités selon le système
-- [ ] **Export/import de campagne**
-- [ ] **Partage du brouillard de guerre** — MJ voit la vision fusionnée de tous les joueurs
 - [ ] **Macros** — raccourcis pour actions répétées (lancer un jet, appliquer un effet)
-- [ ] **Météo sur la carte** — overlay pluie/neige/brouillard visuel sur le canvas Pixi.js
+
+---
+
+### Feature Walls — Améliorations prioritaires
+
+#### Ergonomie & fluidité
+- [ ] **Placement plus fluide** — revoir l'outil de pose des murs pour le rendre plus simple et intuitif à utiliser
+
+#### Magnétisme
+- [ ] **Murs magnétiques** — lorsqu'un endpoint de mur est proche d'un autre endpoint, il s'aligne automatiquement afin d'éviter les micro-espaces invisibles à l'œil nu
+
+#### Fenêtres
+- [ ] **Ouverture/fermeture dynamique des fenêtres** — les fenêtres peuvent être ouvertes ou fermées comme les portes (état persisté, impact sur vision et collision)
+
+#### Bug vision avec beaucoup de murs
+- [ ] **Cercle de vision disparaît avec fog actif + grand nombre de murs** — le polygone de vision devient invisible au-delà d'un certain seuil de murs. Piste : earcut / raycasting Pixi sature quand trop d'intersections à calculer. Corriger sans régresser le raycasting existant.
+  - Déjà apparu mais pas reproduit avec autant de murs lors des tests précédents
+  - Voir `visionRaycasting.ts` — STEP = π/36, limite ~150 vertices ; investiguer si le vrai problème est le nombre de segments murs passés au raycasting
+
+#### Collision tokens
+- [ ] **Zone de collision trop épaisse** — le blocage doit correspondre précisément à l'épaisseur réelle du trait du mur, pas à une hitbox plus large
+
+---
+
+### Feature Musique — Correctif audio multi-couches
+
+**Matrice de comportement observé :**
+- Ambiance fichier + Playlist fichier → ✅ simultané OK
+- Ambiance YouTube seule → ✅ OK
+- Playlist YouTube seule → ❌ ne démarre pas
+- Ambiance YouTube + Playlist YouTube → ❌ clash
+- Ambiance fichier + Playlist YouTube → ❌ YouTube playlist cassé
+
+**Bugs à corriger :**
+- [ ] **YouTube playlist ne fonctionne pas** — `usePlaylistAudio` et `useAmbientAudio` partagent la même instance YouTube IFrame API (singleton module-level). La playlist ne peut pas instancier son propre player. Fix : deux instances IFrame API isolées (deux `<div>` conteneurs distincts, deux players indépendants).
+- [ ] **Ambiance ne reprend pas au rechargement de page** — `useAmbientAudio` ne rejoue pas au mount si le stage est déjà chargé. Probablement le watch `currentStage` ne se déclenche pas au refresh (valeur déjà présente). Fix : jouer également au `onMounted` si `currentStage` existe déjà.
+
+---
+
+### Feature Character
+
+- [ ] **Double-clic dans le panel character ouvre la config** — `GameActorsPanel.vue` : double-clic sur une entrée de personnage → ouvre `CharacterConfigDialog` directement (sans passer par le token sur la carte)
+
+---
+
+### Feature Media
+
+- [ ] **Drag & drop médias** — support du glisser-déposer de fichiers depuis le bureau/explorateur vers la médiathèque pour upload
+
+---
+
+### Feature Météo — Compléments
+
+- [ ] **Gestion du sens du vent** — direction du vent paramétrable (affect l'orientation des particules pluie/neige)
+- [ ] **Son météo non déclenché depuis le panel rapide** — quand on applique une météo via le panel rapide (non les settings), l'audio ne démarre pas. Fonctionne correctement via les settings. Corriger pour uniformiser le déclenchement audio dans les deux chemins.
+
+---
+
+### Feature Fiche
+
+- [ ] **Fiches déplaçables (draggable)** — les fenêtres/dialogs de fiche personnage peuvent être déplacées librement à l'écran
+
+---
+
+### Feature Portal
+
+- [ ] **Bug point de réapparition des portails** — corriger le calcul/application du point de spawn côté portail de destination

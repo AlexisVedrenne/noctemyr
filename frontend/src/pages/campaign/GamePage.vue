@@ -866,7 +866,6 @@ watch(
       stopWeatherAudio();
     }
   },
-  { immediate: true },
 );
 watch(localAmbientVolume, (v) => setAmbientVolume(v), { immediate: true });
 watch(musicVolume, (v) => setPlaylistVolume(v), { immediate: true });
@@ -1339,6 +1338,16 @@ watch(
 onMounted(async () => {
   const id = (route.params.id as string) || 'campaign-1';
   await game.init(id);
+  const initialStage = map.currentStage;
+  if (initialStage) {
+    playAmbientStage(initialStage, apiBase ?? '');
+    playWeather(
+      (initialStage.weatherType ?? 'none') as WeatherType,
+      initialStage.weatherSoundEnabled ?? true,
+      initialStage.weatherSoundVolume ?? 0.5,
+      localWeatherVolume.value,
+    );
+  }
   if (campaign.currentCampaignId) {
     await campaign.fetchMyRole(campaign.currentCampaignId);
     await combatStore.fetchActive(campaign.currentCampaignId);

@@ -1,59 +1,8 @@
+import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader';
+import type { YTPlayer } from './ytApiLoader';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 
-interface YTWindow extends Window {
-  onYouTubeIframeAPIReady: () => void;
-  YT: {
-    Player: new (el: HTMLElement, opts: YTPlayerOptions) => YTPlayer;
-  };
-}
-
-interface YTPlayerOptions {
-  videoId: string;
-  playerVars: Record<string, number | string>;
-  events: {
-    onReady?: (e: { target: YTPlayer }) => void;
-    onStateChange?: (e: { data: number }) => void;
-  };
-}
-
-interface YTPlayer {
-  setVolume(v: number): void;
-  playVideo(): void;
-  stopVideo(): void;
-  destroy(): void;
-}
-
-// Shared with useAmbientAudio — single YouTube API load
-declare global {
-  interface Window {
-    _ytApiLoaded?: boolean;
-    _ytApiLoading?: boolean;
-    _ytCallbacks?: Array<() => void>;
-  }
-}
-
-function loadYouTubeAPI(cb: () => void) {
-  if (window._ytApiLoaded) { cb(); return; }
-  window._ytCallbacks = window._ytCallbacks ?? [];
-  window._ytCallbacks.push(cb);
-  if (window._ytApiLoading) return;
-  window._ytApiLoading = true;
-  (window as unknown as YTWindow).onYouTubeIframeAPIReady = () => {
-    window._ytApiLoaded = true;
-    window._ytCallbacks?.forEach((f) => f());
-    window._ytCallbacks = [];
-  };
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  document.head.appendChild(s);
-}
-
-function extractYoutubeId(url: string): string | null {
-  const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-  return m?.[1] ?? null;
-}
-
-// Module-level state — singleton
+// Module-level singleton — one active track at a time
 let audioEl: HTMLAudioElement | null = null;
 let ytContainer: HTMLDivElement | null = null;
 let ytPlayer: YTPlayer | null = null;
@@ -100,8 +49,7 @@ function playYoutube(url: string, volume: number, loop: boolean, onEnded?: () =>
       ? { loop: 1, playlist: videoId }
       : {};
 
-    ytPlayer = new (window as unknown as YTWindow).YT.Player(div, {
-      videoId,
+    ytPlayer = createYTPlayer(div, videoId, {
       playerVars: { autoplay: 1, controls: 0, mute: 0, ...loopParams },
       events: {
         onReady: (e) => {
@@ -109,7 +57,6 @@ function playYoutube(url: string, volume: number, loop: boolean, onEnded?: () =>
           e.target.playVideo();
         },
         onStateChange: (e) => {
-          // state 0 = ended
           if (e.data === 0 && !loop && onEnded) onEnded();
         },
       },

@@ -1,61 +1,35 @@
+import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader';
+import type { YTPlayer } from './ytApiLoader';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
-
-interface YTWindow extends Window {
-  onYouTubeIframeAPIReady: () => void;
-  YT: {
-    Player: new (el: HTMLElement, opts: YTPlayerOptions) => YTPlayer;
-  };
-}
-
-interface YTPlayerOptions {
-  videoId: string;
-  playerVars: Record<string, number | string>;
-  events: {
-    onReady?: (e: { target: YTPlayer }) => void;
-  };
-}
-
-interface YTPlayer {
-  setVolume(v: number): void;
-  playVideo(): void;
-  destroy(): void;
-}
-
-let ytApiLoaded = false;
-let ytApiLoading = false;
-const ytCallbacks: Array<() => void> = [];
-
-function loadYouTubeAPI(cb: () => void) {
-  if (ytApiLoaded) { cb(); return; }
-  ytCallbacks.push(cb);
-  if (ytApiLoading) return;
-  ytApiLoading = true;
-  (window as unknown as YTWindow).onYouTubeIframeAPIReady = () => {
-    ytApiLoaded = true;
-    ytCallbacks.forEach((f) => f());
-    ytCallbacks.length = 0;
-  };
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  document.head.appendChild(s);
-}
-
-function extractYoutubeId(url: string): string | null {
-  const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-  return m?.[1] ?? null;
-}
 
 export function useAmbientAudio() {
   let audioEl: HTMLAudioElement | null = null;
   let ytContainer: HTMLDivElement | null = null;
   let ytPlayer: YTPlayer | null = null;
+  let retryCleanup: (() => void) | null = null;
+
+  function scheduleAutoplayRetry(play: () => void) {
+    const handler = () => {
+      play();
+      retryCleanup?.();
+      retryCleanup = null;
+    };
+    // capture:true = fires before Pixi and any other handler, even if stopPropagation is called
+    document.addEventListener('pointerdown', handler, { once: true, capture: true });
+    document.addEventListener('keydown', handler, { once: true, capture: true });
+    retryCleanup = () => {
+      document.removeEventListener('pointerdown', handler, { capture: true });
+      document.removeEventListener('keydown', handler, { capture: true });
+    };
+  }
 
   function playFile(url: string, volume: number, loop: boolean) {
-    audioEl = new Audio(url);
-    audioEl.loop = loop;
-    audioEl.volume = Math.max(0, Math.min(1, volume));
-    audioEl.play().catch(() => {
-      // Autoplay blocked — will play on first user interaction
+    const el = new Audio(url);
+    el.loop = loop;
+    el.volume = Math.max(0, Math.min(1, volume));
+    audioEl = el;
+    el.play().catch(() => {
+      scheduleAutoplayRetry(() => { el.play().catch(() => {}); });
     });
   }
 
@@ -74,13 +48,18 @@ export function useAmbientAudio() {
       const loopParams: Record<string, number | string> = loop
         ? { loop: 1, playlist: videoId }
         : {};
-      ytPlayer = new (window as unknown as YTWindow).YT.Player(div, {
-        videoId,
+      ytPlayer = createYTPlayer(div, videoId, {
         playerVars: { autoplay: 1, controls: 0, mute: 0, ...loopParams },
         events: {
           onReady: (e) => {
-            e.target.setVolume(Math.round(Math.max(0, Math.min(1, volume)) * 100));
+            const vol = Math.round(Math.max(0, Math.min(1, volume)) * 100);
+            e.target.setVolume(vol);
             e.target.playVideo();
+            // schedule retry in case YouTube autoplay was blocked
+            const player = e.target;
+            scheduleAutoplayRetry(() => {
+              try { player.setVolume(vol); player.playVideo(); } catch { /* ignore */ }
+            });
           },
         },
       });
@@ -88,6 +67,8 @@ export function useAmbientAudio() {
   }
 
   function stopAll() {
+    retryCleanup?.();
+    retryCleanup = null;
     if (audioEl) {
       audioEl.pause();
       audioEl.src = '';
