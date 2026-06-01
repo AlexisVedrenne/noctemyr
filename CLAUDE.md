@@ -335,6 +335,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - ✅ **Snap murs sur la grille** : toggle "Snap à la grille" dans le sous-menu Murs (icône magnet, violet). Quand activé, endpoints snappent sur intersections grille (`Math.round(x/g)*g`). Corps déplacé sans snap. Fonctionne en pose ET en drag endpoint.
 - ✅ **Magnet murs** : toujours actif, seuil `min(gridSize×0.4, 28px)`. Snape sur le point le plus proche sur tout segment (endpoint ET corps) via projection `t = clamp(dot/lenSq, 0,1)`. Priorité sur grid snap. Indicateur violet dans WallLayer. Anchor exclu pour éviter auto-snap sur départ segment.
 - ✅ **Ergonomie tracé** : click-drag pose anchor au mousedown + crée le mur au mouseup (seuil 10px). Indicateur anchor blanc visible. Clic droit avec anchor actif = annule segment (sans supprimer de mur).
+- ✅ **Bug mini-walls magnet corrigé (juin 2026)** : `setSuppressNextClick(true)` toujours mis au mousedown en mode wall draw (plus seulement si drag ≥ 10px). Sans ça : mousedown crée le mur + déplace anchor vers P2 → événement `click` réappelle `onWallClick` → magnet exclut P2 (anti-self-snap) → snap retourne coords brutes du curseur → mini-wall parasite. Fix dans `GamePage.vue` `onPointerDownWrapped`.
 
 **Règles vision murs :** solid + invisible + door-fermée → bloquent. door-ouverte + window (toujours) → laissent passer.
 **Règles collision murs :** solid + invisible + door-fermée + window-fermée → bloquent. door-ouverte + window-ouverte → laissent passer.

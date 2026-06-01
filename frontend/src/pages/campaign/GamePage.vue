@@ -1304,13 +1304,16 @@ function onPointerDownWrapped(e: MouseEvent) {
   // Draw modes: set anchor on mousedown, support click-drag to create wall in one gesture
   if (wallMode.value && isMJ.value) {
     if (e.button !== 0) return;
+    // Always suppress the click event — mousedown owns all wall logic.
+    // Without this, the click event re-calls onWallClick after anchor moved to P2,
+    // the magnet skips P2's walls (anti-self-snap), and returns raw cursor coords → mini-wall.
+    setSuppressNextClick(true);
     void onWallClick(wx, wy); // sets anchor immediately on mousedown
 
     const startWx = wx, startWy = wy;
     const onDragUp = async (ue: MouseEvent) => {
       const { x, y } = screenToWorld(ue.clientX, ue.clientY);
       if (Math.hypot(x - startWx, y - startWy) >= 10) {
-        setSuppressNextClick(true);
         await onWallClick(x, y); // completes the wall
       }
     };
