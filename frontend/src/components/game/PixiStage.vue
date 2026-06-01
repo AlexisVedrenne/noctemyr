@@ -72,6 +72,7 @@ const props = defineProps<{
   // Weather
   weatherType?: string;
   weatherIntensity?: number;
+  weatherWindAngle?: number | null | undefined;
 }>();
 
 const emit = defineEmits<{ thunder: [delayMs: number] }>();
@@ -346,7 +347,7 @@ onMounted(async () => {
   const wth = new WeatherLayer(application);
   wth.onThunder = (delayMs) => emit('thunder', delayMs);
   weatherLayer.value = wth;
-  wth.setWeather((props.weatherType ?? 'none') as WeatherType, props.weatherIntensity ?? 0.5);
+  wth.setWeather((props.weatherType ?? 'none') as WeatherType, props.weatherIntensity ?? 0.5, props.weatherWindAngle);
 
   await loadBackground(bg);
   syncTokens();
@@ -571,9 +572,9 @@ watch(
 
 // Weather
 watch(
-  () => [props.weatherType, props.weatherIntensity] as const,
-  ([type, intensity]) => {
-    weatherLayer.value?.setWeather((type ?? 'none') as WeatherType, intensity ?? 0.5);
+  () => [props.weatherType, props.weatherIntensity, props.weatherWindAngle] as const,
+  ([type, intensity, windAngle]) => {
+    weatherLayer.value?.setWeather((type ?? 'none') as WeatherType, intensity ?? 0.5, windAngle);
   },
 );
 

@@ -26,6 +26,6 @@ namespace Noctaris.Services.MapService
         Task<LightSourceDto> UpdateLightSource(Guid lightId, LightSourceDto dto, string? originClientId);
         Task DeleteLightSource(Guid lightId, string? originClientId);
         Task UpdateTimeOfDay(Guid stageId, float timeOfDay, string? originClientId);
-        Task UpdateWeather(Guid stageId, string weatherType, float intensity, string? originClientId);
+        Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId);
     }
 }

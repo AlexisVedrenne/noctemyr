@@ -1165,6 +1165,9 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<float?>("WeatherWindAngle")
+                        .HasColumnType("real");
+
                     b.Property<int>("Width")
                         .HasColumnType("integer");
 

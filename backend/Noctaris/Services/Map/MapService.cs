@@ -658,7 +658,7 @@ namespace Noctaris.Services.MapService
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour l'heure.", ex); }
         }
 
-        public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, string? originClientId)
+        public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId)
         {
             try
             {
@@ -667,6 +667,7 @@ namespace Noctaris.Services.MapService
 
                 stage.WeatherType = string.IsNullOrWhiteSpace(weatherType) ? "none" : weatherType;
                 stage.WeatherIntensity = Math.Clamp(intensity, 0f, 1f);
+                stage.WeatherWindAngle = windAngle;
                 stage.UpdatedAt = DateTime.UtcNow;
                 await _mapRepository.UpdateMapStageAsync(stage);
 

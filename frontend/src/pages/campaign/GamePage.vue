@@ -111,6 +111,7 @@
         :staticLights="staticLights"
         :weatherType="map.currentStage?.weatherType ?? 'none'"
         :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
+        :weatherWindAngle="map.currentStage?.weatherWindAngle"
         @thunder="onThunder"
       />
 

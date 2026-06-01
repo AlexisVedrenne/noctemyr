@@ -35,7 +35,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 33 migrations nommées (dernière : AddPlaylist)
+Migrations/      → 34 migrations nommées (dernière : AddWeatherWindAngle)
 ```
 
 ## Architecture frontend
@@ -88,7 +88,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 ---
 
-## État actuel (mai 2026)
+## État actuel (juin 2026)
 
 ### Phase 1 — Stabilisation & déploiement ✅ COMPLÈTE
 
@@ -275,6 +275,7 @@ dotnet ef database update
 31. `AddAmbientAudio`
 32. `AddAmbientAudioLoop`
 33. `AddPlaylist`
+34. `AddWeatherWindAngle`
 
 ---
 
@@ -304,7 +305,9 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Drag & drop médias ✅ (juin 2026)** — `MediaExplorer.vue` panneau droit accepte le drop natif OS. Counter-based (`dragCounter`) évite flicker. Overlay visuel + validation `accept`. Upload dans `selectedFolderId` courant.
 - **Fiche déplaçable ✅ (juin 2026)** — `CharacterSheetDialog.vue` mode standard : drag depuis `.dialog-header`, `transform: translate` sur `.sheet-card`. Position persistée dans `localStorage` (`noctaris:sheet-dialog-pos`), restaurée au mount. Mode panel inchangé.
-- **Phase 7** — prochaine phase (voir roadmap). Mesure distance, export/import, fog partagé, macros, météo.
+- **Bug portails ✅ (juin 2026)** — spawn point dynamique au traverse : `ReturnPortalId` stocké sur `StagePortal`, destination calculée live (retour → spawnPoint stage → TargetX/Y fallback). Migration `AddPortalReturnPortalId`. Clic droit → dialog édition (PUT si edit, POST si create).
+- **Météo direction vent ✅ (juin 2026)** — `WeatherWindAngle float?` sur `MapStage`. `WeatherLayer.ts` : direction sin/cos depuis angle, `DEFAULT_WIND_ANGLE` par type. `GameWeatherPanel.vue` : compass 3×3 (8 directions + reset). Migration `AddWeatherWindAngle`.
+- **Phase 7** — prochaine phase (voir roadmap). Mesure distance, macros.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 

@@ -194,7 +194,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 ### Feature Météo — Compléments
 
-- [ ] **Gestion du sens du vent** — direction du vent paramétrable (affect l'orientation des particules pluie/neige)
+- [x] **Gestion du sens du vent** ✅ — compass 3×3 dans GameWeatherPanel (8 directions + reset défaut). `WeatherWindAngle float?` en DB. WeatherLayer : direction sin/cos depuis angle. Chaque type a un angle par défaut (pluie -12°, vent 90°, tempête sable -90°, etc.).
 - [x] **Son météo non déclenché depuis le panel rapide** — watch sur `weatherType` (primitif) dans `GamePage.vue` pour capter les mutations in-place de `patchStageWeather` ✅
 
 ---
@@ -207,4 +207,5 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 ### Feature Portal
 
-- [ ] **Bug point de réapparition des portails** — corriger le calcul/application du point de spawn côté portail de destination
+- [x] **Bug point de réapparition des portails** ✅ — `ReturnPortalId` stocké sur `StagePortal`. `TraversePortal` calcule la destination dynamiquement : portail retour → spawn point du stage cible → `TargetX/Y` fallback. Migration `AddPortalReturnPortalId`.
+- [x] **Clic droit édition portail** ✅ — `@contextmenu` sur le portail → dialog pré-rempli. PUT si édition, POST si création. Reset `editingPortal` au cancel.

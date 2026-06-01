@@ -12,6 +12,21 @@ export type WeatherType =
   | 'sandstorm'
   | 'ash';
 
+// Default wind angle per type (degrees, 0=down, +90=right, -90=left).
+// Applied when no explicit angle is passed to setWeather.
+export const DEFAULT_WIND_ANGLE: Record<WeatherType, number> = {
+  none:       0,
+  rain_light: -12,
+  rain_heavy: -18,
+  storm:      -22,
+  fog:        0,
+  wind:       90,
+  snow:       -8,
+  blizzard:   -60,
+  sandstorm:  -90,
+  ash:        -3,
+};
+
 interface Particle {
   sprite: Sprite;
   vx: number;
@@ -54,6 +69,7 @@ export class WeatherLayer {
 
   private currentType: WeatherType = 'none';
   private currentIntensity = 0.5;
+  private currentWindAngle = 0;
 
   private tickFn: ((t: Ticker) => void) | null = null;
   private fogPhase = 0;
@@ -86,10 +102,12 @@ export class WeatherLayer {
 
   // ── Public API ────────────────────────────────────────────────────────────
 
-  setWeather(type: WeatherType, intensity: number): void {
-    if (type === this.currentType && intensity === this.currentIntensity) return;
+  setWeather(type: WeatherType, intensity: number, windAngle?: number | null): void {
+    const angle = windAngle != null ? windAngle : DEFAULT_WIND_ANGLE[type] ?? 0;
+    if (type === this.currentType && intensity === this.currentIntensity && angle === this.currentWindAngle) return;
     this.currentType = type;
     this.currentIntensity = Math.max(0, Math.min(1, intensity));
+    this.currentWindAngle = angle;
     this._rebuild();
   }
 
@@ -156,6 +174,12 @@ export class WeatherLayer {
     }, 20, 2);
   }
 
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  private _rad(): number {
+    return (this.currentWindAngle * Math.PI) / 180;
+  }
+
   // ── Build ─────────────────────────────────────────────────────────────────
 
   private _rebuild(): void {
@@ -200,15 +224,17 @@ export class WeatherLayer {
 
   private _spawnRain(count: number, speed: number, withLightning: boolean): void {
     const tex = this._rain();
+    const rad = this._rad();
     for (let i = 0; i < count; i++) {
       const x = Math.random() * (this.W + 200) - 100;
       const y = Math.random() * this.H;
-      const vx = -2 - Math.random() * 2;
-      const vy = speed + Math.random() * speed * 0.5;
+      const totalSpeed = speed * (1 + Math.random() * 0.5);
+      const vx = totalSpeed * Math.sin(rad);
+      const vy = totalSpeed * Math.cos(rad);
       const s = new Sprite(tex);
       s.x = x; s.y = y;
       s.alpha = 0.5 + Math.random() * 0.45;
-      s.rotation = Math.atan2(Math.abs(vx), vy);
+      s.rotation = Math.atan2(vx, vy);
       this.container.addChild(s);
       this.particles.push({ sprite: s, vx, vy });
     }
@@ -245,14 +271,19 @@ export class WeatherLayer {
     const tex = this._wind();
     const I = this.currentIntensity;
     const count = Math.round(60 + 100 * I);
+    const rad = this._rad();
     for (let i = 0; i < count; i++) {
       const s = new Sprite(tex);
       s.x = Math.random() * this.W;
       s.y = Math.random() * this.H;
       s.alpha = 0.25 + Math.random() * 0.5;
       s.scale.set(0.8 + Math.random() * 3 * I, 1);
-      const vx = 5 + Math.random() * 10 * I;
-      this.particles.push({ sprite: s, vx, vy: (Math.random() - 0.5) * 0.8 });
+      // Rotate streak texture to align with direction
+      s.rotation = rad - Math.PI / 2;
+      const baseSpeed = 5 + Math.random() * 10 * I;
+      const vx = baseSpeed * Math.sin(rad);
+      const vy = baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 0.8;
+      this.particles.push({ sprite: s, vx, vy });
       this.container.addChild(s);
     }
   }
@@ -261,15 +292,20 @@ export class WeatherLayer {
     const tex = this._snow();
     const I = this.currentIntensity;
     const count = Math.round((blizzard ? 280 : 130) * I + 50);
-    const windX = blizzard ? -(2 + I * 6) : -(Math.random() * 0.8);
+    const rad = this._rad();
     for (let i = 0; i < count; i++) {
       const sz = blizzard ? 0.4 + Math.random() * 1.5 : 0.6 + Math.random() * 2;
+      const baseSpeed = blizzard
+        ? (2 + I * 7) * (0.7 + Math.random() * 0.6)
+        : (0.7 + Math.random() * 1.5);
       const s = new Sprite(tex);
       s.x = Math.random() * (this.W + 100);
       s.y = Math.random() * this.H;
       s.alpha = 0.6 + Math.random() * 0.4;
       s.scale.set(sz);
-      this.particles.push({ sprite: s, vx: windX * (0.5 + Math.random()), vy: 1 + Math.random() * (blizzard ? 3 : 1.5) });
+      const vx = baseSpeed * Math.sin(rad);
+      const vy = baseSpeed * Math.cos(rad);
+      this.particles.push({ sprite: s, vx, vy });
       this.container.addChild(s);
     }
   }
@@ -278,14 +314,18 @@ export class WeatherLayer {
     const I = this.currentIntensity;
     const tex = this._dust();
     const count = Math.round(220 * I + 70);
+    const rad = this._rad();
     for (let i = 0; i < count; i++) {
       const sz = 0.5 + Math.random() * 3 * I;
+      const baseSpeed = 6 + Math.random() * 12 * I;
       const s = new Sprite(tex);
       s.x = Math.random() * (this.W + 300);
       s.y = Math.random() * this.H;
       s.alpha = 0.35 + Math.random() * 0.55;
       s.scale.set(sz);
-      this.particles.push({ sprite: s, vx: -(6 + Math.random() * 12 * I), vy: (Math.random() - 0.5) * 2 });
+      const vx = baseSpeed * Math.sin(rad);
+      const vy = baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 2;
+      this.particles.push({ sprite: s, vx, vy });
       this.container.addChild(s);
     }
   }
@@ -294,14 +334,18 @@ export class WeatherLayer {
     const I = this.currentIntensity;
     const tex = this._ash();
     const count = Math.round(110 * I + 30);
+    const rad = this._rad();
     for (let i = 0; i < count; i++) {
       const sz = 0.5 + Math.random() * 2;
+      const baseSpeed = 0.4 + Math.random() * 1.2;
       const s = new Sprite(tex);
       s.x = Math.random() * this.W;
       s.y = Math.random() * this.H;
       s.alpha = 0.35 + Math.random() * 0.55;
       s.scale.set(sz);
-      this.particles.push({ sprite: s, vx: (Math.random() - 0.4) * 1.2, vy: 0.4 + Math.random() * 1.2 });
+      const vx = baseSpeed * Math.sin(rad) + (Math.random() - 0.5) * 0.3;
+      const vy = baseSpeed * Math.cos(rad);
+      this.particles.push({ sprite: s, vx, vy });
       this.container.addChild(s);
     }
   }

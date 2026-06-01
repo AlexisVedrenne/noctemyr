@@ -20,7 +20,7 @@
       </button>
     </div>
 
-    <!-- Intensity slider (hidden when none) -->
+    <!-- Controls (hidden when none) -->
     <template v-if="localType !== 'none'">
       <div class="intensity-row">
         <span class="intensity-label">Intensité</span>
@@ -33,6 +33,25 @@
         class="intensity-slider"
         @update:model-value="setIntensity"
       />
+
+      <!-- Wind direction compass -->
+      <div class="direction-label">Direction</div>
+      <div class="compass-grid">
+        <button
+          v-for="dir in DIRECTIONS"
+          :key="dir.angle ?? 'reset'"
+          class="compass-btn"
+          :class="{
+            'compass-btn--active': dir.angle !== null && localWindAngle === dir.angle,
+            'compass-btn--reset':  dir.angle === null && localWindAngle === null,
+          }"
+          :title="dir.label"
+          type="button"
+          @click="dir.angle !== null ? setWindAngle(dir.angle) : resetWindAngle()"
+        >
+          <q-icon :name="dir.icon" size="11px" />
+        </button>
+      </div>
     </template>
   </div>
 </template>
@@ -58,19 +77,28 @@ const OPTIONS: { value: WeatherType; label: string; icon: string }[] = [
   { value: 'ash',       label: 'Cendres',            icon: 'mdi-fire' },
 ];
 
+// 3×3 compass grid — null = reset to type default
+const DIRECTIONS: { angle: number | null; icon: string; label: string }[] = [
+  { angle: -135, icon: 'mdi-arrow-top-left',     label: '↖' },
+  { angle:  180, icon: 'mdi-arrow-up',           label: '↑' },
+  { angle:  135, icon: 'mdi-arrow-top-right',    label: '↗' },
+  { angle:  -90, icon: 'mdi-arrow-left',         label: '←' },
+  { angle: null, icon: 'mdi-restore',            label: 'Défaut' },
+  { angle:   90, icon: 'mdi-arrow-right',        label: '→' },
+  { angle:  -45, icon: 'mdi-arrow-bottom-left',  label: '↙' },
+  { angle:    0, icon: 'mdi-arrow-down',         label: '↓' },
+  { angle:   45, icon: 'mdi-arrow-bottom-right', label: '↘' },
+];
+
 const mapStore = MapStore();
 
 const localType      = ref<WeatherType>((mapStore.currentStage?.weatherType as WeatherType) ?? 'none');
 const localIntensity = ref(mapStore.currentStage?.weatherIntensity ?? 0.5);
+const localWindAngle = ref<number | null>(mapStore.currentStage?.weatherWindAngle ?? null);
 
-watch(
-  () => mapStore.currentStage?.weatherType,
-  (v) => { if (v !== undefined) localType.value = v as WeatherType; },
-);
-watch(
-  () => mapStore.currentStage?.weatherIntensity,
-  (v) => { if (v !== undefined) localIntensity.value = v; },
-);
+watch(() => mapStore.currentStage?.weatherType,      (v) => { if (v !== undefined) localType.value = v as WeatherType; });
+watch(() => mapStore.currentStage?.weatherIntensity, (v) => { if (v !== undefined) localIntensity.value = v; });
+watch(() => mapStore.currentStage?.weatherWindAngle, (v) => { localWindAngle.value = v ?? null; });
 
 const currentOption = computed(
   () => OPTIONS.find((o) => o.value === localType.value) ?? OPTIONS[0]!,
@@ -81,12 +109,13 @@ let debounce: ReturnType<typeof setTimeout> | null = null;
 function pushToServer() {
   const stageId = mapStore.currentStage?.id;
   if (!stageId) return;
-  mapStore.patchStageWeather(stageId, localType.value, localIntensity.value);
+  mapStore.patchStageWeather(stageId, localType.value, localIntensity.value, localWindAngle.value);
   if (debounce) clearTimeout(debounce);
   debounce = setTimeout(() => {
     void api.put(`map/stage/${stageId}/weather`, {
       weatherType: localType.value,
       weatherIntensity: localIntensity.value,
+      windAngle: localWindAngle.value,
     });
     debounce = null;
   }, 300);
@@ -94,12 +123,24 @@ function pushToServer() {
 
 function setType(type: WeatherType) {
   localType.value = type;
+  // Reset angle to type default when switching type
+  localWindAngle.value = null;
   pushToServer();
 }
 
 function setIntensity(v: number | null) {
   if (v === null) return;
   localIntensity.value = v;
+  pushToServer();
+}
+
+function setWindAngle(angle: number) {
+  localWindAngle.value = angle;
+  pushToServer();
+}
+
+function resetWindAngle() {
+  localWindAngle.value = null;
   pushToServer();
 }
 </script>
@@ -182,7 +223,8 @@ function setIntensity(v: number | null) {
   align-items: center;
 }
 
-.intensity-label {
+.intensity-label,
+.direction-label {
   font-family: 'Inter', sans-serif;
   font-size: 10px;
   color: rgba(165, 180, 252, 0.55);
@@ -197,4 +239,44 @@ function setIntensity(v: number | null) {
 }
 
 .intensity-slider { padding: 0 2px; }
+
+/* 3×3 compass */
+.compass-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+
+.compass-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 5px;
+  color: rgba(167, 139, 250, 0.40);
+  cursor: pointer;
+  transition: background 120ms, color 120ms, border-color 120ms;
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.16);
+    color: #A78BFA;
+    border-color: rgba(167, 139, 250, 0.30);
+  }
+
+  &--active {
+    background: rgba(99, 102, 241, 0.28);
+    border-color: rgba(167, 139, 250, 0.60);
+    color: #C4B5FD;
+  }
+
+  &--reset {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(167, 139, 250, 0.35);
+    color: rgba(167, 139, 250, 0.65);
+  }
+}
 </style>

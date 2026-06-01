@@ -330,7 +330,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, originClientId);
+            await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, request.WindAngle, originClientId);
             return Ok(new { message = "Météo mise à jour." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -380,5 +380,6 @@ public class UpdateWeatherRequest
 {
     public string WeatherType { get; set; } = "none";
     public float WeatherIntensity { get; set; } = 0.5f;
+    public float? WindAngle { get; set; } = null;
 }
 

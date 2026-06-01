@@ -57,6 +57,7 @@
         public float WeatherIntensity { get; set; } = 0.5f;
         public bool WeatherSoundEnabled { get; set; } = true;
         public float WeatherSoundVolume { get; set; } = 0.5f;
+        public float? WeatherWindAngle { get; set; } = null;
 
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;

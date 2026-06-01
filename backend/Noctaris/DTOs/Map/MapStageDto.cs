@@ -109,6 +109,9 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("weatherSoundVolume")]
         public float WeatherSoundVolume { get; set; } = 0.5f;
 
+        [JsonPropertyName("weatherWindAngle")]
+        public float? WeatherWindAngle { get; set; } = null;
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;
