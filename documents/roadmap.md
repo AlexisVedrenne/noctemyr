@@ -133,7 +133,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 ### Phase 7 — Expérience de jeu avancée
 
 - [x] **Météo sur la carte** — overlay pluie/neige/brouillard visuel sur le canvas Pixi.js, audio spatial, persistence DB, panneau redesigné ✅
-- [ ] **Mesure de distance** — outil règle sur la carte, calcul en cases ou unités selon le système
+- [x] **Mesure de distance** ✅ — outil règle sur la carte, calcul en cases. SVG overlay HTML (z-index garanti au-dessus du canvas Pixi). Click-drag pour mesurer, relâche pour effacer. Couleur = couleur joueur configurée dans la campagne. Scale-invariant (taille écran constante au zoom).
 - [ ] **Macros** — raccourcis pour actions répétées (lancer un jet, appliquer un effet)
 
 ---

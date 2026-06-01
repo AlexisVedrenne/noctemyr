@@ -27,14 +27,42 @@
           :wallSnapEnabled="wallSnapEnabled"
           :placingLight="placingLight"
           :showLightIcons="showLightIcons"
+          :rulerMode="rulerMode"
           @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
           @toggleWallSnap="toggleWallSnap"
           @toggleLightPlacement="onToggleLightPlacement"
           @toggleLightIcons="showLightIcons = !showLightIcons"
+          @toggleRuler="rulerMode = !rulerMode"
         />
       </div>
+
+      <!-- Ruler SVG overlay -->
+      <svg
+        v-if="rulerMode && rulerSvgData"
+        class="ruler-svg"
+        style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;overflow:visible"
+      >
+        <line
+          :x1="rulerSvgData.sx1" :y1="rulerSvgData.sy1"
+          :x2="rulerSvgData.sx2" :y2="rulerSvgData.sy2"
+          :stroke="rulerColor" stroke-width="3" stroke-linecap="round" opacity="0.9"
+        />
+        <circle :cx="rulerSvgData.sx1" :cy="rulerSvgData.sy1" r="7" :fill="rulerColor" />
+        <circle
+          v-for="(dot, i) in rulerSvgData.stepDots" :key="i"
+          :cx="dot.x" :cy="dot.y" r="4" :fill="rulerColor" opacity="0.9"
+        />
+        <circle :cx="rulerSvgData.sx2" :cy="rulerSvgData.sy2" r="7" :fill="rulerColor" />
+        <text
+          :x="rulerSvgData.midX" :y="rulerSvgData.midY - 10"
+          text-anchor="middle"
+          font-family="Inter, sans-serif" font-size="14" font-weight="700"
+          :fill="rulerColor"
+          paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
+        >{{ rulerSvgData.cells.toFixed(1) }} c</text>
+      </svg>
 
       <!-- Spawn overlay -->
       <div v-if="spawningTemplateId" class="spawn-overlay" @click="onSpawnClick">
@@ -788,6 +816,34 @@ const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
 
 const { giveModeState, cancelGive } = useGiveMode();
 
+// Ruler
+const rulerMode = ref(false);
+const rulerStart = ref<{ x: number; y: number } | null>(null);
+const rulerEnd = ref<{ x: number; y: number } | null>(null);
+const rulerColor = computed(() => {
+  const p = campaign.currentPlayers.find((pl) => pl.id === currentUserId.value);
+  return (p?.color && p.color !== '') ? p.color : '#FFD166';
+});
+const rulerSvgData = computed(() => {
+  const s = rulerStart.value, e = rulerEnd.value;
+  if (!s || !e) return null;
+  const sc = scale.value;
+  const sx1 = pan.x + s.x * sc, sy1 = pan.y + s.y * sc;
+  const sx2 = pan.x + e.x * sc, sy2 = pan.y + e.y * sc;
+  const dx = e.x - s.x, dy = e.y - s.y;
+  const dist = Math.hypot(dx, dy);
+  const cells = dist / GRID_SIZE.value;
+  const stepDots: { x: number; y: number }[] = [];
+  if (dist > 1) {
+    const numSteps = Math.floor(cells);
+    for (let i = 1; i <= numSteps; i++) {
+      const t = (i * GRID_SIZE.value) / dist;
+      stepDots.push({ x: pan.x + (s.x + dx * t) * sc, y: pan.y + (s.y + dy * t) * sc });
+    }
+  }
+  return { sx1, sy1, sx2, sy2, cells, stepDots, midX: (sx1 + sx2) / 2, midY: (sy1 + sy2) / 2 };
+});
+
 // Light placement
 const placingLight = ref(false);
 const showLightIcons = ref(true);
@@ -1175,7 +1231,7 @@ const mapStageStyle = computed(() => ({
   cursor:
     wallMode.value === 'select' && isMJ.value
       ? 'default'
-      : (placingPin.value || wallMode.value || placingLight.value) && isMJ.value
+      : rulerMode.value || ((placingPin.value || wallMode.value || placingLight.value) && isMJ.value)
         ? 'crosshair'
         : '',
 }));
@@ -1233,6 +1289,11 @@ function onWallPointerDown(wx: number, wy: number): void {
 function onPointerDownWrapped(e: MouseEvent) {
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
 
+  if (rulerMode.value && e.button === 0) {
+    rulerStart.value = { x: wx, y: wy };
+    return;
+  }
+
   // Select mode: right-click → pan; left-click → select/drag wall
   if (wallMode.value === 'select' && isMJ.value) {
     if (e.button === 2) { onPointerDown(e); return; }
@@ -1272,12 +1333,19 @@ function onPointerDownWrapped(e: MouseEvent) {
 function onPointerMoveWrapped(e: MouseEvent) {
   updatePing(e.clientX, e.clientY);
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
+  if (rulerMode.value && rulerStart.value) {
+    rulerEnd.value = { x: wx, y: wy };
+  }
   onWallMouseMove(wx, wy);
   hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
   onPointerMove(e);
 }
 function onPointerUpWrapped(e: MouseEvent) {
   cancelPing();
+  if (rulerMode.value) {
+    rulerStart.value = null;
+    rulerEnd.value = null;
+  }
   onPointerUp(e);
 }
 

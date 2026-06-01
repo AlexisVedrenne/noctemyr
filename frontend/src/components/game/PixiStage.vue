@@ -328,9 +328,8 @@ onMounted(async () => {
   const pl = new PinLayer(vp);
   pinLayer.value = pl;
 
-  // Render order: bg → walls → tokens → pins → daynight (darkness, multiply) → lights (glow, add) → fog
-  // Darkness composited with multiply: unlit areas darken scene, transparent holes leave scene unchanged.
-  // Lights (add) above darkness: glows render on top of the darkened scene, visible in lit areas.
+  // Render order: bg → walls → tokens → pins → daynight (darkness, multiply) → lights (glow, add) → fog → vfx → ruler
+  // Ruler must be topmost viewport layer so it's visible above fog, daynight and lights.
   const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   dayNightLayer.value = dl;
 

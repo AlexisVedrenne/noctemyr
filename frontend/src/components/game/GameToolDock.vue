@@ -4,7 +4,12 @@
       <q-icon name="mdi-hand-back-left-outline" size="17px" />
       <q-tooltip anchor="center right" self="center left" :delay="300">Déplacer</q-tooltip>
     </button>
-    <button class="tool-btn" type="button">
+    <button
+      class="tool-btn"
+      :class="{ 'tool-btn--active': rulerMode }"
+      type="button"
+      @click="emit('toggleRuler')"
+    >
       <q-icon name="mdi-ruler" size="17px" />
       <q-tooltip anchor="center right" self="center left" :delay="300">Mesurer</q-tooltip>
     </button>
@@ -173,6 +178,7 @@ defineProps<{
   wallSnapEnabled?: boolean;
   placingLight?: boolean;
   showLightIcons?: boolean;
+  rulerMode?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -181,6 +187,7 @@ const emit = defineEmits<{
   toggleWallSnap: [];
   toggleLightPlacement: [];
   toggleLightIcons: [];
+  toggleRuler: [];
 }>();
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);
