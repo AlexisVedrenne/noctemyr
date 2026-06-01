@@ -201,7 +201,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 ### Feature Fiche
 
-- [ ] **Fiches déplaçables (draggable)** — les fenêtres/dialogs de fiche personnage peuvent être déplacées librement à l'écran
+- [x] **Fiches déplaçables (draggable)** — drag depuis le `dialog-header` en mode standard. `transform: translate` sur `.sheet-card`. Position persistée localStorage (`noctaris:sheet-dialog-pos`), restaurée au mount. Mode panel (`position: left`) non affecté. ✅
 
 ---
 

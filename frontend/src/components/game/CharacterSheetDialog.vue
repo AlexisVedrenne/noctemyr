@@ -8,7 +8,7 @@
     :transition-show="isPanel ? 'slide-right' : undefined"
     :transition-hide="isPanel ? 'slide-left' : undefined"
   >
-    <div :class="isPanel ? 'sheet-panel' : 'sheet-card'">
+    <div :class="isPanel ? 'sheet-panel' : 'sheet-card'" :style="cardStyle">
 
       <!-- ═══ MODE LEFT : header compact ═══ -->
       <template v-if="isPanel">
@@ -49,7 +49,7 @@
       <!-- ═══ MODE STANDARD : header DA ═══ -->
       <template v-else>
         <div class="header-bar" />
-        <div class="dialog-header">
+        <div class="dialog-header" @mousedown="startDrag">
           <div class="header-icon">
             <q-img v-if="portraitUrl" :src="portraitUrl" fit="cover" style="width: 32px; height: 32px; border-radius: 8px;" />
             <q-icon v-else name="mdi-account" size="16px" color="primary" />
@@ -218,7 +218,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto } from 'src/interfaces/api/map/tokenDto';
@@ -259,6 +259,51 @@ const combatStore = CombatStore();
 const { canEditCharacters } = useCampaignPermissions();
 const isPanel = computed(() => props.position === 'left');
 const tab = ref(props.gameSystemKey ? 'sheet' : 'inventory');
+
+// ── Drag (standard mode only) ──────────────────────────────────────
+const DRAG_POS_KEY = 'noctaris:sheet-dialog-pos';
+
+function loadDragPos(): { x: number; y: number } {
+  try {
+    const raw = localStorage.getItem(DRAG_POS_KEY);
+    if (raw) return JSON.parse(raw) as { x: number; y: number };
+  } catch { /* ignore */ }
+  return { x: 0, y: 0 };
+}
+
+const dragPos = ref(loadDragPos());
+const isDragging = ref(false);
+let _startX = 0, _startY = 0, _startPx = 0, _startPy = 0;
+
+const cardStyle = computed(() => {
+  if (isPanel.value) return {};
+  return { transform: `translate(${dragPos.value.x}px, ${dragPos.value.y}px)` };
+});
+
+function startDrag(e: MouseEvent) {
+  if ((e.target as Element).closest('button, [role="button"], a')) return;
+  isDragging.value = true;
+  _startX = e.clientX; _startY = e.clientY;
+  _startPx = dragPos.value.x; _startPy = dragPos.value.y;
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', stopDrag);
+}
+
+function onDragMove(e: MouseEvent) {
+  dragPos.value = { x: _startPx + e.clientX - _startX, y: _startPy + e.clientY - _startY };
+}
+
+function stopDrag() {
+  isDragging.value = false;
+  localStorage.setItem(DRAG_POS_KEY, JSON.stringify(dragPos.value));
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', stopDrag);
+}
+
+onUnmounted(() => {
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', stopDrag);
+});
 const localSheetData = ref<string | null | undefined>(props.character.sheetData);
 
 watch(() => props.character.sheetData, (val) => {
@@ -442,7 +487,10 @@ async function submitGive() {
   background: rgba(99, 102, 241, 0.08);
   border-bottom: 1px solid rgba(167, 139, 250, 0.12);
   flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
 }
+.dialog-header:active { cursor: grabbing; }
 
 .header-icon {
   width: 32px;
