@@ -188,7 +188,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 
 ### Feature Media
 
-- [ ] **Drag & drop médias** — support du glisser-déposer de fichiers depuis le bureau/explorateur vers la médiathèque pour upload
+- [x] **Drag & drop médias** — glisser-déposer depuis le bureau vers le panneau droit du MediaExplorer, overlay visuel, validation accept, upload dans le dossier courant ✅
 
 ---
 

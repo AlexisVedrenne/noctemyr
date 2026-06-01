@@ -78,7 +78,14 @@
 
       <!-- ── Panneau droit : contenu du dossier ── -->
       <template #after>
-        <div class="right-pane">
+        <div
+          class="right-pane"
+          :class="{ 'right-pane--drag-over': isDragOver }"
+          @dragenter="onDragEnter"
+          @dragover="onDragOver"
+          @dragleave="onDragLeave"
+          @drop="onDrop"
+        >
 
           <!-- Barre breadcrumb + actions -->
           <div class="right-toolbar">
@@ -190,6 +197,12 @@
             </div>
 
           </div>
+          <!-- Drop overlay -->
+          <div v-if="isDragOver" class="drop-overlay">
+            <q-icon name="mdi-cloud-upload-outline" size="44px" class="drop-overlay-icon" />
+            <span class="drop-overlay-label">Déposer pour importer dans <strong>{{ currentFolder?.name }}</strong></span>
+          </div>
+
         </div>
       </template>
     </q-splitter>
@@ -333,6 +346,8 @@ const fileFilter = ref('');
 const selectedFolderId = ref<string | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 const uploadTargetFolderId = ref<string | null>(null);
+const dragCounter = ref(0);
+const isDragOver = computed(() => dragCounter.value > 0 && !!selectedFolderId.value);
 const createFolderModal = ref({
   open: false,
   name: '',
@@ -489,18 +504,11 @@ function isAudio(f: MediaFile): boolean {
   return f.mimeType?.startsWith('audio/') || /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name);
 }
 
-async function onFileSelected(e: Event) {
-  const input = e.target as HTMLInputElement;
-  const files = Array.from(input.files || []);
-  if (!files.length || !uploadTargetFolderId.value) {
-    if (input) input.value = '';
-    return;
-  }
+async function uploadFiles(files: File[], folderId: string) {
   const accept = props.accept ?? 'image/*';
   const accepted = files.filter((f) => matchesAccept(f, accept));
   if (!accepted.length) {
     notify.errorNotify('Format de fichier non supporté.');
-    input.value = '';
     return;
   }
   try {
@@ -508,15 +516,44 @@ async function onFileSelected(e: Event) {
     for (const file of accepted) {
       const form = new FormData();
       form.append('file', file);
-      form.append('folderId', uploadTargetFolderId.value);
+      form.append('folderId', folderId);
       await mediaStore.upload(form);
     }
     emit('refresh');
   } finally {
-    uploadTargetFolderId.value = null;
-    input.value = '';
     loading.hideLoading();
   }
+}
+
+async function onFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const files = Array.from(input.files || []);
+  const folderId = uploadTargetFolderId.value;
+  uploadTargetFolderId.value = null;
+  input.value = '';
+  if (!files.length || !folderId) return;
+  await uploadFiles(files, folderId);
+}
+
+function onDragEnter(e: DragEvent) {
+  e.preventDefault();
+  dragCounter.value++;
+}
+
+function onDragOver(e: DragEvent) {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = selectedFolderId.value ? 'copy' : 'none';
+}
+
+function onDragLeave() {
+  dragCounter.value--;
+}
+
+async function onDrop(e: DragEvent) {
+  e.preventDefault();
+  dragCounter.value = 0;
+  if (!selectedFolderId.value || !e.dataTransfer?.files.length) return;
+  await uploadFiles(Array.from(e.dataTransfer.files), selectedFolderId.value);
 }
 
 function onDeleteFolder() {
@@ -680,7 +717,36 @@ watch(
   flex-direction: column;
   height: 100%;
   min-height: 50vh;
+  position: relative;
 }
+
+.right-pane--drag-over {
+  outline: 2px dashed rgba(99, 102, 241, 0.55);
+  outline-offset: -3px;
+  border-radius: 0 0 4px 4px;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(14, 12, 28, 0.80);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+.drop-overlay-icon { color: #818CF8; }
+.drop-overlay-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: rgba(165, 180, 252, 0.85);
+  text-align: center;
+}
+.drop-overlay-label strong { color: #A5B4FC; }
 
 .right-toolbar {
   display: flex;

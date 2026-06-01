@@ -302,6 +302,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
+- **Drag & drop médias ✅ (juin 2026)** — `MediaExplorer.vue` panneau droit accepte le drop natif OS. Counter-based (`dragCounter`) évite flicker. Overlay visuel + validation `accept`. Upload dans `selectedFolderId` courant.
 - **Phase 7** — prochaine phase (voir roadmap). Mesure distance, export/import, fog partagé, macros, météo.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
