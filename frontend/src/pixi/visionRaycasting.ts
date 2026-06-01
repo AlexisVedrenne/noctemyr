@@ -30,6 +30,29 @@ function wrapAngle(a: number): number {
   return a;
 }
 
+// True if any point on wall segment w is within radius r of (cx, cy).
+// Walls fully outside the vision circle cannot block any ray that stops at maxRadius.
+function wallIntersectsCircle(cx: number, cy: number, r: number, w: WallDto): boolean {
+  const dx = w.x2 - w.x1;
+  const dy = w.y2 - w.y1;
+  const len2 = dx * dx + dy * dy;
+  let nearX: number, nearY: number;
+  if (len2 < 1e-10) {
+    nearX = w.x1; nearY = w.y1;
+  } else {
+    const t = Math.max(0, Math.min(1, ((cx - w.x1) * dx + (cy - w.y1) * dy) / len2));
+    nearX = w.x1 + t * dx;
+    nearY = w.y1 + t * dy;
+  }
+  // Small margin (+1px) for walls tangent to the vision boundary.
+  const rr = r + 1;
+  return (nearX - cx) * (nearX - cx) + (nearY - cy) * (nearY - cy) <= rr * rr;
+}
+
+// Safe vertex budget under Pixi earcut limit (~196). Regular samples adjust
+// dynamically so total (wall endpoint angles + regular) stays under this cap.
+const VERTEX_BUDGET = 140;
+
 /**
  * Compute a visibility polygon from (cx,cy) within the cone [startRad,endRad]
  * and up to maxRadius, clipped against blocking walls.
@@ -44,20 +67,28 @@ export function computeVisionPolygon(
   const blocking = walls.filter(blocksVision);
   if (blocking.length === 0) return [];
 
+  // Only walls intersecting the vision circle can block rays within maxRadius.
+  // Excluding distant walls reduces both vertex count and raycasting cost.
+  const nearby = blocking.filter(w => wallIntersectsCircle(cx, cy, maxRadius, w));
+  if (nearby.length === 0) return [];
+
   const isFull = endRad - startRad >= 2 * Math.PI - 1e-6;
 
-  // Collect candidate angles from wall endpoints
+  // Collect candidate angles from nearby wall endpoints
   const rawAngles: number[] = [];
-  for (const w of blocking) {
+  for (const w of nearby) {
     for (const [wx, wy] of [[w.x1, w.y1], [w.x2, w.y2]] as [number, number][]) {
       const a = wrapAngle(Math.atan2(wy - cy, wx - cx));
       rawAngles.push(a - 0.0001, a, a + 0.0001);
     }
   }
 
-  // Add regular angle samples so open areas render as a smooth circle (not a polygon).
-  // 5° steps keep vertex count < 150 for any realistic wall count (earcut fails above ~196 vertices).
-  const STEP = Math.PI / 36;
+  // Dynamic regular sample count: keep total vertices under VERTEX_BUDGET.
+  // Floor at 36 (10° steps) so open areas remain visually smooth.
+  const wallAnglesEst = nearby.length * 6;
+  const regularCount = Math.max(36, VERTEX_BUDGET - wallAnglesEst);
+  const STEP = (2 * Math.PI) / regularCount;
+
   const sweepStart = isFull ? -Math.PI + 1e-10 : startRad;
   const sweepEnd = isFull ? Math.PI : endRad;
   for (let a = sweepStart; a < sweepEnd; a += STEP) rawAngles.push(a);
@@ -77,12 +108,12 @@ export function computeVisionPolygon(
   }
   angles.sort((a, b) => a - b);
 
-  // Cast one ray per angle, find nearest blocking wall
+  // Cast one ray per angle against nearby walls only
   const castRay = (angle: number): { x: number; y: number } => {
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     let closest = maxRadius;
-    for (const w of blocking) {
+    for (const w of nearby) {
       const t = raySegmentT(cx, cy, dx, dy, w.x1, w.y1, w.x2, w.y2);
       if (t !== null && t < closest) closest = t;
     }
