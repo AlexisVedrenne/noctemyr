@@ -323,6 +323,20 @@ public class MapController : ControllerBase
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
     }
 
+    [HttpPut("stage/{stageId}/weather")]
+    [Authorize]
+    public async Task<IActionResult> UpdateWeather([FromRoute] Guid stageId, [FromBody] UpdateWeatherRequest request)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, originClientId);
+            return Ok(new { message = "Météo mise à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
     [HttpPut("stage/{stageId}/time")]
     [Authorize]
     public async Task<IActionResult> UpdateTimeOfDay([FromRoute] Guid stageId, [FromBody] UpdateTimeOfDayRequest request)
@@ -360,5 +374,11 @@ public class TraversePortalRequest
 public class UpdateTimeOfDayRequest
 {
     public float TimeOfDay { get; set; }
+}
+
+public class UpdateWeatherRequest
+{
+    public string WeatherType { get; set; } = "none";
+    public float WeatherIntensity { get; set; } = 0.5f;
 }
 

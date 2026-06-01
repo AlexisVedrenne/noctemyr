@@ -18,6 +18,7 @@
     <div class="canvas-container" ref="canvasContainerRef">
       <div class="left-dock-group">
         <GameDayNightPanel :isMJ="isMJ" v-if="dayNightEnabled" />
+        <GameWeatherPanel :isMJ="isMJ" v-if="campaignStatus !== 'Preparation'" />
         <GameToolDock
           :isMJ="isMJ"
           :isPreparation="campaignStatus === 'Preparation'"
@@ -500,6 +501,7 @@ import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
+import GameWeatherPanel from 'src/components/game/GameWeatherPanel.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';

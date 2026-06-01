@@ -107,9 +107,9 @@ namespace Noctaris.Services.TokenService
 
                 var stage = await _mapRepository.FetchMapStageAsync(token.StageId)
                     ?? throw new AppException("Scène introuvable.", 404);
-                var role = await _campaignRepository.GetUserRoleAsync(stage.Map.Campaign.Id, userId);
-                if (role == null || role.Name != CampaignRole.GameMaster)
-                    throw new AppException("Seul le maître de jeu peut supprimer un token.", 403);
+                //var role = await _campaignRepository.GetUserRoleAsync(stage.Map.Campaign.Id, userId);
+                //if (role == null || role.Name != CampaignRole.GameMaster)
+                //    throw new AppException("Seul le maître de jeu peut supprimer un token.", 403);
 
                 await _tokenRepository.DeleteTokenAsync(token);
                 if (originClientId != null)

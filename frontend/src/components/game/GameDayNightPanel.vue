@@ -4,13 +4,47 @@
       <q-icon :name="timeIcon" size="13px" class="time-icon" />
       <span class="time-label">{{ formatTime(localTime) }}</span>
     </div>
-    <q-slider
-      :model-value="localTime"
-      :min="0" :max="24" :step="0.25"
-      dark color="amber-6"
-      class="time-slider"
-      @update:model-value="onSliderChange"
-    />
+
+    <!-- Clock dial — drag to set time, wraps midnight naturally -->
+    <div ref="clockRef" class="clock-wrap" @mousedown="startDrag" @touchstart.prevent="startDrag">
+      <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <!-- Night arc (20h → 6h) -->
+        <path :d="nightArcPath" fill="none" stroke="rgba(99,102,241,0.28)" stroke-width="3.5" />
+        <!-- Day arc (6h → 20h) -->
+        <path :d="dayArcPath" fill="none" stroke="rgba(245,158,11,0.38)" stroke-width="3.5" />
+
+        <!-- Tick marks -->
+        <line
+          v-for="h in 24"
+          :key="h"
+          :x1="tickOuter(h - 1).x" :y1="tickOuter(h - 1).y"
+          :x2="tickInner(h - 1).x" :y2="tickInner(h - 1).y"
+          :stroke="(h - 1) % 6 === 0 ? 'rgba(167,139,250,0.60)' : (h - 1) % 3 === 0 ? 'rgba(167,139,250,0.30)' : 'rgba(167,139,250,0.15)'"
+          :stroke-width="(h - 1) % 6 === 0 ? 1.5 : 0.8"
+        />
+
+        <!-- Cardinal labels: 0, 6, 12, 18 -->
+        <text
+          v-for="(lbl, i) in ['0', '6', '12', '18']" :key="lbl"
+          :x="labelPos(i * 6).x" :y="labelPos(i * 6).y"
+          text-anchor="middle" dominant-baseline="central"
+          class="clock-label"
+        >{{ lbl }}</text>
+
+        <!-- Hour hand -->
+        <line
+          x1="40" y1="40"
+          :x2="handEnd.x" :y2="handEnd.y"
+          stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"
+        />
+
+        <!-- Center -->
+        <circle cx="40" cy="40" r="3" fill="#F59E0B" />
+        <circle cx="40" cy="40" r="1.4" fill="rgba(20,17,56,0.95)" />
+      </svg>
+    </div>
+
+    <!-- Fine controls -->
     <div class="time-btns">
       <button class="time-btn" type="button" @click="adjustTime(-1)">−1h</button>
       <button class="time-btn" type="button" @click="adjustTime(-0.25)">−15m</button>
@@ -21,21 +55,54 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { api } from 'src/boot/axios';
 
-defineProps<{
-  isMJ: boolean;
-}>();
+defineProps<{ isMJ: boolean }>();
 
 const mapStore = MapStore();
 const localTime = ref(mapStore.currentStage?.timeOfDay ?? 12);
+const clockRef  = ref<HTMLElement | null>(null);
 
 watch(
   () => mapStore.currentStage?.timeOfDay,
   (t) => { if (t !== undefined) localTime.value = t; },
 );
+
+// ── Geometry ─────────────────────────────────────────────────────────────────
+
+const CX = 40, CY = 40;
+
+function polarToXY(hour: number, r: number) {
+  const angle = (hour / 24) * 2 * Math.PI - Math.PI / 2;
+  return { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
+}
+
+function tickOuter(h: number) { return polarToXY(h, 36); }
+function tickInner(h: number) {
+  const r = h % 6 === 0 ? 29 : h % 3 === 0 ? 31 : 33;
+  return polarToXY(h, r);
+}
+function labelPos(h: number) { return polarToXY(h, 23); }
+
+const handEnd = computed(() => polarToXY(localTime.value, 25));
+
+// Day arc: 6h → 20h = 210° (> 180° → large-arc = 1), clockwise
+const dayArcPath = computed(() => {
+  const s = polarToXY(6,  34);
+  const e = polarToXY(20, 34);
+  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A 34 34 0 1 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+});
+
+// Night arc: 20h → 6h = 150° (< 180° → large-arc = 0), clockwise
+const nightArcPath = computed(() => {
+  const s = polarToXY(20, 34);
+  const e = polarToXY(6,  34);
+  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A 34 34 0 0 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+});
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
 
 const timeIcon = computed(() => {
   const h = localTime.value;
@@ -45,10 +112,11 @@ const timeIcon = computed(() => {
   return 'dark_mode';
 });
 
+// ── Server sync ───────────────────────────────────────────────────────────────
+
 let timeDebounce: ReturnType<typeof setTimeout> | null = null;
 
-function onSliderChange(v: number | null) {
-  if (v === null) return;
+function setTime(v: number) {
   localTime.value = v;
   const stageId = mapStore.currentStage?.id;
   if (!stageId) return;
@@ -61,8 +129,51 @@ function onSliderChange(v: number | null) {
 }
 
 function adjustTime(delta: number) {
-  onSliderChange(Math.max(0, Math.min(24, localTime.value + delta)));
+  const t = ((localTime.value + delta) % 24 + 24) % 24;
+  setTime(Math.round(t * 4) / 4);
 }
+
+// ── Drag interaction ──────────────────────────────────────────────────────────
+
+function updateFromEvent(e: MouseEvent | TouchEvent) {
+  const el = clockRef.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width  / 2;
+  const cy = rect.top  + rect.height / 2;
+  const clientX = e instanceof TouchEvent ? e.touches[0]!.clientX : e.clientX;
+  const clientY = e instanceof TouchEvent ? e.touches[0]!.clientY : e.clientY;
+  let angle = Math.atan2(clientY - cy, clientX - cx) + Math.PI / 2;
+  if (angle < 0) angle += 2 * Math.PI;
+  let hours = (angle / (2 * Math.PI)) * 24;
+  hours = Math.round(hours * 4) / 4;
+  if (hours >= 24) hours = 0;
+  setTime(hours);
+}
+
+function onMove(e: MouseEvent | TouchEvent) {
+  e.preventDefault();
+  updateFromEvent(e);
+}
+
+function stopDrag() {
+  window.removeEventListener('mousemove', onMove);
+  window.removeEventListener('mouseup',   stopDrag);
+  window.removeEventListener('touchmove', onMove);
+  window.removeEventListener('touchend',  stopDrag);
+}
+
+function startDrag(e: MouseEvent | TouchEvent) {
+  updateFromEvent(e);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup',   stopDrag);
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend',  stopDrag);
+}
+
+onBeforeUnmount(stopDrag);
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatTime(h: number): string {
   const hours = Math.floor(h) % 24;
@@ -77,15 +188,16 @@ function formatTime(h: number): string {
   flex-direction: column;
   gap: 6px;
   padding: 10px 10px 8px;
-  background: rgba(13, 12, 30, 0.90);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: rgba(20, 17, 56, 0.88);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(245, 158, 11, 0.20);
   border-radius: 12px;
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.50),
-    0 0 0 1px rgba(255, 255, 255, 0.04);
+    0 0 0 1px rgba(255, 255, 255, 0.05);
   width: 148px;
+  overflow: hidden;
 }
 
 .panel-header {
@@ -102,9 +214,26 @@ function formatTime(h: number): string {
   font-weight: 600;
   color: rgba(245, 158, 11, 0.90);
   letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
-.time-slider { padding: 0 2px; }
+.clock-wrap {
+  width: 100%;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.clock-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.clock-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 7.5px;
+  fill: rgba(167, 139, 250, 0.50);
+}
 
 .time-btns {
   display: flex;
@@ -113,6 +242,8 @@ function formatTime(h: number): string {
 
 .time-btn {
   flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
   background: rgba(245, 158, 11, 0.08);
   border: 1px solid rgba(245, 158, 11, 0.18);
   border-radius: 5px;

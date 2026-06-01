@@ -639,5 +639,24 @@ namespace Noctaris.Services.MapService
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour l'heure.", ex); }
         }
+
+        public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, string? originClientId)
+        {
+            try
+            {
+                var stage = await _mapRepository.FetchMapStageByIdAsync(stageId)
+                    ?? throw new AppException("Stage introuvable.", 404);
+
+                stage.WeatherType = string.IsNullOrWhiteSpace(weatherType) ? "none" : weatherType;
+                stage.WeatherIntensity = Math.Clamp(intensity, 0f, 1f);
+                stage.UpdatedAt = DateTime.UtcNow;
+                await _mapRepository.UpdateMapStageAsync(stage);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastWeatherChanged(stageId.ToString(), stage.WeatherType, stage.WeatherIntensity, stage.WeatherSoundEnabled, stage.WeatherSoundVolume, originClientId);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour la météo.", ex); }
+        }
     }
 }
