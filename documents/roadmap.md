@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 1 juin 2026 (Phase 7 — météo ✅ complète, murs prioritaires en cours)
+> Dernière mise à jour : 1 juin 2026 (audio multi-couches ✅, météo panel rapide ✅, double-clic acteurs ✅)
 
 ---
 
@@ -169,14 +169,14 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 - Ambiance fichier + Playlist YouTube → ❌ YouTube playlist cassé
 
 **Bugs à corriger :**
-- [ ] **YouTube playlist ne fonctionne pas** — `usePlaylistAudio` et `useAmbientAudio` partagent la même instance YouTube IFrame API (singleton module-level). La playlist ne peut pas instancier son propre player. Fix : deux instances IFrame API isolées (deux `<div>` conteneurs distincts, deux players indépendants).
-- [ ] **Ambiance ne reprend pas au rechargement de page** — `useAmbientAudio` ne rejoue pas au mount si le stage est déjà chargé. Probablement le watch `currentStage` ne se déclenche pas au refresh (valeur déjà présente). Fix : jouer également au `onMounted` si `currentStage` existe déjà.
+- [x] **YouTube playlist ne fonctionne pas** — `ytApiLoader.ts` partagé, deux players indépendants ✅
+- [x] **Ambiance ne reprend pas au rechargement de page** — appel explicite dans `onMounted` après `game.init` + retry autoplay `pointerdown capture` ✅
 
 ---
 
 ### Feature Character
 
-- [ ] **Double-clic dans le panel character ouvre la config** — `GameActorsPanel.vue` : double-clic sur une entrée de personnage → ouvre `CharacterConfigDialog` directement (sans passer par le token sur la carte)
+- [x] **Double-clic dans le panel character ouvre la config** — `@dblclick` sur `actor-item` dans `GameActorsPanel.vue` ✅
 
 ---
 
@@ -189,7 +189,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 ### Feature Météo — Compléments
 
 - [ ] **Gestion du sens du vent** — direction du vent paramétrable (affect l'orientation des particules pluie/neige)
-- [ ] **Son météo non déclenché depuis le panel rapide** — quand on applique une météo via le panel rapide (non les settings), l'audio ne démarre pas. Fonctionne correctement via les settings. Corriger pour uniformiser le déclenchement audio dans les deux chemins.
+- [x] **Son météo non déclenché depuis le panel rapide** — watch sur `weatherType` (primitif) dans `GamePage.vue` pour capter les mutations in-place de `patchStageWeather` ✅
 
 ---
 

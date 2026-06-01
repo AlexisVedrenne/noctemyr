@@ -54,6 +54,7 @@
         class="actor-item"
         draggable="true"
         @dragstart="onDragStart($event, character)"
+        @dblclick="onConfigure(character)"
       >
         <!-- Avatar -->
         <div class="actor-avatar">
