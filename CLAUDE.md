@@ -330,7 +330,8 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - ✅ **Magnet murs** : toujours actif, seuil `min(gridSize×0.4, 28px)`. Snape sur le point le plus proche sur tout segment (endpoint ET corps) via projection `t = clamp(dot/lenSq, 0,1)`. Priorité sur grid snap. Indicateur violet dans WallLayer. Anchor exclu pour éviter auto-snap sur départ segment.
 - ✅ **Ergonomie tracé** : click-drag pose anchor au mousedown + crée le mur au mouseup (seuil 10px). Indicateur anchor blanc visible. Clic droit avec anchor actif = annule segment (sans supprimer de mur).
 
-**Règles vision murs :** solid / invisible / door-fermée → bloquent vision. door-ouverte / window → laissent passer.
+**Règles vision murs :** solid + invisible + door-fermée → bloquent. door-ouverte + window (toujours) → laissent passer.
+**Règles collision murs :** solid + invisible + door-fermée + window-fermée → bloquent. door-ouverte + window-ouverte → laissent passer.
 **Fichier clé vision :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`, `wallIntersectsCircle()`
 **Fichier clé collision :** `src/pixi/wallCollision.ts` — `tokenMovementBlocked()` (clavier), `clampMovementToWall()` (drag)
 **Fichier clé wall editor :** `src/composables/useWallEditor.ts` — `wallSnapEnabled`, `snapTargetPos`, `snapPoint()`, `toggleWallSnap()`

@@ -35,8 +35,7 @@ function raySegT(
 
 function isBlockingWall(wall: WallDto): boolean {
   if (wall.type === 'solid' || wall.type === 'invisible') return true;
-  if (wall.type === 'window') return true;
-  if (wall.type === 'door') return !wall.isDoorOpen;
+  if (wall.type === 'door' || wall.type === 'window') return !wall.isDoorOpen;
   return false;
 }
 

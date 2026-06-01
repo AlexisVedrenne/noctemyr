@@ -94,7 +94,10 @@ export class WallLayer {
       if (!showWalls) continue;
       if (wall.type === 'invisible' && !this._isMJ) continue;
       const isSelected = wall.id === this._selectedWallId;
-      this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, WALL_ALPHA[wall.type] ?? 0.85, isSelected);
+      const alpha = (wall.type === 'window' || wall.type === 'door') && wall.isDoorOpen
+        ? (WALL_ALPHA[wall.type] ?? 0.85) * 0.38
+        : (WALL_ALPHA[wall.type] ?? 0.85);
+      this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, alpha, isSelected);
     }
 
     if (this._preview) {

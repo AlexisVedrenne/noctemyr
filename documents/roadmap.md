@@ -151,7 +151,7 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 - [x] **Murs magnétiques** ✅ — magnet toujours actif (seuil `min(gridSize × 0.4, 28px)`). Snape sur le **point le plus proche sur tout le segment** (endpoint ET corps du mur) via projection t∈[0,1]. Priorité sur grid snap. Indicateur violet (anneau + point) visible dans WallLayer. Anchor exclu des cibles pour éviter le snap sur le début du segment courant.
 
 #### Fenêtres
-- [ ] **Ouverture/fermeture dynamique des fenêtres** — les fenêtres peuvent être ouvertes ou fermées comme les portes (état persisté, impact sur vision et collision)
+- [x] **Ouverture/fermeture dynamique des fenêtres** ✅ — bouton bleu cliquable sur chaque fenêtre (hors préparation). Vision toujours transparente (fenêtre = verre). Collision : fermée bloque, ouverte laisse passer. WallLayer : alpha ×0.38 quand ouverte. Joueurs actifs peuvent ouvrir, MJ toujours. `wallStore.toggleDoor()` réutilisé.
 
 #### Bug vision avec beaucoup de murs
 - [x] **Cercle de vision disparaît avec fog actif + grand nombre de murs** ✅

@@ -260,8 +260,23 @@
           <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
           <q-tooltip>
             {{ door.isDoorLocked ? 'Porte verrouillée' : door.isDoorOpen ? 'Fermer la porte' : 'Ouvrir la porte' }}
-            {{ isMJ && !door.isDoorLocked ? '' : '' }}
           </q-tooltip>
+        </div>
+
+        <div
+          v-for="win in windowButtonList"
+          :key="'window-' + win.id"
+          class="door-btn door-btn--window"
+          :class="{ 'door-btn--open': win.isDoorOpen }"
+          :style="{ left: win.sx + 'px', top: win.sy + 'px' }"
+          @click.stop="onWindowClick(win.id)"
+        >
+          <q-icon
+            :name="win.isDoorOpen ? 'mdi-window-open-variant' : 'mdi-window-closed-variant'"
+            size="18px"
+            color="blue-3"
+          />
+          <q-tooltip>{{ win.isDoorOpen ? 'Fermer la fenêtre' : 'Ouvrir la fenêtre' }}</q-tooltip>
         </div>
       </template>
 
@@ -931,7 +946,7 @@ realtime.setHandlers({
   },
 });
 
-// Door buttons — visible hors mode préparation
+// Door / window buttons — visible hors mode préparation
 const doorButtonList = computed(() => {
   if (campaignStatus.value === 'Preparation') return [];
   return walls.value
@@ -940,6 +955,18 @@ const doorButtonList = computed(() => {
       id: w.id,
       isDoorOpen: w.isDoorOpen,
       isDoorLocked: w.isDoorLocked,
+      sx: pan.x + ((w.x1 + w.x2) / 2) * scale.value,
+      sy: pan.y + ((w.y1 + w.y2) / 2) * scale.value,
+    }));
+});
+
+const windowButtonList = computed(() => {
+  if (campaignStatus.value === 'Preparation') return [];
+  return walls.value
+    .filter((w) => w.type === 'window')
+    .map((w) => ({
+      id: w.id,
+      isDoorOpen: w.isDoorOpen,
       sx: pan.x + ((w.x1 + w.x2) / 2) * scale.value,
       sy: pan.y + ((w.y1 + w.y2) / 2) * scale.value,
     }));
@@ -957,6 +984,13 @@ function onDoorRightClick(wallId: string): void {
   const stageId = map.currentStage?.id;
   if (!stageId) return;
   void wallStore.toggleLock(stageId, wallId);
+}
+
+function onWindowClick(wallId: string): void {
+  if (!isMJ.value && campaignStatus.value !== 'Active') return;
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  void wallStore.toggleDoor(stageId, wallId);
 }
 
 const {
@@ -1584,6 +1618,12 @@ onBeforeUnmount(() => {
   &.door-btn--locked {
     border-color: rgba(220, 50, 50, 0.7);
     &:hover { border-color: rgba(255, 80, 80, 0.9); }
+  }
+
+  &.door-btn--window {
+    border-color: rgba(96, 165, 250, 0.55);
+    &:hover { border-color: rgba(147, 197, 253, 0.90); }
+    &.door-btn--open { border-color: rgba(96, 165, 250, 0.25); }
   }
 
   .door-lock-badge {

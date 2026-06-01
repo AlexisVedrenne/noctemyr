@@ -1,10 +1,9 @@
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
 export function blocksVision(wall: WallDto): boolean {
-  if (wall.type === 'window') return false;
-  if(wall.type ==="invisible") return false;
-  if (wall.type === 'door' && wall.isDoorOpen) return false;
-  return true;
+  if (wall.type === 'window') return false; // always transparent to vision
+  if (wall.type === 'door') return !wall.isDoorOpen;
+  return true; // solid, invisible
 }
 
 // Ray (px,py)+t*(dx,dy) vs segment (ax,ay)→(bx,by). Returns t or null.
