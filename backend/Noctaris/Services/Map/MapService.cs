@@ -352,6 +352,7 @@ namespace Noctaris.Services.MapService
                     PosY = dto.PosY,
                     TargetX = dto.TargetX,
                     TargetY = dto.TargetY,
+                    ReturnPortalId = dto.ReturnPortalId,
                     Label = dto.Label,
                     Icon = string.IsNullOrEmpty(dto.Icon) ? "mdi-door" : dto.Icon,
                     CreatedAt = DateTime.UtcNow,
@@ -380,6 +381,7 @@ namespace Noctaris.Services.MapService
                 portal.TargetX = dto.TargetX;
                 portal.TargetY = dto.TargetY;
                 portal.TargetStageId = dto.TargetStageId;
+                portal.ReturnPortalId = dto.ReturnPortalId;
                 portal.Label = dto.Label;
                 portal.Icon = string.IsNullOrEmpty(dto.Icon) ? "mdi-door" : dto.Icon;
                 portal.UpdatedAt = DateTime.UtcNow;
@@ -426,8 +428,24 @@ namespace Noctaris.Services.MapService
 
                 var sourceStageId = token.StageId.ToString();
                 token.StageId = portal.TargetStageId;
-                token.PositionX = portal.TargetX;
-                token.PositionY = portal.TargetY;
+
+                // Destination dynamique : portail retour → sa position ; sinon spawn point du stage cible
+                if (portal.ReturnPortal != null)
+                {
+                    token.PositionX = portal.ReturnPortal.PosX;
+                    token.PositionY = portal.ReturnPortal.PosY;
+                }
+                else if (portal.TargetStage != null && (portal.TargetStage.SpawnPointX != 0 || portal.TargetStage.SpawnPointY != 0))
+                {
+                    token.PositionX = portal.TargetStage.SpawnPointX;
+                    token.PositionY = portal.TargetStage.SpawnPointY;
+                }
+                else
+                {
+                    token.PositionX = portal.TargetX;
+                    token.PositionY = portal.TargetY;
+                }
+
                 token.UpdatedAt = DateTime.UtcNow;
 
                 await _tokenRepository.UpdateTokenAsync(token);

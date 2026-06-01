@@ -200,6 +200,7 @@
         :scale="scale"
         :addingPortal="addingPortal"
         :portalDialog="portalDialog"
+        :editingPortal="editingPortal"
         :draggingPortalId="draggingPortalId"
         :draggingPortalPos="draggingPortalPos"
         :portalForm="portalForm"
@@ -209,8 +210,10 @@
         @portalClick="onPortalClick"
         @portalPointerDown="onPortalPointerDown"
         @deletePortal="onDeletePortal"
+        @editPortal="onEditPortal"
         @portalPlacementClick="onPortalPlacementClick"
         @cancelAddPortal="addingPortal = false"
+        @cancelPortalDialog="editingPortal = null; portalDialog = false"
         @confirmCreatePortal="onConfirmCreatePortal"
         @update:portalDialog="portalDialog = $event"
         @update:portalForm="(v) => Object.assign(portalForm, v)"
@@ -760,9 +763,9 @@ const { spawningTemplateId, draggingSpawn, tempSpawnX, tempSpawnY, onStartSpawni
   useSpawnSystem(() => pan, () => scale.value, () => canvasContainerRef.value);
 
 const {
-  addingPortal, portalDialog, draggingPortalId, draggingPortalPos, portalForm,
+  addingPortal, portalDialog, editingPortal, draggingPortalId, draggingPortalPos, portalForm,
   portalTargetOptions, portalReturnOptions, portalIconOptions,
-  onPortalPlacementClick, onConfirmCreatePortal, onDeletePortal, onPortalPointerDown, onPortalClick,
+  onPortalPlacementClick, onConfirmCreatePortal, onDeletePortal, onPortalPointerDown, onPortalClick, onEditPortal,
 } = usePortalManagement(
   () => pan,
   () => scale.value,

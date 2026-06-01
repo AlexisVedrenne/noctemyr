@@ -8,6 +8,7 @@ export const StagePortalDtoSchema = z.object({
   posY: z.number(),
   targetX: z.number(),
   targetY: z.number(),
+  returnPortalId: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
   icon: z.string(),
 });

@@ -176,6 +176,8 @@ namespace Noctaris.Repositories.MapRepo
                     .Include(p => p.SourceStage)
                         .ThenInclude(s => s.Map)
                             .ThenInclude(m => m.Campaign)
+                    .Include(p => p.TargetStage)
+                    .Include(p => p.ReturnPortal)
                     .SingleOrDefaultAsync(p => p.Id == id);
             }
             catch (Exception ex)

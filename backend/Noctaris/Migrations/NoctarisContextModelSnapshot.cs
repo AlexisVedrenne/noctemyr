@@ -1464,6 +1464,9 @@ namespace Noctaris.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
+                    b.Property<Guid?>("ReturnPortalId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("SourceStageId")
                         .HasColumnType("uuid");
 
@@ -1480,6 +1483,8 @@ namespace Noctaris.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReturnPortalId");
 
                     b.HasIndex("SourceStageId");
 
@@ -2152,6 +2157,11 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.StagePortal", b =>
                 {
+                    b.HasOne("Noctaris.Entities.StagePortal", "ReturnPortal")
+                        .WithMany()
+                        .HasForeignKey("ReturnPortalId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Noctaris.Entities.MapStage", "SourceStage")
                         .WithMany("Portals")
                         .HasForeignKey("SourceStageId")
@@ -2163,6 +2173,8 @@ namespace Noctaris.Migrations
                         .HasForeignKey("TargetStageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ReturnPortal");
 
                     b.Navigation("SourceStage");
 

@@ -13,6 +13,7 @@
       }"
       @click.stop="emit('portalClick', portal)"
       @pointerdown.stop="isMJ && isPreparation ? emit('portalPointerDown', $event, portal) : undefined"
+      @contextmenu.stop.prevent="isMJ ? emit('editPortal', portal) : undefined"
     >
       <q-icon :name="portal.icon || 'mdi-elevator'" size="20px" color="white" />
       <q-btn
@@ -42,8 +43,8 @@
         <div class="header-icon">
           <q-icon name="mdi-door-open" size="16px" />
         </div>
-        <div class="header-title">Nouveau portail</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="emit('update:portalDialog', false)" />
+        <div class="header-title">{{ editingPortal ? 'Modifier le portail' : 'Nouveau portail' }}</div>
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="emit('cancelPortalDialog')" />
       </div>
 
       <div class="dialog-body">
@@ -117,10 +118,10 @@
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" @click="emit('update:portalDialog', false)">Annuler</button>
+        <button class="btn-cancel" @click="emit('cancelPortalDialog')">Annuler</button>
         <q-btn
-          label="Créer"
-          icon="mdi-plus"
+          :label="editingPortal ? 'Modifier' : 'Créer'"
+          :icon="editingPortal ? 'mdi-content-save-outline' : 'mdi-plus'"
           no-caps
           class="btn-submit"
           :disable="!portalForm.targetStageId || !portalForm.label"
@@ -142,6 +143,7 @@ defineProps<{
   scale: number;
   addingPortal: boolean;
   portalDialog: boolean;
+  editingPortal: StagePortalDto | null;
   draggingPortalId: string | null;
   draggingPortalPos: { posX: number; posY: number } | null;
   portalForm: {
@@ -174,8 +176,10 @@ const emit = defineEmits<{
   portalClick: [portal: StagePortalDto];
   portalPointerDown: [e: PointerEvent, portal: StagePortalDto];
   deletePortal: [portal: StagePortalDto];
+  editPortal: [portal: StagePortalDto];
   portalPlacementClick: [e: MouseEvent];
   cancelAddPortal: [];
+  cancelPortalDialog: [];
   confirmCreatePortal: [];
   'update:portalDialog': [v: boolean];
   'update:portalForm': [v: PortalForm];

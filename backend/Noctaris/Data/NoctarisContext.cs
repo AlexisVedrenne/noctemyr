@@ -253,6 +253,13 @@ namespace Noctaris.Data
                 .HasForeignKey(p => p.TargetStageId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<StagePortal>()
+                .HasOne(p => p.ReturnPortal)
+                .WithMany()
+                .HasForeignKey(p => p.ReturnPortalId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<InventoryItem>()
                 .HasOne(i => i.Character)
                 .WithMany(c => c.InventoryItems)

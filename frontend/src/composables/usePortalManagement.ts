@@ -27,6 +27,7 @@ export function usePortalManagement(
 
   const addingPortal = ref(false);
   const portalDialog = ref(false);
+  const editingPortal = ref<StagePortalDto | null>(null);
   const draggingPortalId = ref<string | null>(null);
   const draggingPortalPos = ref<{ posX: number; posY: number } | null>(null);
   const portalForm = ref({
@@ -79,21 +80,37 @@ export function usePortalManagement(
   async function onConfirmCreatePortal() {
     const stageId = map.currentStage?.id;
     if (!stageId || !portalForm.value.targetStageId || !portalForm.value.label) return;
-    const targetStage = map.maps
-      .flatMap((m) => m.stages ?? [])
-      .find((s) => s.id === portalForm.value.targetStageId);
-    const returnPortal = portalForm.value.returnPortalId
-      ? (targetStage?.portals ?? []).find((p) => p.id === portalForm.value.returnPortalId)
-      : undefined;
-    portalForm.value.targetX = returnPortal?.posX ?? targetStage?.spawnPointX ?? 0;
-    portalForm.value.targetY = returnPortal?.posY ?? targetStage?.spawnPointY ?? 0;
     try {
-      await api.post(`map/stage/${stageId}/portals`, portalForm.value);
+      if (editingPortal.value) {
+        await api.put(`map/stage/${stageId}/portals/${editingPortal.value.id}`, {
+          ...editingPortal.value,
+          ...portalForm.value,
+        });
+      } else {
+        await api.post(`map/stage/${stageId}/portals`, portalForm.value);
+      }
       if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
     } catch {
-      notify.errorNotify('Erreur lors de la création du portail.');
+      notify.errorNotify(editingPortal.value ? 'Erreur lors de la modification du portail.' : 'Erreur lors de la création du portail.');
     }
+    editingPortal.value = null;
     portalDialog.value = false;
+  }
+
+  function onEditPortal(portal: StagePortalDto) {
+    if (!getIsMJ()) return;
+    editingPortal.value = portal;
+    portalForm.value = {
+      posX: portal.posX,
+      posY: portal.posY,
+      targetStageId: portal.targetStageId,
+      label: portal.label ?? '',
+      icon: portal.icon,
+      targetX: portal.targetX,
+      targetY: portal.targetY,
+      returnPortalId: portal.returnPortalId ?? '',
+    };
+    portalDialog.value = true;
   }
 
   async function onDeletePortal(portal: StagePortalDto) {
@@ -162,6 +179,7 @@ export function usePortalManagement(
   return {
     addingPortal,
     portalDialog,
+    editingPortal,
     draggingPortalId,
     draggingPortalPos,
     portalForm,
@@ -173,5 +191,6 @@ export function usePortalManagement(
     onDeletePortal,
     onPortalPointerDown,
     onPortalClick,
+    onEditPortal,
   };
 }

@@ -25,6 +25,9 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("targetY")]
         public float TargetY { get; set; } = 0;
 
+        [JsonPropertyName("returnPortalId")]
+        public Guid? ReturnPortalId { get; set; }
+
         [JsonPropertyName("label")]
         public string? Label { get; set; }
 
