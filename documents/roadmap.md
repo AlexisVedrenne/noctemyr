@@ -1,7 +1,7 @@
 # Noctaris — Roadmap & Vision produit
 
 > Document vivant. Mis à jour au fil des sessions.  
-> Dernière mise à jour : 1 juin 2026 (bug vision murs ✅, collision murs sub-grid ✅, snap murs grille ✅)
+> Dernière mise à jour : 1 juin 2026 (système de jeu Simple JDR ✅)
 
 ---
 
@@ -129,6 +129,39 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 **Règle d'architecture :** `usePlaylistAudio` et `useAmbientAudio` sont deux composables indépendants instanciés séparément dans `GamePage.vue`. `useLocalAudioMix` est le seul point de contact entre les préférences joueur et les deux couches audio — aucun couplage direct entre elles.
 
 - [x] **Streaming audio** — broadcast SignalR : MJ trigger play/stop → tous les joueurs jouent la même piste localement (commande + URL, pas de bytes streaming). Implémenté via système playlist.
+
+### Phase 5 — Systèmes de jeu ✅ COMPLÈTE
+
+**Architecture IGameSystem (pattern Strategy + Registry) :**
+- `IGameSystem` interface : `Key`, `Label`, `Description`, `ComputeSheet(currentJson, patchJson)`, `GetDefense(sheetData)`
+- `GameSystemRegistry` — découverte via DI, central lookup
+- Enregistrement `Program.cs` : `AddSingleton<IGameSystem, SimpleJdrGameSystem>()` + `AddSingleton<GameSystemRegistry>()`
+- `Campaign.GameSystemKey` (string, défaut `"simple-jdr"`)
+- `Character.SheetData` (JSONB — structure propre à chaque système)
+- `GET /api/gamesystems` — liste les systèmes disponibles
+- `PUT /api/character/{id}/sheet` — validation + calcul via `ComputeSheet`
+
+**Simple JDR (seul système implémenté) :**
+- 4 stats : Force, Agilité, Esprit, Social (pool de 12 points)
+- Stats dérivées : PV max (20 + Force×2), Défense (10 + Agi + bonus armure), Mana max
+- Équipement : 4 armes (dague/épée/hache lourde/arc), 3 armures (légère/moyenne/lourde)
+- 4 talents, 9 sorts, 8 techniques
+- Formules de dés : initiative, attaque mêlée/distance, dégâts, attaque magique
+- `SimpleJdrCharacterSheet.vue` — mode compact (barres HP/Mana) + mode full (stats cliquables pour /r, équipements, sorts)
+- VFX bus (`vfxBus.ts`) pour les effets de combat
+
+**Extension :** ajouter un système = créer `XxxGameSystem.cs` + l'enregistrer + créer `frontend/src/game-systems/xxx/` — zéro modification du code existant.
+
+**Fichiers clés :**
+- `backend/Noctaris/GameSystems/IGameSystem.cs`
+- `backend/Noctaris/GameSystems/GameSystemRegistry.cs`
+- `backend/Noctaris/GameSystems/SimpleJdrGameSystem.cs`
+- `frontend/src/game-systems/index.ts`
+- `frontend/src/game-systems/simple-jdr/SimpleJdrCharacterSheet.vue`
+- `frontend/src/game-systems/simple-jdr/types.ts`
+- `frontend/src/game-systems/simple-jdr/diceFormulas.ts`
+
+---
 
 ### Phase 7 — Expérience de jeu avancée
 

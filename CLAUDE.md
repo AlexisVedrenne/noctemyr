@@ -218,6 +218,20 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 **Migration :** `AddPlaylist`
 
+### Phase 5 — Systèmes de jeu ✅ COMPLÈTE (juin 2026)
+
+- `IGameSystem` interface : `Key`, `Label`, `ComputeSheet(currentJson, patchJson)`, `GetDefense(sheetData)`
+- `GameSystemRegistry` — découverte via DI
+- `Campaign.GameSystemKey` (string, défaut `"simple-jdr"`) + `Character.SheetData` (JSONB)
+- `GET /api/gamesystems` + `PUT /api/character/{id}/sheet` (validation + calcul dérivés)
+- `SimpleJdrGameSystem` : 4 stats (Force/Agilité/Esprit/Social, pool 12pts), PV max, Défense, Mana max, 4 armes, 3 armures, 4 talents, 9 sorts, 8 techniques
+- `SimpleJdrCharacterSheet.vue` : mode compact (barres HP/Mana) + mode full (stats cliquables → `/r`, équipements, sorts, techniques)
+- `diceFormulas.ts` : initiative, attaque mêlée/distance/magique, dégâts
+- VFX bus (`vfxBus.ts`) pour effets combat
+- Extension : créer `XxxGameSystem.cs` + enregistrer + `frontend/src/game-systems/xxx/` — zéro modification code existant
+
+**Migration :** `AddGameSystem`
+
 ---
 
 ## Règles absolues — Migrations EF Core
@@ -301,6 +315,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Phase 4 — Migration Pixi.js ✅ COMPLÈTE** (étapes 0-7). Canvas unifié, voir `documents/plan-migration-pixi.md`.
 - **Phase 4.5 ✅ COMPLÈTE** — MapPin pickable inclus.
 - **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
+- **Phase 5 ✅ COMPLÈTE (juin 2026)** — systèmes de jeu : `IGameSystem`, `GameSystemRegistry`, Simple JDR complet (stats, armes, sorts, fiche Vue).
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Drag & drop médias ✅ (juin 2026)** — `MediaExplorer.vue` panneau droit accepte le drop natif OS. Counter-based (`dragCounter`) évite flicker. Overlay visuel + validation `accept`. Upload dans `selectedFolderId` courant.
