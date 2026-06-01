@@ -874,6 +874,22 @@ watch(localWeatherVolume, (v) => {
   if (stage) setWeatherVolume(stage.weatherSoundVolume ?? 0.5, v);
 }, { immediate: true });
 
+// patchStageWeather mutes the stage in-place → currentStage reference unchanged → must
+// watch weatherType as a primitive to catch quick-panel changes without a full fetchAll
+watch(
+  () => map.currentStage?.weatherType,
+  () => {
+    const stage = map.currentStage;
+    if (!stage) return;
+    playWeather(
+      (stage.weatherType ?? 'none') as WeatherType,
+      stage.weatherSoundEnabled ?? true,
+      stage.weatherSoundVolume ?? 0.5,
+      localWeatherVolume.value,
+    );
+  },
+);
+
 function onThunder(): void {
   const stage = map.currentStage;
   if (!stage?.weatherSoundEnabled) return;
