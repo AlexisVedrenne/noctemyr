@@ -292,6 +292,7 @@ namespace Noctaris.Services.MapService
                 mapStage.WeatherIntensity = Math.Clamp(mapStageDto.WeatherIntensity, 0f, 1f);
                 mapStage.WeatherSoundEnabled = mapStageDto.WeatherSoundEnabled;
                 mapStage.WeatherSoundVolume = Math.Clamp(mapStageDto.WeatherSoundVolume, 0f, 1f);
+                mapStage.WeatherWindAngle = mapStageDto.WeatherWindAngle;
 
                 // --- Point d'apparition ---
                 mapStage.SpawnPointX = mapStageDto.SpawnPointX;

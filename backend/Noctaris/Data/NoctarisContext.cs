@@ -48,10 +48,6 @@ namespace Noctaris.Data
         {
             base.OnModelCreating(modelBuilder);
             // modelBuilder.ApplyConfigurationsFromAssembly(typeof(NoctarisContext).Assembly);
-            modelBuilder.Entity<Map>()
-                .Property(m => m.ShowGrid)
-                .HasDefaultValue(true);
-
             modelBuilder.Entity<ChatMessage>()
                 .HasOne(m => m.Author)
                 .WithMany()

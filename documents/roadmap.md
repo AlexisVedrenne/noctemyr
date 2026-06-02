@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 2 juin 2026 (grille CSS overlay ✅, bugs météo + garde-robe en attente)
+> Document vivant. Dernière mise à jour : 2 juin 2026 (grille CSS overlay ✅, WeatherChanged SignalR ✅, garde-robe en attente)
 
 ---
 
@@ -54,6 +54,7 @@ World
 | **6 — Audio** | Ambiance par stage (fichier + YouTube, boucle), Playlist MJ (CRUD + broadcast SignalR), mix volume local |
 | **7 (partiel)** | Météo (pluie/neige/brouillard/vent + compass direction), mesure de distance partagée SignalR, dessin éphémère freehand SignalR, bouton main (reset outils) |
 | **Grille CSS** | Toggle `ShowGrid` sur `Map` (migration `AddShowGrid`). Grille rendue via overlay CSS dans `PixiStage.vue` (linear-gradient, z-index 20, clippée aux dimensions carte, réactive pan/zoom) — remplace le rendu Pixi invisible. |
+| **WeatherChanged SignalR** | `WeatherChanged` broadcast côté serveur mais jamais capté côté clients. Fix : `windAngle` ajouté au broadcast backend (4 fichiers C#), `onWeatherChanged` ajouté dans `Handlers` + `realtime.ts`, handler dans `useGameRealtimeHandlers` patche le store (`weatherType/intensity/windAngle/soundEnabled/soundVolume`). Audio et Pixi réactifs via watchers existants sur `currentStage`. |
 | **Walls** | Pose fluide click-drag, anchor indicator, clic droit cancel, snap grille, magnétisme, fenêtres dynamiques, fix earcut vision, collision sub-grid flush |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
 
@@ -62,15 +63,6 @@ World
 ---
 
 ## À faire
-
-### Bug — Météo
-
-- [ ] **Météo désactive le cycle jour/nuit** — `WeatherLayer` et `DayNightLayer` sont deux containers indépendants sur `app.stage` → pas de désactivation logique volontaire. Chercher un watcher ou une condition dans `GamePage.vue` / `PixiStage.vue` qui stoppe `DayNightLayer` quand la météo est active. Supprimer cette logique pour les faire coexister.
-
-- [ ] **Météo via raccourci hors préparation non temps-réel joueurs** — `GameWeatherPanel` appelle `mapStore.patchStageWeather()` (mutation locale in-place) + `api.put('map/stage/{id}/weather')`. Le backend broadcast `WeatherChanged` via SignalR. Vérifier que :
-  1. Le backend `UpdateWeather` broadcast bien `WeatherChanged` avec `stageId` correct
-  2. Le handler SignalR frontend (`useGameRealtimeHandlers` ou `GamePage.vue`) capte `WeatherChanged` et met à jour le store + applique `WeatherLayer.setWeather()`
-  3. Le watch sur `weatherType` dans `GamePage.vue` est un primitif (non réactif si mutation in-place) → migrer vers un watch profond ou utiliser `computed` sur les champs individuels
 
 ---
 

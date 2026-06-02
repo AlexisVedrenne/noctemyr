@@ -107,15 +107,16 @@ const currentOption = computed(
 let debounce: ReturnType<typeof setTimeout> | null = null;
 
 function pushToServer() {
-  const stageId = mapStore.currentStage?.id;
-  if (!stageId) return;
-  mapStore.patchStageWeather(stageId, localType.value, localIntensity.value, localWindAngle.value);
+  const stage = mapStore.currentStage;
+  if (!stage) return;
+  mapStore.patchStageWeather(stage.id, localType.value, localIntensity.value, localWindAngle.value);
   if (debounce) clearTimeout(debounce);
   debounce = setTimeout(() => {
-    void api.put(`map/stage/${stageId}/weather`, {
+    void api.put('map/stage/save/config', {
+      ...stage,
       weatherType: localType.value,
       weatherIntensity: localIntensity.value,
-      windAngle: localWindAngle.value,
+      weatherWindAngle: localWindAngle.value,
     });
     debounce = null;
   }, 300);
