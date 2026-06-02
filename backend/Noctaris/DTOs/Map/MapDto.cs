@@ -14,6 +14,8 @@ namespace Noctaris.DTOs.Map
         public string? Description { get; set; }
         [JsonPropertyName("gridSize")]
         public int GridSize { get; set; }
+        [JsonPropertyName("showGrid")]
+        public bool ShowGrid { get; set; } = true;
         [JsonPropertyName("stages")]
         public ICollection<MapStageDto>? Stages { get; set; }
         [JsonPropertyName("campaign")]

@@ -24,19 +24,23 @@ async function loadTextureFromUrl(url: string): Promise<Texture> {
 export class BackgroundLayer {
   readonly container: Container;
   private bgSprite: Sprite | null = null;
+  // gridGraphics est enfant direct du viewport (parent), pas du container background.
+  // Garanti au-dessus du sprite de fond sans dépendre de l'ordre Pixi dans le container.
   private gridGraphics: Graphics;
   private ambientGraphics: Graphics;
   private loadedUrl = '';
   private _destroyed = false;
   private _filter: ColorMatrixFilter | null = null;
+  private _parent: Container;
 
   constructor(parent: Container) {
+    this._parent = parent;
     this.container = new Container();
     this.gridGraphics = new Graphics();
     this.ambientGraphics = new Graphics();
-    this.container.addChild(this.gridGraphics);
     this.container.addChild(this.ambientGraphics);
     parent.addChild(this.container);
+    parent.addChild(this.gridGraphics);
   }
 
   async loadMap(url: string, width: number, height: number): Promise<void> {
@@ -67,17 +71,10 @@ export class BackgroundLayer {
     this.container.addChildAt(this.bgSprite, 0);
   }
 
-  drawGrid(width: number, height: number, gridSize: number): void {
+  drawGrid(/* width, height, gridSize — CSS overlay in PixiStage handles rendering */): void {
     if (this._destroyed) return;
     this.gridGraphics.clear();
-    if (!gridSize || !width || !height) return;
-    for (let x = 0; x <= width; x += gridSize) {
-      this.gridGraphics.moveTo(x, 0).lineTo(x, height);
-    }
-    for (let y = 0; y <= height; y += gridSize) {
-      this.gridGraphics.moveTo(0, y).lineTo(width, y);
-    }
-    this.gridGraphics.stroke({ width: 1, color: 0xffffff, alpha: 0.12 });
+    // Grid rendering delegated to CSS overlay in PixiStage.vue
   }
 
   setAmbiance(brightness: number, saturation: number, color: string, width: number, height: number): void {
@@ -119,5 +116,7 @@ export class BackgroundLayer {
     this._destroyed = true;
     this._clearFilter();
     this.container.destroy({ children: true });
+    this._parent.removeChild(this.gridGraphics);
+    this.gridGraphics.destroy();
   }
 }

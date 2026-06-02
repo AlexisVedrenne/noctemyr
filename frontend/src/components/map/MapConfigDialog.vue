@@ -72,6 +72,17 @@
                   </template>
                 </q-input>
               </div>
+
+              <div class="form-section">
+                <div class="field-label">Affichage de la grille</div>
+                <div class="field-hint">Afficher ou masquer les lignes de la grille sur la carte.</div>
+                <q-toggle
+                  v-model="form.showGrid"
+                  label="Afficher la grille"
+                  color="primary"
+                  class="q-mt-xs"
+                />
+              </div>
             </div>
           </q-tab-panel>
 
@@ -158,6 +169,7 @@ const form = ref({
   name: '',
   description: '',
   gridSize: 64,
+  showGrid: true,
   stages: [] as StageForm[],
   campaignId: '' as string | null,
 });
@@ -168,6 +180,7 @@ onMounted(() => {
   form.value.name = m.name;
   form.value.description = m.description || '';
   form.value.gridSize = m.gridSize ?? 64;
+  form.value.showGrid = (m as unknown as { showGrid?: boolean }).showGrid ?? true;
   form.value.stages = (m.stages || []).map(
     (s) =>
       ({
@@ -204,6 +217,7 @@ function syncFromStore() {
   form.value.name = m.name;
   form.value.description = m.description || '';
   form.value.gridSize = m.gridSize ?? form.value.gridSize;
+  form.value.showGrid = (m as unknown as { showGrid?: boolean }).showGrid ?? true;
   form.value.stages = (m.stages || []).map(
     (s) =>
       ({
@@ -279,6 +293,7 @@ async function submit() {
       name: form.value.name,
       description: form.value.description,
       gridSize: form.value.gridSize,
+      showGrid: form.value.showGrid,
       stages: form.value.stages.map((s) => ({
         id: s.id,
         name: s.name,

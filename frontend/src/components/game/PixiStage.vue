@@ -1,9 +1,15 @@
 <template>
-  <div ref="rootRef" class="pixi-stage-root" />
+  <div ref="rootRef" class="pixi-stage-root">
+    <div
+      v-if="showGrid !== false && (mapWidth ?? 0) > 0 && (mapHeight ?? 0) > 0"
+      class="grid-overlay"
+      :style="gridOverlayStyle"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, onMounted, onBeforeUnmount, watch, watchEffect, nextTick } from 'vue';
+import { ref, shallowRef, onMounted, onBeforeUnmount, watch, watchEffect, nextTick, computed } from 'vue';
 import type { Application } from 'pixi.js';
 import type { ShallowRef } from 'vue';
 import { Viewport } from 'pixi-viewport';
@@ -73,6 +79,8 @@ const props = defineProps<{
   weatherType?: string;
   weatherIntensity?: number;
   weatherWindAngle?: number | null | undefined;
+  // Grid
+  showGrid?: boolean;
 }>();
 
 const emit = defineEmits<{ thunder: [delayMs: number] }>();
@@ -91,6 +99,19 @@ const vfxLayer = shallowRef<VFXLayer | null>(null);
 const weatherLayer = shallowRef<WeatherLayer | null>(null);
 
 const tokenStore = TokenStore();
+
+const gridOverlayStyle = computed(() => {
+  const g = props.gridSize ?? 64;
+  const s = props.scale ?? 1;
+  const cellPx = g * s;
+  return {
+    left: `${props.panX ?? 0}px`,
+    top: `${props.panY ?? 0}px`,
+    width: `${(props.mapWidth ?? 0) * s}px`,
+    height: `${(props.mapHeight ?? 0) * s}px`,
+    backgroundSize: `${cellPx}px ${cellPx}px`,
+  };
+});
 
 const {
   explorationHistory,
@@ -291,7 +312,6 @@ async function loadBackground(bg: BackgroundLayer): Promise<void> {
 
   if (url && w && h) {
     await bg.loadMap(url, w, h);
-    bg.drawGrid(w, h, props.gridSize ?? 64);
     bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
   }
   syncViewport();
@@ -402,7 +422,6 @@ watch(
     vp.resize(undefined, undefined, w, h);
     await bg.loadMap(url, w, h);
     if (props.mapUrl !== url || !bgLayer.value) return;
-    bg.drawGrid(w, h, props.gridSize ?? 64);
     bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
     fogLayer.value?.setSize(w, h);
     wallLayer.value?.setSize(w, h);
@@ -569,6 +588,8 @@ watch(
   { deep: true },
 );
 
+// Grid show/hide toggle handled reactively by gridOverlayStyle computed
+
 // Weather
 watch(
   () => [props.weatherType, props.weatherIntensity, props.weatherWindAngle] as const,
@@ -607,5 +628,14 @@ watch(
   position: absolute;
   top: 0;
   left: 0;
+}
+
+.grid-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
 }
 </style>

@@ -155,6 +155,7 @@
         :mapWidth="MAP_WIDTH"
         :mapHeight="MAP_HEIGHT"
         :gridSize="GRID_SIZE"
+        :showGrid="SHOW_GRID"
         :panX="pan.x"
         :panY="pan.y"
         :scale="scale"
@@ -686,6 +687,7 @@ async function changeStatus(status: string) {
 const MAP_WIDTH = computed(() => map.mapWidth);
 const MAP_HEIGHT = computed(() => map.mapHeight);
 const GRID_SIZE = computed(() => map.gridSize);
+const SHOW_GRID = computed(() => map.showGrid);
 const mapUrl = computed(() => map.mapUrl);
 const mapData = computed(() => ({ name: map.currentMap?.name ?? 'Scéne', gridSize: map.gridSize }));
 const stageOptions = computed(() =>

@@ -7,6 +7,7 @@ export const MapDtoSchema = z.object({
   name: z.string(),
   description: z.string(),
   gridSize: z.number(),
+  showGrid: z.boolean().optional().default(true),
   stages: z.array(z.lazy(() => MapStageDtoSchema)),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

@@ -68,6 +68,7 @@ namespace Noctaris.Services.MapService
                     Name = mapDto.Name,
                     Description = mapDto.Description,
                     GridSize = mapDto.GridSize,
+                    ShowGrid = mapDto.ShowGrid,
                     Campaign = campaign,
                     Stages = new List<MapStage> { mapStage }
                 };
@@ -217,6 +218,7 @@ namespace Noctaris.Services.MapService
                 map.Name = mapDto.Name;
                 map.Description = mapDto.Description;
                 map.GridSize = mapDto.GridSize;
+                map.ShowGrid = mapDto.ShowGrid;
                 map.UpdatedAt = DateTime.UtcNow;
                 await _mapRepository.UpdateMapAsync(map);
                 if (originClientId != null)

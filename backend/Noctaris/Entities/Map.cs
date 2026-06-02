@@ -8,6 +8,7 @@ namespace Noctaris.Entities
         public string Name { get; set; }
         public string Description { get; set; }
         public int GridSize { get; set; }
+        public bool ShowGrid { get; set; } = true;
         public ICollection<MapStage> Stages { get; set; }
         public Campaign Campaign { get; set; }
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

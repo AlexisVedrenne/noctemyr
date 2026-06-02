@@ -34,6 +34,10 @@ export const MapStore = defineStore('map', {
       const m = this.currentMap as unknown as { gridSize?: number } | null;
       return m?.gridSize ?? 64;
     },
+    showGrid(): boolean {
+      const m = this.currentMap as unknown as { showGrid?: boolean } | null;
+      return m?.showGrid ?? true;
+    },
     mapWidth(): number {
       return this.currentStage?.width ?? 0;
     },
