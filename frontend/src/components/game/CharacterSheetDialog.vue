@@ -84,8 +84,9 @@
         <q-tab-panels v-model="tab" animated>
           <!-- SHEET TAB -->
           <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
-            <SimpleJdrCharacterSheet
-              v-if="gameSystemKey === 'simple-jdr'"
+            <component
+              :is="sheetComponent"
+              v-if="sheetComponent"
               :character-id="character.id"
               :in-combat="inCombat"
               :target="target ?? null"
@@ -233,7 +234,7 @@ import { useGiveMode } from 'src/composables/useGiveMode';
 import type { SheetSummary } from 'src/game-systems/sheetSummary';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import MapPinViewer from './MapPinViewer.vue';
-import SimpleJdrCharacterSheet from 'src/game-systems/simple-jdr/SimpleJdrCharacterSheet.vue';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 
 const props = defineProps<{
   character: CharacterDto | CharacterLightDto;
@@ -340,6 +341,9 @@ function avatarColor(name: string): string {
 }
 
 const summary = ref<SheetSummary | null>(null);
+const sheetComponent = computed(() =>
+  props.gameSystemKey ? gameSystemRegistry.get(props.gameSystemKey)?.sheetComponent : undefined
+);
 
 // ── Inventory ──────────────────────────────────────────────────────
 const addDialogOpen = ref(false);

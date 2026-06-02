@@ -372,7 +372,7 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
-import { parseSheet } from 'src/game-systems/simple-jdr/types';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
@@ -457,21 +457,15 @@ function rollD20(): number {
 }
 
 function rollInitiativeForToken(token: TokenDto): number {
-  const key = campaignStore.currentCampaign?.gameSystemKey;
-  if (key === 'simple-jdr' && token.character?.sheetData) {
-    const sheet = parseSheet(token.character.sheetData);
-    return rollD20() + sheet.agilite + (sheet.talent === 'agile' ? 2 : 0);
-  }
-  return rollD20();
+  const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
+  const bonus = adapter?.getInitiativeBonus(token.character?.sheetData ?? '') ?? 0;
+  return rollD20() + bonus;
 }
 
 function hpForToken(token: TokenDto): { currentHp: number; maxHp: number } {
-  const key = campaignStore.currentCampaign?.gameSystemKey;
-  if (key === 'simple-jdr' && token.character?.sheetData) {
-    const sheet = parseSheet(token.character.sheetData);
-    return { currentHp: sheet.pvCurrent, maxHp: sheet.pvMax };
-  }
-  return { currentHp: 0, maxHp: 0 };
+  const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
+  const hp = adapter?.getHp(token.character?.sheetData ?? '') ?? { current: 0, max: 0 };
+  return { currentHp: hp.current, maxHp: hp.max };
 }
 
 function rerollInitiative(item: BatchItem) {
