@@ -5,11 +5,14 @@ import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
 import { JournalStore } from 'src/stores/journal';
 import { InventoryStore } from 'src/stores/inventory';
+import session from 'src/plugin/localStorage';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
 export function useGameRealtimeHandlers(
   pixiStageRef: Ref<PixiStageApi | null>,
   spawnPing: (x: number, y: number, senderName: string, senderId?: string) => void,
+  setRemoteRuler: (senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void,
+  spawnRemoteStroke: (senderId: string, senderColor: string, points: number[]) => void,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -60,6 +63,16 @@ export function useGameRealtimeHandlers(
       onPingReceived: (stageId, x, y, senderName, senderId) => {
         if (map.currentStage?.id !== stageId) return;
         spawnPing(x, y, senderName, senderId);
+      },
+      onRulerUpdated: (stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY) => {
+        if (senderId === session.getUser()?.id) return;
+        if (map.currentStage?.id !== stageId) return;
+        setRemoteRuler(senderId, senderName, senderColor, fromX, fromY, toX, toY);
+      },
+      onDrawingReceived: (stageId, senderId, senderColor, points) => {
+        if (senderId === session.getUser()?.id) return;
+        if (map.currentStage?.id !== stageId) return;
+        spawnRemoteStroke(senderId, senderColor, points);
       },
       onStageActivated: (_campaignId, stage) => {
         const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));

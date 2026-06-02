@@ -166,7 +166,9 @@ Panneau dédié dans la session de jeu permettant au MJ de gérer une file de le
 ### Phase 7 — Expérience de jeu avancée
 
 - [x] **Météo sur la carte** — overlay pluie/neige/brouillard visuel sur le canvas Pixi.js, audio spatial, persistence DB, panneau redesigné ✅
-- [x] **Mesure de distance** ✅ — outil règle sur la carte, calcul en cases. SVG overlay HTML (z-index garanti au-dessus du canvas Pixi). Click-drag pour mesurer, relâche pour effacer. Couleur = couleur joueur configurée dans la campagne. Scale-invariant (taille écran constante au zoom).
+- [x] **Mesure de distance** ✅ — outil règle sur la carte, calcul en cases. SVG overlay HTML (z-index garanti au-dessus du canvas Pixi). Click-drag pour mesurer, relâche pour effacer. Couleur = couleur joueur configurée dans la campagne. Scale-invariant (taille écran constante au zoom). **Partagé en temps réel** : SignalR `SendRuler/RulerUpdated`, règle distante affichée en pointillé avec nom+distance. Auto-clear mouseup + timeout 3s.
+- [x] **Outil dessin éphémère** ✅ — bouton "Dessiner" dans `GameToolDock`. Click-drag = tracé libre freehand, couleur joueur. Broadcast `SendDrawing/DrawingReceived` via SignalR au mouseup. Auto-fade CSS 5s (3s plein → 2s fondu ease-in), supprimé DOM à 5s. Filtrage senderId (local + remote).
+- [x] **Bouton main (outil sélection)** ✅ — `selectHand` emit dans GameToolDock, actif quand aucun outil activé. Clic réinitialise : rulerMode, drawingMode, wallMode, placingLight.
 - [ ] **Macros** — raccourcis pour actions répétées (lancer un jet, appliquer un effet)
 
 ---

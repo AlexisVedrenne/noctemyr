@@ -1,6 +1,11 @@
 <template>
   <div class="tool-dock">
-    <button class="tool-btn" type="button">
+    <button
+      class="tool-btn"
+      :class="{ 'tool-btn--active': !rulerMode && !drawingMode && !wallMode && !placingLight }"
+      type="button"
+      @click="emit('selectHand')"
+    >
       <q-icon name="mdi-hand-back-left-outline" size="17px" />
       <q-tooltip anchor="center right" self="center left" :delay="300">Déplacer</q-tooltip>
     </button>
@@ -13,13 +18,14 @@
       <q-icon name="mdi-ruler" size="17px" />
       <q-tooltip anchor="center right" self="center left" :delay="300">Mesurer</q-tooltip>
     </button>
-    <button class="tool-btn" type="button">
+    <button
+      class="tool-btn"
+      :class="{ 'tool-btn--active': drawingMode }"
+      type="button"
+      @click="emit('toggleDrawing')"
+    >
       <q-icon name="mdi-brush-outline" size="17px" />
-      <q-tooltip anchor="center right" self="center left" :delay="300">Dessiner</q-tooltip>
-    </button>
-    <button class="tool-btn" type="button">
-      <q-icon name="mdi-map-marker-outline" size="17px" />
-      <q-tooltip anchor="center right" self="center left" :delay="300">Placer</q-tooltip>
+      <q-tooltip anchor="center right" self="center left" :delay="300">Dessiner (éphémère)</q-tooltip>
     </button>
 
     <div class="col-sep" />
@@ -179,6 +185,7 @@ defineProps<{
   placingLight?: boolean;
   showLightIcons?: boolean;
   rulerMode?: boolean;
+  drawingMode?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -188,6 +195,8 @@ const emit = defineEmits<{
   toggleLightPlacement: [];
   toggleLightIcons: [];
   toggleRuler: [];
+  toggleDrawing: [];
+  selectHand: [];
 }>();
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);

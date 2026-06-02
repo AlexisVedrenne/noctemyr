@@ -93,6 +93,10 @@ type Handlers = {
   // Playlist events
   onPlaylistPlay?: (campaignId: string, track: PlaylistTrackDto, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => void;
   onPlaylistStop?: (campaignId: string, originClientId: string) => void;
+  // Ruler (ephemeral)
+  onRulerUpdated?: (stageId: string, senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void;
+  // Drawing (ephemeral)
+  onDrawingReceived?: (stageId: string, senderId: string, senderColor: string, points: number[]) => void;
 };
 
 class RealtimeClient {
@@ -471,6 +475,19 @@ class RealtimeClient {
       },
     );
 
+    this.connection.on(
+      'RulerUpdated',
+      (stageId: string, senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => {
+        this.handlers.onRulerUpdated?.(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
+      },
+    );
+    this.connection.on(
+      'DrawingReceived',
+      (stageId: string, senderId: string, senderColor: string, points: number[]) => {
+        this.handlers.onDrawingReceived?.(stageId, senderId, senderColor, points);
+      },
+    );
+
     // console.debug('[Realtime] starting connection...');
     await this.connection.start();
     console.info('[Realtime] started');
@@ -536,6 +553,18 @@ class RealtimeClient {
   async sendPing(stageId: string, x: number, y: number, senderName: string, senderId: string) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('SendPing', stageId, x, y, senderName, senderId);
+    }
+  }
+
+  async sendRuler(stageId: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null, senderName: string, senderColor: string) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('SendRuler', stageId, fromX, fromY, toX, toY, senderName, senderColor);
+    }
+  }
+
+  async sendDrawing(stageId: string, points: number[], senderColor: string) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('SendDrawing', stageId, points, senderColor);
     }
   }
 }

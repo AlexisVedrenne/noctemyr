@@ -82,6 +82,10 @@ namespace Noctaris.Hubs
         Task PlaylistStop(string campaignId, string originClientId);
         //Weather
         Task WeatherChanged(string stageId, string weatherType, float intensity, bool soundEnabled, float soundVolume, string originClientId);
+        //Ruler (ephemeral)
+        Task RulerUpdated(string stageId, string senderId, string senderName, string senderColor, float? fromX, float? fromY, float? toX, float? toY);
+        //Drawing (ephemeral)
+        Task DrawingReceived(string stageId, string senderId, string senderColor, float[] points);
     }
 
     [Authorize]
@@ -130,6 +134,24 @@ namespace Noctaris.Hubs
         {
             if (!string.IsNullOrWhiteSpace(stageId))
                 await Clients.Group(GroupName("stage", stageId)).PingReceived(stageId, x, y, senderName, senderId);
+        }
+
+        public async Task SendRuler(string stageId, float? fromX, float? fromY, float? toX, float? toY, string senderName, string senderColor)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+            {
+                var senderId = Context.UserIdentifier ?? "";
+                await Clients.Group(GroupName("stage", stageId)).RulerUpdated(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
+            }
+        }
+
+        public async Task SendDrawing(string stageId, float[] points, string senderColor)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+            {
+                var senderId = Context.UserIdentifier ?? "";
+                await Clients.Group(GroupName("stage", stageId)).DrawingReceived(stageId, senderId, senderColor, points);
+            }
         }
     }
 }

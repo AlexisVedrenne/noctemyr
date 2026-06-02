@@ -322,8 +322,10 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Fiche déplaçable ✅ (juin 2026)** — `CharacterSheetDialog.vue` mode standard : drag depuis `.dialog-header`, `transform: translate` sur `.sheet-card`. Position persistée dans `localStorage` (`noctaris:sheet-dialog-pos`), restaurée au mount. Mode panel inchangé.
 - **Bug portails ✅ (juin 2026)** — spawn point dynamique au traverse : `ReturnPortalId` stocké sur `StagePortal`, destination calculée live (retour → spawnPoint stage → TargetX/Y fallback). Migration `AddPortalReturnPortalId`. Clic droit → dialog édition (PUT si edit, POST si create).
 - **Météo direction vent ✅ (juin 2026)** — `WeatherWindAngle float?` sur `MapStage`. `WeatherLayer.ts` : direction sin/cos depuis angle, `DEFAULT_WIND_ANGLE` par type. `GameWeatherPanel.vue` : compass 3×3 (8 directions + reset). Migration `AddWeatherWindAngle`.
-- **Phase 7 (partielle)** — Mesure distance ✅. Reste : macros.
-- **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag sur la carte → ligne SVG overlay + dots par case + label `"X.X c"`. SVG positionné `absolute; inset:0; z-index:40` au-dessus du canvas Pixi (pattern HTML comme les `.pin-radius`, évite les conflits z-order Pixi). Couleur = `campaign.currentPlayers[currentUser].color` fallback `#FFD166`. Disponible MJ et joueurs.
+- **Phase 7 (partielle)** — Mesure distance ✅, dessin éphémère ✅. Reste : macros.
+- **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag → SVG overlay ligne + dots + label `"X.X c"`. Couleur joueur. **Partagé en temps réel** : `SendRuler/RulerUpdated` SignalR, règle distante en pointillé + nom. Auto-clear mouseup + timeout 3s.
+- **Outil dessin éphémère ✅ (juin 2026)** — Bouton mdi-brush dans GameToolDock, curseur crosshair. Click-drag = tracé freehand couleur joueur. Broadcast `SendDrawing/DrawingReceived` au mouseup. Fade CSS 5s (3s plein → 2s fondu ease-in), supprimé DOM à 5s. Composables : `useDrawingTool.ts`, `useSharedRuler.ts`.
+- **Bouton main ✅ (juin 2026)** — Sélection par défaut dans GameToolDock (actif si aucun outil activé). Clic réinitialise : rulerMode, drawingMode, wallMode, placingLight.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 

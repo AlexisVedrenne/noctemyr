@@ -15,7 +15,7 @@
       @toggleFullscreen="toggleFullscreen"
     />
 
-    <div class="canvas-container" ref="canvasContainerRef">
+    <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode }">
       <div class="left-dock-group">
         <GameDayNightPanel :isMJ="isMJ" v-if="dayNightEnabled" />
         <GameWeatherPanel :isMJ="isMJ" v-if="campaignStatus !== 'Preparation'" />
@@ -28,6 +28,7 @@
           :placingLight="placingLight"
           :showLightIcons="showLightIcons"
           :rulerMode="rulerMode"
+          :drawingMode="drawingMode"
           @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
@@ -35,33 +36,87 @@
           @toggleLightPlacement="onToggleLightPlacement"
           @toggleLightIcons="showLightIcons = !showLightIcons"
           @toggleRuler="rulerMode = !rulerMode"
+          @toggleDrawing="drawingMode = !drawingMode"
+          @selectHand="onSelectHand"
         />
       </div>
 
-      <!-- Ruler SVG overlay -->
+      <!-- Ephemeral overlays: ruler + remote rulers + drawings -->
       <svg
-        v-if="rulerMode && rulerSvgData"
+        v-if="(rulerMode && rulerSvgData) || remoteRulerSvgData.length > 0 || currentStrokeSvgPoints || strokesSvgData.length > 0"
         class="ruler-svg"
         style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;overflow:visible"
       >
-        <line
-          :x1="rulerSvgData.sx1" :y1="rulerSvgData.sy1"
-          :x2="rulerSvgData.sx2" :y2="rulerSvgData.sy2"
-          :stroke="rulerColor" stroke-width="3" stroke-linecap="round" opacity="0.9"
+        <!-- Local ruler -->
+        <template v-if="rulerMode && rulerSvgData">
+          <line
+            :x1="rulerSvgData.sx1" :y1="rulerSvgData.sy1"
+            :x2="rulerSvgData.sx2" :y2="rulerSvgData.sy2"
+            :stroke="rulerColor" stroke-width="3" stroke-linecap="round" opacity="0.9"
+          />
+          <circle :cx="rulerSvgData.sx1" :cy="rulerSvgData.sy1" r="7" :fill="rulerColor" />
+          <circle
+            v-for="(dot, i) in rulerSvgData.stepDots" :key="i"
+            :cx="dot.x" :cy="dot.y" r="4" :fill="rulerColor" opacity="0.9"
+          />
+          <circle :cx="rulerSvgData.sx2" :cy="rulerSvgData.sy2" r="7" :fill="rulerColor" />
+          <text
+            :x="rulerSvgData.midX" :y="rulerSvgData.midY - 10"
+            text-anchor="middle"
+            font-family="Inter, sans-serif" font-size="14" font-weight="700"
+            :fill="rulerColor"
+            paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
+          >{{ rulerSvgData.cells.toFixed(1) }} c</text>
+        </template>
+
+        <!-- Remote rulers -->
+        <template v-for="r in remoteRulerSvgData" :key="r.senderId">
+          <line
+            :x1="r.sx1" :y1="r.sy1" :x2="r.sx2" :y2="r.sy2"
+            :stroke="r.senderColor" stroke-width="3" stroke-linecap="round"
+            stroke-dasharray="8 5" opacity="0.75"
+          />
+          <circle :cx="r.sx1" :cy="r.sy1" r="7" :fill="r.senderColor" opacity="0.75" />
+          <circle
+            v-for="(dot, i) in r.stepDots" :key="i"
+            :cx="dot.x" :cy="dot.y" r="4" :fill="r.senderColor" opacity="0.75"
+          />
+          <circle :cx="r.sx2" :cy="r.sy2" r="7" :fill="r.senderColor" opacity="0.75" />
+          <text
+            :x="r.midX" :y="r.midY - 10"
+            text-anchor="middle"
+            font-family="Inter, sans-serif" font-size="14" font-weight="700"
+            :fill="r.senderColor"
+            paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
+          >{{ r.cells.toFixed(1) }} c</text>
+          <text
+            :x="r.midX" :y="r.midY + 6"
+            text-anchor="middle"
+            font-family="Inter, sans-serif" font-size="11" font-weight="600"
+            :fill="r.senderColor"
+            paint-order="stroke" stroke="#080814" stroke-width="2" stroke-linejoin="round"
+          >{{ r.senderName }}</text>
+        </template>
+
+        <!-- Current drawing stroke (local, in progress) -->
+        <polyline
+          v-if="currentStrokeSvgPoints"
+          :points="currentStrokeSvgPoints"
+          :stroke="rulerColor"
+          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+          fill="none" opacity="0.9"
         />
-        <circle :cx="rulerSvgData.sx1" :cy="rulerSvgData.sy1" r="7" :fill="rulerColor" />
-        <circle
-          v-for="(dot, i) in rulerSvgData.stepDots" :key="i"
-          :cx="dot.x" :cy="dot.y" r="4" :fill="rulerColor" opacity="0.9"
+
+        <!-- Completed strokes (local + remote, fade out over 30s) -->
+        <polyline
+          v-for="s in strokesSvgData"
+          :key="s.id"
+          :points="s.points"
+          :stroke="s.color"
+          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+          fill="none"
+          class="drawing-stroke"
         />
-        <circle :cx="rulerSvgData.sx2" :cy="rulerSvgData.sy2" r="7" :fill="rulerColor" />
-        <text
-          :x="rulerSvgData.midX" :y="rulerSvgData.midY - 10"
-          text-anchor="middle"
-          font-family="Inter, sans-serif" font-size="14" font-weight="700"
-          :fill="rulerColor"
-          paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
-        >{{ rulerSvgData.cells.toFixed(1) }} c</text>
       </svg>
 
       <!-- Spawn overlay -->
@@ -546,6 +601,8 @@ import { usePinInteraction } from 'src/composables/usePinInteraction';
 import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
+import { useSharedRuler } from 'src/composables/useSharedRuler';
+import { useDrawingTool } from 'src/composables/useDrawingTool';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
@@ -824,6 +881,37 @@ const rulerColor = computed(() => {
   const p = campaign.currentPlayers.find((pl) => pl.id === currentUserId.value);
   return (p?.color && p.color !== '') ? p.color : '#FFD166';
 });
+
+const { remoteRulerSvgData, setRemoteRuler } = useSharedRuler(
+  () => pan,
+  () => scale.value,
+  () => GRID_SIZE.value,
+);
+
+const {
+  drawingMode, isDrawing,
+  startDrawing, continueDrawing, finishDrawing, cancelDrawing,
+  spawnStroke: spawnRemoteStroke,
+  strokesSvgData, currentStrokeSvgPoints,
+} = useDrawingTool(() => pan, () => scale.value);
+
+// Mutual exclusion: ruler and drawing modes
+watch(drawingMode, (v) => {
+  if (v) rulerMode.value = false;
+  if (!v) cancelDrawing();
+});
+watch(rulerMode, (v) => {
+  if (v && drawingMode.value) drawingMode.value = false;
+});
+
+let _lastRulerSend = 0;
+
+function onSelectHand() {
+  rulerMode.value = false;
+  drawingMode.value = false;
+  wallMode.value = null;
+  placingLight.value = false;
+}
 const rulerSvgData = computed(() => {
   const s = rulerStart.value, e = rulerEnd.value;
   if (!s || !e) return null;
@@ -1113,7 +1201,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   },
 );
 
-const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing);
+const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke);
 
 // Realtime subscriptions
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
@@ -1289,6 +1377,11 @@ function onWallPointerDown(wx: number, wy: number): void {
 function onPointerDownWrapped(e: MouseEvent) {
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
 
+  if (drawingMode.value && e.button === 0) {
+    startDrawing(wx, wy);
+    return;
+  }
+
   if (rulerMode.value && e.button === 0) {
     rulerStart.value = { x: wx, y: wy };
     return;
@@ -1336,19 +1429,49 @@ function onPointerDownWrapped(e: MouseEvent) {
 function onPointerMoveWrapped(e: MouseEvent) {
   updatePing(e.clientX, e.clientY);
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
+
+  if (drawingMode.value && isDrawing.value) {
+    continueDrawing(wx, wy);
+  }
+
   if (rulerMode.value && rulerStart.value) {
     rulerEnd.value = { x: wx, y: wy };
+    // Throttled broadcast (~25Hz)
+    const now = Date.now();
+    if (now - _lastRulerSend > 40) {
+      _lastRulerSend = now;
+      const stageId = map.currentStage?.id;
+      if (stageId) {
+        const user = session.getUser();
+        const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
+        void realtime.sendRuler(stageId, rulerStart.value.x, rulerStart.value.y, rulerEnd.value.x, rulerEnd.value.y, senderName, rulerColor.value);
+      }
+    }
   }
+
   onWallMouseMove(wx, wy);
   hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
   onPointerMove(e);
 }
 function onPointerUpWrapped(e: MouseEvent) {
   cancelPing();
+
+  if (drawingMode.value) {
+    finishDrawing(map.currentStage?.id, currentUserId.value ?? '', rulerColor.value);
+  }
+
   if (rulerMode.value) {
+    // Broadcast clear before wiping local state
+    const stageId = map.currentStage?.id;
+    if (stageId) {
+      const user = session.getUser();
+      const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
+      void realtime.sendRuler(stageId, null, null, null, null, senderName, rulerColor.value);
+    }
     rulerStart.value = null;
     rulerEnd.value = null;
   }
+
   onPointerUp(e);
 }
 
@@ -1745,6 +1868,19 @@ onBeforeUnmount(() => {
   0%   { opacity: 1; }
   70%  { opacity: 1; }
   100% { opacity: 0; }
+}
+
+// ── Drawing tool ──────────────────────────────────────────────────────
+.cursor-draw,
+.cursor-draw * {
+  cursor: crosshair !important;
+}
+.drawing-stroke {
+  animation: drawing-fade 5s ease-in forwards;
+}
+@keyframes drawing-fade {
+  0%, 60% { opacity: 0.85; }
+  100%     { opacity: 0; }
 }
 
 // ── Floating chat panel ───────────────────────────────────────────────
