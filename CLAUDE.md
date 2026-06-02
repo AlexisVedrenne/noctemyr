@@ -35,7 +35,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 35 migrations nommées (dernière : AddShowGrid)
+Migrations/      → 36 migrations nommées (dernière : AddWardrobeFolder)
 ```
 
 ## Architecture frontend
@@ -291,6 +291,7 @@ dotnet ef database update
 33. `AddPlaylist`
 34. `AddWeatherWindAngle`
 35. `AddShowGrid`
+36. `AddWardrobeFolder`
 
 ---
 
@@ -324,6 +325,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Bug portails ✅ (juin 2026)** — spawn point dynamique au traverse : `ReturnPortalId` stocké sur `StagePortal`, destination calculée live (retour → spawnPoint stage → TargetX/Y fallback). Migration `AddPortalReturnPortalId`. Clic droit → dialog édition (PUT si edit, POST si create).
 - **Météo direction vent ✅ (juin 2026)** — `WeatherWindAngle float?` sur `MapStage`. `WeatherLayer.ts` : direction sin/cos depuis angle, `DEFAULT_WIND_ANGLE` par type. `GameWeatherPanel.vue` : compass 3×3 (8 directions + reset). Migration `AddWeatherWindAngle`.
 - **Toggle grille ✅ (juin 2026)** — `Map.ShowGrid: bool` (défaut `true`), migration `AddShowGrid`. Toggle dans `MapConfigDialog.vue` onglet Général. Grille rendue via overlay CSS (`linear-gradient`) dans `PixiStage.vue` — z-index 20, clippée aux dimensions carte, réactive pan/zoom via `computed`. `BackgroundLayer.drawGrid()` conservé vide (stub). `GameWeatherPanel.vue` → `PUT map/stage/save/config` (broadcast `StageUpdated`) au lieu de l'endpoint custom `/weather` (broadcast `WeatherChanged` sans handler). `WeatherWindAngle` ajouté dans `SaveMapStageConfig`.
+- **Garde-robe ✅ (juin 2026)** — `Character.WardrobeFolderId: Guid?`, migration `AddWardrobeFolder`. `GET /api/character/{id}/wardrobe` (images filtrées mimeType). `PUT /api/character/{id}/wardrobe/skin` → `TokenMediaFileId` + broadcast `CharacterUpdated`. `WardrobePanel.vue` grille vignettes, skin actif surligné violet. Radial menu : item `mdi-tshirt-crew` si `wardrobeFolderId` non null. `CharacterConfigDialog` Apparence : `q-select` dossiers aplatis. `TokenSprite.ts` : cross-fade 280ms ease-in-out quad sur changement texture (fade-in nouveau + fade-out ancien en parallèle).
 - **Phase 7 (partielle)** — Mesure distance ✅, dessin éphémère ✅. Reste : macros.
 - **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag → SVG overlay ligne + dots + label `"X.X c"`. Couleur joueur. **Partagé en temps réel** : `SendRuler/RulerUpdated` SignalR, règle distante en pointillé + nom. Auto-clear mouseup + timeout 3s.
 - **Outil dessin éphémère ✅ (juin 2026)** — Bouton mdi-brush dans GameToolDock, curseur crosshair. Click-drag = tracé freehand couleur joueur. Broadcast `SendDrawing/DrawingReceived` au mouseup. Fade CSS 5s (3s plein → 2s fondu ease-in), supprimé DOM à 5s. Composables : `useDrawingTool.ts`, `useSharedRuler.ts`.
@@ -342,6 +344,9 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - `TokenSprite.ts` — `animateTo(x, y)` : tween 220ms ease-out via Ticker Pixi sur chaque sprite
 - Premier positionnement : instantané. Moves suivants (local drop + SignalR `TokenUpdated`) : animés.
 - `stepTween()` tick séparé du tick animation conditions (deux `tickFn` indépendants)
+
+**Cross-fade skin garde-robe (juin 2026) :**
+- `TokenSprite.ts` — `loadImage()` : si sprite existant → nouveau sprite fade-in 0→opacité + ancien fade-out opacité→0 en parallèle, 280ms ease-in-out quad via `stepFade()`. Premier chargement : fade-in simple. Fade interrompu : sprites orphelins nettoyés. Tick séparé `fadeTickFn`.
 
 **Système de murs — état actuel (juin 2026) :**
 - ✅ Pose/édition : solid, invisible, door, window — CRUD complet + SignalR realtime

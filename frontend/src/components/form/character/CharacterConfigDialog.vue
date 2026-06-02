@@ -198,6 +198,29 @@
                 />
               </div>
             </div>
+
+            <div class="field-group">
+              <div class="field-label">Garde-robe</div>
+              <div class="field-desc">Dossier média contenant les variantes de skin pour ce jeton.</div>
+              <q-select
+                v-model="form.wardrobeFolderId"
+                :options="folderOptions"
+                label="Dossier garde-robe"
+                outlined dense dark color="primary"
+                emit-value map-options
+                clearable
+                class="dialog-input q-mt-sm"
+              >
+                <template #prepend>
+                  <q-icon name="mdi-tshirt-crew" color="primary" size="18px" />
+                </template>
+                <template #no-option>
+                  <q-item>
+                    <q-item-section class="text-grey-5 text-caption">Aucun dossier média créé pour ce personnage</q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+            </div>
           </q-tab-panel>
 
           <!-- VISION -->
@@ -429,6 +452,7 @@ const form = ref({
   lightVisibilityRange: 0 as number,
   isLore: false as boolean,
   hideNameForPlayers: false as boolean,
+  wardrobeFolderId: null as string | null,
 });
 
 const typeOptions = computed(() =>
@@ -444,6 +468,18 @@ const ownerOptions = computed(() => {
       }))
     : [];
 });
+
+interface FolderNode { id: string; name: string; subFolders?: FolderNode[] }
+function flattenFolders(nodes: FolderNode[], prefix = ''): { label: string; value: string }[] {
+  const result: { label: string; value: string }[] = [];
+  for (const f of nodes) {
+    const label = prefix ? `${prefix} / ${f.name}` : f.name;
+    result.push({ label, value: f.id });
+    if (f.subFolders?.length) result.push(...flattenFolders(f.subFolders, label));
+  }
+  return result;
+}
+const folderOptions = computed(() => flattenFolders(folders.value as unknown as FolderNode[]));
 
 const folders = ref([]);
 const creatingFolder = ref({
@@ -479,6 +515,7 @@ onMounted(async () => {
   form.value.lightVisibilityRange = c.lightVisibilityRange ?? 0;
   form.value.isLore = c.isLore ?? false;
   form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
+  form.value.wardrobeFolderId = c.wardrobeFolderId || null;
   creatingFolder.value = { entityId: c.id, entityType: 'Character', name: null, parentId: null };
   await refresh();
 });
@@ -530,6 +567,7 @@ async function submit() {
       lightVisibilityRange: form.value.lightVisibilityRange,
       isLore: form.value.isLore,
       hideNameForPlayers: form.value.hideNameForPlayers,
+      wardrobeFolderId: form.value.wardrobeFolderId || undefined,
       campaign: { id: campaignStore.currentCampaignId as string },
       inventory: props.character.inventory,
       tokens: props.character.tokens,

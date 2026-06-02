@@ -23,8 +23,8 @@ export const CharacterDtoSchema = z.object({
   campaign: z.lazy(() => CampaignLightDtoSchema),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
   mediaFileId: z.string(),
-  // Image spécifique pour le jeton (facultative, sinon fallback sur mediaFileId)
   tokenMediaFileId: z.string().optional(),
+  wardrobeFolderId: z.string().optional(),
 
   // Apparence du jeton sur la grille
   tokenWidthCells: z.number().optional(),

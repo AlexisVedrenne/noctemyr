@@ -1,4 +1,5 @@
-﻿using Noctaris.DTOs.World;
+﻿using Noctaris.DTOs.Media;
+using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using System.Threading.Tasks;
 
@@ -15,5 +16,7 @@ namespace Noctaris.Services.CharacterService
         Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId);
         Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
         Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, Guid userId, string? originClientId);
+        Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId);
+        Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId);
     }
 }

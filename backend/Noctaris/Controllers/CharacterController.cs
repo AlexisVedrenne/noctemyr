@@ -4,6 +4,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
 using Noctaris.Services.CharacterService;
 using System.Security.Claims;
+using Noctaris.DTOs.Media;
 
 [ApiController]
 [Route("api/character")]
@@ -138,6 +139,45 @@ public class CharacterController : ControllerBase
         catch (Exception ex)
         {
             return StatusCode(500, new { message = $"Erreur lors de la mise à jour de la fiche : {ex.Message}" });
+        }
+    }
+
+    [HttpGet("{id}/wardrobe")]
+    [Authorize]
+    public async Task<IActionResult> GetWardrobe([FromRoute] Guid id)
+    {
+        try
+        {
+            var images = await _characterService.GetWardrobeImages(id);
+            return Ok(images);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la récupération de la garde-robe : {ex.Message}" });
+        }
+    }
+
+    [HttpPut("{id}/wardrobe/skin")]
+    [Authorize]
+    public async Task<IActionResult> SetSkin([FromRoute] Guid id, [FromBody] SetWardrobeSkinDto body)
+    {
+        try
+        {
+            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, originClientId);
+            return Ok(dto);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la mise à jour du skin : {ex.Message}" });
         }
     }
 

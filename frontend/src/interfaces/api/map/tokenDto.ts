@@ -21,8 +21,8 @@ export const CharacterLightDtoSchema = z.object({
   inventory: z.string(),
   owner: z.lazy(() => OwnerDtoSchema),
   mediaFileId: z.string(),
-  // Image spécifique pour le jeton (facultative, sinon fallback sur mediaFileId)
   tokenMediaFileId: z.string().optional(),
+  wardrobeFolderId: z.string().optional(),
 
   // Apparence du jeton sur la grille
   tokenWidthCells: z.number().optional(),

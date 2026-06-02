@@ -36,6 +36,9 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("tokenMediaFileId")]
         public Guid? TokenMediaFileId { get; set; }
 
+        [JsonPropertyName("wardrobeFolderId")]
+        public Guid? WardrobeFolderId { get; set; }
+
         // Apparence du jeton
         [JsonPropertyName("tokenWidthCells")]
         public double TokenWidthCells { get; set; } = 1;

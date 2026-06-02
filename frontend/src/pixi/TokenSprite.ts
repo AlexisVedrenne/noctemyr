@@ -41,6 +41,15 @@ export class TokenSprite extends Container {
   private tickFn: () => void;
 
   private _positioned = false;
+
+  private fadeActive = false;
+  private fadeFromSprite: Sprite | null = null;
+  private fadeToSprite: Sprite | null = null;
+  private fadeTargetOpacity = 1;
+  private fadeElapsed = 0;
+  private readonly fadeDuration = 280;
+  private fadeTickFn: () => void;
+
   private tweenActive = false;
   private tweenStartX = 0;
   private tweenStartY = 0;
@@ -54,6 +63,7 @@ export class TokenSprite extends Container {
     super();
     this.tokenId = tokenId;
     this.ticker = ticker;
+    this.fadeTickFn = () => this.stepFade();
     this.tweenTickFn = () => this.stepTween();
 
     this.auraGfx = new Graphics();
@@ -164,19 +174,69 @@ export class TokenSprite extends Container {
     try {
       const texture = await loadTextureCached(url);
       if (this.loadedUrl !== url || this.destroyed) return;
-      if (!this.imageSprite) {
-        this.imageSprite = new Sprite();
-        this.addChildAt(this.imageSprite, this.getChildIndex(this.tokenGfx) + 1);
+
+      const newSprite = new Sprite();
+      newSprite.texture = texture;
+      newSprite.position.set(PAD, PAD);
+      newSprite.width = w;
+      newSprite.height = h;
+
+      if (this.imageSprite) {
+        // Cross-fade: old sprite fades out, new sprite fades in
+        newSprite.alpha = 0;
+        this.addChildAt(newSprite, this.getChildIndex(this.imageSprite) + 1);
+        if (this.fadeActive) {
+          // Abort previous fade — remove dangling sprites
+          this.ticker.remove(this.fadeTickFn);
+          if (this.fadeToSprite && !this.fadeToSprite.destroyed) this.fadeToSprite.destroy();
+          if (this.fadeFromSprite && !this.fadeFromSprite.destroyed) this.fadeFromSprite.destroy();
+          this.fadeActive = false;
+        }
+        this.fadeFromSprite = this.imageSprite;
+        this.fadeToSprite = newSprite;
+        this.fadeTargetOpacity = opacity;
+        this.fadeElapsed = 0;
+        this.imageSprite = newSprite;
+        this.fadeActive = true;
+        this.ticker.add(this.fadeTickFn);
+      } else {
+        // First load — fade in from 0
+        newSprite.alpha = 0;
+        this.addChildAt(newSprite, this.getChildIndex(this.tokenGfx) + 1);
+        this.imageSprite = newSprite;
+        this.fadeFromSprite = null;
+        this.fadeToSprite = newSprite;
+        this.fadeTargetOpacity = opacity;
+        this.fadeElapsed = 0;
+        if (!this.fadeActive) {
+          this.fadeActive = true;
+          this.ticker.add(this.fadeTickFn);
+        }
       }
-      this.imageSprite.texture = texture;
-      this.imageSprite.position.set(PAD, PAD);
-      this.imageSprite.width = w;
-      this.imageSprite.height = h;
-      this.imageSprite.alpha = opacity;
-      this.imageSprite.visible = true;
       this.tokenGfx.clear();
     } catch {
       this.loadedUrl = '';
+    }
+  }
+
+  private stepFade(): void {
+    this.fadeElapsed += this.ticker.deltaMS;
+    const t = Math.min(this.fadeElapsed / this.fadeDuration, 1);
+    const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; // ease-in-out quad
+    if (this.fadeToSprite && !this.fadeToSprite.destroyed) {
+      this.fadeToSprite.alpha = eased * this.fadeTargetOpacity;
+    }
+    if (this.fadeFromSprite && !this.fadeFromSprite.destroyed) {
+      this.fadeFromSprite.alpha = (1 - eased) * this.fadeTargetOpacity;
+    }
+    if (t >= 1) {
+      this.ticker.remove(this.fadeTickFn);
+      this.fadeActive = false;
+      if (this.fadeFromSprite && !this.fadeFromSprite.destroyed) {
+        this.fadeFromSprite.destroy();
+      }
+      this.fadeFromSprite = null;
+      this.fadeToSprite = null;
     }
   }
 
@@ -325,6 +385,10 @@ export class TokenSprite extends Container {
   }
 
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    if (this.fadeActive) {
+      this.ticker.remove(this.fadeTickFn);
+      this.fadeActive = false;
+    }
     if (this.tweenActive) {
       this.ticker.remove(this.tweenTickFn);
       this.tweenActive = false;

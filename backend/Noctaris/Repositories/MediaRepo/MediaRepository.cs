@@ -260,7 +260,21 @@ namespace Noctaris.Repositories.MediaRepo
             {
                 throw new Exception("Impossinle de supprimer le media", ex);
             }
+        }
 
+        public async Task<ICollection<MediaFile>> FetchFilesByFolderIdAsync(Guid folderId)
+        {
+            try
+            {
+                return await _context.MediaFiles
+                    .Where(f => f.FolderId == folderId && f.MimeType != null && f.MimeType.StartsWith("image/"))
+                    .OrderBy(f => f.Name)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible de récupérer les fichiers du dossier.", ex);
+            }
         }
     }
 }

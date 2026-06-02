@@ -209,6 +209,9 @@ namespace Noctaris.Migrations
                     b.Property<double>("VisionRangeMeters")
                         .HasColumnType("double precision");
 
+                    b.Property<Guid?>("WardrobeFolderId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CampaignId");

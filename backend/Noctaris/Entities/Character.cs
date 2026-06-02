@@ -20,6 +20,7 @@ namespace Noctaris.Entities
         // Média
         public Guid? MediaFileId { get; set; }        // Image principale
         public Guid? TokenMediaFileId { get; set; }   // Image spécifique pour le jeton
+        public Guid? WardrobeFolderId { get; set; }   // Dossier média source des skins de garde-robe
 
         // Apparence du jeton sur la grille
         public double TokenWidthCells { get; set; } = 1;

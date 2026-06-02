@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Noctaris.DTOs.Media;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -187,6 +188,7 @@ namespace Noctaris.Services.CharacterService
                 character.Inventory = characterDto.Inventory ?? string.Empty;
                 character.MediaFileId = characterDto.MediaFileId;
                 character.TokenMediaFileId = characterDto.TokenMediaFileId;
+                character.WardrobeFolderId = characterDto.WardrobeFolderId;
 
                 // --- Apparence du jeton ---
                 character.TokenWidthCells = characterDto.TokenWidthCells;
@@ -328,6 +330,38 @@ namespace Noctaris.Services.CharacterService
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour la fiche.", ex); }
+        }
+
+        public async Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId)
+        {
+            try
+            {
+                var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
+                if (character == null) throw new AppException("Personnage introuvable.", 404);
+                if (character.WardrobeFolderId == null) return new List<MediaFileDto>();
+                var files = await _mediaRepository.FetchFilesByFolderIdAsync(character.WardrobeFolderId.Value);
+                return _mapper.Map<ICollection<MediaFileDto>>(files);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les images de garde-robe.", ex); }
+        }
+
+        public async Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId)
+        {
+            try
+            {
+                var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
+                if (character == null) throw new AppException("Personnage introuvable.", 404);
+                character.TokenMediaFileId = mediaFileId;
+                character.UpdatedAt = DateTime.UtcNow;
+                await _characterRepository.UpdateCharacterAsync(character);
+                var dto = _mapper.Map<CharacterDto>(character);
+                if (originClientId != null)
+                    await _realtime.BroadcastCharacterUpdated(character.Campaign.Id.ToString(), dto, originClientId);
+                return dto;
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour le skin.", ex); }
         }
 
         public async Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign)

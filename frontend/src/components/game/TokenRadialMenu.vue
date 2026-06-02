@@ -57,6 +57,7 @@ const emit = defineEmits<{
   (e: 'addCondition', tokenId: string, defId: string): void;
   (e: 'removeCondition', tokenId: string, conditionId: string): void;
   (e: 'deleteToken', tokenId: string): void;
+  (e: 'openWardrobe', tokenId: string, position: { x: number; y: number }): void;
 }>();
 
 const RADIUS = 52;
@@ -75,6 +76,8 @@ interface MenuItem {
   action: () => void;
 }
 
+const hasWardrobe = computed(() => !!props.token.character?.wardrobeFolderId);
+
 const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
   if (canManage.value) {
@@ -85,6 +88,17 @@ const menuItems = computed<MenuItem[]>(() => {
       color: showConditions.value ? 'accent' : 'white',
       action: () => { showConditions.value = !showConditions.value; },
     });
+    if (hasWardrobe.value) {
+      items.push({
+        key: 'wardrobe',
+        label: 'Garde-robe',
+        icon: 'mdi-tshirt-crew',
+        action: () => {
+          emit('openWardrobe', props.token.id, props.position);
+          emit('close');
+        },
+      });
+    }
   }
   if (props.isMJ) {
     items.push({

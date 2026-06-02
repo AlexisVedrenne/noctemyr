@@ -514,6 +514,16 @@
       @addCondition="onAddCondition"
       @removeCondition="onRemoveCondition"
       @deleteToken="onRadialDeleteToken"
+      @openWardrobe="onOpenWardrobe"
+    />
+
+    <WardrobePanel
+      v-if="wardrobeState.token"
+      :characterId="wardrobeState.token.character!.id"
+      :position="wardrobeState.position"
+      :currentSkinId="wardrobeState.token.character?.tokenMediaFileId"
+      @close="wardrobeState.token = null"
+      @skinSet="onWardrobeSkinSet"
     />
 
     <MapPinViewer
@@ -617,6 +627,7 @@ import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
+import WardrobePanel from 'src/components/game/WardrobePanel.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
@@ -1313,6 +1324,21 @@ async function onRadialDeleteToken(tokenId: string) {
   if (!stageId) return;
   radialMenu.value.token = null;
   await tokenStore.deleteToken(stageId, tokenId);
+}
+
+// Wardrobe
+const wardrobeState = ref<{ token: TokenDto | null; position: { x: number; y: number } }>({
+  token: null,
+  position: { x: 0, y: 0 },
+});
+function onOpenWardrobe(tokenId: string, position: { x: number; y: number }) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  const token = tokenStore.tokensByStage[stageId]?.find((t) => t.id === tokenId) ?? null;
+  wardrobeState.value = { token, position: { x: position.x + 64, y: position.y - 80 } };
+}
+function onWardrobeSkinSet() {
+  wardrobeState.value.token = null;
 }
 
 // Map stage style

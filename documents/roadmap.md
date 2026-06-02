@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 2 juin 2026 (grille CSS overlay ✅, WeatherChanged SignalR ✅, garde-robe en attente)
+> Document vivant. Dernière mise à jour : 2 juin 2026 (garde-robe ✅, cross-fade skin ✅)
 
 ---
 
@@ -56,39 +56,15 @@ World
 | **Grille CSS** | Toggle `ShowGrid` sur `Map` (migration `AddShowGrid`). Grille rendue via overlay CSS dans `PixiStage.vue` (linear-gradient, z-index 20, clippée aux dimensions carte, réactive pan/zoom) — remplace le rendu Pixi invisible. |
 | **WeatherChanged SignalR** | `WeatherChanged` broadcast côté serveur mais jamais capté côté clients. Fix : `windAngle` ajouté au broadcast backend (4 fichiers C#), `onWeatherChanged` ajouté dans `Handlers` + `realtime.ts`, handler dans `useGameRealtimeHandlers` patche le store (`weatherType/intensity/windAngle/soundEnabled/soundVolume`). Audio et Pixi réactifs via watchers existants sur `currentStage`. |
 | **Walls** | Pose fluide click-drag, anchor indicator, clic droit cancel, snap grille, magnétisme, fenêtres dynamiques, fix earcut vision, collision sub-grid flush |
+| **Garde-robe** | `Character.WardrobeFolderId: Guid?` (migration `AddWardrobeFolder`). `GET /api/character/{id}/wardrobe` retourne images du dossier. `PUT /api/character/{id}/wardrobe/skin` met à jour `TokenMediaFileId` + broadcast `CharacterUpdated`. `WardrobePanel.vue` — grille vignettes, skin actif surligné. Radial menu : item `mdi-tshirt-crew` visible si `wardrobeFolderId` non null. `CharacterConfigDialog` onglet Apparence : sélecteur dossier (arbre aplati). Cross-fade Pixi 280ms ease-in-out quad sur changement de texture. |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
 
-**Migrations appliquées (34) :** Init → … → AddWeatherWindAngle *(détail dans CLAUDE.md)*
+**Migrations appliquées (35) :** Init → … → AddShowGrid *(détail dans CLAUDE.md)*
+**Migration en attente :** `AddWardrobeFolder` — lancer `dotnet ef migrations add AddWardrobeFolder && dotnet ef database update`
 
 ---
 
 ## À faire
-
----
-
-### Feature — Garde-robe (Token Wardrobe)
-
-Permet au MJ (et à l'owner joueur) de changer l'apparence d'un token directement sur la carte, en piochant dans un dossier média configuré sur le personnage.
-
-**Modèle de données :**
-- `Character.WardrobeFolderId: Guid?` — dossier média source des variantes de skin
-- Migration `AddWardrobeFolder`
-
-**Backend :**
-- `GET /api/character/{id}/wardrobe` — retourne les `MediaFile` du dossier `WardrobeFolderId` (images uniquement)
-- `PUT /api/character/{id}/wardrobe/skin` — body `{ mediaFileId }` → met à jour `Character.TokenMediaFileId` + broadcast SignalR `CharacterUpdated`
-- Pas d'entité dédiée : les variantes = les fichiers images du dossier média
-
-**Frontend :**
-- `CharacterConfigDialog.vue` onglet Apparence — ajouter un sélecteur de dossier (`MediaExplorer` en mode sélection dossier) pour `wardrobeFolderId`
-- `TokenRadialMenu.vue` — ajouter item "Garde-robe" (icône `mdi-tshirt-crew`) visible MJ + owner joueur
-- `WardrobePanel.vue` (nouveau composant) — grille de vignettes des images du dossier, image active surlignée, clic → `PUT /api/character/{id}/wardrobe/skin` → SignalR met à jour tous les clients
-- `TokenSprite.ts` reçoit déjà la mise à jour via `CharacterUpdated` → re-render automatique
-
-**Règles :**
-- Si `WardrobeFolderId` null → item "Garde-robe" masqué dans le radial menu
-- Seules les images (`mimeType.startsWith('image/')`) sont affichées
-- MJ peut changer le skin de n'importe quel token ; joueur uniquement ses tokens owned
 
 ---
 
