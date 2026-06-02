@@ -10,7 +10,7 @@ import dialog from 'src/plugin/dialog';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
-import { tokenMovementBlocked, clampMovementToWall } from 'src/pixi/wallCollision';
+import { tokenMovementBlocked, clampMovementToWall, wallsInteriorIntersectAABB } from 'src/pixi/wallCollision';
 
 export interface PixiStageApi {
   showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
@@ -91,10 +91,12 @@ export function useTokenInteraction(
       const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
       const clamped = clampToStage(x, y, wCells, hCells);
       if (!getIsMJ()) {
-        // Slide token flush against walls instead of stopping a full grid-cell away.
+        // Slide token flush against walls. Post-check: reject if wall cuts too deep into token body.
         const moved = clampMovementToWall(ghostX, ghostY, clamped.x, clamped.y, wCells, hCells, getGridSize(), getWalls());
-        ghostX = moved.x;
-        ghostY = moved.y;
+        if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, getGridSize(), getWalls())) {
+          ghostX = moved.x;
+          ghostY = moved.y;
+        }
       } else {
         ghostX = clamped.x;
         ghostY = clamped.y;
@@ -203,13 +205,38 @@ export function useTokenInteraction(
     const wCells = t.character.tokenWidthCells ?? 1;
     const hCells = t.character.tokenHeightCells ?? 1;
     const snapped = snapToGrid(t.positionX, t.positionY);
+    const isOnGridX = Math.abs(t.positionX - snapped.x) <= 1;
+    const isOnGridY = Math.abs(t.positionY - snapped.y) <= 1;
+    const isOnGrid = isOnGridX && isOnGridY;
+    // On the axis being moved: always start from snapped grid position (re-aligns to grid).
+    // On the axis not being moved: preserve sub-grid offset so tokens flush against a wall
+    // slide along it without snapping sideways.
+    const baseX = (dxCells !== 0 || isOnGridX) ? snapped.x : t.positionX;
+    const baseY = (dyCells !== 0 || isOnGridY) ? snapped.y : t.positionY;
     const target = clampToStage(
-      snapped.x + dxCells * getGridSize(),
-      snapped.y + dyCells * getGridSize(),
+      baseX + dxCells * getGridSize(),
+      baseY + dyCells * getGridSize(),
       wCells,
       hCells,
     );
-    if (tokenMovementBlocked(snapped.x, snapped.y, target.x, target.y, wCells, hCells, getGridSize(), getWalls())) return;
+    if (tokenMovementBlocked(baseX, baseY, target.x, target.y, wCells, hCells, getGridSize(), getWalls())) {
+      // Slide flush against the wall when starting from a grid-aligned position.
+      // isOnGrid guard prevents re-sliding when token is already at a sub-grid wall position.
+      if (isOnGrid) {
+        const slideTo = clampMovementToWall(baseX, baseY, target.x, target.y, wCells, hCells, getGridSize(), getWalls());
+        const movedEnough = Math.abs(slideTo.x - baseX) > 2 || Math.abs(slideTo.y - baseY) > 2;
+        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, getGridSize(), getWalls());
+        if (movedEnough && noWallInside) {
+          handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
+          if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
+          keyboardMoveTimeout = setTimeout(() => {
+            const t2 = getTokens().find((tk) => tk.id === id);
+            if (t2) void handleMoveFinal({ tokenId: id, x: t2.positionX, y: t2.positionY });
+          }, 500);
+        }
+      }
+      return;
+    }
     handleMove({ tokenId: t.id, x: target.x, y: target.y });
     if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
     keyboardMoveTimeout = setTimeout(() => {

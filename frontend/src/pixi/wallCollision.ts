@@ -33,6 +33,62 @@ function raySegT(
   return t;
 }
 
+// Liang-Barsky segment clip against a shrunk AABB interior.
+// Returns true if the segment has a positive-length intersection with the interior.
+function segmentIntersectsAABBInterior(
+  wx1: number, wy1: number, wx2: number, wy2: number,
+  left: number, right: number, top: number, bottom: number,
+): boolean {
+  if (wx1 > right && wx2 > right) return false;
+  if (wx1 < left && wx2 < left) return false;
+  if (wy1 > bottom && wy2 > bottom) return false;
+  if (wy1 < top && wy2 < top) return false;
+  const dx = wx2 - wx1, dy = wy2 - wy1;
+  let t0 = 0, t1 = 1;
+  const checks: [number, number][] = [
+    [-dx, wx1 - left],
+    [dx, right - wx1],
+    [-dy, wy1 - top],
+    [dy, bottom - wy1],
+  ];
+  for (const [p, q] of checks) {
+    if (Math.abs(p) < 1e-10) {
+      if (q < 0) return false;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+    if (t0 >= t1) return false;
+  }
+  return true;
+}
+
+/**
+ * True if any blocking wall passes through the interior of the token's bounding box.
+ * Used to validate that a clamped position doesn't land the token inside a wall.
+ * maxClipPx: how many px into the AABB is still considered "touching the edge" (not interior).
+ * Default = gridSize/8 so minor sub-pixel rounding is allowed but deep cuts are blocked.
+ */
+export function wallsInteriorIntersectAABB(
+  x: number, y: number,
+  wCells: number, hCells: number,
+  gridSize: number,
+  walls: WallDto[],
+  maxClipPx = gridSize / 8,
+): boolean {
+  const w = wCells * gridSize, h = hCells * gridSize;
+  const eps = Math.max(1.5, maxClipPx);
+  const left = x + eps, right = x + w - eps;
+  const top = y + eps, bottom = y + h - eps;
+  if (right <= left || bottom <= top) return false;
+  for (const wall of walls) {
+    if (!isBlockingWall(wall)) continue;
+    if (segmentIntersectsAABBInterior(wall.x1, wall.y1, wall.x2, wall.y2, left, right, top, bottom)) return true;
+  }
+  return false;
+}
+
 function isBlockingWall(wall: WallDto): boolean {
   if (wall.type === 'solid' || wall.type === 'invisible') return true;
   if (wall.type === 'door' || wall.type === 'window') return !wall.isDoorOpen;
