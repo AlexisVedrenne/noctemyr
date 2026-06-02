@@ -207,12 +207,58 @@
                 </div>
                 <div class="section-block-body">
                   <div class="system-display">
-                    <q-icon name="mdi-dice-d20" size="28px" class="system-icon" />
-                    <div>
+                    <img
+                      v-if="currentSystem?.iconUrl"
+                      :src="currentSystem.iconUrl"
+                      class="system-icon-img"
+                      alt=""
+                    />
+                    <q-icon v-else name="mdi-dice-d20" size="28px" class="system-icon" />
+                    <div class="system-info">
                       <div class="system-label">{{ currentSystemLabel }}</div>
                       <div class="field-hint">Clé : {{ campaignStore.currentCampaign?.gameSystemKey ?? '—' }}</div>
                     </div>
+                    <q-btn
+                      v-if="currentSystem"
+                      flat round dense
+                      icon="mdi-information-outline"
+                      color="purple-3"
+                      size="sm"
+                      @click="systemInfoOpen = true"
+                    />
                   </div>
+
+                  <!-- Description courte -->
+                  <div v-if="currentSystem?.description" class="system-description">
+                    {{ currentSystem.description }}
+                  </div>
+
+                  <!-- Popup règles complètes -->
+                  <q-dialog v-model="systemInfoOpen">
+                    <div class="system-info-dialog">
+                      <div class="system-info-header">
+                        <img
+                          v-if="currentSystem?.iconUrl"
+                          :src="currentSystem.iconUrl"
+                          class="system-info-icon"
+                          alt=""
+                        />
+                        <q-icon v-else name="mdi-dice-d20" size="28px" color="primary" />
+                        <span class="system-info-title">{{ currentSystem?.label }}</span>
+                        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="systemInfoOpen = false" />
+                      </div>
+                      <div v-if="currentSystem?.description" class="system-info-description">
+                        {{ currentSystem.description }}
+                      </div>
+                      <div v-if="currentSystem?.rulesContent" class="system-info-rules">
+                        <div class="system-info-rules-title">Règles</div>
+                        <pre class="system-info-rules-content">{{ currentSystem.rulesContent }}</pre>
+                      </div>
+                      <div v-if="!currentSystem?.description && !currentSystem?.rulesContent" class="system-info-empty">
+                        Aucune description disponible.
+                      </div>
+                    </div>
+                  </q-dialog>
                 </div>
               </div>
             </div>
@@ -270,6 +316,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
+import { GameSystemStore } from 'src/stores/gameSystem';
 import { MediaStore } from 'src/stores/media';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
@@ -306,23 +353,18 @@ const saving = ref(false);
 const searchUserId = ref('');
 const newPlayerRole = ref('Player');
 const addingPlayer = ref(false);
-const rulesetLabels: Record<string, string> = {
-  'dnd5e': 'Donjons & Dragons 5e',
-  'pf2e': 'Pathfinder 2e',
-  'coc7': 'Call of Cthulhu 7e',
-  'savage': 'Savage Worlds',
-  'gurps': 'GURPS',
-  'osr': 'OSR / Retroclone',
-  'wfrp': 'Warhammer Fantasy RPG',
-  'starfinder': 'Starfinder',
-  'simple-jdr': 'Simple JDR',
-  'custom': 'Personnalisé',
-};
+const gameSystemStore = GameSystemStore();
 
 const currentSystemLabel = computed(() => {
   const key = campaignStore.currentCampaign?.gameSystemKey ?? '';
-  return rulesetLabels[key] ?? key;
+  return gameSystemStore.getLabel(key);
 });
+
+const currentSystem = computed(() =>
+  gameSystemStore.getByKey(campaignStore.currentCampaign?.gameSystemKey ?? '')
+);
+
+const systemInfoOpen = ref(false);
 
 const engine = ref({
   ruleset: {
@@ -377,6 +419,7 @@ const roleOptions = [
 const savingSettings = ref(false);
 
 onMounted(async () => {
+  if (!gameSystemStore.loaded) await gameSystemStore.fetchAll();
   const c = campaignStore.currentCampaign;
   name.value = c?.name ?? '';
   description.value = c?.description ?? '';
@@ -770,11 +813,124 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
   flex-shrink: 0;
 }
 
+.system-icon-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.system-info {
+  flex: 1;
+}
+
 .system-label {
   font-family: 'Inter', sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: #EEF2FF;
+}
+
+.system-description {
+  padding: 0 4px 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(238, 242, 255, 0.55);
+  line-height: 1.5;
+}
+
+/* System info dialog */
+.system-info-dialog {
+  width: 480px;
+  max-width: 96vw;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.95);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.system-info-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.system-info-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.system-info-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.system-info-description {
+  padding: 16px 20px 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(238, 242, 255, 0.80);
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+.system-info-rules {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  padding: 0 20px 20px;
+}
+
+.system-info-rules-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(165, 180, 252, 0.45);
+  margin-bottom: 8px;
+}
+
+.system-info-rules-content {
+  flex: 1;
+  overflow-y: auto;
+  font-family: 'Inter', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(238, 242, 255, 0.70);
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.10);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 2px; }
+}
+
+.system-info-empty {
+  padding: 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.45);
+  text-align: center;
 }
 
 /* Buttons */

@@ -42,6 +42,7 @@ namespace Noctaris.Data
         public DbSet<LightSource> LightSources { get; set; }
         public DbSet<Playlist> Playlists { get; set; }
         public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
+        public DbSet<GameSystemDefinition> GameSystemDefinitions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -290,7 +291,33 @@ namespace Noctaris.Data
                 .HasForeignKey(l => l.MapStageId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<GameSystemDefinition>()
+                .HasIndex(g => g.Key)
+                .IsUnique();
+
+            modelBuilder.Entity<GameSystemDefinition>()
+                .Property(g => g.ConfigJson)
+                .HasColumnType("jsonb");
+
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
+
+            modelBuilder.Entity<GameSystemDefinition>().HasData(
+                new GameSystemDefinition
+                {
+                    Id = Guid.Parse("a0000001-0000-0000-0000-000000000001"),
+                    Key = "simple-jdr",
+                    Label = "Simple JDR",
+                    Description = "Système généraliste minimaliste. 4 stats (Force, Agilité, Esprit, Social), pool de 12 points, PV, Mana, Défense.",
+                    RulesContent = null,
+                    IconUrl = null,
+                    ConfigJson = null,
+                    IsVisible = true,
+                    IsDeprecated = false,
+                    SortOrder = 0,
+                    CreatedAt = utcDate,
+                    UpdatedAt = utcDate,
+                }
+            );
 
             modelBuilder.Entity<ConditionDefinition>().HasData(
                 new ConditionDefinition { Id = Guid.Parse("c0000001-0000-0000-0000-000000000001"), Key = "poisoned",    Label = "Empoisonné",   IconMdi = "mdi-skull-crossbones", Color = "#4caf50", AnimationType = "pulse",  AnimationSpeed = "slow",   ShowAura = true,  AuraSize = "small",  CreatedAt = utcDate, UpdatedAt = utcDate },

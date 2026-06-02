@@ -18,6 +18,8 @@ namespace Noctaris.GameSystems
             return system;
         }
 
+        public bool Has(string key) => _systems.ContainsKey(key);
+
         public IEnumerable<IGameSystem> All => _systems.Values;
     }
 }

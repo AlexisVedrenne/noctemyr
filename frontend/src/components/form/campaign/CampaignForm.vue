@@ -69,20 +69,92 @@
         </q-input>
 
         <!-- Système de jeu (création uniquement) -->
-        <q-select
-          v-if="!isEdit"
-          v-model="form.gameSystemKey"
-          :options="gameSystemOptions"
-          label="Système de jeu"
-          outlined dense dark
-          color="primary"
-          emit-value map-options
-          class="dialog-input"
-        >
-          <template #prepend>
-            <q-icon name="mdi-dice-multiple-outline" color="primary" size="18px" />
-          </template>
-        </q-select>
+        <div v-if="!isEdit" class="system-select-wrapper">
+          <q-select
+            v-model="form.gameSystemKey"
+            :options="gameSystemOptions"
+            label="Système de jeu"
+            outlined dense dark
+            color="primary"
+            emit-value map-options
+            class="dialog-input"
+          >
+            <template #prepend>
+              <img
+                v-if="selectedSystem?.iconUrl"
+                :src="selectedSystem.iconUrl"
+                class="system-option-icon"
+                alt=""
+              />
+              <q-icon v-else name="mdi-dice-multiple-outline" color="primary" size="18px" />
+            </template>
+            <template #option="scope">
+              <q-item v-bind="scope.itemProps" class="system-option-item">
+                <q-item-section avatar>
+                  <img
+                    v-if="scope.opt.iconUrl"
+                    :src="scope.opt.iconUrl"
+                    class="system-option-icon"
+                    alt=""
+                  />
+                  <q-icon v-else name="mdi-dice-multiple-outline" color="primary" size="20px" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label class="system-option-label">{{ scope.opt.label }}</q-item-label>
+                  <q-item-label caption class="system-option-desc" v-if="scope.opt.description">
+                    {{ scope.opt.description }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-btn
+                    flat round dense
+                    icon="mdi-information-outline"
+                    size="sm"
+                    color="purple-3"
+                    @click.stop="openSystemInfo(gameSystemStore.getByKey(scope.opt.value))"
+                  />
+                </q-item-section>
+              </q-item>
+            </template>
+            <template #append>
+              <q-btn
+                v-if="selectedSystem"
+                flat round dense
+                icon="mdi-information-outline"
+                size="sm"
+                color="purple-3"
+                @click.stop="openSystemInfo(selectedSystem)"
+              />
+            </template>
+          </q-select>
+        </div>
+
+        <!-- Popup info système -->
+        <q-dialog v-model="systemInfoOpen">
+          <div class="system-info-dialog">
+            <div class="system-info-header">
+              <img
+                v-if="systemInfoTarget?.iconUrl"
+                :src="systemInfoTarget.iconUrl"
+                class="system-info-icon"
+                alt=""
+              />
+              <q-icon v-else name="mdi-dice-multiple-outline" size="28px" color="primary" />
+              <span class="system-info-title">{{ systemInfoTarget?.label }}</span>
+              <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="systemInfoOpen = false" />
+            </div>
+            <div v-if="systemInfoTarget?.description" class="system-info-description">
+              {{ systemInfoTarget.description }}
+            </div>
+            <div v-if="systemInfoTarget?.rulesContent" class="system-info-rules">
+              <div class="system-info-rules-title">Règles</div>
+              <pre class="system-info-rules-content">{{ systemInfoTarget.rulesContent }}</pre>
+            </div>
+            <div v-if="!systemInfoTarget?.description && !systemInfoTarget?.rulesContent" class="system-info-empty">
+              Aucune description disponible.
+            </div>
+          </div>
+        </q-dialog>
 
       </div>
 
@@ -108,9 +180,10 @@ import { ref, computed, onMounted } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
+import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
-import { GAME_SYSTEM_LABELS } from 'src/game-systems';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -126,16 +199,35 @@ const props = defineProps<{
 
 const route = useRoute();
 const campaignStore = CampaignStore();
+const gameSystemStore = GameSystemStore();
 const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
 const errors = ref({ name: '', description: '' });
 
-const gameSystemOptions = Object.entries(GAME_SYSTEM_LABELS).map(([key, label]) => ({
-  value: key,
-  label,
-}));
+const gameSystemOptions = computed(() =>
+  gameSystemStore.visibleSystems.map(s => ({
+    value: s.key,
+    label: s.label,
+    iconUrl: s.iconUrl,
+    description: s.description,
+    rulesContent: s.rulesContent,
+  }))
+);
+
+const selectedSystem = computed(() =>
+  gameSystemStore.getByKey(form.value.gameSystemKey ?? 'simple-jdr')
+);
+
+const systemInfoOpen = ref(false);
+const systemInfoTarget = ref<GameSystemDto | null>(null);
+
+function openSystemInfo(sys: GameSystemDto | undefined | null) {
+  if (!sys) return;
+  systemInfoTarget.value = sys;
+  systemInfoOpen.value = true;
+}
 
 const form = ref<CampaignDto>({
   name: '',
@@ -145,7 +237,8 @@ const form = ref<CampaignDto>({
   worldId: String(route.params.id || ''),
 });
 
-onMounted(() => {
+onMounted(async () => {
+  if (!gameSystemStore.loaded) await gameSystemStore.fetchAll();
   if (props.campaign) {
     form.value = {
       id: props.campaign.id,
@@ -386,5 +479,131 @@ async function submitForm() {
     box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
     transform: translateY(-1px);
   }
+}
+
+// ── System select ──
+.system-select-wrapper {
+  position: relative;
+}
+
+.system-option-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.system-option-item {
+  min-height: 44px;
+}
+
+.system-option-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #EEF2FF;
+  font-weight: 500;
+}
+
+.system-option-desc {
+  font-size: 11px;
+  color: rgba(165, 180, 252, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+// ── System info dialog ──
+.system-info-dialog {
+  width: 480px;
+  max-width: 96vw;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 56, 0.95);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.system-info-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
+  flex-shrink: 0;
+}
+
+.system-info-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.system-info-title {
+  flex: 1;
+  font-family: 'Gloock', serif;
+  font-size: 1rem;
+  color: #EEF2FF;
+}
+
+.system-info-description {
+  padding: 16px 20px 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(238, 242, 255, 0.80);
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+.system-info-rules {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  padding: 0 20px 20px;
+}
+
+.system-info-rules-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(165, 180, 252, 0.45);
+  margin-bottom: 8px;
+}
+
+.system-info-rules-content {
+  flex: 1;
+  overflow-y: auto;
+  font-family: 'Inter', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(238, 242, 255, 0.70);
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.10);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 2px; }
+}
+
+.system-info-empty {
+  padding: 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(165, 180, 252, 0.45);
+  text-align: center;
 }
 </style>
