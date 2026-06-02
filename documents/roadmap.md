@@ -68,6 +68,20 @@ World
 
 ---
 
+### Feature Responsive ⚡ PRIORITÉ
+
+- [ ] Rendre l'ensemble du site entièrement responsive
+- [ ] **Exception :** `GamePage` exclue (VTT desktop uniquement)
+
+---
+
+### Feature Walls ⚡ PRIORITÉ
+
+- [ ] **Collision trop large** — token bloqué dès qu'une case intersecte le mur ; le token doit pouvoir se coller visuellement au trait du mur. Réduire la marge de collision pour coller à la limite visuelle réelle.
+- [ ] **Vision porte en temps réel** — actuellement le recalcul vision/fog ne se déclenche qu'au déplacement du token. Ouvrir/fermer une porte doit déclencher immédiatement le recalcul fog of war et vision pour tous les tokens du stage.
+
+---
+
 ### Phase 7 — Expérience de jeu avancée (suite)
 
 - [ ] **Macros** — raccourcis pour actions répétées (lancer un jet, appliquer un effet)

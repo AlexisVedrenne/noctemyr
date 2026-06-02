@@ -545,6 +545,7 @@ watch(
     syncLights();
     if (props.fogConfig) {
       fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
+      fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
     }
   },
   { deep: true },

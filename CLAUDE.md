@@ -320,6 +320,8 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Phase 5 ✅ COMPLÈTE (juin 2026)** — systèmes de jeu : `IGameSystem`, `GameSystemRegistry`, Simple JDR complet (stats, armes, sorts, fiche Vue).
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
+- **Collision murs flush ✅ (juin 2026)** — `clampMovementToWall` : marge 1px supprimée. Token s'arrête bord visuel flush contre le mur (`minT` direct, plus de `safeT`). Pour murs sur ligne de grille, token atterrit sur position grille correcte.
+- **Vision porte temps réel ✅ (juin 2026)** — Ouverture/fermeture porte déclenche maintenant `updateCurrentVision` immédiatement. Fix : le watcher `walls` dans `PixiStage.vue` appelle `fogLayer.updateCurrentVision(visionShapes, lightShapes)` après `buildBaseFog`. Le `computed` `visionShapes` dépend de `walls` → recalcul polygones automatique.
 - **Drag & drop médias ✅ (juin 2026)** — `MediaExplorer.vue` panneau droit accepte le drop natif OS. Counter-based (`dragCounter`) évite flicker. Overlay visuel + validation `accept`. Upload dans `selectedFolderId` courant.
 - **Fiche déplaçable ✅ (juin 2026)** — `CharacterSheetDialog.vue` mode standard : drag depuis `.dialog-header`, `transform: translate` sur `.sheet-card`. Position persistée dans `localStorage` (`noctaris:sheet-dialog-pos`), restaurée au mount. Mode panel inchangé.
 - **Bug portails ✅ (juin 2026)** — spawn point dynamique au traverse : `ReturnPortalId` stocké sur `StagePortal`, destination calculée live (retour → spawnPoint stage → TargetX/Y fallback). Migration `AddPortalReturnPortalId`. Clic droit → dialog édition (PUT si edit, POST si create).
@@ -360,6 +362,8 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - ✅ **Magnet murs** : toujours actif, seuil `min(gridSize×0.4, 28px)`. Snape sur le point le plus proche sur tout segment (endpoint ET corps) via projection `t = clamp(dot/lenSq, 0,1)`. Priorité sur grid snap. Indicateur violet dans WallLayer. Anchor exclu pour éviter auto-snap sur départ segment.
 - ✅ **Ergonomie tracé** : click-drag pose anchor au mousedown + crée le mur au mouseup (seuil 10px). Indicateur anchor blanc visible. Clic droit avec anchor actif = annule segment (sans supprimer de mur).
 - ✅ **Bug mini-walls magnet corrigé (juin 2026)** : `setSuppressNextClick(true)` toujours mis au mousedown en mode wall draw (plus seulement si drag ≥ 10px). Sans ça : mousedown crée le mur + déplace anchor vers P2 → événement `click` réappelle `onWallClick` → magnet exclut P2 (anti-self-snap) → snap retourne coords brutes du curseur → mini-wall parasite. Fix dans `GamePage.vue` `onPointerDownWrapped`.
+- ✅ **Collision flush murs (juin 2026)** : marge 1px supprimée dans `clampMovementToWall` — token flush contre mur au drag.
+- ✅ **Vision porte temps réel (juin 2026)** : `PixiStage.vue` walls watcher appelle `updateCurrentVision` → fog recalculé immédiatement à l'ouverture/fermeture porte.
 
 **Règles vision murs :** solid + invisible + door-fermée → bloquent. door-ouverte + window (toujours) → laissent passer.
 **Règles collision murs :** solid + invisible + door-fermée + window-fermée → bloquent. door-ouverte + window-ouverte → laissent passer.

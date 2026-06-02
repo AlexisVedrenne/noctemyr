@@ -114,11 +114,8 @@ export function clampMovementToWall(
 
   if (minT >= 1.0 - 1e-6) return { x: newX, y: newY };
 
-  // Stop 1 px before the wall to avoid exact-overlap artifacts.
-  const len = Math.sqrt(dx * dx + dy * dy);
-  const safeT = Math.max(0, minT - 1 / len);
   return {
-    x: Math.round(oldX + dx * safeT),
-    y: Math.round(oldY + dy * safeT),
+    x: Math.round(oldX + dx * minT),
+    y: Math.round(oldY + dy * minT),
   };
 }
