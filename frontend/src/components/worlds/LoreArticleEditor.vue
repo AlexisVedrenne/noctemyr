@@ -21,7 +21,7 @@
 
           <q-btn
             no-caps unelevated
-            :label="initial ? 'Enregistrer' : 'Publier'"
+            :label="isMobile ? undefined : (initial ? 'Enregistrer' : 'Publier')"
             icon="check"
             class="btn-save"
             :loading="saving"
@@ -87,6 +87,9 @@ import { ref, computed, onBeforeUnmount } from 'vue';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
+import { useScreen } from 'src/composables/useScreen';
+
+const { isMobile } = useScreen();
 
 const props = defineProps<{
   initial?: LoreArticleDto | null;
@@ -170,7 +173,7 @@ function onSubmit() {
 .editor-root {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   background: var(--color-bg-base);
 }
 
@@ -185,6 +188,11 @@ function onSubmit() {
   flex-shrink: 0;
   backdrop-filter: blur(12px) saturate(1.4);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
+
+  @media (max-width: 599px) {
+    padding: 8px 12px;
+    gap: 8px;
+  }
 }
 
 .topbar-back {
@@ -202,11 +210,23 @@ function onSubmit() {
   flex-shrink: 0;
 
   &:hover { color: var(--color-text-secondary); }
+
+  @media (max-width: 599px) {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+
+    span { display: none; }
+  }
 }
 
 .topbar-center {
   flex: 1;
   text-align: center;
+
+  @media (max-width: 599px) {
+    display: none;
+  }
 }
 
 .topbar-label {
@@ -251,6 +271,12 @@ function onSubmit() {
     border-color: rgba(99, 102, 241, 0.30);
     color: var(--color-primary);
   }
+
+  @media (max-width: 599px) {
+    padding: 5px 10px;
+
+    span { display: none; }
+  }
 }
 
 .btn-save {
@@ -277,6 +303,14 @@ function onSubmit() {
   overflow-y: auto;
   padding: 48px 24px 80px;
   background: var(--color-bg-base);
+
+  @media (max-width: 1023px) {
+    padding: 32px 16px 60px;
+  }
+
+  @media (max-width: 599px) {
+    padding: 20px 12px 40px;
+  }
 
   &::-webkit-scrollbar { width: 5px; }
   &::-webkit-scrollbar-track { background: transparent; }
@@ -403,6 +437,13 @@ function onSubmit() {
   color: var(--color-text-muted);
   cursor: pointer;
   transition: background 150ms, color 150ms;
+
+  @media (max-width: 1023px) {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
 
   &:hover {
     background: var(--color-primary-soft);

@@ -407,15 +407,22 @@ function onDelete(article: LoreArticleDto) {
   transition: opacity 150ms ease;
 
   .lore-card:hover & { opacity: 1; }
+
+  @media (max-width: 1023px) {
+    opacity: 1;
+  }
 }
 
 @media (hover: none) {
-  .card-owner-actions { opacity: 1; }
+  .lore-card:hover { transform: none; }
+}
+
+@media (max-width: 1023px) {
   .lore-card:hover { transform: none; }
 
   .card-owner-actions :deep(.q-btn) {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 </style>

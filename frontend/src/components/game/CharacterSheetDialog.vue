@@ -1,5 +1,106 @@
 <template>
+  <!-- ═══ MODE PAGE (mobile inline, pas de q-dialog) ═══ -->
+  <div v-if="props.page" style="height:100%;display:flex;flex-direction:column;">
+    <div class="sheet-page">
+      <div class="panel-header">
+        <div class="row items-center no-wrap" style="gap: 8px">
+          <q-avatar size="36px" :style="{ background: avatarColor(character.name) }">
+            <img v-if="portraitUrl" :src="portraitUrl" />
+            <span v-else class="avatar-letter-sm">{{ character.name.charAt(0).toUpperCase() }}</span>
+          </q-avatar>
+          <div class="col min-width-0">
+            <div class="panel-char-name ellipsis">{{ character.name }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="isMyTurn" class="turn-banner">
+        <q-icon name="mdi-crown" size="14px" />
+        <span>C'est votre tour !</span>
+      </div>
+
+      <template v-if="inCombat">
+        <div v-if="target" class="target-strip">
+          <q-icon name="mdi-target" color="negative" size="14px" />
+          <span class="col ellipsis text-caption" style="color: #EEF2FF">{{ target.name }}</span>
+          <span v-if="target.defense !== undefined" class="target-def">Déf. {{ target.defense }}</span>
+          <q-btn flat round dense size="xs" icon="close" color="grey-7"
+            @click="combatStore.setTarget(null)" />
+        </div>
+        <div v-else class="target-empty">
+          <q-icon name="mdi-target-variant" color="grey-8" size="13px" />
+          <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">Aucune cible sélectionnée</span>
+        </div>
+      </template>
+
+      <div v-if="gameSystemKey" class="tab-bar">
+        <div class="tab-item" :class="{ 'tab-active': tab === 'sheet' }" @click="tab = 'sheet'">
+          <q-icon name="mdi-dice-d20" size="13px" /><span>Fiche</span>
+        </div>
+        <div class="tab-item" :class="{ 'tab-active': tab === 'inventory' }" @click="tab = 'inventory'">
+          <q-icon name="mdi-bag-personal" size="13px" /><span>Inventaire</span>
+        </div>
+      </div>
+
+      <q-scroll-area class="panel-scroll">
+        <q-tab-panels v-model="tab" animated>
+          <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
+            <component :is="sheetComponent" v-if="sheetComponent"
+              :character-id="character.id" :in-combat="inCombat" :target="target ?? null"
+              :sheet-data="localSheetData" :can-edit="canEdit"
+              :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
+              :author-id="character.id" :compact="false"
+              @updated="localSheetData = $event" @summary="summary = $event" />
+          </q-tab-panel>
+          <q-tab-panel name="inventory" class="q-pa-sm">
+            <div class="row justify-between items-center q-mb-sm q-px-xs">
+              <div class="inv-count">{{ items.length }} objet{{ items.length !== 1 ? 's' : '' }}</div>
+              <q-btn v-if="canEdit" flat round dense icon="add" color="primary" @click="openAddDialog" />
+            </div>
+            <q-list separator>
+              <q-item v-for="item in items" :key="item.id" dense>
+                <q-item-section>
+                  <q-item-label class="row items-center q-gutter-xs">
+                    <span class="item-name">{{ item.name }}</span>
+                    <q-btn v-if="item.description || item.imageMediaFileId"
+                      flat round dense size="xs" icon="visibility" color="grey-5"
+                      @click="openItemViewer(item)"><q-tooltip>Voir le contenu</q-tooltip></q-btn>
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side style="min-width: 80px">
+                  <div v-if="canEdit" class="row items-center q-gutter-xs">
+                    <q-btn flat round dense size="xs" icon="remove" @click="changeQty(item, -1)" :disable="item.quantity <= 1" />
+                    <span class="item-qty">{{ item.quantity }}</span>
+                    <q-btn flat round dense size="xs" icon="add" @click="changeQty(item, +1)" />
+                  </div>
+                  <span v-else class="item-qty">x{{ item.quantity }}</span>
+                </q-item-section>
+                <q-item-section v-if="canEdit" side>
+                  <div class="row items-center">
+                    <q-btn v-if="campaignCharacters.length > 1"
+                      flat round dense size="xs" icon="mdi-account-arrow-right" color="grey-5"
+                      @click="openGiveDialog(item)"><q-tooltip>Donner à un autre personnage</q-tooltip></q-btn>
+                    <q-btn flat round dense size="xs" icon="delete" class="delete-btn" @click="confirmDeleteItem(item)">
+                      <q-tooltip>Supprimer</q-tooltip></q-btn>
+                  </div>
+                </q-item-section>
+              </q-item>
+              <q-item v-if="items.length === 0">
+                <q-item-section class="text-center q-py-lg">
+                  <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-7" class="q-mb-sm self-center" />
+                  <div class="empty-text">Inventaire vide</div>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-tab-panel>
+        </q-tab-panels>
+      </q-scroll-area>
+    </div>
+  </div>
+
+  <!-- ═══ MODE DIALOG / PANEL (desktop — q-dialog original) ═══ -->
   <q-dialog
+    v-else
     :model-value="props.modelValue"
     @update:model-value="emit('update:modelValue', $event)"
     @hide="emit('update:modelValue', false)"
@@ -216,6 +317,53 @@
 
     <MapPinViewer v-model="itemViewerOpen" :pin="syntheticPin" />
   </q-dialog>
+
+  <!-- Sub-dialogs du mode page (téléportent vers body indépendamment) -->
+  <template v-if="props.page">
+    <q-dialog v-model="addDialogOpen">
+      <div class="sub-dialog">
+        <div class="header-bar" />
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon :name="editingItem ? 'mdi-pencil' : 'mdi-plus'" size="16px" color="primary" />
+          </div>
+          <div class="header-title">{{ editingItem ? 'Modifier' : 'Ajouter' }} un objet</div>
+          <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="addDialogOpen = false" />
+        </div>
+        <div class="dialog-body">
+          <q-input v-model="form.name" label="Nom *" outlined dense dark color="primary" class="dialog-input" />
+          <q-input v-model="form.description" label="Description" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
+          <q-input v-model.number="form.quantity" label="Quantité" outlined dense dark color="primary" type="number" min="1" class="dialog-input" />
+        </div>
+        <div class="dialog-footer">
+          <button class="btn-cancel" @click="addDialogOpen = false">Annuler</button>
+          <q-btn class="btn-submit" no-caps :label="editingItem ? 'Modifier' : 'Ajouter'" @click="submitItem" />
+        </div>
+      </div>
+    </q-dialog>
+    <q-dialog v-model="giveDialogOpen">
+      <div class="sub-dialog">
+        <div class="header-bar" />
+        <div class="dialog-header">
+          <div class="header-icon">
+            <q-icon name="mdi-account-arrow-right" size="16px" color="primary" />
+          </div>
+          <div class="header-title">Donner « {{ givingItem?.name }} »</div>
+          <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="giveDialogOpen = false" />
+        </div>
+        <div class="dialog-body">
+          <q-select v-model="giveTarget" :options="giveTargetOptions" label="Personnage cible"
+            outlined dense dark color="primary" option-label="name" option-value="id"
+            emit-value map-options class="dialog-input" />
+        </div>
+        <div class="dialog-footer">
+          <button class="btn-cancel" @click="giveDialogOpen = false">Annuler</button>
+          <q-btn class="btn-submit" no-caps label="Donner" :disable="!giveTarget" @click="submitGive" />
+        </div>
+      </div>
+    </q-dialog>
+    <MapPinViewer v-model="itemViewerOpen" :pin="syntheticPin" />
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -246,6 +394,7 @@ const props = defineProps<{
   // v-model / side-panel support
   modelValue?: boolean;
   position?: 'standard' | 'left';
+  page?: boolean;
   inCombat?: boolean;
   isMyTurn?: boolean;
   target?: CombatTarget | null;
@@ -443,6 +592,17 @@ async function submitGive() {
     0 24px 60px rgba(0, 0, 0, 0.42),
     0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #EEF2FF;
+}
+
+/* ═══ MODE PAGE (mobile plein écran) ═══ */
+.sheet-page {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgba(13, 9, 30, 0.97);
   overflow: hidden;
   color: #EEF2FF;
 }

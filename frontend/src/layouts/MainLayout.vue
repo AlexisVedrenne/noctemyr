@@ -134,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref,computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useScreen } from 'src/composables/useScreen';
@@ -152,8 +152,12 @@ const authStore = AuthStore();
 const { isMobile } = useScreen();
 
 // --- Sidebar state ---
-const drawerOpen = ref(false);
+const drawerOpen = ref(!isMobile.value);
 const isMini = ref(localStorage.getItem('sidebar-mini') === 'true');
+
+watch(isMobile, (mobile) => {
+  if (!mobile) drawerOpen.value = true;
+});
 
 function toggleMini() {
   if (isMobile.value) return;
