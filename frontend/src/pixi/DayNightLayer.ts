@@ -103,15 +103,25 @@ interface LightPolygonCacheEntry {
   key: string;
 }
 
+interface EraserCacheEntry {
+  texture: Texture;
+  key: string;
+}
+
 export class DayNightLayer {
   private app: Application;
   private mapWidth: number;
   private mapHeight: number;
 
   private renderTexture: RenderTexture | null = null;
+  // Persistent intermediate RT for light contributions — reused across _render() calls.
+  private eraserRT: RenderTexture | null = null;
   readonly darkSprite: Sprite;
 
   private polygonCache = new Map<string, LightPolygonCacheEntry>();
+  // Per-light eraser texture cache keyed by light ID.
+  // Rebuilt only when a light's position/params or the walls version changes.
+  private eraserCache = new Map<string, EraserCacheEntry>();
   private wallsVersion = 0;
 
   // Last render params — skip re-render if nothing changed
@@ -134,7 +144,13 @@ export class DayNightLayer {
 
   private _createTexture(w: number, h: number): void {
     this.renderTexture?.destroy(true);
+    this.eraserRT?.destroy(true);
+    // Invalidate eraser cache on resize — textures are the wrong dimensions.
+    for (const [, entry] of this.eraserCache) entry.texture.destroy(true);
+    this.eraserCache.clear();
+
     this.renderTexture = RenderTexture.create({ width: w, height: h });
+    this.eraserRT = RenderTexture.create({ width: w, height: h });
     this.darkSprite.texture = this.renderTexture;
   }
 
@@ -152,6 +168,8 @@ export class DayNightLayer {
     this.wallsVersion++;
     this.polygonCache.clear();
     this.lastParamsKey = '';
+    // eraserCache entries invalidated lazily: wallsVersion is part of each entry's key,
+    // so cache misses trigger rebuild and old textures are destroyed+replaced in _render().
   }
 
   update(
@@ -203,6 +221,30 @@ export class DayNightLayer {
     return polygon;
   }
 
+  // Returns a cached Texture for the given light. Builds a new canvas+texture only
+  // when the light's params or wallsVersion have changed since the last call.
+  private _getEraserTexture(
+    id: string,
+    cx: number,
+    cy: number,
+    range: number,
+    brightPct: number,
+    walls: WallDto[],
+  ): Texture {
+    const pKey = `${cx.toFixed(1)}:${cy.toFixed(1)}:${range.toFixed(1)}:${brightPct.toFixed(4)}:${this.wallsVersion}`;
+    const cached = this.eraserCache.get(id);
+    if (cached && cached.key === pKey) return cached.texture;
+
+    // Destroy stale texture before replacing.
+    cached?.texture.destroy(true);
+
+    const polygon = this._getPolygon(id, cx, cy, range, walls);
+    const canvas = makeEraserCanvas(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+    const texture = Texture.from(canvas);
+    this.eraserCache.set(id, { texture, key: pKey });
+    return texture;
+  }
+
   private _render(
     r: number, g: number, b: number, opacity: number,
     _timeOfDay: number,
@@ -211,23 +253,22 @@ export class DayNightLayer {
     walls: WallDto[],
     gridSize: number,
   ): void {
+    if (!this.eraserRT) return;
+
     const w = this.mapWidth;
     const h = this.mapHeight;
-    const eraserTextures: Texture[] = [];
 
-    // Step 1: All light contributions → intermediate RT with 'screen' blend.
+    // Step 1: All light contributions → persistent eraserRT with 'screen' blend.
     // Screen: 1-(1-A)(1-B) — union of coverage, no double-erase at overlaps.
-    // No full-map Canvas2D (avoids GPU texture-dimension limit on large maps).
-    const eraserRT = RenderTexture.create({ width: w, height: h });
     const eraserScene = new Container();
 
-    // Ambient floor drawn first (normal blend on clear RT).
-    // Gives shadow zones a minimum brightness so they don't appear flat/uniform.
-    // Scales with opacity so it's proportional to scene darkness.
+    // Ambient floor: minimum brightness in shadow zones, proportional to scene darkness.
     const ambient = new Graphics();
     ambient.rect(0, 0, w, h);
     ambient.fill({ color: 0xffffff, alpha: opacity * 0.15 });
     eraserScene.addChild(ambient);
+
+    const seenIds = new Set<string>();
 
     for (const t of tokenLights) {
       if (!t.character?.lightEnabled) continue;
@@ -238,10 +279,11 @@ export class DayNightLayer {
       const cy = t.positionY + half;
       const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attenuation) / range);
-      const polygon = this._getPolygon(`t_${t.id}`, cx, cy, range, walls);
-      const canvas = makeEraserCanvas(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
-      const texture = Texture.from(canvas);
-      eraserTextures.push(texture);
+
+      const id = `t_${t.id}`;
+      seenIds.add(id);
+
+      const texture = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
       const eraser = new Sprite(texture);
       eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
@@ -256,19 +298,29 @@ export class DayNightLayer {
       const cy = l.positionY;
       const attPPM = (l.attenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attPPM) / range);
-      const polygon = this._getPolygon(`s_${l.id}`, cx, cy, range, walls);
-      const canvas = makeEraserCanvas(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
-      const texture = Texture.from(canvas);
-      eraserTextures.push(texture);
+
+      const id = `s_${l.id}`;
+      seenIds.add(id);
+
+      const texture = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
       const eraser = new Sprite(texture);
       eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
       eraserScene.addChild(eraser);
     }
 
-    this.app.renderer.render({ container: eraserScene, target: eraserRT, clear: true });
+    // Remove stale eraser cache entries (lights that no longer exist).
+    for (const [id] of this.eraserCache) {
+      if (!seenIds.has(id)) {
+        this.eraserCache.get(id)!.texture.destroy(true);
+        this.eraserCache.delete(id);
+      }
+    }
+
+    // Render to persistent eraserRT — no allocation.
+    this.app.renderer.render({ container: eraserScene, target: this.eraserRT, clear: true });
+    // Destroy scene + sprites only (NOT their textures — those live in eraserCache).
     eraserScene.destroy({ children: true });
-    for (const tex of eraserTextures) tex.destroy(true);
 
     // Step 2: Darkness + unified eraser → final RT
     const scene = new Container();
@@ -277,18 +329,20 @@ export class DayNightLayer {
     darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
     scene.addChild(darkness);
 
-    const eraserSprite = new Sprite(eraserRT);
+    const eraserSprite = new Sprite(this.eraserRT);
     eraserSprite.blendMode = 'erase' as BLEND_MODES;
     scene.addChild(eraserSprite);
 
     this.app.renderer.render({ container: scene, target: this.renderTexture!, clear: true });
     scene.destroy({ children: true });
-    eraserRT.destroy(true);
   }
 
   destroy(): void {
     this.darkSprite.destroy();
     this.renderTexture?.destroy(true);
+    this.eraserRT?.destroy(true);
+    for (const [, entry] of this.eraserCache) entry.texture.destroy(true);
+    this.eraserCache.clear();
     this.polygonCache.clear();
   }
 }

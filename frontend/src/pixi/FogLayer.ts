@@ -185,7 +185,15 @@ export class FogLayer {
         eraseVision.fill({ color: 0xffffff });
       }
       for (const shape of this.cachedLightShapes) {
-        this._drawArc(eraseVision, shape.cx, shape.cy, shape.radius, -Math.PI, Math.PI);
+        if (shape.polygon && shape.polygon.length >= 3) {
+          eraseVision.moveTo(shape.polygon[0]!.x, shape.polygon[0]!.y);
+          for (let i = 1; i < shape.polygon.length; i++) {
+            eraseVision.lineTo(shape.polygon[i]!.x, shape.polygon[i]!.y);
+          }
+          eraseVision.closePath();
+        } else {
+          this._drawArc(eraseVision, shape.cx, shape.cy, shape.radius, -Math.PI, Math.PI);
+        }
         eraseVision.fill({ color: 0xffffff });
       }
       eraseVision.blendMode = 'erase' as BLEND_MODES;

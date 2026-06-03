@@ -20,6 +20,7 @@ export type LightShape = {
   cy: number;
   radius: number;
   token: TokenDto;
+  polygon?: { x: number; y: number }[];
 };
 
 export function useVision(
@@ -112,22 +113,24 @@ export function useVision(
     return shapes;
   });
 
-  // Light shapes — all tokens, viewer-independent
+  // Light shapes — all tokens, viewer-independent.
+  // Polygon is wall-clipped so fog is only erased where light actually reaches.
   const lightShapes = computed((): LightShape[] => {
     const shapes: LightShape[] = [];
     const half = gridSize() / 2;
+    const ws = walls();
 
     for (const t of tokens()) {
       if (!t.character?.lightEnabled) continue;
       const range = (t.character.lightRangeMeters ?? 0) * PPM;
       if (range <= 0) continue;
 
-      shapes.push({
-        cx: t.positionX + half,
-        cy: t.positionY + half,
-        radius: range,
-        token: t,
-      });
+      const cx = t.positionX + half;
+      const cy = t.positionY + half;
+      const poly = computeVisionPolygon(cx, cy, range, -Math.PI, Math.PI, ws);
+      const shape: LightShape = { cx, cy, radius: range, token: t };
+      if (poly.length >= 3) shape.polygon = poly;
+      shapes.push(shape);
     }
     return shapes;
   });

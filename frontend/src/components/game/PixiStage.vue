@@ -551,11 +551,11 @@ watch(
   { deep: true },
 );
 
-// Walls — selection only: redraw highlights, no fog/light recalc
+// Walls — selection only: update editor overlay only, no RT re-render or fog/light recalc
 watch(
   () => props.selectedWallId,
   () => {
-    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
+    wallLayer.value?.setSelectedWallId(props.selectedWallId ?? null);
   },
 );
 
