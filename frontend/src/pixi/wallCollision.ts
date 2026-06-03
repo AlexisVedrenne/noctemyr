@@ -104,6 +104,7 @@ export function tokenMovementBlocked(
   walls: WallDto[],
 ): boolean {
   if (oldX === newX && oldY === newY) return false;
+
   const w = wCells * gridSize;
   const h = hCells * gridSize;
 
@@ -158,20 +159,28 @@ export function clampMovementToWall(
   ];
 
   // t is a fraction of (dx, dy): 0 = oldPos, 1 = newPos.
+  // Skip collisions within 0.5 px of the start: these are sub-pixel overlaps left by
+  // old Math.round-based positioning. Other sample points 50 px+ away still detect the
+  // wall correctly, so legitimate blocking is never lost.
+  const moveLen = Math.sqrt(dx * dx + dy * dy);
+  const OVERLAP_PX = 0.5;
   let minT = 1.0;
 
   for (const wall of walls) {
     if (!isBlockingWall(wall)) continue;
     for (const [ox, oy] of pts) {
       const t = raySegT(oldX + ox, oldY + oy, dx, dy, wall.x1, wall.y1, wall.x2, wall.y2);
-      if (t !== null && t <= 1 + 1e-6) minT = Math.min(minT, t);
+      if (t === null || t > 1 + 1e-6) continue;
+      if (moveLen > 0 && t * moveLen < OVERLAP_PX) continue;
+      minT = Math.min(minT, t);
     }
   }
 
   if (minT >= 1.0 - 1e-6) return { x: newX, y: newY };
 
+  // No Math.round: exact float position prevents overshooting sub-pixel walls.
   return {
-    x: Math.round(oldX + dx * minT),
-    y: Math.round(oldY + dy * minT),
+    x: oldX + dx * minT,
+    y: oldY + dy * minT,
   };
 }

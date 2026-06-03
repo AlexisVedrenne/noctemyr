@@ -9,6 +9,9 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("combat")]
         public CampaignCombatSettings Combat { get; set; } = new();
+
+        [JsonPropertyName("gameplay")]
+        public CampaignGameplaySettings Gameplay { get; set; } = new();
     }
 
     public class CampaignPermissionsSettings
@@ -33,5 +36,11 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("statusEffectsEnabled")]
         public bool StatusEffectsEnabled { get; set; } = true;
+    }
+
+    public class CampaignGameplaySettings
+    {
+        [JsonPropertyName("tokenSnapEnabled")]
+        public bool TokenSnapEnabled { get; set; } = true;
     }
 }

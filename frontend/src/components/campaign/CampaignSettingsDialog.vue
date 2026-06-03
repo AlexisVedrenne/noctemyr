@@ -188,6 +188,10 @@
                       <q-toggle v-model="engine.permissions.playersCanEditCharacters" color="primary" label="Éditer personnages" />
                       <div class="field-hint">Permet la modification des fiches personnages.</div>
                     </div>
+                    <div class="toggle-item">
+                      <q-toggle v-model="engine.gameplay.tokenSnapEnabled" color="primary" label="Snap grille tokens" />
+                      <div class="field-hint">Désactiver pour placer les tokens librement sans accrochage à la grille.</div>
+                    </div>
                   </div>
                   <div class="row justify-end q-mt-sm">
                     <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="savingSettings" @click="saveSettings" />
@@ -378,6 +382,7 @@ const engine = ref({
     turnBased: true,
     realTime: false,
     gridBased: true,
+    tokenSnapEnabled: true,
   },
 
   dice: {
@@ -437,6 +442,7 @@ onMounted(async () => {
       const saved = JSON.parse(c.settingsJson);
       if (saved.permissions) Object.assign(engine.value.permissions, saved.permissions);
       if (saved.combat) Object.assign(engine.value.combat, saved.combat);
+      if (saved.gameplay) Object.assign(engine.value.gameplay, saved.gameplay);
     } catch { /* settingsJson malformé — on garde les defaults */ }
   }
 
@@ -454,6 +460,7 @@ async function saveSettings() {
     await campaignStore.updateSettings(props.campaignId, {
       permissions: engine.value.permissions,
       combat: engine.value.combat,
+      gameplay: engine.value.gameplay,
     });
   } finally {
     savingSettings.value = false;

@@ -723,6 +723,7 @@ const { snapToGrid, clampToStage } = useGridSnap(
   () => GRID_SIZE.value,
   () => MAP_WIDTH.value,
   () => MAP_HEIGHT.value,
+  () => campaign.tokenSnapEnabled,
 );
 
 // Tokens & vision
@@ -1200,6 +1201,7 @@ const {
   setSuppressNextClick,
   () => walls.value,
   () => campaignStatus.value,
+  () => campaign.tokenSnapEnabled,
 );
 
 const { onKeyDown, onKeyUp } = useGameKeyboard(

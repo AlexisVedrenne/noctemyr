@@ -12,6 +12,14 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { tokenMovementBlocked, clampMovementToWall, wallsInteriorIntersectAABB } from 'src/pixi/wallCollision';
 
+// Returns the first grid position strictly in the given direction from pos.
+// dir > 0 → next cell boundary to the right/down; dir < 0 → to the left/up.
+function nextGridInDir(pos: number, dir: number, g: number): number {
+  if (dir > 0) return (Math.floor(pos / g) + 1) * g;
+  if (dir < 0) return (Math.ceil(pos / g) - 1) * g;
+  return Math.round(pos / g) * g;
+}
+
 export interface PixiStageApi {
   showTokenHover: (x: number, y: number, w: number, h: number, gridSize: number) => void;
   hideTokenHover: () => void;
@@ -36,6 +44,7 @@ export function useTokenInteraction(
   setSuppressNextClick: (v: boolean) => void,
   getWalls: () => WallDto[] = () => [],
   getCampaignStatus: () => string = () => 'Active',
+  getSnapEnabled: () => boolean = () => true,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -204,28 +213,45 @@ export function useTokenInteraction(
     if (!t || !isOwnerOf(t)) return;
     const wCells = t.character.tokenWidthCells ?? 1;
     const hCells = t.character.tokenHeightCells ?? 1;
-    const snapped = snapToGrid(t.positionX, t.positionY);
-    const isOnGridX = Math.abs(t.positionX - snapped.x) <= 1;
-    const isOnGridY = Math.abs(t.positionY - snapped.y) <= 1;
-    const isOnGrid = isOnGridX && isOnGridY;
-    // On the axis being moved: always start from snapped grid position (re-aligns to grid).
-    // On the axis not being moved: preserve sub-grid offset so tokens flush against a wall
-    // slide along it without snapping sideways.
-    const baseX = (dxCells !== 0 || isOnGridX) ? snapped.x : t.positionX;
-    const baseY = (dyCells !== 0 || isOnGridY) ? snapped.y : t.positionY;
-    const target = clampToStage(
-      baseX + dxCells * getGridSize(),
-      baseY + dyCells * getGridSize(),
-      wCells,
-      hCells,
-    );
-    if (tokenMovementBlocked(baseX, baseY, target.x, target.y, wCells, hCells, getGridSize(), getWalls())) {
+    const g = getGridSize();
+    const snapEnabled = getSnapEnabled();
+
+    let baseX: number, baseY: number, rawX: number, rawY: number, isOnGrid: boolean;
+
+    if (snapEnabled) {
+      const snapped = snapToGrid(t.positionX, t.positionY);
+      const isOnGridX = Math.abs(t.positionX - snapped.x) <= 1;
+      const isOnGridY = Math.abs(t.positionY - snapped.y) <= 1;
+      isOnGrid = isOnGridX && isOnGridY;
+      // Collision base: snapped on the movement axis (so path-based wall detection works from
+      // the grid reference frame). Sub-grid offset preserved on the perpendicular axis (sliding).
+      baseX = (dxCells !== 0 || isOnGridX) ? snapped.x : t.positionX;
+      baseY = (dyCells !== 0 || isOnGridY) ? snapped.y : t.positionY;
+      // Target: nearest grid cell in the movement direction from the ACTUAL position.
+      // Using snapped.x + dxCells*g would jump an extra cell when token is off-grid
+      // (e.g. positionX=50, snapped=100, target would be 200 instead of 100).
+      rawX = dxCells !== 0 ? nextGridInDir(t.positionX, dxCells, g) : baseX;
+      rawY = dyCells !== 0 ? nextGridInDir(t.positionY, dyCells, g) : baseY;
+    } else {
+      // No snap: move by exactly one cell from current position, no alignment.
+      isOnGrid = true; // always allow wall sliding
+      baseX = t.positionX;
+      baseY = t.positionY;
+      rawX = dxCells !== 0 ? t.positionX + dxCells * g : t.positionX;
+      rawY = dyCells !== 0 ? t.positionY + dyCells * g : t.positionY;
+    }
+
+    const target = clampToStage(rawX, rawY, wCells, hCells);
+    // Also block if the destination cell itself contains a wall (catches inter-cell walls
+    // not detected by the path check when base==target).
+    const destHasWall = wallsInteriorIntersectAABB(target.x, target.y, wCells, hCells, g, getWalls());
+    if (tokenMovementBlocked(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls()) || destHasWall) {
       // Slide flush against the wall when starting from a grid-aligned position.
       // isOnGrid guard prevents re-sliding when token is already at a sub-grid wall position.
       if (isOnGrid) {
-        const slideTo = clampMovementToWall(baseX, baseY, target.x, target.y, wCells, hCells, getGridSize(), getWalls());
+        const slideTo = clampMovementToWall(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls());
         const movedEnough = Math.abs(slideTo.x - baseX) > 2 || Math.abs(slideTo.y - baseY) > 2;
-        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, getGridSize(), getWalls());
+        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls());
         if (movedEnough && noWallInside) {
           handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
           if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);

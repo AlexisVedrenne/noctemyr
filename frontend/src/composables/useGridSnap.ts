@@ -2,8 +2,10 @@ export function useGridSnap(
   getGridSize: () => number,
   getMapWidth: () => number,
   getMapHeight: () => number,
+  getSnapEnabled: () => boolean = () => true,
 ) {
   function snapToGrid(x: number, y: number) {
+    if (!getSnapEnabled()) return { x, y };
     const g = getGridSize();
     const sx = Math.floor(x / g) * g;
     const sy = Math.floor(y / g) * g;

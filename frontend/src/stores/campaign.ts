@@ -23,6 +23,14 @@ export const CampaignStore = defineStore('campaign', {
   getters: {
     getSharedCampaigns: (state) => state.sharedCampaigns,
     getOwnedCampaigns: (state) => state.ownedCampaigns,
+    tokenSnapEnabled: (state): boolean => {
+      try {
+        const s = state.currentCampaign?.settingsJson;
+        if (!s) return true;
+        const parsed = JSON.parse(s);
+        return parsed?.gameplay?.tokenSnapEnabled !== false;
+      } catch { return true; }
+    },
   },
 
   actions: {
