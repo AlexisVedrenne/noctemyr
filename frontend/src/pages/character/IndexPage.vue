@@ -531,7 +531,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
 .detail-root {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   background: #0F0E1A;
   color: #EEF2FF;
 }
@@ -678,5 +678,114 @@ function openCharacter(character: CharacterDto, worldId: string) {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
   padding: 20px 0;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 1023px) {
+  .chars-page {
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .hero-section {
+    padding: 32px 28px 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .content-area {
+    padding: 20px 20px 24px;
+    gap: 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .chars-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 599px) {
+  .chars-page {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .hero-section {
+    padding: 24px 20px 22px;
+    border-radius: var(--radius-md);
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+    margin-bottom: 8px;
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .hero-stats {
+    gap: 16px;
+  }
+
+  .hero-stat-value {
+    font-size: 18px;
+  }
+
+  .hero-stat-label {
+    font-size: 11px;
+  }
+
+  .content-area {
+    padding: 16px 14px 18px;
+    gap: 24px;
+    border-radius: var(--radius-md);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  /* 2 colonnes sur mobile — portraits lisibles */
+  .chars-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .char-portrait {
+    height: 140px;
+  }
+
+  .empty-state {
+    padding: 28px 16px;
+  }
+
+  /* ── Detail dialog hero ── */
+  .char-hero {
+    height: 220px;
+  }
+
+  .char-hero-content {
+    padding: 0 20px 20px;
+    gap: 16px;
+  }
+
+  .hero-portrait {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hero-name {
+    font-size: 1.4rem;
+  }
+
+  .detail-topbar {
+    padding: 8px 16px;
+  }
+
+  .topbar-back {
+    min-height: 44px;
+  }
 }
 </style>

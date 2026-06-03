@@ -91,6 +91,11 @@ const routes: RouteRecordRaw[] = [
         name: 'gameCampaign',
         component: () => import('src/pages/campaign/GamePage.vue'),
       },
+      {
+        path: ':id/mobile',
+        name: 'gameCampaignMobile',
+        component: () => import('src/pages/campaign/GameMobilePage.vue'),
+      },
     ],
   },
 

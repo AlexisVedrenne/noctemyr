@@ -568,6 +568,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useScreen } from 'src/composables/useScreen';
 import { GameStore } from 'src/stores/game';
 import { ChatStore } from 'src/stores/chat';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
@@ -664,6 +665,14 @@ const playlistStore = PlaylistStore();
 // Route / router
 const route = useRoute();
 const router = useRouter();
+const { isMobile } = useScreen();
+
+if (isMobile.value) {
+  void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
+}
+watch(isMobile, (val) => {
+  if (val) void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
+});
 const apiBase = api.defaults.baseURL;
 
 // Identity

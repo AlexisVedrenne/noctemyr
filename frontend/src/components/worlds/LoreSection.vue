@@ -207,6 +207,11 @@ function onDelete(article: LoreArticleDto) {
   align-items: flex-end;
   justify-content: space-between;
   margin-bottom: 28px;
+
+  @media (max-width: 599px) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }
 
 .section-title {
@@ -272,6 +277,11 @@ function onDelete(article: LoreArticleDto) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 20px;
+
+  @media (max-width: 599px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
 }
 
 // ---- Card ----
@@ -397,5 +407,15 @@ function onDelete(article: LoreArticleDto) {
   transition: opacity 150ms ease;
 
   .lore-card:hover & { opacity: 1; }
+}
+
+@media (hover: none) {
+  .card-owner-actions { opacity: 1; }
+  .lore-card:hover { transform: none; }
+
+  .card-owner-actions :deep(.q-btn) {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 </style>

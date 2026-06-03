@@ -1,14 +1,27 @@
 <template>
-  <q-layout view="lhh LpR lff" class="layout-noctaris">
+  <q-layout view="hHh LpR lff" class="layout-noctaris">
     <div class="bg-fracture"></div>
+
+    <!-- Header mobile uniquement -->
+    <q-header v-if="isMobile" class="mobile-header">
+      <q-toolbar>
+        <q-btn flat round dense icon="mdi-menu" aria-label="Menu" @click="drawerOpen = !drawerOpen" />
+        <q-toolbar-title class="mobile-header-logo">
+          <LogoView imageSize="1.4rem" textSize="0.9rem" :noText="false" />
+        </q-toolbar-title>
+        <q-btn flat round dense aria-label="Profil" @click="openProfile">
+          <q-avatar size="28px" class="user-avatar">{{ userInitials }}</q-avatar>
+        </q-btn>
+      </q-toolbar>
+    </q-header>
 
     <q-drawer
       v-model="drawerOpen"
-      :mini="isMini"
+      :mini="!isMobile && isMini"
       :width="240"
       :mini-width="64"
+      :breakpoint="1024"
       class="sidebar"
-      persistent
       bordered
     >
       <!-- Logo + toggle -->
@@ -121,9 +134,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref,computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { useScreen } from 'src/composables/useScreen';
 import LogoView from 'src/components/graphic/LogoView.vue';
 import ProfileDialog from 'src/components/form/user/ProfileDialog.vue';
 import { AuthStore } from 'src/stores/auth';
@@ -134,11 +148,15 @@ const route = useRoute();
 const $q = useQuasar();
 const authStore = AuthStore();
 
+// --- Responsive ---
+const { isMobile } = useScreen();
+
 // --- Sidebar state ---
-const drawerOpen = ref(true);
+const drawerOpen = ref(false);
 const isMini = ref(localStorage.getItem('sidebar-mini') === 'true');
 
 function toggleMini() {
+  if (isMobile.value) return;
   isMini.value = !isMini.value;
   localStorage.setItem('sidebar-mini', String(isMini.value));
 }
@@ -183,11 +201,13 @@ function isActive(name: string): boolean {
 }
 
 async function go(name: string) {
+  if (isMobile.value) drawerOpen.value = false;
   await router.push({ name });
 }
 
 // --- Actions ---
 function openProfile() {
+  if (isMobile.value) drawerOpen.value = false;
   $q.dialog({ component: ProfileDialog });
 }
 

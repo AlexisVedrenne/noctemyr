@@ -3,7 +3,6 @@
     <!-- Header -->
     <div class="section-header">
       <div class="row items-center q-gutter-sm">
-        <q-icon name="map" color="accent" size="22px" />
         <h3 class="section-title">Campagnes</h3>
       </div>
       <q-btn
@@ -93,6 +92,11 @@ function openCreate() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
+
+  @media (max-width: 599px) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }
 
 .section-title {
@@ -133,6 +137,11 @@ function openCreate() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
+
+  @media (max-width: 599px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
 }
 
 .add-card {

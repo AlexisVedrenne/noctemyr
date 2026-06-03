@@ -170,6 +170,11 @@ function onDelete(event: TimelineEventDto) {
   align-items: flex-end;
   justify-content: space-between;
   margin-bottom: 40px;
+
+  @media (max-width: 599px) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }
 
 .section-title {
@@ -426,6 +431,15 @@ function onDelete(event: TimelineEventDto) {
   font-weight: 600;
   color: var(--color-primary);
   padding: 12px 0;
+}
+
+@media (hover: none) {
+  .tl-actions { opacity: 1; }
+
+  .tl-actions :deep(.q-btn) {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 
 </style>

@@ -408,4 +408,97 @@ const recentWorlds = computed(() =>
   font-size: 14px;
   margin: 0;
 }
+
+/* ── Responsive ── */
+
+@media (max-width: 1023px) {
+  .home-page {
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .hero-section {
+    padding: 32px 28px 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .content-area {
+    padding: 20px 20px 24px;
+    gap: 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 599px) {
+  .home-page {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .hero-section {
+    padding: 24px 20px 22px;
+    border-radius: var(--radius-md);
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+    margin-bottom: 8px;
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .btn-hero-primary,
+  .btn-hero-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hero-stats {
+    gap: 16px;
+  }
+
+  .hero-stat-value {
+    font-size: 18px;
+  }
+
+  .hero-stat-label {
+    font-size: 11px;
+  }
+
+  .content-area {
+    padding: 16px 14px 18px;
+    gap: 24px;
+    border-radius: var(--radius-md);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .card-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .section-title {
+    font-size: 16px;
+  }
+
+  .empty-state {
+    padding: 28px 16px;
+  }
+}
 </style>

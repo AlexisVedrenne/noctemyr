@@ -40,6 +40,9 @@
           dense no-caps
           indicator-color="primary"
           active-color="primary"
+          :align="isMobile ? 'left' : 'center'"
+          outside-arrows
+          mobile-arrows
           class="world-tabs"
         >
           <q-tab v-for="t in tabs" :key="t.name" :name="t.name" :icon="t.icon" :label="t.label" />
@@ -72,6 +75,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { useScreen } from 'src/composables/useScreen';
 import { WorldStore } from 'src/stores/world';
 import session from 'src/plugin/localStorage';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
@@ -87,6 +91,7 @@ import { api } from 'boot/axios';
 
 const worldStore = WorldStore();
 const route = useRoute();
+const { isMobile } = useScreen();
 
 const tab = ref('lore');
 const world = ref<WorldDto>();
@@ -149,6 +154,10 @@ function editWorld() {
   position: relative;
   height: 320px;
   overflow: hidden;
+
+  @media (max-width: 599px) {
+    height: 220px;
+  }
 }
 
 .header-bg {
@@ -191,7 +200,7 @@ function editWorld() {
 
 .world-title {
   font-family: 'Gloock', serif;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
   font-weight: 400;
   color: #EEF2FF;
   margin: 0 0 10px;
@@ -206,6 +215,12 @@ function editWorld() {
   max-width: 560px;
   margin: 0 0 20px;
   line-height: 1.5;
+  padding: 0 12px;
+
+  @media (max-width: 599px) {
+    font-size: 13px;
+    max-width: 100%;
+  }
 }
 
 .btn-manage {
@@ -234,6 +249,10 @@ function editWorld() {
   top: 0;
   z-index: 10;
   padding: 0 24px;
+
+  @media (max-width: 599px) {
+    padding: 0 8px;
+  }
 }
 
 .world-tabs {
@@ -258,8 +277,6 @@ function editWorld() {
 /* ── Panels ── */
 .world-panels {
   background: var(--color-bg-base) !important;
-
-  :deep(.q-tab-panel) { padding: 0; }
 }
 
 .panel-inner {
@@ -267,8 +284,12 @@ function editWorld() {
   max-width: 1100px;
   margin: 0 auto;
 
-  @media (max-width: 768px) {
-    padding: 24px 16px;
+  @media (max-width: 1023px) {
+    padding: 20px 20px 24px;
+  }
+
+  @media (max-width: 599px) {
+    padding: 16px 16px 20px;
   }
 }
 </style>

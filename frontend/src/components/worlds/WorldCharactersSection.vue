@@ -203,11 +203,20 @@ function openCharacter(character: CharacterDto) {
   margin-top: 4px;
 }
 
+@media (hover: none) {
+  .char-card:hover { transform: none; }
+}
+
 // ---- Grille ----
 .chars-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 20px;
+
+  @media (max-width: 599px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
 }
 
 // ---- Card ----
@@ -381,6 +390,11 @@ function openCharacter(character: CharacterDto) {
   align-items: flex-end;
   padding: 0 48px 32px;
   gap: 24px;
+
+  @media (max-width: 599px) {
+    padding: 0 20px 24px;
+    gap: 16px;
+  }
 }
 
 .hero-portrait-wrap {
@@ -415,6 +429,10 @@ function openCharacter(character: CharacterDto) {
   color: #EEF2FF;
   margin: 0;
   line-height: 1.1;
+
+  @media (max-width: 599px) {
+    font-size: 1.4rem;
+  }
 }
 
 .hero-type {
@@ -430,8 +448,12 @@ function openCharacter(character: CharacterDto) {
   max-width: 1100px;
   margin: 0 auto;
 
-  @media (max-width: 768px) {
-    padding: 24px 16px;
+  @media (max-width: 1023px) {
+    padding: 20px 20px 24px;
+  }
+
+  @media (max-width: 599px) {
+    padding: 16px 16px 20px;
   }
 }
 </style>

@@ -3,7 +3,6 @@
     <!-- Header -->
     <div class="section-header">
       <div class="header-left">
-        <q-icon name="mdi-account-group" size="20px" class="header-icon" />
         <h3 class="section-title">Membres</h3>
       </div>
       <span class="count-pill">{{ totalCount }}</span>

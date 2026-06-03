@@ -1,5 +1,5 @@
 <template>
-  <q-dialog ref="dialogRef" @hide="onDialogHide">
+  <q-dialog ref="dialogRef" :maximized="$q.screen.xs" @hide="onDialogHide">
     <div class="forgot-dialog">
       <div class="forgot-header">
         <q-icon name="mdi-lock-reset" size="32px" class="forgot-icon" />
@@ -42,7 +42,9 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useDialogPluginComponent } from 'quasar';
+import { useDialogPluginComponent, useQuasar } from 'quasar';
+
+const $q = useQuasar();
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 
@@ -79,7 +81,21 @@ async function submit() {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 32px 28px 24px;
   width: 400px;
-  max-width: 90vw;
+  max-width: 96vw;
+}
+
+@media (max-width: 599px) {
+  .forgot-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    padding: 48px 24px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: none;
+  }
 }
 
 .forgot-header {
@@ -150,6 +166,21 @@ async function submit() {
   align-items: center;
   gap: 8px;
   margin-top: 8px;
+}
+
+@media (max-width: 599px) {
+  .forgot-actions {
+    flex-direction: column-reverse;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .forgot-actions .btn-send,
+  .forgot-actions .btn-cancel {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
 }
 
 .btn-cancel {

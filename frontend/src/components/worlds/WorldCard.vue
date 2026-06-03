@@ -26,7 +26,7 @@
 
       <div class="card-footer">
         <div class="card-spacer" />
-        <div v-if="type === 'owned'" class="card-actions" @click.stop>
+        <div v-if="type === 'owned'" class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
           <q-btn flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit" @click="editWorld">
             <q-tooltip>Modifier</q-tooltip>
           </q-btn>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { useScreen } from 'src/composables/useScreen';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import { WorldStore } from 'src/stores/world';
 import dialog from 'src/plugin/dialog';
@@ -53,6 +54,7 @@ const props = defineProps<{
   type: 'owned' | 'shared';
 }>();
 
+const { isMobile } = useScreen();
 const router = useRouter();
 const worldStore = WorldStore();
 
@@ -219,7 +221,8 @@ function editWorld() {
   opacity: 0;
   transition: opacity 150ms ease;
 
-  .world-card:hover & {
+  .world-card:hover &,
+  &.card-actions--visible {
     opacity: 1;
   }
 }
@@ -232,5 +235,12 @@ function editWorld() {
 .btn-delete {
   color: var(--color-text-muted) !important;
   &:hover { color: var(--color-danger) !important; }
+}
+
+@media (max-width: 1023px) {
+  .card-actions :deep(.q-btn) {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 </style>

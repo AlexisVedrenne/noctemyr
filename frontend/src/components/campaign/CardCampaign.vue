@@ -38,7 +38,7 @@
           <q-icon name="mdi-account-group" size="15px" />
           <span>{{ campaign.players?.length ?? 0 }} joueur{{ (campaign.players?.length ?? 0) > 1 ? 's' : '' }}</span>
         </div>
-        <div class="card-actions" @click.stop>
+        <div class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
           <q-btn flat dense round size="sm" icon="mdi-play-circle-outline" class="btn-play"
             :to="{ name: 'gameCampaign', params: { id: campaign.id } }">
             <q-tooltip>Rejoindre</q-tooltip>
@@ -61,11 +61,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useScreen } from 'src/composables/useScreen';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import dialog from 'src/plugin/dialog';
 import { CampaignStore } from 'src/stores/campaign';
 import CampaignForm from '../form/campaign/CampaignForm.vue';
 import { api } from 'src/boot/axios';
+
+const { isMobile } = useScreen();
 
 const props = defineProps<{
   campaign: CampaignDto;
@@ -321,7 +324,8 @@ function editCampaign() {
   opacity: 0;
   transition: opacity 150ms ease;
 
-  .campaign-card:hover & {
+  .campaign-card:hover &,
+  &.card-actions--visible {
     opacity: 1;
   }
 }
@@ -338,5 +342,17 @@ function editCampaign() {
 .btn-delete {
   color: var(--color-text-muted) !important;
   &:hover { color: var(--color-danger) !important; }
+}
+
+/* ── Responsive — touch targets ── */
+@media (max-width: 1023px) {
+  .card-actions :deep(.q-btn) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (hover: none) {
+  .campaign-card:hover { transform: none; }
 }
 </style>

@@ -16,7 +16,7 @@
         <h1 class="hero-title">Mes Campagnes</h1>
         <p class="hero-subtitle">Reprenez vos aventures ou rejoignez celles des autres.</p>
 
-        <div class="hero-stats">
+        <div v-if="!isMobile" class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ ownedCampaigns.length }}</span>
             <span class="hero-stat-label">création{{ ownedCampaigns.length !== 1 ? 's' : '' }}</span>
@@ -87,8 +87,10 @@
 import { computed } from 'vue';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import { CampaignStore } from 'src/stores/campaign';
+import { useScreen } from 'src/composables/useScreen';
 
 const campaignStore = CampaignStore();
+const { isMobile } = useScreen();
 
 const ownedCampaigns = computed(() => campaignStore.getOwnedCampaigns);
 const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
@@ -244,11 +246,11 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
   display: flex;
   flex-direction: column;
   gap: 36px;
-  background: rgba(20, 17, 56, 0.60);
-  border: 1px solid rgba(99, 102, 241, 0.18);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(12px) saturate(1.3);
-  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow:
+    0 2px 12px rgba(99, 102, 241, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
   border-radius: var(--radius-xl);
   padding: 28px 32px 32px;
 }
@@ -273,15 +275,15 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 }
 
 .section-icon {
-  color: #818CF8;
-  opacity: 0.85;
+  color: var(--color-primary);
+  opacity: 0.75;
 }
 
 .section-title {
   font-family: 'Gloock', serif;
   font-size: 19px;
   font-weight: 400;
-  color: rgba(238, 242, 255, 0.90);
+  color: var(--color-text-primary);
   margin: 0;
   letter-spacing: 0.01em;
 }
@@ -305,13 +307,62 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 }
 
 .empty-icon {
-  color: #818CF8;
+  color: var(--color-primary);
   opacity: 0.40;
 }
 
 .empty-text {
-  color: rgba(165, 180, 252, 0.60);
+  color: var(--color-text-muted);
   font-size: 14px;
   margin: 0;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1023px) {
+  .campaigns-page {
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .hero-section {
+    padding: 32px 28px 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .content-area {
+    padding: 20px 20px 24px;
+    border-radius: var(--radius-lg);
+  }
+
+  .card-grid {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 599px) {
+  .campaigns-page {
+    padding: 12px;
+    gap: 16px;
+  }
+
+  .hero-section {
+    padding: 24px 20px 20px;
+    border-radius: var(--radius-md);
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+
+  .content-area {
+    padding: 16px 16px 20px;
+    border-radius: var(--radius-md);
+  }
+
+  .card-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 </style>

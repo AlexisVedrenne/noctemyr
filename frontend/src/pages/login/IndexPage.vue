@@ -4,7 +4,7 @@
     <div class="login-bg" />
 
     <!-- Card centrée -->
-    <div class="absolute-full flex flex-center" style="z-index: 1">
+    <div class="absolute-full flex flex-center login-wrapper" style="z-index: 1">
       <div class="login-card">
         <LogoView />
 
@@ -159,6 +159,18 @@ async function submit() {
   gap: 4px;
 }
 
+@media (max-width: 599px) {
+  .login-card {
+    width: 100vw;
+    max-width: 100vw;
+    min-height: 100dvh;
+    border-radius: 0;
+    padding: 48px 24px 32px;
+    justify-content: center;
+    box-shadow: none;
+  }
+}
+
 .login-title {
   font-family: 'Gloock', serif;
   font-size: 1.1rem;
@@ -206,6 +218,14 @@ async function submit() {
   margin-bottom: 0;
 }
 
+@media (max-width: 599px) {
+  .login-footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
 .remember-label {
   font-size: 13px;
   color: #6B7280;
@@ -230,5 +250,11 @@ async function submit() {
 .login-submit:hover {
   box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
   transform: translateY(-1px);
+}
+
+@media (max-width: 599px) {
+  .login-wrapper {
+    align-items: flex-start;
+  }
 }
 </style>

@@ -168,3 +168,19 @@ async function upload(entityId: string): Promise<string | undefined> {
 
 defineExpose({ upload });
 </script>
+
+<style scoped>
+@media (max-width: 1023px) {
+  /* Touch targets sur les boutons de suppression */
+  :deep(.q-btn--dense) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* Aperçu image plus lisible sur petit écran */
+  :deep(.q-img) {
+    width: 100% !important;
+    max-width: 12rem;
+  }
+}
+</style>
