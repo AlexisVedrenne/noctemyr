@@ -57,18 +57,6 @@ function makeLightTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  if (polygon && polygon.length >= 3 && cx !== undefined && cy !== undefined) {
-    // Clip canvas draw operations to the LOS polygon.
-    // Polygon vertices are in world coords; offset so (cx, cy) → (range, range).
-    ctx.beginPath();
-    ctx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
-    for (let i = 1; i < polygon.length; i++) {
-      ctx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
-    }
-    ctx.closePath();
-    ctx.clip();
-  }
-
   const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
   grad.addColorStop(0, `rgba(${r},${g},${b},${alpha})`);
   if (brightPct > 0.01 && brightPct < 0.99) {
@@ -77,6 +65,29 @@ function makeLightTexture(
   grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+
+  if (polygon && polygon.length >= 3 && cx !== undefined && cy !== undefined) {
+    // Feathered LOS mask: blurred polygon via destination-in instead of hard clip.
+    // Eliminates shadow seams at cone boundaries when multiple lights overlap.
+    const feather = Math.max(3, Math.min(12, range * 0.025));
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = size;
+    maskCanvas.height = size;
+    const maskCtx = maskCanvas.getContext('2d')!;
+    maskCtx.filter = `blur(${feather}px)`;
+    maskCtx.beginPath();
+    maskCtx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
+    for (let i = 1; i < polygon.length; i++) {
+      maskCtx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
+    }
+    maskCtx.closePath();
+    maskCtx.fillStyle = 'white';
+    maskCtx.fill();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(maskCanvas, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   return Texture.from(canvas);
 }
 

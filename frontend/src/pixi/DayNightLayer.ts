@@ -66,16 +66,6 @@ function makeDarknessEraser(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  if (polygon && polygon.length >= 3) {
-    ctx.beginPath();
-    ctx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
-    for (let i = 1; i < polygon.length; i++) {
-      ctx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
-    }
-    ctx.closePath();
-    ctx.clip();
-  }
-
   const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
   if (brightPct > 0.01 && brightPct < 0.99) {
@@ -84,6 +74,28 @@ function makeDarknessEraser(
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+
+  if (polygon && polygon.length >= 3) {
+    // Feathered LOS mask instead of hard clip — removes seams where erasers meet.
+    const feather = Math.max(3, Math.min(12, range * 0.025));
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = size;
+    maskCanvas.height = size;
+    const maskCtx = maskCanvas.getContext('2d')!;
+    maskCtx.filter = `blur(${feather}px)`;
+    maskCtx.beginPath();
+    maskCtx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
+    for (let i = 1; i < polygon.length; i++) {
+      maskCtx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
+    }
+    maskCtx.closePath();
+    maskCtx.fillStyle = 'white';
+    maskCtx.fill();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(maskCanvas, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   return Texture.from(canvas);
 }
 
@@ -202,16 +214,14 @@ export class DayNightLayer {
   ): void {
     const w = this.mapWidth;
     const h = this.mapHeight;
-    const scene = new Container();
     const eraserTextures: Texture[] = [];
 
-    // 1. Base darkness
-    const darkness = new Graphics();
-    darkness.rect(0, 0, w, h);
-    darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
-    scene.addChild(darkness);
+    // Step 1: Render all light erasers to an intermediate RT with 'screen' blend.
+    // Screen compositing = union of coverage (1-(1-A)(1-B)), so overlapping lights
+    // don't double-erase and their combined boundary is smooth instead of seamed.
+    const eraserRT = RenderTexture.create({ width: w, height: h });
+    const eraserScene = new Container();
 
-    // 2. Per-light soft gradient erasure (LOS-clipped, hard at walls, soft at range edge)
     for (const t of tokenLights) {
       if (!t.character?.lightEnabled) continue;
       const range = (t.character.lightRangeMeters ?? 0) * PPM;
@@ -225,9 +235,9 @@ export class DayNightLayer {
       const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
       eraserTextures.push(texture);
       const eraser = new Sprite(texture);
-      eraser.blendMode = 'erase' as BLEND_MODES;
+      eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
-      scene.addChild(eraser);
+      eraserScene.addChild(eraser);
     }
 
     for (const l of staticLights) {
@@ -242,14 +252,29 @@ export class DayNightLayer {
       const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
       eraserTextures.push(texture);
       const eraser = new Sprite(texture);
-      eraser.blendMode = 'erase' as BLEND_MODES;
+      eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
-      scene.addChild(eraser);
+      eraserScene.addChild(eraser);
     }
+
+    this.app.renderer.render({ container: eraserScene, target: eraserRT, clear: true });
+    eraserScene.destroy({ children: true });
+    for (const tex of eraserTextures) tex.destroy(true);
+
+    // Step 2: Darkness + unified eraser → final RT
+    const scene = new Container();
+    const darkness = new Graphics();
+    darkness.rect(0, 0, w, h);
+    darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
+    scene.addChild(darkness);
+
+    const unifiedEraser = new Sprite(eraserRT);
+    unifiedEraser.blendMode = 'erase' as BLEND_MODES;
+    scene.addChild(unifiedEraser);
 
     this.app.renderer.render({ container: scene, target: this.renderTexture!, clear: true });
     scene.destroy({ children: true });
-    for (const tex of eraserTextures) tex.destroy(true);
+    eraserRT.destroy(true);
   }
 
   destroy(): void {
