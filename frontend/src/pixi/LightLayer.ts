@@ -51,7 +51,7 @@ function makeLightTexture(
   cx?: number,
   cy?: number,
 ): Texture {
-  const size = Math.max(4, Math.ceil(range * 2));
+  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -98,7 +98,7 @@ function makeVisionTexture(
   b: number,
   a: number,
 ): Texture {
-  const size = Math.max(4, Math.ceil(range * 2));
+  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;

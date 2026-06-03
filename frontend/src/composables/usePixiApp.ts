@@ -24,12 +24,22 @@ export function usePixiApp() {
     const h = container.clientHeight || window.innerHeight;
 
     const application = new Application();
-    await application.init({
-      width: w,
-      height: h,
-      backgroundAlpha: 0,
-      antialias: true,
-    });
+    try {
+      await application.init({
+        width: w,
+        height: h,
+        backgroundAlpha: 0,
+        antialias: true,
+      });
+    } catch {
+      await application.init({
+        width: w,
+        height: h,
+        backgroundAlpha: 0,
+        antialias: false,
+        preference: 'webgl',
+      });
+    }
     container.appendChild(application.canvas);
     _patchBatcherBreak(application);
     app.value = application;

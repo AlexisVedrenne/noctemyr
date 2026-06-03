@@ -48,19 +48,18 @@ function interpolate(timeOfDay: number): { r: number; g: number; b: number; opac
 }
 
 /**
- * Soft radial eraser texture: white → transparent, clipped to LOS polygon.
- * Used to punch smooth light holes through the darkness overlay.
- * Mirrors makeLightTexture from LightLayer but produces a white→transparent
- * gradient instead of a colored one, and is intended for erase blend mode.
+ * Soft radial eraser canvas: white → transparent, feathered LOS mask.
+ * Returns HTMLCanvasElement so callers can drawImage it with screen composite
+ * without going through a PixiJS Texture (avoids WebGL premult-alpha quirks).
  */
-function makeDarknessEraser(
+function makeEraserCanvas(
   range: number,
   brightPct: number,
   polygon: { x: number; y: number }[] | undefined,
   cx: number,
   cy: number,
-): Texture {
-  const size = Math.max(4, Math.ceil(range * 2));
+): HTMLCanvasElement {
+  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -96,7 +95,7 @@ function makeDarknessEraser(
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  return Texture.from(canvas);
+  return canvas;
 }
 
 interface LightPolygonCacheEntry {
@@ -216,11 +215,19 @@ export class DayNightLayer {
     const h = this.mapHeight;
     const eraserTextures: Texture[] = [];
 
-    // Step 1: Render all light erasers to an intermediate RT with 'screen' blend.
-    // Screen compositing = union of coverage (1-(1-A)(1-B)), so overlapping lights
-    // don't double-erase and their combined boundary is smooth instead of seamed.
+    // Step 1: All light contributions → intermediate RT with 'screen' blend.
+    // Screen: 1-(1-A)(1-B) — union of coverage, no double-erase at overlaps.
+    // No full-map Canvas2D (avoids GPU texture-dimension limit on large maps).
     const eraserRT = RenderTexture.create({ width: w, height: h });
     const eraserScene = new Container();
+
+    // Ambient floor drawn first (normal blend on clear RT).
+    // Gives shadow zones a minimum brightness so they don't appear flat/uniform.
+    // Scales with opacity so it's proportional to scene darkness.
+    const ambient = new Graphics();
+    ambient.rect(0, 0, w, h);
+    ambient.fill({ color: 0xffffff, alpha: opacity * 0.15 });
+    eraserScene.addChild(ambient);
 
     for (const t of tokenLights) {
       if (!t.character?.lightEnabled) continue;
@@ -232,7 +239,8 @@ export class DayNightLayer {
       const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attenuation) / range);
       const polygon = this._getPolygon(`t_${t.id}`, cx, cy, range, walls);
-      const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const canvas = makeEraserCanvas(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const texture = Texture.from(canvas);
       eraserTextures.push(texture);
       const eraser = new Sprite(texture);
       eraser.blendMode = 'screen' as BLEND_MODES;
@@ -249,7 +257,8 @@ export class DayNightLayer {
       const attPPM = (l.attenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attPPM) / range);
       const polygon = this._getPolygon(`s_${l.id}`, cx, cy, range, walls);
-      const texture = makeDarknessEraser(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const canvas = makeEraserCanvas(range, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const texture = Texture.from(canvas);
       eraserTextures.push(texture);
       const eraser = new Sprite(texture);
       eraser.blendMode = 'screen' as BLEND_MODES;
@@ -268,9 +277,9 @@ export class DayNightLayer {
     darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
     scene.addChild(darkness);
 
-    const unifiedEraser = new Sprite(eraserRT);
-    unifiedEraser.blendMode = 'erase' as BLEND_MODES;
-    scene.addChild(unifiedEraser);
+    const eraserSprite = new Sprite(eraserRT);
+    eraserSprite.blendMode = 'erase' as BLEND_MODES;
+    scene.addChild(eraserSprite);
 
     this.app.renderer.render({ container: scene, target: this.renderTexture!, clear: true });
     scene.destroy({ children: true });

@@ -637,6 +637,7 @@ import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
+import { isVisionOccluded } from 'src/pixi/visionRaycasting';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
@@ -1118,10 +1119,31 @@ realtime.setHandlers({
 });
 
 // Door / window buttons — visible hors mode préparation
+// Pour les joueurs : filtrés par vision (midpoint dans le cône du token actif)
+const _isDoorVisible = (mx: number, my: number): boolean => {
+  if (isMJ.value) return true;
+  const half = GRID_SIZE.value / 2;
+  const activeWalls = walls.value;
+  const visionViewers = viewerTokens.value.filter(
+    (t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0,
+  );
+  // Si aucun token viewer avec vision configurée → pas de restriction
+  if (visionViewers.length === 0) return true;
+  for (const viewer of visionViewers) {
+    const vx = viewer.positionX + half;
+    const vy = viewer.positionY + half;
+    const range = (viewer.character?.visionRangeMeters ?? 0) * 50;
+    const dist = Math.sqrt((mx - vx) ** 2 + (my - vy) ** 2);
+    if (dist <= range && !isVisionOccluded(vx, vy, mx, my, activeWalls)) return true;
+  }
+  return false;
+};
+
 const doorButtonList = computed(() => {
   if (campaignStatus.value === 'Preparation') return [];
   return walls.value
     .filter((w) => w.type === 'door')
+    .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
     .map((w) => ({
       id: w.id,
       isDoorOpen: w.isDoorOpen,
@@ -1135,6 +1157,7 @@ const windowButtonList = computed(() => {
   if (campaignStatus.value === 'Preparation') return [];
   return walls.value
     .filter((w) => w.type === 'window')
+    .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
     .map((w) => ({
       id: w.id,
       isDoorOpen: w.isDoorOpen,
