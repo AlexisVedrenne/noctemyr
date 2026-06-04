@@ -32,7 +32,8 @@ export class WallLayer {
 
   // Separate Graphics overlay for editor UI (preview, anchor, snap, selection highlight).
   // Drawn directly by Pixi each frame — no RT render needed for editor interactions.
-  private editorOverlay: Graphics;
+  // Exposed so PixiStage can attach it at the top z-order (above fog/daynight).
+  readonly editorOverlay: Graphics;
 
   private _walls: WallDto[] = [];
   private _isMJ = false;
@@ -51,9 +52,9 @@ export class WallLayer {
     this.wallSprite = new Sprite();
     parent.addChild(this.wallSprite);
 
-    // editorOverlay added after wallSprite so it renders above wall geometry.
+    // editorOverlay is NOT added here — PixiStage attaches it after all layers
+    // so it sits above fog/daynight in z-order.
     this.editorOverlay = new Graphics();
-    parent.addChild(this.editorOverlay);
 
     if (mapWidth > 0 && mapHeight > 0) {
       this._createTexture(mapWidth, mapHeight);
@@ -115,11 +116,11 @@ export class WallLayer {
   // Redraws ephemeral editor UI onto the persistent editorOverlay Graphics.
   // No RT render — Graphics.clear() + primitives is essentially free.
   // Called on: selection change, preview/anchor/snap updates, wall CRUD.
+  // No showWalls guard here: methods that call _redrawEditor() are only invoked
+  // when wallMode is active (i.e. MJ in Preparation), so the guard is redundant.
+  // Wall geometry visibility is still gated by showWalls in _redrawWalls().
   private _redrawEditor(): void {
     this.editorOverlay.clear();
-
-    const showWalls = this._isMJ && this._isPreparation;
-    if (!showWalls) return;
 
     // Selected wall — white highlight + endpoint drag handles drawn above wall geometry.
     if (this._selectedWallId) {

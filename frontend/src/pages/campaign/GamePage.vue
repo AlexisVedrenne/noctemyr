@@ -887,7 +887,7 @@ const {
 const {
   wallMode, drawingAnchor, previewPos: wallPreviewPos,
   selectedWallId, wallSnapEnabled, snapTargetPos: wallSnapTarget,
-  setWallMode, onWallMouseMove, onWallClick, onWallRightClick, onWallEscape,
+  setWallMode, cancelDrawing: cancelWallDrawing, onWallMouseMove, onWallClick, onWallEscape,
   startWallDragSetup, deleteSelectedWall, toggleWallSnap, snapPoint: snapWallPoint,
 } = useWallEditor(() => map.currentStage?.id, () => GRID_SIZE.value);
 
@@ -1439,6 +1439,12 @@ function onWallPointerDown(wx: number, wy: number): void {
 function onPointerDownWrapped(e: MouseEvent) {
   const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
 
+  // Right-click always pans regardless of active mode
+  if (e.button === 2) {
+    onPointerDown(e);
+    return;
+  }
+
   if (drawingMode.value && e.button === 0) {
     startDrawing(wx, wy);
     return;
@@ -1449,16 +1455,14 @@ function onPointerDownWrapped(e: MouseEvent) {
     return;
   }
 
-  // Select mode: right-click → pan; left-click → select/drag wall
+  // Select mode: no Ctrl needed — click/drag walls freely
   if (wallMode.value === 'select' && isMJ.value) {
-    if (e.button === 2) { onPointerDown(e); return; }
     onWallPointerDown(wx, wy);
     return;
   }
 
-  // Draw modes: set anchor on mousedown, support click-drag to create wall in one gesture
-  if (wallMode.value && isMJ.value) {
-    if (e.button !== 0) return;
+  // Draw modes require Ctrl to place walls. Without Ctrl, normal map interaction.
+  if (wallMode.value && isMJ.value && e.ctrlKey) {
     // Always suppress the click event — mousedown owns all wall logic.
     // Without this, the click event re-calls onWallClick after anchor moved to P2,
     // the magnet skips P2's walls (anti-self-snap), and returns raw cursor coords → mini-wall.
@@ -1511,6 +1515,7 @@ function onPointerMoveWrapped(e: MouseEvent) {
     }
   }
 
+  // Always update snap/preview on mouse move — Ctrl is only required for clicking/placing
   onWallMouseMove(wx, wy);
   hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
   onPointerMove(e);
@@ -1554,10 +1559,12 @@ async function onMapClick(e: MouseEvent) {
   if (suppressNextClick) { suppressNextClick = false; return; }
   const { x, y } = screenToWorld(e.clientX, e.clientY);
 
-  if (wallMode.value && isMJ.value) {
+  // Select mode: click without Ctrl to select/deselect walls
+  if (wallMode.value === 'select' && isMJ.value) {
     await onWallClick(x, y);
     return;
   }
+  // Draw modes: handled via suppressNextClick in onPointerDownWrapped (Ctrl+click)
 
   if (placingLight.value && isMJ.value) {
     editingLight.value = null;
@@ -1592,15 +1599,10 @@ function onMapDblClick(e: MouseEvent) {
     void nextTick(() => { sheetPanelOpen.value = true; });
   }
 }
-async function onMapContextMenu(e: MouseEvent) {
+function onMapContextMenu(e: MouseEvent) {
   const { x, y } = screenToWorld(e.clientX, e.clientY);
 
-  if (wallMode.value === 'select' && isMJ.value) return; // right-click used for panning
-
-  if (wallMode.value && isMJ.value) {
-    await onWallRightClick(x, y);
-    return;
-  }
+  if (wallMode.value && isMJ.value) return; // right-click is pan in all wall modes
 
   const pinHit = hitTestPin(x, y);
   if (pinHit && isMJ.value) { onPinEdit(pinHit); return; }
@@ -1637,6 +1639,13 @@ function handleSmartDeselect() {
   const stageId = map.currentStage?.id;
   if (!stageId || isMJ.value) { tokenStore.deselect(); return; }
   autoSelectPlayerToken(stageId);
+}
+
+// Cancel in-progress wall drawing when Ctrl is released mid-draw
+function onCtrlRelease(e: KeyboardEvent) {
+  if (e.key !== 'Control' || !wallMode.value || wallMode.value === 'select') return;
+  cancelWallDrawing();
+  wallSnapTarget.value = null;
 }
 
 // Quitter le mode édition murs si on sort de la préparation
@@ -1700,11 +1709,13 @@ onMounted(async () => {
   setupHandlers();
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('keyup', onCtrlRelease);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
+  window.removeEventListener('keyup', onCtrlRelease);
   combatStore.reset();
   encounterStore.reset();
   stopAmbientAudio();

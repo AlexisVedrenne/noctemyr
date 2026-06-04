@@ -341,6 +341,8 @@ onMounted(async () => {
 
   const wl = new WallLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   wallLayer.value = wl;
+  // Initialize immediately so _isMJ/_isPreparation are correct before any watcher fires.
+  wl.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
 
   const tl = new PixiTokenLayer(vp, application.ticker);
   tokenLayer.value = tl;
@@ -361,6 +363,10 @@ onMounted(async () => {
 
   const vfl = new VFXLayer(vp, application.ticker);
   vfxLayer.value = vfl;
+
+  // editorOverlay sits above all game layers (fog, daynight, lights) so MJ can always see
+  // wall editor UI even when fog is visible.
+  vp.addChild(wl.editorOverlay);
 
   // WeatherLayer — above FogLayer, below VFX
   const wth = new WeatherLayer(application);
