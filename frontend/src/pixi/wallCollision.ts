@@ -166,6 +166,47 @@ export function clampMovementToWall(
   const OVERLAP_PX = 0.5;
   let minT = 1.0;
 
+  // Pre-check: handle sample points that start EXACTLY ON a blocking wall (t=0 → null in
+  // raySegT). Example: right edge flush with wall at x=150, moving right. The right-edge ray
+  // gives t=0 (ignored), while the left-edge ray gives t=0.5, incorrectly placing the token
+  // with its LEFT edge at the wall and RIGHT edge past it.
+  // Fix: detect samples on-wall + movement INTO the wall → block (minT=0).
+  // sin(~6°) threshold allows nearly-parallel sliding without false positives.
+  const SNAP_EPS = 2.0;
+  const MIN_PERP_SIN_SQ = 0.01; // sin²(~6°)
+  const movLenSq = dx * dx + dy * dy;
+  if (movLenSq > 1e-10) {
+    const cx = oldX + w / 2, cy = oldY + h / 2;
+    preCheck:
+    for (const wall of walls) {
+      if (!isBlockingWall(wall)) continue;
+      const wx = wall.x2 - wall.x1, wy = wall.y2 - wall.y1;
+      const wallLenSq = wx * wx + wy * wy;
+      if (wallLenSq < 1e-10) continue;
+      for (const [ox, oy] of pts) {
+        const px = oldX + ox, py = oldY + oy;
+        const tProj = ((px - wall.x1) * wx + (py - wall.y1) * wy) / wallLenSq;
+        if (tProj < -1e-4 || tProj > 1 + 1e-4) continue;
+        const closestX = wall.x1 + tProj * wx;
+        const closestY = wall.y1 + tProj * wy;
+        if ((px - closestX) ** 2 + (py - closestY) ** 2 > SNAP_EPS * SNAP_EPS) continue;
+        // Sample is on the wall. Compute sine² of angle between movement and wall direction.
+        const movPerp = dx * wy - dy * wx;
+        const perpSinSq = (movPerp * movPerp) / (movLenSq * wallLenSq);
+        if (perpSinSq < MIN_PERP_SIN_SQ) continue; // nearly parallel to wall — allow sliding
+        // Significant perpendicular component. Block if moving INTO the wall (center changes side).
+        // sideCenter > 0 + movPerp > 0 → center on left, moving right through wall → block.
+        const sideCenter = wx * (cy - wall.y1) - wy * (cx - wall.x1);
+        if (sideCenter * movPerp > 1e-6) {
+          minT = 0;
+          break preCheck;
+        }
+      }
+    }
+  }
+
+  if (minT === 0) return { x: oldX, y: oldY };
+
   for (const wall of walls) {
     if (!isBlockingWall(wall)) continue;
     for (const [ox, oy] of pts) {

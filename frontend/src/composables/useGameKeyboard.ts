@@ -51,6 +51,9 @@ export function useGameKeyboard(
     const dir = dirs[e.key];
     if (!dir) return;
     e.preventDefault();
+    // Skip native browser key-repeat events: let the internal interval handle pacing at
+    // a constant rate (150 ms), instead of the variable OS key-repeat rate.
+    if (e.repeat) return;
     keyRepeat.trigger(() => moveSelectedTokenBy(dir[0], dir[1]));
   }
 
