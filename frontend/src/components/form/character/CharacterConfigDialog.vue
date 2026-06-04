@@ -346,13 +346,19 @@
 
             <div class="field-group">
               <div class="field-label">Animation de lumière</div>
-              <div class="field-desc">Simule une torche vacillante ou une pulsation magique.</div>
+              <div class="field-desc">Simule une torche vacillante, feu, ou effet magique.</div>
               <q-select
                 v-model="form.lightAnimation"
                 :options="[
-                  { label: 'Aucune', value: 'none' },
-                  { label: 'Feu', value: 'torch' },
-                  { label: 'Pulsation', value: 'pulse' },
+                  { label: 'Aucune',  value: 'none'      },
+                  { label: 'Torche',  value: 'torch'     },
+                  { label: 'Feu',     value: 'fire'      },
+                  { label: 'Bougie',  value: 'flicker'   },
+                  { label: 'Pulse',   value: 'pulse'     },
+                  { label: 'Souffle', value: 'breathe'   },
+                  { label: 'Magie',   value: 'magic'     },
+                  { label: 'Éclair',  value: 'strobe'    },
+                  { label: 'Alarme',  value: 'emergency' },
                 ]"
                 emit-value map-options
                 outlined dense dark color="primary"
@@ -448,7 +454,7 @@ const form = ref({
   lightAngleDeg: 360 as number,
   lightColorHex: '#ffffff' as string,
   lightIntensity: 1 as number,
-  lightAnimation: 'none' as 'none' | 'torch' | 'pulse',
+  lightAnimation: 'none' as 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency',
   lightVisibilityRange: 0 as number,
   isLore: false as boolean,
   hideNameForPlayers: false as boolean,

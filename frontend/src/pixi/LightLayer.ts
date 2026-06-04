@@ -169,26 +169,7 @@ export class LightLayer {
       wrapper.addChild(sprite);
 
       const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
-
-      if (animation === 'torch') {
-        const fn = () => {
-          entry.phase += 0.35;
-          sprite.alpha = 0.92 + Math.sin(entry.phase) * 0.08;
-          sprite.scale.set(0.995 + Math.sin(entry.phase * 0.87 + 1.3) * 0.015);
-        };
-        entry.tickFn = fn;
-        this.ticker.add(fn);
-      } else if (animation === 'pulse') {
-        const fn = () => {
-          entry.phase += 0.052;
-          const v = (Math.sin(entry.phase) + 1) / 2;
-          sprite.alpha = 0.7 + v * 0.3;
-          sprite.scale.set(1 + v * 0.15);
-        };
-        entry.tickFn = fn;
-        this.ticker.add(fn);
-      }
-
+      this._attachAnimation(animation, entry, sprite);
       this.lights.set(t.id, entry);
     }
 
@@ -243,26 +224,7 @@ export class LightLayer {
       wrapper.addChild(sprite);
 
       const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
-
-      if (animation === 'torch') {
-        const fn = () => {
-          entry.phase += 0.35;
-          sprite.alpha = 0.92 + Math.sin(entry.phase) * 0.08;
-          sprite.scale.set(0.995 + Math.sin(entry.phase * 0.87 + 1.3) * 0.015);
-        };
-        entry.tickFn = fn;
-        this.ticker.add(fn);
-      } else if (animation === 'pulse') {
-        const fn = () => {
-          entry.phase += 0.052;
-          const v = (Math.sin(entry.phase) + 1) / 2;
-          sprite.alpha = 0.7 + v * 0.3;
-          sprite.scale.set(1 + v * 0.15);
-        };
-        entry.tickFn = fn;
-        this.ticker.add(fn);
-      }
-
+      this._attachAnimation(animation, entry, sprite);
       this.staticLights.set(l.id, entry);
     }
 
@@ -315,6 +277,87 @@ export class LightLayer {
         sprite.destroy({ texture: true });
         this.visions.delete(id);
       }
+    }
+  }
+
+  private _attachAnimation(animation: string, entry: LightEntry, sprite: Sprite): void {
+    if (animation === 'torch') {
+      const fn = () => {
+        entry.phase += 0.35;
+        sprite.alpha = 0.92 + Math.sin(entry.phase) * 0.08;
+        sprite.scale.set(0.995 + Math.sin(entry.phase * 0.87 + 1.3) * 0.015);
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'pulse') {
+      const fn = () => {
+        entry.phase += 0.052;
+        const v = (Math.sin(entry.phase) + 1) / 2;
+        sprite.alpha = 0.7 + v * 0.3;
+        sprite.scale.set(1 + v * 0.15);
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'fire') {
+      const fn = () => {
+        entry.phase += 0.44;
+        const s1 = Math.sin(entry.phase);
+        const s2 = Math.sin(entry.phase * 2.17 + 0.9);
+        const s3 = Math.sin(entry.phase * 0.43 + 2.3);
+        sprite.alpha = 0.70 + s1 * 0.16 + s2 * 0.09 + s3 * 0.05;
+        sprite.scale.x = 0.96 + s2 * 0.055 + s3 * 0.025;
+        sprite.scale.y = 1.01 + s1 * 0.09 + s2 * 0.04;
+        sprite.rotation = s3 * 0.045;
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'flicker') {
+      const fn = () => {
+        entry.phase += 0.28 + Math.random() * 0.30;
+        const s1 = Math.sin(entry.phase);
+        const s2 = Math.sin(entry.phase * 1.73 + 1.1);
+        sprite.alpha = 0.72 + s1 * 0.14 + s2 * 0.08 + (Math.random() - 0.5) * 0.10;
+        sprite.scale.set(0.975 + s2 * 0.035 + Math.random() * 0.02);
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'magic') {
+      const fn = () => {
+        entry.phase += 0.08;
+        sprite.rotation += 0.003;
+        sprite.alpha = 0.82 + Math.random() * 0.18;
+        sprite.scale.set(0.97 + Math.sin(entry.phase) * 0.05);
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'breathe') {
+      const fn = () => {
+        entry.phase += 0.018;
+        const v = (Math.sin(entry.phase) + 1) / 2;
+        sprite.alpha = 0.35 + v * 0.50;
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'strobe') {
+      let timer = 0;
+      let nextFlash = 4 + Math.floor(Math.random() * 8);
+      const fn = () => {
+        timer++;
+        if (timer >= nextFlash) {
+          sprite.visible = !sprite.visible;
+          nextFlash = 3 + Math.floor(Math.random() * 10);
+          timer = 0;
+        }
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
+    } else if (animation === 'emergency') {
+      const fn = () => {
+        entry.phase += 0.09;
+        sprite.alpha = Math.sin(entry.phase) > 0 ? 1.0 : 0.0;
+      };
+      entry.tickFn = fn;
+      this.ticker.add(fn);
     }
   }
 

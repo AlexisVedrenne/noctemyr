@@ -8,6 +8,6 @@ export interface LightSourceDto {
   rangeMeters: number;
   attenuationMeters: number;
   intensity: number;
-  animation: 'none' | 'torch' | 'pulse';
+  animation: 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency';
   isActive: boolean;
 }

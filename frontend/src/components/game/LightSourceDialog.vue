@@ -100,9 +100,15 @@ import { LightSourceStore } from 'src/stores/lightSource';
 const PPM = 50;
 
 const ANIMATIONS = [
-  { value: 'none',  label: 'Aucune' },
-  { value: 'torch', label: 'Torche' },
-  { value: 'pulse', label: 'Pulse'  },
+  { value: 'none',      label: 'Aucune'    },
+  { value: 'torch',     label: 'Torche'    },
+  { value: 'fire',      label: 'Feu'       },
+  { value: 'flicker',   label: 'Bougie'    },
+  { value: 'pulse',     label: 'Pulse'     },
+  { value: 'breathe',   label: 'Souffle'   },
+  { value: 'magic',     label: 'Magie'     },
+  { value: 'strobe',    label: 'Éclair'    },
+  { value: 'emergency', label: 'Alarme'    },
 ] as const;
 
 const open = defineModel<boolean>({ default: false });
@@ -134,7 +140,7 @@ const form = ref({
   colorHex: '#ffc864',
   rangeMeters: 6,
   intensity: 1,
-  animation: 'none' as 'none' | 'torch' | 'pulse',
+  animation: 'none' as 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency',
   isActive: true,
 });
 

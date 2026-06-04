@@ -47,7 +47,7 @@ export const CharacterDtoSchema = z.object({
   lightAngleDeg: z.number().optional(),
   lightColorHex: z.string().optional(),
   lightIntensity: z.number().optional(),
-  lightAnimation: z.enum(["none", "torch", "pulse"]).optional(),
+  lightAnimation: z.enum(["none", "torch", "fire", "flicker", "pulse", "breathe", "magic", "strobe", "emergency"]).optional(),
   lightVisibilityRange: z.number().optional(),
   isLore: z.boolean().optional(),
   hideNameForPlayers: z.boolean().optional(),
