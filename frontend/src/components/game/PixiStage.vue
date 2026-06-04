@@ -364,10 +364,6 @@ onMounted(async () => {
   const vfl = new VFXLayer(vp, application.ticker);
   vfxLayer.value = vfl;
 
-  // editorOverlay sits above all game layers (fog, daynight, lights) so MJ can always see
-  // wall editor UI even when fog is visible.
-  vp.addChild(wl.editorOverlay);
-
   // WeatherLayer — above FogLayer, below VFX
   const wth = new WeatherLayer(application);
   wth.onThunder = (delayMs) => emit('thunder', delayMs);
@@ -557,11 +553,11 @@ watch(
   { deep: true },
 );
 
-// Walls — selection only: update editor overlay only, no RT re-render or fog/light recalc
+// Walls — selection only: redraw highlights, no fog/light recalc
 watch(
   () => props.selectedWallId,
   () => {
-    wallLayer.value?.setSelectedWallId(props.selectedWallId ?? null);
+    wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
   },
 );
 
