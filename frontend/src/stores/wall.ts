@@ -6,6 +6,9 @@ import type { WallType } from 'src/interfaces/api/map/wallDto';
 
 export const WallStore = defineStore('wall', () => {
   const wallsByStage = ref<Record<string, WallDto[]>>({});
+  // Increments only on door/lock state changes (not geometry). Used by PixiStage to skip
+  // expensive exploration-mask rebuild when only isOpen/isDoorLocked flipped.
+  const doorStateVersion = ref(0);
 
   async function fetchByStage(stageId: string): Promise<void> {
     const { data } = await api.get<WallDto[]>(`/map/stage/${stageId}/walls`);
@@ -43,6 +46,7 @@ export const WallStore = defineStore('wall', () => {
     wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
       wallsByStage.value[stageId] ?? []
     ).map((w) => (w.id === wallId ? updated : w));
+    doorStateVersion.value++;
     await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
   }
 
@@ -53,6 +57,7 @@ export const WallStore = defineStore('wall', () => {
     wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
       wallsByStage.value[stageId] ?? []
     ).map((w) => (w.id === wallId ? updated : w));
+    doorStateVersion.value++;
     await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
   }
 
@@ -97,6 +102,10 @@ export const WallStore = defineStore('wall', () => {
 
   function onWallUpdated(stageId: string, wall: WallDto): void {
     if (!wallsByStage.value[stageId]) return;
+    const old = wallsByStage.value[stageId].find((w) => w.id === wall.id);
+    if (old && old.x1 === wall.x1 && old.y1 === wall.y1 && old.x2 === wall.x2 && old.y2 === wall.y2) {
+      doorStateVersion.value++;
+    }
     wallsByStage.value[stageId] = wallsByStage.value[stageId].map((w) =>
       w.id === wall.id ? wall : w,
     );
@@ -104,6 +113,7 @@ export const WallStore = defineStore('wall', () => {
 
   return {
     wallsByStage,
+    doorStateVersion,
     fetchByStage,
     createWall,
     updateWall,

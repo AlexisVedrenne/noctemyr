@@ -29,6 +29,7 @@ import type { WeatherType } from 'src/pixi/WeatherLayer';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
 import { TokenStore } from 'src/stores/token';
+import { WallStore } from 'src/stores/wall';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { VisionShape, LightShape } from 'src/composables/useVision';
@@ -99,6 +100,7 @@ const vfxLayer = shallowRef<VFXLayer | null>(null);
 const weatherLayer = shallowRef<WeatherLayer | null>(null);
 
 const tokenStore = TokenStore();
+const wallStore = WallStore();
 
 const gridOverlayStyle = computed(() => {
   const g = props.gridSize ?? 64;
@@ -122,6 +124,9 @@ const {
   clearCharacterExploration: clearExploration,
   resetExploration,
 } = useFogExploration();
+
+// Tracks last doorStateVersion seen in walls watcher to distinguish door-toggle vs geometry change.
+let lastSeenDoorVersion = wallStore.doorStateVersion;
 
 // Throttle for exploration history accumulation
 let updateHistoryTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -536,17 +541,24 @@ watch(
   },
 );
 
-// Walls — geometry changed: rebuild fog/lights
+// Walls — geometry or door-state changed: rebuild accordingly.
+// Door toggles (isDoorOpen/isDoorLocked only) skip the expensive exploration-mask rebuild.
 watch(
   () => [props.walls, props.isMJ, props.isPreparation, props.gridSize] as const,
   () => {
+    const currentDoorVersion = wallStore.doorStateVersion;
+    const isDoorOnlyChange = currentDoorVersion !== lastSeenDoorVersion;
+    lastSeenDoorVersion = currentDoorVersion;
+
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
-    fogLayer.value?.invalidateExplorationMask();
     dayNightLayer.value?.invalidateLightPolygons();
     lightLayer.value?.invalidateLightPolygons();
     syncLights();
     if (props.fogConfig) {
-      fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
+      if (!isDoorOnlyChange) {
+        fogLayer.value?.invalidateExplorationMask();
+        fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
+      }
       fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
     }
   },
