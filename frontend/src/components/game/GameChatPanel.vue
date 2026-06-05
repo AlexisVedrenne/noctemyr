@@ -52,7 +52,7 @@
             <div class="dice-roll">
               <span class="dice-formula">
                 🎲 {{ msg.diceFormula }}
-                <span v-if="msg.diceLabel" class="dice-label-tag">{{ msg.diceLabel }}</span>
+                <span v-if="msg.diceLabel" class="dice-label-tag">{{ cleanDiceLabel(msg.diceLabel) }}</span>
               </span>
               <div class="dice-dice-row">
                 <span
@@ -62,14 +62,25 @@
                   :class="{
                     'dice-die--crit':    msg.diceFormula?.startsWith('1d20') && die === 20,
                     'dice-die--fail':    msg.diceFormula?.startsWith('1d20') && die === 1,
-                    'dice-die--success': isD10Roll(msg.diceFormula) && die >= 5,
+                    'dice-die--success': isD10Roll(msg.diceFormula) && die <= 5,
                   }"
                 >{{ die }}</span>
               </div>
               <div v-if="isD10Roll(msg.diceFormula)" class="dice-successes">
-                <q-icon name="mdi-star" size="11px" color="amber-5" />
-                {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
-                / {{ parseDiceDetails(msg.diceDetails).length }} dés
+                <template v-if="extractResistance(msg.diceLabel) > 0">
+                  <q-icon name="mdi-star" size="11px" color="amber-5" />
+                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
+                  <span class="resist-deduction">− {{ extractResistance(msg.diceLabel) }} résistance</span>
+                  =
+                  <span :class="Math.max(0, countSuccesses(parseDiceDetails(msg.diceDetails)) - extractResistance(msg.diceLabel)) > 0 ? 'text-amber-4' : 'text-red-5'">
+                    {{ Math.max(0, countSuccesses(parseDiceDetails(msg.diceDetails)) - extractResistance(msg.diceLabel)) }} effectifs
+                  </span>
+                </template>
+                <template v-else>
+                  <q-icon name="mdi-star" size="11px" color="amber-5" />
+                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
+                  / {{ parseDiceDetails(msg.diceDetails).length }} dés
+                </template>
               </div>
               <span v-else class="dice-total" :class="{
                 'dice-total--crit': isCrit(msg),
@@ -242,7 +253,16 @@ function isD10Roll(formula: string | null | undefined): boolean {
 }
 
 function countSuccesses(details: number[]): number {
-  return details.filter(d => d >= 5).length;
+  return details.filter(d => d <= 5).length;
+}
+
+function cleanDiceLabel(label: string | null | undefined): string {
+  return (label ?? '').replace(/·R:\d+$/, '');
+}
+
+function extractResistance(label: string | null | undefined): number {
+  const match = (label ?? '').match(/·R:(\d+)$/);
+  return match ? parseInt(match[1]!) : 0;
 }
 
 function renderMarkdown(text: string): string {
@@ -616,6 +636,12 @@ defineExpose({ quickRoll });
   align-items: center;
   gap: 4px;
   margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.resist-deduction {
+  color: #90caf9;
+  font-weight: 500;
 }
 
 .dice-label-tag {

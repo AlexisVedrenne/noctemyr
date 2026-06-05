@@ -3,12 +3,16 @@ import { computed, ref, watch } from 'vue'
 import type { SheetComponentProps, SheetComponentEmits } from '../core/ISheetComponentProps'
 import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, type VestigiaSheet, type StatKey } from './types'
 import { ChatStore } from 'src/stores/chat'
+import { CombatStore } from 'src/stores/combat'
+import { CharacterStore } from 'src/stores/character'
 import { api } from 'src/boot/axios'
 
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
 
 const chatStore = ChatStore()
+const combatStore = CombatStore()
+const characterStore = CharacterStore()
 
 const sheet = computed(() => parseSheet(props.sheetData))
 const pool  = computed(() => statPool(sheet.value))
@@ -41,6 +45,14 @@ async function adjustPv(delta: number) {
 async function adjustEndurance(delta: number) {
   const next = Math.max(0, Math.min(sheet.value.enduranceMax, sheet.value.enduranceCurrent + delta))
   await patch({ enduranceCurrent: next })
+}
+
+async function shortRest() {
+  await patch({ enduranceCurrent: sheet.value.enduranceMax })
+}
+
+async function longRest() {
+  await patch({ pvCurrent: sheet.value.pvMax, enduranceCurrent: sheet.value.enduranceMax })
 }
 
 const inProgressionMode = computed(() => pool.value.used >= pool.value.total)
@@ -89,8 +101,26 @@ function poolFor(val: number) { return 4 + val }
 async function rollStat(key: StatKey) {
   if (!props.campaignId) return
   const n = poolFor(sheet.value[key])
-  const label = STAT_LABELS[key]
-  await chatStore.sendMessage(`/r ${n}d10 [${label}]`, props.campaignId, String(props.authorId))
+  const baseLabel = STAT_LABELS[key]
+
+  let fullLabel = baseLabel
+  if (combatStore.targetParticipantId && combatStore.session) {
+    const target = combatStore.session.participants.find(p => p.id === combatStore.targetParticipantId)
+    if (target) {
+      let resistance = 0
+      if (target.characterId) {
+        const char = characterStore.currentCharacters.find(c => c.id === target.characterId)
+        if (char?.sheetData) {
+          try { resistance = parseSheet(char.sheetData).resistance } catch { resistance = 0 }
+        }
+      }
+      fullLabel = resistance > 0
+        ? `${baseLabel} vs ${target.name}·R:${resistance}`
+        : `${baseLabel} vs ${target.name}`
+    }
+  }
+
+  await chatStore.sendMessage(`/r ${n}d10 [${fullLabel}]`, props.campaignId, String(props.authorId))
 }
 </script>
 
@@ -122,176 +152,242 @@ async function rollStat(key: StatKey) {
     <!-- MODE FULL -->
     <template v-else>
 
-      <!-- Ressources -->
-      <div class="section resources-section">
-        <div class="resource-block">
-          <div class="resource-header">
-            <q-icon name="mdi-heart" color="red-4" />
-            <span class="resource-name">PV</span>
-            <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
-          </div>
-          <q-linear-progress
-            :value="sheet.pvMax > 0 ? sheet.pvCurrent / sheet.pvMax : 0"
-            color="red-6" track-color="grey-9" rounded size="14px"
-          />
-          <div v-if="canEdit" class="resource-controls">
-            <q-btn flat round dense icon="mdi-minus" size="sm" color="red-4"  @click="adjustPv(-1)" />
-            <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustPv(+1)" />
-          </div>
-        </div>
+      <!-- ═══ MODE COMBAT ═══ -->
+      <template v-if="inCombat">
 
-        <div class="resource-block">
-          <div class="resource-header">
-            <q-icon name="mdi-lightning-bolt" color="amber-4" />
-            <span class="resource-name">Endurance</span>
-            <span class="resource-value">{{ sheet.enduranceCurrent }} / {{ sheet.enduranceMax }}</span>
-          </div>
-          <q-linear-progress
-            :value="sheet.enduranceMax > 0 ? sheet.enduranceCurrent / sheet.enduranceMax : 0"
-            color="amber-6" track-color="grey-9" rounded size="14px"
-          />
-          <div v-if="canEdit" class="resource-controls">
-            <q-btn flat round dense icon="mdi-minus" size="sm" color="amber-4"  @click="adjustEndurance(-1)" />
-            <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustEndurance(+1)" />
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Attributs -->
-      <div class="section">
-        <div class="section-title">
-          Attributs
-          <!-- Mode progression : badge + pool éditable -->
-          <template v-if="canEdit && inProgressionMode">
-            <q-badge color="purple-9" class="pool-badge">
-              <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
-            </q-badge>
-            <div class="pool-edit-row">
-              <span class="pool-edit-label">Pool création</span>
-              <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
-                :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
-              <span class="pool-edit-val">{{ sheet.statPool }}</span>
-              <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5"
-                @click.stop="adjustPool(+1)" />
+        <!-- Ressources combat : grandes barres + boutons +/- proéminents -->
+        <div class="combat-resources">
+          <div class="combat-resource-block">
+            <div class="combat-res-top">
+              <q-icon name="mdi-heart" color="red-4" size="16px" />
+              <span class="combat-res-name">PV</span>
+              <span class="combat-res-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
             </div>
-          </template>
-          <!-- Mode création : pts restants + pool éditable -->
-          <template v-else-if="canEdit">
-            <q-badge
-              :color="pool.used > pool.total ? 'negative' : 'grey-8'"
-              class="pool-badge"
-            >{{ pool.total - pool.used }} pts restants</q-badge>
-            <div class="pool-edit-row">
-              <span class="pool-edit-label">Pool</span>
-              <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
-                :disable="sheet.statPool <= pool.used" @click.stop="adjustPool(-1)" />
-              <span class="pool-edit-val">{{ sheet.statPool }}</span>
-              <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5"
-                @click.stop="adjustPool(+1)" />
+            <q-linear-progress
+              :value="sheet.pvMax > 0 ? sheet.pvCurrent / sheet.pvMax : 0"
+              color="red-6" track-color="grey-9" rounded size="16px" class="q-mb-xs"
+            />
+            <div v-if="canEdit" class="combat-res-controls">
+              <q-btn unelevated round icon="mdi-minus" size="sm" color="red-8"  @click="adjustPv(-1)" />
+              <q-btn unelevated round icon="mdi-plus"  size="sm" color="green-8" @click="adjustPv(+1)" />
             </div>
-          </template>
-          <!-- Mode lecture -->
-          <q-badge
-            v-else
-            :color="pool.used > pool.total ? 'negative' : pool.used === pool.total ? 'green-9' : 'grey-8'"
-            class="pool-badge"
-          >{{ pool.total - pool.used }} pts restants</q-badge>
+          </div>
+
+          <div class="combat-resource-block">
+            <div class="combat-res-top">
+              <q-icon name="mdi-lightning-bolt" color="amber-4" size="16px" />
+              <span class="combat-res-name">Endurance</span>
+              <span class="combat-res-value">{{ sheet.enduranceCurrent }} / {{ sheet.enduranceMax }}</span>
+            </div>
+            <q-linear-progress
+              :value="sheet.enduranceMax > 0 ? sheet.enduranceCurrent / sheet.enduranceMax : 0"
+              color="amber-6" track-color="grey-9" rounded size="16px" class="q-mb-xs"
+            />
+            <div v-if="canEdit" class="combat-res-controls">
+              <q-btn unelevated round icon="mdi-minus" size="sm" color="amber-9" @click="adjustEndurance(-1)" />
+              <q-btn unelevated round icon="mdi-plus"  size="sm" color="green-8" @click="adjustEndurance(+1)" />
+            </div>
+          </div>
         </div>
-        <div class="stats-grid">
+
+        <!-- Bandeau combat : Affinité + Résistance + Court repos -->
+        <div class="combat-strip">
+          <div v-if="sheet.affinity" class="combat-affinity">
+            <q-icon name="mdi-star-four-points" color="purple-4" size="13px" />
+            <span>{{ sheet.affinity }}</span>
+          </div>
+          <div v-if="canEdit || sheet.resistance > 0" class="combat-resist">
+            <q-icon name="mdi-shield-half-full" color="blue-3" size="13px" />
+            <template v-if="canEdit">
+              <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-6"
+                :disable="sheet.resistance <= 0" @click="adjustResistance(-1)" />
+              <span class="combat-resist-val">{{ sheet.resistance }}</span>
+              <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-5"
+                @click="adjustResistance(+1)" />
+            </template>
+            <span v-else class="combat-resist-val">{{ sheet.resistance }}</span>
+          </div>
+          <q-btn v-if="canEdit" flat dense no-caps size="xs" icon="mdi-lightning-bolt"
+            label="Court repos" color="amber-5" class="combat-rest-btn"
+            @click="shortRest">
+            <q-tooltip>Récupère toute l'Endurance</q-tooltip>
+          </q-btn>
+        </div>
+
+        <!-- Stats combat : clic = roll, pas d'édition -->
+        <div class="combat-stats">
           <div
             v-for="key in STAT_KEYS" :key="key"
-            class="stat-row"
+            class="combat-stat-row"
             :class="{ 'cursor-pointer': !!campaignId }"
             @click="campaignId ? rollStat(key) : undefined"
           >
-            <div class="stat-info">
-              <div class="stat-name-row">
-                <span class="stat-name">{{ STAT_LABELS[key] }}</span>
-                <q-icon v-if="!!campaignId" name="mdi-dice-multiple" size="12px" class="roll-hint" />
-                <q-tooltip v-if="!!campaignId">Lancer {{ poolFor(sheet[key]) }}d10</q-tooltip>
+            <span class="combat-stat-name">{{ STAT_LABELS[key] }}</span>
+            <div class="combat-stat-pips">
+              <div v-for="n in 6" :key="n" class="stat-pip" :class="{ filled: n <= sheet[key] }" />
+            </div>
+            <span class="combat-pool-btn">
+              {{ poolFor(sheet[key]) }}d10
+              <q-icon v-if="!!campaignId" name="mdi-dice-multiple" size="11px" />
+            </span>
+          </div>
+        </div>
+
+      </template>
+
+      <!-- ═══ MODE NORMAL ═══ -->
+      <template v-else>
+
+        <!-- Ressources -->
+        <div class="section resources-section">
+          <div class="resource-block">
+            <div class="resource-header">
+              <q-icon name="mdi-heart" color="red-4" />
+              <span class="resource-name">PV</span>
+              <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
+            </div>
+            <q-linear-progress
+              :value="sheet.pvMax > 0 ? sheet.pvCurrent / sheet.pvMax : 0"
+              color="red-6" track-color="grey-9" rounded size="14px"
+            />
+            <div v-if="canEdit" class="resource-controls">
+              <q-btn flat round dense icon="mdi-minus" size="sm" color="red-4"  @click="adjustPv(-1)" />
+              <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustPv(+1)" />
+            </div>
+          </div>
+
+          <div class="resource-block">
+            <div class="resource-header">
+              <q-icon name="mdi-lightning-bolt" color="amber-4" />
+              <span class="resource-name">Endurance</span>
+              <span class="resource-value">{{ sheet.enduranceCurrent }} / {{ sheet.enduranceMax }}</span>
+            </div>
+            <q-linear-progress
+              :value="sheet.enduranceMax > 0 ? sheet.enduranceCurrent / sheet.enduranceMax : 0"
+              color="amber-6" track-color="grey-9" rounded size="14px"
+            />
+            <div v-if="canEdit" class="resource-controls">
+              <q-btn flat round dense icon="mdi-minus" size="sm" color="amber-4"  @click="adjustEndurance(-1)" />
+              <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustEndurance(+1)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Repos -->
+        <div v-if="canEdit" class="section rest-section">
+          <q-btn flat dense no-caps class="rest-btn" icon="mdi-lightning-bolt" label="Court repos"
+            color="amber-4" @click="shortRest">
+            <q-tooltip>Récupère toute l'Endurance</q-tooltip>
+          </q-btn>
+          <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" label="Long repos"
+            color="blue-3" @click="longRest">
+            <q-tooltip>Récupère tous les PV + toute l'Endurance</q-tooltip>
+          </q-btn>
+        </div>
+
+        <!-- Attributs -->
+        <div class="section">
+          <div class="section-title">
+            Attributs
+            <template v-if="canEdit && inProgressionMode">
+              <q-badge color="purple-9" class="pool-badge">
+                <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
+              </q-badge>
+              <div class="pool-edit-row">
+                <span class="pool-edit-label">Pool création</span>
+                <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
+                  :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
+                <span class="pool-edit-val">{{ sheet.statPool }}</span>
+                <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5"
+                  @click.stop="adjustPool(+1)" />
               </div>
-              <span class="stat-cover">{{ STAT_COVERS[key] }}</span>
-            </div>
-            <div class="stat-right">
-              <span class="pool-hint">{{ poolFor(sheet[key]) }}d10</span>
-
-              <!-- Mode édition -->
-              <template v-if="canEdit">
-                <q-btn
-                  flat round dense icon="mdi-minus" size="xs" color="grey-5"
-                  :disable="!canDecrease(key)"
-                  @click.stop="adjustStat(key, -1)"
-                />
-                <div class="stat-pip-row" @click.stop>
-                  <div
-                    v-for="n in 6" :key="n"
-                    class="stat-pip"
-                    :class="{ filled: n <= sheet[key], possible: canEdit && n === sheet[key] + 1 && canIncrease(key) }"
-                    @click="canEdit && n > sheet[key] ? adjustStat(key, n - sheet[key]) : canEdit && n <= sheet[key] ? adjustStat(key, n - sheet[key]) : null"
-                  />
+            </template>
+            <template v-else-if="canEdit">
+              <q-badge :color="pool.used > pool.total ? 'negative' : 'grey-8'" class="pool-badge">
+                {{ pool.total - pool.used }} pts restants
+              </q-badge>
+              <div class="pool-edit-row">
+                <span class="pool-edit-label">Pool</span>
+                <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
+                  :disable="sheet.statPool <= pool.used" @click.stop="adjustPool(-1)" />
+                <span class="pool-edit-val">{{ sheet.statPool }}</span>
+                <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5"
+                  @click.stop="adjustPool(+1)" />
+              </div>
+            </template>
+            <q-badge v-else
+              :color="pool.used > pool.total ? 'negative' : pool.used === pool.total ? 'green-9' : 'grey-8'"
+              class="pool-badge">{{ pool.total - pool.used }} pts restants</q-badge>
+          </div>
+          <div class="stats-grid">
+            <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
+              :class="{ 'cursor-pointer': !!campaignId }"
+              @click="campaignId ? rollStat(key) : undefined">
+              <div class="stat-info">
+                <div class="stat-name-row">
+                  <span class="stat-name">{{ STAT_LABELS[key] }}</span>
+                  <q-icon v-if="!!campaignId" name="mdi-dice-multiple" size="12px" class="roll-hint" />
+                  <q-tooltip v-if="!!campaignId">Lancer {{ poolFor(sheet[key]) }}d10</q-tooltip>
                 </div>
-                <q-btn
-                  flat round dense icon="mdi-plus" size="xs" color="purple-4"
-                  :disable="!canIncrease(key)"
-                  @click.stop="adjustStat(key, +1)"
-                />
-              </template>
-
-              <!-- Mode lecture -->
-              <template v-else>
-                <div class="stat-pip-row">
-                  <div
-                    v-for="n in 6" :key="n"
-                    class="stat-pip"
-                    :class="{ filled: n <= sheet[key] }"
-                  />
-                </div>
-              </template>
-
-              <span class="stat-val">{{ sheet[key] }}</span>
+                <span class="stat-cover">{{ STAT_COVERS[key] }}</span>
+              </div>
+              <div class="stat-right">
+                <span class="pool-hint">{{ poolFor(sheet[key]) }}d10</span>
+                <template v-if="canEdit">
+                  <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
+                    :disable="!canDecrease(key)" @click.stop="adjustStat(key, -1)" />
+                  <div class="stat-pip-row" @click.stop>
+                    <div v-for="n in 6" :key="n" class="stat-pip"
+                      :class="{ filled: n <= sheet[key], possible: canEdit && n === sheet[key] + 1 && canIncrease(key) }"
+                      @click="canEdit && n > sheet[key] ? adjustStat(key, n - sheet[key]) : canEdit && n <= sheet[key] ? adjustStat(key, n - sheet[key]) : null" />
+                  </div>
+                  <q-btn flat round dense icon="mdi-plus" size="xs" color="purple-4"
+                    :disable="!canIncrease(key)" @click.stop="adjustStat(key, +1)" />
+                </template>
+                <template v-else>
+                  <div class="stat-pip-row">
+                    <div v-for="n in 6" :key="n" class="stat-pip" :class="{ filled: n <= sheet[key] }" />
+                  </div>
+                </template>
+                <span class="stat-val">{{ sheet[key] }}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Affinité -->
-      <div class="section affinity-section">
-        <div class="section-title">Affinité</div>
-        <q-input
-          v-if="canEdit"
-          v-model="affinityDraft"
-          dense outlined dark
-          placeholder="Ex : Feu, Ombres, Télépathie…"
-          class="affinity-input"
-          @blur="commitAffinity"
-          @keyup.enter="commitAffinity"
-        />
-        <template v-else>
-          <div v-if="sheet.affinity" class="affinity-chip">
-            <q-icon name="mdi-star-four-points" color="purple-4" size="16px" />
-            {{ sheet.affinity }}
-          </div>
-          <div v-else class="affinity-empty">Aucune affinité (personnage non-surnaturel)</div>
-        </template>
-      </div>
-
-      <!-- Résistance (toujours visible en mode edit) -->
-      <div v-if="canEdit || sheet.resistance > 0" class="section resist-section">
-        <div class="section-title">Résistance</div>
-        <div class="resist-row">
-          <q-icon name="mdi-shield-half-full" color="blue-3" size="18px" />
-          <span class="resist-desc">Armure / pouvoir</span>
-          <template v-if="canEdit">
-            <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
-              :disable="sheet.resistance <= 0" @click="adjustResistance(-1)" />
-            <span class="resist-val-edit">{{ sheet.resistance }}</span>
-            <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-4"
-              @click="adjustResistance(+1)" />
+        <!-- Affinité -->
+        <div class="section affinity-section">
+          <div class="section-title">Affinité</div>
+          <q-input v-if="canEdit" v-model="affinityDraft" dense outlined dark
+            placeholder="Ex : Feu, Ombres, Télépathie…" class="affinity-input"
+            @blur="commitAffinity" @keyup.enter="commitAffinity" />
+          <template v-else>
+            <div v-if="sheet.affinity" class="affinity-chip">
+              <q-icon name="mdi-star-four-points" color="purple-4" size="16px" />
+              {{ sheet.affinity }}
+            </div>
+            <div v-else class="affinity-empty">Aucune affinité (personnage non-surnaturel)</div>
           </template>
-          <q-badge v-else color="blue-8" class="resist-val">{{ sheet.resistance }}</q-badge>
         </div>
-      </div>
+
+        <!-- Résistance -->
+        <div v-if="canEdit || sheet.resistance > 0" class="section resist-section">
+          <div class="section-title">Résistance</div>
+          <div class="resist-row">
+            <q-icon name="mdi-shield-half-full" color="blue-3" size="18px" />
+            <span class="resist-desc">Armure / pouvoir</span>
+            <template v-if="canEdit">
+              <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
+                :disable="sheet.resistance <= 0" @click="adjustResistance(-1)" />
+              <span class="resist-val-edit">{{ sheet.resistance }}</span>
+              <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-4"
+                @click="adjustResistance(+1)" />
+            </template>
+            <q-badge v-else color="blue-8" class="resist-val">{{ sheet.resistance }}</q-badge>
+          </div>
+        </div>
+
+      </template>
 
     </template>
   </div>
@@ -398,14 +494,16 @@ async function rollStat(key: StatKey) {
 .stat-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   padding: 6px 8px;
   border-radius: 6px;
   background: rgba(255,255,255,0.04);
+  min-width: 0;
 }
 
 .stat-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -436,18 +534,22 @@ async function rollStat(key: StatKey) {
 .stat-cover {
   font-size: 10px;
   color: #757575;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stat-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .pool-hint {
-  font-size: 11px;
+  font-size: 10px;
   color: #9e9e9e;
-  min-width: 34px;
+  min-width: 28px;
   text-align: right;
 }
 
@@ -512,6 +614,20 @@ async function rollStat(key: StatKey) {
   font-style: italic;
 }
 
+// --- Repos ---
+.rest-section {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.rest-btn {
+  flex: 1;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  font-size: 12px;
+}
+
 // --- Résistance éditable ---
 .resist-section {
   margin-bottom: 4px;
@@ -535,6 +651,139 @@ async function rollStat(key: StatKey) {
   min-width: 20px;
   text-align: center;
   color: #90caf9;
+}
+
+// --- Mode combat ---
+.combat-resources {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.combat-resource-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.combat-res-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.combat-res-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.combat-res-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #e0e0e0;
+}
+
+.combat-res-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.combat-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  flex-wrap: wrap;
+}
+
+.combat-affinity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #ce93d8;
+  font-weight: 500;
+}
+
+.combat-resist {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #90caf9;
+}
+
+.combat-resist-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #90caf9;
+}
+
+.combat-rest-btn {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.combat-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.combat-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  transition: background 0.15s;
+
+  &:hover {
+    background: rgba(124, 77, 255, 0.12);
+  }
+}
+
+.combat-stat-name {
+  font-size: 13px;
+  font-weight: 600;
+  width: 90px;
+  flex-shrink: 0;
+}
+
+.combat-stat-pips {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.combat-pool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b39ddb;
+  background: rgba(124, 77, 255, 0.15);
+  border: 1px solid rgba(124, 77, 255, 0.30);
+  border-radius: 12px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+  transition: background 0.15s;
+
+  .combat-stat-row:hover & {
+    background: rgba(124, 77, 255, 0.28);
+    color: #e1d5f5;
+  }
 }
 
 // --- Mode compact ---

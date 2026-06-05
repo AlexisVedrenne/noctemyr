@@ -609,7 +609,7 @@ async function submitGive() {
 
 /* ═══ MODE LEFT (panneau combat) — dark indigo ═══ */
 .sheet-panel {
-  width: 300px;
+  width: 360px;
   max-width: 95vw;
   height: calc(100vh - 60px);
   display: flex;
