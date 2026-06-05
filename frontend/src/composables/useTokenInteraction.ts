@@ -256,7 +256,7 @@ export function useTokenInteraction(
       if (!stage || !character) return;
       await tokenStore.createToken(character.id, stage.id, { positionX: x, positionY: y, rotation: 0 });
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   }
 

@@ -9,7 +9,8 @@ export const TokenStore = defineStore('token', {
   state: () => ({
     tokensByStage: {} as Record<string, TokenDto[]>,
     selected: { stageId: null as string | null, tokenId: null as string | null },
-    _updateTimers: {} as Record<string, ReturnType<typeof setTimeout> | undefined>,
+    _pendingUpdates: {} as Record<string, { stageId: string; tokenId: string }>,
+    _flushTimer: null as ReturnType<typeof setTimeout> | null,
   }),
 
   getters: {
@@ -158,12 +159,6 @@ export const TokenStore = defineStore('token', {
     },
     async updateTokenNow(stageId: string, tokenId: string) {
       try {
-        const key = `${stageId}:${tokenId}`;
-        const old = this._updateTimers[key];
-        if (old) {
-          clearTimeout(old);
-          delete this._updateTimers[key];
-        }
         const arr = this.tokensByStage[stageId] || [];
         const t = arr.find((k) => k.id === tokenId);
         if (!t) return;
@@ -193,14 +188,18 @@ export const TokenStore = defineStore('token', {
         }
       }
     },
-    scheduleUpdate(stageId: string, tokenId: string, delay = 1000) {
+    scheduleUpdate(stageId: string, tokenId: string, delay = 800) {
       const key = `${stageId}:${tokenId}`;
-      const old = this._updateTimers[key];
-      if (old) clearTimeout(old);
-      this._updateTimers[key] = setTimeout(() => {
-        delete this._updateTimers[key];
-        void this.updateTokenNow(stageId, tokenId);
-      }, delay);
+      this._pendingUpdates[key] = { stageId, tokenId };
+      if (!this._flushTimer) {
+        this._flushTimer = setTimeout(() => void this._flushAllPending(), delay);
+      }
+    },
+    async _flushAllPending() {
+      const updates = Object.values(this._pendingUpdates);
+      this._pendingUpdates = {};
+      this._flushTimer = null;
+      await Promise.all(updates.map((u) => this.updateTokenNow(u.stageId, u.tokenId)));
     },
     async addConditionToToken(
       stageId: string,

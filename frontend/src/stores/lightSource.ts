@@ -61,6 +61,10 @@ export const LightSourceStore = defineStore('lightSource', () => {
     return lightsByStage.value[stageId] ?? [];
   }
 
+  function setByStage(stageId: string, lights: LightSourceDto[]): void {
+    lightsByStage.value[stageId] = lights;
+  }
+
   function reset(): void {
     lightsByStage.value = {};
   }
@@ -75,6 +79,7 @@ export const LightSourceStore = defineStore('lightSource', () => {
     onLightUpdated,
     onLightDeleted,
     getByStage,
+    setByStage,
     reset,
   };
 });

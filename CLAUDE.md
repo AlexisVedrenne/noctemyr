@@ -333,6 +333,11 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag → SVG overlay ligne + dots + label `"X.X c"`. Couleur joueur. **Partagé en temps réel** : `SendRuler/RulerUpdated` SignalR, règle distante en pointillé + nom. Auto-clear mouseup + timeout 3s.
 - **Outil dessin éphémère ✅ (juin 2026)** — Bouton mdi-brush dans GameToolDock, curseur crosshair. Click-drag = tracé freehand couleur joueur. Broadcast `SendDrawing/DrawingReceived` au mouseup. Fade CSS 5s (3s plein → 2s fondu ease-in), supprimé DOM à 5s. Composables : `useDrawingTool.ts`, `useSharedRuler.ts`.
 - **Bouton main ✅ (juin 2026)** — Sélection par défaut dans GameToolDock (actif si aucun outil activé). Clic réinitialise : rulerMode, drawingMode, wallMode, placingLight.
+- **Optimisations temps réel ✅ (juin 2026)** — voir `documents/optimisation-realtime.md` pour détail. Résumé :
+  - `TokenUpdated` = payload delta `{id, x, y, rotation}` (pas le DTO complet)
+  - Queue flush globale tokens : `_pendingUpdates + _flushTimer` unique dans `token.ts` → N drags = 1 flush `Promise.all` au lieu de N timers étalés
+  - Rate-limit `SendRuler` serveur : 80ms min entre broadcasts par connexion (~12 Hz), `ConcurrentDictionary` nettoyé au disconnect
+  - `StageSnapshot` SignalR : switch de scène envoie tokens+walls+lights en 1 event (`RequestStageSnapshot` → `StageSnapshot`). Remplace 2 appels REST séparés. Pins restent REST.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Condition;
@@ -6,7 +7,9 @@ using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Playlist;
+using Noctaris.Services.MapService;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.TokenService;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 
@@ -18,7 +21,7 @@ namespace Noctaris.Hubs
         Task TokenCreated(string stageId, TokenDto token, string originClientId);
         Task TokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId);
         Task TokenDeleted(string stageId, string tokenId, string originClientId);
-        Task StageTokensSnapshot(string stageId, IEnumerable<TokenDto> tokens);
+        Task StageSnapshot(string stageId, StageSnapshotPayload payload);
         //Character
         Task CharacterCreated(string campaignId, CharacterDto character, string originClientId);
         Task CharacterUpdated(string campaignId, CharacterDto payload, string originClientId);
@@ -92,6 +95,16 @@ namespace Noctaris.Hubs
     public sealed class GameHub : Hub<IGameClient>
     {
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
+        private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
+
+        private readonly ITokenService _tokenService;
+        private readonly IMapService _mapService;
+
+        public GameHub(ITokenService tokenService, IMapService mapService)
+        {
+            _tokenService = tokenService;
+            _mapService = mapService;
+        }
 
         public override async Task OnConnectedAsync()
         {
@@ -99,6 +112,12 @@ namespace Noctaris.Hubs
             if (!string.IsNullOrEmpty(userId))
                 await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
             await base.OnConnectedAsync();
+        }
+
+        public override Task OnDisconnectedAsync(Exception? exception)
+        {
+            _lastRulerTick.TryRemove(Context.ConnectionId, out _);
+            return base.OnDisconnectedAsync(exception);
         }
 
         public async Task JoinStage(string stageId)
@@ -124,10 +143,13 @@ namespace Noctaris.Hubs
                 await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
         }
 
-        // Optionnel : snapshot complet des tokens du stage
-        public async Task RequestStageSnapshot(string stageId, IEnumerable<TokenDto> tokens)
+        public async Task RequestStageSnapshot(string stageId)
         {
-            await Clients.Caller.StageTokensSnapshot(stageId, tokens);
+            if (string.IsNullOrWhiteSpace(stageId) || !Guid.TryParse(stageId, out var id)) return;
+            var tokens = await _tokenService.FetchAllTokenInStage(id);
+            var walls = await _mapService.GetWalls(id);
+            var lights = await _mapService.GetLightSources(id);
+            await Clients.Caller.StageSnapshot(stageId, new StageSnapshotPayload(tokens, walls, lights));
         }
 
         public async Task SendPing(string stageId, float x, float y, string senderName, string senderId)
@@ -138,11 +160,13 @@ namespace Noctaris.Hubs
 
         public async Task SendRuler(string stageId, float? fromX, float? fromY, float? toX, float? toY, string senderName, string senderColor)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-            {
-                var senderId = Context.UserIdentifier ?? "";
-                await Clients.Group(GroupName("stage", stageId)).RulerUpdated(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
-            }
+            if (string.IsNullOrWhiteSpace(stageId)) return;
+            var now = Environment.TickCount64;
+            var last = _lastRulerTick.GetOrAdd(Context.ConnectionId, 0L);
+            if (now - last < 80) return; // ~12 Hz max
+            _lastRulerTick[Context.ConnectionId] = now;
+            var senderId = Context.UserIdentifier ?? "";
+            await Clients.Group(GroupName("stage", stageId)).RulerUpdated(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
         }
 
         public async Task SendDrawing(string stageId, float[] points, string senderColor)

@@ -1,4 +1,3 @@
-import { watch } from 'vue';
 import { realtime } from 'src/boot/realtime';
 import { WallStore } from 'src/stores/wall';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
@@ -41,16 +40,5 @@ export function useRealtimeWalls(getStageId: () => string | null) {
     onWallDeleted: handleWallDeleted,
   });
 
-  // On stage change, fetch walls for new stage
-  let lastStage: string | null = null;
-  watch(
-    () => getStageId(),
-    async (stageId) => {
-      if (stageId === lastStage) return;
-      lastStage = stageId;
-      if (stageId) await wallStore.fetchByStage(stageId);
-    },
-    { immediate: true },
-  );
-
 }
+

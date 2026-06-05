@@ -24,7 +24,6 @@ export function useFogExploration() {
     if (exists) return;
 
     explorationHistory.value.push(circle);
-    console.log('[FogExploration] circle added, total:', explorationHistory.value.length);
 
     if (!explorationByCharacter.value.has(characterId)) {
       explorationByCharacter.value.set(characterId, []);
@@ -34,11 +33,9 @@ export function useFogExploration() {
 
   function accumulateExploration(visionShapes: VisionShape[], lightShapes: LightShape[]): void {
     const stepDistance = 30;
-    console.log('[FogExploration] accumulateExploration called, shapes:', visionShapes.length);
 
     for (const shape of visionShapes) {
       const characterId = shape.token.character?.id;
-      console.log('[FogExploration] shape token:', shape.token.id, 'characterId:', characterId, 'pos:', Math.round(shape.cx), Math.round(shape.cy));
       if (!characterId) continue;
 
       const currentPos = { tokenId: shape.token.id, cx: shape.cx, cy: shape.cy };

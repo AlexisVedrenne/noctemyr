@@ -502,7 +502,6 @@ const youtubeVideoId = computed(() => {
 
 onMounted(async () => {
   const s = props.stage || {};
-  console.log(s);
   form.value.id = (s.id as string) || '';
   form.value.name = s.name || '';
   form.value.width = (s.width as number) || 0;

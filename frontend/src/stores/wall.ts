@@ -96,6 +96,10 @@ export const WallStore = defineStore('wall', () => {
     return wallsByStage.value[stageId] ?? [];
   }
 
+  function setByStage(stageId: string, walls: WallDto[]): void {
+    wallsByStage.value[stageId] = walls;
+  }
+
   function reset(): void {
     wallsByStage.value = {};
   }
@@ -125,6 +129,7 @@ export const WallStore = defineStore('wall', () => {
     onWallUpdated,
     onWallDeleted,
     getByStage,
+    setByStage,
     reset,
   };
 });

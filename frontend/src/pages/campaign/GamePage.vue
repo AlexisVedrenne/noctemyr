@@ -1118,6 +1118,22 @@ realtime.setHandlers({
   },
 });
 
+// Stage snapshot — tokens + walls + lights en un seul event SignalR
+realtime.setHandlers({
+  onStageSnapshot: (stageId, payload) => {
+    tokenStore.replaceStageTokens(stageId, payload.tokens);
+    wallStore.setByStage(stageId, payload.walls);
+    lightSourceStore.setByStage(stageId, payload.lights);
+    autoSelectPlayerToken(stageId);
+    const myToken = payload.tokens.find((t) => t.character?.owner?.id === currentUserId.value);
+    if (myToken) {
+      const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
+      const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
+      centerOn(myToken.positionX, myToken.positionY, vw, vh);
+    }
+  },
+});
+
 // Door / window buttons — visible hors mode préparation
 // Pour les joueurs : filtrés par vision (midpoint dans le cône du token actif)
 const _isDoorVisible = (mx: number, my: number): boolean => {
@@ -1656,23 +1672,18 @@ watch(
   },
 );
 
-// Stage switch: reload tokens/pins + re-center
+// Stage switch: reload tokens/walls/lights via snapshot + pins via REST + re-center
 watch(
   () => map.currentStageLevel,
   async () => {
     const stageId = map.currentStage?.id;
     if (stageId) {
-      await tokenStore.fetchAllByStage(stageId);
+      void realtime.requestStageSnapshot(stageId);
       await pinStore.fetchByStage(stageId);
-      autoSelectPlayerToken(stageId);
     }
     const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
     const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
     fitView(vw, vh);
-    const myToken = (tokenStore.tokensByStage[stageId ?? ''] ?? []).find(
-      (t) => t.character?.owner?.id === currentUserId.value,
-    );
-    if (myToken) centerOn(myToken.positionX, myToken.positionY, vw, vh);
   },
 );
 
@@ -1702,9 +1713,8 @@ onMounted(async () => {
   }
   const stageId = map.currentStage?.id;
   if (stageId) {
-    await tokenStore.fetchAllByStage(stageId);
+    void realtime.requestStageSnapshot(stageId);
     await pinStore.fetchByStage(stageId);
-    autoSelectPlayerToken(stageId);
   }
   setupHandlers();
   window.addEventListener('keydown', onKeyDown);

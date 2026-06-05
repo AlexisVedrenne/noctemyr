@@ -17,6 +17,7 @@ import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryIte
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
+import type { StageSnapshotPayload } from 'src/interfaces/api/map/stageSnapshotPayload';
 
 type TokenUpdatedPayload = {
   id: string;
@@ -97,6 +98,8 @@ type Handlers = {
   onRulerUpdated?: (stageId: string, senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void;
   // Drawing (ephemeral)
   onDrawingReceived?: (stageId: string, senderId: string, senderColor: string, points: number[]) => void;
+  // Snapshot
+  onStageSnapshot?: (stageId: string, payload: StageSnapshotPayload) => void;
 };
 
 class RealtimeClient {
@@ -487,6 +490,12 @@ class RealtimeClient {
         this.handlers.onDrawingReceived?.(stageId, senderId, senderColor, points);
       },
     );
+    this.connection.on(
+      'StageSnapshot',
+      (stageId: string, payload: StageSnapshotPayload) => {
+        this.handlers.onStageSnapshot?.(stageId, payload);
+      },
+    );
 
     // console.debug('[Realtime] starting connection...');
     await this.connection.start();
@@ -565,6 +574,12 @@ class RealtimeClient {
   async sendDrawing(stageId: string, points: number[], senderColor: string) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('SendDrawing', stageId, points, senderColor);
+    }
+  }
+
+  async requestStageSnapshot(stageId: string) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('RequestStageSnapshot', stageId);
     }
   }
 }

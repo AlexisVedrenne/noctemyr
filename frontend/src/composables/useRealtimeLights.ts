@@ -1,4 +1,3 @@
-import { watch } from 'vue';
 import { realtime } from 'src/boot/realtime';
 import { LightSourceStore } from 'src/stores/lightSource';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
@@ -51,14 +50,4 @@ export function useRealtimeLights(
     onTimeOfDayChanged: handleTimeOfDayChanged,
   });
 
-  let lastStage: string | null = null;
-  watch(
-    () => getStageId(),
-    async (stageId) => {
-      if (stageId === lastStage) return;
-      lastStage = stageId;
-      if (stageId) await lightStore.fetchByStage(stageId);
-    },
-    { immediate: true },
-  );
 }
