@@ -29,15 +29,18 @@ export const ChatStore = defineStore('chat', {
       }
     },
 
-    async sendMessage(content: string, campaignId: string, authorId?: string | null, targetUserId?: string | null) {
+    async sendMessage(content: string, campaignId: string, authorId?: string | null, targetUserId?: string | null): Promise<ChatMessageDto | null> {
       try {
         const { data } = await api.post(`${baseUrl}`, { content, authorId: authorId ?? null, campaignId, targetUserId: targetUserId ?? null });
         if (data?.dto) {
-          this.addMessage(data.dto as ChatMessageDto);
+          const dto = data.dto as ChatMessageDto;
+          this.addMessage(dto);
+          return dto;
         }
       } catch (error: unknown) {
         handleApiError(error);
       }
+      return null;
     },
 
     async deleteMessage(id: string) {

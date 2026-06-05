@@ -54,6 +54,11 @@ namespace Noctaris.GameSystems
             if (obj.ContainsKey("resistance"))          target.Resistance       = obj["resistance"]!.GetValue<int>();
             if (obj.ContainsKey("affinity"))            target.Affinity         = obj["affinity"]?.GetValue<string>();
             if (obj.ContainsKey("statPool"))            target.StatPool         = Math.Clamp(obj["statPool"]!.GetValue<int>(), 1, 99);
+            if (obj.ContainsKey("weapons") && obj["weapons"] is JsonArray arr)
+            {
+                var weapons = arr.Deserialize<List<VestigiaWeapon>>(_readOpts) ?? [];
+                target.Weapons = weapons.Take(8).ToList();
+            }
         }
 
         private static VestigiaSheet DefaultSheet() => new()
@@ -64,23 +69,32 @@ namespace Noctaris.GameSystems
             Resistance = 0,
             Affinity = null,
             StatPool = 7,
+            Weapons = [],
         };
     }
 
     internal class VestigiaSheet
     {
-        public int Force           { get; set; }
-        public int Agilite         { get; set; }
-        public int Intelligence    { get; set; }
-        public int Instinct        { get; set; }
-        public int Presence        { get; set; }
-        public int Vitalite        { get; set; }
-        public int PvMax           { get; set; }
-        public int PvCurrent       { get; set; }
-        public int EnduranceMax    { get; set; }
+        public int Force            { get; set; }
+        public int Agilite          { get; set; }
+        public int Intelligence     { get; set; }
+        public int Instinct         { get; set; }
+        public int Presence         { get; set; }
+        public int Vitalite         { get; set; }
+        public int PvMax            { get; set; }
+        public int PvCurrent        { get; set; }
+        public int EnduranceMax     { get; set; }
         public int EnduranceCurrent { get; set; }
-        public int Resistance      { get; set; }
-        public string? Affinity    { get; set; }
-        public int StatPool        { get; set; } = 7;
+        public int Resistance       { get; set; }
+        public string? Affinity     { get; set; }
+        public int StatPool         { get; set; } = 7;
+        public List<VestigiaWeapon> Weapons { get; set; } = [];
+    }
+
+    internal class VestigiaWeapon
+    {
+        public string Id   { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Type { get; set; } = "standard";
     }
 }

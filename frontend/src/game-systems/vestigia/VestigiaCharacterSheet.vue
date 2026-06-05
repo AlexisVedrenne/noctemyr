@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { SheetComponentProps, SheetComponentEmits } from '../core/ISheetComponentProps'
-import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, type VestigiaSheet, type StatKey } from './types'
+import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, weaponDice,
+  WEAPON_TYPES, WEAPON_LABELS,
+  type VestigiaSheet, type StatKey, type VestigiaWeapon, type WeaponType } from './types'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { CharacterStore } from 'src/stores/character'
@@ -33,7 +35,11 @@ watch(sheet, (s) => {
 async function patch(fields: Partial<VestigiaSheet>) {
   try {
     const res = await api.put<{ sheetData: string }>(`/character/${props.characterId}/sheet`, fields)
-    if (res.data.sheetData) emit('updated', res.data.sheetData)
+    if (res.data.sheetData) {
+      emit('updated', res.data.sheetData)
+      const storeChar = characterStore.currentCharacters.find(c => String(c.id) === String(props.characterId))
+      if (storeChar) storeChar.sheetData = res.data.sheetData
+    }
   } catch (e) { console.error('Erreur mise à jour fiche Vestigia', e) }
 }
 
@@ -122,6 +128,76 @@ async function rollStat(key: StatKey) {
 
   await chatStore.sendMessage(`/r ${n}d10 [${fullLabel}]`, props.campaignId, String(props.authorId))
 }
+
+// --- Armes ---
+const weaponDraft = ref<{ name: string; type: WeaponType }>({ name: '', type: 'standard' })
+
+async function addWeapon() {
+  if (!weaponDraft.value.name.trim()) return
+  const newWeapon: VestigiaWeapon = {
+    id: crypto.randomUUID(),
+    name: weaponDraft.value.name.trim(),
+    type: weaponDraft.value.type,
+  }
+  await patch({ weapons: [...sheet.value.weapons, newWeapon] })
+  weaponDraft.value = { name: '', type: 'standard' }
+}
+
+async function removeWeapon(id: string) {
+  await patch({ weapons: sheet.value.weapons.filter(w => w.id !== id) })
+}
+
+async function rollWeapon(w: VestigiaWeapon) {
+  if (!props.campaignId) return
+  const campaignId = props.campaignId
+
+  const target = (combatStore.targetParticipantId && combatStore.session)
+    ? combatStore.session.participants.find(p => p.id === combatStore.targetParticipantId) ?? null
+    : null
+
+  const dice = weaponDice(w)
+  const label = target
+    ? `Dégâts — ${w.name} → ${target.name}`
+    : `Dégâts — ${w.name}`
+
+  const msg = await chatStore.sendMessage(
+    `/r ${dice} [${label}]`,
+    campaignId,
+    String(props.authorId),
+  )
+
+  const total = msg?.diceTotal
+  console.log('[Vestigia] rollWeapon total:', total, '| target:', target?.name, target?.id, '| session:', combatStore.session?.id, '| msg:', msg)
+  if (!total || total <= 0 || !target || !combatStore.session) {
+    console.warn('[Vestigia] rollWeapon guard failed — total:', total, 'target:', target, 'session:', combatStore.session)
+    return
+  }
+
+  // Met à jour participant.currentHp (combat panel)
+  const newCombatHp = Math.max(0, target.currentHp - total)
+  console.log('[Vestigia] updateParticipant →', { campaignId, sessionId: combatStore.session.id, participantId: target.id, currentHpBefore: target.currentHp, total, newCombatHp })
+  try {
+    await combatStore.updateParticipant(campaignId, combatStore.session.id, target.id, { currentHp: newCombatHp })
+    console.log('[Vestigia] updateParticipant OK — participant now:', combatStore.session?.participants.find(p => p.id === target.id))
+  } catch (e) {
+    console.error('[Vestigia] updateParticipant FAILED', e)
+  }
+
+  // Met à jour sheetData.pvCurrent si le participant a un personnage
+  if (target.characterId) {
+    const char = characterStore.currentCharacters.find(c => String(c.id) === String(target.characterId))
+    if (char?.sheetData) {
+      try {
+        const targetSheet = parseSheet(char.sheetData)
+        const newPv = Math.max(0, targetSheet.pvCurrent - total)
+        const res = await api.put<{ sheetData: string }>(`/character/${target.characterId}/sheet`, { pvCurrent: newPv })
+        if (res.data.sheetData) char.sheetData = res.data.sheetData
+      } catch { /* non bloquant */ }
+    }
+  }
+}
+
+const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], value: t }))
 </script>
 
 <template>
@@ -232,6 +308,27 @@ async function rollStat(key: StatKey) {
             </span>
           </div>
         </div>
+
+        <!-- Armes combat : roll uniquement -->
+        <template v-if="sheet.weapons.length > 0">
+          <div class="section-title" style="margin-top: 12px;">Armes</div>
+          <div class="combat-stats">
+            <div
+              v-for="w in sheet.weapons" :key="w.id"
+              class="combat-stat-row"
+              :class="{ 'cursor-pointer': !!campaignId && !!weaponDice(w) }"
+              @click="campaignId && weaponDice(w) ? rollWeapon(w) : undefined"
+            >
+              <span class="combat-stat-name">{{ w.name }}</span>
+              <span class="combat-weapon-type">{{ WEAPON_LABELS[w.type] }}</span>
+              <span v-if="weaponDice(w)" class="combat-pool-btn">
+                {{ weaponDice(w) }}
+                <q-icon v-if="!!campaignId" name="mdi-sword" size="11px" />
+              </span>
+              <span v-else class="combat-weapon-nodice">MJ décide</span>
+            </div>
+          </div>
+        </template>
 
       </template>
 
@@ -384,6 +481,48 @@ async function rollStat(key: StatKey) {
                 @click="adjustResistance(+1)" />
             </template>
             <q-badge v-else color="blue-8" class="resist-val">{{ sheet.resistance }}</q-badge>
+          </div>
+        </div>
+
+        <!-- Armes -->
+        <div class="section">
+          <div class="section-title">Armes</div>
+
+          <!-- Liste -->
+          <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
+            :class="{ 'cursor-pointer': !!campaignId }"
+            @click="campaignId ? rollWeapon(w) : undefined"
+          >
+            <span class="weapon-name">{{ w.name }}</span>
+            <span class="weapon-dice-tag">
+              {{ weaponDice(w) }}
+              <q-icon v-if="!!campaignId" name="mdi-dice-d6" size="11px" />
+            </span>
+            <q-tooltip v-if="!!campaignId">Lancer dégâts ({{ weaponDice(w) }})</q-tooltip>
+            <q-btn v-if="canEdit"
+              flat round dense icon="mdi-close" size="xs" color="grey-6"
+              @click.stop="removeWeapon(w.id)" />
+          </div>
+          <div v-if="sheet.weapons.length === 0 && !canEdit" class="weapon-empty">Aucune arme</div>
+
+          <!-- Formulaire ajout -->
+          <div v-if="canEdit" class="weapon-add-form">
+            <q-input
+              v-model="weaponDraft.name"
+              dense outlined dark placeholder="Nom de l'arme"
+              class="weapon-name-input"
+              @keyup.enter="addWeapon"
+            />
+            <q-select
+              v-model="weaponDraft.type"
+              :options="weaponTypeOptions"
+              emit-value map-options
+              dense outlined dark
+              class="weapon-type-select"
+            />
+            <q-btn flat round dense icon="mdi-plus" color="green-4"
+              :disable="!weaponDraft.name.trim()"
+              @click="addWeapon" />
           </div>
         </div>
 
@@ -784,6 +923,85 @@ async function rollStat(key: StatKey) {
     background: rgba(124, 77, 255, 0.28);
     color: #e1d5f5;
   }
+}
+
+// --- Armes (mode normal) ---
+.weapon-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.03);
+  margin-bottom: 4px;
+}
+
+.weapon-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weapon-dice-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ef9a9a;
+  background: rgba(239, 83, 80, 0.12);
+  border: 1px solid rgba(239, 83, 80, 0.25);
+  border-radius: 10px;
+  padding: 1px 7px;
+  flex-shrink: 0;
+}
+
+.weapon-empty {
+  font-size: 12px;
+  color: #616161;
+  font-style: italic;
+  padding: 4px 8px;
+}
+
+.weapon-add-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.weapon-name-input {
+  flex: 1;
+  min-width: 100px;
+}
+
+.weapon-type-select {
+  width: 140px;
+  flex-shrink: 0;
+}
+
+.weapon-custom-dice {
+  width: 70px;
+  flex-shrink: 0;
+}
+
+// --- Armes (mode combat) ---
+.combat-weapon-type {
+  flex: 1;
+  font-size: 10px;
+  color: #757575;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combat-weapon-nodice {
+  font-size: 11px;
+  color: #616161;
+  font-style: italic;
+  flex-shrink: 0;
 }
 
 // --- Mode compact ---
