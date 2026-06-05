@@ -4,7 +4,7 @@ import { parseSheet } from './types'
 
 class VestigiaAdapter implements IGameSystemAdapter {
   // Initiative = 1d20 pure, pas de bonus stat dans Vestigia
-  getInitiativeBonus(_sheetData: string): number {
+  getInitiativeBonus(/* sheetData unused — Vestigia initiative = 1d20 pur */): number {
     return 0
   }
 

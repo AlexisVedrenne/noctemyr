@@ -60,12 +60,18 @@
                   :key="i"
                   class="dice-die"
                   :class="{
-                    'dice-die--crit': msg.diceFormula?.startsWith('1d20') && die === 20,
-                    'dice-die--fail': msg.diceFormula?.startsWith('1d20') && die === 1,
+                    'dice-die--crit':    msg.diceFormula?.startsWith('1d20') && die === 20,
+                    'dice-die--fail':    msg.diceFormula?.startsWith('1d20') && die === 1,
+                    'dice-die--success': isD10Roll(msg.diceFormula) && die >= 5,
                   }"
                 >{{ die }}</span>
               </div>
-              <span class="dice-total" :class="{
+              <div v-if="isD10Roll(msg.diceFormula)" class="dice-successes">
+                <q-icon name="mdi-star" size="11px" color="amber-5" />
+                {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
+                / {{ parseDiceDetails(msg.diceDetails).length }} dés
+              </div>
+              <span v-else class="dice-total" :class="{
                 'dice-total--crit': isCrit(msg),
                 'dice-total--fail': isFumble(msg),
               }">= {{ msg.diceTotal }}</span>
@@ -229,6 +235,14 @@ function isFumble(msg: { diceFormula?: string | null | undefined; diceDetails?: 
   if (!msg.diceFormula?.startsWith('1d20')) return false;
   const rolls = parseDiceDetails(msg.diceDetails);
   return rolls.length === 1 && rolls[0] === 1;
+}
+
+function isD10Roll(formula: string | null | undefined): boolean {
+  return /^\d+d10$/.test(formula ?? '');
+}
+
+function countSuccesses(details: number[]): number {
+  return details.filter(d => d >= 5).length;
 }
 
 function renderMarkdown(text: string): string {
@@ -585,6 +599,23 @@ defineExpose({ quickRoll });
     border-color: rgba(239, 68, 68, 0.50);
     color: #FCA5A5;
   }
+
+  &--success {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #FCD34D;
+  }
+
+}
+
+.dice-successes {
+  font-size: 12px;
+  font-weight: 600;
+  color: #FCD34D;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 
 .dice-label-tag {

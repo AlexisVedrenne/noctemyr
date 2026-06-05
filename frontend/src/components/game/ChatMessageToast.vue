@@ -39,12 +39,18 @@
                   :key="i"
                   class="toast-die"
                   :class="{
-                    'toast-die--crit': toast.diceFormula?.startsWith('1d20') && die === 20,
-                    'toast-die--fail': toast.diceFormula?.startsWith('1d20') && die === 1,
+                    'toast-die--crit':    toast.diceFormula?.startsWith('1d20') && die === 20,
+                    'toast-die--fail':    toast.diceFormula?.startsWith('1d20') && die === 1,
+                    'toast-die--success': isD10Roll(toast.diceFormula) && die >= 5,
                   }"
                 >{{ die }}</span>
               </div>
+              <div v-if="isD10Roll(toast.diceFormula)" class="toast-dice-successes">
+                <q-icon name="mdi-star" size="10px" color="amber-5" />
+                {{ countSuccesses(parseDice(toast.diceDetails)) }} succès
+              </div>
               <span
+                v-else
                 class="toast-dice-total"
                 :class="{
                   'toast-dice-total--crit': isCrit(toast),
@@ -102,6 +108,12 @@ function isFumble(t: ChatToast): boolean {
   if (!t.diceFormula?.startsWith('1d20')) return false
   const rolls = parseDice(t.diceDetails)
   return rolls.length === 1 && rolls[0] === 1
+}
+function isD10Roll(formula: string | null | undefined): boolean {
+  return /^\d+d10$/.test(formula ?? '')
+}
+function countSuccesses(details: number[]): number {
+  return details.filter(d => d >= 5).length
 }
 
 function truncate(text: string): string {
@@ -250,6 +262,11 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
   border-color: rgba(239, 68, 68, 0.45);
   color: #FCA5A5;
 }
+.toast-die--success {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #FCD34D;
+}
 
 .toast-dice-total {
   font-size: 1.1rem;
@@ -260,6 +277,16 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
 }
 .toast-dice-total--crit { color: #FBBF24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
 .toast-dice-total--fail { color: #F87171; }
+
+.toast-dice-successes {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #FCD34D;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
 
 /* Text */
 .toast-content {
