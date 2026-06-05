@@ -320,6 +320,21 @@ namespace Noctaris.Data
                     SortOrder = 0,
                     CreatedAt = utcDate,
                     UpdatedAt = utcDate,
+                },
+                new GameSystemDefinition
+                {
+                    Id = Guid.Parse("a0000001-0000-0000-0000-000000000002"),
+                    Key = "vestigia",
+                    Label = "Vestigia",
+                    Description = "Système narratif libre. 6 attributs (Force, Agilité, Intelligence, Instinct, Présence, Vitalité), pool d10, affinité tag.",
+                    RulesContent = null,
+                    IconUrl = null,
+                    ConfigJson = null,
+                    IsVisible = true,
+                    IsDeprecated = false,
+                    SortOrder = 1,
+                    CreatedAt = utcDate,
+                    UpdatedAt = utcDate,
                 }
             );
 

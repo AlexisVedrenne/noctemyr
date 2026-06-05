@@ -60,6 +60,7 @@ namespace Noctaris.Services.CampaignService
                 {
                     Name = campaignDto.Name,
                     Description = campaignDto.Description,
+                    GameSystemKey = !string.IsNullOrEmpty(campaignDto.GameSystemKey) ? campaignDto.GameSystemKey : "simple-jdr",
                 };
 
                 var world = await _worldRepository.FetchWorldByIdAsync(campaignDto.World.Id)
@@ -109,6 +110,8 @@ namespace Noctaris.Services.CampaignService
                 campaign.Tags = campaignDto.Tags ?? string.Empty;
                 campaign.IsPublic = campaignDto.IsPublic;
                 campaign.CoverId = campaignDto.CoverMediaFileId;
+                if (!string.IsNullOrEmpty(campaignDto.GameSystemKey))
+                    campaign.GameSystemKey = campaignDto.GameSystemKey;
                 await _campaignRepository.UpdateCampaignAsync(campaign);
             }
             catch (AppException) { throw; }

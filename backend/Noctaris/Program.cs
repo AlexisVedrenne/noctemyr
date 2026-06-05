@@ -145,6 +145,7 @@ builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 
 // --- Systèmes de jeu ---
 builder.Services.AddSingleton<IGameSystem, SimpleJdrGameSystem>();
+builder.Services.AddSingleton<IGameSystem, VestigiaGameSystem>();
 builder.Services.AddSingleton<GameSystemRegistry>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {
