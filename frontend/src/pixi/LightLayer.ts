@@ -2,9 +2,18 @@ import { Container, Sprite, Texture, type Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
-import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
+import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRaycasting';
 
 const PPM = 50;
+
+// Stable key of walls that overlap the light's range circle.
+// Only walls within range affect the LOS polygon — only they need to trigger a recompute.
+function nearbyWallsKey(cx: number, cy: number, range: number, walls: WallDto[]): string {
+  return walls
+    .filter(w => wallIntersectsCircle(cx, cy, range, w))
+    .map(w => `${w.x1.toFixed(0)},${w.y1.toFixed(0)},${w.x2.toFixed(0)},${w.y2.toFixed(0)},${w.type[0]},${w.isDoorOpen ? 1 : 0}`)
+    .join('|');
+}
 
 interface LightEntry {
   wrapper: Container;
@@ -119,7 +128,7 @@ export class LightLayer {
   private staticLights = new Map<string, LightEntry>();
   private visions = new Map<string, Sprite>();
   private ticker: Ticker;
-  private wallsVersion = 0;
+
 
   constructor(parent: Container, ticker: Ticker) {
     this.ticker = ticker;
@@ -148,7 +157,7 @@ export class LightLayer {
       const alpha = Math.min(1, intensity * 0.55);
       const brightPct = Math.max(0, (range - attenuation * PPM) / range);
       const animation = t.character.lightAnimation ?? '';
-      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${this.wallsVersion}`;
+      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
 
       const existing = this.lights.get(t.id);
       if (existing && existing.paramsKey === paramsKey) continue;
@@ -181,9 +190,8 @@ export class LightLayer {
     }
   }
 
-  invalidateLightPolygons(): void {
-    this.wallsVersion++;
-  }
+  // No-op: paramsKey now hashes nearby walls directly, so no explicit invalidation needed.
+  invalidateLightPolygons(): void {}
 
   setStaticLights(sources: LightSourceDto[], walls: WallDto[] = []): void {
     const seen = new Set<string>();
@@ -203,7 +211,7 @@ export class LightLayer {
       const attPPM = (l.attenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attPPM) / range);
       const animation = l.animation ?? 'none';
-      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${this.wallsVersion}`;
+      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
 
       const existing = this.staticLights.get(l.id);
       if (existing && existing.paramsKey === paramsKey) continue;

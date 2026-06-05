@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Token;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Realtime;
 
@@ -25,8 +26,14 @@ public class DebugRealtimeController: ControllerBase
         {
             var token = await _tokenRepo.FetchTokenByIdAsync(Guid.Parse(tokenId));
             if (token is null) return NotFound(new { message = "Token introuvable" });
-            var dto = _mapper.Map<TokenDto>(token);
-            await _realtime.BroadcastTokenUpdated(stageId, dto, "debug");
+            var payload = new TokenUpdatedPayload
+            {
+                Id = token.Id,
+                PositionX = token.PositionX,
+                PositionY = token.PositionY,
+                Rotation = token.Rotation,
+            };
+            await _realtime.BroadcastTokenUpdated(stageId, payload, "debug");
             return Ok(new { message = "TokenUpdated broadcasted" });
         }
 

@@ -18,7 +18,8 @@ namespace Noctaris.Repositories.ExplorationHistoryRepo
             try
             {
                 return await _context.ExplorationHistories
-                    .SingleOrDefaultAsync(e => e.CharacterId == characterId && e.MapStageId == mapStageId);
+                    .OrderByDescending(e => e.UpdatedAt)
+                    .FirstOrDefaultAsync(e => e.CharacterId == characterId && e.MapStageId == mapStageId);
             }
             catch (Exception ex)
             {

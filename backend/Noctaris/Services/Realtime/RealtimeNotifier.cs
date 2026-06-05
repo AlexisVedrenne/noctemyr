@@ -26,7 +26,7 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
 
-        public Task BroadcastTokenUpdated(string stageId, TokenDto payload, string originClientId)
+        public Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
 
         public Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)

@@ -16,7 +16,7 @@ namespace Noctaris.Hubs
     {
         //Token
         Task TokenCreated(string stageId, TokenDto token, string originClientId);
-        Task TokenUpdated(string stageId, TokenDto payload, string originClientId);
+        Task TokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId);
         Task TokenDeleted(string stageId, string tokenId, string originClientId);
         Task StageTokensSnapshot(string stageId, IEnumerable<TokenDto> tokens);
         //Character

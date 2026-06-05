@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@microsoft/signalr": "^9.0.6",
+    "@microsoft/signalr-protocol-msgpack": "9.0.6",
     "@quasar/extras": "^1.16.4",
     "@tiptap/starter-kit": "^3.22.4",
     "@tiptap/vue-3": "^3.22.4",

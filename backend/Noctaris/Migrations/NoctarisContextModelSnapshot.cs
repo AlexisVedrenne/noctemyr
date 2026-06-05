@@ -693,9 +693,10 @@ namespace Noctaris.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CharacterId");
-
                     b.HasIndex("MapStageId");
+
+                    b.HasIndex("CharacterId", "MapStageId")
+                        .IsUnique();
 
                     b.ToTable("ExplorationHistories");
                 });

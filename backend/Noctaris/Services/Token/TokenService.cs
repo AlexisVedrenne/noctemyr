@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Token;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.CharacterRepo;
@@ -84,7 +85,13 @@ namespace Noctaris.Services.TokenService
                 await _tokenRepository.UpdateTokenAsync(token);
                 if (originClientId != null)
                 {
-                    TokenDto payload = _mapper.Map<TokenDto>(token);
+                    var payload = new TokenUpdatedPayload
+                    {
+                        Id = token.Id,
+                        PositionX = token.PositionX,
+                        PositionY = token.PositionY,
+                        Rotation = token.Rotation,
+                    };
                     await _realtime.BroadcastTokenUpdated(token.StageId.ToString(), payload, originClientId);
                 }
 

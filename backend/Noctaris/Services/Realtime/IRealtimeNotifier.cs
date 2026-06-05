@@ -14,7 +14,7 @@ namespace Noctaris.Services.Realtime
     {
         //Token
         Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId);
-        Task BroadcastTokenUpdated(string stageId, TokenDto payload, string originClientId);
+        Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId);
         Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId);
 
         //Character

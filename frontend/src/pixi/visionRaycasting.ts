@@ -31,7 +31,7 @@ function wrapAngle(a: number): number {
 
 // True if any point on wall segment w is within radius r of (cx, cy).
 // Walls fully outside the vision circle cannot block any ray that stops at maxRadius.
-function wallIntersectsCircle(cx: number, cy: number, r: number, w: WallDto): boolean {
+export function wallIntersectsCircle(cx: number, cy: number, r: number, w: WallDto): boolean {
   const dx = w.x2 - w.x1;
   const dy = w.y2 - w.y1;
   const len2 = dx * dx + dy * dy;
