@@ -2,7 +2,11 @@ import { realtime } from 'src/boot/realtime';
 import { WallStore } from 'src/stores/wall';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
-export function useRealtimeWalls(getStageId: () => string | null) {
+interface RealtimeWallsOpts {
+  onDoorToggled?: (wall: WallDto, isOpening: boolean) => void;
+}
+
+export function useRealtimeWalls(getStageId: () => string | null, opts?: RealtimeWallsOpts) {
   const wallStore = WallStore();
 
   const clientKey = 'noctaris-client-id';
@@ -25,6 +29,12 @@ export function useRealtimeWalls(getStageId: () => string | null) {
   function handleWallUpdated(stageId: string, wall: WallDto, originClientId: string): void {
     if (originClientId === clientId) return;
     if (getStageId() !== stageId) return;
+    if (opts?.onDoorToggled && (wall.type === 'door' || wall.type === 'window')) {
+      const old = wallStore.getByStage(stageId).find((w) => w.id === wall.id);
+      if (old && old.isDoorOpen !== wall.isDoorOpen) {
+        opts.onDoorToggled(wall, wall.isDoorOpen);
+      }
+    }
     wallStore.onWallUpdated(stageId, wall);
   }
 

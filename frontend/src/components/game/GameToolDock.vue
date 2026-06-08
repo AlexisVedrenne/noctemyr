@@ -128,6 +128,26 @@
             <q-icon name="mdi-transit-connection-variant" size="15px" class="icon--teal" />
             <span>{{ addingPortal ? 'Annuler portail' : 'Portail' }}</span>
           </button>
+
+          <template v-if="wallMode === 'select' && selectedWall && (selectedWall.type === 'door' || selectedWall.type === 'window')">
+            <div class="subtool-sep" />
+            <p class="subtool-heading">Son {{ selectedWall.type === 'door' ? 'porte' : 'fenêtre' }}</p>
+            <div class="subtool-sound-row" v-for="preset in SOUND_PRESETS" :key="String(preset.value)">
+              <button
+                class="subtool-item"
+                :class="{ 'subtool-item--active': (selectedWall.soundPreset ?? null) === preset.value }"
+                type="button"
+                @click="emit('updateWallSound', selectedWall.id, preset.value)"
+              >
+                <q-icon
+                  :name="preset.value ? 'mdi-volume-high' : 'mdi-volume-off'"
+                  size="15px"
+                  :class="preset.value ? 'icon--teal' : 'icon--grey'"
+                />
+                <span>{{ preset.label }}</span>
+              </button>
+            </div>
+          </template>
         </div>
       </Transition>
     </div>
@@ -174,7 +194,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { WallEditorMode } from 'src/interfaces/api/map/wallDto';
+import type { WallEditorMode, WallDto } from 'src/interfaces/api/map/wallDto';
 
 defineProps<{
   isMJ: boolean;
@@ -186,6 +206,7 @@ defineProps<{
   showLightIcons?: boolean;
   rulerMode?: boolean;
   drawingMode?: boolean;
+  selectedWall?: WallDto | null;
 }>();
 
 const emit = defineEmits<{
@@ -197,7 +218,17 @@ const emit = defineEmits<{
   toggleRuler: [];
   toggleDrawing: [];
   selectHand: [];
+  updateWallSound: [wallId: string, preset: string | null];
 }>();
+
+const SOUND_PRESETS = [
+  { value: null, label: 'Aucun' },
+  { value: 'wood', label: 'Bois' },
+  { value: 'metal', label: 'Métal' },
+  { value: 'stone', label: 'Pierre' },
+  { value: 'magic', label: 'Magique' },
+  { value: 'cell', label: 'Cellule' },
+];
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);
 

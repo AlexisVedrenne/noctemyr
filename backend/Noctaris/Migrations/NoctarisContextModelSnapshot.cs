@@ -1750,6 +1750,9 @@ namespace Noctaris.Migrations
                     b.Property<Guid>("MapStageId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SoundPreset")
+                        .HasColumnType("text");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");

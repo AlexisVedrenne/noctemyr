@@ -29,6 +29,7 @@
           :showLightIcons="showLightIcons"
           :rulerMode="rulerMode"
           :drawingMode="drawingMode"
+          :selectedWall="selectedWall"
           @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
@@ -38,6 +39,7 @@
           @toggleRuler="rulerMode = !rulerMode"
           @toggleDrawing="drawingMode = !drawingMode"
           @selectHand="onSelectHand"
+          @updateWallSound="(wallId, preset) => { const stageId = map.currentStage?.id; if (stageId) void wallStore.updateWallSound(stageId, wallId, preset); }"
         />
       </div>
 
@@ -329,15 +331,16 @@
         </div>
       </template>
 
-      <!-- Door buttons (hors mode préparation) -->
-      <template v-if="campaignStatus !== 'Preparation'">
+      <!-- Door buttons (tous modes pour MJ, hors préparation pour joueurs) -->
+      <template v-if="isMJ || campaignStatus !== 'Preparation'">
         <div
           v-for="door in doorButtonList"
           :key="'door-' + door.id"
           class="door-btn"
-          :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen }"
+          :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
           :style="{ left: door.sx + 'px', top: door.sy + 'px' }"
-          @click.stop="onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked)"
+          @click.stop="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
+          @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? onWallDblClick(door.id) : undefined"
           @contextmenu.stop.prevent="isMJ ? onDoorRightClick(door.id) : undefined"
         >
           <q-icon
@@ -347,7 +350,7 @@
           />
           <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
           <q-tooltip>
-            {{ door.isDoorLocked ? 'Porte verrouillée' : door.isDoorOpen ? 'Fermer la porte' : 'Ouvrir la porte' }}
+            {{ campaignStatus === 'Preparation' ? 'Double-clic pour configurer le son' : door.isDoorLocked ? 'Porte verrouillée' : door.isDoorOpen ? 'Fermer la porte' : 'Ouvrir la porte' }}
           </q-tooltip>
         </div>
 
@@ -355,16 +358,17 @@
           v-for="win in windowButtonList"
           :key="'window-' + win.id"
           class="door-btn door-btn--window"
-          :class="{ 'door-btn--open': win.isDoorOpen }"
+          :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
           :style="{ left: win.sx + 'px', top: win.sy + 'px' }"
-          @click.stop="onWindowClick(win.id)"
+          @click.stop="campaignStatus !== 'Preparation' ? onWindowClick(win.id) : undefined"
+          @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? onWallDblClick(win.id) : undefined"
         >
           <q-icon
             :name="win.isDoorOpen ? 'mdi-window-open-variant' : 'mdi-window-closed-variant'"
             size="18px"
             color="blue-3"
           />
-          <q-tooltip>{{ win.isDoorOpen ? 'Fermer la fenêtre' : 'Ouvrir la fenêtre' }}</q-tooltip>
+          <q-tooltip>{{ campaignStatus === 'Preparation' ? 'Double-clic pour configurer le son' : win.isDoorOpen ? 'Fermer la fenêtre' : 'Ouvrir la fenêtre' }}</q-tooltip>
         </div>
       </template>
 
@@ -557,6 +561,12 @@
       @deleted="lightEditorOpen = false"
     />
 
+    <WallSoundDialog
+      v-model="wallSoundDialogOpen"
+      :wall="wallSoundDialogWall"
+      @updateSound="(wallId, preset) => { const stageId = map.currentStage?.id; if (stageId) void wallStore.updateWallSound(stageId, wallId, preset); }"
+    />
+
     <ChatMessageToast
       :toasts="chatToasts"
       @open="chatOpen = true"
@@ -615,6 +625,7 @@ import { useGameKeyboard } from 'src/composables/useGameKeyboard';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
+import { useDoorSound } from 'src/composables/useDoorSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
@@ -632,10 +643,12 @@ import WardrobePanel from 'src/components/game/WardrobePanel.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
+import WallSoundDialog from 'src/components/game/WallSoundDialog.vue';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import PixiStage from 'src/components/game/PixiStage.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 import { isVisionOccluded } from 'src/pixi/visionRaycasting';
 
@@ -891,9 +904,16 @@ const {
   startWallDragSetup, deleteSelectedWall, toggleWallSnap, snapPoint: snapWallPoint,
 } = useWallEditor(() => map.currentStage?.id, () => GRID_SIZE.value);
 
-useRealtimeWalls(() => map.currentStage?.id ?? null);
+const { playDoorSound } = useDoorSound();
+
+useRealtimeWalls(() => map.currentStage?.id ?? null, {
+  onDoorToggled: (wall, isOpening) => playDoorSound(wall.soundPreset, isOpening),
+});
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
+const selectedWall = computed(() =>
+  selectedWallId.value ? walls.value.find((w) => w.id === selectedWallId.value) ?? null : null,
+);
 
 const { giveModeState, cancelGive } = useGiveMode();
 
@@ -955,6 +975,19 @@ const rulerSvgData = computed(() => {
   }
   return { sx1, sy1, sx2, sy2, cells, stepDots, midX: (sx1 + sx2) / 2, midY: (sy1 + sy2) / 2 };
 });
+
+// Wall sound dialog
+const wallSoundDialogOpen = ref(false);
+const wallSoundDialogWall = ref<WallDto | null>(null);
+
+function onWallDblClick(wallId: string): void {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
+  if (!wall || (wall.type !== 'door' && wall.type !== 'window')) return;
+  wallSoundDialogWall.value = wall;
+  wallSoundDialogOpen.value = true;
+}
 
 // Light placement
 const placingLight = ref(false);
@@ -1187,6 +1220,8 @@ function onDoorClick(wallId: string, isDoorOpen: boolean, isDoorLocked: boolean)
   if (isDoorLocked && !isMJ.value) return;
   const stageId = map.currentStage?.id;
   if (!stageId) return;
+  const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
+  playDoorSound(wall?.soundPreset, !isDoorOpen);
   void wallStore.toggleDoor(stageId, wallId);
 }
 
@@ -1200,6 +1235,8 @@ function onWindowClick(wallId: string): void {
   if (!isMJ.value && campaignStatus.value !== 'Active') return;
   const stageId = map.currentStage?.id;
   if (!stageId) return;
+  const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
+  playDoorSound(wall?.soundPreset, !wall?.isDoorOpen);
   void wallStore.toggleDoor(stageId, wallId);
 }
 
@@ -1911,6 +1948,13 @@ onBeforeUnmount(() => {
     position: absolute;
     bottom: 0;
     right: 0;
+  }
+
+  &.door-btn--prep {
+    opacity: 0.55;
+    cursor: crosshair;
+    border-style: dashed;
+    &:hover { opacity: 0.85; }
   }
 }
 

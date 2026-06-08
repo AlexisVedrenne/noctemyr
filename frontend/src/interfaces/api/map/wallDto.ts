@@ -11,4 +11,5 @@ export interface WallDto {
   type: WallType;
   isDoorOpen: boolean;
   isDoorLocked: boolean;
+  soundPreset?: string | null;
 }

@@ -13,6 +13,8 @@ namespace Noctaris.Entities
         public string Type { get; set; } = "solid";
         public bool IsDoorOpen { get; set; } = false;
         public bool IsDoorLocked { get; set; } = false;
+        // null = silencieux, "wood" | "metal" | "stone" | "magic" | "heavy-stone"
+        public string? SoundPreset { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }

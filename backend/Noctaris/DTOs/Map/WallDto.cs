@@ -11,5 +11,6 @@ namespace Noctaris.DTOs.Map
         public string Type { get; set; } = "solid";
         public bool IsDoorOpen { get; set; } = false;
         public bool IsDoorLocked { get; set; } = false;
+        public string? SoundPreset { get; set; }
     }
 }

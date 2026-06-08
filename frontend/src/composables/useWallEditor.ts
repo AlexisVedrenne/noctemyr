@@ -128,6 +128,7 @@ export function useWallEditor(
       x2: p.x, y2: p.y,
       type: wallMode.value,
       isDoorOpen: false,
+      soundPreset: wallMode.value === 'door' ? 'wood' : null,
     });
 
     drawingAnchor.value = { x: p.x, y: p.y };

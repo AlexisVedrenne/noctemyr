@@ -490,6 +490,7 @@ namespace Noctaris.Services.MapService
                     Y2 = dto.Y2,
                     Type = string.IsNullOrWhiteSpace(dto.Type) ? "solid" : dto.Type,
                     IsDoorOpen = dto.IsDoorOpen,
+                    SoundPreset = dto.SoundPreset,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 };
@@ -519,6 +520,8 @@ namespace Noctaris.Services.MapService
                 wall.Y2 = dto.Y2;
                 wall.Type = dto.Type;
                 wall.IsDoorOpen = dto.IsDoorOpen;
+                wall.IsDoorLocked = dto.IsDoorLocked;
+                wall.SoundPreset = dto.SoundPreset;
                 wall.UpdatedAt = DateTime.UtcNow;
 
                 await _mapRepository.UpdateWallAsync(wall);

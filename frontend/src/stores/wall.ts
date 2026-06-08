@@ -17,7 +17,7 @@ export const WallStore = defineStore('wall', () => {
 
   async function createWall(
     stageId: string,
-    dto: { x1: number; y1: number; x2: number; y2: number; type: WallType; isDoorOpen: boolean },
+    dto: { x1: number; y1: number; x2: number; y2: number; type: WallType; isDoorOpen: boolean; soundPreset?: string | null },
   ): Promise<WallDto> {
     const { data } = await api.post<WallDto>(`/map/stage/${stageId}/walls`, dto);
     const existing = wallsByStage.value[stageId] ?? [];
@@ -72,6 +72,16 @@ export const WallStore = defineStore('wall', () => {
     );
   }
 
+  async function updateWallSound(stageId: string, wallId: string, soundPreset: string | null): Promise<void> {
+    const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
+    if (!wall) return;
+    const updated = { ...wall, soundPreset: soundPreset ?? null };
+    wallsByStage.value[stageId] = (wallsByStage.value[stageId] ?? []).map((w) =>
+      w.id === wallId ? updated : w,
+    );
+    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+  }
+
   async function deleteWall(stageId: string, wallId: string): Promise<void> {
     await api.delete(`/map/stage/${stageId}/walls/${wallId}`);
     if (wallsByStage.value[stageId]) {
@@ -122,6 +132,7 @@ export const WallStore = defineStore('wall', () => {
     createWall,
     updateWall,
     updateWallLocal,
+    updateWallSound,
     toggleDoor,
     toggleLock,
     deleteWall,
