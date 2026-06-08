@@ -95,6 +95,7 @@ function makeLightTexture(
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(maskCanvas, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
+    maskCanvas.width = 0; // Free GPU-backed canvas surface immediately — don't wait for GC
   }
 
   return Texture.from(canvas);

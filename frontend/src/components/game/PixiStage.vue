@@ -132,6 +132,10 @@ let lastSeenDoorVersion = wallStore.doorStateVersion;
 let updateHistoryTimeout: ReturnType<typeof setTimeout> | null = null;
 // Debounce for auto-save
 let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+// Debounce for light texture rebuilds during rapid door toggles.
+// Flag set by walls watcher before DayNight watcher fires (same tick, registration order).
+let _skipNextDayNightSync = false;
+let lightRebuildTimer: ReturnType<typeof setTimeout> | null = null;
 const initialLoadDone = ref(false);
 
 function updateFog(): void {
@@ -161,6 +165,15 @@ function updateFog(): void {
 
   fl.buildBaseFog(config, explorationHistory.value, props.walls ?? []);
   fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+}
+
+function scheduleLightRebuild(): void {
+  if (lightRebuildTimer) clearTimeout(lightRebuildTimer);
+  lightRebuildTimer = setTimeout(() => {
+    syncLights();
+    syncDayNight();
+    lightRebuildTimer = null;
+  }, 120);
 }
 
 function throttledUpdateHistory(): void {
@@ -553,7 +566,15 @@ watch(
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
     dayNightLayer.value?.invalidateLightPolygons();
     lightLayer.value?.invalidateLightPolygons();
-    syncLights();
+    if (isDoorOnlyChange) {
+      // Door toggle: debounce expensive texture rebuilds to prevent GPU context loss under rapid toggling.
+      // _skipNextDayNightSync prevents the DayNight watcher (same tick) from also triggering a rebuild.
+      _skipNextDayNightSync = true;
+      scheduleLightRebuild();
+    } else {
+      _skipNextDayNightSync = false;
+      syncLights();
+    }
     if (props.fogConfig) {
       if (!isDoorOnlyChange) {
         fogLayer.value?.invalidateExplorationMask();
@@ -595,7 +616,12 @@ watch(
 watch(
   () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens] as const,
   () => {
-    syncDayNight();
+    if (_skipNextDayNightSync) {
+      // Walls watcher already scheduled a debounced rebuild — don't double-allocate textures.
+      _skipNextDayNightSync = false;
+    } else {
+      syncDayNight();
+    }
     if (props.dayNightEnabled) {
       dayNightLayer.value?.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0);
     }
