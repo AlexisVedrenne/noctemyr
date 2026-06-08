@@ -19,6 +19,10 @@
         <span>Carte</span>
         <q-tooltip>Nouvelle carte</q-tooltip>
       </button>
+      <button class="btn-icon" @click="onExportImport">
+        <q-icon name="mdi-swap-vertical" size="16px" />
+        <q-tooltip>Exporter / Importer des cartes</q-tooltip>
+      </button>
     </div>
 
     <!-- Cycle jour / nuit -->
@@ -172,6 +176,7 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import MapForm from '../form/map/MapForm.vue';
 import MapStageForm from '../form/map/MapStageForm.vue';
 import MapConfigDialog from '../map/MapConfigDialog.vue';
+import MapExportDialog from '../map/MapExportDialog.vue';
 import MapStageConfigDialog from '../map/MapStageConfigDialog.vue';
 import dialog from 'src/plugin/dialog';
 import { api } from 'src/boot/axios';
@@ -237,6 +242,12 @@ function onDeleteMap(m: MapDto) {
     },
     `Suppression de ${m.name}…`,
   );
+}
+
+function onExportImport() {
+  dialog.showDialogComponent(MapExportDialog, async () => {
+    if (campaign.currentCampaignId) await mapStore.fetchAll(campaign.currentCampaignId);
+  });
 }
 
 function onDeleteStage(s: MapStageDto) {
@@ -331,6 +342,24 @@ function onDeleteStage(s: MapStageDto) {
 .btn-create:hover {
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.50);
   transform: translateY(-1px);
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  color: rgba(165, 180, 252, 0.65);
+  border-radius: 8px;
+  padding: 6px;
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+  flex-shrink: 0;
+}
+.btn-icon:hover {
+  background: rgba(99, 102, 241, 0.15);
+  color: #A78BFA;
 }
 
 /* ─── Divider ────────────────────────────────────────── */
