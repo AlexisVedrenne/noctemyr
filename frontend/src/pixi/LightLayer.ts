@@ -320,12 +320,15 @@ export class LightLayer {
       entry.tickFn = fn;
       this.ticker.add(fn);
     } else if (animation === 'flicker') {
+      let smoothNoise = 0;
       const fn = () => {
-        entry.phase += 0.28 + Math.random() * 0.30;
+        entry.phase += 0.055;
+        smoothNoise += ((Math.random() - 0.5) * 0.18 - smoothNoise) * 0.09;
         const s1 = Math.sin(entry.phase);
-        const s2 = Math.sin(entry.phase * 1.73 + 1.1);
-        sprite.alpha = 0.72 + s1 * 0.14 + s2 * 0.08 + (Math.random() - 0.5) * 0.10;
-        sprite.scale.set(0.975 + s2 * 0.035 + Math.random() * 0.02);
+        const s2 = Math.sin(entry.phase * 0.61 + 1.7);
+        const s3 = Math.sin(entry.phase * 1.33 + 0.5);
+        sprite.alpha = 0.83 + s1 * 0.08 + s2 * 0.045 + s3 * 0.025 + smoothNoise;
+        sprite.scale.set(0.978 + s3 * 0.022 + smoothNoise * 0.4);
       };
       entry.tickFn = fn;
       this.ticker.add(fn);
