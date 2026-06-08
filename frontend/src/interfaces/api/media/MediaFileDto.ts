@@ -7,6 +7,7 @@ export const MediaFileDtoShema = z.object({
   mimeType: z.string().nullable().optional(),
   size: z.number().nullable().optional(),
   isActive: z.boolean().nullable().optional(),
+  isResource: z.boolean().nullable().optional(),
   folderId: z.string().uuid().nullable().optional(),
   uploadedById: z.string().uuid().nullable().optional(),
   uploadedBy: z.any().nullable().optional(), // UserDto si tu le veux typé

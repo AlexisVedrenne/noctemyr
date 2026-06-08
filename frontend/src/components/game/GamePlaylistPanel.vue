@@ -251,15 +251,26 @@
 
     <!-- MediaExplorer pour audio -->
     <q-dialog v-model="openAudioExplorer">
-      <div style="width: 90rem; max-width: 80vw; background: transparent">
-        <MediaExplorer
-          :modelValue="folders"
-          :baseFileUrl="`media/file`"
-          :creatFolder="creatingFolder"
-          accept="audio/*"
-          @refresh="refreshFolders"
-          @select:file="selectAudioFile"
-        />
+      <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
+        <q-tabs v-model="audioExplorerTab" dense dark align="left" class="picker-tabs">
+          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
+          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+        </q-tabs>
+        <q-tab-panels v-model="audioExplorerTab" animated dark>
+          <q-tab-panel name="media" class="q-pa-none">
+            <MediaExplorer
+              :modelValue="folders"
+              :baseFileUrl="`media/file`"
+              :creatFolder="creatingFolder"
+              accept="audio/*"
+              @refresh="refreshFolders"
+              @select:file="selectAudioFile"
+            />
+          </q-tab-panel>
+          <q-tab-panel name="resources" class="q-pa-none">
+            <ResourceLibraryBrowser accept="audio/*" @select:file="selectAudioFile" />
+          </q-tab-panel>
+        </q-tab-panels>
       </div>
     </q-dialog>
   </div>
@@ -273,6 +284,7 @@ import { MediaStore } from 'src/stores/media';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
 import type { PlaylistDto, PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
+import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
 
 defineProps<{ isMJ: boolean }>();
 
@@ -299,6 +311,7 @@ const trackForm = ref({
 });
 
 const openAudioExplorer = ref(false);
+const audioExplorerTab = ref<'media' | 'resources'>('media');
 const folders = ref([]);
 const creatingFolder = ref({ entityId: '', entityType: 'Campaign', name: null as string | null, parentId: null as string | null });
 

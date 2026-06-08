@@ -77,17 +77,20 @@ export function usePortalManagement(
     portalDialog.value = true;
   }
 
+  function sanitizePortalPayload<T extends { returnPortalId?: string | null | undefined }>(form: T): Omit<T, 'returnPortalId'> & { returnPortalId: string | null } {
+    return { ...form, returnPortalId: form.returnPortalId || null };
+  }
+
   async function onConfirmCreatePortal() {
     const stageId = map.currentStage?.id;
     if (!stageId || !portalForm.value.targetStageId || !portalForm.value.label) return;
     try {
       if (editingPortal.value) {
-        await api.put(`map/stage/${stageId}/portals/${editingPortal.value.id}`, {
-          ...editingPortal.value,
-          ...portalForm.value,
-        });
+        await api.put(`map/stage/${stageId}/portals/${editingPortal.value.id}`,
+          sanitizePortalPayload({ ...editingPortal.value, ...portalForm.value }),
+        );
       } else {
-        await api.post(`map/stage/${stageId}/portals`, portalForm.value);
+        await api.post(`map/stage/${stageId}/portals`, sanitizePortalPayload(portalForm.value));
       }
       if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
     } catch {
@@ -150,7 +153,7 @@ export function usePortalManagement(
       draggingPortalPos.value = null;
       if (stageId && pos) {
         api
-          .put(`map/stage/${stageId}/portals/${portal.id}`, { ...portal, ...pos })
+          .put(`map/stage/${stageId}/portals/${portal.id}`, sanitizePortalPayload({ ...portal, ...pos }))
           .then(() => {
             if (campaign.currentCampaignId) void map.fetchAll(campaign.currentCampaignId);
           })

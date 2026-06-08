@@ -20,6 +20,8 @@ namespace Noctaris.Repositories.MediaRepo
         Task DeleteFolderRecursiveAsync(Guid folderId);
         Task DeleteMediaFile(MediaFile file);
         Task<ICollection<MediaFile>> FetchFilesByFolderIdAsync(Guid folderId);
+        Task ToggleResourceAsync(Guid fileId, bool isResource);
+        Task<ICollection<MediaFile>> FetchResourcesByUserAsync(Guid userId, string? mimeTypePrefix);
     }
     
 }

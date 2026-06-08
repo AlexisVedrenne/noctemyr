@@ -35,7 +35,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 37 migrations nommées (dernière : AddDoorSound)
+Migrations/      → 38 migrations nommées (dernière : AddResourceLibrary)
 ```
 
 ## Architecture frontend
@@ -293,6 +293,7 @@ dotnet ef database update
 35. `AddShowGrid`
 36. `AddWardrobeFolder`
 37. `AddDoorSound`
+38. `AddResourceLibrary`
 
 ---
 
@@ -330,6 +331,8 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Toggle grille ✅ (juin 2026)** — `Map.ShowGrid: bool` (défaut `true`), migration `AddShowGrid`. Toggle dans `MapConfigDialog.vue` onglet Général. Grille rendue via overlay CSS (`linear-gradient`) dans `PixiStage.vue` — z-index 20, clippée aux dimensions carte, réactive pan/zoom via `computed`. `BackgroundLayer.drawGrid()` conservé vide (stub). `GameWeatherPanel.vue` → `PUT map/stage/save/config` (broadcast `StageUpdated`) au lieu de l'endpoint custom `/weather` (broadcast `WeatherChanged` sans handler). `WeatherWindAngle` ajouté dans `SaveMapStageConfig`.
 - **Garde-robe ✅ (juin 2026)** — `Character.WardrobeFolderId: Guid?`, migration `AddWardrobeFolder`. `GET /api/character/{id}/wardrobe` (images filtrées mimeType). `PUT /api/character/{id}/wardrobe/skin` → `TokenMediaFileId` + broadcast `CharacterUpdated`. `WardrobePanel.vue` grille vignettes, skin actif surligné violet. Radial menu : item `mdi-tshirt-crew` si `wardrobeFolderId` non null. `CharacterConfigDialog` Apparence : `q-select` dossiers aplatis. `TokenSprite.ts` : cross-fade 280ms ease-in-out quad sur changement texture (fade-in nouveau + fade-out ancien en parallèle).
 - **Sons porte/fenêtre ✅ (juin 2026)** — `Wall.SoundPreset: string?` (presets : wood, metal, stone, magic, cell). Migration `AddDoorSound`. Son joué côté client via `HTMLAudioElement` (`/public/sounds/door/{preset}-{open|close}.mp3`). Double-clic sur bouton porte/fenêtre en mode préparation (MJ) → `WallSoundDialog.vue`. Sélecteur aussi dans panneau murs (mode select). Nouvelle porte : `wood` par défaut. Clients distants : son joué via callback `onDoorToggled` dans `useRealtimeWalls`. Fix : `UpdateWall` backend ajoutait `IsDoorLocked` et `SoundPreset` manquants. `useDoorSound.ts` composable.
+- **Bibliothèque ressources ✅ (juin 2026)** — `MediaFile.IsResource: bool`, migration `AddResourceLibrary`. `PUT /api/media/file/{id}/resource` (toggle, ownership check). `GET /api/media/resources?mimeType=...` (user-scoped). `ResourceLibraryBrowser.vue` : grille read-only, filtrable, filtre mimeType depuis prop `accept`. `MediaExplorer.vue` : bouton ⭐ par fichier (visible hover, or si actif), toggle optimiste. Tous les pickers (MapStageConfigDialog image+audio, CharacterConfigDialog, GamePlaylistPanel) ont un 2e onglet "Ressources". Style `q-tabs` des pickers : global dans `game.css` via `.picker-tabs` — fond indigo sombre, indicateur actif gradient signature.
+- **Bug portail returnPortalId ✅ (juin 2026)** — `usePortalManagement.ts` : `sanitizePortalPayload()` convertit `returnPortalId: ''` → `null` avant tout appel PUT/POST. Évitait 400 "JSON value could not be converted to Guid?" quand aucun portal retour sélectionné.
 - **Phase 7 (partielle)** — Mesure distance ✅, dessin éphémère ✅. Reste : macros.
 - **Responsive design ✅ (juin 2026)** — système responsive sur toutes les pages. `GameMobilePage.vue` : placeholder actif, redirection auto desktop→`gameCampaign`. **Prochaine feature mobile :** Joueur = fiche personnage sélectionné (HP temps réel + actions). MJ = dashboard (initiative tracker + HP tokens + switch scène + ambiance/playlist).
 - **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag → SVG overlay ligne + dots + label `"X.X c"`. Couleur joueur. **Partagé en temps réel** : `SendRuler/RulerUpdated` SignalR, règle distante en pointillé + nom. Auto-clear mouseup + timeout 3s.

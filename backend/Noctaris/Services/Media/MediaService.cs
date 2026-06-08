@@ -360,6 +360,32 @@ namespace Noctaris.Services.MediaService
             }
         }
 
+        public async Task ToggleResource(Guid fileId, Guid userId, bool isResource)
+        {
+            try
+            {
+                var file = await _mediaRepository.FetchMediaFile(fileId);
+                if (file == null)
+                    throw new AppException("Fichier introuvable.", 404);
+                if (file.UploadedById != userId)
+                    throw new AppException("Non autorisé.", 403);
+                await _mediaRepository.ToggleResourceAsync(fileId, isResource);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de modifier le statut ressource.", ex); }
+        }
+
+        public async Task<ICollection<MediaFileDto>> FetchResources(Guid userId, string? mimeTypeFilter)
+        {
+            try
+            {
+                var files = await _mediaRepository.FetchResourcesByUserAsync(userId, mimeTypeFilter);
+                return _mapper.Map<ICollection<MediaFileDto>>(files);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les ressources.", ex); }
+        }
+
         public async Task DeleteMediaFile(Guid id)
         {
             try

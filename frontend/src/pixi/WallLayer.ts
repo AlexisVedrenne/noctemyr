@@ -3,25 +3,27 @@ import type { Container } from 'pixi.js';
 import type { WallDto, WallType } from 'src/interfaces/api/map/wallDto';
 
 const WALL_COLOR: Record<WallType, number> = {
-  solid: 0xe53935,
-  invisible: 0x5C5C5C,
-  door: 0xfdd835,
-  window: 0x64b5f6,
+  solid:     0xFF4444, // rouge vif
+  invisible: 0xC084FC, // violet — "barrière magique invisible"
+  door:      0xFBBF24, // ambre
+  window:    0x60A5FA, // bleu ciel
 };
 
 const WALL_WIDTH_RATIO: Record<WallType, number> = {
-  solid: 0.08,
-  invisible: 0.04,
-  door: 0.08,
-  window: 0.06,
+  solid:     0.08,
+  invisible: 0.05,
+  door:      0.08,
+  window:    0.06,
 };
 
+// Alpha en mode préparation
 const WALL_ALPHA: Record<WallType, number> = {
-  solid: 0.85,
-  invisible: 0.85,
-  door: 0.85,
-  window: 0.7,
+  solid:     0.90,
+  invisible: 0.80,
+  door:      0.90,
+  window:    0.75,
 };
+
 
 export class WallLayer {
   private app: Application;
@@ -88,15 +90,16 @@ export class WallLayer {
 
     const g = new Graphics();
 
-    const showWalls = this._isMJ && this._isPreparation;
+    const isPrep = this._isMJ && this._isPreparation;
 
     for (const wall of this._walls) {
-      if (!showWalls) continue;
+      if (!isPrep) continue;
       if (wall.type === 'invisible' && !this._isMJ) continue;
       const isSelected = wall.id === this._selectedWallId;
+      const baseAlpha = WALL_ALPHA[wall.type] ?? 0.85;
       const alpha = (wall.type === 'window' || wall.type === 'door') && wall.isDoorOpen
-        ? (WALL_ALPHA[wall.type] ?? 0.85) * 0.38
-        : (WALL_ALPHA[wall.type] ?? 0.85);
+        ? baseAlpha * 0.38
+        : baseAlpha;
       this._drawSegment(g, wall.x1, wall.y1, wall.x2, wall.y2, wall.type, alpha, isSelected);
     }
 
@@ -105,13 +108,13 @@ export class WallLayer {
       this._drawSegment(g, p.x1, p.y1, p.x2, p.y2, p.type, 0.45);
     }
 
-    if (showWalls && this._anchor) {
+    if (isPrep && this._anchor) {
       const r = this._gridSize * 0.13;
       g.circle(this._anchor.x, this._anchor.y, r).fill({ color: 0xffffff, alpha: 0.9 });
       g.circle(this._anchor.x, this._anchor.y, r * 1.7).stroke({ color: 0xffffff, width: 1.5, alpha: 0.35 });
     }
 
-    if (showWalls && this._snapTarget) {
+    if (isPrep && this._snapTarget) {
       const r = this._gridSize * 0.18;
       g.circle(this._snapTarget.x, this._snapTarget.y, r).stroke({ color: 0xA78BFA, width: 2.5, alpha: 0.90 });
       g.circle(this._snapTarget.x, this._snapTarget.y, r * 0.35).fill({ color: 0xA78BFA, alpha: 0.85 });

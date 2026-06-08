@@ -12,6 +12,7 @@
         public MediaFolder? Folder { get; set; }
         public Guid UploadedById { get; set; }
 
+        public bool IsResource { get; set; } = false;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

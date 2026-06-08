@@ -276,5 +276,38 @@ namespace Noctaris.Repositories.MediaRepo
                 throw new Exception("Impossible de récupérer les fichiers du dossier.", ex);
             }
         }
+
+        public async Task ToggleResourceAsync(Guid fileId, bool isResource)
+        {
+            try
+            {
+                var file = await _context.MediaFiles.FindAsync(fileId);
+                if (file == null) throw new Exception("Fichier introuvable.");
+                file.IsResource = isResource;
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible de modifier le statut ressource.", ex);
+            }
+        }
+
+        public async Task<ICollection<MediaFile>> FetchResourcesByUserAsync(Guid userId, string? mimeTypePrefix)
+        {
+            try
+            {
+                var query = _context.MediaFiles
+                    .Where(f => f.UploadedById == userId && f.IsResource);
+
+                if (!string.IsNullOrEmpty(mimeTypePrefix))
+                    query = query.Where(f => f.MimeType != null && f.MimeType.StartsWith(mimeTypePrefix));
+
+                return await query.OrderBy(f => f.Name).ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Impossible de récupérer les ressources.", ex);
+            }
+        }
     }
 }

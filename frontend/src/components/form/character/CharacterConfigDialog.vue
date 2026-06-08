@@ -396,13 +396,24 @@
 
   <q-dialog v-model="openMediaExplorer">
     <div class="media-explorer-wrapper">
-      <MediaExplorer
-        :modelValue="folders"
-        :baseFileUrl="`media/file`"
-        :creatFolder="creatingFolder"
-        @refresh="refresh"
-        @select:file="selectFile"
-      />
+      <q-tabs v-model="mediaExplorerTab" dense dark align="left" class="picker-tabs">
+        <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
+        <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+      </q-tabs>
+      <q-tab-panels v-model="mediaExplorerTab" animated dark>
+        <q-tab-panel name="media" class="q-pa-none">
+          <MediaExplorer
+            :modelValue="folders"
+            :baseFileUrl="`media/file`"
+            :creatFolder="creatingFolder"
+            @refresh="refresh"
+            @select:file="selectFile"
+          />
+        </q-tab-panel>
+        <q-tab-panel name="resources" class="q-pa-none">
+          <ResourceLibraryBrowser @select:file="selectFile" />
+        </q-tab-panel>
+      </q-tab-panels>
     </div>
   </q-dialog>
 </template>
@@ -416,6 +427,7 @@ import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
+import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
 import { api } from 'src/boot/axios';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
@@ -431,6 +443,7 @@ const mediaStore = MediaStore();
 const tab = ref<'general' | 'apparence' | 'vision' | 'lumiere'>('general');
 const loading = ref(false);
 const openMediaExplorer = ref(false);
+const mediaExplorerTab = ref<'media' | 'resources'>('media');
 const selectTarget = ref<'portrait' | 'token' | null>(null);
 
 const form = ref({

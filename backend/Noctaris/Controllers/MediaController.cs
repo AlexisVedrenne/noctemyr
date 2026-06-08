@@ -205,5 +205,51 @@ public class MediaController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
         }
     }
+
+    [HttpPut("file/{id}/resource")]
+    [Authorize]
+    public async Task<IActionResult> ToggleResource([FromRoute] Guid id, [FromBody] bool isResource)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide." });
+            Guid userId = Guid.Parse(userIdClaim);
+            await _mediaService.ToggleResource(id, userId, isResource);
+            return Ok(new { message = "Statut ressource mis à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("resources")]
+    [Authorize]
+    public async Task<IActionResult> GetResources([FromQuery] string? mimeType)
+    {
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide." });
+            Guid userId = Guid.Parse(userIdClaim);
+            var resources = await _mediaService.FetchResources(userId, mimeType);
+            return Ok(resources);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
 }
 

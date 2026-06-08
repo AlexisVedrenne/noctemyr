@@ -2,6 +2,7 @@ import { defineStore, acceptHMRUpdate } from 'pinia';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import axios from 'axios';
+import type { MediaFileDto } from 'src/interfaces/api/media/MediaFileDto';
 
 const baseUrl = 'media';
 
@@ -150,6 +151,38 @@ export const MediaStore = defineStore('media', {
             notify.errorNotify(response.message);
             return;
           }
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async toggleResource(id: string, isResource: boolean): Promise<void> {
+      try {
+        await api.put(`${baseUrl}/file/${id}/resource`, isResource, {
+          headers: { 'Content-Type': 'application/json' },
+        });
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) { notify.errorNotify(response.message); return; }
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        } else {
+          notify.errorNotify('Une erreur inconnue est survenue');
+        }
+      }
+    },
+    async fetchResources(mimeType?: string): Promise<MediaFileDto[] | undefined> {
+      try {
+        const params = mimeType ? { mimeType } : {};
+        const { data } = await api.get(`${baseUrl}/resources`, { params });
+        return data;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const response = error.response?.data;
+          if (response?.message) { notify.errorNotify(response.message); return; }
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {

@@ -13,5 +13,7 @@ namespace Noctaris.Services.MediaService
         Task RenameFolder (MediaFolderDto folder);
         Task DeleteFolderRecursiveAsync(Guid folderId);
         Task DeleteMediaFile(Guid id);
+        Task ToggleResource(Guid fileId, Guid userId, bool isResource);
+        Task<ICollection<MediaFileDto>> FetchResources(Guid userId, string? mimeTypeFilter);
     }
 }

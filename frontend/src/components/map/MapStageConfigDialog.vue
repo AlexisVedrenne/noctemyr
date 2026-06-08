@@ -377,27 +377,54 @@
     </div>
 
     <q-dialog v-model="openMediaExplorer">
-      <div style="width: 90rem; max-width: 80vw; background: transparent">
-        <MediaExplorer
-          :modelValue="folders"
-          :baseFileUrl="`media/file`"
-          :creatFolder="creatingFolder"
-          @refresh="refresh"
-          @select:file="selectFile"
-        />
+      <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
+        <q-tabs v-model="mediaExplorerTab" dense dark align="left" class="picker-tabs">
+          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
+          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+        </q-tabs>
+        <q-tab-panels v-model="mediaExplorerTab" animated dark>
+          <q-tab-panel name="media" class="q-pa-none">
+            <MediaExplorer
+              :modelValue="folders"
+              :baseFileUrl="`media/file`"
+              :creatFolder="creatingFolder"
+              @refresh="refresh"
+              @select:file="(id) => { selectFile(id); openMediaExplorer = false; }"
+            />
+          </q-tab-panel>
+          <q-tab-panel name="resources" class="q-pa-none">
+            <ResourceLibraryBrowser
+              @select:file="(id) => { selectFile(id); openMediaExplorer = false; }"
+            />
+          </q-tab-panel>
+        </q-tab-panels>
       </div>
     </q-dialog>
 
     <q-dialog v-model="openAudioExplorer">
-      <div style="width: 90rem; max-width: 80vw; background: transparent">
-        <MediaExplorer
-          :modelValue="folders"
-          :baseFileUrl="`media/file`"
-          :creatFolder="creatingFolder"
-          accept="audio/*"
-          @refresh="refresh"
-          @select:file="selectAudioFile"
-        />
+      <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
+        <q-tabs v-model="audioExplorerTab" dense dark align="left" class="picker-tabs">
+          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
+          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+        </q-tabs>
+        <q-tab-panels v-model="audioExplorerTab" animated dark>
+          <q-tab-panel name="media" class="q-pa-none">
+            <MediaExplorer
+              :modelValue="folders"
+              :baseFileUrl="`media/file`"
+              :creatFolder="creatingFolder"
+              accept="audio/*"
+              @refresh="refresh"
+              @select:file="selectAudioFile"
+            />
+          </q-tab-panel>
+          <q-tab-panel name="resources" class="q-pa-none">
+            <ResourceLibraryBrowser
+              accept="audio/*"
+              @select:file="selectAudioFile"
+            />
+          </q-tab-panel>
+        </q-tab-panels>
       </div>
     </q-dialog>
   </q-dialog>
@@ -410,6 +437,7 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
+import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
 import { MediaStore } from 'src/stores/media';
 import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
@@ -440,6 +468,8 @@ const weatherTypeOptions = [
 const loading = ref(false);
 const openMediaExplorer = ref(false);
 const openAudioExplorer = ref(false);
+const mediaExplorerTab = ref<'media' | 'resources'>('media');
+const audioExplorerTab = ref<'media' | 'resources'>('media');
 
 const folders = ref([]);
 const creatingFolder = ref({

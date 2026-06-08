@@ -179,6 +179,15 @@
                     <div class="file-size">{{ humanSize(f.size) }}</div>
                   </div>
 
+                  <button
+                    class="file-resource-btn"
+                    :class="{ 'file-resource-btn--active': f.isResource }"
+                    @click.stop="onToggleResource(f)"
+                  >
+                    <q-icon :name="f.isResource ? 'mdi-star' : 'mdi-star-outline'" size="14px" />
+                    <q-tooltip :delay="400">{{ f.isResource ? 'Retirer des ressources' : 'Épingler comme ressource' }}</q-tooltip>
+                  </button>
+
                   <q-menu context-menu>
                     <div class="ctx-menu">
                       <button class="ctx-item ctx-item--danger" @click="onDeleteFile(f)">
@@ -301,6 +310,7 @@ interface MediaFile {
   mimeType: string;
   size: number;
   isActive: boolean;
+  isResource: boolean;
   createdAt: string;
 }
 
@@ -588,6 +598,12 @@ function onDeleteFile(file: MediaFile) {
       }
     },
   );
+}
+
+async function onToggleResource(file: MediaFile) {
+  const next = !file.isResource;
+  file.isResource = next;
+  await mediaStore.toggleResource(file.id, next);
 }
 
 function humanSize(bytes: number) {
@@ -903,6 +919,7 @@ watch(
 .file-card {
   display: flex;
   flex-direction: column;
+  position: relative;
   background: rgba(30, 27, 75, 0.50);
   border: 1px solid rgba(167, 139, 250, 0.12);
   border-radius: 10px;
@@ -914,6 +931,31 @@ watch(
   background: rgba(99, 102, 241, 0.12);
   border-color: rgba(99, 102, 241, 0.35);
   transform: translateY(-2px);
+}
+
+.file-resource-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(14, 12, 28, 0.65);
+  color: rgba(165, 180, 252, 0.35);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms, color 120ms, background 120ms;
+}
+.file-card:hover .file-resource-btn { opacity: 1; }
+.file-resource-btn:hover { background: rgba(30, 27, 75, 0.90); color: #FBBF24; }
+.file-resource-btn--active {
+  opacity: 1;
+  color: #FBBF24;
+  background: rgba(14, 12, 28, 0.65);
 }
 
 .file-thumb {

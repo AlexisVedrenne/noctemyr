@@ -1275,6 +1275,9 @@ namespace Noctaris.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsResource")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("MimeType")
                         .IsRequired()
                         .HasColumnType("text");
