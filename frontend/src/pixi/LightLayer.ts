@@ -1,4 +1,4 @@
-import { Container, Sprite, Texture, type Ticker } from 'pixi.js';
+import { Container, Sprite, Texture, type CanvasSource, type Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
@@ -6,8 +6,6 @@ import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRayca
 
 const PPM = 50;
 
-// Stable key of walls that overlap the light's range circle.
-// Only walls within range affect the LOS polygon — only they need to trigger a recompute.
 function nearbyWallsKey(cx: number, cy: number, range: number, walls: WallDto[]): string {
   return walls
     .filter(w => wallIntersectsCircle(cx, cy, range, w))
@@ -18,9 +16,15 @@ function nearbyWallsKey(cx: number, cy: number, range: number, walls: WallDto[])
 interface LightEntry {
   wrapper: Container;
   sprite: Sprite;
+  canvas: HTMLCanvasElement;
   tickFn: (() => void) | null;
   phase: number;
-  paramsKey: string;
+  /** `${cx}|${cy}` — position in world space */
+  posKey: string;
+  /** Everything that affects canvas content: range, colors, animation, nearby walls */
+  shapeKey: string;
+  range: number;
+  animation: string;
 }
 
 const TINT_COLORS: Record<string, [number, number, number, number]> = {
@@ -39,32 +43,21 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
- * Build a radial-gradient canvas texture for a light source.
- *
- * When `polygon` is provided (LOS-clipped, 3+ vertices) the canvas is clipped
- * to that polygon before drawing the gradient, so the texture alpha outside
- * the LOS boundary is 0.  No PixiJS mask needed — the clipping lives in the
- * canvas pixel data itself.
- *
- * Canvas origin = world position (cx - range, cy - range).
- * Gradient centre = canvas pixel (range, range) = world position (cx, cy).
+ * Draw (or redraw) a radial-gradient light onto an existing canvas.
+ * Canvas must already be sized to `ceil(range * 2)`.
+ * Clears before drawing so this is safe for in-place updates.
  */
-function makeLightTexture(
+function fillLightCanvas(
+  canvas: HTMLCanvasElement,
   range: number,
-  r: number,
-  g: number,
-  b: number,
+  r: number, g: number, b: number,
   alpha: number,
   brightPct: number,
   polygon?: { x: number; y: number }[],
-  cx?: number,
-  cy?: number,
-): Texture {
-  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  cx?: number, cy?: number,
+): void {
   const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
   grad.addColorStop(0, `rgba(${r},${g},${b},${alpha})`);
@@ -73,15 +66,13 @@ function makeLightTexture(
   }
   grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (polygon && polygon.length >= 3 && cx !== undefined && cy !== undefined) {
-    // Feathered LOS mask: blurred polygon via destination-in instead of hard clip.
-    // Eliminates shadow seams at cone boundaries when multiple lights overlap.
     const feather = Math.max(3, Math.min(12, range * 0.025));
     const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = size;
-    maskCanvas.height = size;
+    maskCanvas.width = canvas.width;
+    maskCanvas.height = canvas.height;
     const maskCtx = maskCanvas.getContext('2d')!;
     maskCtx.filter = `blur(${feather}px)`;
     maskCtx.beginPath();
@@ -95,18 +86,30 @@ function makeLightTexture(
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(maskCanvas, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
-    maskCanvas.width = 0; // Free GPU-backed canvas surface immediately — don't wait for GC
+    maskCanvas.width = 0; // Free GPU-backed canvas surface immediately
   }
+}
 
-  return Texture.from(canvas);
+/** Allocate a new canvas and draw a light onto it. */
+function makeLightCanvas(
+  range: number,
+  r: number, g: number, b: number,
+  alpha: number,
+  brightPct: number,
+  polygon?: { x: number; y: number }[],
+  cx?: number, cy?: number,
+): HTMLCanvasElement {
+  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  fillLightCanvas(canvas, range, r, g, b, alpha, brightPct, polygon, cx, cy);
+  return canvas;
 }
 
 function makeVisionTexture(
   range: number,
-  r: number,
-  g: number,
-  b: number,
-  a: number,
+  r: number, g: number, b: number, a: number,
 ): Texture {
   const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
   const canvas = document.createElement('canvas');
@@ -129,7 +132,6 @@ export class LightLayer {
   private staticLights = new Map<string, LightEntry>();
   private visions = new Map<string, Sprite>();
   private ticker: Ticker;
-
 
   constructor(parent: Container, ticker: Ticker) {
     this.ticker = ticker;
@@ -158,17 +160,46 @@ export class LightLayer {
       const alpha = Math.min(1, intensity * 0.55);
       const brightPct = Math.max(0, (range - attenuation * PPM) / range);
       const animation = t.character.lightAnimation ?? '';
-      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
+
+      const posKey = `${cx.toFixed(1)}|${cy.toFixed(1)}`;
+      const shapeKey = `${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
 
       const existing = this.lights.get(t.id);
-      if (existing && existing.paramsKey === paramsKey) continue;
-      if (existing) this._destroyLightEntry(existing);
+      if (existing) {
+        if (existing.posKey === posKey && existing.shapeKey === shapeKey) continue;
+
+        if (existing.shapeKey === shapeKey) {
+          // Only position changed — no texture ops needed, just move the wrapper
+          existing.wrapper.position.set(cx, cy);
+          existing.posKey = posKey;
+          continue;
+        }
+
+        if (existing.range === range && existing.animation === animation) {
+          // Shape changed (LOS or params), same canvas size and animation — update in-place
+          const [r, g, b] = hexToRgb(colorHex);
+          const polygon = walls.length > 0
+            ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
+            : [];
+          fillLightCanvas(existing.canvas, range, r, g, b, alpha, brightPct,
+            polygon.length >= 3 ? polygon : undefined, cx, cy);
+          (existing.sprite.texture.source as CanvasSource).update();
+          existing.wrapper.position.set(cx, cy);
+          existing.posKey = posKey;
+          existing.shapeKey = shapeKey;
+          continue;
+        }
+
+        this._destroyLightEntry(existing);
+      }
 
       const [r, g, b] = hexToRgb(colorHex);
       const polygon = walls.length > 0
         ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
         : [];
-      const texture = makeLightTexture(range, r, g, b, alpha, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const canvas = makeLightCanvas(range, r, g, b, alpha, brightPct,
+        polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const texture = Texture.from(canvas);
 
       const wrapper = new Container();
       wrapper.position.set(cx, cy);
@@ -178,7 +209,11 @@ export class LightLayer {
       sprite.anchor.set(0.5);
       wrapper.addChild(sprite);
 
-      const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
+      const entry: LightEntry = {
+        wrapper, sprite, canvas,
+        tickFn: null, phase: Math.random() * Math.PI * 2,
+        posKey, shapeKey, range, animation,
+      };
       this._attachAnimation(animation, entry, sprite);
       this.lights.set(t.id, entry);
     }
@@ -212,17 +247,44 @@ export class LightLayer {
       const attPPM = (l.attenuationMeters ?? 0) * PPM;
       const brightPct = Math.max(0, (range - attPPM) / range);
       const animation = l.animation ?? 'none';
-      const paramsKey = `${cx.toFixed(1)}|${cy.toFixed(1)}|${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
+
+      const posKey = `${cx.toFixed(1)}|${cy.toFixed(1)}`;
+      const shapeKey = `${range}|${alpha.toFixed(3)}|${brightPct.toFixed(3)}|${colorHex}|${animation}|${nearbyWallsKey(cx, cy, range, walls)}`;
 
       const existing = this.staticLights.get(l.id);
-      if (existing && existing.paramsKey === paramsKey) continue;
-      if (existing) this._destroyLightEntry(existing);
+      if (existing) {
+        if (existing.posKey === posKey && existing.shapeKey === shapeKey) continue;
+
+        if (existing.shapeKey === shapeKey) {
+          existing.wrapper.position.set(cx, cy);
+          existing.posKey = posKey;
+          continue;
+        }
+
+        if (existing.range === range && existing.animation === animation) {
+          const [r, g, b] = hexToRgb(colorHex);
+          const polygon = walls.length > 0
+            ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
+            : [];
+          fillLightCanvas(existing.canvas, range, r, g, b, alpha, brightPct,
+            polygon.length >= 3 ? polygon : undefined, cx, cy);
+          (existing.sprite.texture.source as CanvasSource).update();
+          existing.wrapper.position.set(cx, cy);
+          existing.posKey = posKey;
+          existing.shapeKey = shapeKey;
+          continue;
+        }
+
+        this._destroyLightEntry(existing);
+      }
 
       const [r, g, b] = hexToRgb(colorHex);
       const polygon = walls.length > 0
         ? computeVisionPolygon(cx, cy, range, 0, Math.PI * 2, walls)
         : [];
-      const texture = makeLightTexture(range, r, g, b, alpha, brightPct, polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const canvas = makeLightCanvas(range, r, g, b, alpha, brightPct,
+        polygon.length >= 3 ? polygon : undefined, cx, cy);
+      const texture = Texture.from(canvas);
 
       const wrapper = new Container();
       wrapper.position.set(cx, cy);
@@ -232,7 +294,11 @@ export class LightLayer {
       sprite.anchor.set(0.5);
       wrapper.addChild(sprite);
 
-      const entry: LightEntry = { wrapper, sprite, tickFn: null, phase: Math.random() * Math.PI * 2, paramsKey };
+      const entry: LightEntry = {
+        wrapper, sprite, canvas,
+        tickFn: null, phase: Math.random() * Math.PI * 2,
+        posKey, shapeKey, range, animation,
+      };
       this._attachAnimation(animation, entry, sprite);
       this.staticLights.set(l.id, entry);
     }
@@ -376,6 +442,7 @@ export class LightLayer {
   private _destroyLightEntry(entry: LightEntry): void {
     if (entry.tickFn) this.ticker.remove(entry.tickFn);
     entry.sprite.destroy({ texture: true });
+    entry.canvas.width = 0; // Free GPU-backed canvas surface immediately
     entry.wrapper.removeFromParent();
     entry.wrapper.destroy({ children: false });
   }
