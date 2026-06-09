@@ -199,7 +199,10 @@
         :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
         :weatherWindAngle="map.currentStage?.weatherWindAngle"
         @thunder="onThunder"
+        @stage-ready="onStageReady"
       />
+
+      <StageLoadingOverlay :visible="stageLoading" />
 
       <GameMapStage
         :stageStyle="mapStageStyle"
@@ -264,9 +267,9 @@
         </div>
       </template>
 
-      <!-- Spawn point marker -->
+      <!-- Spawn point marker — preparation only -->
       <div
-        v-if="isMJ && map.currentStage"
+        v-if="isMJ && map.currentStage && campaignStatus === 'Preparation'"
         class="spawn-point-marker"
         :class="{ dragging: draggingSpawn }"
         :style="{
@@ -647,6 +650,7 @@ import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
 import WallSoundDialog from 'src/components/game/WallSoundDialog.vue';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import PixiStage from 'src/components/game/PixiStage.vue';
+import StageLoadingOverlay from 'src/components/game/StageLoadingOverlay.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
@@ -658,6 +662,8 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
+const stageLoading = ref(true);
+let stageReadyTimeout: ReturnType<typeof setTimeout> | null = null;
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
 
@@ -1712,11 +1718,25 @@ watch(
   },
 );
 
+function onStageReady(): void {
+  if (stageReadyTimeout) {
+    clearTimeout(stageReadyTimeout);
+    stageReadyTimeout = null;
+  }
+  stageLoading.value = false;
+}
+
 // Stage switch: reload tokens/walls/lights via snapshot + pins via REST + re-center
 // Watch currentStage?.id so it fires on map change AND stage level change atomically
 watch(
   () => map.currentStage?.id,
   async (newStageId) => {
+    stageLoading.value = true;
+    if (stageReadyTimeout) clearTimeout(stageReadyTimeout);
+    stageReadyTimeout = setTimeout(() => {
+      stageLoading.value = false;
+      stageReadyTimeout = null;
+    }, 8000);
     if (newStageId) {
       void realtime.requestStageSnapshot(newStageId);
       await pinStore.fetchByStage(newStageId);
@@ -1763,6 +1783,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  if (stageReadyTimeout) clearTimeout(stageReadyTimeout);
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('keyup', onCtrlRelease);

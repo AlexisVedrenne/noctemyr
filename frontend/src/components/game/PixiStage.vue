@@ -84,7 +84,22 @@ const props = defineProps<{
   showGrid?: boolean;
 }>();
 
-const emit = defineEmits<{ thunder: [delayMs: number] }>();
+const emit = defineEmits<{
+  thunder: [delayMs: number];
+  'stage-ready': [];
+}>();
+
+let _stageReadyFlags = { bg: false, fog: false };
+
+function resetReadyFlags(): void {
+  _stageReadyFlags = { bg: !props.mapUrl, fog: false };
+}
+
+function checkAndEmitReady(): void {
+  if (_stageReadyFlags.bg && _stageReadyFlags.fog) {
+    emit('stage-ready');
+  }
+}
 
 const rootRef = ref<HTMLDivElement | null>(null);
 const { app, initApp, destroyApp } = usePixiApp();
@@ -428,6 +443,8 @@ onMounted(async () => {
       updateFog();
     }
   }
+
+  emit('stage-ready');
 });
 
 onBeforeUnmount(() => {
@@ -477,6 +494,8 @@ watch(
     dayNightLayer.value?.setSize(w, h);
     updateFog();
     syncViewport();
+    _stageReadyFlags.bg = true;
+    checkAndEmitReady();
   },
 );
 
@@ -686,15 +705,26 @@ watch(
 watch(
   () => props.mapStageId,
   async () => {
+    resetReadyFlags();
     fogLayer.value?.resetCaches();
     resetExploration();
+
+    if (!props.fogConfig?.fogEnabled) {
+      initialLoadDone.value = false;
+      _stageReadyFlags.fog = true;
+      checkAndEmitReady();
+      return;
+    }
+
     // If tokens are already present, reload immediately (count may not change between stages)
-    if ((props.tokens ?? []).length > 0 && props.fogConfig?.fogEnabled) {
+    if ((props.tokens ?? []).length > 0) {
       initialLoadDone.value = true;
       await loadFogForTokens();
     } else {
       initialLoadDone.value = false;
     }
+    _stageReadyFlags.fog = true;
+    checkAndEmitReady();
   },
 );
 </script>
