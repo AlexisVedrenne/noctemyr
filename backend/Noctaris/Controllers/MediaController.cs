@@ -18,8 +18,8 @@ public class MediaController : ControllerBase
         _mediaService = mediaService;
     }
 
-    [RequestSizeLimit(long.MaxValue)]
-    [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
+    [RequestSizeLimit(200 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload")]
     [Authorize()]
     public async Task<IActionResult> UploadInFolder([FromForm] IFormFile file,[FromForm] Guid folderId)
@@ -44,6 +44,8 @@ public class MediaController : ControllerBase
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
         }
     }
+    [RequestSizeLimit(200 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload/file")]
     [Authorize()]
     public async Task<IActionResult> UploadFile([FromForm] IFormFile file, [FromForm] Guid entityId, [FromForm] string entityType)

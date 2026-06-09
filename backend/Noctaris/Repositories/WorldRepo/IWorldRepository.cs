@@ -11,5 +11,6 @@ namespace Noctaris.Repositories.WorldRepo
         Task UpdateWorldAsync(World world);
         Task DeleteWorldAsync(Guid id);
         Task<ICollection<User>> FetchWorldPlayerAsync(Guid idWorld);
+        Task<bool> IsWorldAccessibleAsync(Guid worldId, Guid userId);
     }
 }

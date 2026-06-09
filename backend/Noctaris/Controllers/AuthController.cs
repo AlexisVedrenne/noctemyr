@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Noctaris.DTOs.Auth;
 using Noctaris.Exceptions;
 using Noctaris.Services.Auth;
@@ -37,6 +38,7 @@ public class AuthController : ControllerBase
         }
     }
 
+    [EnableRateLimiting("auth-login")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
@@ -114,6 +116,7 @@ public class AuthController : ControllerBase
         }
     }
 
+    [EnableRateLimiting("auth-forgot-password")]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
@@ -150,6 +153,7 @@ public class AuthController : ControllerBase
         }
     }
 
+    [EnableRateLimiting("auth-bootstrap")]
     [HttpPost("bootstrap")]
     public async Task<IActionResult> Bootstrap([FromBody] RegisterByInvitationDto dto)
     {

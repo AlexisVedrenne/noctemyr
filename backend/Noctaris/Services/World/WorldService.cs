@@ -21,13 +21,16 @@ namespace Noctaris.Services.WorldService
             _userRepository = userRepository;
         }
 
-        public async Task<WorldDto> FetchWorldById(Guid id)
+        public async Task<WorldDto> FetchWorldById(Guid id, Guid userId)
         {
             try
             {
+                if (!await _worldRepository.IsWorldAccessibleAsync(id, userId))
+                    throw new AppException("Accès refusé.", 403);
+
                 var world = await _worldRepository.FetchWorldByIdAsync(id);
                 WorldDto worldDto = _mapper.Map<WorldDto>(world);
-                if (worldDto !=null)
+                if (worldDto != null)
                 {
                     return worldDto;
                 }
@@ -35,7 +38,7 @@ namespace Noctaris.Services.WorldService
                 {
                     throw new AppException("Univers introuvable.", 404);
                 }
-               
+
             }
             catch (AppException)
             {
@@ -143,10 +146,14 @@ namespace Noctaris.Services.WorldService
                 throw new Exception("Impossible de récupérer les univers.", ex);
             }
         }
-        public async Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld)
+        public async Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId)
         {
             try
             {
+                var world = await _worldRepository.FetchWorldByIdAsync(idWorld);
+                if (world == null) throw new AppException("Univers introuvable.", 404);
+                if (world.Owner.Id != userId) throw new AppException("Accès refusé.", 403);
+
                 var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
                 return _mapper.Map<ICollection<UserDto>>(users);
             }

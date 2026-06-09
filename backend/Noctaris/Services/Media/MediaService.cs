@@ -15,6 +15,14 @@ namespace Noctaris.Services.MediaService
 {
     public class MediaService : IMediaService
     {
+        private static readonly HashSet<string> AllowedMimeTypes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "image/jpeg", "image/png", "image/webp", "image/gif",
+            "audio/mpeg", "audio/ogg", "audio/wav", "audio/mp4",
+            "video/mp4", "video/webm",
+            "application/pdf"
+        };
+
         private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _env;
         private readonly IMediaRepository _mediaRepository;
@@ -35,6 +43,9 @@ namespace Noctaris.Services.MediaService
             {
                 if (file == null || file.Length == 0)
                     throw new AppException("Fichier vide.");
+
+                if (!AllowedMimeTypes.Contains(file.ContentType))
+                    throw new AppException("Type de fichier non autorisé.", 400);
 
                 var folder = await _mediaRepository.FetchFolderByIdAsync(folderId);
                 if (folder == null)
@@ -135,6 +146,9 @@ namespace Noctaris.Services.MediaService
                 {
                     if (file == null || file.Length == 0)
                         throw new AppException("Fichier vide.");
+
+                    if (!AllowedMimeTypes.Contains(file.ContentType))
+                        throw new AppException("Type de fichier non autorisé.", 400);
 
                     // --- Répertoire de destination ---
                     var uploadsDir = Path.Combine(_env.ContentRootPath, "uploads", "links", entityType.ToLower(), entityId.ToString());

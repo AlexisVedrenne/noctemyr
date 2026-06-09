@@ -158,6 +158,15 @@ namespace Noctaris.Repositories.WorldRepo
             }
         }
 
+        public async Task<bool> IsWorldAccessibleAsync(Guid worldId, Guid userId)
+        {
+            return await _context.Worlds
+                .AnyAsync(w => w.Id == worldId && (
+                    w.Owner.Id == userId ||
+                    w.Campaigns.Any(c => c.CampaignUserRoles.Any(r => r.UserId == userId))
+                ));
+        }
+
 
     }
 }

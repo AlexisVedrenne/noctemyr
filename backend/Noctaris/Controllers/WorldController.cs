@@ -46,8 +46,12 @@ public class WorldController : ControllerBase
     {
         try
         {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+            Guid userId = Guid.Parse(userIdClaim);
 
-            var result = await _worldService.FetchWorldPlayerAsync(id);
+            var result = await _worldService.FetchWorldPlayerAsync(id, userId);
             return Ok(result);
         }
         catch (AppException ex)
@@ -66,12 +70,19 @@ public class WorldController : ControllerBase
     {
         try
         {
-            WorldDto worldDto = await _worldService.FetchWorldById(id);
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+            Guid userId = Guid.Parse(userIdClaim);
+
+            WorldDto worldDto = await _worldService.FetchWorldById(id, userId);
             return Ok(worldDto);
-        }catch(AppException ex)
+        }
+        catch (AppException ex)
         {
             return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }catch(Exception ex)
+        }
+        catch (Exception ex)
         {
             return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
         }
