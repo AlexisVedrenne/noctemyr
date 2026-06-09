@@ -125,6 +125,12 @@ if [ "$DO_BOOTSTRAP" = true ]; then
     fi
 fi
 
+# --- 9. Nettoyage images Docker ---
+log "Nettoyage images et cache Docker..."
+docker image prune -a -f
+docker builder prune -a -f
+ok "Nettoyage terminé"
+
 # --- Résumé ---
 echo ""
 echo -e "${GREEN}=== Déploiement terminé ===${NC}"
