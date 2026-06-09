@@ -147,9 +147,6 @@ let lastSeenDoorVersion = wallStore.doorStateVersion;
 let updateHistoryTimeout: ReturnType<typeof setTimeout> | null = null;
 // Debounce for auto-save
 let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
-// Debounce for light texture rebuilds during rapid door toggles.
-// Flag set by walls watcher before DayNight watcher fires (same tick, registration order).
-let _skipNextDayNightSync = false;
 let lightRebuildTimer: ReturnType<typeof setTimeout> | null = null;
 let visionLightTimer: ReturnType<typeof setTimeout> | null = null;
 let doorVisionRafId: number | null = null;
@@ -181,17 +178,13 @@ function updateFog(): void {
   }
 
   fl.buildBaseFog(config, explorationHistory.value, props.walls ?? []);
-  fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+  fl.updateCurrentVision(props.visionShapes ?? [], []);
 }
 
-function scheduleLightRebuild(doorOnly = false): void {
+function scheduleLightRebuild(): void {
   if (lightRebuildTimer) clearTimeout(lightRebuildTimer);
   lightRebuildTimer = setTimeout(() => {
     syncLights();
-    // Door-only toggles skip DayNight rebuild — the darkness overlay is unaffected by a single
-    // door opening (only matters if a light source sits flush against the door, extremely rare).
-    // This removes the most expensive RenderTexture rebuild from the door interaction path.
-    if (!doorOnly) syncDayNight();
     lightRebuildTimer = null;
   }, 30);
 }
@@ -218,7 +211,7 @@ function throttledUpdateHistory(): void {
     }
     if (props.fogConfig) {
       fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
-      fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+      fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], []);
     }
     updateHistoryTimeout = null;
   }, 100);
@@ -332,19 +325,7 @@ function syncLights(): void {
   ll.setLights(props.tokens ?? [], props.visibleTokenIds ?? new Set(), props.gridSize ?? 64, props.walls ?? []);
   ll.setVisionTints(props.viewerTokens ?? [], props.gridSize ?? 64, props.fogEnabled ?? false);
 
-  // Players only see static lights within their vision range
-  let staticLightsToRender = props.staticLights ?? [];
-  if (!props.isMJ) {
-    const shapes = props.visionShapes ?? [];
-    staticLightsToRender = staticLightsToRender.filter((light) =>
-      shapes.some((shape) => {
-        const dx = light.positionX - shape.cx;
-        const dy = light.positionY - shape.cy;
-        return dx * dx + dy * dy <= shape.radius * shape.radius;
-      }),
-    );
-  }
-  ll.setStaticLights(staticLightsToRender, props.walls ?? []);
+  ll.setStaticLights(props.staticLights ?? [], props.walls ?? []);
 }
 
 function syncDayNight(): void {
@@ -561,10 +542,13 @@ watch(
   },
 );
 
-// Fog — real-time vision clearing (not throttled)
+// Fog — real-time vision clearing (not throttled).
+// Watch key is visionShapes only: lightShapes is NOT used by FogLayer._render() and
+// computing it on every token drag (O(lights × walls) raycasting) causes a synchronous freeze.
+// lightShapes exploration is handled separately via throttledUpdateHistory (debounced 100ms).
 watch(
   () =>
-    [...(props.visionShapes ?? []), ...(props.lightShapes ?? [])]
+    (props.visionShapes ?? [])
       .map((s) => `${s.cx.toFixed(0)}:${s.cy.toFixed(0)}:${s.radius}`)
       .join('|'),
   () => {
@@ -572,7 +556,7 @@ watch(
     const config = props.fogConfig;
     if (!fl || !config?.fogEnabled) return;
     if (props.isMJ && !tokenStore.selected.tokenId) return;
-    fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+    fl.updateCurrentVision(props.visionShapes ?? [], []);
   },
 );
 
@@ -620,28 +604,24 @@ watch(
     lastSeenDoorVersion = currentDoorVersion;
 
     wallLayer.value?.setWalls(props.walls ?? [], props.isMJ ?? false, props.isPreparation ?? false, props.gridSize ?? 64, props.selectedWallId ?? null);
-    dayNightLayer.value?.invalidateLightPolygons();
-    lightLayer.value?.invalidateLightPolygons();
     if (isDoorOnlyChange) {
-      // Door toggle: debounce light rebuild (no DayNight) + defer fog vision to RAF.
-      // Deferring to RAF pushes the expensive visionShapes raycasting out of the interaction frame
-      // so the door visually opens immediately without a synchronous main-thread freeze.
-      _skipNextDayNightSync = true;
-      scheduleLightRebuild(true);
+      // Door toggle: debounce light rebuild + defer fog vision to RAF.
+      // DayNight runs via its own watcher (fires same tick on wall change) — per-light wall hash
+      // means only lights near the toggled door recompute, so it's fast and needs no skip/defer.
+      scheduleLightRebuild();
       if (props.fogConfig?.fogEnabled) {
         if (doorVisionRafId !== null) cancelAnimationFrame(doorVisionRafId);
         doorVisionRafId = requestAnimationFrame(() => {
           doorVisionRafId = null;
-          fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+          fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], []);
         });
       }
     } else {
-      _skipNextDayNightSync = false;
       syncLights();
       if (props.fogConfig) {
         fogLayer.value?.invalidateExplorationMask();
         fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
-        fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+        fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], []);
       }
     }
   },
@@ -678,12 +658,7 @@ watch(
 watch(
   () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens] as const,
   () => {
-    if (_skipNextDayNightSync) {
-      // Walls watcher already scheduled a debounced rebuild — don't double-allocate textures.
-      _skipNextDayNightSync = false;
-    } else {
-      syncDayNight();
-    }
+    syncDayNight();
     if (props.dayNightEnabled) {
       dayNightLayer.value?.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0);
     }

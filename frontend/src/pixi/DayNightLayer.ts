@@ -3,10 +3,17 @@ import type { BLEND_MODES } from 'pixi.js';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
-import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
+import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRaycasting';
 import { makeEraserRT, renderEraserToRT } from 'src/pixi/shaders/radialGradient';
 
 const PPM = 50;
+
+function nearbyWallsHash(cx: number, cy: number, range: number, walls: WallDto[]): string {
+  return walls
+    .filter(w => wallIntersectsCircle(cx, cy, range, w))
+    .map(w => `${w.x1.toFixed(0)},${w.y1.toFixed(0)},${w.x2.toFixed(0)},${w.y2.toFixed(0)},${w.isDoorOpen ? 1 : 0}`)
+    .join('|');
+}
 
 interface Keyframe {
   hour: number;
@@ -70,7 +77,6 @@ export class DayNightLayer {
 
   private polygonCache = new Map<string, LightPolygonCacheEntry>();
   private eraserCache = new Map<string, EraserCacheEntry>();
-  private wallsVersion = 0;
 
   private lastParamsKey = '';
 
@@ -112,12 +118,9 @@ export class DayNightLayer {
     }
   }
 
-  invalidateLightPolygons(): void {
-    this.wallsVersion++;
-    this.polygonCache.clear();
-    this.lastParamsKey = '';
-    // eraserCache entries invalidated lazily in _getEraserTexture — RT re-rendered in-place if range unchanged.
-  }
+  // No-op: cache keys now embed per-light nearby-wall hashes (same approach as LightLayer),
+  // so invalidation is automatic when wall state changes.
+  invalidateLightPolygons(): void {}
 
   update(
     timeOfDay: number,
@@ -130,11 +133,15 @@ export class DayNightLayer {
 
     const { r, g, b, opacity } = interpolate(timeOfDay);
 
+    const doorStateKey = walls
+      .filter(w => w.type === 'door' || w.type === 'window')
+      .map(w => `${w.id[0]}:${w.isDoorOpen ? 1 : 0}`)
+      .join(',');
     const lightKey = [
       ...tokenLights.map((t) => `t:${t.id}:${t.positionX}:${t.positionY}:${t.character?.lightRangeMeters ?? 0}:${t.character?.lightAttenuationMeters ?? 0}`),
       ...staticLights.map((l) => `s:${l.id}:${l.positionX}:${l.positionY}:${l.rangeMeters}:${l.attenuationMeters ?? 0}:${l.isActive}`),
     ].join('|');
-    const paramsKey = `${timeOfDay.toFixed(2)}|${this.wallsVersion}|${lightKey}`;
+    const paramsKey = `${timeOfDay.toFixed(2)}|${doorStateKey}|${lightKey}`;
 
     if (paramsKey === this.lastParamsKey) return;
     this.lastParamsKey = paramsKey;
@@ -154,7 +161,8 @@ export class DayNightLayer {
     rangePixels: number,
     walls: WallDto[],
   ): { x: number; y: number }[] {
-    const key = `${id}:${posX.toFixed(1)}:${posY.toFixed(1)}:${rangePixels.toFixed(1)}:${this.wallsVersion}`;
+    const wallHash = nearbyWallsHash(posX, posY, rangePixels, walls);
+    const key = `${id}:${posX.toFixed(1)}:${posY.toFixed(1)}:${rangePixels.toFixed(1)}:${wallHash}`;
     const cached = this.polygonCache.get(id);
     if (cached && cached.key === key) return cached.polygon;
 
@@ -178,7 +186,8 @@ export class DayNightLayer {
     brightPct: number,
     walls: WallDto[],
   ): RenderTexture {
-    const pKey = `${cx.toFixed(1)}:${cy.toFixed(1)}:${range.toFixed(1)}:${brightPct.toFixed(4)}:${this.wallsVersion}`;
+    const wallHash = nearbyWallsHash(cx, cy, range, walls);
+    const pKey = `${cx.toFixed(1)}:${cy.toFixed(1)}:${range.toFixed(1)}:${brightPct.toFixed(4)}:${wallHash}`;
     const cached = this.eraserCache.get(id);
     if (cached && cached.key === pKey) return cached.rt;
 

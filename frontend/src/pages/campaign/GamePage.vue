@@ -283,7 +283,7 @@
       </div>
 
       <PortalLayer
-        :portals="map.currentStage?.portals ?? []"
+        :portals="visiblePortals"
         :isMJ="isMJ"
         :isPreparation="campaignStatus === 'Preparation'"
         :pan="pan"
@@ -757,6 +757,19 @@ const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useV
   () => GRID_SIZE.value,
   () => walls.value,
 );
+
+const visiblePortals = computed(() => {
+  const all = map.currentStage?.portals ?? [];
+  if (isMJ.value) return all;
+  const shapes = visionShapes.value;
+  return all.filter((p) =>
+    shapes.some((s) => {
+      const dx = p.posX - s.cx;
+      const dy = p.posY - s.cy;
+      return dx * dx + dy * dy <= s.radius * s.radius;
+    }),
+  );
+});
 
 const selectedTokenCharacter = computed(() => {
   const id = tokenStore.selected.tokenId;

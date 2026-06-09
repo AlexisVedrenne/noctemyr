@@ -66,7 +66,7 @@ export class LightLayer {
     const seen = new Set<string>();
 
     for (const t of tokens) {
-      if (!t.character?.lightEnabled || !visibleIds.has(t.id)) continue;
+      if (!t.character?.lightEnabled) continue;
       const range = (t.character.lightRangeMeters ?? 0) * PPM;
       if (range <= 0) continue;
 
