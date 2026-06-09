@@ -169,8 +169,7 @@
         :selectedTokenId="tokenStore.selected.tokenId"
         :isMJ="isMJ"
         :currentUserId="currentUserId"
-        :apiBase="apiBase ?? ''"
-        :viewerTokens="viewerTokens"
+:viewerTokens="viewerTokens"
         :fogEnabled="fogConfig.enabled"
         :pins="visiblePins"
         :isPreparation="campaignStatus === 'Preparation'"
@@ -594,7 +593,6 @@ import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
 import { MapPinStore } from 'src/stores/mapPin';
 import { InventoryStore } from 'src/stores/inventory';
-import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
 import { useGridSnap } from 'src/composables/useGridSnap';
@@ -694,7 +692,6 @@ if (isMobile.value) {
 watch(isMobile, (val) => {
   if (val) void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
 });
-const apiBase = api.defaults.baseURL;
 
 // Identity
 const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === 'GameMaster');
@@ -1098,7 +1095,7 @@ watch(
   () => map.currentStage,
   (stage) => {
     if (stage) {
-      playAmbientStage(stage, apiBase ?? '');
+      playAmbientStage(stage);
       playWeather(
         (stage.weatherType ?? 'none') as WeatherType,
         stage.weatherSoundEnabled ?? true,
@@ -1164,7 +1161,7 @@ function onPlaylistTrackEnded() {
 realtime.setHandlers({
   onPlaylistPlay: (_cid, track, loopTrack, loopPlaylist) => {
     playlistStore.setPlaying(track, loopTrack, loopPlaylist);
-    playPlaylistTrack(track, musicVolume.value, loopTrack, apiBase ?? '', onPlaylistTrackEnded);
+    playPlaylistTrack(track, musicVolume.value, loopTrack, onPlaylistTrackEnded);
   },
   onPlaylistStop: () => {
     playlistStore.setStopped();
@@ -1765,7 +1762,7 @@ onMounted(async () => {
   await game.init(id);
   const initialStage = map.currentStage;
   if (initialStage) {
-    playAmbientStage(initialStage, apiBase ?? '');
+    playAmbientStage(initialStage);
     playWeather(
       (initialStage.weatherType ?? 'none') as WeatherType,
       initialStage.weatherSoundEnabled ?? true,

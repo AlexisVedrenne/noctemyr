@@ -36,7 +36,7 @@
         <div class="char-portrait">
           <img
             v-if="character.mediaFileId"
-            :src="`${apiBase}/media/file/${character.mediaFileId}?thumbnail=true`"
+            :src="mediaUrl(character.mediaFileId, true)"
             :alt="character.name"
             class="portrait-img"
           />
@@ -79,14 +79,14 @@
           <div class="char-hero">
             <div
               class="hero-bg"
-              :style="activeCharacter?.mediaFileId ? `background-image: url('${apiBase}/media/file/${activeCharacter.mediaFileId}')` : ''"
+              :style="activeCharacter?.mediaFileId ? `background-image: url('${mediaUrl(activeCharacter.mediaFileId)}')` : ''"
             />
             <div class="hero-overlay" />
             <div class="hero-content">
               <div class="hero-portrait-wrap">
                 <img
                   v-if="activeCharacter?.mediaFileId"
-                  :src="`${apiBase}/media/file/${activeCharacter.mediaFileId}?thumbnail=true`"
+                  :src="mediaUrl(activeCharacter.mediaFileId, true)"
                   class="hero-portrait"
                 />
                 <div v-else class="hero-portrait hero-portrait--empty">
@@ -120,7 +120,7 @@ import { ref, onMounted } from 'vue';
 import { CharacterStore } from 'src/stores/character';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from './LoreSection.vue';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{
   worldId: string;
@@ -132,7 +132,7 @@ const loading = ref(true);
 const detailOpen = ref(false);
 const activeCharacter = ref<CharacterDto | null>(null);
 
-const apiBase = api.defaults.baseURL ?? '';
+
 
 onMounted(async () => {
   if (props.isOwner) {

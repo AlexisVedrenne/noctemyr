@@ -2,7 +2,7 @@
   <q-item clickable v-ripple draggable="true" @dragstart="onDragStart">
     <q-item-section avatar>
       <q-avatar size="28px" color="secondary">
-        <img :src="`${api.defaults.baseURL}/media/file/${character.mediaFileId}?thumbnail=true`" />
+        <img :src="mediaUrl(character.mediaFileId, true)" />
       </q-avatar>
     </q-item-section>
     <q-item-section>
@@ -35,7 +35,7 @@ import dialog from 'src/plugin/dialog';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{
   character: CharacterDto;

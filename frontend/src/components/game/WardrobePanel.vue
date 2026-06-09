@@ -21,7 +21,7 @@
           :title="img.name"
           @click.stop="setSkin(img.id)"
         >
-          <img :src="`${baseUrl}/media/file/${img.id}?thumbnail=true`" :alt="img.name" />
+          <img :src="mediaUrl(img.id, true)" :alt="img.name" />
           <div v-if="img.id === currentSkinId" class="active-check">
             <q-icon name="check" color="white" size="12px" />
           </div>
@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import { api } from 'src/boot/axios';
 
 interface WardrobeImage { id: string; name: string; mimeType: string }
@@ -48,7 +49,6 @@ const emit = defineEmits<{
   (e: 'skinSet', characterId: string): void;
 }>();
 
-const baseUrl = api.defaults.baseURL ?? '';
 const loading = ref(true);
 const images = ref<WardrobeImage[]>([]);
 

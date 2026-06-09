@@ -376,8 +376,8 @@ import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { InventoryStore } from 'src/stores/inventory';
 import { CombatStore } from 'src/stores/combat';
-import { api } from 'src/boot/axios';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import { useGiveMode } from 'src/composables/useGiveMode';
 import type { SheetSummary } from 'src/game-systems/sheetSummary';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
@@ -463,7 +463,7 @@ watch(() => props.character.sheetData, (val) => {
 const portraitUrl = computed(() => {
   const id = props.character.mediaFileId;
   if (!id) return null;
-  return `${api.defaults.baseURL}/media/file/${id}?thumbnail=true`;
+  return mediaUrl(id, true);
 });
 
 const canEdit = computed(() => {

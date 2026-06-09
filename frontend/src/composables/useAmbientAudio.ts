@@ -1,6 +1,7 @@
 import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader';
 import type { YTPlayer } from './ytApiLoader';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 export function useAmbientAudio() {
   let audioEl: HTMLAudioElement | null = null;
@@ -92,12 +93,12 @@ export function useAmbientAudio() {
     }
   }
 
-  function playStage(stage: MapStageDto, apiBase: string) {
+  function playStage(stage: MapStageDto) {
     stopAll();
     const vol = stage.ambientVolume ?? 1;
     const loop = stage.ambientAudioLoop ?? true;
     if (stage.ambientAudioFileId) {
-      playFile(`${apiBase}/media/file/${stage.ambientAudioFileId}`, vol, loop);
+      playFile(mediaUrl(stage.ambientAudioFileId), vol, loop);
     } else if (stage.ambientAudioYoutubeUrl) {
       playYoutube(stage.ambientAudioYoutubeUrl, vol, loop);
     }

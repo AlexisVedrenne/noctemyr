@@ -37,7 +37,7 @@
               <div class="image-picker">
                 <q-img
                   v-if="form.mediaFileId"
-                  :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                  :src="mediaUrl(form.mediaFileId, true)"
                   class="image-thumb"
                 />
                 <div v-else class="image-thumb image-thumb--empty">
@@ -124,7 +124,7 @@
               <div class="image-picker">
                 <q-img
                   v-if="form.tokenMediaFileId"
-                  :src="`${api.defaults.baseURL}/media/file/${form.tokenMediaFileId}?thumbnail=true`"
+                  :src="mediaUrl(form.tokenMediaFileId, true)"
                   class="image-thumb"
                 />
                 <div v-else class="image-thumb image-thumb--empty">
@@ -428,8 +428,8 @@ import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
-import { api } from 'src/boot/axios';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ character: CharacterDto }>();
 defineEmits([...useDialogPluginComponent.emits]);

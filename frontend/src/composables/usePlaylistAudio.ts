@@ -1,6 +1,7 @@
 import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader';
 import type { YTPlayer } from './ytApiLoader';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 // Module-level singleton — one active track at a time
 let audioEl: HTMLAudioElement | null = null;
@@ -65,10 +66,10 @@ function playYoutube(url: string, volume: number, loop: boolean, onEnded?: () =>
 }
 
 export function usePlaylistAudio() {
-  function play(track: PlaylistTrackDto, volume: number, loop: boolean, apiBase: string, onEnded?: () => void) {
+  function play(track: PlaylistTrackDto, volume: number, loop: boolean, onEnded?: () => void) {
     stopAll();
     if (track.sourceType === 'file' && track.mediaFileId) {
-      playFile(`${apiBase}/media/file/${track.mediaFileId}`, volume, loop, onEnded);
+      playFile(mediaUrl(track.mediaFileId), volume, loop, onEnded);
     } else if (track.sourceType === 'youtube' && track.youtubeUrl) {
       playYoutube(track.youtubeUrl, volume, loop, onEnded);
     }

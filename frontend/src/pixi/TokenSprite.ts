@@ -2,6 +2,7 @@ import { Container, Sprite, Graphics, Text, TextStyle, type Ticker } from 'pixi.
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import { loadTextureCached } from './PixiTextureCache';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const PAD = 2;
 const AURA_OFFSETS: Record<string, number> = { small: 14, medium: 28, large: 48 };
@@ -95,7 +96,6 @@ export class TokenSprite extends Container {
     token: TokenDto,
     gridSize: number,
     selected: boolean,
-    apiBase: string,
     displayName: string,
   ): void {
     const newX = token.positionX;
@@ -121,9 +121,9 @@ export class TokenSprite extends Container {
     const cellH = gridSize * hCells;
 
     const url = token.character.tokenMediaFileId
-      ? `${apiBase}/media/file/${token.character.tokenMediaFileId}`
+      ? mediaUrl(token.character.tokenMediaFileId)
       : token.character.mediaFileId
-        ? `${apiBase}/media/file/${token.character.mediaFileId}`
+        ? mediaUrl(token.character.mediaFileId)
         : null;
 
     this.drawFallback(pxW, pxH, token.character.name, opacity, !url || url !== this.loadedUrl);

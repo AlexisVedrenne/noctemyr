@@ -51,7 +51,6 @@ const props = defineProps<{
   selectedTokenId?: string | null;
   isMJ?: boolean;
   currentUserId?: string | null;
-  apiBase?: string;
   // Lights
   viewerTokens?: TokenDto[];
   fogEnabled?: boolean;
@@ -304,7 +303,6 @@ function syncTokens(): void {
     props.isMJ ?? false,
     props.currentUserId ?? null,
     props.gridSize ?? 64,
-    props.apiBase ?? '',
   );
 }
 

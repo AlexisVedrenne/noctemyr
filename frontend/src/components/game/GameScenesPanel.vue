@@ -68,7 +68,7 @@
           <div class="map-thumb">
             <q-img
               v-if="m.stages?.[0]?.mediaFileId"
-              :src="`${apiBase}/media/file/${m.stages[0].mediaFileId}?thumbnail=true`"
+              :src="mediaUrl(m.stages[0].mediaFileId, true)"
               class="thumb-img"
               ratio="1"
             />
@@ -179,12 +179,11 @@ import MapConfigDialog from '../map/MapConfigDialog.vue';
 import MapExportDialog from '../map/MapExportDialog.vue';
 import MapStageConfigDialog from '../map/MapStageConfigDialog.vue';
 import dialog from 'src/plugin/dialog';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const campaign = CampaignStore();
 const mapStore = MapStore();
 const search = ref('');
-const apiBase = api.defaults.baseURL;
 async function onToggleDayNight(val: boolean) {
   const stage = mapStore.currentStage;
   if (!stage || !campaign.currentCampaignId) return;

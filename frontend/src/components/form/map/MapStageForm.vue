@@ -78,7 +78,7 @@
 
             <div v-if="form.mediaFileId" class="media-preview">
               <q-img
-                :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                :src="mediaUrl(form.mediaFileId, true)"
                 class="preview-img"
                 ratio="1"
               />
@@ -136,7 +136,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import { MediaStore } from 'src/stores/media';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const props = defineProps<{ idMap: string }>();
@@ -186,7 +186,7 @@ function selectFile(mediaFileId: string) {
     form.value.width = img.naturalWidth;
     form.value.height = img.naturalHeight;
   };
-  img.src = `${api.defaults.baseURL}/media/file/${mediaFileId}`;
+  img.src = mediaUrl(mediaFileId);
 }
 
 async function submitForm() {

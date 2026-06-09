@@ -67,7 +67,7 @@
         <q-avatar size="34px" :color="avatarColor(selectedToken.character.name)">
           <img
             v-if="selectedToken.character.mediaFileId"
-            :src="`${apiBase}/media/file/${selectedToken.character.mediaFileId}?thumbnail=true`"
+            :src="mediaUrl(selectedToken.character.mediaFileId, true)"
           />
           <span v-else class="avatar-letter-sm">{{ selectedToken.character.name.charAt(0).toUpperCase() }}</span>
         </q-avatar>
@@ -211,7 +211,7 @@
                 <q-avatar size="30px" :color="avatarColor(item.token.character.name)">
                   <img
                     v-if="item.token.character.mediaFileId"
-                    :src="`${apiBase}/media/file/${item.token.character.mediaFileId}?thumbnail=true`"
+                    :src="mediaUrl(item.token.character.mediaFileId, true)"
                   />
                   <span v-else class="avatar-letter-sm">{{ item.token.character.name.charAt(0).toUpperCase() }}</span>
                 </q-avatar>
@@ -268,7 +268,7 @@
             <q-avatar size="48px" :color="selectedToken ? avatarColor(selectedToken.character.name) : 'grey-8'">
               <img
                 v-if="selectedToken?.character.mediaFileId"
-                :src="`${apiBase}/media/file/${selectedToken.character.mediaFileId}?thumbnail=true`"
+                :src="mediaUrl(selectedToken.character.mediaFileId, true)"
               />
               <span v-else class="avatar-letter">{{ selectedToken?.character.name.charAt(0).toUpperCase() ?? '?' }}</span>
             </q-avatar>
@@ -370,9 +370,9 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
-import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
@@ -387,7 +387,6 @@ const showHpToPlayers = computed(() => {
   try { return JSON.parse(s)?.combat?.showHpToPlayers ?? true; } catch { return true; }
 });
 
-const apiBase = api.defaults.baseURL;
 
 // Selected token from map
 const selectedToken = computed(() => {
@@ -410,7 +409,7 @@ const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ??
 function getCharacterImage(characterId: string): string | null {
   const character = characterStore.getCharacters.find((c) => c.id === characterId);
   if (!character?.mediaFileId) return null;
-  return `${apiBase}/media/file/${character.mediaFileId}?thumbnail=true`;
+  return mediaUrl(character.mediaFileId, true);
 }
 
 const AVATAR_COLORS = [

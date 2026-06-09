@@ -5,7 +5,7 @@
     <div class="card-cover">
       <div
         class="cover-bg"
-        :style="world.cover?.id ? { backgroundImage: `url(${api.defaults.baseURL}/media/file/${world.cover.id})` } : {}"
+        :style="world.cover?.id ? { backgroundImage: `url(${mediaUrl(world.cover.id)})` } : {}"
         :class="{ 'cover-placeholder': !world.cover?.id }"
       />
       <div class="cover-overlay" />
@@ -47,7 +47,7 @@ import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import { WorldStore } from 'src/stores/world';
 import dialog from 'src/plugin/dialog';
 import WorldForm from '../form/world/WorldForm.vue';
-import { api } from 'boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{
   world: Partial<WorldDto>;

@@ -4,7 +4,7 @@
       <q-avatar square size="32px">
         <q-img
           v-if="map.stages[0]?.mediaFileId"
-          :src="`${api.defaults.baseURL}/media/file/${map.stages[0].mediaFileId}?thumbnail=true`"
+          :src="mediaUrl(map.stages[0].mediaFileId, true)"
           ratio="1"
         />
         <q-icon v-else name="image" />
@@ -38,7 +38,7 @@
   </q-item>
 </template>
 <script setup lang="ts">
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';

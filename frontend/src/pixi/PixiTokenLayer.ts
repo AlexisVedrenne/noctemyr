@@ -24,7 +24,6 @@ export class PixiTokenLayer {
     isMJ: boolean,
     currentUserId: string | null,
     gridSize: number,
-    apiBase: string,
   ): void {
     const seen = new Set<string>();
 
@@ -51,7 +50,7 @@ export class PixiTokenLayer {
           ? ''
           : token.character.name;
 
-      sprite.update(token, gridSize, token.id === selectedId, apiBase, displayName);
+      sprite.update(token, gridSize, token.id === selectedId, displayName);
     }
 
     // Destroy sprites for tokens no longer in the list

@@ -60,7 +60,7 @@
         <div class="actor-avatar">
           <img
             v-if="character.mediaFileId"
-            :src="`${apiBase}/media/file/${character.mediaFileId}?thumbnail=true`"
+            :src="mediaUrl(character.mediaFileId, true)"
             class="avatar-img"
           />
           <q-icon v-else name="mdi-account" size="18px" class="avatar-icon" />
@@ -144,7 +144,7 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import dialog from 'src/plugin/dialog';
 import CharacterForm from 'src/components/form/character/CharacterForm.vue';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const search = ref('');
 const selectedType = ref<string | null>(null);
@@ -155,7 +155,6 @@ const campaignStore = CampaignStore();
 const mapStore = MapStore();
 const tokenStore = TokenStore();
 
-const apiBase = api.defaults.baseURL;
 
 const currentStage = computed(() => mapStore.currentStage);
 

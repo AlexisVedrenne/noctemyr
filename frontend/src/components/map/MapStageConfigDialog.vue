@@ -66,7 +66,7 @@
                   <q-btn no-caps dense icon="mdi-image-multiple" label="Choisir une carte" class="btn-pick-media" @click="openMediaExplorer = true" />
                   <q-img
                     v-if="form.mediaFileId"
-                    :src="`${api.defaults.baseURL}/media/file/${form.mediaFileId}?thumbnail=true`"
+                    :src="mediaUrl(form.mediaFileId, true)"
                     height="9rem" width="9rem"
                     class="media-thumb"
                   />
@@ -439,8 +439,8 @@ import { CampaignStore } from 'src/stores/campaign';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
 import { MediaStore } from 'src/stores/media';
-import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ stage: Partial<MapStageDto>; idMap?: string; initialTab?: string }>();
 defineEmits([...useDialogPluginComponent.emits]);
@@ -593,7 +593,7 @@ function selectFile(mediaFileId: string) {
     form.value.width = img.naturalWidth;
     form.value.height = img.naturalHeight;
   };
-  img.src = `${api.defaults.baseURL}/media/file/${mediaFileId}`;
+  img.src = mediaUrl(mediaFileId);
 }
 
 function selectAudioFile(mediaFileId: string) {

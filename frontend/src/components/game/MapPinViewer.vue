@@ -19,7 +19,7 @@
       <template v-if="pin?.type === 'Image' && pin.mediaFileId">
         <div class="viewer-image-wrap">
           <img
-            :src="`${apiBase}/media/file/${pin.mediaFileId}`"
+            :src="mediaUrl(pin.mediaFileId)"
             class="viewer-image"
             alt=""
           />
@@ -30,7 +30,7 @@
       <template v-else-if="pin?.type === 'PDF' && pin.mediaFileId">
         <div class="viewer-pdf-wrap">
           <iframe
-            :src="`${apiBase}/media/file/${pin.mediaFileId}`"
+            :src="mediaUrl(pin.mediaFileId)"
             class="viewer-pdf"
             title="PDF"
           />
@@ -107,7 +107,7 @@
 import { computed, ref } from 'vue';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import { InventoryStore } from 'src/stores/inventory';
 import { MapPinStore } from 'src/stores/mapPin';
 
@@ -121,7 +121,6 @@ const props = defineProps<{
   selectedCharacterId?: string | null;
 }>();
 
-const apiBase = api.defaults.baseURL;
 const inventoryStore = InventoryStore();
 const pinStore = MapPinStore();
 

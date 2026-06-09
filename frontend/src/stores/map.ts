@@ -2,6 +2,7 @@ import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import notify from 'src/plugin/notify';
 import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import axios from 'axios';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 
@@ -47,7 +48,7 @@ export const MapStore = defineStore('map', {
     mapUrl(): string {
       const mf = this.currentStage?.mediaFileId ?? '';
       if (!mf) return '';
-      return `${api.defaults.baseURL}/media/file/${mf}`;
+      return mediaUrl(mf);
     },
   },
 

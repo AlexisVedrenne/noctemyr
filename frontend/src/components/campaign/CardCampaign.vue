@@ -5,7 +5,7 @@
     <div class="card-cover">
       <img
         v-if="campaign.cover?.id"
-        :src="`${apiBase}/media/file/${campaign.cover.id}?thumbnail=true`"
+        :src="mediaUrl(campaign.cover.id, true)"
         class="cover-img"
         alt=""
       />
@@ -66,7 +66,7 @@ import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import dialog from 'src/plugin/dialog';
 import { CampaignStore } from 'src/stores/campaign';
 import CampaignForm from '../form/campaign/CampaignForm.vue';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const { isMobile } = useScreen();
 
@@ -79,7 +79,6 @@ const emit = defineEmits(['refresh']);
 const router = useRouter();
 const campaignStore = CampaignStore();
 
-const apiBase = api.defaults.baseURL ?? '';
 
 const parsedTags = computed(() =>
   props.campaign.tags

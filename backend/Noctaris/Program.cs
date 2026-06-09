@@ -170,7 +170,8 @@ builder.Services.AddAuthentication(opt =>
         {
             var accessToken = context.Request.Query["access_token"];
             var path = context.HttpContext.Request.Path;
-            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/api/hubs/game"))
+            if (!string.IsNullOrEmpty(accessToken) &&
+                (path.StartsWithSegments("/api/hubs/game") || path.StartsWithSegments("/api/media/file")))
                 context.Token = accessToken;
             return Task.CompletedTask;
         }

@@ -47,7 +47,7 @@
                 <div class="map-thumb-small">
                   <q-img
                     v-if="m.stages?.[0]?.mediaFileId"
-                    :src="`${apiBase}/media/file/${m.stages[0].mediaFileId}?thumbnail=true`"
+                    :src="mediaUrl(m.stages[0].mediaFileId, true)"
                     ratio="1"
                     class="thumb-img"
                   />
@@ -138,15 +138,14 @@ import { ref } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
-import { api } from 'src/boot/axios';
 import { exportMaps, importMaps, type MapImportResultDto } from 'src/api/mapExportApi';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
 const mapStore = MapStore();
 const campaign = CampaignStore();
-const apiBase = api.defaults.baseURL;
 
 const tab = ref<'export' | 'import'>('export');
 

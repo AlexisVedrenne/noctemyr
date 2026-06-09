@@ -14,7 +14,7 @@
         <div
           class="header-bg"
           :style="world.cover?.id
-            ? `background-image: url('${api.defaults.baseURL}/media/file/${world.cover.id}')`
+            ? `background-image: url('${mediaUrl(world.cover.id)}')`
             : ''"
           :class="{ 'header-bg--placeholder': !world.cover?.id }"
         />
@@ -87,7 +87,7 @@ import WorldForm from 'src/components/form/world/WorldForm.vue';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import type { UserDto } from 'src/interfaces/api/user/userDto';
 import dialog from 'src/plugin/dialog';
-import { api } from 'boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const worldStore = WorldStore();
 const route = useRoute();

@@ -41,7 +41,7 @@
             </div>
             <q-img
               v-else
-              :src="`${api.defaults.baseURL}/media/file/${f.id}?thumbnail=true`"
+              :src="mediaUrl(f.id, true)"
               class="file-thumb-img"
             />
           </div>
@@ -58,7 +58,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { MediaStore } from 'src/stores/media';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import type { MediaFileDto } from 'src/interfaces/api/media/MediaFileDto';
 
 const props = defineProps<{

@@ -69,7 +69,7 @@ public class MediaController : ControllerBase
         }
     }
 
-    [AllowAnonymous]
+    [Authorize]
     [HttpGet("file/{id}")]
     public async Task<IActionResult> GetFile([FromRoute] Guid id, [FromQuery] bool thumbnail = false)
     {

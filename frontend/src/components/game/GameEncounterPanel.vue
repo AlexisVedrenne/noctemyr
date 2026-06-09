@@ -176,8 +176,8 @@ import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { EncounterTemplateDto } from 'src/interfaces/api/encounter/encounterTemplateDto';
 import type { CreateEncounterTemplateEntryDto } from 'src/interfaces/api/encounter/createEncounterTemplateDto';
-import { api } from 'src/boot/axios';
 import dialog from 'src/plugin/dialog';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ stageId: string | null }>();
 const emit = defineEmits<{ (e: 'startSpawning', templateId: string): void }>();
@@ -185,7 +185,6 @@ const emit = defineEmits<{ (e: 'startSpawning', templateId: string): void }>();
 const encounterStore = EncounterStore();
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
-const apiBase = api.defaults.baseURL;
 
 onMounted(() => {
   if (campaignStore.currentCampaignId) {
@@ -248,7 +247,7 @@ function avatarColor(name: string) {
 function getCharacterImage(characterId: string): string | null {
   const c = characterStore.getCharacters.find((ch) => ch.id === characterId);
   if (!c?.mediaFileId) return null;
-  return `${apiBase}/media/file/${c.mediaFileId}?thumbnail=true`;
+  return mediaUrl(c.mediaFileId, true);
 }
 
 function onAddCharacter(characterId: string) {

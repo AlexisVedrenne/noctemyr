@@ -40,7 +40,7 @@
     >
       <div class="row justify-center q-my-md">
         <q-img
-          :src="`${api.defaults.baseURL}/media/file/${currentMediaId}?thumbnail=true`"
+          :src="mediaUrl(currentMediaId, true)"
           width="8rem"
           class="bg-grey-9"
         >
@@ -79,7 +79,7 @@
           dense
           no-caps
           label="Ouvrir le PDF"
-          :href="`${api.defaults.baseURL}/media/file/${currentMediaId}`"
+          :href="mediaUrl(currentMediaId)"
           target="_blank"
         />
 
@@ -108,7 +108,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { MediaStore } from 'src/stores/media';
-import { api } from 'src/boot/axios';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = withDefaults(defineProps<{
   entityType: string;
