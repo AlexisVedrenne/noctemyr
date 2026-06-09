@@ -136,6 +136,8 @@ let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
 // Flag set by walls watcher before DayNight watcher fires (same tick, registration order).
 let _skipNextDayNightSync = false;
 let lightRebuildTimer: ReturnType<typeof setTimeout> | null = null;
+let visionLightTimer: ReturnType<typeof setTimeout> | null = null;
+let doorVisionRafId: number | null = null;
 const initialLoadDone = ref(false);
 
 function updateFog(): void {
@@ -167,13 +169,24 @@ function updateFog(): void {
   fl.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
 }
 
-function scheduleLightRebuild(): void {
+function scheduleLightRebuild(doorOnly = false): void {
   if (lightRebuildTimer) clearTimeout(lightRebuildTimer);
   lightRebuildTimer = setTimeout(() => {
     syncLights();
-    syncDayNight();
+    // Door-only toggles skip DayNight rebuild — the darkness overlay is unaffected by a single
+    // door opening (only matters if a light source sits flush against the door, extremely rare).
+    // This removes the most expensive RenderTexture rebuild from the door interaction path.
+    if (!doorOnly) syncDayNight();
     lightRebuildTimer = null;
-  }, 120);
+  }, 30);
+}
+
+function scheduleVisionLightSync(): void {
+  if (visionLightTimer) clearTimeout(visionLightTimer);
+  visionLightTimer = setTimeout(() => {
+    syncLights();
+    visionLightTimer = null;
+  }, 80);
 }
 
 function throttledUpdateHistory(): void {
@@ -420,6 +433,9 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   if (updateHistoryTimeout) clearTimeout(updateHistoryTimeout);
   if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+  if (lightRebuildTimer) clearTimeout(lightRebuildTimer);
+  if (visionLightTimer) clearTimeout(visionLightTimer);
+  if (doorVisionRafId !== null) cancelAnimationFrame(doorVisionRafId);
   bgLayer.value?.destroy();
   bgLayer.value = null;
   tokenLayer.value?.destroy();
@@ -489,10 +505,18 @@ watch(
   { deep: true },
 );
 
-// Lights
+// Lights — structural changes: immediate rebuild
 watch(
-  () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled, props.staticLights, props.visionShapes, props.isMJ] as const,
+  () => [props.tokens, props.visibleTokenIds, props.fogEnabled, props.staticLights, props.isMJ] as const,
   () => syncLights(),
+  { deep: true },
+);
+
+// Lights — viewer position/vision polygon: debounced to avoid RenderTexture rebuild on every movement frame
+// visionShapes changes every pixel of movement; 80ms debounce caps rebuilds to ~12/sec instead of ~30/sec
+watch(
+  () => [props.viewerTokens, props.visionShapes] as const,
+  () => scheduleVisionLightSync(),
   { deep: true },
 );
 
@@ -580,20 +604,26 @@ watch(
     dayNightLayer.value?.invalidateLightPolygons();
     lightLayer.value?.invalidateLightPolygons();
     if (isDoorOnlyChange) {
-      // Door toggle: debounce expensive texture rebuilds to prevent GPU context loss under rapid toggling.
-      // _skipNextDayNightSync prevents the DayNight watcher (same tick) from also triggering a rebuild.
+      // Door toggle: debounce light rebuild (no DayNight) + defer fog vision to RAF.
+      // Deferring to RAF pushes the expensive visionShapes raycasting out of the interaction frame
+      // so the door visually opens immediately without a synchronous main-thread freeze.
       _skipNextDayNightSync = true;
-      scheduleLightRebuild();
+      scheduleLightRebuild(true);
+      if (props.fogConfig?.fogEnabled) {
+        if (doorVisionRafId !== null) cancelAnimationFrame(doorVisionRafId);
+        doorVisionRafId = requestAnimationFrame(() => {
+          doorVisionRafId = null;
+          fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
+        });
+      }
     } else {
       _skipNextDayNightSync = false;
       syncLights();
-    }
-    if (props.fogConfig) {
-      if (!isDoorOnlyChange) {
+      if (props.fogConfig) {
         fogLayer.value?.invalidateExplorationMask();
         fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
+        fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
       }
-      fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], props.lightShapes ?? []);
     }
   },
   { deep: true },
