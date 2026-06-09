@@ -180,8 +180,10 @@ builder.Services.AddAuthentication(opt =>
     };
     opt.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = false,
-        ValidateAudience = false,
+        ValidateIssuer = true,
+        ValidIssuer = "Noctaris",
+        ValidateAudience = true,
+        ValidAudience = "NoctarisAPI",
         ValidateIssuerSigningKey = true,
         IssuerSigningKey = new SymmetricSecurityKey(key)
     };

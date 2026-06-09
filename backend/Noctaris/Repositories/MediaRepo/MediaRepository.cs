@@ -309,5 +309,70 @@ namespace Noctaris.Repositories.MediaRepo
                 throw new Exception("Impossible de récupérer les ressources.", ex);
             }
         }
+
+        public async Task<bool> CanAccessFileAsync(Guid fileId, Guid userId)
+        {
+            var file = await _context.MediaFiles.FindAsync(fileId);
+            if (file == null) return false;
+            if (file.UploadedById == userId) return true;
+
+            // Entity-linked file (covers, portraits)
+            var fileLink = await _context.MediaFileLinks.FirstOrDefaultAsync(l => l.FileId == fileId);
+            if (fileLink != null)
+                return await IsEntityAccessibleAsync(fileLink.TargetType, fileLink.TargetId, userId);
+
+            // Folder-based file → walk to root → MediaLink → entity
+            if (file.FolderId.HasValue)
+            {
+                var rootId = await GetRootFolderIdAsync(file.FolderId.Value);
+                var link = await _context.MediaLinks.FirstOrDefaultAsync(l => l.FolderId == rootId);
+                if (link != null)
+                    return await IsEntityAccessibleAsync(link.TargetType, link.TargetId, userId);
+            }
+
+            return false;
+        }
+
+        private async Task<Guid> GetRootFolderIdAsync(Guid folderId)
+        {
+            var current = folderId;
+            for (var i = 0; i < 10; i++)
+            {
+                var folder = await _context.MediaFolders
+                    .Select(f => new { f.Id, f.ParentId })
+                    .FirstOrDefaultAsync(f => f.Id == current);
+                if (folder?.ParentId == null) return current;
+                current = folder.ParentId.Value;
+            }
+            return current;
+        }
+
+        public Task<bool> CanAccessEntityAsync(string entityType, Guid entityId, Guid userId)
+            => IsEntityAccessibleAsync(entityType, entityId, userId);
+
+        private async Task<bool> IsEntityAccessibleAsync(string targetType, Guid targetId, Guid userId)
+        {
+            return targetType switch
+            {
+                "Campaign" => await _context.CampaignRoles.AnyAsync(r => r.CampaignId == targetId && r.UserId == userId)
+                    || await _context.Campaigns.AnyAsync(c => c.Id == targetId && c.World.Owner.Id == userId),
+                "World" => await _context.Worlds.AnyAsync(w =>
+                    w.Id == targetId && (
+                        w.Owner.Id == userId ||
+                        w.Campaigns.Any(c => c.CampaignUserRoles.Any(r => r.UserId == userId))
+                    )),
+                "Character" => await _context.Characters.AnyAsync(c =>
+                    c.Id == targetId && (
+                        c.Campaign.World.Owner.Id == userId ||
+                        c.Campaign.CampaignUserRoles.Any(r => r.UserId == userId)
+                    )),
+                "Map" => await _context.Maps.AnyAsync(m =>
+                    m.Id == targetId && (
+                        m.Campaign.World.Owner.Id == userId ||
+                        m.Campaign.CampaignUserRoles.Any(r => r.UserId == userId)
+                    )),
+                _ => false
+            };
+        }
     }
 }

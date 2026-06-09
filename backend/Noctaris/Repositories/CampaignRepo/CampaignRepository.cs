@@ -300,5 +300,11 @@ namespace Noctaris.Repositories.CampaignRepo
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception($"Erreur lors de la mise à jour des paramètres : {ex.Message}", ex); }
         }
+
+        public async Task<bool> IsCampaignAccessibleAsync(Guid campaignId, Guid userId)
+        {
+            return await _context.CampaignRoles.AnyAsync(r => r.CampaignId == campaignId && r.UserId == userId)
+                || await _context.Campaigns.AnyAsync(c => c.Id == campaignId && c.World.Owner.Id == userId);
+        }
     }
 }

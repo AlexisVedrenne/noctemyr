@@ -231,10 +231,13 @@ namespace Noctaris.Services.CampaignService
             catch (Exception ex) { throw new Exception("Impossible de récupérer le rôle.", ex); }
         }
 
-        public async Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId)
+        public async Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId, Guid userId)
         {
             try
             {
+                if (!await _campaignRepository.IsCampaignAccessibleAsync(campaignId, userId))
+                    throw new AppException("Accès refusé.", 403);
+
                 var roles = await _campaignRepository.FetchAllUserRolesInCampaign(campaignId);
                 return roles.Select(r => new CampaignPlayerDto
                 {

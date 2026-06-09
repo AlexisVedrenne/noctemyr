@@ -138,6 +138,8 @@ namespace Noctaris.Services.Auth
                 var tokenDescriptor = new SecurityTokenDescriptor
                 {
                     Subject = new ClaimsIdentity(claims),
+                    Issuer = "Noctaris",
+                    Audience = "NoctarisAPI",
                     Expires = DateTime.UtcNow.AddHours(8),
                     SigningCredentials = new SigningCredentials(
                         new SymmetricSecurityKey(key),

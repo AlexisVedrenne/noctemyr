@@ -13,9 +13,12 @@ using System.Security.Claims;
 public class MediaController : ControllerBase
 {
     private readonly IMediaService _mediaService;
-    public MediaController(IMediaService mediaService)
+    private readonly IWebHostEnvironment _env;
+
+    public MediaController(IMediaService mediaService, IWebHostEnvironment env)
     {
         _mediaService = mediaService;
+        _env = env;
     }
 
     [RequestSizeLimit(200 * 1024 * 1024)]
@@ -77,7 +80,12 @@ public class MediaController : ControllerBase
     {
         try
         {
-            MediaFileDto media = await _mediaService.FetchFile(id);
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+            Guid userId = Guid.Parse(userIdClaim);
+
+            MediaFileDto media = await _mediaService.FetchFile(id, userId);
 
             var filePath = media.Path;
             if (thumbnail)
@@ -88,10 +96,15 @@ public class MediaController : ControllerBase
                 filePath = Path.Combine(dir!, $"{baseName}_thumbnail{ext}");
             }
 
-            if (!System.IO.File.Exists(filePath))
+            var uploadsRoot = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "uploads"));
+            var resolved = Path.GetFullPath(filePath);
+            if (!resolved.StartsWith(uploadsRoot + Path.DirectorySeparatorChar))
+                return Forbid();
+
+            if (!System.IO.File.Exists(resolved))
                 return NotFound();
 
-            return PhysicalFile(filePath, media.MimeType);
+            return PhysicalFile(resolved, media.MimeType);
         }
         catch (AppException ex)
         {
@@ -107,8 +120,24 @@ public class MediaController : ControllerBase
     [HttpGet("folder/{entityTyp}/{entityId}")]
     public async Task<IActionResult> GetAllFolder([FromRoute] Guid entityId, [FromRoute] string entityTyp)
     {
-        var dossiers = await _mediaService.FetchAllFolderByEntity(entityId, entityTyp);
-        return Ok(dossiers);
+        try
+        {
+            string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });
+            Guid userId = Guid.Parse(userIdClaim);
+
+            var dossiers = await _mediaService.FetchAllFolderByEntity(entityId, entityTyp, userId);
+            return Ok(dossiers);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la récupération des dossiers : {ex.Message}" });
+        }
     }
 
     [HttpDelete("{id}")]

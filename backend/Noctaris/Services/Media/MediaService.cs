@@ -245,19 +245,20 @@ namespace Noctaris.Services.MediaService
             return Task.CompletedTask;
         }
 
-        public async Task<MediaFileDto> FetchFile(Guid fileId)
+        public async Task<MediaFileDto> FetchFile(Guid fileId, Guid userId)
         {
             try
             {
+                if (!await _mediaRepository.CanAccessFileAsync(fileId, userId))
+                    throw new AppException("Accès refusé.", 403);
+
                 MediaFile? media = await _mediaRepository.FetchMediaFile(fileId);
                 if (media == null)
-                {
                     throw new AppException("Fichier introuvable.", 404);
-                }
+
                 if (!System.IO.File.Exists(media.Path))
-                {
                     throw new AppException("Fichier absent du stockage.", 404);
-                }
+
                 return _mapper.Map<MediaFileDto>(media);
             }
             catch (AppException)
@@ -266,7 +267,7 @@ namespace Noctaris.Services.MediaService
             }
             catch (Exception ex)
             {
-                throw new Exception("Impossible d'upload le fichier.", ex);
+                throw new Exception("Impossible de récupérer le fichier.", ex);
             }
         }
         public async Task<MediaFolderDto> CreateFolder(Guid entityId, string entityType, string name, Guid userId, Guid? parentId)
@@ -317,10 +318,13 @@ namespace Noctaris.Services.MediaService
         }
 
 
-        public async Task<ICollection<MediaFolderDto>> FetchAllFolderByEntity(Guid entityId, string entityType)
+        public async Task<ICollection<MediaFolderDto>> FetchAllFolderByEntity(Guid entityId, string entityType, Guid userId = default)
         {
             try
             {
+                if (userId != Guid.Empty && !await _mediaRepository.CanAccessEntityAsync(entityType, entityId, userId))
+                    throw new AppException("Accès refusé.", 403);
+
                 var dossiers = await _mediaRepository.FetchAllFolderByEntity(entityId, entityType);
                 return _mapper.Map<ICollection<MediaFolderDto>>(dossiers);
             }

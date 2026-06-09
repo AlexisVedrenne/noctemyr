@@ -19,5 +19,6 @@ namespace Noctaris.Repositories.CampaignRepo
         Task UpdateStatusAsync(Guid id, CampaignStatus status);
         Task UpdateSettingsAsync(Guid id, string settingsJson);
         Task SetActiveStageAsync(Guid campaignId, Guid stageId);
+        Task<bool> IsCampaignAccessibleAsync(Guid campaignId, Guid userId);
     }
 }

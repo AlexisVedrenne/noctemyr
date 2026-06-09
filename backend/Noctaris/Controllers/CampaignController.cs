@@ -161,7 +161,8 @@ public class CampaignController : ControllerBase
     {
         try
         {
-            var players = await _campaignService.FetchAllPlayerInCampaign(campaignId);
+            var userId = GetUserId();
+            var players = await _campaignService.FetchAllPlayerInCampaign(campaignId, userId);
             return Ok(players);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }

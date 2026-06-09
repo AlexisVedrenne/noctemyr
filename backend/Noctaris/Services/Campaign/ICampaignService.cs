@@ -16,7 +16,7 @@ namespace Noctaris.Services.CampaignService
         Task UpdatePlayerRole(Guid campaignId, Guid playerId, Guid currentUserId, string role);
         Task UpdatePlayerProfile(Guid campaignId, Guid playerId, Guid currentUserId, string? color, string? pronouns);
         Task<string> GetMyRole(Guid campaignId, Guid userId);
-        Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId);
+        Task<ICollection<CampaignPlayerDto>> FetchAllPlayerInCampaign(Guid campaignId, Guid userId);
         Task UpdateCampaignStatus(Guid id, string status, Guid userId, string originClientId);
         Task UpdateSettings(Guid id, CampaignSettingsDto dto, Guid userId, string originClientId);
     }

@@ -6,9 +6,9 @@ namespace Noctaris.Services.MediaService
     public interface IMediaService
     {
         Task<Object> UploadMedia(IFormFile file, Guid folderId, Guid userId);
-        Task<MediaFileDto> FetchFile(Guid fileId);
+        Task<MediaFileDto> FetchFile(Guid fileId, Guid userId);
         Task<MediaFolderDto> CreateFolder(Guid entityId, string entityType, string name, Guid userId, Guid? parentId);
-        Task<ICollection<MediaFolderDto>> FetchAllFolderByEntity(Guid entityId, string entityType);
+        Task<ICollection<MediaFolderDto>> FetchAllFolderByEntity(Guid entityId, string entityType, Guid userId = default);
         Task<MediaFileDto> UploadAndLinkFile(IFormFile file, Guid entityId, string entityType, Guid userId);
         Task RenameFolder (MediaFolderDto folder);
         Task DeleteFolderRecursiveAsync(Guid folderId);
