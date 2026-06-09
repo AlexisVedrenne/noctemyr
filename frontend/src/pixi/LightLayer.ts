@@ -1,4 +1,4 @@
-import { Container, type RenderTexture, Sprite, Texture, type Application, type Ticker } from 'pixi.js';
+import { Container, type RenderTexture, Sprite, type Application, type Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
@@ -43,23 +43,6 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
-function makeVisionTexture(
-  range: number,
-  r: number, g: number, b: number, a: number,
-): Texture {
-  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
-  grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
-  grad.addColorStop(0.7, `rgba(${r},${g},${b},${a})`);
-  grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  return Texture.from(canvas);
-}
 
 export class LightLayer {
   readonly lightContainer: Container;
@@ -270,8 +253,8 @@ export class LightLayer {
         }
 
         const [r, g, b, a] = tintColor;
-        const texture = makeVisionTexture(range, r, g, b, a);
-        const sprite = new Sprite(texture);
+        const rt = makeGradientRT(this.app.renderer, range, r, g, b, a, 0.7);
+        const sprite = new Sprite(rt);
         sprite.anchor.set(0.5);
         sprite.position.set(cx, cy);
         this.visionContainer.addChild(sprite);

@@ -1,9 +1,10 @@
-import { Container, Graphics, RenderTexture, Sprite, Texture, type Application, type CanvasSource } from 'pixi.js';
+import { Container, Graphics, RenderTexture, Sprite, type Application } from 'pixi.js';
 import type { BLEND_MODES } from 'pixi.js';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
+import { makeEraserRT, renderEraserToRT } from 'src/pixi/shaders/radialGradient';
 
 const PPM = 50;
 
@@ -47,77 +48,13 @@ function interpolate(timeOfDay: number): { r: number; g: number; b: number; opac
   };
 }
 
-/**
- * Draw (or redraw) a soft radial eraser onto an existing canvas.
- * Canvas must already be sized to `ceil(range * 2)`.
- * Clears before drawing — safe for in-place updates.
- */
-function fillEraserCanvas(
-  canvas: HTMLCanvasElement,
-  range: number,
-  brightPct: number,
-  polygon: { x: number; y: number }[] | undefined,
-  cx: number,
-  cy: number,
-): void {
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const grad = ctx.createRadialGradient(range, range, 0, range, range, range);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  if (brightPct > 0.01 && brightPct < 0.99) {
-    grad.addColorStop(brightPct, 'rgba(255,255,255,1)');
-  }
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  if (polygon && polygon.length >= 3) {
-    const feather = Math.max(3, Math.min(12, range * 0.025));
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = canvas.width;
-    maskCanvas.height = canvas.height;
-    const maskCtx = maskCanvas.getContext('2d')!;
-    maskCtx.filter = `blur(${feather}px)`;
-    maskCtx.beginPath();
-    maskCtx.moveTo(polygon[0]!.x - cx + range, polygon[0]!.y - cy + range);
-    for (let i = 1; i < polygon.length; i++) {
-      maskCtx.lineTo(polygon[i]!.x - cx + range, polygon[i]!.y - cy + range);
-    }
-    maskCtx.closePath();
-    maskCtx.fillStyle = 'white';
-    maskCtx.fill();
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(maskCanvas, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    maskCanvas.width = 0; // Free GPU-backed canvas surface immediately
-  }
-}
-
-/** Allocate a new canvas and draw an eraser onto it. */
-function makeEraserCanvas(
-  range: number,
-  brightPct: number,
-  polygon: { x: number; y: number }[] | undefined,
-  cx: number,
-  cy: number,
-): HTMLCanvasElement {
-  const size = Math.min(8192, Math.max(4, Math.ceil(range * 2)));
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  fillEraserCanvas(canvas, range, brightPct, polygon, cx, cy);
-  return canvas;
-}
-
 interface LightPolygonCacheEntry {
   polygon: { x: number; y: number }[];
   key: string;
 }
 
 interface EraserCacheEntry {
-  texture: Texture;
-  canvas: HTMLCanvasElement;
+  rt: RenderTexture;
   range: number;
   key: string;
 }
@@ -156,8 +93,7 @@ export class DayNightLayer {
     this.renderTexture?.destroy(true);
     this.eraserRT?.destroy(true);
     for (const [, entry] of this.eraserCache) {
-      entry.texture.destroy(true);
-      entry.canvas.width = 0;
+      entry.rt.destroy(true);
     }
     this.eraserCache.clear();
 
@@ -180,7 +116,7 @@ export class DayNightLayer {
     this.wallsVersion++;
     this.polygonCache.clear();
     this.lastParamsKey = '';
-    // eraserCache entries invalidated lazily in _getEraserTexture — old canvas reused if range unchanged.
+    // eraserCache entries invalidated lazily in _getEraserTexture — RT re-rendered in-place if range unchanged.
   }
 
   update(
@@ -231,9 +167,9 @@ export class DayNightLayer {
   }
 
   /**
-   * Returns a cached Texture for the given light.
-   * When the light's params or wallsVersion changed, redraws the canvas in-place
-   * (if range is unchanged) instead of destroying and recreating the GPU texture.
+   * Returns a cached RenderTexture for the given light eraser.
+   * Re-renders in-place (same RT) when range is unchanged — no alloc/dealloc.
+   * Recreates only when range changes (different texture size required).
    */
   private _getEraserTexture(
     id: string,
@@ -241,32 +177,29 @@ export class DayNightLayer {
     range: number,
     brightPct: number,
     walls: WallDto[],
-  ): Texture {
+  ): RenderTexture {
     const pKey = `${cx.toFixed(1)}:${cy.toFixed(1)}:${range.toFixed(1)}:${brightPct.toFixed(4)}:${this.wallsVersion}`;
     const cached = this.eraserCache.get(id);
-    if (cached && cached.key === pKey) return cached.texture;
+    if (cached && cached.key === pKey) return cached.rt;
 
     if (cached) {
       if (cached.range === range) {
-        // Same canvas size — redraw in-place, no GPU texture alloc/dealloc
+        // Same RT size — re-render in-place, no GPU alloc/dealloc
         const polygon = this._getPolygon(id, cx, cy, range, walls);
-        fillEraserCanvas(cached.canvas, range, brightPct,
+        renderEraserToRT(this.app.renderer, cached.rt, range, brightPct,
           polygon.length >= 3 ? polygon : undefined, cx, cy);
-        (cached.texture.source as CanvasSource).update();
         cached.key = pKey;
-        return cached.texture;
+        return cached.rt;
       }
-      // Range changed — canvas size changed, must recreate
-      cached.texture.destroy(true);
-      cached.canvas.width = 0;
+      // Range changed — different size, must recreate
+      cached.rt.destroy(true);
     }
 
     const polygon = this._getPolygon(id, cx, cy, range, walls);
-    const canvas = makeEraserCanvas(range, brightPct,
+    const rt = makeEraserRT(this.app.renderer, range, brightPct,
       polygon.length >= 3 ? polygon : undefined, cx, cy);
-    const texture = Texture.from(canvas);
-    this.eraserCache.set(id, { texture, canvas, range, key: pKey });
-    return texture;
+    this.eraserCache.set(id, { rt, range, key: pKey });
+    return rt;
   }
 
   private _render(
@@ -304,8 +237,8 @@ export class DayNightLayer {
       const id = `t_${t.id}`;
       seenIds.add(id);
 
-      const texture = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
-      const eraser = new Sprite(texture);
+      const rt = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
+      const eraser = new Sprite(rt);
       eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
       eraserScene.addChild(eraser);
@@ -323,8 +256,8 @@ export class DayNightLayer {
       const id = `s_${l.id}`;
       seenIds.add(id);
 
-      const texture = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
-      const eraser = new Sprite(texture);
+      const rt = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
+      const eraser = new Sprite(rt);
       eraser.blendMode = 'screen' as BLEND_MODES;
       eraser.position.set(cx - range, cy - range);
       eraserScene.addChild(eraser);
@@ -333,8 +266,7 @@ export class DayNightLayer {
     // Remove stale eraser cache entries
     for (const [id, entry] of this.eraserCache) {
       if (!seenIds.has(id)) {
-        entry.texture.destroy(true);
-        entry.canvas.width = 0;
+        entry.rt.destroy(true);
         this.eraserCache.delete(id);
       }
     }
@@ -362,8 +294,7 @@ export class DayNightLayer {
     this.renderTexture?.destroy(true);
     this.eraserRT?.destroy(true);
     for (const [, entry] of this.eraserCache) {
-      entry.texture.destroy(true);
-      entry.canvas.width = 0;
+      entry.rt.destroy(true);
     }
     this.eraserCache.clear();
     this.polygonCache.clear();

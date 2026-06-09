@@ -303,7 +303,7 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 - **Vision** : ce qu'un token peut voir (portée, angle, mode, ownership joueur/MJ). Système de permission/filtrage. Fonctionne **avec ou sans fog activé**.
 - **Fog of War** : l'overlay noir Pixi.js qui cache les zones non-explorées. Consomme les données de vision pour savoir quoi effacer. Optionnel par scène (`fogEnabled`).
-- **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode `add`, gradient radial canvas 2D, LOS-clippé). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (remplacé Pixi Phase 4).
+- **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode `add`, gradient radial via RenderTexture, LOS-clippé). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (remplacé Pixi Phase 4).
 - **Cycle jour/nuit** : `DayNightLayer.ts` — overlay de ténèbres `blend:multiply` en RenderTexture, percé par gradient doux par source lumineuse (`blend:erase`). Doit être instancié **avant** `LightLayer` — les halos `add` doivent être au-dessus des ténèbres pour que le rendu soit intégré.
 
 **Ordre z Viewport Pixi (critique) :** `BackgroundLayer → WallLayer → PixiTokenLayer → PinLayer → DayNightLayer → LightLayer → FogLayer`
@@ -321,6 +321,7 @@ Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynn
 - **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
 - **Phase 5 ✅ COMPLÈTE (juin 2026)** — systèmes de jeu : `IGameSystem`, `GameSystemRegistry`, Simple JDR complet (stats, armes, sorts, fiche Vue).
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
+- **Refactoring GPU lumières ✅ (juin 2026)** — `LightLayer` + `DayNightLayer` : canvas 2D long-lived remplacés par `RenderTexture` (pattern hybride canvas temp → RT → `canvas.width=0`). Helper `renderGradientToRT`/`makeGradientRT`/`renderEraserToRT`/`makeEraserRT` dans `src/pixi/shaders/radialGradient.ts`. Élimine double stockage VRAM (~8MB→4MB/lumière) et `CanvasSource` long-lived. Contexte WebGL stable — plus de `CONTEXT_LOST_WEBGL`. Détail : `documents/plan-refactor-light-gpu.md`.
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Collision murs flush ✅ (juin 2026)** — `clampMovementToWall` : marge 1px supprimée. Token s'arrête bord visuel flush contre le mur (`minT` direct, plus de `safeT`). Pour murs sur ligne de grille, token atterrit sur position grille correcte.
 - **Vision porte temps réel ✅ (juin 2026)** — Ouverture/fermeture porte déclenche maintenant `updateCurrentVision` immédiatement. Fix : le watcher `walls` dans `PixiStage.vue` appelle `fogLayer.updateCurrentVision(visionShapes, lightShapes)` après `buildBaseFog`. Le `computed` `visionShapes` dépend de `walls` → recalcul polygones automatique.
