@@ -286,6 +286,7 @@ const props = defineProps<{
   campaignId?: string | null
   authorId?: string | null
   compact?: boolean
+  isMJ?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -585,7 +586,8 @@ async function useTechnique(key: TechniqueKey) {
 // ── Chat ──────────────────────────────────────────────────────────────
 async function sendRoll(formula: string, label: string) {
   if (!props.campaignId) return
-  await chatStore.sendMessage(`/r ${formula} [${label}]`, props.campaignId, props.authorId)
+  const prefix = props.isMJ ? '/sr' : '/r'
+  await chatStore.sendMessage(`${prefix} ${formula} [${label}]`, props.campaignId, props.authorId)
 }
 async function rollStat(stat: StatKey) { await sendRoll(rollCheck(sheet.value, stat), STAT_LABELS[stat]) }
 

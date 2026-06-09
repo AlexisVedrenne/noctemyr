@@ -77,9 +77,13 @@ export function useGameRealtimeHandlers(
       onStageActivated: (_campaignId, stage) => {
         const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));
         if (!targetMap) return;
-        if (map.currentMapId !== targetMap.id) map.setCurrentMap(targetMap.id);
-        map.currentStageLevel = stage.level ?? 0;
-        map.activatedStageId = stage.id;
+        // $patch batches all three changes into one reactive update so the
+        // currentStage?.id watcher fires exactly once with the correct stage
+        map.$patch({
+          currentMapId: targetMap.id,
+          currentStageLevel: stage.level ?? 0,
+          activatedStageId: stage.id,
+        });
       },
       onTokenMovedToStage: (_campaignId, sourceStageId, targetStageId, token) => {
         tokenStore.moveTokenToStage(sourceStageId, targetStageId, token);

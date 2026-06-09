@@ -35,7 +35,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 38 migrations nommées (dernière : AddResourceLibrary)
+Migrations/      → 39 migrations nommées (dernière : AddActiveStage)
 ```
 
 ## Architecture frontend
@@ -294,6 +294,7 @@ dotnet ef database update
 36. `AddWardrobeFolder`
 37. `AddDoorSound`
 38. `AddResourceLibrary`
+39. `AddActiveStage`
 
 ---
 

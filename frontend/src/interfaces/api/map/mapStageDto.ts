@@ -46,6 +46,7 @@ export const MapStageDtoSchema = z.object({
   nightVisionMultiplier: z.number().optional(),
   portals: z.array(StagePortalDtoSchema).optional(),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
+  isActive: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

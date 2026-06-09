@@ -35,7 +35,16 @@ namespace Noctaris.Services.MapService
             try
             {
                 var maps = await _mapRepository.FetchAllMapFromCampaignAsync(idCampaign);
-                return _mapper.Map<ICollection<MapDto>>(maps);
+                var dtos = _mapper.Map<ICollection<MapDto>>(maps);
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(idCampaign);
+                if (campaign?.ActiveStageId.HasValue == true)
+                {
+                    foreach (var mapDto in dtos)
+                        foreach (var stageDto in mapDto.Stages ?? [])
+                            if (stageDto.Id == campaign.ActiveStageId.Value)
+                                stageDto.IsActive = true;
+                }
+                return dtos;
             }
             catch (AppException)
             {
@@ -325,9 +334,12 @@ namespace Noctaris.Services.MapService
                 if (stage == null)
                     throw new AppException("Carte introuvable.", 404);
 
+                var campaignId = stage.Map.Campaign.Id;
+                await _campaignRepository.SetActiveStageAsync(campaignId, stageId);
+
                 var dto = _mapper.Map<MapStageDto>(stage);
-                var campaignId = stage.Map.Campaign.Id.ToString();
-                await _realtime.BroadcastStageActivated(campaignId, dto, originClientId);
+                dto.IsActive = true;
+                await _realtime.BroadcastStageActivated(campaignId.ToString(), dto, originClientId);
                 return dto;
             }
             catch (AppException)

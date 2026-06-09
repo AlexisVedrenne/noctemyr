@@ -28,6 +28,9 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActiveStageId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CoverId")
                         .HasColumnType("uuid");
 

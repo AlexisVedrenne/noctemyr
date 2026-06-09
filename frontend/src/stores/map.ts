@@ -82,12 +82,26 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.get(`${baseUrl}/${campaignId}/all`);
         this.maps = data;
-        const exists = this.maps.find((m) => m.id === this.currentMapId);
-        this.currentMapId = exists?.id ?? this.maps[0]?.id ?? null;
-        const stageStillExists = this.sortedStages.some((s) => s.level === this.currentStageLevel);
-        if (!stageStillExists) {
-          const firstStage = this.sortedStages[0];
-          this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+        // Restore active stage persisted in DB
+        let restoredFromActive = false;
+        for (const m of this.maps) {
+          const activeStage = m.stages?.find((s) => s.isActive);
+          if (activeStage) {
+            this.currentMapId = m.id;
+            this.currentStageLevel = activeStage.level ?? 0;
+            this.activatedStageId = activeStage.id;
+            restoredFromActive = true;
+            break;
+          }
+        }
+        if (!restoredFromActive) {
+          const exists = this.maps.find((m) => m.id === this.currentMapId);
+          this.currentMapId = exists?.id ?? this.maps[0]?.id ?? null;
+          const stageStillExists = this.sortedStages.some((s) => s.level === this.currentStageLevel);
+          if (!stageStillExists) {
+            const firstStage = this.sortedStages[0];
+            this.currentStageLevel = firstStage ? (firstStage.level ?? 0) : 0;
+          }
         }
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {

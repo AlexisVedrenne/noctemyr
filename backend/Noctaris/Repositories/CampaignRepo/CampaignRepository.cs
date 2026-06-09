@@ -124,6 +124,21 @@ namespace Noctaris.Repositories.CampaignRepo
             }
         }
 
+        public async Task SetActiveStageAsync(Guid campaignId, Guid stageId)
+        {
+            try
+            {
+                var campaign = await _context.Campaigns.FindAsync(campaignId)
+                    ?? throw new Exception("Campagne introuvable.");
+                campaign.ActiveStageId = stageId;
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la mise à jour du stage actif : {ex.Message}", ex);
+            }
+        }
+
         public async Task DeleteCampaignAsync(Guid id)
         {
             try

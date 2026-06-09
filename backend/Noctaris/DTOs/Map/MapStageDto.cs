@@ -123,6 +123,9 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("portals")]
         public ICollection<StagePortalDto> Portals { get; set; } = new List<StagePortalDto>();
 
+        [JsonPropertyName("isActive")]
+        public bool IsActive { get; set; } = false;
+
         // --- Métadonnées ---
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

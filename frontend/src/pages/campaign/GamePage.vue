@@ -626,6 +626,7 @@ import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
 import { useDoorSound } from 'src/composables/useDoorSound';
+import { useDiceSound } from 'src/composables/useDiceSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
@@ -905,6 +906,7 @@ const {
 } = useWallEditor(() => map.currentStage?.id, () => GRID_SIZE.value);
 
 const { playDoorSound } = useDoorSound();
+const { playDiceSound } = useDiceSound();
 
 useRealtimeWalls(() => map.currentStage?.id ?? null, {
   onDoorToggled: (wall, isOpening) => playDoorSound(wall.soundPreset, isOpening),
@@ -1365,6 +1367,7 @@ function dismissChatToast(id: string) {
 function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
   if (campaignId !== campaign.currentCampaignId) return
   chatStore.addMessage(msg)
+  if (msg.messageType === 1 || msg.messageType === 2) playDiceSound()
   if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
 }
 realtime.setHandlers({ onMessageCreated: onChatMessageCreated })
@@ -1710,13 +1713,13 @@ watch(
 );
 
 // Stage switch: reload tokens/walls/lights via snapshot + pins via REST + re-center
+// Watch currentStage?.id so it fires on map change AND stage level change atomically
 watch(
-  () => map.currentStageLevel,
-  async () => {
-    const stageId = map.currentStage?.id;
-    if (stageId) {
-      void realtime.requestStageSnapshot(stageId);
-      await pinStore.fetchByStage(stageId);
+  () => map.currentStage?.id,
+  async (newStageId) => {
+    if (newStageId) {
+      void realtime.requestStageSnapshot(newStageId);
+      await pinStore.fetchByStage(newStageId);
     }
     const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
     const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
