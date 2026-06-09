@@ -267,6 +267,7 @@ import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { TokenStore } from 'src/stores/token'
 import { MapStore } from 'src/stores/map'
+import { CampaignStore } from 'src/stores/campaign'
 import type { CombatTarget } from 'src/game-systems/combatTypes'
 import type { SheetSummary } from 'src/game-systems/sheetSummary'
 import { vfxBus } from 'src/game-systems/vfxBus'
@@ -286,7 +287,6 @@ const props = defineProps<{
   campaignId?: string | null
   authorId?: string | null
   compact?: boolean
-  isMJ?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -298,6 +298,8 @@ const chatStore = ChatStore()
 const combatStore = CombatStore()
 const tokenStore = TokenStore()
 const mapStore = MapStore()
+const campaignStore = CampaignStore()
+const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster')
 const sheet = ref<SimpleJdrSheet>(parseSheet(props.sheetData))
 
 function charPos(characterId?: string): { x: number; y: number } | null {
@@ -586,7 +588,7 @@ async function useTechnique(key: TechniqueKey) {
 // ── Chat ──────────────────────────────────────────────────────────────
 async function sendRoll(formula: string, label: string) {
   if (!props.campaignId) return
-  const prefix = props.isMJ ? '/sr' : '/r'
+  const prefix = isMJ.value ? '/sr' : '/r'
   await chatStore.sendMessage(`${prefix} ${formula} [${label}]`, props.campaignId, props.authorId)
 }
 async function rollStat(stat: StatKey) { await sendRoll(rollCheck(sheet.value, stat), STAT_LABELS[stat]) }

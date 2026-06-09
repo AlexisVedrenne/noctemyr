@@ -49,7 +49,7 @@
               :character-id="character.id" :in-combat="inCombat" :target="target ?? null"
               :sheet-data="localSheetData" :can-edit="canEdit"
               :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
-              :author-id="character.id" :compact="false" :is-mj="props.isMJ"
+              :author-id="character.id" :compact="false"
               @updated="localSheetData = $event" @summary="summary = $event" />
           </q-tab-panel>
           <q-tab-panel name="inventory" class="q-pa-sm">
@@ -196,7 +196,6 @@
               :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
               :author-id="character.id"
               :compact="false"
-              :is-mj="props.isMJ"
               @updated="localSheetData = $event"
               @summary="summary = $event"
             />

@@ -7,6 +7,7 @@ import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, weaponDice,
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { CharacterStore } from 'src/stores/character'
+import { CampaignStore } from 'src/stores/campaign'
 import { api } from 'src/boot/axios'
 
 const props = defineProps<SheetComponentProps>()
@@ -15,6 +16,8 @@ const emit = defineEmits<SheetComponentEmits>()
 const chatStore = ChatStore()
 const combatStore = CombatStore()
 const characterStore = CharacterStore()
+const campaignStore = CampaignStore()
+const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster')
 
 const sheet = computed(() => parseSheet(props.sheetData))
 const pool  = computed(() => statPool(sheet.value))
@@ -126,7 +129,8 @@ async function rollStat(key: StatKey) {
     }
   }
 
-  await chatStore.sendMessage(`/r ${n}d10 [${fullLabel}]`, props.campaignId, String(props.authorId))
+  const rollPrefix = isMJ.value ? '/sr' : '/r'
+  await chatStore.sendMessage(`${rollPrefix} ${n}d10 [${fullLabel}]`, props.campaignId, String(props.authorId))
 }
 
 // --- Armes ---
@@ -161,7 +165,7 @@ async function rollWeapon(w: VestigiaWeapon) {
     : `Dégâts — ${w.name}`
 
   const msg = await chatStore.sendMessage(
-    `/r ${dice} [${label}]`,
+    `${isMJ.value ? '/sr' : '/r'} ${dice} [${label}]`,
     campaignId,
     String(props.authorId),
   )
