@@ -22,7 +22,11 @@ public class ChatController : ControllerBase
     {
         try
         {
-            var messages = await _chatService.FetchByCampaignAsync(campaignId);
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim))
+                return Unauthorized(new { message = "Token invalide." });
+            var userId = Guid.Parse(userIdClaim);
+            var messages = await _chatService.FetchByCampaignAsync(campaignId, userId);
             return Ok(messages);
         }
         catch (AppException ex)

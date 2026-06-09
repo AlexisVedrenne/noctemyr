@@ -44,10 +44,11 @@ namespace Noctaris.Services.ChatService
                 throw new AppException("Accès réservé au maître de jeu.", 403);
         }
 
-        public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId)
+        public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId, Guid userId)
         {
             var messages = await _chatRepository.FetchByCampaignAsync(campaignId);
-            return _mapper.Map<ICollection<ChatMessageDto>>(messages);
+            var filtered = messages.Where(m => m.MessageType != 2 || m.UserId == userId).ToList();
+            return _mapper.Map<ICollection<ChatMessageDto>>(filtered);
         }
 
         private async Task<bool> IsMjInCampaign(Guid campaignId, Guid userId)
@@ -91,11 +92,14 @@ namespace Noctaris.Services.ChatService
                 try
                 {
                     var roll = _dice.Roll(formula);
-                    var secret = new ChatMessageDto
+                    var secretMsg = new ChatMessage
                     {
                         Id = Guid.NewGuid(),
                         Content = roll.Formula,
+                        AuthorId = dto.AuthorId,
+                        UserId = userId,
                         SenderPseudo = userPseudo,
+                        CampaignId = dto.CampaignId,
                         MessageType = 2,
                         DiceFormula = roll.Formula,
                         DiceTotal = roll.Total,
@@ -104,6 +108,8 @@ namespace Noctaris.Services.ChatService
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow,
                     };
+                    var savedSecret = await _chatRepository.CreateAsync(secretMsg);
+                    var secret = _mapper.Map<ChatMessageDto>(savedSecret);
                     await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
                     return secret;
                 }
