@@ -303,7 +303,20 @@ function syncLights(): void {
   if (!ll) return;
   ll.setLights(props.tokens ?? [], props.visibleTokenIds ?? new Set(), props.gridSize ?? 64, props.walls ?? []);
   ll.setVisionTints(props.viewerTokens ?? [], props.gridSize ?? 64, props.fogEnabled ?? false);
-  ll.setStaticLights(props.staticLights ?? [], props.walls ?? []);
+
+  // Players only see static lights within their vision range
+  let staticLightsToRender = props.staticLights ?? [];
+  if (!props.isMJ) {
+    const shapes = props.visionShapes ?? [];
+    staticLightsToRender = staticLightsToRender.filter((light) =>
+      shapes.some((shape) => {
+        const dx = light.positionX - shape.cx;
+        const dy = light.positionY - shape.cy;
+        return dx * dx + dy * dy <= shape.radius * shape.radius;
+      }),
+    );
+  }
+  ll.setStaticLights(staticLightsToRender, props.walls ?? []);
 }
 
 function syncDayNight(): void {
@@ -478,7 +491,7 @@ watch(
 
 // Lights
 watch(
-  () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled, props.staticLights] as const,
+  () => [props.tokens, props.visibleTokenIds, props.viewerTokens, props.fogEnabled, props.staticLights, props.visionShapes, props.isMJ] as const,
   () => syncLights(),
   { deep: true },
 );

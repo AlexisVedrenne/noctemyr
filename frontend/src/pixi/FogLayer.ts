@@ -168,9 +168,8 @@ export class FogLayer {
       scene.addChild(overlaySprite);
     }
 
-    // 4. Erase current vision — fully transparent where tokens can see
-    const visionAndLights = [...this.cachedVisionShapes, ...this.cachedLightShapes];
-    if (visionAndLights.length > 0) {
+    // 4. Erase current vision — vision shapes only; light shapes never erase current fog
+    if (this.cachedVisionShapes.length > 0) {
       const eraseVision = new Graphics();
       for (const shape of this.cachedVisionShapes) {
         if (shape.polygon && shape.polygon.length >= 3) {
@@ -181,18 +180,6 @@ export class FogLayer {
           eraseVision.closePath();
         } else {
           this._drawArc(eraseVision, shape.cx, shape.cy, shape.radius, shape.startRad, shape.endRad);
-        }
-        eraseVision.fill({ color: 0xffffff });
-      }
-      for (const shape of this.cachedLightShapes) {
-        if (shape.polygon && shape.polygon.length >= 3) {
-          eraseVision.moveTo(shape.polygon[0]!.x, shape.polygon[0]!.y);
-          for (let i = 1; i < shape.polygon.length; i++) {
-            eraseVision.lineTo(shape.polygon[i]!.x, shape.polygon[i]!.y);
-          }
-          eraseVision.closePath();
-        } else {
-          this._drawArc(eraseVision, shape.cx, shape.cy, shape.radius, -Math.PI, Math.PI);
         }
         eraseVision.fill({ color: 0xffffff });
       }
