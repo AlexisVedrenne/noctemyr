@@ -373,7 +373,7 @@ onMounted(async () => {
   const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   dayNightLayer.value = dl;
 
-  const ll = new LightLayer(vp, application.ticker);
+  const ll = new LightLayer(application, vp, application.ticker);
   lightLayer.value = ll;
 
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
