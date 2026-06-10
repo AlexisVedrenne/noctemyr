@@ -1,4 +1,5 @@
-﻿using Noctaris.DTOs.Map;
+﻿using System.ComponentModel.DataAnnotations;
+using Noctaris.DTOs.Map;
 using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -9,6 +10,8 @@ namespace Noctaris.DTOs.Media
     {
         public Guid Id { get; set; }
 
+        [Required]
+        [StringLength(255, MinimumLength = 1)]
         public string Name { get; set; } = null!;
 
         public Guid? ParentId { get; set; }

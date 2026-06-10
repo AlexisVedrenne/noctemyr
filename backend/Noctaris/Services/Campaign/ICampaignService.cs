@@ -6,7 +6,7 @@ namespace Noctaris.Services.CampaignService
 {
     public interface ICampaignService
     {
-        Task<CampaignDto> FetchCampaignById(Guid id);
+        Task<CampaignDto> FetchCampaignById(Guid id, Guid userId);
         Task<Guid> CreateCampaign(CampaignDto worldDto, Guid userId);
         Task<Object> FetchAllByIdUser(Guid id);
         Task UpdateCampaign(CampaignDto worldDto, Guid userId);

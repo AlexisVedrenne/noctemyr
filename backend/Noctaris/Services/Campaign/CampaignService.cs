@@ -40,10 +40,13 @@ namespace Noctaris.Services.CampaignService
             return role?.Name == CampaignRole.GameMaster;
         }
 
-        public async Task<CampaignDto> FetchCampaignById(Guid id)
+        public async Task<CampaignDto> FetchCampaignById(Guid id, Guid userId)
         {
             try
             {
+                if (!await _campaignRepository.IsCampaignAccessibleAsync(id, userId))
+                    throw new AppException("Accès refusé.", 403);
+
                 var campaign = await _campaignRepository.FetchCampaignByIdAsync(id)
                     ?? throw new AppException("Campagne introuvable.", 404);
                 return _mapper.Map<CampaignDto>(campaign);

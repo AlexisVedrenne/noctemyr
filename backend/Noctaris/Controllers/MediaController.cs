@@ -116,12 +116,18 @@ public class MediaController : ControllerBase
         }
     }
 
+    private static readonly HashSet<string> _allowedEntityTypes = new(StringComparer.OrdinalIgnoreCase)
+        { "Campaign", "World", "Character", "Map" };
+
     [Authorize]
     [HttpGet("folder/{entityTyp}/{entityId}")]
     public async Task<IActionResult> GetAllFolder([FromRoute] Guid entityId, [FromRoute] string entityTyp)
     {
         try
         {
+            if (!_allowedEntityTypes.Contains(entityTyp))
+                return BadRequest(new { message = "Type d'entité invalide." });
+
             string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim))
                 return Unauthorized(new { message = "Token invalide ou utilisateur non trouvé." });

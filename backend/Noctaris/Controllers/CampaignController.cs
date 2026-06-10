@@ -36,7 +36,8 @@ public class CampaignController : ControllerBase
     {
         try
         {
-            var result = await _campaignService.FetchCampaignById(id);
+            var userId = GetUserId();
+            var result = await _campaignService.FetchCampaignById(id, userId);
             return Ok(result);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }

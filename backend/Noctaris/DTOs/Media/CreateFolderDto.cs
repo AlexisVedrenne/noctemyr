@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Noctaris.DTOs.Media
 {
@@ -8,6 +9,8 @@ namespace Noctaris.DTOs.Media
         public Guid EntityId { get; set; }
         [JsonPropertyName("entityType")]
         public string EntityType { get; set; }
+        [Required]
+        [StringLength(255, MinimumLength = 1)]
         [JsonPropertyName("name")]
         public string Name { get; set; }
         [JsonPropertyName("parentId")]

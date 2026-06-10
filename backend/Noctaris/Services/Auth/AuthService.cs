@@ -321,26 +321,33 @@ namespace Noctaris.Services.Auth
 
         public async Task Bootstrap(RegisterByInvitationDto dto)
         {
-            if (await _context.Users.AnyAsync())
-                throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
-
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "SuperAdmin")
-                ?? throw new AppException("Rôle SuperAdmin introuvable.", 500);
-
-            if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
-                throw new AppException("Ce pseudo est déjà utilisé.");
-
-            var user = new User
+            await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            try
             {
-                Pseudo = dto.Pseudo,
-                FirstName = dto.FirstName,
-                LastName = dto.LastName,
-                Email = "",
-                Roles = new List<Role> { role },
-            };
-            var hasher = new PasswordHasher<User>();
-            user.Password = hasher.HashPassword(user, dto.Password);
-            await _userRepository.AddUserAsync(user);
+                if (await _context.Users.AnyAsync())
+                    throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+
+                var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "SuperAdmin")
+                    ?? throw new AppException("Rôle SuperAdmin introuvable.", 500);
+
+                if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
+                    throw new AppException("Ce pseudo est déjà utilisé.");
+
+                var user = new User
+                {
+                    Pseudo = dto.Pseudo,
+                    FirstName = dto.FirstName,
+                    LastName = dto.LastName,
+                    Email = "",
+                    Roles = new List<Role> { role },
+                };
+                var hasher = new PasswordHasher<User>();
+                user.Password = hasher.HashPassword(user, dto.Password);
+                await _userRepository.AddUserAsync(user);
+                await tx.CommitAsync();
+            }
+            catch (AppException) { await tx.RollbackAsync(); throw; }
+            catch { await tx.RollbackAsync(); throw new AppException("Bootstrap impossible.", 403); }
         }
     }
 }
