@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onBeforeUnmount } from 'vue';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
@@ -128,11 +128,22 @@ const isImage = computed(() => props.typeMedia === "image/*");
 const isPdf = computed(() => props.typeMedia === ".pdf");
 
 // 🔹 Preview uniquement pour images
-const pendingPreviewUrl = computed(() =>
-  pendingFile.value && isImage.value
-    ? URL.createObjectURL(pendingFile.value)
-    : null
-);
+let _prevPreviewUrl: string | null = null;
+const pendingPreviewUrl = computed(() => {
+  if (_prevPreviewUrl) {
+    URL.revokeObjectURL(_prevPreviewUrl);
+    _prevPreviewUrl = null;
+  }
+  if (pendingFile.value && isImage.value) {
+    _prevPreviewUrl = URL.createObjectURL(pendingFile.value);
+    return _prevPreviewUrl;
+  }
+  return null;
+});
+
+onBeforeUnmount(() => {
+  if (_prevPreviewUrl) URL.revokeObjectURL(_prevPreviewUrl);
+});
 
 // 🔹 Sync props → state
 watch(

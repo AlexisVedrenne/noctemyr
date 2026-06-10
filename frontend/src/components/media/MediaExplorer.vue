@@ -514,11 +514,18 @@ function isAudio(f: MediaFile): boolean {
   return f.mimeType?.startsWith('audio/') || /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name);
 }
 
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+
 async function uploadFiles(files: File[], folderId: string) {
   const accept = props.accept ?? 'image/*';
   const accepted = files.filter((f) => matchesAccept(f, accept));
   if (!accepted.length) {
     notify.errorNotify('Format de fichier non supporté.');
+    return;
+  }
+  const oversized = accepted.filter((f) => f.size > MAX_UPLOAD_BYTES);
+  if (oversized.length) {
+    notify.errorNotify(`${oversized.map((f) => f.name).join(', ')} dépasse la limite de 100 MB.`);
     return;
   }
   try {

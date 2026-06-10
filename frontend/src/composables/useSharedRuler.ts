@@ -31,6 +31,8 @@ export function useSharedRuler(
   const _rulers = ref<Record<string, RulerEntry>>({});
   const _clearTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
+  const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
   function setRemoteRuler(
     senderId: string,
     senderName: string,
@@ -44,10 +46,11 @@ export function useSharedRuler(
       _clearRuler(senderId);
       return;
     }
+    const safeColor = HEX_COLOR.test(senderColor) ? senderColor : '#8b5cf6';
     if (_clearTimers[senderId]) clearTimeout(_clearTimers[senderId]);
     // Auto-clear if no update received for 3s (handles missed clear messages)
     _clearTimers[senderId] = setTimeout(() => _clearRuler(senderId), 3000);
-    _rulers.value = { ..._rulers.value, [senderId]: { senderName, senderColor, fromX, fromY, toX, toY } };
+    _rulers.value = { ..._rulers.value, [senderId]: { senderName, senderColor: safeColor, fromX, fromY, toX, toY } };
   }
 
   function _clearRuler(senderId: string) {

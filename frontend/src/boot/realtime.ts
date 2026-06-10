@@ -3,6 +3,7 @@ import * as signalR from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
+import clientId from 'src/plugin/clientId';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
@@ -113,21 +114,6 @@ class RealtimeClient {
     const token = session.getToken();
     const base = api.defaults.baseURL?.replace(/\/?$/, '') || '';
     // console.debug('[Realtime] init', { base });
-    // Append a stable clientId in query to help the server correlate connections
-    const clientKey = 'noctaris-client-id';
-    let clientId = '';
-    try {
-      clientId = localStorage.getItem(clientKey) || '';
-      if (!clientId) {
-        clientId =
-          globalThis.crypto?.randomUUID?.() ??
-          `cid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        localStorage.setItem(clientKey, clientId);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(
         `${base}/hubs/game?access_token=${encodeURIComponent(token || '')}&clientId=${encodeURIComponent(clientId)}`,

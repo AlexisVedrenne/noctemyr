@@ -69,7 +69,7 @@ const routes: RouteRecordRaw[] = [
 
   {
     path: '/admin',
-    meta: { login: true },
+    meta: { login: true, isAdmin: true },
     component: () => import('layouts/MainLayout.vue'),
     children: [
       { path: '', name: 'admin', component: () => import('src/pages/admin/IndexPage.vue') },

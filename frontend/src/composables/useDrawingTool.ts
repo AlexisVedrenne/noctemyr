@@ -60,9 +60,12 @@ export function useDrawingTool(
     currentPoints.value = [];
   }
 
+  const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
   function spawnStroke(senderId: string, senderColor: string, points: number[]) {
+    const safeColor = HEX_COLOR.test(senderColor) ? senderColor : '#8b5cf6';
     const id = crypto.randomUUID();
-    activeStrokes.value = [...activeStrokes.value, { id, senderId, senderColor, points }];
+    activeStrokes.value = [...activeStrokes.value, { id, senderId, senderColor: safeColor, points }];
     setTimeout(() => {
       activeStrokes.value = activeStrokes.value.filter((s) => s.id !== id);
     }, LIFETIME_MS);

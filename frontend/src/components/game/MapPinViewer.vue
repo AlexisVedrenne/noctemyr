@@ -40,8 +40,7 @@
       <!-- Texte riche HTML -->
       <template v-else-if="pin?.content">
         <div class="viewer-content">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="tiptap-render" v-html="pin.content" />
+          <div class="tiptap-render" v-html="sanitize(pin.content ?? '')" />
         </div>
       </template>
 
@@ -110,6 +109,9 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { InventoryStore } from 'src/stores/inventory';
 import { MapPinStore } from 'src/stores/mapPin';
+import { useSanitize } from 'src/composables/useSanitize';
+
+const { sanitize } = useSanitize();
 
 const open = defineModel<boolean>({ default: false });
 

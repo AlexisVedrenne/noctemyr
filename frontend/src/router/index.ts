@@ -37,25 +37,17 @@ export default defineRouter(function (/* { store, ssrContext } */) {
   Router.beforeEach((to, from, next) => {
     const localSession = session.getSession();
     if (!to.meta.login && localSession) {
-      next({ name: 'home' });
+      return next({ name: 'home' });
     } else if (to.meta.login && !localSession) {
-      next({ name: 'login' });
-    } else if (to.meta.isAdmin && localSession) {
-      if (localSession.user.roles?.some((role) => role.name === 'Administrateur')) {
-        next();
+      return next({ name: 'login' });
+    } else if (to.meta.isAdmin) {
+      const roles = localSession?.user.roles?.map((r) => r.name) ?? [];
+      if (roles.some((r) => r === 'SuperAdmin' || r === 'Admin')) {
+        return next();
       }
-      next({ name: 'home' });
-    } else if (to.meta.isEditor && localSession) {
-      if (
-        localSession.user.roles?.find(
-          (role) => role.name === 'editor' || role.name === 'Administrateur',
-        )
-      ) {
-        next();
-      }
-      next({ name: 'home' });
+      return next({ name: 'home' });
     } else {
-      next();
+      return next();
     }
   });
 

@@ -50,7 +50,7 @@
           <div class="page-divider" />
 
           <!-- Contenu -->
-          <div class="page-content" v-html="article.content" />
+          <div class="page-content" v-html="sanitize(article.content)" />
 
           <!-- Ornement bas -->
           <div class="page-ornament page-ornament--bottom">
@@ -66,6 +66,9 @@
 
 <script setup lang="ts">
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
+import { useSanitize } from 'src/composables/useSanitize';
+
+const { sanitize } = useSanitize();
 
 defineProps<{
   article: LoreArticleDto;

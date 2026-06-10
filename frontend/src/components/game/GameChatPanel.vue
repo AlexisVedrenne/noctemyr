@@ -176,6 +176,9 @@ import { realtime } from 'src/boot/realtime';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import session from 'src/plugin/localStorage';
 import type { QScrollArea } from 'quasar';
+import { useSanitize } from 'src/composables/useSanitize';
+
+const { sanitize } = useSanitize();
 
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
@@ -267,9 +270,10 @@ function extractResistance(label: string | null | undefined): number {
 
 function renderMarkdown(text: string): string {
   const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return escaped
+  const html = escaped
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
+  return sanitize(html);
 }
 
 function formatTime(iso: string): string {

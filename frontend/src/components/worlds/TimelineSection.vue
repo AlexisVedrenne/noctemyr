@@ -76,7 +76,7 @@
             </div>
           </template>
 
-          <div class="tl-description" v-html="event.description" />
+          <div class="tl-description" v-html="sanitize(event.description ?? '')" />
         </q-expansion-item>
       </div>
 
@@ -106,6 +106,9 @@ import { TimelineStore } from 'src/stores/timeline';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 import TimelineEventEditor from './TimelineEventEditor.vue';
 import dialog from 'src/plugin/dialog';
+import { useSanitize } from 'src/composables/useSanitize';
+
+const { sanitize } = useSanitize();
 
 const props = defineProps<{
   worldId: string;

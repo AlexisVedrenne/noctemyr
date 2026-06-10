@@ -39,11 +39,7 @@ function getDark(): boolean | null {
 // ✅ TOKEN
 function getToken(): string | null {
   const session = getSession();
-  if (session?.accessToken) {
-    return session.accessToken;
-  }
-  document.location.href = '/';
-  return null;
+  return session?.accessToken ?? null;
 }
 
 // ✅ SOUVENIR (pseudo sauvegardé)

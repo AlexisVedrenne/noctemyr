@@ -216,6 +216,9 @@ import { JournalStore } from 'src/stores/journal';
 import { CampaignStore } from 'src/stores/campaign';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import dialog from 'src/plugin/dialog';
+import { useSanitize } from 'src/composables/useSanitize';
+
+const { sanitize } = useSanitize();
 
 const { isMJ } = defineProps<{ isMJ: boolean }>();
 
@@ -264,20 +267,25 @@ function formatDate(dateStr: string): string {
 // Content renderer — TipTap stores HTML, fallback markdown for legacy entries
 function renderContent(content: string): string {
   if (!content) return '';
-  if (content.trimStart().startsWith('<')) return content;
-  // Legacy plain-text markdown
-  return content
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/^#{3} (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^#{2} (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/`(.+?)`/g, '<code>$1</code>')
-    .replace(/^---$/gm, '<hr/>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
-    .replace(/\n/g, '<br/>');
+  let html: string;
+  if (content.trimStart().startsWith('<')) {
+    html = content;
+  } else {
+    // Legacy plain-text markdown
+    html = content
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/^#{3} (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^#{2} (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      .replace(/^---$/gm, '<hr/>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+      .replace(/\n/g, '<br/>');
+  }
+  return sanitize(html);
 }
 
 // TipTap editor
