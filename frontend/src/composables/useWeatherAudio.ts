@@ -1,4 +1,5 @@
 import type { WeatherType } from 'src/pixi/WeatherLayer';
+import { toAudioVolume } from 'src/utils/audioVolume';
 
 // Maps weather type → ambient loop sound file in /sounds/weather/
 const WEATHER_SOUNDS: Partial<Record<WeatherType, string>> = {
@@ -19,7 +20,7 @@ export function useWeatherAudio() {
   let loopEl: HTMLAudioElement | null = null;
 
   function _effectiveVolume(stageVol: number, localVol: number): number {
-    return Math.max(0, Math.min(1, stageVol * localVol));
+    return toAudioVolume(stageVol * localVol);
   }
 
   function play(type: WeatherType, soundEnabled: boolean, stageVol: number, localVol: number): void {

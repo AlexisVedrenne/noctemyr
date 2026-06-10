@@ -2,6 +2,7 @@ import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader'
 import type { YTPlayer } from './ytApiLoader';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { toAudioVolume } from 'src/utils/audioVolume';
 
 export function useAmbientAudio() {
   let audioEl: HTMLAudioElement | null = null;
@@ -27,7 +28,7 @@ export function useAmbientAudio() {
   function playFile(url: string, volume: number, loop: boolean) {
     const el = new Audio(url);
     el.loop = loop;
-    el.volume = Math.max(0, Math.min(1, volume));
+    el.volume = toAudioVolume(volume);
     audioEl = el;
     el.play().catch(() => {
       scheduleAutoplayRetry(() => { el.play().catch(() => {}); });
@@ -53,7 +54,7 @@ export function useAmbientAudio() {
         playerVars: { autoplay: 1, controls: 0, mute: 0, ...loopParams },
         events: {
           onReady: (e) => {
-            const vol = Math.round(Math.max(0, Math.min(1, volume)) * 100);
+            const vol = Math.round(toAudioVolume(volume) * 100);
             e.target.setVolume(vol);
             e.target.playVideo();
             // schedule retry in case YouTube autoplay was blocked
@@ -86,10 +87,10 @@ export function useAmbientAudio() {
   }
 
   function setVolume(v: number) {
-    const clamped = Math.max(0, Math.min(1, v));
-    if (audioEl) audioEl.volume = clamped;
+    const vol = toAudioVolume(v);
+    if (audioEl) audioEl.volume = vol;
     if (ytPlayer) {
-      try { ytPlayer.setVolume(Math.round(clamped * 100)); } catch { /* ignore */ }
+      try { ytPlayer.setVolume(Math.round(vol * 100)); } catch { /* ignore */ }
     }
   }
 

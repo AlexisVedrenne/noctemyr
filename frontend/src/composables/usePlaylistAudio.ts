@@ -2,6 +2,7 @@ import { loadYouTubeAPI, createYTPlayer, extractYoutubeId } from './ytApiLoader'
 import type { YTPlayer } from './ytApiLoader';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { toAudioVolume } from 'src/utils/audioVolume';
 
 // Module-level singleton — one active track at a time
 let audioEl: HTMLAudioElement | null = null;
@@ -27,7 +28,7 @@ function stopAll() {
 function playFile(url: string, volume: number, loop: boolean, onEnded?: () => void) {
   audioEl = new Audio(url);
   audioEl.loop = loop;
-  audioEl.volume = Math.max(0, Math.min(1, volume));
+  audioEl.volume = toAudioVolume(volume);
   if (!loop && onEnded) {
     audioEl.addEventListener('ended', onEnded, { once: true });
   }
@@ -54,7 +55,7 @@ function playYoutube(url: string, volume: number, loop: boolean, onEnded?: () =>
       playerVars: { autoplay: 1, controls: 0, mute: 0, ...loopParams },
       events: {
         onReady: (e) => {
-          e.target.setVolume(Math.round(Math.max(0, Math.min(1, volume)) * 100));
+          e.target.setVolume(Math.round(toAudioVolume(volume) * 100));
           e.target.playVideo();
         },
         onStateChange: (e) => {
@@ -80,10 +81,10 @@ export function usePlaylistAudio() {
   }
 
   function setVolume(v: number) {
-    const clamped = Math.max(0, Math.min(1, v));
-    if (audioEl) audioEl.volume = clamped;
+    const vol = toAudioVolume(v);
+    if (audioEl) audioEl.volume = vol;
     if (ytPlayer) {
-      try { ytPlayer.setVolume(Math.round(clamped * 100)); } catch { /* ignore */ }
+      try { ytPlayer.setVolume(Math.round(vol * 100)); } catch { /* ignore */ }
     }
   }
 
