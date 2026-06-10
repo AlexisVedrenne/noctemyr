@@ -1,4 +1,5 @@
 ﻿using Noctaris.DTOs.User;
+using Noctaris.Helpers;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -11,6 +12,7 @@ namespace Noctaris.DTOs.Auth
         public string Pseudo { get; set; }
 
         [Required]
+        [StrongPassword]
         [JsonPropertyName("password")]
         public string Password { get; set; }
 

@@ -77,8 +77,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
         policy.WithOrigins(frontendOrigins)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
+              .WithHeaders("Content-Type", "Authorization", "X-Client-Id")
+              .WithMethods("GET", "POST", "PUT", "DELETE")
               .AllowCredentials());
 });
 

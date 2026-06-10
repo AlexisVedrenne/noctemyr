@@ -237,16 +237,24 @@ namespace Noctaris.Services.Auth
 
         public async Task ResetPassword(ResetPasswordDto dto)
         {
+            // Atomic mark-as-used: prevents race condition where two requests
+            // both see !Used before either commits.
+            var updated = await _context.PasswordResetTokens
+                .Where(t => t.Token == dto.Token && !t.Used && t.ExpiresAt > DateTime.UtcNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Used, true));
+
+            if (updated == 0)
+                throw new AppException("Lien invalide ou expiré.", 400);
+
             var resetToken = await _context.PasswordResetTokens
                 .Include(t => t.User)
-                .FirstOrDefaultAsync(t => t.Token == dto.Token && !t.Used);
+                .FirstOrDefaultAsync(t => t.Token == dto.Token);
 
-            if (resetToken == null || resetToken.ExpiresAt < DateTime.UtcNow)
+            if (resetToken?.User == null)
                 throw new AppException("Lien invalide ou expiré.", 400);
 
             var hasher = new PasswordHasher<User>();
             resetToken.User.Password = hasher.HashPassword(resetToken.User, dto.NewPassword);
-            resetToken.Used = true;
             await _context.SaveChangesAsync();
         }
 
