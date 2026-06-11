@@ -8,6 +8,15 @@
           <q-icon name="mdi-account-cog" size="16px" />
         </div>
         <div class="header-title">Configurer le personnage</div>
+        <q-btn
+          flat round dense
+          icon="mdi-book-open-page-variant-outline"
+          color="primary"
+          size="sm"
+          @click="openSheet"
+        >
+          <q-tooltip>Ouvrir la fiche de personnage</q-tooltip>
+        </q-btn>
         <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" @click="onDialogCancel" />
       </div>
 
@@ -84,6 +93,29 @@
                   </template>
                 </q-select>
               </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label">Dossier</div>
+              <div class="field-desc">Regroupe ce personnage dans un dossier de la liste des acteurs. Optionnel.</div>
+              <q-select
+                v-model="form.folderId"
+                :options="characterFolderOptions"
+                label="Dossier"
+                outlined dense dark color="primary"
+                emit-value map-options
+                clearable
+                class="dialog-input q-mt-sm"
+              >
+                <template #prepend>
+                  <q-icon name="mdi-folder-outline" color="primary" size="18px" />
+                </template>
+                <template #no-option>
+                  <q-item>
+                    <q-item-section class="text-grey-5 text-caption">Aucun dossier — créez-en un depuis le panneau Acteurs</q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
             </div>
 
             <div class="field-group">
@@ -428,8 +460,12 @@ import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
+import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
+import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import dialog from 'src/plugin/dialog';
+import session from 'src/plugin/localStorage';
 
 const props = defineProps<{ character: CharacterDto }>();
 defineEmits([...useDialogPluginComponent.emits]);
@@ -472,7 +508,40 @@ const form = ref({
   isLore: false as boolean,
   hideNameForPlayers: false as boolean,
   wardrobeFolderId: null as string | null,
+  folderId: null as string | null,
 });
+
+// Options dossiers en cascade ("Parent / Enfant")
+const characterFolderOptions = computed(() => {
+  const byParent = new Map<string | null, CharacterFolderDto[]>();
+  for (const f of characterStore.getFolders) {
+    const key = f.parentFolderId ?? null;
+    const arr = byParent.get(key) ?? [];
+    arr.push(f);
+    byParent.set(key, arr);
+  }
+  const options: { label: string; value: string }[] = [];
+  function walk(parentId: string | null, prefix: string) {
+    for (const f of (byParent.get(parentId) ?? []).sort((a, b) => a.name.localeCompare(b.name))) {
+      const label = prefix ? `${prefix} / ${f.name}` : f.name;
+      options.push({ label, value: f.id });
+      walk(f.id, label);
+    }
+  }
+  walk(null, '');
+  return options;
+});
+
+function openSheet() {
+  const isMJ = campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster';
+  dialog.showDialogComponent(CharacterSheetDialog, () => {}, {
+    character: props.character,
+    isMJ,
+    currentUserId: session.getUser()?.id ?? null,
+    campaignCharacters: characterStore.getCharacters,
+    gameSystemKey: campaignStore.currentCampaign?.gameSystemKey ?? null,
+  });
+}
 
 const typeOptions = computed(() =>
   characterTypeStore.getCharacterTypes.map((t) => ({ label: t.name, value: t.id })),
@@ -535,7 +604,11 @@ onMounted(async () => {
   form.value.isLore = c.isLore ?? false;
   form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
   form.value.wardrobeFolderId = c.wardrobeFolderId || null;
+  form.value.folderId = c.folderId || null;
   creatingFolder.value = { entityId: c.id, entityType: 'Character', name: null, parentId: null };
+  if (characterStore.getFolders.length === 0 && campaignStore.currentCampaignId) {
+    await characterStore.fetchFolders(campaignStore.currentCampaignId);
+  }
   await refresh();
 });
 
@@ -587,6 +660,7 @@ async function submit() {
       isLore: form.value.isLore,
       hideNameForPlayers: form.value.hideNameForPlayers,
       wardrobeFolderId: form.value.wardrobeFolderId || undefined,
+      folderId: form.value.folderId || null,
       campaign: { id: campaignStore.currentCampaignId as string },
       inventory: props.character.inventory,
       tokens: props.character.tokens,

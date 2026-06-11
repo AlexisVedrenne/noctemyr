@@ -15,6 +15,7 @@ namespace Noctaris.Data
         public DbSet<MapStage> MapStages { get; set; }
         public DbSet<CharacterType> CharacterTypes { get; set; }
         public DbSet<Character> Characters { get; set; }
+        public DbSet<CharacterFolder> CharacterFolders { get; set; }
         public DbSet<Token> Tokens { get; set; }
         public DbSet<ChatMessage> ChatMessages { get; set; }
         public DbSet<CampaignUserRole> CampaignRoles { get; set; }
@@ -76,6 +77,25 @@ namespace Noctaris.Data
                 .HasOne(c => c.Owner)
                 .WithMany(u => u.Characters)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Dossiers de personnages
+            modelBuilder.Entity<CharacterFolder>()
+                .HasOne(f => f.Campaign)
+                .WithMany()
+                .HasForeignKey(f => f.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CharacterFolder>()
+                .HasOne(f => f.ParentFolder)
+                .WithMany(f => f.SubFolders)
+                .HasForeignKey(f => f.ParentFolderId)
+                .OnDelete(DeleteBehavior.Cascade); // Supprimer un dossier supprime ses sous-dossiers
+
+            modelBuilder.Entity<Character>()
+                .HasOne(c => c.Folder)
+                .WithMany(f => f.Characters)
+                .HasForeignKey(c => c.FolderId)
+                .OnDelete(DeleteBehavior.SetNull); // Supprimer un dossier → persos hors dossier
 
             modelBuilder.Entity<CampaignUserRole>()
                 .HasOne(r => r.Campaign)

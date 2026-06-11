@@ -12,5 +12,12 @@ namespace Noctaris.Repositories.CharacterRepo
         Task<ICollection<Character>> FetchAllByCampaignIdAsync(Guid campaignId);
         Task<ICollection<Character>> FetchLoreByWorldAsync(Guid worldId);
         Task<ICollection<Character>> FetchAllByWorldAsync(Guid worldId);
+
+        // Dossiers de personnages
+        Task<ICollection<CharacterFolder>> FetchFoldersByCampaignAsync(Guid campaignId);
+        Task<CharacterFolder?> FetchFolderByIdAsync(Guid id);
+        Task<CharacterFolder> CreateFolderAsync(CharacterFolder folder);
+        Task UpdateFolderAsync(CharacterFolder folder);
+        Task DeleteFolderAsync(CharacterFolder folder);
     }
 }

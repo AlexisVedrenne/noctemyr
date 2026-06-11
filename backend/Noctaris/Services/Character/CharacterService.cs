@@ -185,6 +185,15 @@ namespace Noctaris.Services.CharacterService
                 character.Name = characterDto.Name;
                 character.IsLore = characterDto.IsLore;
                 character.HideNameForPlayers = characterDto.HideNameForPlayers;
+
+                // --- Dossier d'organisation ---
+                if (characterDto.FolderId.HasValue)
+                {
+                    var folder = await _characterRepository.FetchFolderByIdAsync(characterDto.FolderId.Value);
+                    if (folder == null || folder.CampaignId != character.Campaign.Id)
+                        throw new AppException("Dossier introuvable dans cette campagne.", 404);
+                }
+                character.FolderId = characterDto.FolderId;
                 character.Inventory = characterDto.Inventory ?? string.Empty;
                 character.MediaFileId = characterDto.MediaFileId;
                 character.TokenMediaFileId = characterDto.TokenMediaFileId;
@@ -268,6 +277,105 @@ namespace Noctaris.Services.CharacterService
                 throw new Exception("Impossible de récupérer les personnages.", ex);
             }
         }
+        // ─── Dossiers de personnages ───────────────────────────────
+
+        public async Task<ICollection<CharacterFolderDto>> FetchFoldersByCampaign(Guid campaignId)
+        {
+            try
+            {
+                var folders = await _characterRepository.FetchFoldersByCampaignAsync(campaignId);
+                return _mapper.Map<ICollection<CharacterFolderDto>>(folders);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de récupérer les dossiers de personnages.", ex); }
+        }
+
+        public async Task<CharacterFolderDto> CreateFolder(CharacterFolderDto folderDto)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(folderDto.Name))
+                    throw new AppException("Le nom du dossier est requis.", 400);
+
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(folderDto.CampaignId);
+                if (campaign == null)
+                    throw new AppException("Cette campagne n'existe pas.", 404);
+
+                if (folderDto.ParentFolderId.HasValue)
+                {
+                    var parent = await _characterRepository.FetchFolderByIdAsync(folderDto.ParentFolderId.Value);
+                    if (parent == null || parent.CampaignId != folderDto.CampaignId)
+                        throw new AppException("Dossier parent introuvable dans cette campagne.", 404);
+                }
+
+                var folder = new CharacterFolder
+                {
+                    CampaignId = folderDto.CampaignId,
+                    Name = folderDto.Name.Trim(),
+                    ParentFolderId = folderDto.ParentFolderId,
+                };
+                await _characterRepository.CreateFolderAsync(folder);
+                return _mapper.Map<CharacterFolderDto>(folder);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de créer le dossier.", ex); }
+        }
+
+        public async Task<CharacterFolderDto> UpdateFolder(CharacterFolderDto folderDto)
+        {
+            try
+            {
+                var folder = await _characterRepository.FetchFolderByIdAsync(folderDto.Id);
+                if (folder == null)
+                    throw new AppException("Dossier introuvable.", 404);
+
+                if (string.IsNullOrWhiteSpace(folderDto.Name))
+                    throw new AppException("Le nom du dossier est requis.", 400);
+
+                if (folderDto.ParentFolderId.HasValue)
+                {
+                    if (folderDto.ParentFolderId.Value == folder.Id)
+                        throw new AppException("Un dossier ne peut pas être son propre parent.", 400);
+
+                    var parent = await _characterRepository.FetchFolderByIdAsync(folderDto.ParentFolderId.Value);
+                    if (parent == null || parent.CampaignId != folder.CampaignId)
+                        throw new AppException("Dossier parent introuvable dans cette campagne.", 404);
+
+                    // Garde anti-cycle : remonte la chaîne des parents
+                    var cursor = parent;
+                    while (cursor.ParentFolderId.HasValue)
+                    {
+                        if (cursor.ParentFolderId.Value == folder.Id)
+                            throw new AppException("Déplacement impossible : cela créerait un cycle de dossiers.", 400);
+                        cursor = await _characterRepository.FetchFolderByIdAsync(cursor.ParentFolderId.Value);
+                        if (cursor == null) break;
+                    }
+                }
+
+                folder.Name = folderDto.Name.Trim();
+                folder.ParentFolderId = folderDto.ParentFolderId;
+                await _characterRepository.UpdateFolderAsync(folder);
+                return _mapper.Map<CharacterFolderDto>(folder);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de mettre à jour le dossier.", ex); }
+        }
+
+        public async Task DeleteFolder(Guid id)
+        {
+            try
+            {
+                var folder = await _characterRepository.FetchFolderByIdAsync(id);
+                if (folder == null)
+                    throw new AppException("Dossier introuvable.", 404);
+
+                // Cascade DB : sous-dossiers supprimés, personnages remis hors dossier (SetNull)
+                await _characterRepository.DeleteFolderAsync(folder);
+            }
+            catch (AppException) { throw; }
+            catch (Exception ex) { throw new Exception("Impossible de supprimer le dossier.", ex); }
+        }
+
         public async Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId)
         {
             try

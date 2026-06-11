@@ -129,6 +129,9 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("FolderId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("HideNameForPlayers")
                         .HasColumnType("boolean");
 
@@ -219,11 +222,44 @@ namespace Noctaris.Migrations
 
                     b.HasIndex("CampaignId");
 
+                    b.HasIndex("FolderId");
+
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("TypeId");
 
                     b.ToTable("Characters");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CharacterFolder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ParentFolderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("ParentFolderId");
+
+                    b.ToTable("CharacterFolders");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>
@@ -1883,6 +1919,11 @@ namespace Noctaris.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Noctaris.Entities.CharacterFolder", "Folder")
+                        .WithMany("Characters")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Noctaris.Entities.User", "Owner")
                         .WithMany("Characters")
                         .HasForeignKey("OwnerId")
@@ -1896,9 +1937,29 @@ namespace Noctaris.Migrations
 
                     b.Navigation("Campaign");
 
+                    b.Navigation("Folder");
+
                     b.Navigation("Owner");
 
                     b.Navigation("Type");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CharacterFolder", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.CharacterFolder", "ParentFolder")
+                        .WithMany("SubFolders")
+                        .HasForeignKey("ParentFolderId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("ParentFolder");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.ChatMessage", b =>
@@ -2392,6 +2453,13 @@ namespace Noctaris.Migrations
                     b.Navigation("InventoryItems");
 
                     b.Navigation("Tokens");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CharacterFolder", b =>
+                {
+                    b.Navigation("Characters");
+
+                    b.Navigation("SubFolders");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>

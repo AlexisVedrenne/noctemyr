@@ -14,6 +14,10 @@
           <q-icon name="mdi-close" size="14px" />
         </button>
       </div>
+      <button class="btn-folder" @click="openFolderForm(null, null)">
+        <q-icon name="mdi-folder-plus-outline" size="16px" />
+        <q-tooltip>Nouveau dossier</q-tooltip>
+      </button>
       <button class="btn-create" @click="onCreateCharacter">
         <q-icon name="mdi-plus" size="16px" />
         <span>Acteur</span>
@@ -40,111 +44,88 @@
     <div class="section-divider" />
 
     <!-- Liste -->
-    <div class="actors-list">
+    <div
+      class="actors-list"
+      @dragover.prevent
+      @drop="onDropToRoot"
+    >
 
-      <div v-if="filteredCharacters.length === 0" class="empty-state">
+      <div
+        v-if="filteredCharacters.length === 0 && characterStore.getFolders.length === 0"
+        class="empty-state"
+      >
         <q-icon name="mdi-account-off-outline" size="28px" class="empty-icon" />
         <div class="empty-text">Aucun personnage</div>
         <div class="empty-sub">Créez un acteur ou affinez le filtre</div>
       </div>
 
-      <div
-        v-for="character in filteredCharacters"
-        :key="character.id"
-        class="actor-item"
-        draggable="true"
-        @dragstart="onDragStart($event, character)"
-        @dblclick="onConfigure(character)"
-      >
-        <!-- Avatar -->
-        <div class="actor-avatar">
-          <img
-            v-if="character.mediaFileId"
-            :src="mediaUrl(character.mediaFileId, true)"
-            class="avatar-img"
-          />
-          <q-icon v-else name="mdi-account" size="18px" class="avatar-icon" />
-        </div>
+      <!-- Filtre actif → liste plate -->
+      <template v-if="isFiltering">
+        <ActorRow
+          v-for="character in filteredCharacters"
+          :key="character.id"
+          :character="character"
+        />
+      </template>
 
-        <!-- Info -->
-        <div class="actor-info">
-          <div class="actor-name">{{ character.name }}</div>
-          <div class="actor-owner">{{ character.owner?.pseudo || 'Sans joueur' }}</div>
-        </div>
-
-        <!-- Badges -->
-        <div class="actor-badges">
-          <span v-if="isOnStage(character.id)" class="badge-stage">
-            <q-icon name="mdi-map-marker" size="10px" />
-            Scène
-          </span>
-          <span v-if="character.type?.name" class="badge-type">
-            {{ character.type.name }}
-          </span>
-        </div>
-
-        <!-- Actions hover -->
-        <div class="actor-actions" @click.stop>
-          <button
-            v-if="!isOnStage(character.id) && currentStage"
-            class="action-btn action-btn--primary"
-            @click="spawnOnStage(character.id)"
-          >
-            <q-icon name="mdi-map-marker-plus" size="14px" />
-            <q-tooltip>Placer sur la scène</q-tooltip>
-          </button>
-          <button class="action-btn" @click="onConfigure(character)">
-            <q-icon name="mdi-cog-outline" size="14px" />
-            <q-tooltip>Configurer</q-tooltip>
-          </button>
-          <button class="action-btn action-btn--danger" @click="onDelete(character)">
-            <q-icon name="mdi-delete-outline" size="14px" />
-            <q-tooltip>Supprimer</q-tooltip>
-          </button>
-        </div>
-
-        <!-- Drag hint -->
-        <q-icon name="mdi-drag-vertical" size="14px" class="drag-handle" />
-
-        <q-menu context-menu>
-          <div class="ctx-menu">
-            <button
-              v-if="!isOnStage(character.id) && currentStage"
-              class="ctx-item"
-              @click="spawnOnStage(character.id)"
-            >
-              <q-icon name="mdi-map-marker-plus" size="14px" />
-              Placer sur la scène
-            </button>
-            <button class="ctx-item" @click="onConfigure(character)">
-              <q-icon name="mdi-cog-outline" size="14px" />
-              Configurer
-            </button>
-            <div class="ctx-divider" />
-            <button class="ctx-item ctx-item--danger" @click="onDelete(character)">
-              <q-icon name="mdi-delete-outline" size="14px" />
-              Supprimer
-            </button>
-          </div>
-        </q-menu>
-      </div>
+      <!-- Sinon → arbre de dossiers + personnages racine -->
+      <template v-else>
+        <ActorFolderTree :parent-id="null" :depth="0" />
+        <ActorRow
+          v-for="character in rootCharacters"
+          :key="character.id"
+          :character="character"
+        />
+      </template>
 
     </div>
+
+    <!-- Mini-form dossier -->
+    <q-dialog v-model="folderFormOpen">
+      <div class="folder-form">
+        <div class="folder-form-title">
+          <q-icon :name="editingFolder ? 'mdi-pencil-outline' : 'mdi-folder-plus-outline'" size="16px" />
+          {{ editingFolder ? 'Renommer le dossier' : (folderFormParentId ? 'Nouveau sous-dossier' : 'Nouveau dossier') }}
+        </div>
+        <div v-if="folderFormParentName" class="folder-form-parent">
+          <q-icon name="mdi-folder-outline" size="13px" />
+          Dans : {{ folderFormParentName }}
+        </div>
+        <q-input
+          v-model="folderFormName"
+          label="Nom du dossier"
+          outlined dense dark color="primary"
+          autofocus
+          class="dialog-input"
+          @keyup.enter="submitFolderForm"
+        />
+        <div class="folder-form-actions">
+          <button class="btn-cancel-sm" @click="folderFormOpen = false">Annuler</button>
+          <q-btn
+            unelevated no-caps dense
+            color="primary"
+            :label="editingFolder ? 'Enregistrer' : 'Créer'"
+            :disable="!folderFormName.trim()"
+            :loading="folderFormLoading"
+            @click="submitFolderForm"
+          />
+        </div>
+      </div>
+    </q-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, provide } from 'vue';
 import { CharacterStore } from 'src/stores/character';
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { CampaignStore } from 'src/stores/campaign';
-import { MapStore } from 'src/stores/map';
-import { TokenStore } from 'src/stores/token';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import dialog from 'src/plugin/dialog';
 import CharacterForm from 'src/components/form/character/CharacterForm.vue';
-import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
-import { mediaUrl } from 'src/utils/mediaUrl';
+import ActorRow from 'src/components/game/ActorRow.vue';
+import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
 
 const search = ref('');
 const selectedType = ref<string | null>(null);
@@ -152,11 +133,14 @@ const selectedType = ref<string | null>(null);
 const characterStore = CharacterStore();
 const characterTypeStore = CharacterTypeStore();
 const campaignStore = CampaignStore();
-const mapStore = MapStore();
-const tokenStore = TokenStore();
 
+onMounted(() => {
+  if (campaignStore.currentCampaignId) {
+    void characterStore.fetchFolders(campaignStore.currentCampaignId);
+  }
+});
 
-const currentStage = computed(() => mapStore.currentStage);
+const isFiltering = computed(() => search.value.trim().length > 0 || selectedType.value !== null);
 
 const filteredCharacters = computed(() => {
   let list = characterStore.getCharacters;
@@ -166,28 +150,87 @@ const filteredCharacters = computed(() => {
   return list;
 });
 
-function isOnStage(characterId?: string | null): boolean {
-  if (!characterId || !currentStage.value?.id) return false;
-  const tokens = tokenStore.getTokensByStage(currentStage.value.id);
-  return tokens.some((t) => t.character?.id === characterId);
+const rootCharacters = computed(() =>
+  characterStore.getCharacters.filter((c) => !c.folderId),
+);
+
+// ─── Dossiers ──────────────────────────────────────────
+const collapsedFolders = ref<Set<string>>(new Set());
+
+function onDropToRoot(e: DragEvent) {
+  const raw = e.dataTransfer?.getData('application/x-noctaris-character');
+  if (!raw) return;
+  let id: string;
+  try {
+    ({ id } = JSON.parse(raw) as { id: string });
+  } catch {
+    return;
+  }
+  const character = characterStore.getCharacters.find((c) => c.id === id);
+  if (!character?.folderId) return;
+  void characterStore.updateCharacter(
+    { ...character, folderId: null } as CharacterDto,
+    campaignStore.currentCampaignId as string,
+  );
 }
 
-async function spawnOnStage(characterId?: string | null) {
-  if (!characterId || !currentStage.value?.id) return;
-  const cx = Math.floor((currentStage.value.width ?? 500) / 2);
-  const cy = Math.floor((currentStage.value.height ?? 500) / 2);
-  await tokenStore.createToken(characterId, currentStage.value.id, {
-    positionX: cx,
-    positionY: cy,
-    rotation: 0,
-  });
+// ─── Mini-form dossier ─────────────────────────────────
+const folderFormOpen = ref(false);
+const folderFormLoading = ref(false);
+const folderFormName = ref('');
+const folderFormParentId = ref<string | null>(null);
+const editingFolder = ref<CharacterFolderDto | null>(null);
+
+const folderFormParentName = computed(() => {
+  if (!folderFormParentId.value || editingFolder.value) return null;
+  return characterStore.getFolders.find((f) => f.id === folderFormParentId.value)?.name ?? null;
+});
+
+function openFolderForm(folder: CharacterFolderDto | null, parentId: string | null) {
+  editingFolder.value = folder;
+  folderFormName.value = folder?.name ?? '';
+  // Parent fixé par le contexte (clic droit "Nouveau sous-dossier") — jamais éditable
+  folderFormParentId.value = folder?.parentFolderId ?? parentId;
+  folderFormOpen.value = true;
 }
 
-function onDragStart(e: DragEvent, character: CharacterDto) {
-  if (!e.dataTransfer) return;
-  e.dataTransfer.setData('application/x-noctaris-character', JSON.stringify({ id: character.id }));
-  e.dataTransfer.effectAllowed = 'copy';
+async function submitFolderForm() {
+  const name = folderFormName.value.trim();
+  if (!name || !campaignStore.currentCampaignId) return;
+  try {
+    folderFormLoading.value = true;
+    if (editingFolder.value) {
+      await characterStore.updateFolder({
+        ...editingFolder.value,
+        name,
+        parentFolderId: folderFormParentId.value,
+      });
+    } else {
+      await characterStore.createFolder(campaignStore.currentCampaignId, name, folderFormParentId.value);
+    }
+    folderFormOpen.value = false;
+  } finally {
+    folderFormLoading.value = false;
+  }
 }
+
+function onDeleteFolder(folder: CharacterFolderDto) {
+  dialog.showDialog(
+    'Attention',
+    `Supprimer le dossier '${folder.name}' ? Les sous-dossiers seront supprimés, les personnages resteront (hors dossier).`,
+    'Confirmer et supprimer',
+    async () => {
+      await characterStore.deleteFolder(folder.id, campaignStore.currentCampaignId as string);
+    },
+    `Suppression de ${folder.name}...`,
+  );
+}
+
+provide('actorFolderActions', {
+  openFolderForm,
+  onDeleteFolder,
+  collapsedFolders,
+});
 
 function onCreateCharacter() {
   dialog.showDialogComponent(CharacterForm, async () => {
@@ -195,22 +238,6 @@ function onCreateCharacter() {
       await characterStore.fetchAllByCampaign(campaignStore.currentCampaignId);
     }
   });
-}
-
-function onConfigure(character: CharacterDto) {
-  dialog.showDialogComponent(CharacterConfigDialog, () => {}, { character });
-}
-
-function onDelete(character: CharacterDto) {
-  dialog.showDialog(
-    'Attention',
-    `Supprimer le personnage '${character.name}' ?`,
-    'Confirmer et supprimer',
-    async () => {
-      await characterStore.deleteCharacter(character.id, campaignStore.currentCampaignId as string);
-    },
-    `Suppression de ${character.name}...`,
-  );
 }
 </script>
 
@@ -292,6 +319,20 @@ function onDelete(character: CharacterDto) {
   transform: translateY(-1px);
 }
 
+.btn-folder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.12);
+  color: #A5B4FC;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+}
+.btn-folder:hover { background: rgba(99, 102, 241, 0.22); color: #C7D2FE; }
+
 /* ─── Type filters ───────────────────────────────────── */
 .type-filters {
   display: flex;
@@ -365,158 +406,47 @@ function onDelete(character: CharacterDto) {
   color: rgba(165, 180, 252, 0.35);
 }
 
-/* ─── Actor item ─────────────────────────────────────── */
-.actor-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px 7px 12px;
-  cursor: grab;
-  transition: background 120ms;
-  position: relative;
-}
-.actor-item:hover { background: rgba(99, 102, 241, 0.08); }
-.actor-item:active { cursor: grabbing; }
-
-.actor-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.avatar-img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-icon { color: rgba(165, 180, 252, 0.40); }
-
-.actor-info { flex: 1; min-width: 0; }
-.actor-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: #EEF2FF;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.actor-owner {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(165, 180, 252, 0.45);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.actor-badges {
+/* ─── Mini-form dossier ──────────────────────────────── */
+.folder-form {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.badge-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  color: #34D399;
-  background: rgba(52, 211, 153, 0.10);
-  border: 1px solid rgba(52, 211, 153, 0.22);
-  border-radius: 6px;
-  padding: 1px 5px;
-}
-
-.badge-type {
-  display: inline-flex;
-  align-items: center;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  color: rgba(165, 180, 252, 0.55);
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  border-radius: 6px;
-  padding: 1px 5px;
-}
-
-/* Drag handle */
-.drag-handle {
-  color: rgba(165, 180, 252, 0.18);
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.actor-item:hover .drag-handle { opacity: 1; }
-
-/* Actions hover */
-.actor-actions {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
-  flex-shrink: 0;
-}
-.actor-item:hover .actor-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* ─── Action buttons ─────────────────────────────────── */
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.50);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.action-btn:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
-.action-btn--primary { color: rgba(99, 102, 241, 0.70); }
-.action-btn--primary:hover { background: rgba(99, 102, 241, 0.20); color: #818CF8; }
-.action-btn--danger { color: rgba(248, 113, 113, 0.50); }
-.action-btn--danger:hover { background: rgba(239, 68, 68, 0.15); color: #F87171; }
-
-/* ─── Context menu ───────────────────────────────────── */
-.ctx-menu {
+  gap: 12px;
+  width: 320px;
+  max-width: 92vw;
+  padding: 16px;
   background: rgba(20, 17, 56, 0.95);
   border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 10px;
-  padding: 4px;
-  min-width: 180px;
+  border-radius: 14px;
+  color: #EEF2FF;
 }
-.ctx-item {
+.folder-form-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: none;
-  background: transparent;
-  border-radius: 7px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(238, 242, 255, 0.80);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
+  font-family: 'Gloock', serif;
+  font-size: 14px;
 }
-.ctx-item:hover { background: rgba(99, 102, 241, 0.15); color: #EEF2FF; }
-.ctx-item--danger { color: rgba(248, 113, 113, 0.70); }
-.ctx-item--danger:hover { background: rgba(239, 68, 68, 0.12); color: #F87171; }
-.ctx-divider { height: 1px; background: rgba(167, 139, 250, 0.10); margin: 4px 6px; }
+.folder-form-parent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: rgba(165, 180, 252, 0.60);
+}
+.folder-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.btn-cancel-sm {
+  background: none;
+  border: none;
+  color: rgba(165, 180, 252, 0.60);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-cancel-sm:hover { color: #EEF2FF; }
 </style>

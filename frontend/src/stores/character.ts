@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import notify from 'src/plugin/notify';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
@@ -12,12 +13,14 @@ export const CharacterStore = defineStore('character', {
     ownedCharacters: [] as CharacterDto[],
     currentCharacters: [] as CharacterDto[],
     loreCharacters: [] as CharacterDto[],
+    folders: [] as CharacterFolderDto[],
   }),
 
   getters: {
     getOwnedCharacters: (state) => state.ownedCharacters,
     getCharacters: (state) => state.currentCharacters,
     getLoreCharacters: (state) => state.loreCharacters,
+    getFolders: (state) => state.folders,
   },
 
   actions: {
@@ -156,6 +159,60 @@ export const CharacterStore = defineStore('character', {
         }
       }
     },
+    async fetchFolders(campaignId: string) {
+      try {
+        const { data } = await api.get(`${baseUrl}/folders/campaign/${campaignId}`);
+        this.folders = data as CharacterFolderDto[];
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        }
+      }
+    },
+
+    async createFolder(campaignId: string, name: string, parentFolderId?: string | null) {
+      try {
+        await api.post(`${baseUrl}/folders`, { id: undefined, campaignId, name, parentFolderId: parentFolderId ?? null });
+        await this.fetchFolders(campaignId);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        }
+      }
+    },
+
+    async updateFolder(folder: CharacterFolderDto) {
+      try {
+        await api.put(`${baseUrl}/folders`, folder);
+        await this.fetchFolders(folder.campaignId);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        }
+      }
+    },
+
+    async deleteFolder(folderId: string, campaignId: string) {
+      try {
+        await api.delete(`${baseUrl}/folders/${folderId}`);
+        await this.fetchFolders(campaignId);
+        // Sous-dossiers supprimés en cascade + persos remis hors dossier côté serveur
+        await this.fetchAllByCampaign(campaignId);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+        } else if (error instanceof Error) {
+          notify.errorNotify(error.message);
+        }
+      }
+    },
+
     async createCharacter(characterDto: CharacterDto, campaignId?: string) {
       try {
         const { data } = await api.post(`${baseUrl}`, characterDto);

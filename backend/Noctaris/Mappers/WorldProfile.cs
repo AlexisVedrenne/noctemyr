@@ -33,6 +33,7 @@ namespace Noctaris.Mappers
             CreateMap<CharacterTokenDto, Character>().ReverseMap();
             CreateMap<CharacterVisionConfigDto, Character>().ReverseMap();
             CreateMap<CharacterTypeDto, CharacterType>().ReverseMap();
+            CreateMap<CharacterFolderDto, CharacterFolder>().ReverseMap();
 
             CreateMap<ChatMessage, ChatMessageDto>()
                 .ForMember(d => d.SenderUserId, opt => opt.MapFrom(s => s.UserId));

@@ -18,5 +18,11 @@ namespace Noctaris.Services.CharacterService
         Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, Guid userId, string? originClientId);
         Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId);
         Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId);
+
+        // Dossiers de personnages
+        Task<ICollection<CharacterFolderDto>> FetchFoldersByCampaign(Guid campaignId);
+        Task<CharacterFolderDto> CreateFolder(CharacterFolderDto folderDto);
+        Task<CharacterFolderDto> UpdateFolder(CharacterFolderDto folderDto);
+        Task DeleteFolder(Guid id);
     }
 }

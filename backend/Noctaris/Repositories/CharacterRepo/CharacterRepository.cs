@@ -138,6 +138,74 @@ namespace Noctaris.Repositories.CharacterRepo
             }
         }
 
+        public async Task<ICollection<CharacterFolder>> FetchFoldersByCampaignAsync(Guid campaignId)
+        {
+            try
+            {
+                return await _context.CharacterFolders
+                    .Where(f => f.CampaignId == campaignId)
+                    .OrderBy(f => f.Name)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la récupération des dossiers de personnages : {ex.Message}", ex);
+            }
+        }
+
+        public async Task<CharacterFolder?> FetchFolderByIdAsync(Guid id)
+        {
+            try
+            {
+                return await _context.CharacterFolders.SingleOrDefaultAsync(f => f.Id == id);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la récupération du dossier : {ex.Message}", ex);
+            }
+        }
+
+        public async Task<CharacterFolder> CreateFolderAsync(CharacterFolder folder)
+        {
+            try
+            {
+                _context.CharacterFolders.Add(folder);
+                await _context.SaveChangesAsync();
+                return folder;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la création du dossier : {ex.Message}", ex);
+            }
+        }
+
+        public async Task UpdateFolderAsync(CharacterFolder folder)
+        {
+            try
+            {
+                folder.UpdatedAt = DateTime.UtcNow;
+                _context.CharacterFolders.Update(folder);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la mise à jour du dossier : {ex.Message}", ex);
+            }
+        }
+
+        public async Task DeleteFolderAsync(CharacterFolder folder)
+        {
+            try
+            {
+                _context.CharacterFolders.Remove(folder);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Erreur lors de la suppression du dossier : {ex.Message}", ex);
+            }
+        }
+
         public async Task<ICollection<Character>> FetchAllByWorldAsync(Guid worldId)
         {
             try

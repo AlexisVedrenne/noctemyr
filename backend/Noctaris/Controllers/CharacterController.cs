@@ -181,6 +181,82 @@ public class CharacterController : ControllerBase
         }
     }
 
+    [HttpGet("folders/campaign/{campaignId}")]
+    [Authorize]
+    public async Task<IActionResult> GetFolders([FromRoute] Guid campaignId)
+    {
+        try
+        {
+            var folders = await _characterService.FetchFoldersByCampaign(campaignId);
+            return Ok(folders);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la récupération des dossiers : {ex.Message}" });
+        }
+    }
+
+    [HttpPost("folders")]
+    [Authorize]
+    public async Task<IActionResult> CreateFolder([FromBody] CharacterFolderDto folderDto)
+    {
+        try
+        {
+            var dto = await _characterService.CreateFolder(folderDto);
+            return Ok(new { dto, message = "Dossier créé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la création du dossier : {ex.Message}" });
+        }
+    }
+
+    [HttpPut("folders")]
+    [Authorize]
+    public async Task<IActionResult> UpdateFolder([FromBody] CharacterFolderDto folderDto)
+    {
+        try
+        {
+            var dto = await _characterService.UpdateFolder(folderDto);
+            return Ok(new { dto, message = "Dossier mis à jour." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la mise à jour du dossier : {ex.Message}" });
+        }
+    }
+
+    [HttpDelete("folders/{id}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteFolder([FromRoute] Guid id)
+    {
+        try
+        {
+            await _characterService.DeleteFolder(id);
+            return Ok(new { message = "Dossier supprimé." });
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur lors de la suppression du dossier : {ex.Message}" });
+        }
+    }
+
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteCharacter([FromRoute] Guid id)

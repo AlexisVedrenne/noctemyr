@@ -50,6 +50,10 @@ namespace Noctaris.Entities
         // Affichage
         public bool HideNameForPlayers { get; set; } = false;
 
+        // Organisation (dossier optionnel dans la liste des personnages)
+        public Guid? FolderId { get; set; }
+        public CharacterFolder? Folder { get; set; }
+
         // Fiche de personnage (JSONB — structure définie par le système de jeu)
         public string? SheetData { get; set; }
 

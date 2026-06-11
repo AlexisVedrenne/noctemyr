@@ -98,6 +98,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("hideNameForPlayers")]
         public bool HideNameForPlayers { get; set; } = false;
 
+        // Organisation
+        [JsonPropertyName("folderId")]
+        public Guid? FolderId { get; set; }
+
         // Fiche de personnage
         [JsonPropertyName("sheetData")]
         public string? SheetData { get; set; }
