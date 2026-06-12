@@ -1382,6 +1382,15 @@ function dismissChatToast(id: string) {
 }
 function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
   if (campaignId !== campaign.currentCampaignId) return
+  if (msg.messageType === 3) {
+    playDiceSound()
+    // Roller already sees the full result (type 2) — skip the masked notification for them
+    if (msg.senderUserId !== session.getUser()?.id) {
+      chatStore.addMessage(msg)
+      if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+    }
+    return
+  }
   chatStore.addMessage(msg)
   if (msg.messageType === 1 || msg.messageType === 2) playDiceSound()
   if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)

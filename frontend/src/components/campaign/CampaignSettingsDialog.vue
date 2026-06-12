@@ -93,6 +93,32 @@
             <div class="panel-content">
               <div class="section-block">
                 <div class="section-block-header">
+                  <div class="section-block-title">Lien d'invitation</div>
+                  <div class="section-block-hint">Partagez ce lien pour inviter des joueurs directement dans la campagne.</div>
+                </div>
+                <div class="section-block-body">
+                  <div v-if="inviteLink" class="invite-link-row">
+                    <q-input
+                      :model-value="inviteLink"
+                      readonly outlined dense dark color="primary"
+                      class="dialog-input invite-link-input"
+                    />
+                    <q-btn flat round dense icon="mdi-content-copy" color="purple-3" size="sm" @click="copyInviteLink" title="Copier">
+                      <q-tooltip>Copier</q-tooltip>
+                    </q-btn>
+                  </div>
+                  <q-btn
+                    no-caps class="btn-submit q-mt-xs"
+                    :icon="inviteLink ? 'mdi-refresh' : 'mdi-link-variant'"
+                    :label="inviteLink ? 'Regénérer' : 'Générer un lien'"
+                    :loading="generatingInvite"
+                    @click="generateInviteLink"
+                  />
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-block-header">
                   <div class="section-block-title">Ajouter un joueur</div>
                   <div class="section-block-hint">Identifiant utilisateur + rôle initial.</div>
                 </div>
@@ -318,7 +344,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { useDialogPluginComponent } from 'quasar';
+import { useDialogPluginComponent, useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import { MediaStore } from 'src/stores/media';
@@ -336,6 +362,7 @@ defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef } = useDialogPluginComponent();
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
+const $q = useQuasar();
 const campaignStore = CampaignStore();
 
 const mediaStore = MediaStore();
@@ -450,6 +477,11 @@ onMounted(async () => {
     creatingFolder.value.entityId = props.campaignId;
     folders.value = await mediaStore.fetchAllFolder('Campaign', props.campaignId);
     await campaignStore.fetchAllPlayerInCampaign();
+    const existingToken = await campaignStore.fetchInviteLink(props.campaignId);
+    if (existingToken) {
+      const base = window.location.origin;
+      inviteLink.value = `${base}/#/campaign/join/${existingToken}`;
+    }
   }
 });
 
@@ -529,6 +561,30 @@ async function updateRole(playerId: string, role: string) {
 async function savePlayerProfile(playerId: string, color: string | null, pronouns: string | null) {
   if (!props.campaignId) return;
   await campaignStore.updatePlayerProfile(props.campaignId, playerId, color || null, pronouns || null);
+}
+
+const inviteLink = ref<string | null>(null);
+const generatingInvite = ref(false);
+
+async function generateInviteLink() {
+  if (!props.campaignId) return;
+  generatingInvite.value = true;
+  try {
+    const token = await campaignStore.createInviteLink(props.campaignId);
+    if (token) {
+      const base = window.location.origin;
+      inviteLink.value = `${base}/#/campaign/join/${token}`;
+    }
+  } finally {
+    generatingInvite.value = false;
+  }
+}
+
+function copyInviteLink() {
+  if (!inviteLink.value) return;
+  void navigator.clipboard.writeText(inviteLink.value).then(() => {
+    $q.notify({ type: 'positive', message: 'Lien copié !', timeout: 1500 });
+  });
 }
 </script>
 
@@ -959,5 +1015,17 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
   border-radius: 8px !important;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
   &:hover:not([disabled]) { box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important; transform: translateY(-1px); }
+}
+
+.invite-link-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.invite-link-input {
+  flex: 1;
+  font-size: 11px;
 }
 </style>

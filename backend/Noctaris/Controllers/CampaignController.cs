@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Noctaris.Data;
 using Noctaris.DTOs.World;
+using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Services.CampaignService;
 using System.Security.Claims;
@@ -11,8 +14,10 @@ using System.Linq;
 public class CampaignController : ControllerBase
 {
     private readonly ICampaignService _campaignService;
-    public CampaignController(ICampaignService campaignService)
+    private readonly NoctarisContext _context;
+    public CampaignController(ICampaignService campaignService, NoctarisContext context)
     {
+        _context = context;
         _campaignService = campaignService;
     }
 
@@ -195,6 +200,113 @@ public class CampaignController : ControllerBase
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
             await _campaignService.UpdateCampaignStatus(id, dto.Status, userId, originClientId);
             return Ok(new { message = "Statut mis à jour." });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpGet("{id}/invite")]
+    [Authorize]
+    public async Task<IActionResult> GetInviteLink([FromRoute] Guid id)
+    {
+        try
+        {
+            var userId = GetUserId();
+            var campaign = await _context.Campaigns
+                .Include(c => c.World).ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == id)
+                ?? throw new AppException("Campagne introuvable.", 404);
+
+            var isOwner = campaign.World?.Owner?.Id == userId;
+            var role = await _context.CampaignRoles
+                .FirstOrDefaultAsync(r => r.CampaignId == id && r.UserId == userId);
+            var isMj = isOwner || role?.Name == CampaignRole.GameMaster;
+            if (!isMj) throw new AppException("Accès réservé au maître de jeu.", 403);
+
+            var existing = await _context.CampaignInvitations
+                .FirstOrDefaultAsync(i => i.CampaignId == id && !i.IsRevoked);
+
+            if (existing == null) return Ok(new { token = (string?)null });
+            return Ok(new { token = existing.Token });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPost("{id}/invite")]
+    [Authorize]
+    public async Task<IActionResult> CreateInviteLink([FromRoute] Guid id)
+    {
+        try
+        {
+            var userId = GetUserId();
+            var campaign = await _context.Campaigns
+                .Include(c => c.World).ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == id)
+                ?? throw new AppException("Campagne introuvable.", 404);
+
+            var isOwner = campaign.World?.Owner?.Id == userId;
+            var role = await _context.CampaignRoles
+                .FirstOrDefaultAsync(r => r.CampaignId == id && r.UserId == userId);
+            var isMj = isOwner || role?.Name == CampaignRole.GameMaster;
+            if (!isMj) throw new AppException("Accès réservé au maître de jeu.", 403);
+
+            var existing = await _context.CampaignInvitations
+                .FirstOrDefaultAsync(i => i.CampaignId == id && !i.IsRevoked);
+            if (existing != null)
+            {
+                existing.IsRevoked = true;
+                _context.CampaignInvitations.Update(existing);
+            }
+
+            var invitation = new CampaignInvitation
+            {
+                Id = Guid.NewGuid(),
+                CampaignId = id,
+                Token = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))
+                    .Replace("+", "-").Replace("/", "_").Replace("=", ""),
+                CreatedById = userId,
+                ExpiresAt = new DateTime(9999, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            };
+            _context.CampaignInvitations.Add(invitation);
+            await _context.SaveChangesAsync();
+            return Ok(new { token = invitation.Token });
+        }
+        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
+        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+    }
+
+    [HttpPost("join/{token}")]
+    [Authorize]
+    public async Task<IActionResult> JoinViaCampaignInvite([FromRoute] string token)
+    {
+        try
+        {
+            var userId = GetUserId();
+            var invitation = await _context.CampaignInvitations
+                .Include(i => i.Campaign).ThenInclude(c => c.World).ThenInclude(w => w.Owner)
+                .FirstOrDefaultAsync(i => i.Token == token && !i.IsRevoked)
+                ?? throw new AppException("Lien d'invitation invalide.", 404);
+
+            var alreadyMember = await _context.CampaignRoles
+                .AnyAsync(r => r.CampaignId == invitation.CampaignId && r.UserId == userId);
+            var isOwner = invitation.Campaign.World?.Owner?.Id == userId;
+
+            if (!alreadyMember && !isOwner)
+            {
+                _context.CampaignRoles.Add(new CampaignUserRole
+                {
+                    Id = Guid.NewGuid(),
+                    CampaignId = invitation.CampaignId,
+                    UserId = userId,
+                    Name = CampaignRole.Player,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                });
+                await _context.SaveChangesAsync();
+            }
+
+            return Ok(new { campaignId = invitation.CampaignId });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
         catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }

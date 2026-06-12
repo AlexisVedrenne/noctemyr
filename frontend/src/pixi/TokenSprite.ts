@@ -31,6 +31,7 @@ export class TokenSprite extends Container {
   private imageSprite: Sprite | null = null;
   private loadedUrl = '';
   private selectionGfx: Graphics;
+  private ringGfx: Graphics;
   private badgesContainer: Container;
   private nameText: Text;
   private fallbackText: Text;
@@ -40,11 +41,13 @@ export class TokenSprite extends Container {
   private nameKey = '';
   private auraKey = '';
   private badgesKey = '';
+  private ringKey = '';
 
   private animActive = false;
   private phase = Math.random() * Math.PI * 2;
   private animType = 'none';
   private animSpeed = 0.018;
+  private animColor = 0xffffff;
   private ticker: Ticker;
   private tickFn: () => void;
 
@@ -77,6 +80,7 @@ export class TokenSprite extends Container {
     this.auraGfx = new Graphics();
     this.tokenGfx = new Graphics();
     this.selectionGfx = new Graphics();
+    this.ringGfx = new Graphics();
     this.badgesContainer = new Container();
     this.nameText = new Text({
       text: '',
@@ -106,6 +110,7 @@ export class TokenSprite extends Container {
     this.addChild(this.auraGfx);
     this.addChild(this.tokenGfx);
     this.addChild(this.selectionGfx);
+    this.addChild(this.ringGfx);
     this.addChild(this.badgesContainer);
     this.addChild(this.nameText);
 
@@ -160,6 +165,7 @@ export class TokenSprite extends Container {
 
     const conditions = token.conditions ?? [];
     this.drawAura(conditions, pxW, pxH);
+    this.drawRing(conditions, pxW, pxH);
     this.drawBadges(conditions, pxW);
     this.updateAnimation(conditions);
   }
@@ -345,18 +351,48 @@ export class TokenSprite extends Container {
     });
   }
 
+  private drawRing(conditions: TokenConditionDto[], w: number, h: number): void {
+    const animCond = conditions.find((c) => {
+      const t = c.conditionDefinition?.animationType;
+      return !!t && t !== 'none';
+    });
+    const adef = animCond?.conditionDefinition;
+    const key = adef ? `${adef.color}|${w.toFixed(1)}|${h.toFixed(1)}` : '';
+    if (key === this.ringKey) return;
+    this.ringKey = key;
+    this.ringGfx.clear();
+    if (!adef) return;
+    const color = parseInt(adef.color.replace('#', ''), 16);
+    const cx = PAD + w / 2;
+    const cy = PAD + h / 2;
+    const rx = w / 2 + 4;
+    const ry = h / 2 + 4;
+    this.ringGfx.ellipse(cx, cy, rx, ry).stroke({ color, width: 2.5, alpha: 0.9 });
+  }
+
   private updateAnimation(conditions: TokenConditionDto[]): void {
-    const animCond = conditions.find((c) => c.conditionDefinition?.animationType !== 'none');
+    const animCond = conditions.find((c) => {
+      const t = c.conditionDefinition?.animationType;
+      return !!t && t !== 'none';
+    });
     if (!animCond?.conditionDefinition) {
       if (this.animActive) {
         this.ticker.remove(this.tickFn);
         this.animActive = false;
+        // Reset ring and aura state
+        this.ringGfx.alpha = 1;
+        this.ringGfx.x = 0;
+        this.auraGfx.alpha = 1;
+        this.auraGfx.scale.set(1);
+        this.auraGfx.x = 0;
+        this.tokenGfx.x = 0;
       }
       return;
     }
     const def = animCond.conditionDefinition;
     this.animType = def.animationType;
     this.animSpeed = ANIM_SPEEDS[def.animationSpeed] ?? 0.018;
+    this.animColor = parseInt(def.color.replace('#', ''), 16);
     if (!this.animActive) {
       this.ticker.add(this.tickFn);
       this.animActive = true;
@@ -368,19 +404,26 @@ export class TokenSprite extends Container {
     const v = Math.sin(this.phase);
     switch (this.animType) {
       case 'pulse':
+        this.ringGfx.alpha = 0.4 + v * 0.6;
+        this.ringGfx.scale.set(1 + v * 0.06);
         this.auraGfx.alpha = 0.5 + v * 0.45;
         this.auraGfx.scale.set(1 + v * 0.07);
         break;
       case 'glow':
+        this.ringGfx.alpha = 0.2 + v * 0.8;
         this.auraGfx.alpha = 0.3 + v * 0.5;
         break;
       case 'shake':
+        this.tokenGfx.x = v * 3;
+        this.ringGfx.x = v * 3;
         this.auraGfx.x = v * 3;
         break;
       case 'flash':
+        this.ringGfx.alpha = (this.phase % (Math.PI * 2)) < Math.PI ? 1 : 0;
         this.auraGfx.alpha = (this.phase % (Math.PI * 2)) < Math.PI ? 0.55 : 0;
         break;
       case 'rotate':
+        this.ringGfx.rotation += this.animSpeed * 0.5;
         this.auraGfx.rotation += this.animSpeed * 0.5;
         break;
     }

@@ -62,9 +62,9 @@ export const STAT_LABELS: Record<StatKey, string> = {
 
 export const STAT_COVERS: Record<StatKey, string> = {
   force:        'Frapper · Briser · Projeter · Soulever',
-  agilite:      'Esquiver · Acrobaties · Précision · Discrétion',
+  agilite:      'Esquiver · Acrobaties · Réagir · Discrétion',
   intelligence: 'Analyse · Déduction · Magie · Stratégie',
-  instinct:     'Percevoir · Réagir · Survivre · Pister',
+  instinct:     'Percevoir · Précision · Survivre · Pister',
   presence:     'Intimider · Persuader · Inspirer',
   vitalite:     'Endurer · Tenir debout · Récupérer',
 }

@@ -293,6 +293,36 @@ export const CampaignStore = defineStore('campaign', {
         }
       }
     },
+    async fetchInviteLink(campaignId: string): Promise<string | null> {
+      try {
+        const { data } = await api.get(`${baseUrl}/${campaignId}/invite`);
+        return (data.token as string | null) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    async createInviteLink(campaignId: string): Promise<string | null> {
+      try {
+        const { data } = await api.post(`${baseUrl}/${campaignId}/invite`);
+        return data.token as string;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la génération du lien.');
+        }
+        return null;
+      }
+    },
+    async joinViaCampaignInvite(token: string): Promise<string | null> {
+      try {
+        const { data } = await api.post(`${baseUrl}/join/${token}`);
+        return data.campaignId as string;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Lien invalide ou expiré.');
+        }
+        return null;
+      }
+    },
   },
 });
 

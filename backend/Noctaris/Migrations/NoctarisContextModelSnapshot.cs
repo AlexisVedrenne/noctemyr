@@ -81,6 +81,43 @@ namespace Noctaris.Migrations
                     b.ToTable("Campaigns");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CampaignInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("CampaignInvitations");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.CampaignUserRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1890,6 +1927,25 @@ namespace Noctaris.Migrations
                     b.Navigation("Cover");
 
                     b.Navigation("World");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CampaignInvitation", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CampaignUserRole", b =>

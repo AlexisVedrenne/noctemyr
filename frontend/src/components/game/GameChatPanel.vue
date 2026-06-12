@@ -33,7 +33,7 @@
             <span v-else>→ {{ whisperTargetName(msg.targetUserId) }}</span>
           </span>
           <!-- Secret roll badge -->
-          <span v-if="msg.messageType === 2" class="chat-secret-badge">
+          <span v-if="msg.messageType === 2 || msg.messageType === 3" class="chat-secret-badge">
             <q-icon name="mdi-eye-off" size="10px" /> secret
           </span>
           <span class="chat-time">{{ formatTime(msg.createdAt) }}</span>
@@ -62,7 +62,7 @@
                   :class="{
                     'dice-die--crit':    msg.diceFormula?.startsWith('1d20') && die === 20,
                     'dice-die--fail':    msg.diceFormula?.startsWith('1d20') && die === 1,
-                    'dice-die--success': isD10Roll(msg.diceFormula) && die <= 5,
+                    'dice-die--success': isD10Roll(msg.diceFormula) && die >= 5,
                   }"
                 >{{ die }}</span>
               </div>
@@ -86,6 +86,13 @@
                 'dice-total--crit': isCrit(msg),
                 'dice-total--fail': isFumble(msg),
               }">= {{ msg.diceTotal }}</span>
+            </div>
+          </template>
+          <!-- Secret roll notification (type 3) — result hidden from non-roller -->
+          <template v-else-if="msg.messageType === 3">
+            <div class="dice-roll dice-roll--masked">
+              <span class="dice-formula">🎲 {{ msg.diceFormula }}</span>
+              <span class="dice-masked"><q-icon name="mdi-eye-off" size="11px" /> Résultat masqué</span>
             </div>
           </template>
           <div v-else class="chat-content" v-html="renderMarkdown(msg.content)"></div>
@@ -203,7 +210,7 @@ const players = computed<OwnerDto[]>(() => {
 });
 
 const filteredMessages = computed(() => {
-  if (rollFilter.value === 'rolls') return chatStore.messages.filter((m) => m.messageType === 1 || m.messageType === 2);
+  if (rollFilter.value === 'rolls') return chatStore.messages.filter((m) => m.messageType === 1 || m.messageType === 2 || m.messageType === 3);
   if (rollFilter.value === 'messages') return chatStore.messages.filter((m) => m.messageType === 0);
   return chatStore.messages;
 });
@@ -256,7 +263,7 @@ function isD10Roll(formula: string | null | undefined): boolean {
 }
 
 function countSuccesses(details: number[]): number {
-  return details.filter(d => d <= 5).length;
+  return details.filter(d => d >= 5).length;
 }
 
 function cleanDiceLabel(label: string | null | undefined): string {
@@ -670,5 +677,19 @@ defineExpose({ quickRoll });
 
   &--crit { color: #FBBF24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.50); }
   &--fail { color: #F87171; }
+}
+
+.dice-roll--masked {
+  opacity: 0.75;
+}
+
+.dice-masked {
+  font-size: 11px;
+  color: #6b7280;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 </style>

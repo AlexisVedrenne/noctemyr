@@ -85,7 +85,7 @@ import LogoView from 'src/components/graphic/LogoView.vue';
 import ForgotPasswordDialog from 'src/components/form/user/ForgotPasswordDialog.vue';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 
 const q = useQuasar();
 
@@ -98,6 +98,7 @@ const loading = ref(false);
 const isRememberMe = ref(false);
 const authStore = AuthStore();
 const router = useRouter();
+const route = useRoute();
 
 onMounted(() => {
   const value = session.getSouvenir();
@@ -112,7 +113,8 @@ async function submit() {
     loading.value = true;
     const id = await authStore.login(login.value, isRememberMe.value);
     if (id) {
-      await router.push({ name: 'home' });
+      const redirect = route.query.redirect as string;
+      await router.push(redirect ? redirect : { name: 'home' });
     }
   } finally {
     loading.value = false;

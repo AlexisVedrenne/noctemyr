@@ -20,6 +20,14 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 
+  // --- Invitation campagne ---
+  {
+    path: '/campaign/join/:token',
+    name: 'joinCampaign',
+    meta: { login: true },
+    component: () => import('src/pages/campaign/JoinCampaignPage.vue'),
+  },
+
   // --- App principale (sidebar layout) ---
   {
     path: '/app',

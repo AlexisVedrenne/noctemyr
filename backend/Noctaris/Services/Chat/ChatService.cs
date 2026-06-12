@@ -111,6 +111,22 @@ namespace Noctaris.Services.ChatService
                     var savedSecret = await _chatRepository.CreateAsync(secretMsg);
                     var secret = _mapper.Map<ChatMessageDto>(savedSecret);
                     await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
+
+                    // Notification publique (type 3) : tous voient qu'un jet secret a été lancé, résultat masqué
+                    var notif = new ChatMessageDto
+                    {
+                        Id = Guid.NewGuid(),
+                        Content = roll.Formula,
+                        SenderPseudo = userPseudo,
+                        SenderUserId = userId,
+                        MessageType = 3,
+                        DiceFormula = roll.Formula,
+                        IsShow = true,
+                        CreatedAt = secretMsg.CreatedAt,
+                        UpdatedAt = secretMsg.UpdatedAt,
+                    };
+                    await _realtime.BroadcastMessageCreated(dto.CampaignId.ToString(), notif, originClientId ?? string.Empty);
+
                     return secret;
                 }
                 catch (ArgumentException ex)

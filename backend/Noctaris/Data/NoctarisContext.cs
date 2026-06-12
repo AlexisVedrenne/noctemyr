@@ -44,6 +44,7 @@ namespace Noctaris.Data
         public DbSet<Playlist> Playlists { get; set; }
         public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
         public DbSet<GameSystemDefinition> GameSystemDefinitions { get; set; }
+        public DbSet<CampaignInvitation> CampaignInvitations { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -322,6 +323,22 @@ namespace Noctaris.Data
             modelBuilder.Entity<GameSystemDefinition>()
                 .Property(g => g.ConfigJson)
                 .HasColumnType("jsonb");
+
+            modelBuilder.Entity<CampaignInvitation>()
+                .HasOne(i => i.Campaign)
+                .WithMany()
+                .HasForeignKey(i => i.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CampaignInvitation>()
+                .HasOne(i => i.CreatedBy)
+                .WithMany()
+                .HasForeignKey(i => i.CreatedById)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CampaignInvitation>()
+                .HasIndex(i => i.Token)
+                .IsUnique();
 
             var utcDate = DateTime.SpecifyKind(new DateTime(2025, 1, 1), DateTimeKind.Utc);
 

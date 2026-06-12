@@ -39,7 +39,7 @@ export default defineRouter(function (/* { store, ssrContext } */) {
     if (!to.meta.login && localSession) {
       return next({ name: 'home' });
     } else if (to.meta.login && !localSession) {
-      return next({ name: 'login' });
+      return next({ name: 'login', query: { redirect: to.fullPath } });
     } else if (to.meta.isAdmin) {
       const roles = localSession?.user.roles?.map((r) => r.name) ?? [];
       if (roles.some((r) => r === 'SuperAdmin' || r === 'Admin')) {

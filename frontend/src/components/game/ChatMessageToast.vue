@@ -6,7 +6,7 @@
       :key="toast.id"
       :class="['chat-toast', {
         'chat-toast--roll': toast.messageType === 1,
-        'chat-toast--secret': toast.messageType === 2,
+        'chat-toast--secret': toast.messageType === 2 || toast.messageType === 3,
         'chat-toast--whisper': !!toast.targetUserId,
       }]"
       @click="$emit('open')"
@@ -21,7 +21,7 @@
             <span v-if="toast.targetUserId" class="toast-badge toast-badge--whisper">
               <q-icon name="mdi-lock-outline" size="9px" /> chuchotement
             </span>
-            <span v-else-if="toast.messageType === 2" class="toast-badge toast-badge--secret">
+            <span v-else-if="toast.messageType === 2 || toast.messageType === 3" class="toast-badge toast-badge--secret">
               <q-icon name="mdi-eye-off" size="9px" /> secret
             </span>
           </div>
@@ -57,6 +57,16 @@
                   'toast-dice-total--fail': isFumble(toast),
                 }"
               >= {{ toast.diceTotal }}</span>
+            </div>
+          </template>
+
+          <!-- Secret roll notification (type 3) — masked -->
+          <template v-else-if="toast.messageType === 3">
+            <div class="toast-dice toast-dice--masked">
+              <span class="toast-dice-formula">🎲 {{ toast.diceFormula }}</span>
+              <span class="toast-dice-masked">
+                <q-icon name="mdi-eye-off" size="10px" /> Résultat masqué
+              </span>
             </div>
           </template>
 
@@ -282,6 +292,20 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
   font-size: 0.72rem;
   font-weight: 600;
   color: #FCD34D;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.toast-dice--masked {
+  opacity: 0.75;
+}
+
+.toast-dice-masked {
+  font-size: 0.7rem;
+  color: #6b7280;
+  font-style: italic;
   display: flex;
   align-items: center;
   gap: 3px;
