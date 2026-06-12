@@ -159,10 +159,11 @@ namespace Noctaris.Services.InventoryService
         private static void CheckAccess(InventoryItem item, Guid requesterId)
         {
             bool ownsCharacter = item.Character?.Owner?.Id == requesterId;
+            bool isWorldOwner = item.Character?.Campaign?.World?.Owner?.Id == requesterId;
             bool isGM = item.Character?.Campaign?.CampaignUserRoles?
                 .Any(r => r.UserId == requesterId && r.Name == CampaignRole.GameMaster) ?? false;
 
-            if (!ownsCharacter && !isGM)
+            if (!ownsCharacter && !isWorldOwner && !isGM)
                 throw new AppException("Accès refusé.", 403);
         }
     }
