@@ -79,6 +79,32 @@ export const AdminStore = defineStore('admin', {
         }
       }
     },
+
+    async sendPasswordReset(id: string) {
+      try {
+        await api.post(`${baseUrl}/users/${id}/send-reset`);
+        notify.doneNotify('Email de réinitialisation envoyé.');
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur envoi email');
+        }
+      }
+    },
+
+    async extendInvitation(id: string) {
+      try {
+        const { data } = await api.put(`${baseUrl}/invitations/${id}/extend`);
+        const updated = data as AdminInvitationDto;
+        const idx = this.invitations.findIndex((i) => i.id === id);
+        if (idx !== -1) this.invitations[idx] = updated;
+        notify.doneNotify('Invitation prolongée de 7 jours.');
+        return updated;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          notify.errorNotify(error.response?.data?.message ?? 'Erreur prolongation');
+        }
+      }
+    },
   },
 });
 

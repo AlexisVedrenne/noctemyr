@@ -89,6 +89,16 @@
             <q-tooltip>Copier le lien</q-tooltip>
           </q-btn>
           <q-btn
+            v-if="inv.isExpired && !inv.used"
+            flat round dense
+            icon="mdi-clock-plus-outline"
+            color="primary"
+            size="sm"
+            @click="extendInvitation(inv)"
+          >
+            <q-tooltip>Prolonger de 7 jours</q-tooltip>
+          </q-btn>
+          <q-btn
             flat round dense
             icon="mdi-cancel"
             color="negative"
@@ -193,6 +203,10 @@ function statusClass(inv: AdminInvitationDto): string {
 function formatDate(iso: string): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+async function extendInvitation(inv: AdminInvitationDto) {
+  await adminStore.extendInvitation(inv.id);
 }
 
 async function copyLink(inv: AdminInvitationDto) {

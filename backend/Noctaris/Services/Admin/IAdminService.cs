@@ -9,5 +9,7 @@ namespace Noctaris.Services.Admin
         Task DeleteUser(Guid userId);
         Task<ICollection<AdminInvitationDto>> GetAllInvitations();
         Task RevokeInvitation(Guid invitationId);
+        Task<AdminInvitationDto> ExtendInvitation(Guid invitationId);
+        Task SendPasswordReset(Guid userId);
     }
 }

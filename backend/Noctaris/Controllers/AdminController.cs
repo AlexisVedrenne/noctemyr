@@ -109,4 +109,40 @@ public class AdminController : ControllerBase
             return StatusCode(500, new { message = e.Message });
         }
     }
+
+    [HttpPost("users/{id}/send-reset")]
+    public async Task<IActionResult> SendPasswordReset(Guid id)
+    {
+        try
+        {
+            await _adminService.SendPasswordReset(id);
+            return NoContent();
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    [HttpPut("invitations/{id}/extend")]
+    public async Task<IActionResult> ExtendInvitation(Guid id)
+    {
+        try
+        {
+            var dto = await _adminService.ExtendInvitation(id);
+            return Ok(dto);
+        }
+        catch (AppException ex)
+        {
+            return StatusCode(ex.StatusCode, new { message = ex.Message });
+        }
+        catch (Exception e)
+        {
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
 }

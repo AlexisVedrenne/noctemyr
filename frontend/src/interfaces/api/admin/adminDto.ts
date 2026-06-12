@@ -13,6 +13,10 @@ export interface AdminUserDto {
 }
 
 export interface AdminUpdateUserDto {
+  pseudo: string;
+  firstName: string;
+  lastName: string;
+  email: string;
   roleIds: string[];
   isEnabled: boolean;
 }

@@ -78,15 +78,6 @@ const sections = computed(() => [
     color: 'amber',
     badge: conditionStore.definitions.length || null,
   },
-  {
-    name: 'character-types',
-    route: { name: 'adminCharacterTypes' },
-    icon: 'mdi-account-cog-outline',
-    title: 'Types de personnage',
-    description: 'Définir les systèmes de jeu et feuilles.',
-    color: 'teal',
-    badge: null,
-  },
 ]);
 
 onMounted(async () => {
