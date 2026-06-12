@@ -12,32 +12,54 @@
         <div class="hero-eyebrow">Panneau de contrôle</div>
         <h1 class="hero-title">Administration</h1>
         <p class="hero-subtitle">Gérez les utilisateurs, invitations, conditions et systèmes de jeu.</p>
+        <div class="hero-stats">
+          <router-link :to="{ name: 'adminUsers' }" class="hero-stat">
+            <span class="hero-stat-value">{{ adminStore.users.length }}</span>
+            <span class="hero-stat-label">utilisateurs</span>
+          </router-link>
+          <div class="hero-stat-sep" />
+          <router-link :to="{ name: 'adminInvitations' }" class="hero-stat">
+            <span class="hero-stat-value">{{ activeInvitations }}</span>
+            <span class="hero-stat-label">invitations actives</span>
+          </router-link>
+          <div class="hero-stat-sep" />
+          <router-link :to="{ name: 'adminConditions' }" class="hero-stat">
+            <span class="hero-stat-value">{{ conditionStore.definitions.length }}</span>
+            <span class="hero-stat-label">conditions</span>
+          </router-link>
+        </div>
       </div>
     </section>
 
-    <!-- Grid de navigation -->
-    <div class="nav-grid">
-      <router-link
-        v-for="section in sections"
-        :key="section.name"
-        :to="section.route"
-        class="nav-card"
-        :class="`nav-card--${section.color}`"
-      >
-        <div class="nav-card-icon-wrap">
-          <q-icon :name="section.icon" size="26px" />
-        </div>
-        <div class="nav-card-body">
-          <div class="nav-card-title">{{ section.title }}</div>
-          <div class="nav-card-desc">{{ section.description }}</div>
-        </div>
-        <div class="nav-card-arrow">
-          <q-icon name="mdi-arrow-right" size="18px" />
-        </div>
-        <div v-if="section.badge !== null" class="nav-card-badge">
-          {{ section.badge }}
-        </div>
-      </router-link>
+    <!-- Sections admin -->
+    <div class="content-area">
+      <div class="section-header">
+        <q-icon name="mdi-view-grid-outline" size="20px" color="primary" style="opacity: 0.75" />
+        <span class="section-title">Sections</span>
+      </div>
+      <div class="nav-grid">
+        <router-link
+          v-for="section in sections"
+          :key="section.name"
+          :to="section.route"
+          class="nav-card"
+          :class="`nav-card--${section.color}`"
+        >
+          <div class="nav-card-icon-wrap">
+            <q-icon :name="section.icon" size="26px" />
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">{{ section.title }}</div>
+            <div class="nav-card-desc">{{ section.description }}</div>
+          </div>
+          <div class="nav-card-arrow">
+            <q-icon name="mdi-arrow-right" size="18px" />
+          </div>
+          <div v-if="section.badge !== null" class="nav-card-badge">
+            {{ section.badge }}
+          </div>
+        </router-link>
+      </div>
     </div>
   </q-page>
 </template>
@@ -46,9 +68,15 @@
 import { computed, onMounted } from 'vue';
 import { AdminStore } from 'src/stores/admin';
 import { ConditionStore } from 'src/stores/condition';
+import { GameSystemStore } from 'src/stores/gameSystem';
 
 const adminStore = AdminStore();
 const conditionStore = ConditionStore();
+const gameSystemStore = GameSystemStore();
+
+const activeInvitations = computed(
+  () => adminStore.invitations.filter((i) => !i.used && !i.isExpired).length
+);
 
 const sections = computed(() => [
   {
@@ -78,6 +106,15 @@ const sections = computed(() => [
     color: 'amber',
     badge: conditionStore.definitions.length || null,
   },
+  {
+    name: 'gameSystems',
+    route: { name: 'adminGameSystems' },
+    icon: 'mdi-dice-d20-outline',
+    title: 'Systèmes de jeu',
+    description: 'Visibilité, ordre et métadonnées des systèmes de jeu.',
+    color: 'teal',
+    badge: gameSystemStore.systems.length || null,
+  },
 ]);
 
 onMounted(async () => {
@@ -85,6 +122,7 @@ onMounted(async () => {
     adminStore.fetchUsers(),
     adminStore.fetchInvitations(),
     conditionStore.fetchDefinitions(),
+    gameSystemStore.fetchAllAdmin(),
   ]);
 });
 </script>
@@ -175,7 +213,69 @@ onMounted(async () => {
   font-family: 'Inter', sans-serif;
   font-size: 14px;
   color: rgba(165, 180, 252, 0.65);
-  margin: 0;
+  margin: 0 0 28px;
+}
+
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 24px 0 0;
+  text-decoration: none;
+  transition: opacity 150ms;
+}
+.hero-stat:first-child { padding-left: 0; }
+.hero-stat:hover { opacity: 0.8; }
+.hero-stat-value {
+  font-family: 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #EEF2FF;
+  line-height: 1;
+}
+.hero-stat-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.60);
+}
+.hero-stat-sep {
+  width: 1px;
+  height: 36px;
+  background: rgba(165, 180, 252, 0.16);
+  margin: 0 24px 0 0;
+  flex-shrink: 0;
+}
+
+/* Content area */
+.content-area {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow:
+    0 2px 12px rgba(99, 102, 241, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+  border-radius: 20px;
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title {
+  font-family: 'Gloock', serif;
+  font-size: 19px;
+  color: #1E1B4B;
 }
 
 /* Grid */

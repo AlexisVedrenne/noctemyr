@@ -148,7 +148,7 @@
             </div>
             <div v-if="systemInfoTarget?.rulesContent" class="system-info-rules">
               <div class="system-info-rules-title">Règles</div>
-              <pre class="system-info-rules-content">{{ systemInfoTarget.rulesContent }}</pre>
+              <div class="system-info-rules-content" v-html="markdownToHtml(systemInfoTarget.rulesContent)" />
             </div>
             <div v-if="!systemInfoTarget?.description && !systemInfoTarget?.rulesContent" class="system-info-empty">
               Aucune description disponible.
@@ -180,6 +180,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
+import { markdownToHtml } from 'src/utils/markdownToHtml';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
@@ -582,21 +583,31 @@ async function submitForm() {
 .system-info-rules-content {
   flex: 1;
   overflow-y: auto;
-  font-family: 'Inter', monospace;
-  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
   line-height: 1.7;
-  color: rgba(238, 242, 255, 0.70);
-  white-space: pre-wrap;
-  word-break: break-word;
+  color: rgba(238, 242, 255, 0.80);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(167, 139, 250, 0.10);
   border-radius: 8px;
-  padding: 12px;
+  padding: 14px 16px;
   margin: 0;
 
   &::-webkit-scrollbar { width: 4px; }
   &::-webkit-scrollbar-track { background: transparent; }
   &::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 2px; }
+
+  :deep(p) { margin: 0 0 0.7em; }
+  :deep(p:last-child) { margin-bottom: 0; }
+  :deep(h1) { font-family: 'Gloock', serif; font-size: 1.15rem; color: #EEF2FF; margin: 0.8em 0 0.4em; }
+  :deep(h2) { font-family: 'Gloock', serif; font-size: 1rem; color: #C4B5FD; margin: 0.7em 0 0.3em; }
+  :deep(h3) { font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600; color: #A78BFA; margin: 0.6em 0 0.25em; }
+  :deep(strong) { color: #EEF2FF; font-weight: 700; }
+  :deep(em) { color: #FBBF24; font-style: italic; }
+  :deep(ul), :deep(ol) { padding-left: 1.4rem; margin: 0.4em 0; }
+  :deep(li) { margin: 0.2em 0; }
+  :deep(blockquote) { border-left: 3px solid rgba(99, 102, 241, 0.50); padding-left: 10px; color: rgba(165, 180, 252, 0.70); margin: 0.5em 0; }
+  :deep(hr) { border: none; border-top: 1px solid rgba(167, 139, 250, 0.20); margin: 0.8em 0; }
 }
 
 .system-info-empty {

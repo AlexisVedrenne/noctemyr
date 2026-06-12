@@ -85,6 +85,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'invitations', name: 'adminInvitations', component: () => import('src/pages/admin/InvitationsPage.vue') },
       { path: 'conditions', name: 'adminConditions', component: () => import('src/pages/admin/ConditionsPage.vue') },
       { path: 'character-types', name: 'adminCharacterTypes', component: () => import('src/pages/admin/CharacterTypesPage.vue') },
+      { path: 'game-systems', name: 'adminGameSystems', component: () => import('src/pages/admin/GameSystemsPage.vue') },
     ],
   },
 
