@@ -1,17 +1,20 @@
 import { shallowRef } from 'vue';
 import { Application } from 'pixi.js';
 
-// Pixi.js 8.14.0 bug: DefaultBatcher.break() calls this._batcher.clear() without null guard.
-// Crashes when GraphicsPipe or FilterPipe calls break() before any sprite has been batched
-// (_batcher is null until the first BatcherPipe.buildStart()). Fix: swallow the null-deref
-// inside BatcherPipe.break() — a no-op when no batch was started is correct behavior.
+// Pixi.js 8.14.0 bug: BatcherPipe.break() calls this._activeBatch.break() without null
+// guard. Crashes when a pipe calls break() before the first BatcherPipe.buildStart()
+// (_activeBatch is undefined until then). Fix: no-op only in that case — nothing is
+// batched yet, so there is nothing to flush. The guard MUST use the real private name
+// (_activeBatch): guarding a non-existent property turns break() into a permanent no-op,
+// which silently reorders non-batched renderables (e.g. ParticleContainer) behind the
+// batched content — symptom: weather particles invisible under the map.
 function _patchBatcherBreak(app: Application): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const batchPipe = (app.renderer as any)?.renderPipes?.batch;
   if (!batchPipe?.break) return;
   const orig = batchPipe.break.bind(batchPipe) as (...args: unknown[]) => void;
   batchPipe.break = function (...args: unknown[]) {
-    if (!(this)._batcher) return;
+    if (!(this)._activeBatch) return;
     orig(...args);
   };
 }
@@ -24,12 +27,16 @@ export function usePixiApp() {
     const h = container.clientHeight || window.innerHeight;
 
     const application = new Application();
+    // antialias off: MSAA is costly on software rendering (SwiftShader) and
+    // near-invisible here (bitmaps + soft gradients). high-performance picks
+    // the dGPU on dual-GPU laptops.
     try {
       await application.init({
         width: w,
         height: h,
         backgroundAlpha: 0,
-        antialias: true,
+        antialias: false,
+        powerPreference: 'high-performance',
       });
     } catch {
       await application.init({
@@ -40,6 +47,8 @@ export function usePixiApp() {
         preference: 'webgl',
       });
     }
+    // Scene is mostly static — no point rendering 144 fps on HFR screens.
+    application.ticker.maxFPS = 60;
     container.appendChild(application.canvas);
     _patchBatcherBreak(application);
     app.value = application;

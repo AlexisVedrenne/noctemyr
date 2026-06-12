@@ -1,4 +1,4 @@
-import { Container, Sprite, Texture, Graphics, type Application, type Ticker } from 'pixi.js';
+import { Container, Particle, ParticleContainer, Texture, Graphics, type Application, type Ticker } from 'pixi.js';
 
 export type WeatherType =
   | 'none'
@@ -27,8 +27,8 @@ export const DEFAULT_WIND_ANGLE: Record<WeatherType, number> = {
   ash:        -3,
 };
 
-interface Particle {
-  sprite: Sprite;
+interface WeatherParticle {
+  p: Particle;
   vx: number;
   vy: number;
 }
@@ -55,17 +55,29 @@ function makeCanvasTexture(draw: (ctx: CanvasRenderingContext2D) => void, w: num
   return Texture.from(canvas);
 }
 
+/** Spawn-time parameters for one particle. */
+interface SpawnSpec {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  alpha: number;
+  scaleX?: number;
+  scaleY?: number;
+  rotation?: number;
+}
+
 export class WeatherLayer {
   readonly container: Container;
 
   private app: Application;
 
-  private particles: Particle[] = [];
+  private particles: WeatherParticle[] = [];
+  private particleContainer: ParticleContainer | null = null;
   private dimOverlay: Graphics | null = null;
   private fogOverlay: Graphics | null = null;
   private flashOverlay: Graphics | null = null;
   private boltGraphics: Graphics | null = null;
-  private tintOverlay: Graphics | null = null;
 
   private currentType: WeatherType = 'none';
   private currentIntensity = 0.5;
@@ -78,11 +90,7 @@ export class WeatherLayer {
   private lightningPhase: 'none' | 'active' = 'none';
   private lightningPhaseTimer = 0;
 
-  private texRain: Texture | null = null;
-  private texSnow: Texture | null = null;
-  private texDust: Texture | null = null;
-  private texAsh: Texture | null = null;
-  private texWind: Texture | null = null;
+  private texCache = new Map<string, Texture>();
 
   /** Called when lightning strikes. */
   onThunder: ((delayMs: number) => void) | null = null;
@@ -113,65 +121,52 @@ export class WeatherLayer {
 
   destroy(): void {
     this._stopTick();
-    this.texRain?.destroy(); this.texRain = null;
-    this.texSnow?.destroy(); this.texSnow = null;
-    this.texDust?.destroy(); this.texDust = null;
-    this.texAsh?.destroy();  this.texAsh  = null;
-    this.texWind?.destroy(); this.texWind = null;
+    for (const tex of this.texCache.values()) tex.destroy();
+    this.texCache.clear();
     this.container.destroy({ children: true });
   }
 
-  // ── Textures ─────────────────────────────────────────────────────────────
+  // ── Textures (cached, lazily created) ─────────────────────────────────────
 
-  private _rain(): Texture {
-    return this.texRain ??= makeCanvasTexture(ctx => {
+  private _rainTex(): Texture {
+    return this._cached('rain', () => makeCanvasTexture(ctx => {
       const g = ctx.createLinearGradient(0, 0, 0, 14);
       g.addColorStop(0, 'rgba(180,210,255,0)');
       g.addColorStop(1, 'rgba(180,210,255,0.85)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 2, 14);
-    }, 2, 14);
+    }, 2, 14));
   }
 
-  private _snow(): Texture {
-    return this.texSnow ??= makeCanvasTexture(ctx => {
+  // Soft radial dot — used by snow, dust and ash (color varies).
+  private _dotTex(key: string, rgb: string, centerAlpha: number): Texture {
+    return this._cached(key, () => makeCanvasTexture(ctx => {
       const g = ctx.createRadialGradient(3, 3, 0, 3, 3, 3);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, `rgba(${rgb},${centerAlpha})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 6, 6);
-    }, 6, 6);
+    }, 6, 6));
   }
 
-  private _dust(): Texture {
-    return this.texDust ??= makeCanvasTexture(ctx => {
-      const g = ctx.createRadialGradient(3, 3, 0, 3, 3, 3);
-      g.addColorStop(0, 'rgba(210,160,80,0.85)');
-      g.addColorStop(1, 'rgba(210,160,80,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 6, 6);
-    }, 6, 6);
-  }
-
-  private _ash(): Texture {
-    return this.texAsh ??= makeCanvasTexture(ctx => {
-      const g = ctx.createRadialGradient(3, 3, 0, 3, 3, 3);
-      g.addColorStop(0, 'rgba(90,85,80,0.85)');
-      g.addColorStop(1, 'rgba(90,85,80,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 6, 6);
-    }, 6, 6);
-  }
-
-  private _wind(): Texture {
-    return this.texWind ??= makeCanvasTexture(ctx => {
+  private _windTex(): Texture {
+    return this._cached('wind', () => makeCanvasTexture(ctx => {
       const g = ctx.createLinearGradient(0, 0, 20, 0);
       g.addColorStop(0, 'rgba(210,215,220,0)');
       g.addColorStop(0.5, 'rgba(210,215,220,0.55)');
       g.addColorStop(1, 'rgba(210,215,220,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 20, 2);
-    }, 20, 2);
+    }, 20, 2));
+  }
+
+  private _cached(key: string, make: () => Texture): Texture {
+    let tex = this.texCache.get(key);
+    if (!tex) {
+      tex = make();
+      this.texCache.set(key, tex);
+    }
+    return tex;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -185,12 +180,13 @@ export class WeatherLayer {
   private _rebuild(): void {
     this._stopTick();
     this.container.removeChildren();
+    this.particleContainer?.destroy();
+    this.particleContainer = null;
     this.particles = [];
     this.dimOverlay = null;
     this.fogOverlay = null;
     this.flashOverlay = null;
     this.boltGraphics = null;
-    this.tintOverlay = null;
     this.lightningPhase = 'none';
     this.fogPhase = 0;
 
@@ -206,38 +202,135 @@ export class WeatherLayer {
     }
 
     const I = this.currentIntensity;
+    const rad = this._rad();
 
     switch (this.currentType) {
-      case 'rain_light':  this._spawnRain(100 + Math.round(200 * I), 12 + 8  * I, false); break;
-      case 'rain_heavy':  this._spawnRain(250 + Math.round(250 * I), 18 + 10 * I, false); break;
-      case 'storm':       this._spawnRain(300 + Math.round(300 * I), 20 + 12 * I, true);  break;
-      case 'fog':         this._buildFog();       break;
-      case 'wind':        this._buildWind();      break;
-      case 'snow':        this._buildSnow(false); break;
-      case 'blizzard':    this._buildSnow(true);  break;
-      case 'sandstorm':   this._buildSandstorm(); break;
-      case 'ash':         this._buildAsh();       break;
+      case 'rain_light':
+        this._spawnRain(100 + Math.round(200 * I), 12 + 8 * I, rad, false);
+        break;
+      case 'rain_heavy':
+        this._spawnRain(250 + Math.round(250 * I), 18 + 10 * I, rad, false);
+        break;
+      case 'storm':
+        this._spawnRain(300 + Math.round(300 * I), 20 + 12 * I, rad, true);
+        break;
+      case 'fog':
+        // Fog uses dimOverlay as base; add animated secondary layer
+        this.fogOverlay = new Graphics();
+        this.container.addChild(this.fogOverlay);
+        this._renderFog();
+        break;
+      case 'wind':
+        this._spawnParticles(this._windTex(), Math.round(60 + 100 * I), () => {
+          const baseSpeed = 5 + Math.random() * 10 * I;
+          return {
+            x: Math.random() * this.W,
+            y: Math.random() * this.H,
+            vx: baseSpeed * Math.sin(rad),
+            vy: baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 0.8,
+            alpha: 0.25 + Math.random() * 0.5,
+            scaleX: 0.8 + Math.random() * 3 * I,
+            scaleY: 1,
+            // Rotate streak texture to align with direction
+            rotation: rad - Math.PI / 2,
+          };
+        });
+        break;
+      case 'snow':
+      case 'blizzard': {
+        const blizzard = this.currentType === 'blizzard';
+        this._spawnParticles(this._dotTex('snow', '255,255,255', 1), Math.round((blizzard ? 280 : 130) * I + 50), () => {
+          const sz = blizzard ? 0.4 + Math.random() * 1.5 : 0.6 + Math.random() * 2;
+          const baseSpeed = blizzard
+            ? (2 + I * 7) * (0.7 + Math.random() * 0.6)
+            : (0.7 + Math.random() * 1.5);
+          return {
+            x: Math.random() * (this.W + 100),
+            y: Math.random() * this.H,
+            vx: baseSpeed * Math.sin(rad),
+            vy: baseSpeed * Math.cos(rad),
+            alpha: 0.6 + Math.random() * 0.4,
+            scaleX: sz,
+            scaleY: sz,
+          };
+        });
+        break;
+      }
+      case 'sandstorm':
+        this._spawnParticles(this._dotTex('dust', '210,160,80', 0.85), Math.round(220 * I + 70), () => {
+          const sz = 0.5 + Math.random() * 3 * I;
+          const baseSpeed = 6 + Math.random() * 12 * I;
+          return {
+            x: Math.random() * (this.W + 300),
+            y: Math.random() * this.H,
+            vx: baseSpeed * Math.sin(rad),
+            vy: baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 2,
+            alpha: 0.35 + Math.random() * 0.55,
+            scaleX: sz,
+            scaleY: sz,
+          };
+        });
+        break;
+      case 'ash':
+        this._spawnParticles(this._dotTex('ash', '90,85,80', 0.85), Math.round(110 * I + 30), () => {
+          const sz = 0.5 + Math.random() * 2;
+          const baseSpeed = 0.4 + Math.random() * 1.2;
+          return {
+            x: Math.random() * this.W,
+            y: Math.random() * this.H,
+            vx: baseSpeed * Math.sin(rad) + (Math.random() - 0.5) * 0.3,
+            vy: baseSpeed * Math.cos(rad),
+            alpha: 0.35 + Math.random() * 0.55,
+            scaleX: sz,
+            scaleY: sz,
+          };
+        });
+        break;
     }
 
     this._startTick();
   }
 
-  private _spawnRain(count: number, speed: number, withLightning: boolean): void {
-    const tex = this._rain();
-    const rad = this._rad();
+  // All particle weather goes through a single ParticleContainer: one draw
+  // call, position-only per-frame upload — far cheaper than N Sprites on CPU.
+  private _spawnParticles(tex: Texture, count: number, make: () => SpawnSpec): void {
+    const pc = new ParticleContainer({
+      dynamicProperties: { position: true, rotation: false, uvs: false, color: false },
+    });
     for (let i = 0; i < count; i++) {
-      const x = Math.random() * (this.W + 200) - 100;
-      const y = Math.random() * this.H;
+      const spec = make();
+      const p = new Particle({
+        texture: tex,
+        x: spec.x,
+        y: spec.y,
+        alpha: spec.alpha,
+        scaleX: spec.scaleX ?? 1,
+        scaleY: spec.scaleY ?? 1,
+        rotation: spec.rotation ?? 0,
+      });
+      pc.addParticle(p);
+      this.particles.push({ p, vx: spec.vx, vy: spec.vy });
+    }
+    // Static properties (scale/rotation/alpha) are only uploaded on explicit
+    // update() — without it particles render with zeroed buffers (invisible).
+    pc.update();
+    this.particleContainer = pc;
+    this.container.addChild(pc);
+  }
+
+  private _spawnRain(count: number, speed: number, rad: number, withLightning: boolean): void {
+    this._spawnParticles(this._rainTex(), count, () => {
       const totalSpeed = speed * (1 + Math.random() * 0.5);
       const vx = totalSpeed * Math.sin(rad);
       const vy = totalSpeed * Math.cos(rad);
-      const s = new Sprite(tex);
-      s.x = x; s.y = y;
-      s.alpha = 0.5 + Math.random() * 0.45;
-      s.rotation = Math.atan2(vx, vy);
-      this.container.addChild(s);
-      this.particles.push({ sprite: s, vx, vy });
-    }
+      return {
+        x: Math.random() * (this.W + 200) - 100,
+        y: Math.random() * this.H,
+        vx, vy,
+        alpha: 0.5 + Math.random() * 0.45,
+        rotation: Math.atan2(vx, vy),
+      };
+    });
 
     if (withLightning) {
       this.flashOverlay = new Graphics();
@@ -251,13 +344,6 @@ export class WeatherLayer {
     }
   }
 
-  private _buildFog(): void {
-    // Fog uses dimOverlay as base; add animated secondary layer
-    this.fogOverlay = new Graphics();
-    this.container.addChild(this.fogOverlay);
-    this._renderFog();
-  }
-
   private _renderFog(): void {
     if (!this.fogOverlay) return;
     const pulse = 0.85 + Math.sin(this.fogPhase) * 0.15;
@@ -265,89 +351,6 @@ export class WeatherLayer {
     this.fogOverlay.clear()
       .rect(0, 0, this.W, this.H)
       .fill({ color: 0xe8f0f4, alpha });
-  }
-
-  private _buildWind(): void {
-    const tex = this._wind();
-    const I = this.currentIntensity;
-    const count = Math.round(60 + 100 * I);
-    const rad = this._rad();
-    for (let i = 0; i < count; i++) {
-      const s = new Sprite(tex);
-      s.x = Math.random() * this.W;
-      s.y = Math.random() * this.H;
-      s.alpha = 0.25 + Math.random() * 0.5;
-      s.scale.set(0.8 + Math.random() * 3 * I, 1);
-      // Rotate streak texture to align with direction
-      s.rotation = rad - Math.PI / 2;
-      const baseSpeed = 5 + Math.random() * 10 * I;
-      const vx = baseSpeed * Math.sin(rad);
-      const vy = baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 0.8;
-      this.particles.push({ sprite: s, vx, vy });
-      this.container.addChild(s);
-    }
-  }
-
-  private _buildSnow(blizzard: boolean): void {
-    const tex = this._snow();
-    const I = this.currentIntensity;
-    const count = Math.round((blizzard ? 280 : 130) * I + 50);
-    const rad = this._rad();
-    for (let i = 0; i < count; i++) {
-      const sz = blizzard ? 0.4 + Math.random() * 1.5 : 0.6 + Math.random() * 2;
-      const baseSpeed = blizzard
-        ? (2 + I * 7) * (0.7 + Math.random() * 0.6)
-        : (0.7 + Math.random() * 1.5);
-      const s = new Sprite(tex);
-      s.x = Math.random() * (this.W + 100);
-      s.y = Math.random() * this.H;
-      s.alpha = 0.6 + Math.random() * 0.4;
-      s.scale.set(sz);
-      const vx = baseSpeed * Math.sin(rad);
-      const vy = baseSpeed * Math.cos(rad);
-      this.particles.push({ sprite: s, vx, vy });
-      this.container.addChild(s);
-    }
-  }
-
-  private _buildSandstorm(): void {
-    const I = this.currentIntensity;
-    const tex = this._dust();
-    const count = Math.round(220 * I + 70);
-    const rad = this._rad();
-    for (let i = 0; i < count; i++) {
-      const sz = 0.5 + Math.random() * 3 * I;
-      const baseSpeed = 6 + Math.random() * 12 * I;
-      const s = new Sprite(tex);
-      s.x = Math.random() * (this.W + 300);
-      s.y = Math.random() * this.H;
-      s.alpha = 0.35 + Math.random() * 0.55;
-      s.scale.set(sz);
-      const vx = baseSpeed * Math.sin(rad);
-      const vy = baseSpeed * Math.cos(rad) + (Math.random() - 0.5) * 2;
-      this.particles.push({ sprite: s, vx, vy });
-      this.container.addChild(s);
-    }
-  }
-
-  private _buildAsh(): void {
-    const I = this.currentIntensity;
-    const tex = this._ash();
-    const count = Math.round(110 * I + 30);
-    const rad = this._rad();
-    for (let i = 0; i < count; i++) {
-      const sz = 0.5 + Math.random() * 2;
-      const baseSpeed = 0.4 + Math.random() * 1.2;
-      const s = new Sprite(tex);
-      s.x = Math.random() * this.W;
-      s.y = Math.random() * this.H;
-      s.alpha = 0.35 + Math.random() * 0.55;
-      s.scale.set(sz);
-      const vx = baseSpeed * Math.sin(rad) + (Math.random() - 0.5) * 0.3;
-      const vy = baseSpeed * Math.cos(rad);
-      this.particles.push({ sprite: s, vx, vy });
-      this.container.addChild(s);
-    }
   }
 
   // ── Lightning ──────────────────────────────────────────────────────────────
@@ -405,14 +408,14 @@ export class WeatherLayer {
     const tick = (ticker: Ticker) => {
       const dt = ticker.deltaMS;
 
-      for (const p of this.particles) {
-        p.sprite.x += p.vx;
-        p.sprite.y += p.vy;
-        const s = p.sprite;
-        if (s.y > this.H + 20)  { s.y = -20;   s.x = Math.random() * (this.W + 200) - 100; }
-        if (s.y < -30)           { s.y = this.H + 10; }
-        if (s.x < -60)           { s.x = this.W + 60;  s.y = Math.random() * this.H; }
-        if (s.x > this.W + 60)   { s.x = -60;          s.y = Math.random() * this.H; }
+      for (const wp of this.particles) {
+        const p = wp.p;
+        p.x += wp.vx;
+        p.y += wp.vy;
+        if (p.y > this.H + 20)  { p.y = -20;   p.x = Math.random() * (this.W + 200) - 100; }
+        if (p.y < -30)           { p.y = this.H + 10; }
+        if (p.x < -60)           { p.x = this.W + 60;  p.y = Math.random() * this.H; }
+        if (p.x > this.W + 60)   { p.x = -60;          p.y = Math.random() * this.H; }
       }
 
       if (this.fogOverlay) {

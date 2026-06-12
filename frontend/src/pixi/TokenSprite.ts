@@ -33,6 +33,13 @@ export class TokenSprite extends Container {
   private selectionGfx: Graphics;
   private badgesContainer: Container;
   private nameText: Text;
+  private fallbackText: Text;
+
+  // Redraw caches — skip expensive Graphics/Text rebuilds when inputs unchanged
+  private fallbackKey = '';
+  private nameKey = '';
+  private auraKey = '';
+  private badgesKey = '';
 
   private animActive = false;
   private phase = Math.random() * Math.PI * 2;
@@ -82,6 +89,19 @@ export class TokenSprite extends Container {
       }),
     });
     this.nameText.anchor.set(0.5, 0);
+
+    this.fallbackText = new Text({
+      text: '',
+      style: new TextStyle({
+        fontFamily: 'sans-serif',
+        fontSize: 50,
+        fill: '#ffffff',
+        fontWeight: '700',
+      }),
+    });
+    this.fallbackText.anchor.set(0.5, 0.5);
+    this.fallbackText.visible = false;
+    this.tokenGfx.addChild(this.fallbackText);
 
     this.addChild(this.auraGfx);
     this.addChild(this.tokenGfx);
@@ -145,7 +165,12 @@ export class TokenSprite extends Container {
   }
 
   private drawFallback(w: number, h: number, name: string, opacity: number, show: boolean): void {
+    const key = show ? `${w.toFixed(1)}|${h.toFixed(1)}|${name}|${opacity}` : '';
+    if (key === this.fallbackKey) return;
+    this.fallbackKey = key;
+
     this.tokenGfx.clear();
+    this.fallbackText.visible = show;
     if (!show) return;
     this.tokenGfx
       .roundRect(PAD, PAD, w, h, 4)
@@ -154,19 +179,9 @@ export class TokenSprite extends Container {
       .roundRect(PAD, PAD, w, h, 4)
       .stroke({ color: 0xffffff, width: 1.5, alpha: opacity * 0.5 });
 
-    const initial = (name?.trim()?.[0] ?? 'T').toUpperCase();
-    const initText = new Text({
-      text: initial,
-      style: new TextStyle({
-        fontFamily: 'sans-serif',
-        fontSize: Math.max(25, Math.min(50, w * 0.45)),
-        fill: '#ffffff',
-        fontWeight: '700',
-      }),
-    });
-    initText.anchor.set(0.5, 0.5);
-    initText.position.set(PAD + w / 2, PAD + h / 2);
-    this.tokenGfx.addChild(initText);
+    this.fallbackText.text = (name?.trim()?.[0] ?? 'T').toUpperCase();
+    this.fallbackText.style.fontSize = Math.max(25, Math.min(50, w * 0.45));
+    this.fallbackText.position.set(PAD + w / 2, PAD + h / 2);
   }
 
   private async loadImage(url: string, w: number, h: number, opacity: number): Promise<void> {
@@ -214,6 +229,8 @@ export class TokenSprite extends Container {
         }
       }
       this.tokenGfx.clear();
+      this.fallbackText.visible = false;
+      this.fallbackKey = '';
     } catch {
       this.loadedUrl = '';
     }
@@ -250,6 +267,9 @@ export class TokenSprite extends Container {
   }
 
   private updateName(displayName: string, w: number, h: number): void {
+    const key = `${displayName}|${w.toFixed(1)}|${h.toFixed(1)}`;
+    if (key === this.nameKey) return;
+    this.nameKey = key;
     this.nameText.text = displayName;
     if (displayName) {
       const fs = Math.max(20, Math.min(50, w * 0.25));
@@ -262,10 +282,15 @@ export class TokenSprite extends Container {
   }
 
   private drawAura(conditions: TokenConditionDto[], w: number, h: number): void {
-    this.auraGfx.clear();
     const auraCond = conditions.find((c) => c.conditionDefinition?.showAura);
-    if (!auraCond?.conditionDefinition) return;
-    const def = auraCond.conditionDefinition;
+    const adef = auraCond?.conditionDefinition;
+    const key = adef ? `${adef.color}|${adef.auraSize}|${w.toFixed(1)}|${h.toFixed(1)}` : '';
+    if (key === this.auraKey) return;
+    this.auraKey = key;
+
+    this.auraGfx.clear();
+    if (!adef) return;
+    const def = adef;
     const offset = AURA_OFFSETS[def.auraSize] ?? 28;
     const cx = PAD + w / 2;
     const cy = PAD + h / 2;
@@ -277,8 +302,14 @@ export class TokenSprite extends Container {
   }
 
   private drawBadges(conditions: TokenConditionDto[], w: number): void {
-    this.badgesContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
     const visible = conditions.filter((c) => c.conditionDefinition).slice(0, 4);
+    const key = visible.length
+      ? `${visible.map((c) => `${c.conditionDefinition?.iconMdi}:${c.conditionDefinition?.color}`).join(',')}|${w.toFixed(1)}`
+      : '';
+    if (key === this.badgesKey) return;
+    this.badgesKey = key;
+
+    this.badgesContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (!visible.length) return;
 
     const bs = Math.max(16, Math.min(32, w * 0.32));

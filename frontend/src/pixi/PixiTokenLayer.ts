@@ -54,8 +54,9 @@ export class PixiTokenLayer {
     }
 
     // Destroy sprites for tokens no longer in the list
+    const tokenIds = new Set(tokens.map((t) => t.id));
     for (const [id, sprite] of this.sprites) {
-      if (!tokens.find((t) => t.id === id)) {
+      if (!tokenIds.has(id)) {
         sprite.destroy({ children: true });
         this.sprites.delete(id);
       }

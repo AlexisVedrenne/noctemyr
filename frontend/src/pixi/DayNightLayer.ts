@@ -4,9 +4,14 @@ import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRaycasting';
-import { makeEraserRT, renderEraserToRT } from 'src/pixi/shaders/radialGradient';
+import { GRADIENT_RT_SCALE, makeEraserRT, renderEraserToRT } from 'src/pixi/shaders/radialGradient';
 
 const PPM = 50;
+
+// Full-map RenderTextures rendered at quarter linear resolution — darkness and
+// light erasers are soft gradients, so scaling the display sprite ×4 is
+// visually identical while dividing VRAM and fill rate by 16.
+const RT_SCALE = 0.25;
 
 function nearbyWallsHash(cx: number, cy: number, range: number, walls: WallDto[]): string {
   return walls
@@ -55,6 +60,15 @@ function interpolate(timeOfDay: number): { r: number; g: number; b: number; opac
   };
 }
 
+/** Normalized light shape shared by token lights and static sources. */
+interface EraserParams {
+  id: string;
+  cx: number;
+  cy: number;
+  range: number;
+  brightPct: number;
+}
+
 interface LightPolygonCacheEntry {
   polygon: { x: number; y: number }[];
   key: string;
@@ -88,6 +102,7 @@ export class DayNightLayer {
     this.darkSprite = new Sprite();
     this.darkSprite.blendMode = 'multiply';
     this.darkSprite.visible = false;
+    this.darkSprite.scale.set(1 / RT_SCALE);
     viewport.addChild(this.darkSprite);
 
     if (mapWidth > 0 && mapHeight > 0) {
@@ -103,8 +118,10 @@ export class DayNightLayer {
     }
     this.eraserCache.clear();
 
-    this.renderTexture = RenderTexture.create({ width: w, height: h });
-    this.eraserRT = RenderTexture.create({ width: w, height: h });
+    const rw = Math.max(1, Math.ceil(w * RT_SCALE));
+    const rh = Math.max(1, Math.ceil(h * RT_SCALE));
+    this.renderTexture = RenderTexture.create({ width: rw, height: rh });
+    this.eraserRT = RenderTexture.create({ width: rw, height: rh });
     this.darkSprite.texture = this.renderTexture;
   }
 
@@ -118,7 +135,7 @@ export class DayNightLayer {
     }
   }
 
-  // No-op: cache keys now embed per-light nearby-wall hashes (same approach as LightLayer),
+  // No-op: cache keys embed per-light nearby-wall hashes (same approach as LightLayer),
   // so invalidation is automatic when wall state changes.
   invalidateLightPolygons(): void {}
 
@@ -152,7 +169,7 @@ export class DayNightLayer {
     }
 
     this.darkSprite.visible = true;
-    this._render(r, g, b, opacity, timeOfDay, tokenLights, staticLights, walls, gridSize);
+    this._render(r, g, b, opacity, tokenLights, staticLights, walls, gridSize);
   }
 
   private _getPolygon(
@@ -162,7 +179,7 @@ export class DayNightLayer {
     walls: WallDto[],
   ): { x: number; y: number }[] {
     const wallHash = nearbyWallsHash(posX, posY, rangePixels, walls);
-    const key = `${id}:${posX.toFixed(1)}:${posY.toFixed(1)}:${rangePixels.toFixed(1)}:${wallHash}`;
+    const key = `${posX.toFixed(1)}:${posY.toFixed(1)}:${rangePixels.toFixed(1)}:${wallHash}`;
     const cached = this.polygonCache.get(id);
     if (cached && cached.key === key) return cached.polygon;
 
@@ -179,24 +196,18 @@ export class DayNightLayer {
    * Re-renders in-place (same RT) when range is unchanged — no alloc/dealloc.
    * Recreates only when range changes (different texture size required).
    */
-  private _getEraserTexture(
-    id: string,
-    cx: number, cy: number,
-    range: number,
-    brightPct: number,
-    walls: WallDto[],
-  ): RenderTexture {
-    const wallHash = nearbyWallsHash(cx, cy, range, walls);
-    const pKey = `${cx.toFixed(1)}:${cy.toFixed(1)}:${range.toFixed(1)}:${brightPct.toFixed(4)}:${wallHash}`;
-    const cached = this.eraserCache.get(id);
+  private _getEraserTexture(p: EraserParams, walls: WallDto[]): RenderTexture {
+    const wallHash = nearbyWallsHash(p.cx, p.cy, p.range, walls);
+    const pKey = `${p.cx.toFixed(1)}:${p.cy.toFixed(1)}:${p.range.toFixed(1)}:${p.brightPct.toFixed(4)}:${wallHash}`;
+    const cached = this.eraserCache.get(p.id);
     if (cached && cached.key === pKey) return cached.rt;
 
     if (cached) {
-      if (cached.range === range) {
+      if (cached.range === p.range) {
         // Same RT size — re-render in-place, no GPU alloc/dealloc
-        const polygon = this._getPolygon(id, cx, cy, range, walls);
-        renderEraserToRT(this.app.renderer, cached.rt, range, brightPct,
-          polygon.length >= 3 ? polygon : undefined, cx, cy);
+        const polygon = this._getPolygon(p.id, p.cx, p.cy, p.range, walls);
+        renderEraserToRT(this.app.renderer, cached.rt, p.range, p.brightPct,
+          polygon.length >= 3 ? polygon : undefined, p.cx, p.cy);
         cached.key = pKey;
         return cached.rt;
       }
@@ -204,16 +215,51 @@ export class DayNightLayer {
       cached.rt.destroy(true);
     }
 
-    const polygon = this._getPolygon(id, cx, cy, range, walls);
-    const rt = makeEraserRT(this.app.renderer, range, brightPct,
-      polygon.length >= 3 ? polygon : undefined, cx, cy);
-    this.eraserCache.set(id, { rt, range, key: pKey });
+    const polygon = this._getPolygon(p.id, p.cx, p.cy, p.range, walls);
+    const rt = makeEraserRT(this.app.renderer, p.range, p.brightPct,
+      polygon.length >= 3 ? polygon : undefined, p.cx, p.cy);
+    this.eraserCache.set(p.id, { rt, range: p.range, key: pKey });
     return rt;
+  }
+
+  private _normalizeLights(
+    tokenLights: TokenDto[],
+    staticLights: LightSourceDto[],
+    gridSize: number,
+  ): EraserParams[] {
+    const half = gridSize / 2;
+    const items: EraserParams[] = [];
+    for (const t of tokenLights) {
+      if (!t.character?.lightEnabled) continue;
+      const range = (t.character.lightRangeMeters ?? 0) * PPM;
+      if (range <= 0) continue;
+      const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
+      items.push({
+        id: `t_${t.id}`,
+        cx: t.positionX + half,
+        cy: t.positionY + half,
+        range,
+        brightPct: Math.max(0, (range - attenuation) / range),
+      });
+    }
+    for (const l of staticLights) {
+      if (!l.isActive) continue;
+      const range = l.rangeMeters * PPM;
+      if (range <= 0) continue;
+      const attPPM = (l.attenuationMeters ?? 0) * PPM;
+      items.push({
+        id: `s_${l.id}`,
+        cx: l.positionX,
+        cy: l.positionY,
+        range,
+        brightPct: Math.max(0, (range - attPPM) / range),
+      });
+    }
+    return items;
   }
 
   private _render(
     r: number, g: number, b: number, opacity: number,
-    _timeOfDay: number,
     tokenLights: TokenDto[],
     staticLights: LightSourceDto[],
     walls: WallDto[],
@@ -224,7 +270,9 @@ export class DayNightLayer {
     const w = this.mapWidth;
     const h = this.mapHeight;
 
+    // Scenes are drawn in map coordinates, scaled down into the quarter-res RTs.
     const eraserScene = new Container();
+    eraserScene.scale.set(RT_SCALE);
 
     const ambient = new Graphics();
     ambient.rect(0, 0, w, h);
@@ -233,42 +281,14 @@ export class DayNightLayer {
 
     const seenIds = new Set<string>();
 
-    for (const t of tokenLights) {
-      if (!t.character?.lightEnabled) continue;
-      const range = (t.character.lightRangeMeters ?? 0) * PPM;
-      if (range <= 0) continue;
-      const half = gridSize / 2;
-      const cx = t.positionX + half;
-      const cy = t.positionY + half;
-      const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
-      const brightPct = Math.max(0, (range - attenuation) / range);
-
-      const id = `t_${t.id}`;
-      seenIds.add(id);
-
-      const rt = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
+    for (const p of this._normalizeLights(tokenLights, staticLights, gridSize)) {
+      seenIds.add(p.id);
+      const rt = this._getEraserTexture(p, walls);
       const eraser = new Sprite(rt);
       eraser.blendMode = 'screen' as BLEND_MODES;
-      eraser.position.set(cx - range, cy - range);
-      eraserScene.addChild(eraser);
-    }
-
-    for (const l of staticLights) {
-      if (!l.isActive) continue;
-      const range = l.rangeMeters * PPM;
-      if (range <= 0) continue;
-      const cx = l.positionX;
-      const cy = l.positionY;
-      const attPPM = (l.attenuationMeters ?? 0) * PPM;
-      const brightPct = Math.max(0, (range - attPPM) / range);
-
-      const id = `s_${l.id}`;
-      seenIds.add(id);
-
-      const rt = this._getEraserTexture(id, cx, cy, range, brightPct, walls);
-      const eraser = new Sprite(rt);
-      eraser.blendMode = 'screen' as BLEND_MODES;
-      eraser.position.set(cx - range, cy - range);
+      // Eraser RTs are downscaled too — compensate to cover range*2 in map coords
+      eraser.scale.set(1 / GRADIENT_RT_SCALE);
+      eraser.position.set(p.cx - p.range, p.cy - p.range);
       eraserScene.addChild(eraser);
     }
 
@@ -277,6 +297,7 @@ export class DayNightLayer {
       if (!seenIds.has(id)) {
         entry.rt.destroy(true);
         this.eraserCache.delete(id);
+        this.polygonCache.delete(id);
       }
     }
 
@@ -285,6 +306,7 @@ export class DayNightLayer {
     eraserScene.destroy({ children: true });
 
     const scene = new Container();
+    scene.scale.set(RT_SCALE);
     const darkness = new Graphics();
     darkness.rect(0, 0, w, h);
     darkness.fill({ color: (r << 16) | (g << 8) | b, alpha: opacity });
@@ -292,6 +314,7 @@ export class DayNightLayer {
 
     const eraserSprite = new Sprite(this.eraserRT);
     eraserSprite.blendMode = 'erase' as BLEND_MODES;
+    eraserSprite.scale.set(1 / RT_SCALE);
     scene.addChild(eraserSprite);
 
     this.app.renderer.render({ container: scene, target: this.renderTexture!, clear: true });

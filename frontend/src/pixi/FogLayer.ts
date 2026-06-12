@@ -21,6 +21,29 @@ export type FogRenderConfig = {
   fogColorHex: string;
 };
 
+// Full-map RTs rendered at half linear resolution (VRAM + fill ÷4). The
+// display sprite is scaled ×2; linear filtering softens polygon edges, which
+// reads as a slight feather on fog boundaries.
+const RT_SCALE = 0.5;
+
+// Fill a vision shape: LOS polygon when available (≥ 3 pts), arc fallback.
+function fillVisionShape(
+  g: Graphics,
+  polygon: { x: number; y: number }[] | undefined,
+  cx: number, cy: number, radius: number, a0: number, a1: number,
+): void {
+  if (polygon && polygon.length >= 3) {
+    g.moveTo(polygon[0]!.x, polygon[0]!.y);
+    for (let i = 1; i < polygon.length; i++) g.lineTo(polygon[i]!.x, polygon[i]!.y);
+    g.closePath();
+  } else {
+    g.moveTo(cx, cy);
+    g.arc(cx, cy, radius, a0, a1);
+    g.closePath();
+  }
+  g.fill({ color: 0xffffff });
+}
+
 // Fog-of-war via RenderTexture + explicit renderer.render().
 //
 // Exploration circles are pre-baked incrementally into `explorationMask`
@@ -49,6 +72,7 @@ export class FogLayer {
 
     this.fogSprite = new Sprite();
     this.fogSprite.visible = false;
+    this.fogSprite.scale.set(1 / RT_SCALE);
     viewport.addChild(this.fogSprite);
 
     if (mapWidth > 0 && mapHeight > 0) {
@@ -56,15 +80,19 @@ export class FogLayer {
     }
   }
 
+  private _rtSize(v: number): number {
+    return Math.max(1, Math.ceil(v * RT_SCALE));
+  }
+
   private _createTexture(w: number, h: number): void {
     this.renderTexture?.destroy(true);
-    this.renderTexture = RenderTexture.create({ width: w, height: h });
+    this.renderTexture = RenderTexture.create({ width: this._rtSize(w), height: this._rtSize(h) });
     this.fogSprite.texture = this.renderTexture;
   }
 
   private _createExplorationMask(w: number, h: number): void {
     this.explorationMask?.destroy(true);
-    this.explorationMask = RenderTexture.create({ width: w, height: h });
+    this.explorationMask = RenderTexture.create({ width: this._rtSize(w), height: this._rtSize(h) });
     this.explorationMaskCount = 0;
   }
 
@@ -83,12 +111,6 @@ export class FogLayer {
     this.fogSprite.visible = visible;
   }
 
-  private _drawArc(g: Graphics, cx: number, cy: number, r: number, a0: number, a1: number): void {
-    g.moveTo(cx, cy);
-    g.arc(cx, cy, r, a0, a1);
-    g.closePath();
-  }
-
   // Incrementally bake new circles into the exploration mask texture.
   // Only circles not yet baked (index >= explorationMaskCount) are drawn.
   // Renders without clear=true so previous circles accumulate.
@@ -99,18 +121,12 @@ export class FogLayer {
     if (newCircles.length === 0) return;
 
     const g = new Graphics();
+    g.scale.set(RT_SCALE);
     for (const c of newCircles) {
       const poly = walls.length > 0
         ? computeVisionPolygon(c.cx, c.cy, c.radius, c.startRad, c.endRad, walls)
         : [];
-      if (poly.length >= 3) {
-        g.moveTo(poly[0]!.x, poly[0]!.y);
-        for (let i = 1; i < poly.length; i++) g.lineTo(poly[i]!.x, poly[i]!.y);
-        g.closePath();
-      } else {
-        this._drawArc(g, c.cx, c.cy, c.radius, c.startRad, c.endRad);
-      }
-      g.fill({ color: 0xffffff });
+      fillVisionShape(g, poly, c.cx, c.cy, c.radius, c.startRad, c.endRad);
     }
     // clear: false → accumulate onto existing mask content
     this.app.renderer.render({ container: g, target: this.explorationMask, clear: false });
@@ -147,7 +163,9 @@ export class FogLayer {
     const w = this.mapWidth;
     const h = this.mapHeight;
 
+    // Scene drawn in map coordinates, scaled down into the half-res RT.
     const scene = new Container();
+    scene.scale.set(RT_SCALE);
 
     // 1. Base fog — full map at unexplored opacity
     const baseFog = new Graphics();
@@ -159,12 +177,14 @@ export class FogLayer {
       // 2. Erase explored areas — pre-baked mask Sprite, single draw call
       const eraseSprite = new Sprite(this.explorationMask);
       eraseSprite.blendMode = 'erase' as BLEND_MODES;
+      eraseSprite.scale.set(1 / RT_SCALE);
       scene.addChild(eraseSprite);
 
       // 3. Re-draw explored areas at lighter opacity using the same mask
       const overlaySprite = new Sprite(this.explorationMask);
       overlaySprite.tint = fogColor;
       overlaySprite.alpha = config.fogExploredOpacity;
+      overlaySprite.scale.set(1 / RT_SCALE);
       scene.addChild(overlaySprite);
     }
 
@@ -172,16 +192,7 @@ export class FogLayer {
     if (this.cachedVisionShapes.length > 0) {
       const eraseVision = new Graphics();
       for (const shape of this.cachedVisionShapes) {
-        if (shape.polygon && shape.polygon.length >= 3) {
-          eraseVision.moveTo(shape.polygon[0]!.x, shape.polygon[0]!.y);
-          for (let i = 1; i < shape.polygon.length; i++) {
-            eraseVision.lineTo(shape.polygon[i]!.x, shape.polygon[i]!.y);
-          }
-          eraseVision.closePath();
-        } else {
-          this._drawArc(eraseVision, shape.cx, shape.cy, shape.radius, shape.startRad, shape.endRad);
-        }
-        eraseVision.fill({ color: 0xffffff });
+        fillVisionShape(eraseVision, shape.polygon, shape.cx, shape.cy, shape.radius, shape.startRad, shape.endRad);
       }
       eraseVision.blendMode = 'erase' as BLEND_MODES;
       scene.addChild(eraseVision);

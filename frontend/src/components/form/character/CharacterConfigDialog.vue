@@ -426,6 +426,18 @@
     </div>
   </q-dialog>
 
+  <CharacterSheetDialog
+    v-if="sheetOpen"
+    v-model="sheetOpen"
+    position="standard"
+    :character="props.character"
+    :is-m-j="isMJ"
+    :current-user-id="currentUserId"
+    :campaign-characters="characterStore.getCharacters"
+    :game-system-key="campaignStore.currentCampaign?.gameSystemKey ?? null"
+    :campaign-id="campaignStore.currentCampaignId ?? null"
+  />
+
   <q-dialog v-model="openMediaExplorer">
     <div class="media-explorer-wrapper">
       <q-tabs v-model="mediaExplorerTab" dense dark align="left" class="picker-tabs">
@@ -464,7 +476,6 @@ import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import dialog from 'src/plugin/dialog';
 import session from 'src/plugin/localStorage';
 
 const props = defineProps<{ character: CharacterDto }>();
@@ -532,15 +543,12 @@ const characterFolderOptions = computed(() => {
   return options;
 });
 
+const sheetOpen = ref(false);
+const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster');
+const currentUserId = computed(() => session.getUser()?.id ?? null);
+
 function openSheet() {
-  const isMJ = campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster';
-  dialog.showDialogComponent(CharacterSheetDialog, () => {}, {
-    character: props.character,
-    isMJ,
-    currentUserId: session.getUser()?.id ?? null,
-    campaignCharacters: characterStore.getCharacters,
-    gameSystemKey: campaignStore.currentCampaign?.gameSystemKey ?? null,
-  });
+  sheetOpen.value = true;
 }
 
 const typeOptions = computed(() =>
