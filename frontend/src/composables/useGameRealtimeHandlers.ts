@@ -120,6 +120,9 @@ export function useGameRealtimeHandlers(
           pixiStageRef.value?.resetFog();
         }
       },
+      onConnectedUsersSnapshot: (_campaignId, userIds) => {
+        campaign.setConnectedUsers(userIds);
+      },
       onUserConnected: (_campaignId, userId) => {
         campaign.userConnected(userId);
       },

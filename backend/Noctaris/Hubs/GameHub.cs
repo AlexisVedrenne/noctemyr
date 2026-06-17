@@ -92,6 +92,7 @@ namespace Noctaris.Hubs
         //Presence
         Task UserConnected(string campaignId, string userId);
         Task UserDisconnected(string campaignId, string userId);
+        Task ConnectedUsersSnapshot(string campaignId, IEnumerable<string> userIds);
         //Speaking
         Task PlayerSpeaking(string stageId, string userId, string tokenId);
         Task PlayerStoppedSpeaking(string stageId, string userId);
@@ -103,6 +104,7 @@ namespace Noctaris.Hubs
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
         private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
         private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _campaignActiveUsers = new();
 
         private readonly ITokenService _tokenService;
         private readonly IMapService _mapService;
@@ -127,6 +129,8 @@ namespace Noctaris.Hubs
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
             {
                 var userId = Context.UserIdentifier ?? "";
+                if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
+                    users.TryRemove(userId, out _);
                 await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
             }
             await base.OnDisconnectedAsync(exception);
@@ -149,7 +153,11 @@ namespace Noctaris.Hubs
             _connectionCampaign[Context.ConnectionId] = campaignId;
             await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
             var userId = Context.UserIdentifier ?? "";
-            await Clients.Group(GroupName("campaign", campaignId)).UserConnected(campaignId, userId);
+            var users = _campaignActiveUsers.GetOrAdd(campaignId, _ => new ConcurrentDictionary<string, byte>());
+            var snapshot = users.Keys.ToList();
+            await Clients.Caller.ConnectedUsersSnapshot(campaignId, snapshot);
+            users.TryAdd(userId, 0);
+            await Clients.OthersInGroup(GroupName("campaign", campaignId)).UserConnected(campaignId, userId);
         }
 
         public async Task LeaveCampaign(string campaignId)
@@ -158,6 +166,8 @@ namespace Noctaris.Hubs
             _connectionCampaign.TryRemove(Context.ConnectionId, out _);
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
             var userId = Context.UserIdentifier ?? "";
+            if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
+                users.TryRemove(userId, out _);
             await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
         }
 

@@ -334,6 +334,9 @@ export const CampaignStore = defineStore('campaign', {
     clearConnectedUsers() {
       this.connectedUserIds = [];
     },
+    setConnectedUsers(userIds: string[]) {
+      this.connectedUserIds = [...new Set(userIds)];
+    },
   },
 });
 

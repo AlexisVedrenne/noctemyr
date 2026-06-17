@@ -251,6 +251,14 @@ namespace Noctaris.Repositories.CampaignRepo
                 .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
         }
 
+        public async Task<User?> GetWorldOwnerAsync(Guid campaignId)
+        {
+            var campaign = await _context.Campaigns
+                .Include(c => c.World).ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == campaignId);
+            return campaign?.World?.Owner;
+        }
+
         public async Task<ICollection<CampaignUserRole>> FetchAllUserRolesInCampaign(Guid campaignId)
         {
             try

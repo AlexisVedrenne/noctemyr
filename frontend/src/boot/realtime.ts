@@ -104,6 +104,7 @@ type Handlers = {
   // Presence
   onUserConnected?: (campaignId: string, userId: string) => void;
   onUserDisconnected?: (campaignId: string, userId: string) => void;
+  onConnectedUsersSnapshot?: (campaignId: string, userIds: string[]) => void;
   // Speaking
   onPlayerSpeaking?: (stageId: string, userId: string, tokenId: string) => void;
   onPlayerStoppedSpeaking?: (stageId: string, userId: string) => void;
@@ -493,6 +494,9 @@ class RealtimeClient {
     });
     this.connection.on('UserDisconnected', (campaignId: string, userId: string) => {
       this.handlers.onUserDisconnected?.(campaignId, userId);
+    });
+    this.connection.on('ConnectedUsersSnapshot', (campaignId: string, userIds: string[]) => {
+      this.handlers.onConnectedUsersSnapshot?.(campaignId, userIds);
     });
     this.connection.on('PlayerSpeaking', (stageId: string, userId: string, tokenId: string) => {
       this.handlers.onPlayerSpeaking?.(stageId, userId, tokenId);

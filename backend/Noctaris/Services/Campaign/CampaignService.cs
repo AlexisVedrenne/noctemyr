@@ -242,7 +242,7 @@ namespace Noctaris.Services.CampaignService
                     throw new AppException("Accès refusé.", 403);
 
                 var roles = await _campaignRepository.FetchAllUserRolesInCampaign(campaignId);
-                return roles.Select(r => new CampaignPlayerDto
+                var result = roles.Select(r => new CampaignPlayerDto
                 {
                     Id = r.User.Id,
                     Pseudo = r.User.Pseudo,
@@ -252,6 +252,20 @@ namespace Noctaris.Services.CampaignService
                     Color = r.Color,
                     Pronouns = r.Pronouns,
                 }).ToList();
+
+                var worldOwner = await _campaignRepository.GetWorldOwnerAsync(campaignId);
+                if (worldOwner != null && !result.Any(p => p.Id == worldOwner.Id))
+                {
+                    result.Add(new CampaignPlayerDto
+                    {
+                        Id = worldOwner.Id,
+                        Pseudo = worldOwner.Pseudo,
+                        FirstName = worldOwner.FirstName,
+                        LastName = worldOwner.LastName,
+                        CampaignRole = "MJ",
+                    });
+                }
+                return result;
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de récupérer les joueurs.", ex); }
