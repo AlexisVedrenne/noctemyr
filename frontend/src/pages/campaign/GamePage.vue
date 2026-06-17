@@ -1091,11 +1091,27 @@ const { play: playPlaylistTrack, stop: stopPlaylistAudio, setVolume: setPlaylist
 const { play: playWeather, stopAll: stopWeatherAudio, setVolume: setWeatherVolume, playThunder } = useWeatherAudio();
 const { musicVolume, ambientVolume: localAmbientVolume, weatherVolume: localWeatherVolume } = useLocalAudioMix();
 
+// Watch on audio source fields (not the full object) — avoids restarting audio on every
+// StageUpdated (day/night, fog, grid…). Fires only when the stage changes or its audio source changes.
 watch(
-  () => map.currentStage,
-  (stage) => {
-    if (stage) {
-      playAmbientStage(stage);
+  () => [
+    map.currentStage?.id ?? null,
+    map.currentStage?.ambientAudioFileId ?? null,
+    map.currentStage?.ambientAudioYoutubeUrl ?? null,
+  ] as const,
+  ([id]) => {
+    const stage = map.currentStage;
+    if (id && stage) playAmbientStage(stage);
+    else stopAmbientAudio();
+  },
+);
+
+// Weather restart on stage switch (weatherType watcher below handles mid-stage changes).
+watch(
+  () => map.currentStage?.id,
+  (id) => {
+    const stage = map.currentStage;
+    if (id && stage) {
       playWeather(
         (stage.weatherType ?? 'none') as WeatherType,
         stage.weatherSoundEnabled ?? true,
@@ -1103,7 +1119,6 @@ watch(
         localWeatherVolume.value,
       );
     } else {
-      stopAmbientAudio();
       stopWeatherAudio();
     }
   },

@@ -347,6 +347,7 @@ Voir `documents/design-vision-light-fog.md` pour les règles de séparation Visi
   - Queue flush globale tokens : `_pendingUpdates + _flushTimer` unique dans `token.ts` → N drags = 1 flush `Promise.all` au lieu de N timers étalés
   - Rate-limit `SendRuler` serveur : 80ms min entre broadcasts par connexion (~12 Hz), `ConcurrentDictionary` nettoyé au disconnect
   - `StageSnapshot` SignalR : switch de scène envoie tokens+walls+lights en 1 event (`RequestStageSnapshot` → `StageSnapshot`). Remplace 2 appels REST séparés. Pins restent REST.
+- **Bug audio coupures ✅ (juin 2026)** — `watch(() => map.currentStage, ...)` dans `GamePage.vue` remplacé par watches sur primitives : `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` pour la météo. L'audio ne coupe plus sur `StageUpdated` non-audio (jour/nuit, brouillard, grille…). Voir `documents/plan-features-audio-tokens-presence.md`.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 
@@ -356,6 +357,7 @@ Voir `documents/design-vision-light-fog.md` pour les règles de séparation Visi
 - `useLocalAudioMix.ts` — seul point de contact entre préférences joueur et les deux couches audio
 - Modèle broadcast : MJ trigger play/stop via REST → SignalR `PlaylistPlay/Stop` → chaque joueur joue localement
 - `playlistStore.ts` — état lecture en cours + CRUD API
+- **⚠️ Piège watches audio (corrigé juin 2026)** — ne jamais watcher `map.currentStage` (objet entier) pour déclencher audio : chaque `StageUpdated` SignalR remplace la référence → `stopAll()` sans reprise. Watcher `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` seul pour la météo. Le watch `weatherType` existant gère les changements en cours de scène.
 
 **Animation glissement tokens (mai 2026) :**
 - `TokenSprite.ts` — `animateTo(x, y)` : tween 220ms ease-out via Ticker Pixi sur chaque sprite
