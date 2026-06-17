@@ -70,9 +70,10 @@ export class TokenSprite extends Container {
   private tweenDuration = 220;
   private tweenTickFn: () => void;
 
-  private speakingGfx: Graphics;
+  private _speakingNode: Container | null = null;
+  private _ripples: Container[] = [];
+  private _ripplePhases = [0, 1 / 3, 2 / 3];
   private speakingActive = false;
-  private speakingPhase = 0;
   private speakingColor = 0x4ade80;
   private speakingKey = '';
   private speakingTickFn: () => void;
@@ -91,7 +92,6 @@ export class TokenSprite extends Container {
     this.tokenGfx = new Graphics();
     this.selectionGfx = new Graphics();
     this.ringGfx = new Graphics();
-    this.speakingGfx = new Graphics();
     this.badgesContainer = new Container();
     this.nameText = new Text({
       text: '',
@@ -122,7 +122,6 @@ export class TokenSprite extends Container {
     this.addChild(this.tokenGfx);
     this.addChild(this.selectionGfx);
     this.addChild(this.ringGfx);
-    this.addChild(this.speakingGfx);
     this.addChild(this.badgesContainer);
     this.addChild(this.nameText);
 
@@ -445,11 +444,32 @@ export class TokenSprite extends Container {
     }
   }
 
+  setSpeakingLayer(layer: Container | null): void {
+    if (this._speakingNode) {
+      this._speakingNode.destroy({ children: true });
+      this._speakingNode = null;
+      this._ripples = [];
+    }
+    if (!layer) return;
+    this._speakingNode = new Container();
+    layer.addChild(this._speakingNode);
+    this._speakingNode.position.set(this.position.x, this.position.y);
+    for (let i = 0; i < 3; i++) {
+      const c = new Container();
+      const g = new Graphics();
+      g.blendMode = 'add';
+      c.addChild(g);
+      this._speakingNode.addChild(c);
+      this._ripples.push(c);
+    }
+  }
+
   setSpeaking(speaking: boolean, color: string): void {
     if (speaking) {
-      console.log('[TokenSprite] setSpeaking TRUE', this.tokenId, color, 'pxW=', this._pxW);
       this.speakingColor = parseInt(color.replace('#', ''), 16);
+      this.speakingKey = '';
       this.drawSpeakingRing(this._pxW, this._pxH);
+      for (const r of this._ripples) r.visible = true;
       if (!this.speakingActive) {
         this.speakingActive = true;
         this.ticker.add(this.speakingTickFn);
@@ -458,35 +478,40 @@ export class TokenSprite extends Container {
       if (this.speakingActive) {
         this.ticker.remove(this.speakingTickFn);
         this.speakingActive = false;
-        this.speakingGfx.alpha = 1;
-        this.speakingGfx.scale.set(1);
       }
-      this.speakingGfx.clear();
+      for (const r of this._ripples) r.visible = false;
       this.speakingKey = '';
     }
   }
 
   private drawSpeakingRing(w: number, h: number): void {
+    if (!this._speakingNode || this._ripples.length === 0) return;
     const key = `${w.toFixed(1)}|${h.toFixed(1)}|${this.speakingColor}`;
     if (key === this.speakingKey) return;
     this.speakingKey = key;
-    this.speakingGfx.clear();
     if (w <= 0 || h <= 0) return;
     const cx = PAD + w / 2;
     const cy = PAD + h / 2;
     const rx = w / 2 + 18;
     const ry = h / 2 + 18;
-    // outer glow
-    this.speakingGfx.ellipse(cx, cy, rx + 6, ry + 6).stroke({ color: this.speakingColor, width: 10, alpha: 0.2 });
-    // main ring
-    this.speakingGfx.ellipse(cx, cy, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
+    for (const c of this._ripples) {
+      c.position.set(cx, cy);
+      const g = c.getChildAt(0) as Graphics;
+      g.clear();
+      g.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
+    }
   }
 
   private animateSpeaking(): void {
-    this.speakingPhase += 0.07;
-    const v = Math.sin(this.speakingPhase);
-    this.speakingGfx.alpha = 0.65 + v * 0.35;
-    this.speakingGfx.scale.set(1 + v * 0.12);
+    if (!this._speakingNode) return;
+    this._speakingNode.position.set(this.position.x, this.position.y);
+    const STEP = 0.011;
+    for (let i = 0; i < this._ripples.length; i++) {
+      this._ripplePhases[i] = (this._ripplePhases[i]! + STEP) % 1;
+      const t = this._ripplePhases[i]!;
+      this._ripples[i]!.scale.set(1 + t * 1.2);
+      this._ripples[i]!.alpha = 0.9 * (1 - t);
+    }
   }
 
   private animateTo(targetX: number, targetY: number): void {
@@ -535,6 +560,8 @@ export class TokenSprite extends Container {
       this.ticker.remove(this.speakingTickFn);
       this.speakingActive = false;
     }
+    this._speakingNode?.destroy({ children: true });
+    this._speakingNode = null;
     super.destroy(options);
   }
 }

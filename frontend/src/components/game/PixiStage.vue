@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onBeforeUnmount, watch, watchEffect, nextTick, computed } from 'vue';
 import type { Application } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { ShallowRef } from 'vue';
 import { Viewport } from 'pixi-viewport';
 import { usePixiApp } from 'src/composables/usePixiApp';
@@ -395,6 +396,11 @@ onMounted(async () => {
   // Ruler must be topmost viewport layer so it's visible above fog, daynight and lights.
   const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   dayNightLayer.value = dl;
+
+  // Speaking rings above DayNightLayer so they're not darkened by night
+  const speakingRingsContainer = new Container();
+  vp.addChild(speakingRingsContainer);
+  tl.setSpeakingLayer(speakingRingsContainer);
 
   const ll = new LightLayer(application, vp, application.ticker);
   lightLayer.value = ll;

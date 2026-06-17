@@ -8,6 +8,7 @@ export class PixiTokenLayer {
   private sprites = new Map<string, TokenSprite>();
   private hoverGfx: Graphics;
   private ticker: Ticker;
+  private _speakingRingsLayer: Container | null = null;
 
   constructor(parent: Container, ticker: Ticker) {
     this.ticker = ticker;
@@ -15,6 +16,10 @@ export class PixiTokenLayer {
     this.hoverGfx = new Graphics();
     this.container.addChild(this.hoverGfx);
     parent.addChild(this.container);
+  }
+
+  setSpeakingLayer(layer: Container): void {
+    this._speakingRingsLayer = layer;
   }
 
   setTokens(
@@ -42,6 +47,7 @@ export class PixiTokenLayer {
         sprite = new TokenSprite(token.id, this.ticker);
         this.container.addChild(sprite);
         this.sprites.set(token.id, sprite);
+        if (this._speakingRingsLayer) sprite.setSpeakingLayer(this._speakingRingsLayer);
       }
       sprite.visible = true;
 
