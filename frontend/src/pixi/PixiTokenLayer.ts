@@ -24,6 +24,7 @@ export class PixiTokenLayer {
     isMJ: boolean,
     currentUserId: string | null,
     gridSize: number,
+    speakingTokenIds?: Map<string, string>,
   ): void {
     const seen = new Set<string>();
 
@@ -51,6 +52,9 @@ export class PixiTokenLayer {
           : token.character.name;
 
       sprite.update(token, gridSize, token.id === selectedId, displayName);
+
+      const speakingColor = speakingTokenIds?.get(token.id);
+      sprite.setSpeaking(speakingColor !== undefined, speakingColor ?? '#4ade80');
     }
 
     // Destroy sprites for tokens no longer in the list

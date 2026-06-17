@@ -14,6 +14,7 @@ export function useGameRealtimeHandlers(
   spawnPing: (x: number, y: number, senderName: string, senderId?: string) => void,
   setRemoteRuler: (senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void,
   spawnRemoteStroke: (senderId: string, senderColor: string, points: number[]) => void,
+  onSpeakingChanged: (userId: string, speaking: boolean) => void,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -124,6 +125,14 @@ export function useGameRealtimeHandlers(
       },
       onUserDisconnected: (_campaignId, userId) => {
         campaign.userDisconnected(userId);
+      },
+      onPlayerSpeaking: (_stageId, userId) => {
+        console.log('[Realtime] PlayerSpeaking userId=', userId);
+        onSpeakingChanged(userId, true);
+      },
+      onPlayerStoppedSpeaking: (_stageId, userId) => {
+        console.log('[Realtime] PlayerStoppedSpeaking userId=', userId);
+        onSpeakingChanged(userId, false);
       },
     });
   }

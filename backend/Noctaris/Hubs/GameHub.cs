@@ -92,6 +92,9 @@ namespace Noctaris.Hubs
         //Presence
         Task UserConnected(string campaignId, string userId);
         Task UserDisconnected(string campaignId, string userId);
+        //Speaking
+        Task PlayerSpeaking(string stageId, string userId);
+        Task PlayerStoppedSpeaking(string stageId, string userId);
     }
 
     [Authorize]
@@ -190,6 +193,24 @@ namespace Noctaris.Hubs
             {
                 var senderId = Context.UserIdentifier ?? "";
                 await Clients.Group(GroupName("stage", stageId)).DrawingReceived(stageId, senderId, senderColor, points);
+            }
+        }
+
+        public async Task SendSpeaking(string stageId)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+            {
+                var userId = Context.UserIdentifier ?? "";
+                await Clients.Group(GroupName("stage", stageId)).PlayerSpeaking(stageId, userId);
+            }
+        }
+
+        public async Task SendStoppedSpeaking(string stageId)
+        {
+            if (!string.IsNullOrWhiteSpace(stageId))
+            {
+                var userId = Context.UserIdentifier ?? "";
+                await Clients.Group(GroupName("stage", stageId)).PlayerStoppedSpeaking(stageId, userId);
             }
         }
     }

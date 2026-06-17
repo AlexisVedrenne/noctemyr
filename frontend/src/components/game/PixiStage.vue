@@ -81,6 +81,8 @@ const props = defineProps<{
   weatherWindAngle?: number | null | undefined;
   // Grid
   showGrid?: boolean;
+  // Speaking
+  speakingTokenIds?: Map<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -303,6 +305,7 @@ function syncTokens(): void {
     props.isMJ ?? false,
     props.currentUserId ?? null,
     props.gridSize ?? 64,
+    props.speakingTokenIds,
   );
 }
 
@@ -498,7 +501,7 @@ watch(
 
 // Tokens
 watch(
-  () => [props.tokens, props.visibleTokenIds, props.selectedTokenId, props.isMJ] as const,
+  () => [props.tokens, props.visibleTokenIds, props.selectedTokenId, props.isMJ, props.speakingTokenIds] as const,
   () => syncTokens(),
   { deep: true },
 );

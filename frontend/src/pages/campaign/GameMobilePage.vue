@@ -312,6 +312,7 @@ const { setupHandlers } = useGameRealtimeHandlers(
   () => { /* ping: no-op */ },
   () => { /* ruler: no-op */ },
   () => { /* drawing: no-op */ },
+  () => { /* speaking: no-op */ },
 );
 
 // Chat realtime

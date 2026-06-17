@@ -4,11 +4,38 @@
       <q-icon name="mdi-account-group" size="16px" />
       <span class="connected-players-panel__title">Joueurs</span>
       <span class="connected-players-panel__count">({{ connectedCount }}/{{ players.length }})</span>
-      <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" class="q-ml-auto" />
+      <button
+        class="mic-btn"
+        :class="{ 'mic-btn--active': micEnabled }"
+        type="button"
+        @click.stop="emit('toggleMic')"
+      >
+        <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="14px" />
+        <q-tooltip anchor="center right" self="center left" :delay="400">
+          {{ micEnabled ? 'Désactiver le micro' : 'Activer le micro' }}
+        </q-tooltip>
+      </button>
+      <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" class="q-ml-xs" />
     </div>
 
     <transition name="panel-slide">
       <div v-if="!collapsed" class="connected-players-panel__list">
+        <div v-if="availableDevices && availableDevices.length > 1" class="device-row">
+          <q-icon name="mdi-microphone-settings" size="12px" class="device-row__icon" />
+          <select
+            class="device-select"
+            :value="selectedDeviceId"
+            @change="emit('deviceChange', ($event.target as HTMLSelectElement).value)"
+          >
+            <option
+              v-for="dev in availableDevices"
+              :key="dev.deviceId"
+              :value="dev.deviceId"
+            >
+              {{ dev.label || `Micro ${availableDevices.indexOf(dev) + 1}` }}
+            </option>
+          </select>
+        </div>
         <div
           v-for="player in players"
           :key="player.id ?? ''"
@@ -17,6 +44,7 @@
           <div
             class="connected-player__avatar"
             :style="{ background: player.color ?? '#607080' }"
+            :class="{ 'connected-player__avatar--speaking': isSpeaking(player.id) }"
           >
             {{ initials(player) }}
           </div>
@@ -25,6 +53,12 @@
             <span v-if="player.pronouns" class="connected-player__pronouns">({{ player.pronouns }})</span>
             <span class="connected-player__token">{{ characterNameFor(player.id) }}</span>
           </div>
+          <q-icon
+            v-if="isSpeaking(player.id)"
+            name="mdi-microphone"
+            size="12px"
+            class="connected-player__speaking-icon"
+          />
           <span
             class="connected-player__dot"
             :class="isConnected(player.id) ? 'connected-player__dot--on' : 'connected-player__dot--off'"
@@ -41,6 +75,18 @@ import { ref, computed } from 'vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 
+const props = defineProps<{
+  speakingUserIds?: Set<string>;
+  micEnabled?: boolean;
+  availableDevices?: MediaDeviceInfo[];
+  selectedDeviceId?: string;
+}>();
+
+const emit = defineEmits<{
+  toggleMic: [];
+  deviceChange: [deviceId: string];
+}>();
+
 const campaign = CampaignStore();
 const characterStore = CharacterStore();
 
@@ -53,6 +99,10 @@ const connectedCount = computed(
 
 function isConnected(userId: string | null | undefined): boolean {
   return !!userId && campaign.connectedUserIds.includes(userId);
+}
+
+function isSpeaking(userId: string | null | undefined): boolean {
+  return !!userId && (props.speakingUserIds?.has(userId) ?? false);
 }
 
 function initials(player: { pseudo?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined }): string {
@@ -108,6 +158,33 @@ function characterNameFor(userId: string | null | undefined): string {
   font-weight: 400;
 }
 
+.mic-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(165, 180, 252, 0.45);
+  cursor: pointer;
+  transition: background 140ms, color 140ms;
+  flex-shrink: 0;
+  margin-left: auto;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(238, 242, 255, 0.9);
+  }
+
+  &--active {
+    background: rgba(74, 222, 128, 0.18) !important;
+    color: #4ade80 !important;
+    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.3);
+  }
+}
+
 .connected-players-panel__list {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   padding: 6px 0;
@@ -130,6 +207,12 @@ function characterNameFor(userId: string | null | undefined): string {
     font-weight: 700;
     color: rgba(0, 0, 0, 0.75);
     flex-shrink: 0;
+    transition: box-shadow 200ms;
+
+    &--speaking {
+      box-shadow: 0 0 0 2px #4ade80, 0 0 8px rgba(74, 222, 128, 0.5);
+      animation: speaking-pulse 1s ease-in-out infinite;
+    }
   }
 
   &__info {
@@ -162,6 +245,12 @@ function characterNameFor(userId: string | null | undefined): string {
     text-overflow: ellipsis;
   }
 
+  &__speaking-icon {
+    color: #4ade80;
+    flex-shrink: 0;
+    animation: speaking-pulse 1s ease-in-out infinite;
+  }
+
   &__dot {
     width: 8px;
     height: 8px;
@@ -183,6 +272,49 @@ function characterNameFor(userId: string | null | undefined): string {
     font-size: 11px;
     color: rgba(255, 255, 255, 0.3);
   }
+}
+
+.device-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  &__icon {
+    color: rgba(165, 180, 252, 0.4);
+    flex-shrink: 0;
+  }
+}
+
+.device-select {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 10px;
+  padding: 3px 6px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+
+  &:focus {
+    border-color: rgba(99, 102, 241, 0.5);
+    color: #fff;
+  }
+
+  option {
+    background: #1a1a2e;
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+@keyframes speaking-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 .panel-slide-enter-active,

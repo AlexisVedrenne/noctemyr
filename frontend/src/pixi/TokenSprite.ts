@@ -70,17 +70,28 @@ export class TokenSprite extends Container {
   private tweenDuration = 220;
   private tweenTickFn: () => void;
 
+  private speakingGfx: Graphics;
+  private speakingActive = false;
+  private speakingPhase = 0;
+  private speakingColor = 0x4ade80;
+  private speakingKey = '';
+  private speakingTickFn: () => void;
+  private _pxW = 0;
+  private _pxH = 0;
+
   constructor(tokenId: string, ticker: Ticker) {
     super();
     this.tokenId = tokenId;
     this.ticker = ticker;
     this.fadeTickFn = () => this.stepFade();
     this.tweenTickFn = () => this.stepTween();
+    this.speakingTickFn = () => this.animateSpeaking();
 
     this.auraGfx = new Graphics();
     this.tokenGfx = new Graphics();
     this.selectionGfx = new Graphics();
     this.ringGfx = new Graphics();
+    this.speakingGfx = new Graphics();
     this.badgesContainer = new Container();
     this.nameText = new Text({
       text: '',
@@ -111,6 +122,7 @@ export class TokenSprite extends Container {
     this.addChild(this.tokenGfx);
     this.addChild(this.selectionGfx);
     this.addChild(this.ringGfx);
+    this.addChild(this.speakingGfx);
     this.addChild(this.badgesContainer);
     this.addChild(this.nameText);
 
@@ -163,11 +175,15 @@ export class TokenSprite extends Container {
     this.drawSelection(cellW, cellH, selected);
     this.updateName(displayName, pxW, pxH);
 
+    this._pxW = pxW;
+    this._pxH = pxH;
+
     const conditions = token.conditions ?? [];
     this.drawAura(conditions, pxW, pxH);
     this.drawRing(conditions, pxW, pxH);
     this.drawBadges(conditions, pxW);
     this.updateAnimation(conditions);
+    if (this.speakingActive) this.drawSpeakingRing(pxW, pxH);
   }
 
   private drawFallback(w: number, h: number, name: string, opacity: number, show: boolean): void {
@@ -429,6 +445,47 @@ export class TokenSprite extends Container {
     }
   }
 
+  setSpeaking(speaking: boolean, color: string): void {
+    if (speaking) {
+      console.log('[TokenSprite] setSpeaking TRUE', this.tokenId, color, 'pxW=', this._pxW);
+      this.speakingColor = parseInt(color.replace('#', ''), 16);
+      this.drawSpeakingRing(this._pxW, this._pxH);
+      if (!this.speakingActive) {
+        this.speakingActive = true;
+        this.ticker.add(this.speakingTickFn);
+      }
+    } else {
+      if (this.speakingActive) {
+        this.ticker.remove(this.speakingTickFn);
+        this.speakingActive = false;
+        this.speakingGfx.alpha = 1;
+        this.speakingGfx.scale.set(1);
+      }
+      this.speakingGfx.clear();
+      this.speakingKey = '';
+    }
+  }
+
+  private drawSpeakingRing(w: number, h: number): void {
+    const key = `${w.toFixed(1)}|${h.toFixed(1)}|${this.speakingColor}`;
+    if (key === this.speakingKey) return;
+    this.speakingKey = key;
+    this.speakingGfx.clear();
+    if (w <= 0 || h <= 0) return;
+    const cx = PAD + w / 2;
+    const cy = PAD + h / 2;
+    const rx = w / 2 + 9;
+    const ry = h / 2 + 9;
+    this.speakingGfx.ellipse(cx, cy, rx, ry).stroke({ color: this.speakingColor, width: 3, alpha: 0.9 });
+  }
+
+  private animateSpeaking(): void {
+    this.speakingPhase += 0.055;
+    const v = Math.sin(this.speakingPhase);
+    this.speakingGfx.alpha = 0.45 + v * 0.55;
+    this.speakingGfx.scale.set(1 + v * 0.05);
+  }
+
   private animateTo(targetX: number, targetY: number): void {
     this.tweenStartX = this.position.x;
     this.tweenStartY = this.position.y;
@@ -470,6 +527,10 @@ export class TokenSprite extends Container {
     if (this.animActive) {
       this.ticker.remove(this.tickFn);
       this.animActive = false;
+    }
+    if (this.speakingActive) {
+      this.ticker.remove(this.speakingTickFn);
+      this.speakingActive = false;
     }
     super.destroy(options);
   }

@@ -197,6 +197,7 @@
         :weatherType="map.currentStage?.weatherType ?? 'none'"
         :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
         :weatherWindAngle="map.currentStage?.weatherWindAngle"
+        :speakingTokenIds="speakingTokenIds"
         @thunder="onThunder"
         @stage-ready="onStageReady"
       />
@@ -575,7 +576,14 @@
       @dismiss="dismissChatToast"
     />
 
-    <GameConnectedPlayersPanel />
+    <GameConnectedPlayersPanel
+      :speakingUserIds="speakingUserIds"
+      :micEnabled="micEnabled"
+      :availableDevices="availableDevices"
+      :selectedDeviceId="selectedDeviceId"
+      @toggle-mic="handleToggleMic"
+      @device-change="(id) => void setDevice(id)"
+    />
   </q-page>
 </template>
 
@@ -627,6 +635,7 @@ import { usePinInteraction } from 'src/composables/usePinInteraction';
 import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
+import { useMicDetection } from 'src/composables/useMicDetection';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
 import { useDoorSound } from 'src/composables/useDoorSound';
@@ -665,6 +674,7 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
 const stageLoading = ref(true);
+const speakingUserIds = ref<Set<string>>(new Set());
 let stageReadyTimeout: ReturnType<typeof setTimeout> | null = null;
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
@@ -750,6 +760,20 @@ const { snapToGrid, clampToStage } = useGridSnap(
 
 // Tokens & vision
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
+
+const speakingTokenIds = computed<Map<string, string>>(() => {
+  const result = new Map<string, string>();
+  if (speakingUserIds.value.size === 0) return result;
+  for (const userId of speakingUserIds.value) {
+    const player = campaign.currentPlayers.find((p) => p.id === userId);
+    const color = player?.color ?? '#4ade80';
+    for (const token of tokens.value) {
+      if (token.character.owner?.id === userId) result.set(token.id, color);
+    }
+  }
+  console.log('[Speaking] speakingUserIds=', [...speakingUserIds.value], 'tokenMap=', [...result.entries()], 'currentUserId=', currentUserId.value, 'tokensWithOwner=', tokens.value.map(t => ({ id: t.id, ownerId: t.character.owner?.id })));
+  return result;
+});
 const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useVision(
   () => tokens.value,
   () => isMJ.value,
@@ -1344,7 +1368,25 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   },
 );
 
-const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke);
+function onSpeakingChanged(userId: string, speaking: boolean): void {
+  const next = new Set(speakingUserIds.value);
+  if (speaking) next.add(userId);
+  else next.delete(userId);
+  speakingUserIds.value = next;
+}
+
+const { micEnabled, availableDevices, selectedDeviceId, toggle: toggleMicDetection, setDevice } = useMicDetection();
+
+function handleToggleMic(): void {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  toggleMicDetection(
+    () => void realtime.sendSpeaking(stageId),
+    () => void realtime.sendStoppedSpeaking(stageId),
+  );
+}
+
+const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
 
 // Realtime subscriptions
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
