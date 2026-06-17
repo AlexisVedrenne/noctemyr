@@ -675,6 +675,8 @@ const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
 const stageLoading = ref(true);
 const speakingUserIds = ref<Set<string>>(new Set());
+const speakingTokenIds = ref<Map<string, string>>(new Map()); // tokenId → color
+const _speakingUserTokenMap = ref<Map<string, string>>(new Map()); // userId → tokenId
 let stageReadyTimeout: ReturnType<typeof setTimeout> | null = null;
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 const chatPanelRef = ref<InstanceType<typeof GameChatPanel> | null>(null);
@@ -761,19 +763,6 @@ const { snapToGrid, clampToStage } = useGridSnap(
 // Tokens & vision
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
 
-const speakingTokenIds = computed<Map<string, string>>(() => {
-  const result = new Map<string, string>();
-  if (speakingUserIds.value.size === 0) return result;
-  for (const userId of speakingUserIds.value) {
-    const player = campaign.currentPlayers.find((p) => p.id === userId);
-    const color = player?.color ?? '#4ade80';
-    for (const token of tokens.value) {
-      if (token.character.owner?.id === userId) result.set(token.id, color);
-    }
-  }
-  console.log('[Speaking] speakingUserIds=', [...speakingUserIds.value], 'tokenMap=', [...result.entries()], 'currentUserId=', currentUserId.value, 'tokensWithOwner=', tokens.value.map(t => ({ id: t.id, ownerId: t.character.owner?.id })));
-  return result;
-});
 const { visionShapes, visibleLightShapes, visibleTokenIds, viewerTokens } = useVision(
   () => tokens.value,
   () => isMJ.value,
@@ -1368,11 +1357,26 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   },
 );
 
-function onSpeakingChanged(userId: string, speaking: boolean): void {
-  const next = new Set(speakingUserIds.value);
-  if (speaking) next.add(userId);
-  else next.delete(userId);
-  speakingUserIds.value = next;
+function onSpeakingChanged(userId: string, tokenId: string, speaking: boolean): void {
+  const nextUsers = new Set(speakingUserIds.value);
+  const nextTokens = new Map(speakingTokenIds.value);
+  const nextUserTokenMap = new Map(_speakingUserTokenMap.value);
+  if (speaking) {
+    nextUsers.add(userId);
+    if (tokenId) {
+      const color = campaign.currentPlayers.find((p) => p.id === userId)?.color ?? '#4ade80';
+      nextTokens.set(tokenId, color);
+      nextUserTokenMap.set(userId, tokenId);
+    }
+  } else {
+    nextUsers.delete(userId);
+    const tid = nextUserTokenMap.get(userId);
+    if (tid) nextTokens.delete(tid);
+    nextUserTokenMap.delete(userId);
+  }
+  speakingUserIds.value = nextUsers;
+  speakingTokenIds.value = nextTokens;
+  _speakingUserTokenMap.value = nextUserTokenMap;
 }
 
 const { micEnabled, availableDevices, selectedDeviceId, toggle: toggleMicDetection, setDevice } = useMicDetection();
@@ -1381,7 +1385,7 @@ function handleToggleMic(): void {
   const stageId = map.currentStage?.id;
   if (!stageId) return;
   toggleMicDetection(
-    () => void realtime.sendSpeaking(stageId),
+    () => void realtime.sendSpeaking(stageId, tokenStore.selected.tokenId ?? ''),
     () => void realtime.sendStoppedSpeaking(stageId),
   );
 }

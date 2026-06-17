@@ -93,7 +93,7 @@ namespace Noctaris.Hubs
         Task UserConnected(string campaignId, string userId);
         Task UserDisconnected(string campaignId, string userId);
         //Speaking
-        Task PlayerSpeaking(string stageId, string userId);
+        Task PlayerSpeaking(string stageId, string userId, string tokenId);
         Task PlayerStoppedSpeaking(string stageId, string userId);
     }
 
@@ -196,12 +196,12 @@ namespace Noctaris.Hubs
             }
         }
 
-        public async Task SendSpeaking(string stageId)
+        public async Task SendSpeaking(string stageId, string tokenId)
         {
             if (!string.IsNullOrWhiteSpace(stageId))
             {
                 var userId = Context.UserIdentifier ?? "";
-                await Clients.Group(GroupName("stage", stageId)).PlayerSpeaking(stageId, userId);
+                await Clients.Group(GroupName("stage", stageId)).PlayerSpeaking(stageId, userId, tokenId);
             }
         }
 
