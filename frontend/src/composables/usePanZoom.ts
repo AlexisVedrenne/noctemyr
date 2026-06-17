@@ -83,6 +83,26 @@ export function usePanZoom(getMapWidth: () => number, getMapHeight: () => number
     pan.y = viewportHeight / 2 - mapY * scale.value;
   }
 
+  let _panTweenRaf = 0;
+
+  function smoothCenterOn(mapX: number, mapY: number, viewportWidth: number, viewportHeight: number, durationMs = 300) {
+    cancelAnimationFrame(_panTweenRaf);
+    const startX = pan.x;
+    const startY = pan.y;
+    const targetX = viewportWidth / 2 - mapX * scale.value;
+    const targetY = viewportHeight / 2 - mapY * scale.value;
+    const startTime = performance.now();
+
+    function tick(now: number) {
+      const t = Math.min((now - startTime) / durationMs, 1);
+      const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; // ease-in-out quad
+      pan.x = startX + (targetX - startX) * e;
+      pan.y = startY + (targetY - startY) * e;
+      if (t < 1) _panTweenRaf = requestAnimationFrame(tick);
+    }
+    _panTweenRaf = requestAnimationFrame(tick);
+  }
+
   return {
     zoom,
     scale,
@@ -97,5 +117,6 @@ export function usePanZoom(getMapWidth: () => number, getMapHeight: () => number
     resetView,
     fitView,
     centerOn,
+    smoothCenterOn,
   };
 }

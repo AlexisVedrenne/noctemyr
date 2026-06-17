@@ -45,6 +45,7 @@ export function useTokenInteraction(
   getWalls: () => WallDto[] = () => [],
   getCampaignStatus: () => string = () => 'Active',
   getSnapEnabled: () => boolean = () => true,
+  onPlayerDropped?: (x: number, y: number, wCells: number, hCells: number) => void,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -165,6 +166,7 @@ export function useTokenInteraction(
         if (didDrag) {
           handleMove({ tokenId: t.id, x: ghostX, y: ghostY });
           void handleMoveFinal({ tokenId: t.id, x: ghostX, y: ghostY });
+          onPlayerDropped?.(ghostX, ghostY, wCells, hCells);
         }
         cleanup();
       };
@@ -290,6 +292,7 @@ export function useTokenInteraction(
         const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls());
         if (movedEnough && noWallInside) {
           handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
+          if (!getIsMJ()) onPlayerDropped?.(slideTo.x, slideTo.y, wCells, hCells);
           if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
           keyboardMoveTimeout = setTimeout(() => {
             const t2 = getTokens().find((tk) => tk.id === id);
@@ -300,6 +303,7 @@ export function useTokenInteraction(
       return;
     }
     handleMove({ tokenId: t.id, x: target.x, y: target.y });
+    if (!getIsMJ()) onPlayerDropped?.(target.x, target.y, wCells, hCells);
     if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
     keyboardMoveTimeout = setTimeout(() => {
       const t2 = getTokens().find((tk) => tk.id === id);

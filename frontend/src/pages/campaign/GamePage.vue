@@ -733,7 +733,7 @@ const stageOptions = computed(() =>
 );
 
 // Pan & zoom
-const { zoom, scale, pan, stageStyle, onWheel, onPointerDown, onPointerMove, onPointerUp, zoomIn, zoomOut, fitView, centerOn } =
+const { zoom, scale, pan, stageStyle, onWheel, onPointerDown, onPointerMove, onPointerUp, zoomIn, zoomOut, fitView, centerOn, smoothCenterOn } =
   usePanZoom(() => MAP_WIDTH.value, () => MAP_HEIGHT.value);
 
 // Grid snap
@@ -1311,6 +1311,12 @@ const {
   () => walls.value,
   () => campaignStatus.value,
   () => campaign.tokenSnapEnabled,
+  (x, y, wCells, hCells) => {
+    const g = GRID_SIZE.value;
+    const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
+    const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
+    smoothCenterOn(x + (wCells * g) / 2, y + (hCells * g) / 2, vw, vh);
+  },
 );
 
 const { onKeyDown, onKeyUp } = useGameKeyboard(
