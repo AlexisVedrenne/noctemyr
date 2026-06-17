@@ -474,16 +474,19 @@ export class TokenSprite extends Container {
     if (w <= 0 || h <= 0) return;
     const cx = PAD + w / 2;
     const cy = PAD + h / 2;
-    const rx = w / 2 + 9;
-    const ry = h / 2 + 9;
-    this.speakingGfx.ellipse(cx, cy, rx, ry).stroke({ color: this.speakingColor, width: 3, alpha: 0.9 });
+    const rx = w / 2 + 18;
+    const ry = h / 2 + 18;
+    // outer glow
+    this.speakingGfx.ellipse(cx, cy, rx + 6, ry + 6).stroke({ color: this.speakingColor, width: 10, alpha: 0.2 });
+    // main ring
+    this.speakingGfx.ellipse(cx, cy, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
   }
 
   private animateSpeaking(): void {
-    this.speakingPhase += 0.055;
+    this.speakingPhase += 0.07;
     const v = Math.sin(this.speakingPhase);
-    this.speakingGfx.alpha = 0.45 + v * 0.55;
-    this.speakingGfx.scale.set(1 + v * 0.05);
+    this.speakingGfx.alpha = 0.65 + v * 0.35;
+    this.speakingGfx.scale.set(1 + v * 0.12);
   }
 
   private animateTo(targetX: number, targetY: number): void {
