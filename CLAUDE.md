@@ -348,13 +348,14 @@ Voir `documents/design-vision-light-fog.md` pour les règles de séparation Visi
   - Rate-limit `SendRuler` serveur : 80ms min entre broadcasts par connexion (~12 Hz), `ConcurrentDictionary` nettoyé au disconnect
   - `StageSnapshot` SignalR : switch de scène envoie tokens+walls+lights en 1 event (`RequestStageSnapshot` → `StageSnapshot`). Remplace 2 appels REST séparés. Pins restent REST.
 - **Bug audio coupures ✅ (juin 2026)** — `watch(() => map.currentStage, ...)` dans `GamePage.vue` remplacé par watches sur primitives : `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` pour la météo. L'audio ne coupe plus sur `StageUpdated` non-audio (jour/nuit, brouillard, grille…). Voir `documents/plan-features-audio-tokens-presence.md`.
+- **Volume SFX ✅ (juin 2026)** — `sfxVolume` ajouté dans `useLocalAudioMix.ts` (localStorage `noctaris_sfx_volume`, défaut 0.7). `useDoorSound.ts` et `useDiceSound.ts` utilisent `toAudioVolume(sfxVolume.value)` au lieu d'un volume hardcodé. Slider "Effets" (orange) ajouté dans `GamePlaylistPanel.vue`. Tout nouveau SFX one-shot doit importer `sfxVolume` depuis `useLocalAudioMix`.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 
 **Architecture audio (mai 2026) :**
 - `useAmbientAudio.ts` — audio ambiance par stage (HTML5 Audio + YouTube IFrame API)
 - `usePlaylistAudio.ts` — playlist MJ (instance YouTube séparée de l'ambiance)
-- `useLocalAudioMix.ts` — seul point de contact entre préférences joueur et les deux couches audio
+- `useLocalAudioMix.ts` — seul point de contact entre préférences joueur et les couches audio : `musicVolume`, `ambientVolume`, `weatherVolume`, `sfxVolume`
 - Modèle broadcast : MJ trigger play/stop via REST → SignalR `PlaylistPlay/Stop` → chaque joueur joue localement
 - `playlistStore.ts` — état lecture en cours + CRUD API
 - **⚠️ Piège watches audio (corrigé juin 2026)** — ne jamais watcher `map.currentStage` (objet entier) pour déclencher audio : chaque `StageUpdated` SignalR remplace la référence → `stopAll()` sans reprise. Watcher `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` seul pour la météo. Le watch `weatherType` existant gère les changements en cours de scène.
