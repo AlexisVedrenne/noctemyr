@@ -1806,6 +1806,30 @@ onMounted(async () => {
     await encounterStore.fetchByCampaign(campaign.currentCampaignId);
   }
   if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
+
+  if (!isMJ.value) {
+    const savedStageId = localStorage.getItem(`noctaris:player-stage:${id}`);
+    if (savedStageId && savedStageId !== map.currentStage?.id) {
+      for (const m of map.maps) {
+        const stage = m.stages?.find((s) => s.id === savedStageId);
+        if (stage) {
+          map.$patch({
+            currentMapId: m.id,
+            currentStageLevel: stage.level ?? 0,
+            activatedStageId: stage.id,
+          });
+          break;
+        }
+      }
+    }
+  }
+  watch(
+    () => map.currentStage?.id,
+    (stageId) => {
+      if (stageId) localStorage.setItem(`noctaris:player-stage:${id}`, stageId);
+    },
+  );
+
   try {
     await realtime.start();
   } catch (e) {
