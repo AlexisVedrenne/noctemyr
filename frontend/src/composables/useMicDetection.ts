@@ -73,9 +73,10 @@ export function useMicDetection() {
     }
   }
 
-  function disable(): void {
+  function disable(onSilence?: () => void): void {
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     if (silenceTimer !== null) { clearTimeout(silenceTimer); silenceTimer = null; }
+    if (speaking && onSilence) onSilence();
     speaking = false;
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
@@ -85,7 +86,7 @@ export function useMicDetection() {
   }
 
   function toggle(onSpeaking: () => void, onSilence: () => void): void {
-    if (micEnabled.value) disable();
+    if (micEnabled.value) disable(onSilence);
     else void enable(onSpeaking, onSilence);
   }
 

@@ -307,7 +307,7 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 - **Lumières tokens** : halos Pixi.js (`LightLayer.ts` — blend mode `add`, gradient radial via RenderTexture, LOS-clippé). Indépendants du fog. Fonctionnent même si `fogEnabled = false`. `TokenLightLayer.vue` désactivé (remplacé Pixi Phase 4).
 - **Cycle jour/nuit** : `DayNightLayer.ts` — overlay de ténèbres `blend:multiply` en RenderTexture, percé par gradient doux par source lumineuse (`blend:erase`). Doit être instancié **avant** `LightLayer` — les halos `add` doivent être au-dessus des ténèbres pour que le rendu soit intégré.
 
-**Ordre z Viewport Pixi (critique) :** `BackgroundLayer → WallLayer → PixiTokenLayer → PinLayer → DayNightLayer → LightLayer → FogLayer`
+**Ordre z Viewport Pixi (critique) :** `BackgroundLayer → WallLayer → PixiTokenLayer → PinLayer → DayNightLayer → speakingRingsContainer → LightLayer → FogLayer`
 
 Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
@@ -355,7 +355,7 @@ Voir `documents/design-vision-light-fog.md` pour les règles de séparation Visi
 - **Panneau joueurs connectés ✅ (juin 2026)** — `GameConnectedPlayersPanel.vue` fixe bottom-left : liste `campaign.currentPlayers`, avatar coloré, pseudo, nom du perso (via `characterStore.currentCharacters` — toujours dispo, indépendant des snapshots), pronoms, dot vert/gris. Rétractable. Présence temps réel via SignalR : `UserConnected/Disconnected` dans `IGameClient`, `_connectionCampaign ConcurrentDictionary` dans `GameHub` (broadcast au `JoinCampaign` + `OnDisconnectedAsync`). `connectedUserIds[]` dans `campaignStore`, handlers dans `useGameRealtimeHandlers`. `setupHandlers()` déplacé avant `realtime.start()` pour ne pas manquer le `UserConnected` propre au joueur.
 - 130 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
-- **Détection parole micro** — reste du plan `plan-features-audio-tokens-presence.md` : `useMicDetection.ts`, `SendSpeaking/StoppedSpeaking` SignalR, ring pulse sur `GameToken.vue`
+- **Détection parole micro ✅ (juin 2026)** — `useMicDetection.ts` (RMS > seuil 15), `SendSpeaking(stageId, tokenId)/StoppedSpeaking` SignalR, `PlayerSpeaking(stageId, userId, tokenId)` broadcast. Ring sonar Pixi sur `TokenSprite` : 3 ripples en `Container` enfants d'un `speakingRingsContainer` dédié au-dessus de `DayNightLayer` → non assombri par le cycle jour/nuit. Blend mode `add`, expand 1→2.2×, fade 1→0, phases décalées 0/33/66%. `tokenId` envoyé depuis `tokenStore.selected.tokenId` au moment du parler — pas de lookup `character.owner` (qui était null pour tokens NPC/MJ).
 
 **Architecture audio (mai 2026) :**
 - `useAmbientAudio.ts` — audio ambiance par stage (HTML5 Audio + YouTube IFrame API)
