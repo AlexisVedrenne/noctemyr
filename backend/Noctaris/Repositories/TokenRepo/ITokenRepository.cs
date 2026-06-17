@@ -10,5 +10,6 @@ namespace Noctaris.Repositories.TokenRepo
         Task<Token> FetchTokenByIdAsync(Guid id);
         Task<ICollection<Token>> FetchAllTokenInStageAsync(Guid stageId);
         Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId);
+        Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId);
     }
 }

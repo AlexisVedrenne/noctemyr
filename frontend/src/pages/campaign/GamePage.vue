@@ -574,6 +574,8 @@
       @open="chatOpen = true"
       @dismiss="dismissChatToast"
     />
+
+    <GameConnectedPlayersPanel />
   </q-page>
 </template>
 
@@ -581,6 +583,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
+import { api } from 'src/boot/axios';
 import { GameStore } from 'src/stores/game';
 import { ChatStore } from 'src/stores/chat';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
@@ -636,6 +639,7 @@ import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
 import GameWeatherPanel from 'src/components/game/GameWeatherPanel.vue';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
+import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
@@ -1808,10 +1812,18 @@ onMounted(async () => {
   if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
 
   if (!isMJ.value) {
-    const savedStageId = localStorage.getItem(`noctaris:player-stage:${id}`);
-    if (savedStageId && savedStageId !== map.currentStage?.id) {
+    // Priorité : scène du token du joueur en DB (source de vérité)
+    let targetStageId: string | null = null;
+    try {
+      const { data } = await api.get(`token/campaign/${id}/my-stage`);
+      targetStageId = data?.stageId ?? null;
+    } catch {
+      // Fallback localStorage si le backend est inaccessible
+      targetStageId = localStorage.getItem(`noctaris:player-stage:${id}`);
+    }
+    if (targetStageId && targetStageId !== map.currentStage?.id) {
       for (const m of map.maps) {
-        const stage = m.stages?.find((s) => s.id === savedStageId);
+        const stage = m.stages?.find((s) => s.id === targetStageId);
         if (stage) {
           map.$patch({
             currentMapId: m.id,
@@ -1830,6 +1842,7 @@ onMounted(async () => {
     },
   );
 
+  setupHandlers();
   try {
     await realtime.start();
   } catch (e) {
@@ -1840,7 +1853,6 @@ onMounted(async () => {
     void realtime.requestStageSnapshot(stageId);
     await pinStore.fetchByStage(stageId);
   }
-  setupHandlers();
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('keyup', onCtrlRelease);
@@ -1851,6 +1863,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('keyup', onCtrlRelease);
+  campaign.clearConnectedUsers();
   combatStore.reset();
   encounterStore.reset();
   stopAmbientAudio();

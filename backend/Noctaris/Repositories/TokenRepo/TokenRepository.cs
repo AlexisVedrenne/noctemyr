@@ -124,5 +124,15 @@ namespace Noctaris.Repositories.TokenRepo
                 throw new Exception("Impossible de récupérer les tokens du personnage.");
             }
         }
+
+        public async Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)
+        {
+            return await _context.Tokens
+                .Where(t => t.Character.Owner != null &&
+                            t.Character.Owner.Id == userId &&
+                            t.Stage.Map.Campaign.Id == campaignId)
+                .Select(t => (Guid?)t.StageId)
+                .FirstOrDefaultAsync();
+        }
     }
 }

@@ -5,6 +5,7 @@ import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
 import { JournalStore } from 'src/stores/journal';
 import { InventoryStore } from 'src/stores/inventory';
+import { CampaignStore } from 'src/stores/campaign';
 import session from 'src/plugin/localStorage';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
@@ -19,6 +20,7 @@ export function useGameRealtimeHandlers(
   const pinStore = MapPinStore();
   const journalStore = JournalStore();
   const inventoryStore = InventoryStore();
+  const campaign = CampaignStore();
 
   function setupHandlers() {
     const clientId = localStorage.getItem('noctaris-client-id') ?? '';
@@ -116,6 +118,12 @@ export function useGameRealtimeHandlers(
         if (stageId === map.currentStage?.id) {
           pixiStageRef.value?.resetFog();
         }
+      },
+      onUserConnected: (_campaignId, userId) => {
+        campaign.userConnected(userId);
+      },
+      onUserDisconnected: (_campaignId, userId) => {
+        campaign.userDisconnected(userId);
       },
     });
   }

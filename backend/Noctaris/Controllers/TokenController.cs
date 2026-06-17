@@ -59,6 +59,16 @@ public class TokenController : ControllerBase
         }
     }
 
+    [HttpGet("campaign/{campaignId}/my-stage")]
+    [Authorize]
+    public async Task<IActionResult> GetMyTokenStage([FromRoute] Guid campaignId)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(userIdStr, out var userId)) return Unauthorized();
+        var stageId = await _tokenService.FindPlayerTokenStageAsync(campaignId, userId);
+        return Ok(new { stageId });
+    }
+
     [HttpPost("{characterId}/{stageId}")]
     [Authorize]
     public async Task<IActionResult> CreateToken([FromBody] TokenDto tokenDto, [FromRoute] Guid characterId, [FromRoute] Guid stageId)

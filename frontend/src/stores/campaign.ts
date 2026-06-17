@@ -18,6 +18,7 @@ export const CampaignStore = defineStore('campaign', {
     currentCampaign: null as CampaignDto | null,
     currentPlayers: [] as CampaignPlayerDto[],
     myRole: null as CampaignRole | null,
+    connectedUserIds: [] as string[],
   }),
 
   getters: {
@@ -322,6 +323,16 @@ export const CampaignStore = defineStore('campaign', {
         }
         return null;
       }
+    },
+    userConnected(userId: string) {
+      if (userId && !this.connectedUserIds.includes(userId))
+        this.connectedUserIds.push(userId);
+    },
+    userDisconnected(userId: string) {
+      this.connectedUserIds = this.connectedUserIds.filter((id) => id !== userId);
+    },
+    clearConnectedUsers() {
+      this.connectedUserIds = [];
     },
   },
 });

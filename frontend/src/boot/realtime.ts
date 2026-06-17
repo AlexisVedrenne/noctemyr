@@ -101,6 +101,9 @@ type Handlers = {
   onDrawingReceived?: (stageId: string, senderId: string, senderColor: string, points: number[]) => void;
   // Snapshot
   onStageSnapshot?: (stageId: string, payload: StageSnapshotPayload) => void;
+  // Presence
+  onUserConnected?: (campaignId: string, userId: string) => void;
+  onUserDisconnected?: (campaignId: string, userId: string) => void;
 };
 
 class RealtimeClient {
@@ -482,6 +485,12 @@ class RealtimeClient {
         this.handlers.onStageSnapshot?.(stageId, payload);
       },
     );
+    this.connection.on('UserConnected', (campaignId: string, userId: string) => {
+      this.handlers.onUserConnected?.(campaignId, userId);
+    });
+    this.connection.on('UserDisconnected', (campaignId: string, userId: string) => {
+      this.handlers.onUserDisconnected?.(campaignId, userId);
+    });
 
     // console.debug('[Realtime] starting connection...');
     await this.connection.start();

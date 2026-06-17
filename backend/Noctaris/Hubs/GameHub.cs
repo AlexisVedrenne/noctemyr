@@ -89,6 +89,9 @@ namespace Noctaris.Hubs
         Task RulerUpdated(string stageId, string senderId, string senderName, string senderColor, float? fromX, float? fromY, float? toX, float? toY);
         //Drawing (ephemeral)
         Task DrawingReceived(string stageId, string senderId, string senderColor, float[] points);
+        //Presence
+        Task UserConnected(string campaignId, string userId);
+        Task UserDisconnected(string campaignId, string userId);
     }
 
     [Authorize]
@@ -96,6 +99,7 @@ namespace Noctaris.Hubs
     {
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
         private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
+        private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
 
         private readonly ITokenService _tokenService;
         private readonly IMapService _mapService;
@@ -114,10 +118,15 @@ namespace Noctaris.Hubs
             await base.OnConnectedAsync();
         }
 
-        public override Task OnDisconnectedAsync(Exception? exception)
+        public override async Task OnDisconnectedAsync(Exception? exception)
         {
             _lastRulerTick.TryRemove(Context.ConnectionId, out _);
-            return base.OnDisconnectedAsync(exception);
+            if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
+            {
+                var userId = Context.UserIdentifier ?? "";
+                await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
+            }
+            await base.OnDisconnectedAsync(exception);
         }
 
         public async Task JoinStage(string stageId)
@@ -133,14 +142,20 @@ namespace Noctaris.Hubs
         }
         public async Task JoinCampaign(string campaignId)
         {
-            if (!string.IsNullOrWhiteSpace(campaignId))
-                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            if (string.IsNullOrWhiteSpace(campaignId)) return;
+            _connectionCampaign[Context.ConnectionId] = campaignId;
+            await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            var userId = Context.UserIdentifier ?? "";
+            await Clients.Group(GroupName("campaign", campaignId)).UserConnected(campaignId, userId);
         }
 
         public async Task LeaveCampaign(string campaignId)
         {
-            if (!string.IsNullOrWhiteSpace(campaignId))
-                await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            if (string.IsNullOrWhiteSpace(campaignId)) return;
+            _connectionCampaign.TryRemove(Context.ConnectionId, out _);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            var userId = Context.UserIdentifier ?? "";
+            await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
         }
 
         public async Task RequestStageSnapshot(string stageId)

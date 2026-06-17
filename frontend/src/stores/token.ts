@@ -16,6 +16,7 @@ export const TokenStore = defineStore('token', {
   getters: {
     getTokensByStage: (state) => (stageId: string | null | undefined) =>
       stageId ? state.tokensByStage[stageId] || [] : [],
+    allTokens: (state) => (Object.values(state.tokensByStage)).flat(),
   },
 
   actions: {

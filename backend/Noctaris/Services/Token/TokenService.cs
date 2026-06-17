@@ -172,5 +172,8 @@ namespace Noctaris.Services.TokenService
             }
         }
 
+        public Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)
+            => _tokenRepository.FindPlayerTokenStageAsync(campaignId, userId);
+
     }
 }
