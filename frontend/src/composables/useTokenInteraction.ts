@@ -131,52 +131,29 @@ export function useTokenInteraction(
       window.addEventListener('mouseup', onUp, { once: true });
       window.addEventListener('keydown', onEscape, { once: true });
     } else {
-      // Player: tick-based movement — 1 cell per 150 ms toward cursor target.
-      // Gives same constant speed as keyboard, and wall collision checked per step
-      // (prevents bypassing walls by jumping large distances in one drag event).
-      let targetX = ghostX;
-      let targetY = ghostY;
-
+      // Player: instant drag with wall collision — same feel as MJ but blocked by walls.
+      // Clamp from the token's ORIGIN each frame (not from previous ghost position) so the
+      // ghost cannot route around wall endpoints across multiple frames.
+      const originX = t.positionX;
+      const originY = t.positionY;
       const onMove = (me: MouseEvent) => {
         if (!tokenDrag.active) return;
         didDrag = true;
         const wp = screenToWorld(me.clientX, me.clientY);
         const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
         const clamped = clampToStage(x, y, wCells, hCells);
-        targetX = clamped.x;
-        targetY = clamped.y;
-      };
-
-      const tick = () => {
-        if (!tokenDrag.active) return;
         const g = getGridSize();
-        const dx = targetX - ghostX;
-        const dy = targetY - ghostY;
-        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return; // already at target cell
-
-        // Advance one grid cell toward target along the larger axis (cardinal movement).
-        const stepX = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? g : -g) : 0;
-        const stepY = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? g : -g) : 0;
-        const nextX = ghostX + stepX;
-        const nextY = ghostY + stepY;
         const walls = getWalls();
-        const moved = clampMovementToWall(
-          ghostX, ghostY, nextX, nextY, wCells, hCells, g, walls,
-        );
+        const moved = clampMovementToWall(originX, originY, clamped.x, clamped.y, wCells, hCells, g, walls);
         if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls)) {
           ghostX = moved.x;
           ghostY = moved.y;
-          handleMove({ tokenId: t.id, x: ghostX, y: ghostY });
           pixiStageRef.value?.showTokenGhost(ghostX, ghostY, wCells, hCells, getGridSize());
         }
       };
-
-      const intervalId = setInterval(tick, 150);
-
       const cleanup = () => {
         tokenDrag.active = false;
         tokenDrag.tokenId = '';
-        clearInterval(intervalId);
         pixiStageRef.value?.hideTokenHover();
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
@@ -185,7 +162,10 @@ export function useTokenInteraction(
       const onUp = () => {
         if (!tokenDrag.active) return;
         setSuppressNextClick(didDrag);
-        if (didDrag) void handleMoveFinal({ tokenId: t.id, x: ghostX, y: ghostY });
+        if (didDrag) {
+          handleMove({ tokenId: t.id, x: ghostX, y: ghostY });
+          void handleMoveFinal({ tokenId: t.id, x: ghostX, y: ghostY });
+        }
         cleanup();
       };
       const onEscape = (ke: KeyboardEvent) => {
