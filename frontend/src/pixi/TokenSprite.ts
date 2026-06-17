@@ -72,6 +72,7 @@ export class TokenSprite extends Container {
 
   private _speakingNode: Container | null = null;
   private _ripples: Container[] = [];
+  private _rippleGfx: Graphics[] = [];
   private _ripplePhases = [0, 1 / 3, 2 / 3];
   private speakingActive = false;
   private speakingColor = 0x4ade80;
@@ -449,6 +450,7 @@ export class TokenSprite extends Container {
       this._speakingNode.destroy({ children: true });
       this._speakingNode = null;
       this._ripples = [];
+      this._rippleGfx = [];
     }
     if (!layer) return;
     this._speakingNode = new Container();
@@ -461,6 +463,7 @@ export class TokenSprite extends Container {
       c.addChild(g);
       this._speakingNode.addChild(c);
       this._ripples.push(c);
+      this._rippleGfx.push(g);
     }
   }
 
@@ -494,11 +497,10 @@ export class TokenSprite extends Container {
     const cy = PAD + h / 2;
     const rx = w / 2 + 18;
     const ry = h / 2 + 18;
-    for (const c of this._ripples) {
-      c.position.set(cx, cy);
-      const g = c.getChildAt(0) as Graphics;
-      g.clear();
-      g.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
+    for (let i = 0; i < this._ripples.length; i++) {
+      this._ripples[i]!.position.set(cx, cy);
+      this._rippleGfx[i]!.clear();
+      this._rippleGfx[i]!.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
     }
   }
 
