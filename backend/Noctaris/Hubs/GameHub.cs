@@ -9,6 +9,7 @@ using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Playlist;
 using Noctaris.Services.MapService;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.StageSnapshot;
 using Noctaris.Services.TokenService;
 using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
@@ -108,11 +109,13 @@ namespace Noctaris.Hubs
 
         private readonly ITokenService _tokenService;
         private readonly IMapService _mapService;
+        private readonly IStageSnapshotCache _snapshotCache;
 
-        public GameHub(ITokenService tokenService, IMapService mapService)
+        public GameHub(ITokenService tokenService, IMapService mapService, IStageSnapshotCache snapshotCache)
         {
             _tokenService = tokenService;
             _mapService = mapService;
+            _snapshotCache = snapshotCache;
         }
 
         public override async Task OnConnectedAsync()
@@ -174,10 +177,20 @@ namespace Noctaris.Hubs
         public async Task RequestStageSnapshot(string stageId)
         {
             if (string.IsNullOrWhiteSpace(stageId) || !Guid.TryParse(stageId, out var id)) return;
+
+            var cached = await _snapshotCache.GetAsync(stageId);
+            if (cached is not null)
+            {
+                await Clients.Caller.StageSnapshot(stageId, cached);
+                return;
+            }
+
             var tokens = await _tokenService.FetchAllTokenInStage(id);
             var walls = await _mapService.GetWalls(id);
             var lights = await _mapService.GetLightSources(id);
-            await Clients.Caller.StageSnapshot(stageId, new StageSnapshotPayload(tokens, walls, lights));
+            var payload = new StageSnapshotPayload(tokens, walls, lights);
+            await _snapshotCache.SetAsync(stageId, payload);
+            await Clients.Caller.StageSnapshot(stageId, payload);
         }
 
         public async Task SendPing(string stageId, float x, float y, string senderName, string senderId)

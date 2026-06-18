@@ -51,6 +51,8 @@ using Noctaris.Services.Realtime;
 using Noctaris.Services.TokenService;
 using Noctaris.Services.WorldService;
 using Noctaris.GameSystems;
+using Noctaris.Services.StageSnapshot;
+using StackExchange.Redis;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -146,6 +148,18 @@ builder.Services.AddScoped<IPlaylistRepository, PlaylistRepository>();
 builder.Services.AddScoped<IPlaylistService, PlaylistService>();
 builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
+
+// --- Redis + StageSnapshot cache ---
+var redisCs = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redisCs))
+{
+    builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisCs));
+    builder.Services.AddSingleton<IStageSnapshotCache, RedisStageSnapshotCache>();
+}
+else
+{
+    builder.Services.AddSingleton<IStageSnapshotCache, NullStageSnapshotCache>();
+}
 
 // --- Systèmes de jeu ---
 builder.Services.AddSingleton<IGameSystem, SimpleJdrGameSystem>();

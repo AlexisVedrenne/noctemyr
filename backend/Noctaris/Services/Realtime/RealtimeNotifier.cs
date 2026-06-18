@@ -9,6 +9,7 @@ using Noctaris.DTOs.Token;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Hubs;
+using Noctaris.Services.StageSnapshot;
 
 namespace Noctaris.Services.Realtime
 {
@@ -16,21 +17,29 @@ namespace Noctaris.Services.Realtime
     public sealed class RealtimeNotifier : IRealtimeNotifier
     {
         private readonly IHubContext<GameHub, IGameClient> _hub;
+        private readonly IStageSnapshotCache _snapshotCache;
 
-        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub)
+        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache)
         {
             _hub = hub;
+            _snapshotCache = snapshotCache;
         }
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
         //Token
-        public Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
+        public async Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
+        }
 
         public Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
 
-        public Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).TokenDeleted(stageId, tokenId, originClientId);
+        public async Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).TokenDeleted(stageId, tokenId, originClientId);
+        }
 
         //Character
         public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
@@ -155,24 +164,42 @@ namespace Noctaris.Services.Realtime
             => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemGiven(campaignId, fromCharacterId, toCharacterId, item, originClientId);
 
         //Wall
-        public Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).WallCreated(stageId, wall, originClientId);
+        public async Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).WallCreated(stageId, wall, originClientId);
+        }
 
-        public Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).WallUpdated(stageId, wall, originClientId);
+        public async Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).WallUpdated(stageId, wall, originClientId);
+        }
 
-        public Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
+        public async Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
+        }
 
         //LightSource
-        public Task BroadcastLightCreated(string stageId, LightSourceDto light, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).LightCreated(stageId, light, originClientId);
+        public async Task BroadcastLightCreated(string stageId, LightSourceDto light, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).LightCreated(stageId, light, originClientId);
+        }
 
-        public Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).LightUpdated(stageId, light, originClientId);
+        public async Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).LightUpdated(stageId, light, originClientId);
+        }
 
-        public Task BroadcastLightDeleted(string stageId, string lightId, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).LightDeleted(stageId, lightId, originClientId);
+        public async Task BroadcastLightDeleted(string stageId, string lightId, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).LightDeleted(stageId, lightId, originClientId);
+        }
 
         public Task BroadcastTimeOfDayChanged(string stageId, float timeOfDay, string originClientId)
             => _hub.Clients.Group(GroupName("stage", stageId)).TimeOfDayChanged(stageId, timeOfDay, originClientId);
