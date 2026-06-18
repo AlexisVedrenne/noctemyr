@@ -272,6 +272,8 @@ watch(() => sheet.value.notes, (v) => { notesDraft.value = v ?? '' }, { immediat
 async function commitNotes() {
   if (notesDraft.value !== sheet.value.notes) await patch({ notes: notesDraft.value })
 }
+
+const activeTab = ref('statut')
 </script>
 
 <template>
@@ -415,377 +417,414 @@ async function commitNotes() {
       <!-- ══ MODE NORMAL ══ -->
       <template v-else>
 
-        <!-- PV -->
-        <div class="section">
-          <div class="resource-block">
-            <div class="resource-header">
-              <q-icon name="mdi-heart" color="red-4" />
-              <span class="resource-name">Points de Vie</span>
-              <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
-            </div>
-            <q-linear-progress
-              :value="sheet.pvMax > 0 ? sheet.pvCurrent / sheet.pvMax : 0"
-              color="red-6" track-color="grey-9" rounded size="14px"
-            />
-            <div v-if="canEdit" class="resource-controls">
-              <q-btn flat round dense icon="mdi-minus" size="sm" color="red-4"   @click="adjustPv(-1)" />
-              <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustPv(+1)" />
-            </div>
-          </div>
-        </div>
+        <!-- Onglets navigation -->
+        <q-tabs
+          v-model="activeTab"
+          dense align="justify"
+          active-color="deep-orange-4"
+          indicator-color="deep-orange-5"
+          class="lc-tabs"
+        >
+          <q-tab name="statut"    icon="mdi-heart-pulse"     no-caps label="Statut" />
+          <q-tab name="combat"    icon="mdi-sword"           no-caps label="Combat" />
+          <q-tab name="equip"     icon="mdi-toolbox"         no-caps label="Équip." />
+          <q-tab name="evolution" icon="mdi-dna"             no-caps label="Évol." />
+        </q-tabs>
 
-        <!-- Ressources survie -->
-        <div class="section">
-          <div class="section-title">Ressources de survie</div>
-          <div class="survival-grid">
-            <!-- Eau -->
-            <div class="survival-resource">
-              <div class="surv-header">
-                <q-icon name="mdi-water" color="blue-4" size="16px" />
-                <span class="surv-name">Eau</span>
-                <span class="surv-value">{{ sheet.eau }}/5</span>
-              </div>
-              <div class="surv-pips">
-                <div v-for="n in 5" :key="n" class="surv-pip" :class="{ filled: n <= sheet.eau, water: true }" />
-              </div>
-              <div v-if="canEdit" class="resource-controls">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="blue-4"
-                  :disable="sheet.eau <= 0" @click="adjustResource('eau', -1)" />
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-4"
-                  :disable="sheet.eau >= 5" @click="adjustResource('eau', +1)" />
-              </div>
-            </div>
-            <!-- Nourriture -->
-            <div class="survival-resource">
-              <div class="surv-header">
-                <q-icon name="mdi-food-apple" color="green-4" size="16px" />
-                <span class="surv-name">Nourriture</span>
-                <span class="surv-value">{{ sheet.nourriture }}/5</span>
-              </div>
-              <div class="surv-pips">
-                <div v-for="n in 5" :key="n" class="surv-pip" :class="{ filled: n <= sheet.nourriture, food: true }" />
-              </div>
-              <div v-if="canEdit" class="resource-controls">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="green-4"
-                  :disable="sheet.nourriture <= 0" @click="adjustResource('nourriture', -1)" />
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="green-4"
-                  :disable="sheet.nourriture >= 5" @click="adjustResource('nourriture', +1)" />
-              </div>
-            </div>
-            <!-- Médecine -->
-            <div class="survival-resource">
-              <div class="surv-header">
-                <q-icon name="mdi-medical-bag" color="teal-4" size="16px" />
-                <span class="surv-name">Médecine</span>
-                <span class="surv-value">{{ sheet.medecine }}/3</span>
-              </div>
-              <div class="surv-pips">
-                <div v-for="n in 3" :key="n" class="surv-pip" :class="{ filled: n <= sheet.medecine, med: true }" />
-              </div>
-              <div v-if="canEdit" class="resource-controls">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="teal-4"
-                  :disable="sheet.medecine <= 0" @click="adjustResource('medecine', -1)" />
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="teal-4"
-                  :disable="sheet.medecine >= 3" @click="adjustResource('medecine', +1)" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <q-tab-panels v-model="activeTab" animated keep-alive class="lc-panels">
 
-        <!-- Fatigue & Radiation -->
-        <div class="section">
-          <div class="section-title">Jauges</div>
-          <div class="gauge-block">
-            <!-- Fatigue -->
-            <div class="gauge-row">
-              <div class="gauge-header">
-                <q-icon name="mdi-sleep" color="orange-4" size="16px" />
-                <span class="gauge-name">Fatigue</span>
-                <span class="gauge-value">{{ sheet.fatigue }}/10</span>
-                <q-badge v-if="fatigueThreshold(sheet.fatigue)" dense
-                  :style="{ background: fatigueThreshold(sheet.fatigue)!.color + '33', color: fatigueThreshold(sheet.fatigue)!.color, border: `1px solid ${fatigueThreshold(sheet.fatigue)!.color}55` }"
-                  class="gauge-badge">
-                  {{ fatigueThreshold(sheet.fatigue)!.label }}
-                </q-badge>
-              </div>
-              <q-linear-progress
-                :value="sheet.fatigue / 10"
-                :color="sheet.fatigue >= 6 ? 'deep-orange-6' : 'orange-6'"
-                track-color="grey-9" rounded size="12px"
-              />
-              <div v-if="canEdit" class="resource-controls">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="orange-4"
-                  :disable="sheet.fatigue <= 0" @click="adjustFatigue(-1)" />
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="orange-4"
-                  :disable="sheet.fatigue >= 10" @click="adjustFatigue(+1)" />
+          <!-- ──────────────── STATUT ──────────────── -->
+          <q-tab-panel name="statut" class="lc-panel">
+
+            <!-- PV -->
+            <div class="section">
+              <div class="resource-block">
+                <div class="resource-header">
+                  <q-icon name="mdi-heart" color="red-4" />
+                  <span class="resource-name">Points de Vie</span>
+                  <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
+                </div>
+                <q-linear-progress
+                  :value="sheet.pvMax > 0 ? sheet.pvCurrent / sheet.pvMax : 0"
+                  color="red-6" track-color="grey-9" rounded size="14px"
+                />
+                <div v-if="canEdit" class="resource-controls">
+                  <q-btn flat round dense icon="mdi-minus" size="sm" color="red-4"   @click="adjustPv(-1)" />
+                  <q-btn flat round dense icon="mdi-plus"  size="sm" color="green-4" @click="adjustPv(+1)" />
+                </div>
               </div>
             </div>
-            <!-- Radiation -->
-            <div class="gauge-row" style="margin-top:10px">
-              <div class="gauge-header">
-                <q-icon name="mdi-radioactive" :style="{ color: radiationColor(sheet.radiation) }" size="16px" />
-                <span class="gauge-name">Radiation</span>
-                <span class="gauge-value">{{ sheet.radiation }}/20</span>
-                <q-badge v-if="sheet.mutations.length > 0" dense color="lime-9" class="gauge-badge">
-                  {{ sheet.mutations.length }} mutation{{ sheet.mutations.length > 1 ? 's' : '' }}
-                </q-badge>
-                <span class="gauge-next" v-if="sheet.radiation < 20">
-                  → seuil {{ nextMutationThreshold(sheet.radiation) }}
-                </span>
-              </div>
-              <q-linear-progress
-                :value="sheet.radiation / 20"
-                :style="{ '--q-linear-progress-track': '#1b1b1b' }"
-                :color="sheet.radiation >= 15 ? 'red-6' : sheet.radiation >= 10 ? 'deep-orange-6' : sheet.radiation >= 5 ? 'orange-6' : 'lime-6'"
-                track-color="grey-9" rounded size="12px"
-              />
-              <div v-if="canEdit" class="resource-controls">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="lime-5"
-                  :disable="sheet.radiation <= 0" @click="adjustRadiation(-1)" />
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="lime-5"
-                  :disable="sheet.radiation >= 20" @click="adjustRadiation(+1)" />
+
+            <!-- Ressources survie -->
+            <div class="section">
+              <div class="section-title">Ressources de survie</div>
+              <div class="survival-grid">
+                <!-- Eau -->
+                <div class="survival-resource">
+                  <div class="surv-header">
+                    <q-icon name="mdi-water" color="blue-4" size="16px" />
+                    <span class="surv-name">Eau</span>
+                    <span class="surv-value">{{ sheet.eau }}/5</span>
+                  </div>
+                  <div class="surv-pips">
+                    <div v-for="n in 5" :key="n" class="surv-pip" :class="{ filled: n <= sheet.eau, water: true }" />
+                  </div>
+                  <div v-if="canEdit" class="resource-controls">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="blue-4"
+                      :disable="sheet.eau <= 0" @click="adjustResource('eau', -1)" />
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-4"
+                      :disable="sheet.eau >= 5" @click="adjustResource('eau', +1)" />
+                  </div>
+                </div>
+                <!-- Nourriture -->
+                <div class="survival-resource">
+                  <div class="surv-header">
+                    <q-icon name="mdi-food-apple" color="green-4" size="16px" />
+                    <span class="surv-name">Nourriture</span>
+                    <span class="surv-value">{{ sheet.nourriture }}/5</span>
+                  </div>
+                  <div class="surv-pips">
+                    <div v-for="n in 5" :key="n" class="surv-pip" :class="{ filled: n <= sheet.nourriture, food: true }" />
+                  </div>
+                  <div v-if="canEdit" class="resource-controls">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="green-4"
+                      :disable="sheet.nourriture <= 0" @click="adjustResource('nourriture', -1)" />
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="green-4"
+                      :disable="sheet.nourriture >= 5" @click="adjustResource('nourriture', +1)" />
+                  </div>
+                </div>
+                <!-- Médecine -->
+                <div class="survival-resource">
+                  <div class="surv-header">
+                    <q-icon name="mdi-medical-bag" color="teal-4" size="16px" />
+                    <span class="surv-name">Médecine</span>
+                    <span class="surv-value">{{ sheet.medecine }}/3</span>
+                  </div>
+                  <div class="surv-pips">
+                    <div v-for="n in 3" :key="n" class="surv-pip" :class="{ filled: n <= sheet.medecine, med: true }" />
+                  </div>
+                  <div v-if="canEdit" class="resource-controls">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="teal-4"
+                      :disable="sheet.medecine <= 0" @click="adjustResource('medecine', -1)" />
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="teal-4"
+                      :disable="sheet.medecine >= 3" @click="adjustResource('medecine', +1)" />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- Repos -->
-        <div v-if="canEdit" class="section rest-section">
-          <q-btn flat dense no-caps class="rest-btn" icon="mdi-sleep-off" label="Court repos"
-            color="amber-4" @click="shortRest">
-            <q-tooltip>Fatigue −2</q-tooltip>
-          </q-btn>
-          <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" label="Long repos"
-            color="blue-3" @click="longRest">
-            <q-tooltip>PV au max + Fatigue −5</q-tooltip>
-          </q-btn>
-        </div>
+            <!-- Fatigue & Radiation -->
+            <div class="section">
+              <div class="section-title">Jauges</div>
+              <div class="gauge-block">
+                <!-- Fatigue -->
+                <div class="gauge-row">
+                  <div class="gauge-header">
+                    <q-icon name="mdi-sleep" color="orange-4" size="16px" />
+                    <span class="gauge-name">Fatigue</span>
+                    <span class="gauge-value">{{ sheet.fatigue }}/10</span>
+                    <q-badge v-if="fatigueThreshold(sheet.fatigue)" dense
+                      :style="{ background: fatigueThreshold(sheet.fatigue)!.color + '33', color: fatigueThreshold(sheet.fatigue)!.color, border: `1px solid ${fatigueThreshold(sheet.fatigue)!.color}55` }"
+                      class="gauge-badge">
+                      {{ fatigueThreshold(sheet.fatigue)!.label }}
+                    </q-badge>
+                  </div>
+                  <q-linear-progress
+                    :value="sheet.fatigue / 10"
+                    :color="sheet.fatigue >= 6 ? 'deep-orange-6' : 'orange-6'"
+                    track-color="grey-9" rounded size="12px"
+                  />
+                  <div v-if="canEdit" class="resource-controls">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="orange-4"
+                      :disable="sheet.fatigue <= 0" @click="adjustFatigue(-1)" />
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="orange-4"
+                      :disable="sheet.fatigue >= 10" @click="adjustFatigue(+1)" />
+                  </div>
+                </div>
+                <!-- Radiation -->
+                <div class="gauge-row" style="margin-top:10px">
+                  <div class="gauge-header">
+                    <q-icon name="mdi-radioactive" :style="{ color: radiationColor(sheet.radiation) }" size="16px" />
+                    <span class="gauge-name">Radiation</span>
+                    <span class="gauge-value">{{ sheet.radiation }}/20</span>
+                    <q-badge v-if="sheet.mutations.length > 0" dense color="lime-9" class="gauge-badge">
+                      {{ sheet.mutations.length }} mutation{{ sheet.mutations.length > 1 ? 's' : '' }}
+                    </q-badge>
+                    <span class="gauge-next" v-if="sheet.radiation < 20">
+                      → seuil {{ nextMutationThreshold(sheet.radiation) }}
+                    </span>
+                  </div>
+                  <q-linear-progress
+                    :value="sheet.radiation / 20"
+                    :color="sheet.radiation >= 15 ? 'red-6' : sheet.radiation >= 10 ? 'deep-orange-6' : sheet.radiation >= 5 ? 'orange-6' : 'lime-6'"
+                    track-color="grey-9" rounded size="12px"
+                  />
+                  <div v-if="canEdit" class="resource-controls">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="lime-5"
+                      :disable="sheet.radiation <= 0" @click="adjustRadiation(-1)" />
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="lime-5"
+                      :disable="sheet.radiation >= 20" @click="adjustRadiation(+1)" />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-        <!-- Stats -->
-        <div class="section">
-          <div class="section-title">
-            Stats
-            <template v-if="canEdit && inProgressionMode">
-              <q-badge color="deep-orange-9" class="pool-badge">
-                <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
-              </q-badge>
-              <div class="pool-edit-row">
-                <span class="pool-edit-label">Pool création</span>
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
-                <span class="pool-edit-val">{{ sheet.statPool }}</span>
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
+            <!-- Repos -->
+            <div v-if="canEdit" class="section rest-section">
+              <q-btn flat dense no-caps class="rest-btn" icon="mdi-sleep-off" label="Court repos"
+                color="amber-4" @click="shortRest">
+                <q-tooltip>Fatigue −2</q-tooltip>
+              </q-btn>
+              <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" label="Long repos"
+                color="blue-3" @click="longRest">
+                <q-tooltip>PV au max + Fatigue −5</q-tooltip>
+              </q-btn>
+            </div>
+
+          </q-tab-panel>
+
+          <!-- ──────────────── COMBAT ──────────────── -->
+          <q-tab-panel name="combat" class="lc-panel">
+
+            <!-- Stats -->
+            <div class="section">
+              <div class="section-title">
+                Stats
+                <template v-if="canEdit && inProgressionMode">
+                  <q-badge color="deep-orange-9" class="pool-badge">
+                    <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
+                  </q-badge>
+                  <div class="pool-edit-row">
+                    <span class="pool-edit-label">Pool création</span>
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
+                    <span class="pool-edit-val">{{ sheet.statPool }}</span>
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
+                  </div>
+                </template>
+                <template v-else-if="canEdit">
+                  <q-badge :color="statPool.used > statPool.total ? 'negative' : 'grey-8'" class="pool-badge">
+                    {{ statPool.total - statPool.used }} pts restants
+                  </q-badge>
+                  <div class="pool-edit-row">
+                    <span class="pool-edit-label">Pool</span>
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
+                    <span class="pool-edit-val">{{ sheet.statPool }}</span>
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
+                  </div>
+                </template>
+                <q-badge v-else
+                  :color="statPool.used > statPool.total ? 'negative' : 'green-9'"
+                  class="pool-badge">{{ statPool.total - statPool.used }} pts restants</q-badge>
               </div>
-            </template>
-            <template v-else-if="canEdit">
-              <q-badge :color="statPool.used > statPool.total ? 'negative' : 'grey-8'" class="pool-badge">
-                {{ statPool.total - statPool.used }} pts restants
-              </q-badge>
-              <div class="pool-edit-row">
-                <span class="pool-edit-label">Pool</span>
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
-                <span class="pool-edit-val">{{ sheet.statPool }}</span>
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
+              <div class="stats-grid">
+                <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
+                  :class="{ 'cursor-pointer': !!campaignId }"
+                  @click="campaignId ? rollStat(key) : undefined">
+                  <q-icon :name="STAT_ICONS[key]" size="16px" class="stat-icon" />
+                  <div class="stat-info">
+                    <span class="stat-name">{{ STAT_LABELS[key] }}</span>
+                    <span class="stat-formula">{{ rollFormula(sheet[key]) }}</span>
+                  </div>
+                  <div class="stat-right">
+                    <template v-if="canEdit">
+                      <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
+                        :disable="!canDecrease(key)" @click.stop="adjustStat(key, -1)" />
+                    </template>
+                    <span class="stat-mod" :class="{
+                      positive: sheet[key] > 0,
+                      negative: sheet[key] < 0,
+                      zero:     sheet[key] === 0,
+                    }">{{ modLabel(sheet[key]) }}</span>
+                    <template v-if="canEdit">
+                      <q-btn flat round dense icon="mdi-plus" size="xs" color="deep-orange-4"
+                        :disable="!canIncrease(key)" @click.stop="adjustStat(key, +1)" />
+                    </template>
+                  </div>
+                </div>
               </div>
-            </template>
-            <q-badge v-else
-              :color="statPool.used > statPool.total ? 'negative' : 'green-9'"
-              class="pool-badge">{{ statPool.total - statPool.used }} pts restants</q-badge>
-          </div>
-          <div class="stats-grid">
-            <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
-              :class="{ 'cursor-pointer': !!campaignId }"
-              @click="campaignId ? rollStat(key) : undefined">
-              <q-icon :name="STAT_ICONS[key]" size="16px" class="stat-icon" />
-              <div class="stat-info">
-                <span class="stat-name">{{ STAT_LABELS[key] }}</span>
-                <span class="stat-formula">{{ rollFormula(sheet[key]) }}</span>
+
+              <!-- Défense -->
+              <div class="defense-row">
+                <q-icon name="mdi-shield-half-full" color="blue-3" size="14px" />
+                <span class="defense-label">Défense</span>
+                <span class="defense-value">{{ sheet.defense }}</span>
+                <span class="defense-formula">(8 + Instinct + armure)</span>
               </div>
-              <div class="stat-right">
+            </div>
+
+            <!-- Armure -->
+            <div v-if="canEdit || sheet.armorBonus > 0" class="section">
+              <div class="section-title">Armure</div>
+              <div class="armor-row">
+                <q-icon name="mdi-shield" color="blue-grey-4" size="16px" />
+                <span class="armor-label">Bonus armure</span>
                 <template v-if="canEdit">
                   <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
-                    :disable="!canDecrease(key)" @click.stop="adjustStat(key, -1)" />
+                    :disable="sheet.armorBonus <= 0" @click="adjustArmor(-1)" />
+                  <span class="armor-val">+{{ sheet.armorBonus }}</span>
+                  <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-grey-4"
+                    :disable="sheet.armorBonus >= 5" @click="adjustArmor(+1)" />
                 </template>
-                <span class="stat-mod" :class="{
-                  positive: sheet[key] > 0,
-                  negative: sheet[key] < 0,
-                  zero:     sheet[key] === 0,
-                }">{{ modLabel(sheet[key]) }}</span>
-                <template v-if="canEdit">
-                  <q-btn flat round dense icon="mdi-plus" size="xs" color="deep-orange-4"
-                    :disable="!canIncrease(key)" @click.stop="adjustStat(key, +1)" />
+                <q-badge v-else color="blue-grey-8">+{{ sheet.armorBonus }}</q-badge>
+              </div>
+            </div>
+
+            <!-- Armes -->
+            <div class="section">
+              <div class="section-title">Armes</div>
+              <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
+                :class="{ 'cursor-pointer': !!campaignId }"
+                @click="campaignId ? rollWeapon(w) : undefined">
+                <q-icon :name="weaponIcon(w.type)" size="14px" class="weapon-icon" />
+                <span class="weapon-name">{{ w.name }}</span>
+                <template v-if="w.ammoMax > 0">
+                  <div class="ammo-controls" @click.stop>
+                    <q-btn v-if="canEdit" flat round dense icon="mdi-minus" size="xs" color="grey-6"
+                      :disable="w.ammo <= 0" @click.stop="adjustAmmo(w.id, -1)" />
+                    <span class="ammo-val">{{ w.ammo }}/{{ w.ammoMax }}</span>
+                    <q-btn v-if="canEdit" flat round dense icon="mdi-plus" size="xs" color="grey-6"
+                      :disable="w.ammo >= w.ammoMax" @click.stop="adjustAmmo(w.id, +1)" />
+                  </div>
                 </template>
-              </div>
-            </div>
-          </div>
-
-          <!-- Défense info -->
-          <div class="defense-row">
-            <q-icon name="mdi-shield-half-full" color="blue-3" size="14px" />
-            <span class="defense-label">Défense</span>
-            <span class="defense-value">{{ sheet.defense }}</span>
-            <span class="defense-formula">(8 + Instinct + armure)</span>
-          </div>
-        </div>
-
-        <!-- Armure -->
-        <div v-if="canEdit || sheet.armorBonus > 0" class="section">
-          <div class="section-title">Armure</div>
-          <div class="armor-row">
-            <q-icon name="mdi-shield" color="blue-grey-4" size="16px" />
-            <span class="armor-label">Bonus armure</span>
-            <template v-if="canEdit">
-              <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
-                :disable="sheet.armorBonus <= 0" @click="adjustArmor(-1)" />
-              <span class="armor-val">+{{ sheet.armorBonus }}</span>
-              <q-btn flat round dense icon="mdi-plus" size="xs" color="blue-grey-4"
-                :disable="sheet.armorBonus >= 5" @click="adjustArmor(+1)" />
-            </template>
-            <q-badge v-else color="blue-grey-8">+{{ sheet.armorBonus }}</q-badge>
-          </div>
-        </div>
-
-        <!-- Armes -->
-        <div class="section">
-          <div class="section-title">Armes</div>
-          <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
-            :class="{ 'cursor-pointer': !!campaignId }"
-            @click="campaignId ? rollWeapon(w) : undefined">
-            <q-icon :name="weaponIcon(w.type)" size="14px" class="weapon-icon" />
-            <span class="weapon-name">{{ w.name }}</span>
-            <template v-if="w.ammoMax > 0">
-              <div class="ammo-controls" @click.stop>
-                <q-btn v-if="canEdit" flat round dense icon="mdi-minus" size="xs" color="grey-6"
-                  :disable="w.ammo <= 0" @click.stop="adjustAmmo(w.id, -1)" />
-                <span class="ammo-val">{{ w.ammo }}/{{ w.ammoMax }}</span>
-                <q-btn v-if="canEdit" flat round dense icon="mdi-plus" size="xs" color="grey-6"
-                  :disable="w.ammo >= w.ammoMax" @click.stop="adjustAmmo(w.id, +1)" />
-              </div>
-            </template>
-            <span class="weapon-damage">
-              {{ w.damage }}
-              <q-icon v-if="!!campaignId" name="mdi-dice-d6" size="11px" />
-            </span>
-            <q-btn v-if="canEdit" flat round dense icon="mdi-close" size="xs" color="grey-6"
-              @click.stop="removeWeapon(w.id)" />
-          </div>
-          <div v-if="sheet.weapons.length === 0 && !canEdit" class="empty-text">Aucune arme</div>
-
-          <template v-if="canEdit">
-            <q-btn flat dense no-caps size="sm" icon="mdi-plus" label="Ajouter une arme"
-              color="grey-5" class="add-btn" @click="showWeaponForm = !showWeaponForm" />
-            <div v-if="showWeaponForm" class="weapon-form">
-              <div class="preset-chips">
-                <q-chip v-for="p in WEAPON_PRESETS" :key="p.name"
-                  dense clickable size="sm" color="grey-9" text-color="grey-4"
-                  @click="applyPreset(p)">{{ p.name }}</q-chip>
-              </div>
-              <div class="weapon-form-row">
-                <q-input v-model="weaponDraft.name" dense outlined dark placeholder="Nom" class="flex-1"
-                  @keyup.enter="addWeapon" />
-                <q-select v-model="weaponDraft.type" :options="WEAPON_TYPE_OPTIONS"
-                  emit-value map-options dense outlined dark style="width:110px" />
-                <q-input v-model="weaponDraft.damage" dense outlined dark placeholder="Dés" style="width:60px" />
-                <q-input v-model.number="weaponDraft.ammoMax" dense outlined dark type="number"
-                  placeholder="Mun." style="width:55px" />
-                <q-btn flat round dense icon="mdi-check" color="green-4"
-                  :disable="!weaponDraft.name.trim()" @click="addWeapon" />
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <!-- Ingrédients -->
-        <div class="section">
-          <div class="section-title">Ingrédients (crafting)</div>
-          <div class="ingredients-grid">
-            <div v-for="key in ING_KEYS" :key="key" class="ingredient-row">
-              <q-icon :name="INGREDIENT_ICONS[key]" size="14px" color="brown-3" />
-              <span class="ing-name">{{ INGREDIENT_LABELS[key] }}</span>
-              <template v-if="canEdit">
-                <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-6"
-                  :disable="sheet.ingredients[key] <= 0" @click="adjustIngredient(key, -1)" />
-                <span class="ing-val">{{ sheet.ingredients[key] }}</span>
-                <q-btn flat round dense icon="mdi-plus" size="xs" color="brown-4"
-                  @click="adjustIngredient(key, +1)" />
-              </template>
-              <q-badge v-else color="brown-9" class="ing-badge">{{ sheet.ingredients[key] }}</q-badge>
-            </div>
-          </div>
-        </div>
-
-        <!-- Mutations -->
-        <div class="section">
-          <div class="section-title">
-            Mutations
-            <q-badge v-if="sheet.mutations.length > 0" color="lime-9" dense>
-              {{ sheet.mutations.length }}/4 seuils atteints
-            </q-badge>
-          </div>
-          <div class="mutations-grid">
-            <div
-              v-for="(def, key) in MUTATIONS" :key="key"
-              class="mutation-chip"
-              :class="{ active: sheet.mutations.includes(key as MutationKey), clickable: canEdit }"
-              :style="sheet.mutations.includes(key as MutationKey) ? {
-                background: def.color + '22',
-                borderColor: def.color + '88',
-                color: def.color,
-              } : {}"
-              @click="toggleMutation(key as MutationKey)"
-            >
-              <q-icon :name="def.icon" size="14px" />
-              <span>{{ def.label }}</span>
-              <q-tooltip v-if="sheet.mutations.includes(key as MutationKey)">
-                <strong>{{ def.label }}</strong><br>
-                ✓ {{ def.bonus }}<br>
-                ✗ {{ def.malus }}
-              </q-tooltip>
-            </div>
-          </div>
-        </div>
-
-        <!-- Techniques -->
-        <div class="section">
-          <div class="section-title">
-            Techniques de survie
-            <q-badge v-if="sheet.techniques.length > 0" color="deep-orange-9" dense>
-              {{ sheet.techniques.length }} acquise{{ sheet.techniques.length > 1 ? 's' : '' }}
-            </q-badge>
-          </div>
-          <div class="techniques-list">
-            <div
-              v-for="(def, key) in TECHNIQUES" :key="key"
-              class="technique-row"
-              :class="{ active: sheet.techniques.includes(key as TechniqueKey), clickable: canEdit }"
-              @click="toggleTechnique(key as TechniqueKey)"
-            >
-              <q-icon :name="def.icon" size="16px" class="tech-icon" />
-              <div class="tech-info">
-                <span class="tech-name">{{ def.label }}</span>
-                <span v-if="sheet.techniques.includes(key as TechniqueKey)" class="tech-desc">
-                  {{ def.description }}
+                <span class="weapon-damage">
+                  {{ w.damage }}
+                  <q-icon v-if="!!campaignId" name="mdi-dice-d6" size="11px" />
                 </span>
+                <q-btn v-if="canEdit" flat round dense icon="mdi-close" size="xs" color="grey-6"
+                  @click.stop="removeWeapon(w.id)" />
               </div>
-              <q-icon v-if="sheet.techniques.includes(key as TechniqueKey)"
-                name="mdi-check-circle" size="14px" color="deep-orange-4" />
-            </div>
-          </div>
-        </div>
+              <div v-if="sheet.weapons.length === 0 && !canEdit" class="empty-text">Aucune arme</div>
 
-        <!-- Notes -->
-        <div class="section">
-          <div class="section-title">Notes</div>
-          <q-input
-            v-if="canEdit"
-            v-model="notesDraft"
-            type="textarea" dense outlined dark
-            autogrow placeholder="Notes, effets temporaires, blessures…"
-            class="notes-input"
-            @blur="commitNotes"
-          />
-          <div v-else-if="sheet.notes" class="notes-readonly">{{ sheet.notes }}</div>
-          <div v-else class="empty-text">Aucune note</div>
-        </div>
+              <template v-if="canEdit">
+                <q-btn flat dense no-caps size="sm" icon="mdi-plus" label="Ajouter une arme"
+                  color="grey-5" class="add-btn" @click="showWeaponForm = !showWeaponForm" />
+                <div v-if="showWeaponForm" class="weapon-form">
+                  <div class="preset-chips">
+                    <q-chip v-for="p in WEAPON_PRESETS" :key="p.name"
+                      dense clickable size="sm" color="grey-9" text-color="grey-4"
+                      @click="applyPreset(p)">{{ p.name }}</q-chip>
+                  </div>
+                  <div class="weapon-form-row">
+                    <q-input v-model="weaponDraft.name" dense outlined dark placeholder="Nom" class="flex-1"
+                      @keyup.enter="addWeapon" />
+                    <q-select v-model="weaponDraft.type" :options="WEAPON_TYPE_OPTIONS"
+                      emit-value map-options dense outlined dark style="width:110px" />
+                    <q-input v-model="weaponDraft.damage" dense outlined dark placeholder="Dés" style="width:60px" />
+                    <q-input v-model.number="weaponDraft.ammoMax" dense outlined dark type="number"
+                      placeholder="Mun." style="width:55px" />
+                    <q-btn flat round dense icon="mdi-check" color="green-4"
+                      :disable="!weaponDraft.name.trim()" @click="addWeapon" />
+                  </div>
+                </div>
+              </template>
+            </div>
+
+          </q-tab-panel>
+
+          <!-- ──────────────── ÉQUIPEMENT ──────────────── -->
+          <q-tab-panel name="equip" class="lc-panel">
+
+            <!-- Ingrédients -->
+            <div class="section">
+              <div class="section-title">Ingrédients (crafting)</div>
+              <div class="ingredients-grid">
+                <div v-for="key in ING_KEYS" :key="key" class="ingredient-row">
+                  <q-icon :name="INGREDIENT_ICONS[key]" size="14px" color="brown-3" />
+                  <span class="ing-name">{{ INGREDIENT_LABELS[key] }}</span>
+                  <template v-if="canEdit">
+                    <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-6"
+                      :disable="sheet.ingredients[key] <= 0" @click="adjustIngredient(key, -1)" />
+                    <span class="ing-val">{{ sheet.ingredients[key] }}</span>
+                    <q-btn flat round dense icon="mdi-plus" size="xs" color="brown-4"
+                      @click="adjustIngredient(key, +1)" />
+                  </template>
+                  <q-badge v-else color="brown-9" class="ing-badge">{{ sheet.ingredients[key] }}</q-badge>
+                </div>
+              </div>
+            </div>
+
+          </q-tab-panel>
+
+          <!-- ──────────────── ÉVOLUTION ──────────────── -->
+          <q-tab-panel name="evolution" class="lc-panel">
+
+            <!-- Mutations -->
+            <div class="section">
+              <div class="section-title">
+                Mutations
+                <q-badge v-if="sheet.mutations.length > 0" color="lime-9" dense>
+                  {{ sheet.mutations.length }}/4 seuils atteints
+                </q-badge>
+              </div>
+              <div class="mutations-grid">
+                <div
+                  v-for="(def, key) in MUTATIONS" :key="key"
+                  class="mutation-chip"
+                  :class="{ active: sheet.mutations.includes(key as MutationKey), clickable: canEdit }"
+                  :style="sheet.mutations.includes(key as MutationKey) ? {
+                    background: def.color + '22',
+                    borderColor: def.color + '88',
+                    color: def.color,
+                  } : {}"
+                  @click="toggleMutation(key as MutationKey)"
+                >
+                  <q-icon :name="def.icon" size="14px" />
+                  <span>{{ def.label }}</span>
+                  <q-tooltip v-if="sheet.mutations.includes(key as MutationKey)">
+                    <strong>{{ def.label }}</strong><br>
+                    ✓ {{ def.bonus }}<br>
+                    ✗ {{ def.malus }}
+                  </q-tooltip>
+                </div>
+              </div>
+            </div>
+
+            <!-- Techniques -->
+            <div class="section">
+              <div class="section-title">
+                Techniques de survie
+                <q-badge v-if="sheet.techniques.length > 0" color="deep-orange-9" dense>
+                  {{ sheet.techniques.length }} acquise{{ sheet.techniques.length > 1 ? 's' : '' }}
+                </q-badge>
+              </div>
+              <div class="techniques-list">
+                <div
+                  v-for="(def, key) in TECHNIQUES" :key="key"
+                  class="technique-row"
+                  :class="{ active: sheet.techniques.includes(key as TechniqueKey), clickable: canEdit }"
+                  @click="toggleTechnique(key as TechniqueKey)"
+                >
+                  <q-icon :name="def.icon" size="16px" class="tech-icon" />
+                  <div class="tech-info">
+                    <span class="tech-name">{{ def.label }}</span>
+                    <span v-if="sheet.techniques.includes(key as TechniqueKey)" class="tech-desc">
+                      {{ def.description }}
+                    </span>
+                  </div>
+                  <q-icon v-if="sheet.techniques.includes(key as TechniqueKey)"
+                    name="mdi-check-circle" size="14px" color="deep-orange-4" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="section">
+              <div class="section-title">Notes</div>
+              <q-input
+                v-if="canEdit"
+                v-model="notesDraft"
+                type="textarea" dense outlined dark
+                autogrow placeholder="Notes, effets temporaires, blessures…"
+                class="notes-input"
+                @blur="commitNotes"
+              />
+              <div v-else-if="sheet.notes" class="notes-readonly">{{ sheet.notes }}</div>
+              <div v-else class="empty-text">Aucune note</div>
+            </div>
+
+          </q-tab-panel>
+
+        </q-tab-panels>
 
       </template>
 
@@ -1212,6 +1251,27 @@ async function commitNotes() {
 }
 
 .empty-text { font-size: 12px; color: #616161; font-style: italic; padding: 4px 8px; }
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+
+.lc-tabs {
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px 6px 0 0;
+  margin: -12px -12px 0 -12px;
+
+  :deep(.q-tab__label) { font-size: 11px; }
+  :deep(.q-tab) { min-height: 38px; padding: 0 8px; }
+}
+
+.lc-panels {
+  background: transparent;
+  margin: 0 -12px -12px -12px;
+}
+
+.lc-panel {
+  padding: 12px;
+}
 
 // ── Combat ───────────────────────────────────────────────────────────────────
 
