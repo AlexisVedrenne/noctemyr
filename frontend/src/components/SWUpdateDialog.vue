@@ -51,10 +51,18 @@ const loading = ref(false);
 
 function doUpdate() {
   loading.value = true;
+
   if (props.registration.waiting) {
+    // Reload only after the new SW has taken control — avoids serving a
+    // mix of old/new assets between postMessage and the actual activation.
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      window.location.reload();
+    }, { once: true });
     props.registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+  } else {
+    // SW already activated via self.skipWaiting() — safe to reload directly.
+    window.location.reload();
   }
-  window.location.reload();
 }
 </script>
 
