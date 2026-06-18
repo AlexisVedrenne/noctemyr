@@ -849,6 +849,18 @@ namespace Noctaris.Migrations
                             Label = "Vestigia",
                             SortOrder = 1,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a0000001-0000-0000-0000-000000000003"),
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Post-apocalypse survie. 5 stats (modificateurs −1 à +3), résolution 2d6+mod. Ressources, Fatigue, Radiation et mutations permanentes.",
+                            IsDeprecated = false,
+                            IsVisible = true,
+                            Key = "les-cendres",
+                            Label = "Les Cendres",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 

@@ -372,6 +372,21 @@ namespace Noctaris.Data
                     SortOrder = 1,
                     CreatedAt = utcDate,
                     UpdatedAt = utcDate,
+                },
+                new GameSystemDefinition
+                {
+                    Id = Guid.Parse("a0000001-0000-0000-0000-000000000003"),
+                    Key = "les-cendres",
+                    Label = "Les Cendres",
+                    Description = "Post-apocalypse survie. 5 stats (modificateurs −1 à +3), résolution 2d6+mod. Ressources, Fatigue, Radiation et mutations permanentes.",
+                    RulesContent = null,
+                    IconUrl = null,
+                    ConfigJson = null,
+                    IsVisible = true,
+                    IsDeprecated = false,
+                    SortOrder = 2,
+                    CreatedAt = utcDate,
+                    UpdatedAt = utcDate,
                 }
             );
 

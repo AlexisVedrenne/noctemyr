@@ -164,6 +164,7 @@ else
 // --- Systèmes de jeu ---
 builder.Services.AddSingleton<IGameSystem, SimpleJdrGameSystem>();
 builder.Services.AddSingleton<IGameSystem, VestigiaGameSystem>();
+builder.Services.AddSingleton<IGameSystem, LesCendresGameSystem>();
 builder.Services.AddSingleton<GameSystemRegistry>();
 
 builder.Services.AddSignalR().AddJsonProtocol(o => {
