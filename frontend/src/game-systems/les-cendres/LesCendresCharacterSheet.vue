@@ -118,6 +118,17 @@ async function adjustResource(key: 'eau' | 'nourriture' | 'medecine', delta: num
   await patch({ [key]: next })
 }
 
+async function useMedicine() {
+  const s = sheet.value
+  if (s.medecine <= 0) return
+  const healCap = Math.ceil(s.pvMax / 2)
+  await patch({
+    medecine:  s.medecine - 1,
+    pvCurrent: Math.max(s.pvCurrent, Math.min(s.pvMax, healCap)),
+    fatigue:   Math.max(0, s.fatigue - 3),
+  })
+}
+
 // ─── Fatigue / Radiation ──────────────────────────────────────────────────────
 
 async function adjustFatigue(delta: number) {
@@ -508,6 +519,10 @@ const activeTab = ref('statut')
                       :disable="sheet.medecine <= 0" @click="adjustResource('medecine', -1)" />
                     <q-btn flat round dense icon="mdi-plus" size="xs" color="teal-4"
                       :disable="sheet.medecine >= 3" @click="adjustResource('medecine', +1)" />
+                    <q-btn flat dense no-caps size="xs" icon="mdi-needle" label="Utiliser"
+                      color="teal-4" :disable="sheet.medecine <= 0" @click="useMedicine">
+                      <q-tooltip>PV → 50% max + Fatigue −3</q-tooltip>
+                    </q-btn>
                   </div>
                 </div>
               </div>
@@ -723,6 +738,17 @@ const activeTab = ref('statut')
 
           <!-- ──────────────── ÉQUIPEMENT ──────────────── -->
           <q-tab-panel name="equip" class="lc-panel">
+
+            <!-- Charge max -->
+            <div class="section">
+              <div class="section-title">Capacité de transport</div>
+              <div class="charge-row">
+                <q-icon name="mdi-weight-kilogram" color="blue-grey-4" size="16px" />
+                <span class="charge-label">Charge max</span>
+                <span class="charge-val">{{ sheet.chargeMax }} kg</span>
+                <span class="charge-formula">(Muscle + 3) × 3</span>
+              </div>
+            </div>
 
             <!-- Ingrédients -->
             <div class="section">
@@ -1162,6 +1188,22 @@ const activeTab = ref('statut')
   gap: 4px;
   flex-wrap: wrap;
 }
+
+// ── Charge max ────────────────────────────────────────────────────────────────
+
+.charge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  font-size: 13px;
+}
+
+.charge-label { flex: 1; color: #9e9e9e; }
+.charge-val   { font-weight: 700; color: #90caf9; }
+.charge-formula { font-size: 10px; color: #616161; }
 
 // ── Ingrédients ───────────────────────────────────────────────────────────────
 
