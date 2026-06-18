@@ -18,7 +18,7 @@ import { registerRoute, NavigationRoute } from 'workbox-routing';
 clientsClaim();
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
 });
 
 // Use with precache injection
