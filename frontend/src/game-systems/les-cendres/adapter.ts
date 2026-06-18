@@ -3,7 +3,8 @@ import type { SheetSummary } from '../sheetSummary'
 import { parseSheet } from './types'
 
 class LesCendresAdapter implements IGameSystemAdapter {
-  // Initiative = 1d6 + Instinct (le d6 est lancé dans GameCombatPanel, on fournit le bonus)
+  getInitiativeDie(): number { return 6 }
+
   getInitiativeBonus(sheetData: string): number {
     return parseSheet(sheetData).instinct
   }

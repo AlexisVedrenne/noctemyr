@@ -276,8 +276,15 @@
           </div>
 
           <div class="dice-display">
-            <q-icon name="mdi-dice-d20" size="28px" color="amber-4" />
-            <span class="dice-result">{{ joinInitiative }}</span>
+            <span class="die-type">d{{ joinRoll?.die ?? 20 }}</span>
+            <div v-if="joinRoll && joinRoll.bonus !== 0" class="dice-breakdown">
+              <span class="dice-part">{{ joinRoll.roll }}</span>
+              <span class="dice-op">{{ joinRoll.bonus > 0 ? '+' : '−' }}</span>
+              <span class="dice-part">{{ Math.abs(joinRoll.bonus) }}</span>
+              <span class="dice-op">=</span>
+              <span class="dice-result">{{ joinRoll.total }}</span>
+            </div>
+            <span v-else class="dice-result">{{ joinRoll?.total ?? '—' }}</span>
             <span class="dice-label">Initiative</span>
           </div>
         </div>
@@ -451,15 +458,29 @@ function openBatchDialog() {
   batchDialogOpen.value = true;
 }
 
-function rollD20(): number {
-  return Math.floor(Math.random() * 20) + 1;
+interface InitiativeRoll {
+  roll:  number
+  bonus: number
+  total: number
+  die:   number
+}
+
+function getAdapter() {
+  return gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
+}
+
+function rollInitiative(sheetData = ''): InitiativeRoll {
+  const adapter = getAdapter();
+  const die     = adapter?.getInitiativeDie?.() ?? 20;
+  const roll    = Math.floor(Math.random() * die) + 1;
+  const bonus   = adapter?.getInitiativeBonus(sheetData) ?? 0;
+  return { roll, bonus, total: roll + bonus, die };
 }
 
 function rollInitiativeForToken(token: TokenDto): number {
-  const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
-  const bonus = adapter?.getInitiativeBonus(token.character?.sheetData ?? '') ?? 0;
-  return rollD20() + bonus;
+  return rollInitiative(token.character?.sheetData ?? '').total;
 }
+
 
 function hpForToken(token: TokenDto): { currentHp: number; maxHp: number } {
   const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
@@ -572,25 +593,24 @@ async function applyHpDelta(p: CombatParticipantDto, delta: number) {
 
 // Join flow (player + token selected)
 const joinDialogOpen = ref(false);
-const joinInitiative = ref<number | null>(null);
+const joinRoll = ref<InitiativeRoll | null>(null);
 const joiningCombat = ref(false);
 
 function openJoinDialog() {
-  joinInitiative.value = selectedToken.value
-    ? rollInitiativeForToken(selectedToken.value)
-    : rollD20();
+  const sheetData = selectedToken.value?.character?.sheetData ?? '';
+  joinRoll.value = rollInitiative(sheetData);
   joinDialogOpen.value = true;
 }
 
 async function onJoinCombat() {
-  if (joinInitiative.value === null || !selectedToken.value) return;
+  if (!joinRoll.value || !selectedToken.value) return;
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
   joiningCombat.value = true;
   try {
     await combatStore.joinWithToken(
       campaignStore.currentCampaignId,
       combatStore.session.id,
-      { tokenId: selectedToken.value.id, initiative: joinInitiative.value },
+      { tokenId: selectedToken.value.id, initiative: joinRoll.value.total },
     );
     joinDialogOpen.value = false;
   } finally {
@@ -966,6 +986,36 @@ async function onJoinCombat() {
   border: 1px solid rgba(251, 191, 36, 0.35);
   border-radius: 14px;
   background: rgba(251, 191, 36, 0.06);
+}
+
+.die-type {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.dice-breakdown {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dice-part {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(251, 191, 36, 0.70);
+}
+
+.dice-op {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: rgba(251, 191, 36, 0.40);
 }
 
 .dice-result {
