@@ -224,6 +224,40 @@ export function useFogExploration() {
       : [];
   }
 
+  // Rebuild explorationHistory from in-memory explorationByCharacter — no API call.
+  // Called on token selection change to avoid replacing live data with stale DB fetch.
+  function rebuildExplorationFromMemory(
+    selectedTokenId: string | null,
+    tokens: TokenDto[],
+    isMJ: boolean,
+    currentUserId: string | null,
+  ): void {
+    const allCircles = (): ExplorationCircle[] => {
+      const result: ExplorationCircle[] = [];
+      for (const circles of explorationByCharacter.value.values()) result.push(...circles);
+      return result;
+    };
+
+    if (isMJ) {
+      if (!selectedTokenId) {
+        explorationHistory.value = allCircles();
+      } else {
+        const characterId = tokens.find((t) => t.id === selectedTokenId)?.character?.id;
+        explorationHistory.value = characterId && explorationByCharacter.value.has(characterId)
+          ? [...(explorationByCharacter.value.get(characterId) ?? [])]
+          : allCircles();
+      }
+    } else {
+      const ownedSelected = selectedTokenId
+        ? tokens.find((t) => t.id === selectedTokenId && t.character?.owner?.id === currentUserId)
+        : null;
+      const characterId = ownedSelected?.character?.id;
+      explorationHistory.value = characterId && explorationByCharacter.value.has(characterId)
+        ? [...(explorationByCharacter.value.get(characterId) ?? [])]
+        : allCircles();
+    }
+  }
+
   function clearCharacterExploration(characterId: string): void {
     explorationByCharacter.value.delete(characterId);
     explorationHistory.value = [];
@@ -245,6 +279,7 @@ export function useFogExploration() {
     saveAllCharacterExplorations,
     loadExplorationForAllTokens,
     loadExplorationForSelectedToken,
+    rebuildExplorationFromMemory,
     clearCharacterExploration,
     resetExploration,
   };

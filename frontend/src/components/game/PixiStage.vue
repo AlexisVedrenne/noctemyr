@@ -137,7 +137,7 @@ const {
   accumulateExploration,
   saveAllCharacterExplorations,
   loadExplorationForAllTokens,
-  loadExplorationForSelectedToken,
+  rebuildExplorationFromMemory,
   clearCharacterExploration: clearExploration,
   resetExploration,
 } = useFogExploration();
@@ -246,18 +246,6 @@ async function loadFogForTokens(): Promise<void> {
     props.mapStageId,
     props.isMJ ?? false,
     props.currentUserId ?? null,
-  );
-  updateFog();
-}
-
-async function loadFogForSelectedToken(): Promise<void> {
-  if (!props.mapStageId) return;
-  await loadExplorationForSelectedToken(
-    props.tokens ?? [],
-    props.mapStageId,
-    props.isMJ ?? false,
-    props.currentUserId ?? null,
-    props.selectedTokenId ?? null,
   );
   updateFog();
 }
@@ -593,11 +581,19 @@ watch(
   },
 );
 
-// Fog — reload when selected token changes
+// Fog — rebuild from in-memory exploration when selected token changes.
+// Never hits the API here: loadFogForSelectedToken() was returning stale DB data
+// (save has a 2s debounce) and replacing live accumulated circles → visible fog reset.
 watch(
   () => tokenStore.selected.tokenId,
-  async () => {
-    await loadFogForSelectedToken();
+  () => {
+    rebuildExplorationFromMemory(
+      tokenStore.selected.tokenId ?? null,
+      props.tokens ?? [],
+      props.isMJ ?? false,
+      props.currentUserId ?? null,
+    );
+    updateFog();
   },
 );
 
