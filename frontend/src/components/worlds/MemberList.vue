@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="section-header">
       <div class="header-left">
-        <h3 class="section-title">Membres</h3>
+        <h3 class="section-title">{{ $t('world.memberList.title') }}</h3>
       </div>
       <span class="count-pill">{{ totalCount }}</span>
     </div>
@@ -13,8 +13,8 @@
       <div class="empty-icon-wrap">
         <q-icon name="mdi-account-multiple-outline" size="2rem" class="empty-icon" />
       </div>
-      <div class="empty-title">Aucun membre</div>
-      <div class="empty-sub">Aucun membre associé à cet univers.</div>
+      <div class="empty-title">{{ $t('world.memberList.emptyTitle') }}</div>
+      <div class="empty-sub">{{ $t('world.memberList.emptySub') }}</div>
     </div>
 
     <!-- Liste -->
@@ -25,12 +25,12 @@
           {{ initials(owner.pseudo ?? '') }}
         </div>
         <div class="member-info">
-          <div class="member-name">{{ owner.pseudo || 'Maître du Jeu' }}</div>
-          <div class="member-sub">Créateur de l'univers</div>
+          <div class="member-name">{{ owner.pseudo || $t('world.memberList.ownerFallback') }}</div>
+          <div class="member-sub">{{ $t('world.memberList.ownerSub') }}</div>
         </div>
         <div class="member-role member-role--mj">
           <q-icon name="mdi-crown-outline" size="12px" class="role-icon" />
-          MJ
+          {{ $t('world.memberList.roleMj') }}
         </div>
       </div>
 
@@ -46,11 +46,11 @@
           {{ initials(m.pseudo ?? '') }}
         </div>
         <div class="member-info">
-          <div class="member-name">{{ m.pseudo || 'Joueur' }}</div>
-          <div class="member-sub">Joueur</div>
+          <div class="member-name">{{ m.pseudo || $t('world.memberList.rolePlayer') }}</div>
+          <div class="member-sub">{{ $t('world.memberList.rolePlayer') }}</div>
         </div>
         <div class="member-role member-role--player">
-          Joueur
+          {{ $t('world.memberList.rolePlayer') }}
         </div>
       </div>
     </div>

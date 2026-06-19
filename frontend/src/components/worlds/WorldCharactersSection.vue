@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="section-header">
       <div>
-        <h3 class="section-title">Personnages</h3>
-        <p class="section-sub">{{ characterStore.loreCharacters.length }} personnage{{ characterStore.loreCharacters.length > 1 ? 's' : '' }}</p>
+        <h3 class="section-title">{{ $t('world.characters.title') }}</h3>
+        <p class="section-sub">{{ characterStore.loreCharacters.length }} {{ $t('world.characters.count', characterStore.loreCharacters.length) }}</p>
       </div>
     </div>
 
@@ -19,8 +19,8 @@
         <q-icon name="person" size="3rem" color="grey-8" />
       </div>
       <div class="empty-text">
-        <div class="empty-title">Aucun personnage du lore</div>
-        <div class="empty-sub">Activez "Fait partie de l'histoire" dans la fiche d'un personnage.</div>
+        <div class="empty-title">{{ $t('world.characters.emptyTitle') }}</div>
+        <div class="empty-sub">{{ $t('world.characters.emptySub') }}</div>
       </div>
     </div>
 
@@ -55,7 +55,7 @@
         <!-- Badge lore visible -->
         <div v-if="isOwner && character.isLore" class="lore-badge">
           <q-icon name="menu_book" size="11px" />
-          Lore
+          {{ $t('character.page.loreBadge') }}
         </div>
       </div>
     </div>
@@ -67,7 +67,7 @@
         <div class="detail-topbar">
           <button class="topbar-back" @click="detailOpen = false">
             <q-icon name="arrow_back" size="18px" />
-            Retour
+            {{ $t('common.back') }}
           </button>
           <div class="topbar-title">{{ activeCharacter?.name }}</div>
           <div style="width: 80px" />

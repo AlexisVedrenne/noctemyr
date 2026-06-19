@@ -108,6 +108,27 @@ export default {
         members: 'Members',
       },
     },
+    characters: {
+      title: 'Characters',
+      count: 'character | characters',
+      emptyTitle: 'No lore characters',
+      emptySub: 'Enable "Part of the story" on a character sheet.',
+    },
+    campaignList: {
+      title: 'Campaigns',
+      emptyText: 'No campaigns for this world.',
+      emptySubOwner: 'Create the first adventure.',
+      newCampaignCard: 'New campaign',
+    },
+    memberList: {
+      title: 'Members',
+      emptyTitle: 'No members',
+      emptySub: 'No members associated with this world.',
+      ownerFallback: 'Game Master',
+      ownerSub: 'World creator',
+      roleMj: 'GM',
+      rolePlayer: 'Player',
+    },
     card: {
       typeBadgeOwned: 'Owner',
       typeBadgeShared: 'Shared',

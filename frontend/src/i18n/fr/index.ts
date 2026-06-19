@@ -109,6 +109,27 @@ export default {
         members: 'Membres',
       },
     },
+    characters: {
+      title: 'Personnages',
+      count: 'personnage | personnages',
+      emptyTitle: 'Aucun personnage du lore',
+      emptySub: 'Activez "Fait partie de l\'histoire" dans la fiche d\'un personnage.',
+    },
+    campaignList: {
+      title: 'Campagnes',
+      emptyText: 'Aucune campagne pour cet univers.',
+      emptySubOwner: 'Créez la première aventure.',
+      newCampaignCard: 'Nouvelle campagne',
+    },
+    memberList: {
+      title: 'Membres',
+      emptyTitle: 'Aucun membre',
+      emptySub: 'Aucun membre associé à cet univers.',
+      ownerFallback: 'Maître du Jeu',
+      ownerSub: 'Créateur de l\'univers',
+      roleMj: 'MJ',
+      rolePlayer: 'Joueur',
+    },
     card: {
       typeBadgeOwned: 'Propriétaire',
       typeBadgeShared: 'Partagé',

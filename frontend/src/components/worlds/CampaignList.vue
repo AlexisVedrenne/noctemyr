@@ -3,12 +3,12 @@
     <!-- Header -->
     <div class="section-header">
       <div class="row items-center q-gutter-sm">
-        <h3 class="section-title">Campagnes</h3>
+        <h3 class="section-title">{{ $t('world.campaignList.title') }}</h3>
       </div>
       <q-btn
         v-if="isOwner"
         no-caps unelevated
-        icon="add" label="Créer une campagne"
+        icon="add" :label="$t('home.createCampaign')"
         class="btn-add"
         @click="openCreate"
       />
@@ -18,8 +18,8 @@
     <div v-if="!campaigns?.length" class="empty-state column items-center">
       <q-icon name="map" size="4rem" color="grey-8" />
       <p class="empty-text q-mt-md">
-        Aucune campagne pour cet univers.<br />
-        <span v-if="isOwner" style="color: #6b5740">Créez la première aventure.</span>
+        {{ $t('world.campaignList.emptyText') }}<br />
+        <span v-if="isOwner" style="color: #6b5740">{{ $t('world.campaignList.emptySubOwner') }}</span>
       </p>
     </div>
 
@@ -38,7 +38,7 @@
         @click="openCreate"
       >
         <q-icon name="add_circle_outline" size="2.5rem" color="accent" />
-        <span class="add-label q-mt-sm">Nouvelle campagne</span>
+        <span class="add-label q-mt-sm">{{ $t('world.campaignList.newCampaignCard') }}</span>
       </div>
     </div>
   </section>
