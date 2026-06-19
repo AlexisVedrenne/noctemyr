@@ -12,19 +12,19 @@
       <div class="hero-orb hero-orb--3" />
 
       <div class="hero-content">
-        <p class="hero-eyebrow">Roster & identités</p>
-        <h1 class="hero-title">Mes Personnages</h1>
-        <p class="hero-subtitle">Vos alter-egos à travers les campagnes et les univers.</p>
+        <p class="hero-eyebrow">{{ $t('character.page.eyebrow') }}</p>
+        <h1 class="hero-title">{{ $t('character.page.title') }}</h1>
+        <p class="hero-subtitle">{{ $t('character.page.subtitle') }}</p>
 
         <div class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ totalCount }}</span>
-            <span class="hero-stat-label">personnage{{ totalCount !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('character.page.statCharacters', totalCount) }}</span>
           </div>
           <div class="hero-stat-sep" />
           <div class="hero-stat">
             <span class="hero-stat-value">{{ groups.length }}</span>
-            <span class="hero-stat-label">univers</span>
+            <span class="hero-stat-label">{{ $t('character.page.statWorlds', groups.length) }}</span>
           </div>
         </div>
       </div>
@@ -39,8 +39,8 @@
     <div v-else-if="groups.length === 0" class="content-area">
       <div class="empty-state">
         <q-icon name="mdi-account-group" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text q-mb-xs">Aucun personnage pour le moment.</p>
-        <p class="empty-sub">Rejoignez une campagne pour recevoir un personnage.</p>
+        <p class="empty-text q-mb-xs">{{ $t('character.page.emptyText') }}</p>
+        <p class="empty-sub">{{ $t('character.page.emptySub') }}</p>
       </div>
     </div>
 
@@ -77,7 +77,7 @@
               <div class="portrait-overlay" />
               <div v-if="character.isLore" class="lore-badge">
                 <q-icon name="mdi-book-open-variant" size="11px" />
-                Lore
+                {{ $t('character.page.loreBadge') }}
               </div>
             </div>
 
@@ -99,7 +99,7 @@
         <div class="detail-topbar">
           <button class="topbar-back" @click="detailOpen = false">
             <q-icon name="mdi-arrow-left" size="18px" />
-            Retour
+            {{ $t('common.back') }}
           </button>
           <div class="topbar-title">{{ activeCharacter?.name }}</div>
           <div style="width: 80px" />
@@ -142,7 +142,7 @@
             />
             <div v-else-if="activeCharacter && !activeWorldId" class="no-world-warn">
               <q-icon name="mdi-alert-outline" color="warning" size="20px" />
-              Impossible de charger le lore — univers introuvable.
+              {{ $t('character.page.noWorldWarn') }}
             </div>
           </div>
         </div>
@@ -155,6 +155,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
@@ -166,6 +167,7 @@ interface WorldGroup {
   characters: CharacterDto[];
 }
 
+const { t } = useI18n();
 const characterStore = CharacterStore();
 const loading = ref(true);
 const detailOpen = ref(false);
@@ -182,7 +184,7 @@ const groups = computed<WorldGroup[]>(() => {
   const map = new Map<string, WorldGroup>();
   for (const char of characterStore.ownedCharacters) {
     const worldId = char.campaign?.worldId ?? char.campaign?.world?.id ?? '';
-    const worldName = char.campaign?.world?.name ?? char.campaign?.name ?? 'Univers inconnu';
+    const worldName = char.campaign?.world?.name ?? char.campaign?.name ?? t('character.page.unknownWorld');
     if (!worldId) continue;
     if (!map.has(worldId)) map.set(worldId, { worldId, worldName, characters: [] });
     map.get(worldId)!.characters.push(char);

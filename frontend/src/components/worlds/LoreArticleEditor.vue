@@ -5,23 +5,23 @@
       <div class="editor-topbar">
         <button class="topbar-back" @click="$emit('cancel')">
           <q-icon name="arrow_back" size="18px" />
-          Annuler
+          {{ $t('common.cancel') }}
         </button>
 
         <div class="topbar-center">
-          <span class="topbar-label">{{ initial ? 'Modifier l\'article' : 'Nouvel article' }}</span>
+          <span class="topbar-label">{{ initial ? $t('lore.editor.titleEdit') : $t('lore.editor.titleCreate') }}</span>
         </div>
 
         <div class="topbar-right">
           <!-- Visibilité -->
           <div class="visibility-pill" :class="{ 'visibility-pill--public': form.isPublic }" @click="form.isPublic = !form.isPublic">
             <q-icon :name="form.isPublic ? 'visibility' : 'lock'" size="14px" />
-            <span>{{ form.isPublic ? 'Public' : 'Privé' }}</span>
+            <span>{{ form.isPublic ? $t('lore.editor.visibilityPublic') : $t('lore.editor.visibilityPrivate') }}</span>
           </div>
 
           <q-btn
             no-caps unelevated
-            :label="isMobile ? undefined : (initial ? 'Enregistrer' : 'Publier')"
+            :label="isMobile ? undefined : (initial ? $t('lore.editor.saveBtn') : $t('lore.editor.publishBtn'))"
             icon="check"
             class="btn-save"
             :loading="saving"
@@ -33,12 +33,12 @@
 
       <!-- Surface d'écriture -->
       <div class="editor-scroll">
-        <div class="editor-page">
+        <div class="editor-page" :style="{ '--editor-placeholder': `'${$t('lore.editor.contentPlaceholder')}'` }">
           <!-- Titre -->
           <input
             v-model="form.title"
             class="page-title-input"
-            placeholder="Titre de l'article…"
+            :placeholder="$t('lore.editor.titlePlaceholder')"
             autofocus
           />
 
@@ -53,7 +53,7 @@
               <input
                 v-model="tagInput"
                 class="tag-input"
-                placeholder="Ajouter un tag…"
+                :placeholder="$t('lore.editor.tagPlaceholder')"
                 @keydown.enter.prevent="addTag"
                 @keydown="onTagKeydown"
                 @keydown.backspace="onBackspaceTag"
@@ -84,11 +84,13 @@
 
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
 import { useScreen } from 'src/composables/useScreen';
 
+const { t } = useI18n();
 const { isMobile } = useScreen();
 
 const props = defineProps<{
@@ -122,21 +124,21 @@ const editor = useEditor({
 });
 
 const toolbarActions = computed(() => [
-  { icon: 'format_bold', label: 'Gras', active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
-  { icon: 'format_italic', label: 'Italique', active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
-  { icon: 'title', label: 'Titre H1', active: () => editor.value?.isActive('heading', { level: 1 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
-  { icon: 'text_fields', label: 'Titre H2', active: () => editor.value?.isActive('heading', { level: 2 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
-  { icon: 'format_list_bulleted', label: 'Liste', active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
-  { icon: 'format_list_numbered', label: 'Liste numérotée', active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
-  { icon: 'format_quote', label: 'Citation', active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
-  { icon: 'horizontal_rule', label: 'Séparateur', active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
+  { icon: 'format_bold', label: t('lore.editor.toolbar.bold'), active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
+  { icon: 'format_italic', label: t('lore.editor.toolbar.italic'), active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
+  { icon: 'title', label: t('lore.editor.toolbar.h1'), active: () => editor.value?.isActive('heading', { level: 1 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
+  { icon: 'text_fields', label: t('lore.editor.toolbar.h2'), active: () => editor.value?.isActive('heading', { level: 2 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
+  { icon: 'format_list_bulleted', label: t('lore.editor.toolbar.list'), active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
+  { icon: 'format_list_numbered', label: t('lore.editor.toolbar.orderedList'), active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
+  { icon: 'format_quote', label: t('lore.editor.toolbar.blockquote'), active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
+  { icon: 'horizontal_rule', label: t('lore.editor.toolbar.hr'), active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
 ]);
 
 onBeforeUnmount(() => editor.value?.destroy());
 
 function addTag() {
-  const t = tagInput.value.trim().replace(/,/g, '');
-  if (t && !form.value.tags.includes(t)) form.value.tags.push(t);
+  const tag = tagInput.value.trim().replace(/,/g, '');
+  if (tag && !form.value.tags.includes(tag)) form.value.tags.push(tag);
   tagInput.value = '';
 }
 
@@ -525,7 +527,7 @@ function onSubmit() {
 .tiptap-editor :deep(.ProseMirror li) { margin: 0.25em 0; }
 
 .tiptap-editor :deep(.ProseMirror .is-editor-empty:first-child::before) {
-  content: 'Commencez à écrire votre récit…';
+  content: var(--editor-placeholder, 'Commencez à écrire votre récit…');
   color: var(--color-text-disabled);
   float: left;
   height: 0;

@@ -5,7 +5,7 @@
       <div class="viewer-topbar">
         <button class="topbar-back" @click="$emit('close')">
           <q-icon name="arrow_back" size="18px" />
-          Retour
+          {{ $t('common.back') }}
         </button>
         <div class="topbar-tags">
           <span v-for="tag in article.tags" :key="tag" class="topbar-tag">{{ tag }}</span>
@@ -14,7 +14,7 @@
           <q-btn
             v-if="isOwner"
             flat no-caps dense
-            icon="edit" label="Modifier"
+            icon="edit" :label="$t('common.tooltipEdit')"
             color="grey-5"
             size="sm"
             @click="$emit('edit')"
@@ -43,7 +43,7 @@
               :style="{ color: article.isPublic ? 'var(--color-accent)' : 'var(--color-text-muted)' }"
               size="13px"
             />
-            <span>{{ article.isPublic ? 'Publié aux joueurs' : 'Privé — MJ seulement' }}</span>
+            <span>{{ article.isPublic ? $t('lore.viewer.visibilityPublic') : $t('lore.viewer.visibilityPrivate') }}</span>
           </div>
 
           <!-- Séparateur -->

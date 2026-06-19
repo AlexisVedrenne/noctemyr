@@ -3,13 +3,13 @@
     <!-- Header -->
     <div class="section-header">
       <div>
-        <h3 class="section-title">Chroniques & Lore</h3>
-        <p class="section-sub">{{ articles.length }} article{{ articles.length > 1 ? 's' : '' }}</p>
+        <h3 class="section-title">{{ $t('lore.section.title') }}</h3>
+        <p class="section-sub">{{ $t('lore.section.articleCount', articles.length) }}</p>
       </div>
       <q-btn
         v-if="isOwner"
         no-caps unelevated
-        icon="add" label="Écrire un article"
+        icon="add" :label="$t('lore.section.writeBtn')"
         class="btn-add"
         @click="openCreate"
       />
@@ -26,10 +26,10 @@
         <q-icon name="menu_book" size="3rem" color="grey-8" />
       </div>
       <div class="empty-text">
-        <div class="empty-title">Aucun récit pour l'instant</div>
-        <div class="empty-sub" v-if="isOwner">Commencez à écrire l'histoire de votre univers.</div>
+        <div class="empty-title">{{ $t('lore.section.emptyTitle') }}</div>
+        <div class="empty-sub" v-if="isOwner">{{ $t('lore.section.emptySubOwner') }}</div>
       </div>
-      <q-btn v-if="isOwner" no-caps unelevated icon="edit" label="Écrire le premier article" class="btn-add" @click="openCreate" />
+      <q-btn v-if="isOwner" no-caps unelevated icon="edit" :label="$t('lore.section.writeFirstBtn')" class="btn-add" @click="openCreate" />
     </div>
 
     <!-- Grille cards -->
@@ -62,10 +62,10 @@
             </div>
             <div v-if="isOwner" class="card-owner-actions" @click.stop>
               <q-btn flat round dense size="xs" icon="edit" color="grey-6" @click="openEdit(article)">
-                <q-tooltip>Modifier</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </q-btn>
               <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(article)">
-                <q-tooltip>Supprimer</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
             </div>
           </div>
@@ -75,7 +75,7 @@
       <!-- Ajouter card -->
       <div v-if="isOwner" class="lore-card lore-card--add" @click="openCreate">
         <q-icon name="add" size="2rem" color="accent" />
-        <span class="add-label">Nouvel article</span>
+        <span class="add-label">{{ $t('lore.section.newArticleLabel') }}</span>
       </div>
     </div>
 
@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { LoreStore } from 'src/stores/lore';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
 import LoreArticleEditor from './LoreArticleEditor.vue';
@@ -112,6 +113,7 @@ const props = defineProps<{
   characterId?: string;
 }>();
 
+const { t } = useI18n();
 const loreStore = LoreStore();
 const dialogOpen = ref(false);
 const editingArticle = ref<LoreArticleDto | null>(null);
@@ -157,7 +159,7 @@ function cardGradient(article: LoreArticleDto): Record<string, string> {
 
 function excerpt(html: string): string {
   const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  return text.length > 120 ? text.slice(0, 120) + '…' : text || 'Aucun contenu.';
+  return text.length > 120 ? text.slice(0, 120) + '…' : text || t('lore.section.noContent');
 }
 
 function openReader(article: LoreArticleDto) {
@@ -188,11 +190,11 @@ async function onSave(payload: { title: string; content: string; isPublic: boole
 
 function onDelete(article: LoreArticleDto) {
   dialog.showDialog(
-    'Supprimer l\'article',
-    `Supprimer "${article.title}" ? Cette action est irréversible.`,
-    'Supprimer',
+    t('lore.section.deleteTitle'),
+    t('lore.section.deleteMsg', { title: article.title }),
+    t('common.tooltipDelete'),
     async () => { await loreStore.deleteArticle(props.worldId, article.id); },
-    `Suppression de "${article.title}"...`,
+    t('lore.section.deletingMsg', { title: article.title }),
   );
 }
 </script>
