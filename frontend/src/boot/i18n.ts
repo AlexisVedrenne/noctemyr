@@ -1,33 +1,43 @@
 import { defineBoot } from '#q-app/wrappers';
 import { createI18n } from 'vue-i18n';
-
-import messages from 'src/i18n';
+import { Quasar } from 'quasar';
+import messages, { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from 'src/i18n';
 
 export type MessageLanguages = keyof typeof messages;
-// Type-define 'en-US' as the master schema for the resource
-export type MessageSchema = (typeof messages)['en-US'];
+export type MessageSchema = (typeof messages)['fr'];
 
-// See https://vue-i18n.intlify.dev/guide/advanced/typescript.html#global-resource-schema-type-definition
-/* eslint-disable @typescript-eslint/no-empty-object-type */
 declare module 'vue-i18n' {
-  // define the locale messages schema
   export interface DefineLocaleMessage extends MessageSchema {}
-
-  // define the datetime format schema
   export interface DefineDateTimeFormat {}
-
-  // define the number format schema
   export interface DefineNumberFormat {}
 }
-/* eslint-enable @typescript-eslint/no-empty-object-type */
 
-export default defineBoot(({ app }) => {
-  const i18n = createI18n<{ message: MessageSchema }, MessageLanguages>({
-    locale: 'en-US',
+const STORAGE_KEY = 'noctaris_locale';
+
+const QUASAR_LANG_MAP: Record<SupportedLocale, () => Promise<{ default: unknown }>> = {
+  fr: () => import('quasar/lang/fr'),
+  en: () => import('quasar/lang/en-US'),
+};
+
+function detectLocale(): SupportedLocale {
+  const stored = localStorage.getItem(STORAGE_KEY) as SupportedLocale | null;
+  if (stored && SUPPORTED_LOCALES.includes(stored)) return stored;
+  const browser = navigator.language.slice(0, 2) as SupportedLocale;
+  return SUPPORTED_LOCALES.includes(browser) ? browser : DEFAULT_LOCALE;
+}
+
+export default defineBoot(async ({ app }) => {
+  const locale = detectLocale();
+
+  const i18n = createI18n({
+    locale,
+    fallbackLocale: DEFAULT_LOCALE,
     legacy: false,
     messages,
   });
 
-  // Set i18n instance on app
   app.use(i18n);
+
+  const lang = await QUASAR_LANG_MAP[locale]();
+  Quasar.lang.set(lang.default as Parameters<typeof Quasar.lang.set>[0]);
 });
