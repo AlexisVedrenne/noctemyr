@@ -12,29 +12,29 @@
       <div class="hero-orb hero-orb--3" />
 
       <div class="hero-content">
-        <p class="hero-eyebrow">Table virtuelle de jeu de rôle</p>
-        <h1 class="hero-title">Bonjour, {{ userName }}</h1>
-        <p class="hero-subtitle">Où souhaitez-vous voyager aujourd'hui ?</p>
+        <p class="hero-eyebrow">{{ $t('home.eyebrow') }}</p>
+        <h1 class="hero-title">{{ $t('home.greeting', { name: userName }) }}</h1>
+        <p class="hero-subtitle">{{ $t('home.subtitle') }}</p>
 
         <div class="hero-actions">
           <q-btn
             unelevated rounded no-caps
             icon="mdi-sword-cross"
-            label="Campagnes"
+            :label="$t('home.navCampaigns')"
             class="btn-hero-primary"
             @click="router.push({ name: 'campaign' })"
           />
           <q-btn
             rounded no-caps
             icon="mdi-earth"
-            label="Univers"
+            :label="$t('home.navWorlds')"
             class="btn-hero-secondary"
             @click="router.push({ name: 'world' })"
           />
           <q-btn
             rounded no-caps
             icon="mdi-account-group"
-            label="Personnages"
+            :label="$t('home.navCharacters')"
             class="btn-hero-secondary"
             @click="router.push({ name: 'character' })"
           />
@@ -43,17 +43,17 @@
         <div class="hero-stats">
           <div class="hero-stat" @click="router.push({ name: 'campaign' })">
             <span class="hero-stat-value">{{ totalCampaigns }}</span>
-            <span class="hero-stat-label">campagne{{ totalCampaigns !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('home.statCampaigns', totalCampaigns) }}</span>
           </div>
           <div class="hero-stat-sep" />
           <div class="hero-stat" @click="router.push({ name: 'world' })">
             <span class="hero-stat-value">{{ totalWorlds }}</span>
-            <span class="hero-stat-label">univers</span>
+            <span class="hero-stat-label">{{ $t('home.statWorlds', totalWorlds) }}</span>
           </div>
           <div class="hero-stat-sep" />
           <div class="hero-stat" @click="router.push({ name: 'character' })">
             <span class="hero-stat-value">{{ totalCharacters }}</span>
-            <span class="hero-stat-label">personnage{{ totalCharacters !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('home.statCharacters', totalCharacters) }}</span>
           </div>
         </div>
       </div>
@@ -67,16 +67,16 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-map" size="20px" class="section-icon" />
-            <h2 class="section-title">Campagnes récentes</h2>
+            <h2 class="section-title">{{ $t('home.recentCampaigns') }}</h2>
           </div>
-          <q-btn flat dense label="Voir tout" color="primary" no-caps icon-right="mdi-chevron-right"
+          <q-btn flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
             @click="router.push({ name: 'campaign' })" />
         </div>
 
         <div v-if="recentCampaigns.length === 0" class="empty-state">
           <q-icon name="mdi-map-plus" size="3rem" class="empty-icon q-mb-md" />
-          <p class="empty-text q-mb-md">Aucune campagne pour le moment.</p>
-          <q-btn unelevated color="primary" label="Créer une campagne" no-caps icon="mdi-plus" rounded
+          <p class="empty-text q-mb-md">{{ $t('home.emptyCampaigns') }}</p>
+          <q-btn unelevated color="primary" :label="$t('home.createCampaign')" no-caps icon="mdi-plus" rounded
             @click="router.push({ name: 'campaign' })" />
         </div>
 
@@ -95,9 +95,9 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-earth" size="20px" class="section-icon" />
-            <h2 class="section-title">Univers récents</h2>
+            <h2 class="section-title">{{ $t('home.recentWorlds') }}</h2>
           </div>
-          <q-btn flat dense label="Voir tout" color="primary" no-caps icon-right="mdi-chevron-right"
+          <q-btn flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
             @click="router.push({ name: 'world' })" />
         </div>
         <div class="card-grid">
@@ -118,6 +118,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
@@ -126,12 +127,13 @@ import session from 'src/plugin/localStorage';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import WorldCard from 'src/components/worlds/WorldCard.vue';
 
+const { t } = useI18n();
 const router = useRouter();
 const campaignStore = CampaignStore();
 const worldStore = WorldStore();
 const characterStore = CharacterStore();
 
-const userName = computed(() => session.getUser()?.pseudo ?? 'Aventurier');
+const userName = computed(() => session.getUser()?.pseudo ?? t('home.defaultName'));
 
 const totalCampaigns = computed(
   () => campaignStore.ownedCampaigns.length + campaignStore.sharedCampaigns.length,

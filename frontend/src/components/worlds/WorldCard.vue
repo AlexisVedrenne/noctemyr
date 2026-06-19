@@ -11,7 +11,7 @@
       <div class="cover-overlay" />
       <div class="type-badge" :class="`type-badge--${type}`">
         <q-icon :name="type === 'owned' ? 'mdi-crown-outline' : 'mdi-account-arrow-right-outline'" size="12px" />
-        {{ type === 'owned' ? 'Propriétaire' : 'Partagé' }}
+        {{ type === 'owned' ? $t('world.card.typeBadgeOwned') : $t('world.card.typeBadgeShared') }}
       </div>
     </div>
 
@@ -22,16 +22,16 @@
         <div class="card-name">{{ world.name }}</div>
       </div>
 
-      <div class="card-desc">{{ world.description || 'Aucune description.' }}</div>
+      <div class="card-desc">{{ world.description || $t('common.noDescription') }}</div>
 
       <div class="card-footer">
         <div class="card-spacer" />
         <div v-if="type === 'owned'" class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
           <q-btn flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit" @click="editWorld">
-            <q-tooltip>Modifier</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
           <q-btn flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete" @click="deleteWorld">
-            <q-tooltip>Supprimer</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
       </div>
@@ -41,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
@@ -54,6 +55,7 @@ const props = defineProps<{
   type: 'owned' | 'shared';
 }>();
 
+const { t } = useI18n();
 const { isMobile } = useScreen();
 const router = useRouter();
 const worldStore = WorldStore();
@@ -64,13 +66,13 @@ async function goToDetail() {
 
 function deleteWorld() {
   dialog.showDialog(
-    'Attention',
-    `Vous êtes sur de vouloir supprimé le monde '${props.world.name}'`,
-    'Confirmer & supprimer',
+    t('world.card.deleteTitle'),
+    t('world.card.deleteMsg', { name: props.world.name }),
+    t('world.card.deleteBtn'),
     async () => {
       await worldStore.deleteWorld(props.world.id!);
     },
-    `Suppression de ${props.world.name} en cours...`,
+    t('world.card.deletingMsg', { name: props.world.name }),
   );
 }
 

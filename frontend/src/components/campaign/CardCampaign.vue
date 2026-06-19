@@ -27,7 +27,7 @@
         <div class="card-name">{{ campaign.name }}</div>
       </div>
 
-      <div class="card-desc">{{ campaign.description || 'Aucune description.' }}</div>
+      <div class="card-desc">{{ campaign.description || $t('common.noDescription') }}</div>
 
       <div v-if="parsedTags.length" class="card-tags">
         <span v-for="tag in parsedTags" :key="tag" class="card-tag">{{ tag }}</span>
@@ -36,20 +36,20 @@
       <div class="card-footer">
         <div class="players-count">
           <q-icon name="mdi-account-group" size="15px" />
-          <span>{{ campaign.players?.length ?? 0 }} joueur{{ (campaign.players?.length ?? 0) > 1 ? 's' : '' }}</span>
+          <span>{{ campaign.players?.length ?? 0 }} {{ $t('campaign.card.players', campaign.players?.length ?? 0) }}</span>
         </div>
         <div class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
           <q-btn flat dense round size="sm" icon="mdi-play-circle-outline" class="btn-play"
             :to="{ name: 'gameCampaign', params: { id: campaign.id } }">
-            <q-tooltip>Rejoindre</q-tooltip>
+            <q-tooltip>{{ $t('campaign.card.tooltipJoin') }}</q-tooltip>
           </q-btn>
           <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit"
             @click="editCampaign">
-            <q-tooltip>Modifier</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
           <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete"
             @click="deleteCampaign">
-            <q-tooltip>Supprimer</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
       </div>
@@ -60,6 +60,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
@@ -68,6 +69,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import CampaignForm from '../form/campaign/CampaignForm.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
+const { t } = useI18n();
 const { isMobile } = useScreen();
 
 const props = defineProps<{
@@ -97,10 +99,10 @@ function statusKey(s?: string | null): string {
 
 function statusLabel(s?: string | null): string {
   switch (s) {
-    case 'Active': return 'En cours';
-    case 'Paused': return 'En pause';
-    case 'Ended': return 'Terminée';
-    default: return 'Préparation';
+    case 'Active': return t('campaign.card.statusActive');
+    case 'Paused': return t('campaign.card.statusPaused');
+    case 'Ended': return t('campaign.card.statusEnded');
+    default: return t('campaign.card.statusPrep');
   }
 }
 
@@ -112,14 +114,14 @@ function go() {
 
 function deleteCampaign() {
   dialog.showDialog(
-    'Supprimer la campagne',
-    `Supprimer "${props.campaign.name}" ? Cette action est irréversible.`,
-    'Supprimer',
+    t('campaign.card.deleteTitle'),
+    t('campaign.card.deleteMsg', { name: props.campaign.name }),
+    t('campaign.card.deleteBtn'),
     async () => {
       await campaignStore.deleteCampaign(props.campaign.id ?? '');
       emit('refresh');
     },
-    `Suppression de ${props.campaign.name}...`,
+    t('campaign.card.deletingMsg', { name: props.campaign.name }),
   );
 }
 
