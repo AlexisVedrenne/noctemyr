@@ -32,19 +32,19 @@
         <q-list dense class="status-menu">
           <q-item clickable v-close-popup :active="status === 'Preparation'" @click="emit('changeStatus', 'Preparation')">
             <q-item-section avatar><q-icon name="mdi-cog-outline" size="16px" style="color:#64748B" /></q-item-section>
-            <q-item-section>Préparation</q-item-section>
+            <q-item-section>{{ $t('campaign.card.statusPrep') }}</q-item-section>
           </q-item>
           <q-item clickable v-close-popup :active="status === 'Active'" @click="emit('changeStatus', 'Active')">
             <q-item-section avatar><q-icon name="mdi-play-circle-outline" size="16px" style="color:#10B981" /></q-item-section>
-            <q-item-section>En cours</q-item-section>
+            <q-item-section>{{ $t('campaign.card.statusActive') }}</q-item-section>
           </q-item>
           <q-item clickable v-close-popup :active="status === 'Paused'" @click="emit('changeStatus', 'Paused')">
             <q-item-section avatar><q-icon name="mdi-pause-circle-outline" size="16px" style="color:#F59E0B" /></q-item-section>
-            <q-item-section>En pause</q-item-section>
+            <q-item-section>{{ $t('campaign.card.statusPaused') }}</q-item-section>
           </q-item>
           <q-item clickable v-close-popup :active="status === 'Ended'" @click="emit('changeStatus', 'Ended')">
             <q-item-section avatar><q-icon name="mdi-stop-circle-outline" size="16px" style="color:#EF4444" /></q-item-section>
-            <q-item-section>Terminée</q-item-section>
+            <q-item-section>{{ $t('campaign.card.statusEnded') }}</q-item-section>
           </q-item>
         </q-list>
       </q-btn-dropdown>
@@ -59,11 +59,11 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'scenes' }"
         type="button"
-        title="Scènes"
+        :title="$t('game.panel.scenes')"
         @click="emit('openPanel', 'scenes')"
       >
         <q-icon name="mdi-layers-outline" size="18px" />
-        <q-tooltip>Scènes</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.scenes') }}</q-tooltip>
       </button>
 
       <button
@@ -74,7 +74,7 @@
         @click="emit('openPanel', 'actors')"
       >
         <q-icon name="mdi-account-group-outline" size="18px" />
-        <q-tooltip>Acteurs</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.actors') }}</q-tooltip>
       </button>
 
       <button
@@ -85,7 +85,7 @@
         @click="emit('openPanel', 'pins')"
       >
         <q-icon name="mdi-map-marker-outline" size="18px" />
-        <q-tooltip>Épingles</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.pins') }}</q-tooltip>
       </button>
 
       <button
@@ -95,7 +95,7 @@
         @click="emit('openPanel', 'journal')"
       >
         <q-icon name="mdi-book-open-outline" size="18px" />
-        <q-tooltip>Journal</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.journal') }}</q-tooltip>
       </button>
 
       <button
@@ -105,7 +105,7 @@
         @click="emit('openPanel', 'combat')"
       >
         <q-icon name="mdi-sword" size="18px" />
-        <q-tooltip>Combat</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.combat') }}</q-tooltip>
       </button>
 
       <button
@@ -116,7 +116,7 @@
         @click="emit('openPanel', 'encounter')"
       >
         <q-icon name="mdi-shield-sword" size="18px" />
-        <q-tooltip>Rencontres</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.encounter') }}</q-tooltip>
       </button>
 
       <button
@@ -126,7 +126,7 @@
         @click="emit('openPanel', 'playlist')"
       >
         <q-icon name="mdi-playlist-music" size="18px" />
-        <q-tooltip>Playlist</q-tooltip>
+        <q-tooltip>{{ $t('game.panel.playlist') }}</q-tooltip>
       </button>
 
       <button
@@ -136,7 +136,7 @@
         @click="emit('openPanel', 'chat')"
       >
         <q-icon name="mdi-chat-outline" size="18px" />
-        <q-tooltip>Chat</q-tooltip>
+        <q-tooltip>{{ $t('game.toolbar.chat') }}</q-tooltip>
       </button>
 
       <div class="toolbar-sep" />
@@ -148,12 +148,12 @@
         @click="emit('openSettings')"
       >
         <q-icon name="mdi-cog-outline" size="18px" />
-        <q-tooltip>Paramètres de la campagne</q-tooltip>
+        <q-tooltip>{{ $t('game.toolbar.settings') }}</q-tooltip>
       </button>
 
       <button class="panel-btn" type="button" @click="emit('toggleFullscreen')">
         <q-icon name="mdi-fullscreen" size="18px" />
-        <q-tooltip>Plein écran</q-tooltip>
+        <q-tooltip>{{ $t('game.toolbar.fullscreen') }}</q-tooltip>
       </button>
     </div>
   </div>

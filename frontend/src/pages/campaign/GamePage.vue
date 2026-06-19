@@ -402,7 +402,7 @@
     <GameSidePanel
       v-model="panelOpen"
       :activePanel="activePanel"
-      :panelTitle="panelTitle"
+
       :isMJ="isMJ"
       :stageId="map.currentStage?.id ?? ''"
       ref="sidePanelRef"
@@ -1476,18 +1476,6 @@ function openPanel(p: Exclude<Panel, null>) {
   activePanel.value = activePanel.value === p ? null : p;
 }
 function closePanel() { activePanel.value = null; }
-const panelTitle = computed(() => {
-  switch (activePanel.value) {
-    case 'scenes': return t('game.panel.scenes');
-    case 'actors': return t('game.panel.actors');
-    case 'pins': return t('game.panel.pins');
-    case 'journal': return t('game.panel.journal');
-    case 'combat': return t('game.panel.combat');
-    case 'encounter': return t('game.panel.encounter');
-    case 'playlist': return t('game.panel.playlist');
-    default: return '';
-  }
-});
 
 // Radial menu
 const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: number } }>({

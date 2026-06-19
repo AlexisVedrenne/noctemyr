@@ -23,7 +23,7 @@
     <!-- Controls (hidden when none) -->
     <template v-if="localType !== 'none'">
       <div class="intensity-row">
-        <span class="intensity-label">Intensité</span>
+        <span class="intensity-label">{{ $t('game.weather.intensityLabel') }}</span>
         <span class="intensity-val">{{ Math.round(localIntensity * 100) }}%</span>
       </div>
       <q-slider
@@ -35,7 +35,7 @@
       />
 
       <!-- Wind direction compass -->
-      <div class="direction-label">Direction</div>
+      <div class="direction-label">{{ $t('game.weather.directionLabel') }}</div>
       <div class="compass-grid">
         <button
           v-for="dir in DIRECTIONS"
@@ -58,37 +58,40 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
 import { api } from 'src/boot/axios';
 import type { WeatherType } from 'src/pixi/WeatherLayer';
 
+const { t } = useI18n();
+
 defineProps<{ isMJ: boolean }>();
 
-const OPTIONS: { value: WeatherType; label: string; icon: string }[] = [
-  { value: 'none',      label: 'Aucun',             icon: 'mdi-weather-sunny' },
-  { value: 'rain_light',label: 'Pluie légère',       icon: 'mdi-weather-rainy' },
-  { value: 'rain_heavy',label: 'Pluie forte',        icon: 'mdi-weather-pouring' },
-  { value: 'storm',     label: 'Orage',              icon: 'mdi-weather-lightning-rainy' },
-  { value: 'fog',       label: 'Brouillard',         icon: 'mdi-weather-fog' },
-  { value: 'wind',      label: 'Vent',               icon: 'mdi-weather-windy' },
-  { value: 'snow',      label: 'Neige',              icon: 'mdi-weather-snowy' },
-  { value: 'blizzard',  label: 'Blizzard',           icon: 'mdi-weather-snowy-heavy' },
-  { value: 'sandstorm', label: 'Tempête de sable',   icon: 'mdi-weather-dust' },
-  { value: 'ash',       label: 'Cendres',            icon: 'mdi-fire' },
-];
+const OPTIONS = computed<{ value: WeatherType; label: string; icon: string }[]>(() => [
+  { value: 'none',       label: t('game.weather.none'),      icon: 'mdi-weather-sunny' },
+  { value: 'rain_light', label: t('game.weather.rainLight'), icon: 'mdi-weather-rainy' },
+  { value: 'rain_heavy', label: t('game.weather.rainHeavy'), icon: 'mdi-weather-pouring' },
+  { value: 'storm',      label: t('game.weather.storm'),     icon: 'mdi-weather-lightning-rainy' },
+  { value: 'fog',        label: t('game.weather.fog'),       icon: 'mdi-weather-fog' },
+  { value: 'wind',       label: t('game.weather.wind'),      icon: 'mdi-weather-windy' },
+  { value: 'snow',       label: t('game.weather.snow'),      icon: 'mdi-weather-snowy' },
+  { value: 'blizzard',   label: t('game.weather.blizzard'),  icon: 'mdi-weather-snowy-heavy' },
+  { value: 'sandstorm',  label: t('game.weather.sandstorm'), icon: 'mdi-weather-dust' },
+  { value: 'ash',        label: t('game.weather.ash'),       icon: 'mdi-fire' },
+]);
 
 // 3×3 compass grid — null = reset to type default
-const DIRECTIONS: { angle: number | null; icon: string; label: string }[] = [
+const DIRECTIONS = computed<{ angle: number | null; icon: string; label: string }[]>(() => [
   { angle: -135, icon: 'mdi-arrow-top-left',     label: '↖' },
   { angle:  180, icon: 'mdi-arrow-up',           label: '↑' },
   { angle:  135, icon: 'mdi-arrow-top-right',    label: '↗' },
   { angle:  -90, icon: 'mdi-arrow-left',         label: '←' },
-  { angle: null, icon: 'mdi-restore',            label: 'Défaut' },
+  { angle: null, icon: 'mdi-restore',            label: t('game.weather.dirDefault') },
   { angle:   90, icon: 'mdi-arrow-right',        label: '→' },
   { angle:  -45, icon: 'mdi-arrow-bottom-left',  label: '↙' },
   { angle:    0, icon: 'mdi-arrow-down',         label: '↓' },
   { angle:   45, icon: 'mdi-arrow-bottom-right', label: '↘' },
-];
+]);
 
 const mapStore = MapStore();
 
@@ -101,7 +104,7 @@ watch(() => mapStore.currentStage?.weatherIntensity, (v) => { if (v !== undefine
 watch(() => mapStore.currentStage?.weatherWindAngle, (v) => { localWindAngle.value = v ?? null; });
 
 const currentOption = computed(
-  () => OPTIONS.find((o) => o.value === localType.value) ?? OPTIONS[0]!,
+  () => OPTIONS.value.find((o) => o.value === localType.value) ?? OPTIONS.value[0]!,
 );
 
 let debounce: ReturnType<typeof setTimeout> | null = null;

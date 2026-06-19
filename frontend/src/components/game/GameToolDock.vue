@@ -7,7 +7,7 @@
       @click="emit('selectHand')"
     >
       <q-icon name="mdi-hand-back-left-outline" size="17px" />
-      <q-tooltip anchor="center right" self="center left" :delay="300">Déplacer</q-tooltip>
+      <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipHand') }}</q-tooltip>
     </button>
     <button
       class="tool-btn"
@@ -16,7 +16,7 @@
       @click="emit('toggleRuler')"
     >
       <q-icon name="mdi-ruler" size="17px" />
-      <q-tooltip anchor="center right" self="center left" :delay="300">Mesurer</q-tooltip>
+      <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipRuler') }}</q-tooltip>
     </button>
     <button
       class="tool-btn"
@@ -25,7 +25,7 @@
       @click="emit('toggleDrawing')"
     >
       <q-icon name="mdi-brush-outline" size="17px" />
-      <q-tooltip anchor="center right" self="center left" :delay="300">Dessiner (éphémère)</q-tooltip>
+      <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipDraw') }}</q-tooltip>
     </button>
 
     <div class="col-sep" />
@@ -39,13 +39,13 @@
         @click="toggleTool('walls')"
       >
         <q-icon name="mdi-home-city-outline" size="17px" />
-        <q-tooltip anchor="center right" self="center left" :delay="300">Murs</q-tooltip>
+        <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipWalls') }}</q-tooltip>
       </button>
 
       <Transition name="subtool">
         <div v-if="expandedTool === 'walls'" class="subtool-panel">
 
-          <p class="subtool-heading">Outils</p>
+          <p class="subtool-heading">{{ $t('game.toolDock.headingTools') }}</p>
 
           <button
             class="subtool-item"
@@ -54,12 +54,12 @@
             @click="emit('setWallMode', 'select')"
           >
             <q-icon name="mdi-cursor-default" size="15px" />
-            <span>Sélectionner</span>
+            <span>{{ $t('game.toolDock.wallSelect') }}</span>
           </button>
 
           <div class="subtool-sep" />
 
-          <p class="subtool-heading">Tracer</p>
+          <p class="subtool-heading">{{ $t('game.toolDock.headingDraw') }}</p>
 
           <button
             class="subtool-item"
@@ -68,7 +68,7 @@
             @click="emit('setWallMode', 'solid')"
           >
             <q-icon name="mdi-wall" size="15px" class="icon--red" />
-            <span>Mur plein</span>
+            <span>{{ $t('game.toolDock.wallSolid') }}</span>
           </button>
           <button
             class="subtool-item"
@@ -77,7 +77,7 @@
             @click="emit('setWallMode', 'invisible')"
           >
             <q-icon name="mdi-square-outline" size="15px" class="icon--grey" />
-            <span>Mur invisible</span>
+            <span>{{ $t('game.toolDock.wallInvisible') }}</span>
           </button>
           <button
             class="subtool-item"
@@ -86,7 +86,7 @@
             @click="emit('setWallMode', 'door')"
           >
             <q-icon name="mdi-door" size="15px" class="icon--amber" />
-            <span>Porte</span>
+            <span>{{ $t('game.toolDock.wallDoor') }}</span>
           </button>
           <button
             class="subtool-item"
@@ -95,12 +95,12 @@
             @click="emit('setWallMode', 'window')"
           >
             <q-icon name="mdi-window-closed-variant" size="15px" class="icon--blue" />
-            <span>Fenêtre</span>
+            <span>{{ $t('game.toolDock.wallWindow') }}</span>
           </button>
 
           <div class="subtool-sep" />
 
-          <p class="subtool-heading">Options</p>
+          <p class="subtool-heading">{{ $t('game.toolDock.headingOptions') }}</p>
 
           <button
             class="subtool-item subtool-item--toggle"
@@ -109,7 +109,7 @@
             @click="emit('toggleWallSnap')"
           >
             <q-icon name="mdi-magnet" size="15px" class="icon--purple" />
-            <span>Snap à la grille</span>
+            <span>{{ $t('game.toolDock.wallSnap') }}</span>
             <q-icon
               :name="wallSnapEnabled ? 'mdi-check-circle' : 'mdi-circle-outline'"
               size="12px"
@@ -126,12 +126,12 @@
             @click="emit('togglePortal')"
           >
             <q-icon name="mdi-transit-connection-variant" size="15px" class="icon--teal" />
-            <span>{{ addingPortal ? 'Annuler portail' : 'Portail' }}</span>
+            <span>{{ addingPortal ? $t('game.toolDock.portalCancel') : $t('game.toolDock.portal') }}</span>
           </button>
 
           <template v-if="wallMode === 'select' && selectedWall && (selectedWall.type === 'door' || selectedWall.type === 'window')">
             <div class="subtool-sep" />
-            <p class="subtool-heading">Son {{ selectedWall.type === 'door' ? 'porte' : 'fenêtre' }}</p>
+            <p class="subtool-heading">{{ selectedWall.type === 'door' ? $t('game.toolDock.soundDoor') : $t('game.toolDock.soundWindow') }}</p>
             <div class="subtool-sound-row" v-for="preset in SOUND_PRESETS" :key="String(preset.value)">
               <button
                 class="subtool-item"
@@ -162,12 +162,12 @@
         @click="toggleTool('lights')"
       >
         <q-icon name="mdi-lamp-outline" size="17px" />
-        <q-tooltip anchor="center right" self="center left" :delay="300">Lumières</q-tooltip>
+        <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipLights') }}</q-tooltip>
       </button>
 
       <Transition name="subtool">
         <div v-if="expandedTool === 'lights'" class="subtool-panel">
-          <p class="subtool-heading">Lumières</p>
+          <p class="subtool-heading">{{ $t('game.toolDock.headingLights') }}</p>
           <button
             class="subtool-item"
             :class="{ 'subtool-item--active': placingLight }"
@@ -175,7 +175,7 @@
             @click="emit('toggleLightPlacement')"
           >
             <q-icon name="mdi-lightbulb-on-outline" size="15px" class="icon--amber" />
-            <span>{{ placingLight ? 'Annuler placement' : 'Placer une lumière' }}</span>
+            <span>{{ placingLight ? $t('game.toolDock.lightCancel') : $t('game.toolDock.lightPlace') }}</span>
           </button>
           <button
             class="subtool-item"
@@ -184,7 +184,7 @@
             @click="emit('toggleLightIcons')"
           >
             <q-icon :name="showLightIcons ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="15px" class="icon--amber" />
-            <span>{{ showLightIcons ? 'Masquer les icônes' : 'Afficher les icônes' }}</span>
+            <span>{{ showLightIcons ? $t('game.toolDock.lightHideIcons') : $t('game.toolDock.lightShowIcons') }}</span>
           </button>
         </div>
       </Transition>
@@ -193,8 +193,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { WallEditorMode, WallDto } from 'src/interfaces/api/map/wallDto';
+
+const { t } = useI18n();
 
 defineProps<{
   isMJ: boolean;
@@ -221,14 +224,14 @@ const emit = defineEmits<{
   updateWallSound: [wallId: string, preset: string | null];
 }>();
 
-const SOUND_PRESETS = [
-  { value: null, label: 'Aucun' },
-  { value: 'wood', label: 'Bois' },
-  { value: 'metal', label: 'Métal' },
-  { value: 'stone', label: 'Pierre' },
-  { value: 'magic', label: 'Magique' },
-  { value: 'cell', label: 'Cellule' },
-];
+const SOUND_PRESETS = computed(() => [
+  { value: null, label: t('game.toolDock.sound.none') },
+  { value: 'wood', label: t('game.toolDock.sound.wood') },
+  { value: 'metal', label: t('game.toolDock.sound.metal') },
+  { value: 'stone', label: t('game.toolDock.sound.stone') },
+  { value: 'magic', label: t('game.toolDock.sound.magic') },
+  { value: 'cell', label: t('game.toolDock.sound.cell') },
+]);
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);
 

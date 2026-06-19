@@ -7,7 +7,7 @@
         <div class="header-icon">
           <q-icon name="mdi-map-marker-plus" size="16px" />
         </div>
-        <div class="header-title">{{ isEdit ? 'Modifier l\'épingle' : 'Nouvelle épingle' }}</div>
+        <div class="header-title">{{ isEdit ? $t('game.mapPinEditor.titleEdit') : $t('game.mapPinEditor.titleCreate') }}</div>
         <button class="header-close" @click="onCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
@@ -19,8 +19,8 @@
         <!-- Titre -->
         <q-input
           v-model="form.title"
-          label="Titre"
-          placeholder="Nom de l'épingle…"
+          :label="$t('game.mapPinEditor.titleLabel')"
+          :placeholder="$t('game.mapPinEditor.titlePlaceholder')"
           outlined dense dark autofocus color="primary"
           class="dialog-input"
         >
@@ -32,8 +32,8 @@
         <!-- Dossier -->
         <q-input
           v-model="form.folder"
-          label="Dossier (optionnel)"
-          placeholder="Ex : Villes, Donjons/Niveau 1…"
+          :label="$t('game.mapPinEditor.folderLabel')"
+          :placeholder="$t('game.mapPinEditor.folderPlaceholder')"
           outlined dense dark color="primary"
           clearable
           class="dialog-input"
@@ -45,19 +45,19 @@
 
         <!-- Type selector -->
         <div>
-          <div class="field-label">Type de contenu</div>
+          <div class="field-label">{{ $t('game.mapPinEditor.contentTypeLabel') }}</div>
           <div class="type-selector">
             <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Text' }" @click="form.type = 'Text'">
               <q-icon name="mdi-text-box-outline" size="15px" />
-              Texte
+              {{ $t('game.mapPinEditor.typeText') }}
             </button>
             <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Image' }" @click="form.type = 'Image'">
               <q-icon name="mdi-image-outline" size="15px" />
-              Image
+              {{ $t('game.mapPinEditor.typeImage') }}
             </button>
             <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'PDF' }" @click="form.type = 'PDF'">
               <q-icon name="mdi-file-pdf-box" size="15px" />
-              PDF
+              {{ $t('game.mapPinEditor.typePdf') }}
             </button>
           </div>
         </div>
@@ -65,7 +65,7 @@
         <!-- TipTap editor -->
         <template v-if="form.type === 'Text'">
           <div>
-            <div class="field-label">Contenu</div>
+            <div class="field-label">{{ $t('game.mapPinEditor.contentLabel') }}</div>
             <div class="tiptap-wrapper">
               <div v-if="editor" class="tiptap-toolbar">
                 <button
@@ -105,38 +105,38 @@
         <div class="behavior-block">
           <div class="behavior-header">
             <q-icon name="mdi-tune-variant" size="13px" class="behavior-header-icon" />
-            <span class="behavior-header-title">Comportement</span>
+            <span class="behavior-header-title">{{ $t('game.mapPinEditor.behaviorLabel') }}</span>
           </div>
 
           <div class="behavior-rows">
             <div class="behavior-row">
               <div class="behavior-row-info">
-                <div class="behavior-row-name">Visible aux joueurs</div>
-                <div class="behavior-row-desc">Les joueurs peuvent voir cette épingle</div>
+                <div class="behavior-row-name">{{ $t('game.mapPinEditor.visibleName') }}</div>
+                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.visibleDesc') }}</div>
               </div>
               <q-toggle v-model="form.isVisibleToPlayers" color="primary" dense />
             </div>
 
             <div class="behavior-row">
               <div class="behavior-row-info">
-                <div class="behavior-row-name">Cliquable</div>
-                <div class="behavior-row-desc">Ouvrir le contenu au clic</div>
+                <div class="behavior-row-name">{{ $t('game.mapPinEditor.clickableName') }}</div>
+                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.clickableDesc') }}</div>
               </div>
               <q-toggle v-model="form.isClickable" color="primary" dense />
             </div>
 
             <div class="behavior-row">
               <div class="behavior-row-info">
-                <div class="behavior-row-name">Ramassable</div>
-                <div class="behavior-row-desc">Les joueurs peuvent récupérer cet objet dans leur inventaire</div>
+                <div class="behavior-row-name">{{ $t('game.mapPinEditor.pickupName') }}</div>
+                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.pickupDesc') }}</div>
               </div>
               <q-toggle v-model="form.isPickupable" color="amber-5" dense />
             </div>
 
             <div class="behavior-row">
               <div class="behavior-row-info">
-                <div class="behavior-row-name">Déclenchement à l'approche</div>
-                <div class="behavior-row-desc">S'active quand un token s'approche</div>
+                <div class="behavior-row-name">{{ $t('game.mapPinEditor.approachName') }}</div>
+                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.approachDesc') }}</div>
               </div>
               <q-toggle v-model="form.triggerOnApproach" color="primary" dense />
             </div>
@@ -145,7 +145,7 @@
           <div class="trigger-row">
             <q-input
               v-model.number="form.triggerRadius"
-              label="Rayon (cases)"
+              :label="$t('game.mapPinEditor.radiusLabel')"
               type="number" min="0.5" step="0.5"
               outlined dense dark color="primary"
               class="dialog-input trigger-input"
@@ -154,9 +154,9 @@
               <q-input
                 v-if="form.triggerOnApproach"
                 v-model.number="form.triggerMaxCountInput"
-                label="Max déclenchements"
+                :label="$t('game.mapPinEditor.maxTriggerLabel')"
                 type="number" min="1"
-                placeholder="∞ infini"
+                :placeholder="$t('game.mapPinEditor.maxTriggerPlaceholder')"
                 outlined dense dark clearable color="primary"
                 class="dialog-input trigger-input"
               />
@@ -169,10 +169,10 @@
       <!-- Footer -->
       <div class="dialog-footer">
         <button type="button" class="btn-cancel" :disabled="saving" @click="onCancel">
-          Annuler
+          {{ $t('common.cancel') }}
         </button>
         <q-btn
-          :label="isEdit ? 'Enregistrer' : 'Créer l\'épingle'"
+          :label="isEdit ? $t('game.mapPinEditor.saveBtn') : $t('game.mapPinEditor.createBtn')"
           no-caps
           :loading="saving"
           class="btn-submit"
@@ -185,11 +185,14 @@
 
 <script setup lang="ts">
 import { ref, watch, onBeforeUnmount, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
 import MediaUploader from '../media/MediaUploader.vue';
+
+const { t } = useI18n();
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -235,37 +238,37 @@ const editor = useEditor({
 const toolbarActions = computed(() => [
   {
     icon: 'mdi-format-bold',
-    label: 'Gras',
+    label: t('game.journalPanel.toolbar.bold'),
     active: () => editor.value?.isActive('bold'),
     command: () => editor.value?.chain().focus().toggleBold().run(),
   },
   {
     icon: 'mdi-format-italic',
-    label: 'Italique',
+    label: t('game.journalPanel.toolbar.italic'),
     active: () => editor.value?.isActive('italic'),
     command: () => editor.value?.chain().focus().toggleItalic().run(),
   },
   {
     icon: 'mdi-format-list-bulleted',
-    label: 'Liste',
+    label: t('game.journalPanel.toolbar.list'),
     active: () => editor.value?.isActive('bulletList'),
     command: () => editor.value?.chain().focus().toggleBulletList().run(),
   },
   {
     icon: 'mdi-format-list-numbered',
-    label: 'Liste numérotée',
+    label: t('game.journalPanel.toolbar.orderedList'),
     active: () => editor.value?.isActive('orderedList'),
     command: () => editor.value?.chain().focus().toggleOrderedList().run(),
   },
   {
     icon: 'mdi-format-quote-close',
-    label: 'Citation',
+    label: t('game.journalPanel.toolbar.blockquote'),
     active: () => editor.value?.isActive('blockquote'),
     command: () => editor.value?.chain().focus().toggleBlockquote().run(),
   },
   {
     icon: 'mdi-minus',
-    label: 'Séparateur',
+    label: t('game.journalPanel.toolbar.hr'),
     active: () => false,
     command: () => editor.value?.chain().focus().setHorizontalRule().run(),
   },

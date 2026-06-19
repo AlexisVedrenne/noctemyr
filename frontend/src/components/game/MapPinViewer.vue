@@ -10,7 +10,7 @@
             <q-icon :name="typeIcon" size="11px" />
             {{ typeLabel }}
           </div>
-          <h2 class="viewer-title">{{ pin?.title || 'Sans titre' }}</h2>
+          <h2 class="viewer-title">{{ pin?.title || $t('game.mapPinViewer.noTitle') }}</h2>
         </div>
         <q-btn flat round dense icon="close" class="viewer-close-btn" v-close-popup />
       </div>
@@ -47,7 +47,7 @@
       <template v-else>
         <div class="viewer-empty">
           <q-icon name="article" size="28px" style="color: rgba(165,180,252,0.25)" />
-          <span>Aucun contenu</span>
+          <span>{{ $t('game.mapPinViewer.emptyContent') }}</span>
         </div>
       </template>
 
@@ -56,7 +56,7 @@
         <q-btn
           no-caps
           icon="mdi-bag-personal-outline"
-          label="Ramasser"
+          :label="$t('game.mapPinViewer.lootBtn')"
           size="sm"
           class="btn-loot"
           :loading="looting"
@@ -74,14 +74,14 @@
         <div class="header-icon">
           <q-icon name="mdi-bag-personal-outline" size="16px" color="primary" />
         </div>
-        <div class="header-title">Qui ramasse « {{ pin?.title || "l'objet" }} » ?</div>
+        <div class="header-title">{{ $t('game.mapPinViewer.pickupTitle', { name: pin?.title || $t('game.mapPinViewer.pickupTitleFallback') }) }}</div>
         <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="pickCharDialogOpen = false" />
       </div>
       <div class="dialog-body">
         <q-select
           v-model="pickCharId"
           :options="lootTargets"
-          label="Personnage"
+          :label="$t('game.mapPinViewer.characterLabel')"
           outlined dense dark color="primary"
           option-label="name"
           option-value="id"
@@ -90,9 +90,9 @@
         />
       </div>
       <div class="dialog-footer">
-        <button class="btn-cancel" @click="pickCharDialogOpen = false">Annuler</button>
+        <button class="btn-cancel" @click="pickCharDialogOpen = false">{{ $t('common.cancel') }}</button>
         <q-btn
-          class="btn-submit" no-caps label="Ramasser"
+          class="btn-submit" no-caps :label="$t('game.mapPinViewer.lootBtn')"
           :disable="!pickCharId"
           :loading="looting"
           @click="submitPickup"
@@ -104,6 +104,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
@@ -111,6 +112,7 @@ import { InventoryStore } from 'src/stores/inventory';
 import { MapPinStore } from 'src/stores/mapPin';
 import { useSanitize } from 'src/composables/useSanitize';
 
+const { t } = useI18n();
 const { sanitize } = useSanitize();
 
 const open = defineModel<boolean>({ default: false });
@@ -177,7 +179,7 @@ const typeIcon = computed(() => {
 const typeLabel = computed(() => {
   if (props.pin?.type === 'PDF') return 'PDF';
   if (props.pin?.type === 'Image') return 'Image';
-  return 'Document';
+  return t('game.mapPinViewer.typeDocument');
 });
 const typeBadgeClass = computed(() => {
   if (props.pin?.type === 'PDF') return 'badge--pdf';

@@ -38,6 +38,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
@@ -46,15 +48,29 @@ import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 
+const { t } = useI18n();
+
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
-defineProps<{
+const props = defineProps<{
   modelValue: boolean;
   activePanel: Panel;
-  panelTitle: string;
   isMJ: boolean;
   stageId: string;
 }>();
+
+const panelTitle = computed(() => {
+  switch (props.activePanel) {
+    case 'scenes': return t('game.panel.scenes');
+    case 'actors': return t('game.panel.actors');
+    case 'pins': return t('game.panel.pins');
+    case 'journal': return t('game.panel.journal');
+    case 'combat': return t('game.panel.combat');
+    case 'encounter': return t('game.panel.encounter');
+    case 'playlist': return t('game.panel.playlist');
+    default: return '';
+  }
+});
 
 const emit = defineEmits<{
   'update:modelValue': [v: boolean];

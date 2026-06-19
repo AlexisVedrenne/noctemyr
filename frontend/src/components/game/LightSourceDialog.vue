@@ -8,7 +8,7 @@
           <q-icon name="mdi-lightbulb-on-outline" size="16px" />
         </div>
         <div class="header-title">
-          {{ isEdit ? 'Modifier la source' : 'Nouvelle source lumineuse' }}
+          {{ isEdit ? $t('game.lightDialog.titleEdit') : $t('game.lightDialog.titleCreate') }}
         </div>
         <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="onCancel" />
       </div>
@@ -16,7 +16,7 @@
       <div class="dialog-body">
         <q-input
           v-model="form.label"
-          label="Label (optionnel)"
+          :label="$t('game.lightDialog.labelInput')"
           outlined dense dark color="primary"
           class="dialog-input"
           clearable
@@ -29,7 +29,7 @@
         <div class="color-row">
           <q-input
             v-model="form.colorHex"
-            label="Couleur"
+            :label="$t('game.lightDialog.colorLabel')"
             outlined dense dark color="primary"
             class="dialog-input color-input"
           >
@@ -41,17 +41,17 @@
         </div>
 
         <div class="field-group">
-          <div class="field-label">Portée — {{ rangeCells.toFixed(1) }} case{{ rangeCells >= 2 ? 's' : '' }}</div>
+          <div class="field-label">{{ $t('game.lightDialog.rangeLabel') }} — {{ rangeCells.toFixed(1) }} {{ $t('game.lightDialog.cellUnit', Math.round(rangeCells)) }}</div>
           <q-slider v-model="rangeCells" :min="1" :max="30" :step="0.5" dark color="primary" />
         </div>
 
         <div class="field-group">
-          <div class="field-label">Intensité — {{ form.intensity.toFixed(1) }}</div>
+          <div class="field-label">{{ $t('game.lightDialog.intensityLabel') }} — {{ form.intensity.toFixed(1) }}</div>
           <q-slider v-model="form.intensity" :min="0" :max="2" :step="0.1" dark color="secondary" />
         </div>
 
         <div class="field-group">
-          <div class="field-label">Animation</div>
+          <div class="field-label">{{ $t('game.lightDialog.animationLabel') }}</div>
           <div class="anim-chips">
             <button
               v-for="a in ANIMATIONS"
@@ -64,7 +64,7 @@
         </div>
 
         <div class="toggle-row">
-          <span class="field-label" style="margin-bottom:0">Active</span>
+          <span class="field-label" style="margin-bottom:0">{{ $t('game.lightDialog.activeLabel') }}</span>
           <q-toggle v-model="form.isActive" color="primary" dense />
         </div>
       </div>
@@ -73,15 +73,15 @@
         <q-btn
           v-if="isEdit"
           flat icon="mdi-delete-outline"
-          no-caps label="Supprimer"
+          no-caps :label="$t('game.lightDialog.deleteBtn')"
           :loading="saving"
           class="btn-delete"
           @click="onDelete"
         />
         <div style="flex:1" />
-        <button class="btn-cancel" :disabled="saving" @click="onCancel">Annuler</button>
+        <button class="btn-cancel" :disabled="saving" @click="onCancel">{{ $t('common.cancel') }}</button>
         <q-btn
-          :label="isEdit ? 'Enregistrer' : 'Créer'"
+          :label="isEdit ? $t('game.lightDialog.saveBtn') : $t('game.lightDialog.createBtn')"
           :icon="isEdit ? 'mdi-content-save-outline' : 'mdi-plus'"
           no-caps :loading="saving"
           class="btn-submit"
@@ -94,22 +94,27 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { LightSourceStore } from 'src/stores/lightSource';
 
+const { t } = useI18n();
+
 const PPM = 50;
 
-const ANIMATIONS = [
-  { value: 'none',      label: 'Aucune'    },
-  { value: 'torch',     label: 'Torche'    },
-  { value: 'fire',      label: 'Feu'       },
-  { value: 'flicker',   label: 'Bougie'    },
-  { value: 'pulse',     label: 'Pulse'     },
-  { value: 'breathe',   label: 'Souffle'   },
-  { value: 'magic',     label: 'Magie'     },
-  { value: 'strobe',    label: 'Éclair'    },
-  { value: 'emergency', label: 'Alarme'    },
-] as const;
+type AnimationType = 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency';
+
+const ANIMATIONS = computed<{ value: AnimationType; label: string }[]>(() => [
+  { value: 'none',      label: t('character.configDialog.light.animNone')      },
+  { value: 'torch',     label: t('character.configDialog.light.animTorch')     },
+  { value: 'fire',      label: t('character.configDialog.light.animFire')      },
+  { value: 'flicker',   label: t('character.configDialog.light.animFlicker')   },
+  { value: 'pulse',     label: t('character.configDialog.light.animPulse')     },
+  { value: 'breathe',   label: t('character.configDialog.light.animBreathe')   },
+  { value: 'magic',     label: t('character.configDialog.light.animMagic')     },
+  { value: 'strobe',    label: t('character.configDialog.light.animStrobe')    },
+  { value: 'emergency', label: t('character.configDialog.light.animEmergency') },
+]);
 
 const open = defineModel<boolean>({ default: false });
 
@@ -140,7 +145,7 @@ const form = ref({
   colorHex: '#ffc864',
   rangeMeters: 6,
   intensity: 1,
-  animation: 'none' as 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency',
+  animation: 'none' as AnimationType,
   isActive: true,
 });
 
@@ -164,7 +169,7 @@ watch(
 );
 
 function resetForm() {
-  form.value = { label: '', colorHex: '#ffc864', rangeMeters: 6, intensity: 1, animation: 'none', isActive: true };
+  form.value = { label: '', colorHex: '#ffc864', rangeMeters: 6, intensity: 1, animation: 'none' as AnimationType, isActive: true };
 }
 
 async function onSubmit() {
