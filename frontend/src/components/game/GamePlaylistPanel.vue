@@ -3,14 +3,14 @@
     <!-- Header -->
     <div class="panel-header">
       <q-icon name="mdi-playlist-music" color="primary" size="18px" />
-      <div class="panel-title">Playlist</div>
+      <div class="panel-title">{{ $t('game.panel.playlist') }}</div>
       <q-btn
         v-if="isMJ"
         dense flat round size="sm"
         icon="mdi-plus" color="primary"
         @click="openCreatePlaylist"
       >
-        <q-tooltip>Nouvelle playlist</q-tooltip>
+        <q-tooltip>{{ $t('game.playlistPanel.tooltipNew') }}</q-tooltip>
       </q-btn>
     </div>
 
@@ -20,15 +20,15 @@
       <div class="now-playing-content">
         <q-icon name="mdi-music-note" size="14px" color="green-4" class="pulse-icon" />
         <div class="now-playing-text">
-          <div class="now-playing-label">En lecture</div>
-          <div class="now-playing-title">{{ playlistStore.currentTrack.title || 'Piste sans titre' }}</div>
+          <div class="now-playing-label">{{ $t('game.playlistPanel.nowPlayingLabel') }}</div>
+          <div class="now-playing-title">{{ playlistStore.currentTrack.title || $t('game.playlistPanel.noTrackTitle') }}</div>
         </div>
         <div class="now-playing-badges">
-          <q-badge v-if="playlistStore.loopTrack" color="indigo-6" label="↻ piste" />
-          <q-badge v-if="playlistStore.loopPlaylist" color="purple-6" label="↻ playlist" />
+          <q-badge v-if="playlistStore.loopTrack" color="indigo-6" :label="$t('game.playlistPanel.loopTrackBadge')" />
+          <q-badge v-if="playlistStore.loopPlaylist" color="purple-6" :label="$t('game.playlistPanel.loopPlaylistBadge')" />
         </div>
         <q-btn v-if="isMJ" flat round dense size="xs" icon="mdi-stop" color="red-4" @click="onStop">
-          <q-tooltip>Arrêter la musique</q-tooltip>
+          <q-tooltip>{{ $t('game.playlistPanel.tooltipStop') }}</q-tooltip>
         </q-btn>
       </div>
     </div>
@@ -37,7 +37,7 @@
     <div class="volume-section">
       <div class="volume-row">
         <q-icon name="mdi-music-note" size="14px" color="purple-3" />
-        <span class="volume-label">Musique</span>
+        <span class="volume-label">{{ $t('game.playlistPanel.volumeMusic') }}</span>
         <q-slider
           v-model="musicVolume"
           :min="0" :max="1" :step="0.05"
@@ -47,7 +47,7 @@
       </div>
       <div class="volume-row">
         <q-icon name="mdi-weather-windy" size="14px" color="blue-3" />
-        <span class="volume-label">Ambiance</span>
+        <span class="volume-label">{{ $t('game.playlistPanel.volumeAmbient') }}</span>
         <q-slider
           v-model="ambientVolume"
           :min="0" :max="1" :step="0.05"
@@ -57,7 +57,7 @@
       </div>
       <div class="volume-row">
         <q-icon name="mdi-weather-lightning-rainy" size="14px" color="teal-3" />
-        <span class="volume-label">Météo</span>
+        <span class="volume-label">{{ $t('game.playlistPanel.volumeWeather') }}</span>
         <q-slider
           v-model="weatherVolume"
           :min="0" :max="1" :step="0.05"
@@ -67,7 +67,7 @@
       </div>
       <div class="volume-row">
         <q-icon name="mdi-bell-ring-outline" size="14px" color="orange-3" />
-        <span class="volume-label">Effets</span>
+        <span class="volume-label">{{ $t('game.playlistPanel.volumeSfx') }}</span>
         <q-slider
           v-model="sfxVolume"
           :min="0" :max="1" :step="0.05"
@@ -81,8 +81,8 @@
     <template v-if="isMJ">
       <div v-if="playlistStore.playlists.length === 0 && !playlistStore.loading" class="empty-state">
         <q-icon name="mdi-playlist-music-outline" size="40px" class="empty-icon" />
-        <div class="empty-text">Aucune playlist</div>
-        <q-btn no-caps unelevated icon="mdi-plus" label="Créer une playlist" class="btn-create-first" @click="openCreatePlaylist" />
+        <div class="empty-text">{{ $t('game.playlistPanel.emptyText') }}</div>
+        <q-btn no-caps unelevated icon="mdi-plus" :label="$t('game.playlistPanel.createFirstBtn')" class="btn-create-first" @click="openCreatePlaylist" />
       </div>
 
       <div v-else class="playlists-body">
@@ -101,20 +101,20 @@
             <span class="playlist-name">{{ pl.name }}</span>
             <div class="playlist-actions" @click.stop>
               <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openRename(pl)">
-                <q-tooltip>Renommer</q-tooltip>
+                <q-tooltip>{{ $t('game.playlistPanel.tooltipRename') }}</q-tooltip>
               </q-btn>
               <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDeletePlaylist(pl.id)">
-                <q-tooltip>Supprimer</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
               <q-btn flat round dense size="xs" icon="mdi-plus" color="primary" @click="openAddTrack(pl.id)">
-                <q-tooltip>Ajouter une piste</q-tooltip>
+                <q-tooltip>{{ $t('game.playlistPanel.tooltipAddTrack') }}</q-tooltip>
               </q-btn>
             </div>
           </template>
 
           <div class="track-list">
             <div v-if="pl.tracks.length === 0" class="track-empty">
-              Aucune piste — cliquez + pour en ajouter
+              {{ $t('game.playlistPanel.trackEmpty') }}
             </div>
             <div
               v-for="track in sortedTracks(pl)"
@@ -128,14 +128,14 @@
                 size="14px"
                 class="track-icon"
               />
-              <span class="track-title">{{ track.title || 'Piste sans titre' }}</span>
+              <span class="track-title">{{ track.title || $t('game.playlistPanel.noTrackTitle') }}</span>
 
               <div class="track-actions">
                 <q-btn flat round dense size="xs" icon="mdi-play" color="green-4" @click="onPlay(pl, track)">
-                  <q-tooltip>Jouer cette piste</q-tooltip>
+                  <q-tooltip>{{ $t('game.playlistPanel.tooltipPlay') }}</q-tooltip>
                 </q-btn>
                 <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDeleteTrack(pl.id, track.id)">
-                  <q-tooltip>Supprimer</q-tooltip>
+                  <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
                 </q-btn>
               </div>
             </div>
@@ -143,11 +143,11 @@
             <div v-if="pl.tracks.length > 0" class="loop-row">
               <div class="loop-toggle">
                 <q-toggle v-model="loopTrack" dense color="indigo-5" size="sm" />
-                <span class="loop-label">Boucle piste</span>
+                <span class="loop-label">{{ $t('game.playlistPanel.loopTrack') }}</span>
               </div>
               <div class="loop-toggle">
                 <q-toggle v-model="loopPlaylist" dense color="purple-5" size="sm" />
-                <span class="loop-label">Boucle playlist</span>
+                <span class="loop-label">{{ $t('game.playlistPanel.loopPlaylist') }}</span>
               </div>
             </div>
           </div>
@@ -163,14 +163,14 @@
           <div class="noc-dialog__icon">
             <q-icon name="mdi-playlist-music" size="16px" />
           </div>
-          <span class="noc-dialog__title">{{ editingPlaylist ? 'Renommer la playlist' : 'Nouvelle playlist' }}</span>
+          <span class="noc-dialog__title">{{ editingPlaylist ? $t('game.playlistPanel.dialogRenameTitle') : $t('game.playlistPanel.dialogCreateTitle') }}</span>
           <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-3" @click="showPlaylistDialog = false" />
         </div>
         <div class="noc-dialog__body">
           <q-input
             v-model="playlistNameInput"
             outlined dense dark color="primary"
-            label="Nom de la playlist"
+            :label="$t('game.playlistPanel.playlistNameLabel')"
             class="dialog-input"
             @keyup.enter="submitPlaylist"
             autofocus
@@ -181,8 +181,8 @@
           </q-input>
         </div>
         <div class="noc-dialog__footer">
-          <button class="btn-cancel" @click="showPlaylistDialog = false">Annuler</button>
-          <q-btn no-caps unelevated label="Valider" class="btn-submit" @click="submitPlaylist" />
+          <button class="btn-cancel" @click="showPlaylistDialog = false">{{ $t('common.cancel') }}</button>
+          <q-btn no-caps unelevated :label="$t('game.playlistPanel.submitBtn')" class="btn-submit" @click="submitPlaylist" />
         </div>
       </div>
     </q-dialog>
@@ -195,7 +195,7 @@
           <div class="noc-dialog__icon">
             <q-icon name="mdi-music-note-plus" size="16px" />
           </div>
-          <span class="noc-dialog__title">Ajouter une piste</span>
+          <span class="noc-dialog__title">{{ $t('game.playlistPanel.dialogAddTrackTitle') }}</span>
           <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-3" @click="showTrackDialog = false" />
         </div>
         <div class="noc-dialog__body">
@@ -215,7 +215,7 @@
           <q-input
             v-model="trackForm.title"
             outlined dense dark color="primary"
-            label="Titre"
+            :label="$t('game.playlistPanel.trackTitleLabel')"
             class="dialog-input"
           >
             <template #prepend>
@@ -224,12 +224,12 @@
           </q-input>
 
           <template v-if="trackForm.sourceType === 'file'">
-            <div class="field-hint">Sélectionnez un fichier audio depuis la médiathèque.</div>
+            <div class="field-hint">{{ $t('game.playlistPanel.fileHint') }}</div>
             <div class="track-picker-row">
-              <q-btn no-caps dense icon="mdi-music-box-outline" label="Choisir" class="btn-pick" @click="openAudioExplorer = true" />
+              <q-btn no-caps dense icon="mdi-music-box-outline" :label="$t('game.playlistPanel.chooseBtn')" class="btn-pick" @click="openAudioExplorer = true" />
               <div v-if="trackForm.mediaFileId" class="audio-badge">
                 <q-icon name="mdi-music-note" size="14px" color="primary" />
-                <span>Fichier sélectionné</span>
+                <span>{{ $t('game.playlistPanel.fileSelected') }}</span>
                 <q-btn flat round dense icon="mdi-close" size="xs" @click="trackForm.mediaFileId = undefined" />
               </div>
             </div>
@@ -239,7 +239,7 @@
             <q-input
               v-model="trackForm.youtubeUrl"
               outlined dense dark color="primary"
-              label="URL YouTube"
+              :label="$t('game.playlistPanel.youtubeUrlLabel')"
               placeholder="https://www.youtube.com/watch?v=..."
               class="dialog-input"
               clearable
@@ -253,8 +253,8 @@
           </template>
         </div>
         <div class="noc-dialog__footer">
-          <button class="btn-cancel" @click="showTrackDialog = false">Annuler</button>
-          <q-btn no-caps unelevated label="Ajouter" class="btn-submit" @click="submitTrack" />
+          <button class="btn-cancel" @click="showTrackDialog = false">{{ $t('common.cancel') }}</button>
+          <q-btn no-caps unelevated :label="$t('game.playlistPanel.addTrackBtn')" class="btn-submit" @click="submitTrack" />
         </div>
       </div>
     </q-dialog>
@@ -263,8 +263,8 @@
     <q-dialog v-model="openAudioExplorer">
       <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
         <q-tabs v-model="audioExplorerTab" dense dark align="left" class="picker-tabs">
-          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
-          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+          <q-tab name="media" icon="mdi-folder-multiple-outline" :label="$t('game.playlistPanel.mediasTab')" />
+          <q-tab name="resources" icon="mdi-star-outline" :label="$t('game.playlistPanel.resourcesTab')" />
         </q-tabs>
         <q-tab-panels v-model="audioExplorerTab" animated dark>
           <q-tab-panel name="media" class="q-pa-none">
@@ -288,6 +288,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { PlaylistStore } from 'src/stores/playlist';
 import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
@@ -297,6 +298,8 @@ import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import ResourceLibraryBrowser from 'src/components/media/ResourceLibraryBrowser.vue';
 
 defineProps<{ isMJ: boolean }>();
+
+const { t } = useI18n();
 
 const playlistStore = PlaylistStore();
 const campaignStore = CampaignStore();
@@ -325,10 +328,10 @@ const audioExplorerTab = ref<'media' | 'resources'>('media');
 const folders = ref([]);
 const creatingFolder = ref({ entityId: '', entityType: 'Campaign', name: null as string | null, parentId: null as string | null });
 
-const sourceOptions = [
-  { value: 'file' as const, label: 'Fichier', icon: 'mdi-music-box-outline' },
-  { value: 'youtube' as const, label: 'YouTube', icon: 'mdi-youtube' },
-];
+const sourceOptions = computed(() => [
+  { value: 'file' as const, label: t('game.playlistPanel.sourceFile'), icon: 'mdi-music-box-outline' },
+  { value: 'youtube' as const, label: t('game.playlistPanel.sourceYoutube'), icon: 'mdi-youtube' },
+]);
 
 const trackYoutubeId = computed(() => {
   const url = trackForm.value.youtubeUrl;

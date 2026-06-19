@@ -11,7 +11,7 @@
         :loading="journalStore.loading"
         @click="openCreate"
       >
-        <q-tooltip>Nouvelle entrée</q-tooltip>
+        <q-tooltip>{{ $t('game.journalPanel.newEntry') }}</q-tooltip>
       </q-btn>
     </div>
 
@@ -21,11 +21,11 @@
       class="empty-state"
     >
       <q-icon name="mdi-book-open-page-variant" size="44px" class="empty-icon" />
-      <div class="empty-text">Aucune entrée de journal.</div>
+      <div class="empty-text">{{ $t('game.journalPanel.emptyText') }}</div>
       <q-btn
         v-if="isMJ"
         no-caps unelevated
-        icon="mdi-plus" label="Créer une entrée"
+        icon="mdi-plus" :label="$t('game.journalPanel.createFirstBtn')"
         class="btn-create-first"
         @click="openCreate"
       />
@@ -56,7 +56,7 @@
                 {{ entry.title }}
               </div>
               <div class="entry-sub">
-                {{ entry.author?.pseudo ?? 'MJ' }}
+                {{ entry.author?.pseudo ?? $t('world.memberList.roleMj') }}
                 <span v-if="entry.sessionDate"> · {{ formatDate(entry.sessionDate) }}</span>
               </div>
             </div>
@@ -68,13 +68,13 @@
                 :color="entry.isPublic ? 'amber-4' : 'blue-grey-5'"
                 @click="onTogglePublic(entry)"
               >
-                <q-tooltip>{{ entry.isPublic ? 'Rendre privé' : 'Publier aux joueurs' }}</q-tooltip>
+                <q-tooltip>{{ entry.isPublic ? $t('game.journalPanel.tooltipMakePrivate') : $t('game.journalPanel.tooltipPublish') }}</q-tooltip>
               </q-btn>
               <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEdit(entry)">
-                <q-tooltip>Modifier</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </q-btn>
               <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(entry)">
-                <q-tooltip>Supprimer</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
             </div>
 
@@ -107,7 +107,7 @@
             <q-icon name="mdi-book-edit-outline" size="16px" />
           </div>
           <div class="header-title">
-            {{ editing ? 'Modifier l\'entrée' : 'Nouvelle entrée' }}
+            {{ editing ? $t('game.journalPanel.dialogTitleEdit') : $t('game.journalPanel.dialogTitleCreate') }}
           </div>
           <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="dialogOpen = false" />
         </div>
@@ -116,7 +116,7 @@
           <!-- Title -->
           <q-input
             v-model="form.title"
-            label="Titre *"
+            :label="$t('game.journalPanel.titleLabel')"
             outlined dense dark autofocus
             color="primary"
             class="dialog-input"
@@ -130,7 +130,7 @@
           <div class="row items-center q-gutter-sm">
             <q-input
               v-model="form.sessionDate"
-              label="Date de session"
+              :label="$t('game.journalPanel.dateLabel')"
               outlined dense dark readonly
               color="primary"
               class="col dialog-input date-input"
@@ -149,12 +149,12 @@
                         <q-btn
                           v-if="form.sessionDate"
                           flat dense no-caps
-                          label="Effacer"
+                          :label="$t('game.journalPanel.dateClear')"
                           color="grey-6"
                           @click="form.sessionDate = ''"
                         />
                         <q-space />
-                        <q-btn v-close-popup flat dense no-caps label="Fermer" color="primary" />
+                        <q-btn v-close-popup flat dense no-caps :label="$t('game.journalPanel.dateClose')" color="primary" />
                       </div>
                     </q-date>
                   </q-popup-proxy>
@@ -165,14 +165,14 @@
             <div class="visibility-toggle" :class="{ 'visibility-toggle--public': form.isPublic }">
               <q-toggle v-model="form.isPublic" color="primary" dense />
               <span class="visibility-label">
-                {{ form.isPublic ? 'Visible joueurs' : 'Privé (MJ)' }}
+                {{ form.isPublic ? $t('game.journalPanel.visibilityPublic') : $t('game.journalPanel.visibilityPrivate') }}
               </span>
             </div>
           </div>
 
           <!-- TipTap editor -->
           <div>
-            <div class="field-label">Contenu</div>
+            <div class="field-label">{{ $t('game.journalPanel.contentLabel') }}</div>
             <div class="tiptap-wrapper">
               <div v-if="editor" class="tiptap-toolbar">
                 <button
@@ -193,9 +193,9 @@
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" :disabled="saving" @click="dialogOpen = false">Annuler</button>
+          <button class="btn-cancel" :disabled="saving" @click="dialogOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
-            :label="editing ? 'Enregistrer' : 'Créer'"
+            :label="editing ? $t('game.journalPanel.saveBtn') : $t('game.journalPanel.createBtn')"
             :icon="editing ? 'mdi-content-save-outline' : 'mdi-plus'"
             no-caps :loading="saving"
             :disable="!form.title.trim() || saving"
@@ -210,6 +210,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import { JournalStore } from 'src/stores/journal';
@@ -219,6 +220,7 @@ import dialog from 'src/plugin/dialog';
 import { useSanitize } from 'src/composables/useSanitize';
 
 const { sanitize } = useSanitize();
+const { t } = useI18n();
 
 const { isMJ } = defineProps<{ isMJ: boolean }>();
 
@@ -298,37 +300,37 @@ const editor = useEditor({
 const toolbarActions = computed(() => [
   {
     icon: 'format_bold',
-    label: 'Gras',
+    label: t('game.journalPanel.toolbar.bold'),
     active: () => editor.value?.isActive('bold'),
     command: () => editor.value?.chain().focus().toggleBold().run(),
   },
   {
     icon: 'format_italic',
-    label: 'Italique',
+    label: t('game.journalPanel.toolbar.italic'),
     active: () => editor.value?.isActive('italic'),
     command: () => editor.value?.chain().focus().toggleItalic().run(),
   },
   {
     icon: 'format_list_bulleted',
-    label: 'Liste',
+    label: t('game.journalPanel.toolbar.list'),
     active: () => editor.value?.isActive('bulletList'),
     command: () => editor.value?.chain().focus().toggleBulletList().run(),
   },
   {
     icon: 'format_list_numbered',
-    label: 'Liste numérotée',
+    label: t('game.journalPanel.toolbar.orderedList'),
     active: () => editor.value?.isActive('orderedList'),
     command: () => editor.value?.chain().focus().toggleOrderedList().run(),
   },
   {
     icon: 'format_quote',
-    label: 'Citation',
+    label: t('game.journalPanel.toolbar.blockquote'),
     active: () => editor.value?.isActive('blockquote'),
     command: () => editor.value?.chain().focus().toggleBlockquote().run(),
   },
   {
     icon: 'horizontal_rule',
-    label: 'Séparateur',
+    label: t('game.journalPanel.toolbar.hr'),
     active: () => false,
     command: () => editor.value?.chain().focus().setHorizontalRule().run(),
   },
@@ -405,11 +407,11 @@ async function onSubmit() {
 
 function onDelete(entry: JournalEntryDto) {
   dialog.showDialog(
-    'Supprimer l\'entrée',
-    `Supprimer "${entry.title}" ? Cette action est irréversible.`,
-    'Supprimer',
+    t('game.journalPanel.deleteTitle'),
+    t('game.journalPanel.deleteMsg', { title: entry.title }),
+    t('game.journalPanel.deleteBtn'),
     async () => { await journalStore.deleteEntry(entry.id); },
-    `Suppression de "${entry.title}"...`,
+    t('game.journalPanel.deletingMsg', { title: entry.title }),
   );
 }
 </script>

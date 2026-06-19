@@ -8,7 +8,7 @@
         <input
           v-model="search"
           class="search-input"
-          placeholder="Rechercher une scène…"
+          :placeholder="$t('game.scenesPanel.searchPlaceholder')"
         />
         <button v-if="search" class="search-clear" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
@@ -16,12 +16,12 @@
       </div>
       <button class="btn-create" @click="onCreateMap">
         <q-icon name="mdi-plus" size="16px" />
-        <span>Carte</span>
-        <q-tooltip>Nouvelle carte</q-tooltip>
+        <span>{{ $t('game.scenesPanel.btnNewMap') }}</span>
+        <q-tooltip>{{ $t('game.scenesPanel.tooltipNewMap') }}</q-tooltip>
       </button>
       <button class="btn-icon" @click="onExportImport">
         <q-icon name="mdi-swap-vertical" size="16px" />
-        <q-tooltip>Exporter / Importer des cartes</q-tooltip>
+        <q-tooltip>{{ $t('game.scenesPanel.tooltipExportImport') }}</q-tooltip>
       </button>
     </div>
 
@@ -31,7 +31,7 @@
       <div class="daynnight-row">
         <div class="section-label">
           <q-icon name="mdi-weather-sunset" size="14px" class="label-icon" />
-          Cycle jour / nuit
+          {{ $t('game.scenesPanel.dayNightLabel') }}
         </div>
         <q-toggle
           :model-value="mapStore.currentStage.dayNightEnabled ?? false"
@@ -49,8 +49,8 @@
 
       <div v-if="filteredMaps.length === 0" class="empty-state">
         <q-icon name="mdi-map-outline" size="28px" class="empty-icon" />
-        <div class="empty-text">Aucune carte</div>
-        <div class="empty-sub">Créez votre première carte</div>
+        <div class="empty-text">{{ $t('game.scenesPanel.emptyTitle') }}</div>
+        <div class="empty-sub">{{ $t('game.scenesPanel.emptySub') }}</div>
       </div>
 
       <q-expansion-item
@@ -77,28 +77,28 @@
 
           <div class="map-info">
             <div class="map-name">{{ m.name }}</div>
-            <div class="map-meta">{{ m.stages?.length ?? 0 }} étage{{ (m.stages?.length ?? 0) !== 1 ? 's' : '' }}</div>
+            <div class="map-meta">{{ m.stages?.length ?? 0 }} {{ $t('game.scenesPanel.stageWord', m.stages?.length ?? 0) }}</div>
           </div>
 
           <div class="map-badges">
             <span v-if="m.stages?.some(s => s.id === mapStore.activatedStageId)" class="badge-active">
               <q-icon name="mdi-broadcast" size="10px" />
-              Actif
+              {{ $t('game.scenesPanel.badgeActive') }}
             </span>
           </div>
 
           <div class="map-actions" @click.stop>
             <button class="action-btn" @click="onAddStage(m.id)">
               <q-icon name="mdi-plus" size="15px" />
-              <q-tooltip>Ajouter un étage</q-tooltip>
+              <q-tooltip>{{ $t('game.scenesPanel.tooltipAddStage') }}</q-tooltip>
             </button>
             <button class="action-btn" @click="onConfigureMap(m)">
               <q-icon name="mdi-cog-outline" size="15px" />
-              <q-tooltip>Configurer</q-tooltip>
+              <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigure') }}</q-tooltip>
             </button>
             <button class="action-btn action-btn--danger" @click="onDeleteMap(m)">
               <q-icon name="mdi-delete-outline" size="15px" />
-              <q-tooltip>Supprimer</q-tooltip>
+              <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
             </button>
           </div>
         </template>
@@ -118,28 +118,28 @@
             <q-icon name="mdi-layers-outline" size="14px" class="stage-icon" />
             <div class="stage-info">
               <div class="stage-name">{{ s.name }}</div>
-              <div class="stage-meta">Niv. {{ s.level }} — {{ s.width }}×{{ s.height }}px</div>
+              <div class="stage-meta">{{ $t('game.scenesPanel.stageLevelMeta', { level: s.level, w: s.width, h: s.height }) }}</div>
             </div>
 
             <div class="stage-badges">
               <span v-if="s.id === mapStore.activatedStageId" class="badge-players">
                 <q-icon name="mdi-account-group" size="10px" />
-                Ici
+                {{ $t('game.scenesPanel.badgePlayers') }}
               </span>
             </div>
 
             <div class="stage-actions" @click.stop>
               <button class="action-btn action-btn--primary" @click="onActivateStage(s)">
                 <q-icon name="mdi-broadcast" size="14px" />
-                <q-tooltip>Activer pour tous</q-tooltip>
+                <q-tooltip>{{ $t('game.scenesPanel.tooltipActivate') }}</q-tooltip>
               </button>
               <button class="action-btn" @click="onConfigureStage(m, s)">
                 <q-icon name="mdi-cog-outline" size="14px" />
-                <q-tooltip>Configurer</q-tooltip>
+                <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigure') }}</q-tooltip>
               </button>
               <button class="action-btn action-btn--danger" @click="onDeleteStage(s)">
                 <q-icon name="mdi-delete-outline" size="14px" />
-                <q-tooltip>Supprimer</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </button>
             </div>
 
@@ -147,19 +147,19 @@
               <div class="ctx-menu">
                 <button class="ctx-item" @click="onConfigureStage(m, s)">
                   <q-icon name="mdi-cog-outline" size="14px" />
-                  Configurer
+                  {{ $t('game.scenesPanel.tooltipConfigure') }}
                 </button>
                 <div class="ctx-divider" />
                 <button class="ctx-item ctx-item--danger" @click="onDeleteStage(s)">
                   <q-icon name="mdi-delete-outline" size="14px" />
-                  Supprimer
+                  {{ $t('common.tooltipDelete') }}
                 </button>
               </div>
             </q-menu>
           </div>
 
           <div v-if="!m.stages?.length" class="stage-empty">
-            Aucun étage — cliquez + pour en ajouter un
+            {{ $t('game.scenesPanel.stageEmpty') }}
           </div>
         </div>
       </q-expansion-item>
@@ -169,6 +169,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
@@ -181,6 +182,7 @@ import MapStageConfigDialog from '../map/MapStageConfigDialog.vue';
 import dialog from 'src/plugin/dialog';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
+const { t } = useI18n();
 const campaign = CampaignStore();
 const mapStore = MapStore();
 const search = ref('');
@@ -233,13 +235,13 @@ function onConfigureStage(m: MapDto, s: MapStageDto) {
 
 function onDeleteMap(m: MapDto) {
   dialog.showDialog(
-    'Attention',
-    `Supprimer la carte '${m.name}' et tous ses étages ?`,
-    'Confirmer et supprimer',
+    t('game.scenesPanel.deleteMapTitle'),
+    t('game.scenesPanel.deleteMapMsg', { name: m.name }),
+    t('game.scenesPanel.deleteMapBtn'),
     async () => {
       if (campaign.currentCampaignId) await mapStore.deleteMap(m.id, campaign.currentCampaignId);
     },
-    `Suppression de ${m.name}…`,
+    t('game.scenesPanel.deletingMapMsg', { name: m.name }),
   );
 }
 
@@ -251,13 +253,13 @@ function onExportImport() {
 
 function onDeleteStage(s: MapStageDto) {
   dialog.showDialog(
-    'Attention',
-    `Supprimer l'étage '${s.name}' ?`,
-    'Confirmer et supprimer',
+    t('game.scenesPanel.deleteStageTitle'),
+    t('game.scenesPanel.deleteStageMsg', { name: s.name }),
+    t('game.scenesPanel.deleteStageBtn'),
     async () => {
       if (campaign.currentCampaignId) await mapStore.deleteStage(s.id, campaign.currentCampaignId);
     },
-    `Suppression de ${s.name}…`,
+    t('game.scenesPanel.deletingStageMsg', { name: s.name }),
   );
 }
 </script>

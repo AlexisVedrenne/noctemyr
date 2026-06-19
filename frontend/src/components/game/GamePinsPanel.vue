@@ -8,7 +8,7 @@
         <input
           v-model="search"
           class="search-input"
-          placeholder="Rechercher une épingle…"
+          :placeholder="$t('game.pinsPanel.searchPlaceholder')"
         />
         <button v-if="search" class="search-clear" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
@@ -16,7 +16,7 @@
       </div>
       <button v-if="isMJ" class="btn-create" @click="startPlacingPin">
         <q-icon name="mdi-map-marker-plus" size="16px" />
-        <q-tooltip>Placer une épingle sur la carte</q-tooltip>
+        <q-tooltip>{{ $t('game.pinsPanel.tooltipPlace') }}</q-tooltip>
       </button>
     </div>
 
@@ -24,7 +24,7 @@
     <transition name="banner-slide">
       <div v-if="placingPin" class="placement-banner">
         <span class="placement-pulse" />
-        <span class="placement-text">Cliquez sur la carte pour placer l'épingle</span>
+        <span class="placement-text">{{ $t('game.pinsPanel.placingText') }}</span>
       </div>
     </transition>
 
@@ -33,14 +33,14 @@
     <!-- Empty states -->
     <div v-if="basePins.length === 0" class="empty-state">
       <q-icon name="mdi-map-marker-off-outline" size="28px" class="empty-icon" />
-      <div class="empty-text">Aucune épingle</div>
-      <div class="empty-sub">{{ isMJ ? 'Cliquez + pour en placer une' : 'Aucune épingle visible ici' }}</div>
+      <div class="empty-text">{{ $t('game.pinsPanel.emptyTitle') }}</div>
+      <div class="empty-sub">{{ isMJ ? $t('game.pinsPanel.emptySubMJ') : $t('game.pinsPanel.emptySubPlayer') }}</div>
     </div>
 
     <div v-else-if="filteredPins.length === 0" class="empty-state">
       <q-icon name="mdi-magnify-remove-outline" size="28px" class="empty-icon" />
-      <div class="empty-text">Aucun résultat</div>
-      <div class="empty-sub">Aucune épingle ne correspond à la recherche</div>
+      <div class="empty-text">{{ $t('game.pinsPanel.noResultTitle') }}</div>
+      <div class="empty-sub">{{ $t('game.pinsPanel.noResultSub') }}</div>
     </div>
 
     <!-- Liste -->
@@ -84,20 +84,20 @@
 
             <div class="pin-body">
               <div class="pin-name" :class="{ 'pin-name--dimmed': !pin.isVisibleToPlayers }">
-                {{ pin.title || '(sans titre)' }}
+                {{ pin.title || $t('game.pinsPanel.noTitle') }}
               </div>
               <div v-if="pin.isPickedUp || pin.triggerOnApproach || !pin.isVisibleToPlayers" class="pin-tags">
                 <span v-if="pin.isPickedUp" class="pin-tag pin-tag--pickedup">
                   <q-icon name="mdi-bag-personal" size="9px" />
-                  Ramassé{{ pin.pickedUpByCharacterName ? ` par ${pin.pickedUpByCharacterName}` : '' }}
+                  {{ pin.pickedUpByCharacterName ? $t('game.pinsPanel.tagPickedUpBy', { name: pin.pickedUpByCharacterName }) : $t('game.pinsPanel.tagPickedUp') }}
                 </span>
                 <span v-if="pin.triggerOnApproach" class="pin-tag pin-tag--approach">
                   <q-icon name="mdi-motion-sensor" size="9px" />
-                  Approche<template v-if="pin.triggerMaxCount"> · {{ pin.triggerMaxCount }}x</template>
+                  {{ $t('game.pinsPanel.tagApproach') }}<template v-if="pin.triggerMaxCount"> · {{ pin.triggerMaxCount }}x</template>
                 </span>
                 <span v-if="!pin.isVisibleToPlayers" class="pin-tag pin-tag--hidden">
                   <q-icon name="mdi-eye-off-outline" size="9px" />
-                  Masqué
+                  {{ $t('game.pinsPanel.tagHidden') }}
                 </span>
               </div>
             </div>
@@ -109,15 +109,15 @@
                 @click="onToggleVisibility(pin)"
               >
                 <q-icon :name="pin.isVisibleToPlayers ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="14px" />
-                <q-tooltip>{{ pin.isVisibleToPlayers ? 'Masquer aux joueurs' : 'Rendre visible' }}</q-tooltip>
+                <q-tooltip>{{ pin.isVisibleToPlayers ? $t('game.pinsPanel.tooltipHide') : $t('game.pinsPanel.tooltipShow') }}</q-tooltip>
               </button>
               <button class="action-btn" @click="onEdit(pin)">
                 <q-icon name="mdi-pencil-outline" size="14px" />
-                <q-tooltip>Modifier</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </button>
               <button class="action-btn action-btn--danger" @click="onDelete(pin)">
                 <q-icon name="mdi-delete-outline" size="14px" />
-                <q-tooltip>Supprimer</q-tooltip>
+                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </button>
             </div>
           </div>
@@ -141,11 +141,14 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
 import MapPinViewer from './MapPinViewer.vue';
 import MapPinEditor from './MapPinEditor.vue';
 import dialog from 'src/plugin/dialog';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   stageId: string;
@@ -245,11 +248,11 @@ async function onToggleVisibility(pin: MapPinDto) {
 
 function onDelete(pin: MapPinDto) {
   dialog.showDialog(
-    'Attention',
-    `Supprimer l'épingle "${pin.title || 'sans titre'}" ?`,
-    'Confirmer et supprimer',
+    t('game.pinsPanel.deleteTitle'),
+    t('game.pinsPanel.deleteMsg', { title: pin.title || t('game.pinsPanel.noTitle') }),
+    t('game.pinsPanel.deleteBtn'),
     async () => { await pinStore.deletePin(pin.id, props.stageId); },
-    `Suppression de l'épingle...`,
+    t('game.pinsPanel.deletingMsg'),
   );
 }
 </script>
