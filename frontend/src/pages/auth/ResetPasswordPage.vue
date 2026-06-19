@@ -7,8 +7,8 @@
         <LogoView />
 
         <div class="card-header">
-          <h1 class="card-title">Nouveau mot de passe</h1>
-          <p class="card-subtitle">Choisissez un nouveau mot de passe pour votre compte.</p>
+          <h1 class="card-title">{{ $t('resetPassword.title') }}</h1>
+          <p class="card-subtitle">{{ $t('resetPassword.subtitle') }}</p>
         </div>
 
         <div v-if="error" class="error-banner">
@@ -19,11 +19,11 @@
         <q-form class="reset-form" @submit="submit">
           <q-input
             v-model="newPassword"
-            label="Nouveau mot de passe *"
+            :label="$t('resetPassword.passwordLabel')"
             color="primary"
             outlined
             :type="showPwd ? 'text' : 'password'"
-            :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères.']"
+            :rules="[(val) => (val && val.length >= 6) || t('resetPassword.passwordMinLength')]"
           >
             <template #prepend>
               <q-icon name="mdi-lock-reset" color="primary" />
@@ -41,7 +41,7 @@
           <q-btn
             type="submit"
             unelevated rounded no-caps
-            label="Réinitialiser le mot de passe"
+            :label="$t('resetPassword.submitBtn')"
             class="full-width reset-submit q-mt-sm"
             :loading="loading"
             :disable="!!error && !newPassword"
@@ -50,7 +50,7 @@
           <div class="back-link">
             <router-link :to="{ name: 'login' }">
               <q-icon name="mdi-arrow-left" size="14px" />
-              Retour à la connexion
+              {{ $t('resetPassword.backToLogin') }}
             </router-link>
           </div>
         </q-form>
@@ -61,11 +61,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import LogoView from 'src/components/graphic/LogoView.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const newPassword = ref('');
@@ -76,7 +78,7 @@ const token = ref('');
 
 onMounted(() => {
   token.value = (route.query.token as string) ?? '';
-  if (!token.value) error.value = 'Lien invalide ou expiré.';
+  if (!token.value) error.value = t('resetPassword.invalidToken');
 });
 
 async function submit() {
@@ -84,12 +86,12 @@ async function submit() {
   error.value = '';
   try {
     await api.post('auth/reset-password', { token: token.value, newPassword: newPassword.value });
-    notify.doneNotify('Mot de passe réinitialisé. Vous pouvez vous connecter.');
+    notify.doneNotify(t('resetPassword.successMsg'));
     await router.push({ name: 'login' });
   } catch (e: unknown) {
     error.value =
       (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-      'Une erreur est survenue.';
+      t('common.errorOccurred');
   } finally {
     loading.value = false;
   }

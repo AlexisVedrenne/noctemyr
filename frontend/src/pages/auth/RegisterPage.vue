@@ -7,24 +7,24 @@
         <LogoView />
 
         <div class="card-header">
-          <h1 class="card-title">Créer votre compte</h1>
-          <p class="card-subtitle">Vous avez été invité à rejoindre Noctaris.</p>
+          <h1 class="card-title">{{ $t('register.title') }}</h1>
+          <p class="card-subtitle">{{ $t('register.subtitle') }}</p>
         </div>
 
         <!-- Token invalide -->
         <div v-if="invalidToken" class="error-banner">
           <q-icon name="mdi-alert-circle-outline" size="18px" />
-          Ce lien d'invitation est invalide ou a expiré.
+          {{ $t('register.invalidToken') }}
         </div>
 
         <!-- Formulaire -->
         <q-form v-else class="register-form" @submit="submit">
           <q-input
             v-model="form.pseudo"
-            label="Pseudo *"
+            :label="$t('register.pseudoLabel')"
             color="primary"
             outlined
-            :rules="[(val) => !!val || 'Requis.']"
+            :rules="[(val) => !!val || t('common.required')]"
           >
             <template #prepend>
               <q-icon name="mdi-account-outline" color="primary" />
@@ -34,10 +34,10 @@
           <div class="form-row">
             <q-input
               v-model="form.firstName"
-              label="Prénom *"
+              :label="$t('register.firstNameLabel')"
               color="primary"
               outlined
-              :rules="[(val) => !!val || 'Requis.']"
+              :rules="[(val) => !!val || t('common.required')]"
               class="col"
             >
               <template #prepend>
@@ -47,10 +47,10 @@
 
             <q-input
               v-model="form.lastName"
-              label="Nom *"
+              :label="$t('register.lastNameLabel')"
               color="primary"
               outlined
-              :rules="[(val) => !!val || 'Requis.']"
+              :rules="[(val) => !!val || t('common.required')]"
               class="col"
             >
               <template #prepend>
@@ -61,11 +61,11 @@
 
           <q-input
             v-model="form.password"
-            label="Mot de passe *"
+            :label="$t('register.passwordLabel')"
             color="primary"
             outlined
             :type="showPwd ? 'text' : 'password'"
-            :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères.']"
+            :rules="[(val) => (val && val.length >= 6) || t('resetPassword.passwordMinLength')]"
           >
             <template #prepend>
               <q-icon name="mdi-lock-outline" color="primary" />
@@ -83,14 +83,14 @@
           <q-btn
             type="submit"
             unelevated rounded no-caps
-            label="Créer mon compte"
+            :label="$t('register.submitBtn')"
             class="full-width register-submit q-mt-sm"
             :loading="loading"
           />
 
           <div class="login-link">
-            Déjà un compte ?
-            <router-link :to="{ name: 'login' }">Se connecter</router-link>
+            {{ $t('register.alreadyAccount') }}
+            <router-link :to="{ name: 'login' }">{{ $t('register.loginLink') }}</router-link>
           </div>
         </q-form>
       </div>
@@ -100,11 +100,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import LogoView from 'src/components/graphic/LogoView.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
@@ -123,12 +125,12 @@ async function submit() {
   loading.value = true;
   try {
     await api.post('auth/register/invitation', { ...form.value, token: token.value });
-    notify.doneNotify('Compte créé ! Vous pouvez vous connecter.');
+    notify.doneNotify(t('register.successMsg'));
     await router.push({ name: 'login' });
   } catch (e: unknown) {
     const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
     if (msg?.includes('invalide') || msg?.includes('expiré')) invalidToken.value = true;
-    else notify.errorNotify(msg ?? 'Une erreur est survenue.');
+    else notify.errorNotify(msg ?? t('common.errorOccurred'));
   } finally {
     loading.value = false;
   }
