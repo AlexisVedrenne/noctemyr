@@ -4,7 +4,7 @@
     <!-- Loading -->
     <div v-if="loading" class="loading-container column items-center justify-center">
       <q-spinner-grid color="primary" size="3rem" />
-      <p class="loading-text q-mt-md">Chargement de l'univers...</p>
+      <p class="loading-text q-mt-md">{{ $t('world.detail.loading') }}</p>
     </div>
 
     <template v-else-if="world">
@@ -26,7 +26,7 @@
             v-if="isOwner"
             no-caps rounded unelevated
             icon="mdi-cog-outline"
-            label="Gérer"
+            :label="$t('world.detail.manageBtn')"
             class="btn-manage"
             @click="editWorld"
           />
@@ -73,7 +73,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import { WorldStore } from 'src/stores/world';
@@ -89,6 +90,7 @@ import type { UserDto } from 'src/interfaces/api/user/userDto';
 import dialog from 'src/plugin/dialog';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
+const { t } = useI18n();
 const worldStore = WorldStore();
 const route = useRoute();
 const { isMobile } = useScreen();
@@ -99,13 +101,13 @@ const loading = ref(true);
 const isOwner = ref(false);
 const players = ref<UserDto[]>();
 
-const tabs = [
-  { name: 'lore',       label: 'Lore',         icon: 'mdi-book-open-variant' },
-  { name: 'timeline',   label: 'Chronologie',   icon: 'mdi-timeline' },
-  { name: 'characters', label: 'Personnages',    icon: 'mdi-account-group' },
-  { name: 'campaigns',  label: 'Campagnes',      icon: 'mdi-map' },
-  { name: 'members',    label: 'Membres',        icon: 'mdi-account-multiple' },
-];
+const tabs = computed(() => [
+  { name: 'lore',       label: t('world.detail.tabs.lore'),        icon: 'mdi-book-open-variant' },
+  { name: 'timeline',   label: t('world.detail.tabs.timeline'),    icon: 'mdi-timeline' },
+  { name: 'characters', label: t('world.detail.tabs.characters'),  icon: 'mdi-account-group' },
+  { name: 'campaigns',  label: t('world.detail.tabs.campaigns'),   icon: 'mdi-map' },
+  { name: 'members',    label: t('world.detail.tabs.members'),     icon: 'mdi-account-multiple' },
+]);
 
 onMounted(async () => {
   await refresh();

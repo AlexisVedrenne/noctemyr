@@ -4,11 +4,11 @@
 
     <div class="not-found-content">
       <div class="error-code">404</div>
-      <h1 class="error-title">Page introuvable</h1>
-      <p class="error-subtitle">Cette page n'existe pas ou a été déplacée.</p>
+      <h1 class="error-title">{{ $t('notFound.title') }}</h1>
+      <p class="error-subtitle">{{ $t('notFound.subtitle') }}</p>
       <q-btn
         unelevated rounded no-caps
-        label="Retour à l'accueil"
+        :label="$t('notFound.homeBtn')"
         icon="mdi-home-outline"
         class="home-btn"
         :to="{ name: 'home' }"

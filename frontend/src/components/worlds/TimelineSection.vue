@@ -3,13 +3,13 @@
     <!-- Header -->
     <div class="section-header">
       <div>
-        <h3 class="section-title">Chronologie</h3>
-        <p class="section-sub">{{ timelineStore.events.length }} événement{{ timelineStore.events.length > 1 ? 's' : '' }}</p>
+        <h3 class="section-title">{{ $t('timeline.section.title') }}</h3>
+        <p class="section-sub">{{ $t('timeline.section.eventCount', timelineStore.events.length) }}</p>
       </div>
       <q-btn
         v-if="isOwner"
         no-caps unelevated
-        icon="add" label="Ajouter un événement"
+        icon="add" :label="$t('timeline.section.addBtn')"
         class="btn-add"
         @click="openCreate"
       />
@@ -26,10 +26,10 @@
         <q-icon name="timeline" size="3rem" color="grey-8" />
       </div>
       <div class="empty-text">
-        <div class="empty-title">Aucun événement</div>
-        <div class="empty-sub" v-if="isOwner">Retracez les grands moments de votre univers.</div>
+        <div class="empty-title">{{ $t('timeline.section.emptyTitle') }}</div>
+        <div class="empty-sub" v-if="isOwner">{{ $t('timeline.section.emptySubOwner') }}</div>
       </div>
-      <q-btn v-if="isOwner" no-caps unelevated icon="edit" label="Premier événement" class="btn-add" @click="openCreate" />
+      <q-btn v-if="isOwner" no-caps unelevated icon="edit" :label="$t('timeline.section.firstEventBtn')" class="btn-add" @click="openCreate" />
     </div>
 
     <!-- Timeline -->
@@ -62,13 +62,13 @@
                     :icon="event.isPublic ? 'visibility_off' : 'visibility'"
                     :color="event.isPublic ? 'amber-5' : 'grey-6'"
                     @click="onTogglePublic(event)">
-                    <q-tooltip>{{ event.isPublic ? 'Rendre privé' : 'Publier' }}</q-tooltip>
+                    <q-tooltip>{{ event.isPublic ? $t('timeline.section.tooltipMakePrivate') : $t('timeline.section.tooltipPublish') }}</q-tooltip>
                   </q-btn>
                   <q-btn flat round dense size="xs" icon="edit" color="grey-5" @click="openEdit(event)">
-                    <q-tooltip>Modifier</q-tooltip>
+                    <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
                   </q-btn>
                   <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(event)">
-                    <q-tooltip>Supprimer</q-tooltip>
+                    <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
                   </q-btn>
                 </div>
               </div>
@@ -85,7 +85,7 @@
         <div class="tl-dot tl-dot--add">
           <q-icon name="add" size="14px" />
         </div>
-        <div class="tl-add-label">Ajouter un événement</div>
+        <div class="tl-add-label">{{ $t('timeline.section.addBtn') }}</div>
       </div>
     </div>
 
@@ -102,12 +102,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { TimelineStore } from 'src/stores/timeline';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 import TimelineEventEditor from './TimelineEventEditor.vue';
 import dialog from 'src/plugin/dialog';
 import { useSanitize } from 'src/composables/useSanitize';
 
+const { t } = useI18n();
 const { sanitize } = useSanitize();
 
 const props = defineProps<{
@@ -154,11 +156,11 @@ async function onTogglePublic(event: TimelineEventDto) {
 
 function onDelete(event: TimelineEventDto) {
   dialog.showDialog(
-    'Supprimer l\'événement',
-    `Supprimer "${event.title}" ? Cette action est irréversible.`,
-    'Supprimer',
+    t('timeline.section.deleteTitle'),
+    t('timeline.section.deleteMsg', { title: event.title }),
+    t('common.tooltipDelete'),
     async () => { await timelineStore.deleteEvent(props.worldId, event.id); },
-    `Suppression de "${event.title}"...`,
+    t('timeline.section.deletingMsg', { title: event.title }),
   );
 }
 </script>

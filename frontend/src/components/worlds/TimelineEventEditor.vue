@@ -11,7 +11,7 @@
           <q-icon name="mdi-timeline-clock-outline" size="16px" />
         </div>
         <span class="header-title">
-          {{ initial ? 'Modifier l\'événement' : 'Nouvel événement' }}
+          {{ initial ? $t('timeline.editor.titleEdit') : $t('timeline.editor.titleCreate') }}
         </span>
         <button class="close-btn" type="button" @click="$emit('cancel')">
           <q-icon name="mdi-close" size="18px" />
@@ -26,8 +26,8 @@
           <q-input
             v-model="form.fictiveDate"
             outlined dense dark color="primary"
-            label="Date fictive"
-            placeholder="Ex : An 342 du Roi Aldric"
+            :label="$t('timeline.editor.fictiveDateLabel')"
+            :placeholder="$t('timeline.editor.fictiveDatePlaceholder')"
             class="dialog-input"
             style="flex: 1"
           />
@@ -35,7 +35,7 @@
             v-model.number="form.sortOrder"
             outlined dense dark color="primary"
             type="number"
-            label="Ordre"
+            :label="$t('timeline.editor.orderLabel')"
             class="dialog-input"
             style="width: 80px"
           />
@@ -45,15 +45,15 @@
         <q-input
           v-model="form.title"
           outlined dense dark color="primary"
-          label="Titre"
-          placeholder="Nom de l'événement"
+          :label="$t('timeline.editor.titleLabel')"
+          :placeholder="$t('timeline.editor.titlePlaceholder')"
           class="dialog-input"
           autofocus
         />
 
         <!-- Description TipTap -->
         <div class="field-group">
-          <label class="field-label">Description</label>
+          <label class="field-label">{{ $t('timeline.editor.descriptionLabel') }}</label>
           <div class="tiptap-wrapper" :class="{ 'tiptap-wrapper--focused': editorFocused }">
             <div v-if="editor" class="tiptap-toolbar">
               <button
@@ -71,7 +71,7 @@
               <button
                 type="button"
                 class="toolbar-btn"
-                title="Annuler"
+                :title="$t('timeline.editor.toolbar.undo')"
                 @click="editor.chain().focus().undo().run()"
               >
                 <q-icon name="mdi-undo" size="14px" />
@@ -79,7 +79,7 @@
               <button
                 type="button"
                 class="toolbar-btn"
-                title="Rétablir"
+                :title="$t('timeline.editor.toolbar.redo')"
                 @click="editor.chain().focus().redo().run()"
               >
                 <q-icon name="mdi-redo" size="14px" />
@@ -91,7 +91,7 @@
 
         <!-- Visibilité -->
         <div class="visibility-row">
-          <span class="field-label">Visibilité</span>
+          <span class="field-label">{{ $t('timeline.editor.visibilityLabel') }}</span>
           <div class="vis-toggle">
             <button
               type="button"
@@ -100,7 +100,7 @@
               @click="form.isPublic = false"
             >
               <q-icon name="mdi-lock-outline" size="13px" />
-              Privé
+              {{ $t('lore.editor.visibilityPrivate') }}
             </button>
             <button
               type="button"
@@ -109,7 +109,7 @@
               @click="form.isPublic = true"
             >
               <q-icon name="mdi-earth" size="13px" />
-              Public
+              {{ $t('lore.editor.visibilityPublic') }}
             </button>
           </div>
         </div>
@@ -117,10 +117,10 @@
 
       <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="$emit('cancel')">Annuler</button>
+        <button type="button" class="btn-cancel" @click="$emit('cancel')">{{ $t('common.cancel') }}</button>
         <q-btn
           no-caps unelevated
-          :label="initial ? 'Enregistrer' : 'Créer l\'événement'"
+          :label="initial ? $t('timeline.editor.saveBtn') : $t('timeline.editor.createBtn')"
           :loading="saving"
           :disable="!form.title.trim() || saving"
           class="btn-submit"
@@ -134,6 +134,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
@@ -148,6 +149,7 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
+const { t } = useI18n();
 const saving = ref(false);
 const editorFocused = ref(false);
 
@@ -167,12 +169,12 @@ const editor = useEditor({
 });
 
 const toolbarActions = computed(() => [
-  { icon: 'format_bold', label: 'Gras', active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
-  { icon: 'format_italic', label: 'Italique', active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
-  { icon: 'format_list_bulleted', label: 'Liste à puces', active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
-  { icon: 'format_list_numbered', label: 'Liste numérotée', active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
-  { icon: 'format_quote', label: 'Citation', active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
-  { icon: 'horizontal_rule', label: 'Séparateur', active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
+  { icon: 'format_bold', label: t('lore.editor.toolbar.bold'), active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
+  { icon: 'format_italic', label: t('lore.editor.toolbar.italic'), active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
+  { icon: 'format_list_bulleted', label: t('timeline.editor.toolbar.bulletList'), active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
+  { icon: 'format_list_numbered', label: t('lore.editor.toolbar.orderedList'), active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
+  { icon: 'format_quote', label: t('lore.editor.toolbar.blockquote'), active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
+  { icon: 'horizontal_rule', label: t('lore.editor.toolbar.hr'), active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
 ]);
 
 onBeforeUnmount(() => editor.value?.destroy());
