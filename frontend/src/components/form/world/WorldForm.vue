@@ -11,7 +11,7 @@
           <q-icon name="mdi-earth" size="16px" />
         </div>
         <span class="header-title">
-          {{ isEdit ? "Modifier l'univers" : 'Nouvel univers' }}
+          {{ isEdit ? $t('world.form.titleEdit') : $t('world.form.titleCreate') }}
         </span>
         <button class="close-btn" type="button" @click="onDialogCancel">
           <q-icon name="mdi-close" size="18px" />
@@ -23,7 +23,7 @@
 
         <!-- Cover (édition uniquement — worldId requis pour le lien) -->
         <div v-if="isEdit" class="cover-group">
-          <div class="field-label">Image de couverture</div>
+          <div class="field-label">{{ $t('world.form.coverLabel') }}</div>
           <div class="cover-wrapper">
             <MediaUploader
               ref="mediaUploaderRef"
@@ -36,7 +36,7 @@
         <!-- Nom -->
         <q-input
           v-model="form.name"
-          label="Nom de l'univers *"
+          :label="$t('world.form.nameLabel')"
           outlined dense dark
           color="primary"
           class="dialog-input"
@@ -53,7 +53,7 @@
         <!-- Description -->
         <q-input
           v-model="form.description"
-          label="Description *"
+          :label="$t('world.form.descriptionLabel')"
           type="textarea"
           outlined dark
           color="primary"
@@ -72,10 +72,10 @@
 
       <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
+        <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
         <q-btn
           no-caps unelevated
-          :label="isEdit ? 'Mettre à jour' : 'Créer l\'univers'"
+          :label="isEdit ? $t('world.form.submitEdit') : $t('world.form.submitCreate')"
           :loading="loading"
           :disable="loading"
           class="btn-submit"
@@ -89,6 +89,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { WorldStore } from 'src/stores/world';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
@@ -107,6 +108,7 @@ defineEmits([...useDialogPluginComponent.emits]);
 
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
+const { t } = useI18n();
 const worldStore = WorldStore();
 const loading = ref(false);
 const localSession = ref();
@@ -133,8 +135,8 @@ onMounted(() => {
 
 function validate() {
   errors.value = { name: '', description: '' };
-  if (!form.value.name?.trim()) errors.value.name = 'Nom requis';
-  if (!form.value.description?.trim()) errors.value.description = 'Description requise';
+  if (!form.value.name?.trim()) errors.value.name = t('world.form.errorName');
+  if (!form.value.description?.trim()) errors.value.description = t('world.form.errorDescription');
   return !errors.value.name && !errors.value.description;
 }
 

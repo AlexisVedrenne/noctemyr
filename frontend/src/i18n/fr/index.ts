@@ -28,6 +28,14 @@ export default {
     sendBtn: 'Envoyer le lien',
     successMsg: 'Si cet email existe, un lien vous a été envoyé.',
   },
+  media: {
+    uploader: {
+      previewPending: 'Aperçu — pas encore sauvegardé',
+      pdfPending: 'PDF — pas encore sauvegardé',
+      openPdf: 'Ouvrir le PDF',
+      chooseFile: 'Choisir un média de type : {type}',
+    },
+  },
   campaign: {
     card: {
       players: 'joueur | joueurs',
@@ -43,6 +51,29 @@ export default {
     },
   },
   world: {
+    form: {
+      titleCreate: 'Nouvel univers',
+      titleEdit: "Modifier l'univers",
+      coverLabel: 'Image de couverture',
+      nameLabel: "Nom de l'univers *",
+      descriptionLabel: 'Description *',
+      submitCreate: "Créer l'univers",
+      submitEdit: 'Mettre à jour',
+      errorName: 'Nom requis',
+      errorDescription: 'Description requise',
+    },
+    page: {
+      eyebrow: 'Exploration & création',
+      title: 'Mes Univers',
+      subtitle: 'Construisez vos mondes et explorez ceux que d\'autres vous ont ouverts.',
+      createBtn: 'Créer un univers',
+      statOwned: 'création | créations',
+      statShared: 'partagé | partagés',
+      emptyText: 'Aucun univers pour le moment.',
+      createFirstBtn: 'Créer votre premier univers',
+      sectionOwned: 'Vos créations',
+      sectionShared: 'Univers partagés',
+    },
     card: {
       typeBadgeOwned: 'Propriétaire',
       typeBadgeShared: 'Partagé',

@@ -27,6 +27,14 @@ export default {
     sendBtn: 'Send link',
     successMsg: 'If this email exists, a link has been sent.',
   },
+  media: {
+    uploader: {
+      previewPending: 'Preview — not saved yet',
+      pdfPending: 'PDF — not saved yet',
+      openPdf: 'Open PDF',
+      chooseFile: 'Choose a media of type: {type}',
+    },
+  },
   campaign: {
     card: {
       players: 'player | players',
@@ -42,6 +50,29 @@ export default {
     },
   },
   world: {
+    form: {
+      titleCreate: 'New world',
+      titleEdit: 'Edit world',
+      coverLabel: 'Cover image',
+      nameLabel: 'World name *',
+      descriptionLabel: 'Description *',
+      submitCreate: 'Create world',
+      submitEdit: 'Update',
+      errorName: 'Name is required',
+      errorDescription: 'Description is required',
+    },
+    page: {
+      eyebrow: 'Exploration & creation',
+      title: 'My Worlds',
+      subtitle: 'Build your worlds and explore those others have opened to you.',
+      createBtn: 'Create a world',
+      statOwned: 'creation | creations',
+      statShared: 'shared | shared',
+      emptyText: 'No worlds yet.',
+      createFirstBtn: 'Create your first world',
+      sectionOwned: 'Your creations',
+      sectionShared: 'Shared worlds',
+    },
     card: {
       typeBadgeOwned: 'Owner',
       typeBadgeShared: 'Shared',

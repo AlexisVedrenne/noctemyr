@@ -11,7 +11,7 @@
         <q-img :src="pendingPreviewUrl" width="10rem" class="bg-grey-9" />
       </div>
       <div class="text-caption text-grey-5 q-px-sm q-pb-xs text-center">
-        Aperçu — pas encore sauvegardé
+        {{ $t('media.uploader.previewPending') }}
       </div>
     </q-card>
 
@@ -27,7 +27,7 @@
         </div>
       </div>
       <div class="text-caption text-grey-5 q-px-sm q-pb-xs text-center">
-        PDF — pas encore sauvegardé
+        {{ $t('media.uploader.pdfPending') }}
       </div>
     </q-card>
 
@@ -78,7 +78,7 @@
           flat
           dense
           no-caps
-          label="Ouvrir le PDF"
+          :label="$t('media.uploader.openPdf')"
           :href="mediaUrl(currentMediaId)"
           target="_blank"
         />
@@ -91,7 +91,7 @@
     <q-file
       v-if="!currentMediaId"
       v-model="pendingFile"
-      :label="`Choisir un media de type : ${typeMedia}`"
+      :label="$t('media.uploader.chooseFile', { type: typeMedia })"
       :accept="typeMedia"
       outlined
       dense

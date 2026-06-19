@@ -12,24 +12,24 @@
       <div class="hero-orb hero-orb--3" />
 
       <div class="hero-content">
-        <p class="hero-eyebrow">Exploration & création</p>
-        <h1 class="hero-title">Mes Univers</h1>
-        <p class="hero-subtitle">Construisez vos mondes et explorez ceux que d'autres vous ont ouverts.</p>
+        <p class="hero-eyebrow">{{ $t('world.page.eyebrow') }}</p>
+        <h1 class="hero-title">{{ $t('world.page.title') }}</h1>
+        <p class="hero-subtitle">{{ $t('world.page.subtitle') }}</p>
 
         <div class="hero-actions">
-          <q-btn unelevated rounded no-caps icon="mdi-plus" label="Créer un univers"
+          <q-btn unelevated rounded no-caps icon="mdi-plus" :label="$t('world.page.createBtn')"
             class="btn-hero-primary" @click="openFormWorld" />
         </div>
 
         <div class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ ownedWorlds.length }}</span>
-            <span class="hero-stat-label">création{{ ownedWorlds.length !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('world.page.statOwned', ownedWorlds.length) }}</span>
           </div>
           <div class="hero-stat-sep" />
           <div class="hero-stat">
             <span class="hero-stat-value">{{ sharedWorlds.length }}</span>
-            <span class="hero-stat-label">partagé{{ sharedWorlds.length !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('world.page.statShared', sharedWorlds.length) }}</span>
           </div>
         </div>
       </div>
@@ -39,8 +39,8 @@
     <div v-if="!ownedWorlds.length && !sharedWorlds.length" class="content-area">
       <div class="empty-state">
         <q-icon name="mdi-earth-off" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text q-mb-md">Aucun univers pour le moment.</p>
-        <q-btn unelevated color="primary" label="Créer votre premier univers" no-caps
+        <p class="empty-text q-mb-md">{{ $t('world.page.emptyText') }}</p>
+        <q-btn unelevated color="primary" :label="$t('world.page.createFirstBtn')" no-caps
           icon="mdi-plus" rounded @click="openFormWorld" />
       </div>
     </div>
@@ -53,7 +53,7 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-crown-outline" size="20px" class="section-icon" />
-            <h2 class="section-title">Vos créations</h2>
+            <h2 class="section-title">{{ $t('world.page.sectionOwned') }}</h2>
           </div>
         </div>
         <div class="card-grid">
@@ -71,7 +71,7 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-account-arrow-right-outline" size="20px" class="section-icon" />
-            <h2 class="section-title">Univers partagés</h2>
+            <h2 class="section-title">{{ $t('world.page.sectionShared') }}</h2>
           </div>
         </div>
         <div class="card-grid">
