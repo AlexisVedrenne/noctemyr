@@ -5,11 +5,11 @@
     <!-- Header mobile uniquement -->
     <q-header v-if="isMobile" class="mobile-header">
       <q-toolbar>
-        <q-btn flat round dense icon="mdi-menu" aria-label="Menu" @click="drawerOpen = !drawerOpen" />
+        <q-btn flat round dense icon="mdi-menu" :aria-label="$t('layout.menu')" @click="drawerOpen = !drawerOpen" />
         <q-toolbar-title class="mobile-header-logo">
           <LogoView imageSize="1.4rem" textSize="0.9rem" :noText="false" />
         </q-toolbar-title>
-        <q-btn flat round dense aria-label="Profil" @click="openProfile">
+        <q-btn flat round dense :aria-label="$t('layout.profile')" @click="openProfile">
           <q-avatar size="28px" class="user-avatar">{{ userInitials }}</q-avatar>
         </q-btn>
       </q-toolbar>
@@ -25,7 +25,7 @@
       bordered
     >
       <!-- Logo + toggle -->
-      <div class="sidebar-header" @click="toggleMini" role="button" aria-label="Réduire/étendre la barre latérale">
+      <div class="sidebar-header" @click="toggleMini" role="button" :aria-label="$t('layout.toggleSidebar')">
         <LogoView imageSize="1.8rem" textSize="1rem" :noText="isMini" />
         <q-icon v-if="!isMini" name="mdi-chevron-left" class="sidebar-toggle-icon" />
       </div>
@@ -57,7 +57,7 @@
       <!-- Section Administration (SuperAdmin uniquement) -->
       <template v-if="isSuperAdmin">
         <q-separator class="sidebar-sep" />
-        <div v-show="!isMini" class="sidebar-section-label">Administration</div>
+        <div v-show="!isMini" class="sidebar-section-label">{{ $t('layout.administration') }}</div>
         <q-list padding class="sidebar-nav">
           <q-item
             v-for="item in adminItems"
@@ -92,7 +92,7 @@
           v-ripple
           class="sidebar-item sidebar-item--profile"
           @click="openProfile"
-          aria-label="Profil"
+          :aria-label="$t('layout.profile')"
         >
           <q-item-section avatar>
             <q-avatar size="28px" class="user-avatar">{{ userInitials }}</q-avatar>
@@ -111,14 +111,14 @@
           v-ripple
           class="sidebar-item sidebar-item--danger"
           @click="doLogout"
-          aria-label="Déconnexion"
+          :aria-label="$t('layout.logout')"
         >
           <q-item-section avatar>
             <q-icon name="mdi-logout" size="20px" />
           </q-item-section>
-          <q-item-section>Déconnexion</q-item-section>
+          <q-item-section>{{ $t('layout.logout') }}</q-item-section>
           <q-tooltip v-if="isMini" anchor="center right" self="center left" :offset="[10, 0]">
-            Déconnexion
+            {{ $t('layout.logout') }}
           </q-tooltip>
         </q-item>
       </div>
@@ -135,6 +135,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useScreen } from 'src/composables/useScreen';
@@ -143,6 +144,7 @@ import ProfileDialog from 'src/components/form/user/ProfileDialog.vue';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 
+const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const $q = useQuasar();
@@ -176,7 +178,7 @@ const userInitials = computed(() => {
   return (first + last).toUpperCase() || u.pseudo?.[0]?.toUpperCase() || '?';
 });
 
-const userName = computed(() => user.value?.pseudo ?? 'Utilisateur');
+const userName = computed(() => user.value?.pseudo ?? t('layout.defaultUser'));
 
 const userRole = computed(() => {
   const roles = user.value?.roles;
@@ -189,16 +191,16 @@ const isSuperAdmin = computed(() =>
 );
 
 // --- Navigation ---
-const navItems = [
-  { name: 'home', label: 'Accueil', icon: 'mdi-home' },
-  { name: 'world', label: 'Univers', icon: 'mdi-earth' },
-  { name: 'campaign', label: 'Campagnes', icon: 'mdi-map' },
-  { name: 'character', label: 'Personnages', icon: 'mdi-account-group' },
-];
+const navItems = computed(() => [
+  { name: 'home', label: t('layout.nav.home'), icon: 'mdi-home' },
+  { name: 'world', label: t('layout.nav.worlds'), icon: 'mdi-earth' },
+  { name: 'campaign', label: t('layout.nav.campaigns'), icon: 'mdi-map' },
+  { name: 'character', label: t('layout.nav.characters'), icon: 'mdi-account-group' },
+]);
 
-const adminItems = [
-  { name: 'admin', label: 'Administration', icon: 'mdi-shield-account' },
-];
+const adminItems = computed(() => [
+  { name: 'admin', label: t('layout.administration'), icon: 'mdi-shield-account' },
+]);
 
 function isActive(name: string): boolean {
   return route.name === name;

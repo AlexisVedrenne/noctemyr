@@ -10,7 +10,7 @@
           </div>
         </div>
         <div class="header-meta">
-          <div class="header-name">{{ profileForm.pseudo || 'Aventurier' }}</div>
+          <div class="header-name">{{ profileForm.pseudo || $t('profile.defaultPseudo') }}</div>
           <div class="header-sub">{{ profileForm.firstName }} {{ profileForm.lastName }}</div>
         </div>
         <button class="close-btn" @click="onDialogCancel">
@@ -28,8 +28,8 @@
         indicator-color="primary"
         class="profile-tabs"
       >
-        <q-tab name="profile" icon="mdi-account-outline" label="Profil" />
-        <q-tab name="password" icon="mdi-lock-outline" label="Sécurité" />
+        <q-tab name="profile" icon="mdi-account-outline" :label="$t('profile.tabProfile')" />
+        <q-tab name="password" icon="mdi-lock-outline" :label="$t('profile.tabSecurity')" />
       </q-tabs>
 
       <!-- Panels -->
@@ -40,7 +40,7 @@
           <q-form @submit="submitProfile" class="column q-gutter-sm">
 
             <div class="id-block">
-              <div class="id-label">Identifiant de partage</div>
+              <div class="id-label">{{ $t('profile.shareId') }}</div>
               <div class="id-row">
                 <code class="id-value">{{ userId ?? '—' }}</code>
                 <button v-if="userId" class="id-copy" @click.prevent="copyId">
@@ -51,11 +51,11 @@
 
             <q-input
               v-model="profileForm.pseudo"
-              label="Pseudo"
+              :label="$t('profile.pseudoLabel')"
               outlined dark
               color="primary"
               class="profile-input"
-              :rules="[(val) => !!val || 'Pseudo requis']"
+              :rules="[(val) => !!val || $t('profile.pseudoRequired')]"
             >
               <template #prepend><q-icon name="mdi-badge-account-outline" color="primary" /></template>
             </q-input>
@@ -63,29 +63,29 @@
             <div class="name-row">
               <q-input
                 v-model="profileForm.firstName"
-                label="Prénom"
+                :label="$t('profile.firstNameLabel')"
                 outlined dark
                 color="primary"
                 class="profile-input"
-                :rules="[(val) => !!val || 'Requis']"
+                :rules="[(val) => !!val || $t('common.required')]"
               >
                 <template #prepend><q-icon name="mdi-account-outline" color="primary" /></template>
               </q-input>
               <q-input
                 v-model="profileForm.lastName"
-                label="Nom"
+                :label="$t('profile.lastNameLabel')"
                 outlined dark
                 color="primary"
                 class="profile-input"
-                :rules="[(val) => !!val || 'Requis']"
+                :rules="[(val) => !!val || $t('common.required')]"
               >
                 <template #prepend><q-icon name="mdi-account-circle-outline" color="primary" /></template>
               </q-input>
             </div>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
-              <q-btn label="Sauvegarder" type="submit" no-caps unelevated rounded
+              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+              <q-btn :label="$t('common.save')" type="submit" no-caps unelevated rounded
                 class="btn-save" :loading="loadingProfile" />
             </div>
           </q-form>
@@ -97,29 +97,29 @@
 
             <q-input
               v-model="passwordForm.currentPassword"
-              label="Mot de passe actuel"
+              :label="$t('profile.currentPasswordLabel')"
               outlined dark type="password"
               color="primary"
               class="profile-input"
-              :rules="[(val) => !!val || 'Requis']"
+              :rules="[(val) => !!val || $t('common.required')]"
             >
               <template #prepend><q-icon name="mdi-lock-outline" color="primary" /></template>
             </q-input>
 
             <q-input
               v-model="passwordForm.newPassword"
-              label="Nouveau mot de passe"
+              :label="$t('profile.newPasswordLabel')"
               outlined dark type="password"
               color="primary"
               class="profile-input"
-              :rules="[(val) => (val && val.length >= 6) || 'Minimum 6 caractères']"
+              :rules="[(val) => (val && val.length >= 6) || $t('profile.passwordMinLength')]"
             >
               <template #prepend><q-icon name="mdi-lock-open-outline" color="primary" /></template>
             </q-input>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
-              <q-btn label="Modifier" type="submit" no-caps unelevated rounded
+              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+              <q-btn :label="$t('profile.changePasswordBtn')" type="submit" no-caps unelevated rounded
                 class="btn-save" :loading="loadingPassword" />
             </div>
           </q-form>
