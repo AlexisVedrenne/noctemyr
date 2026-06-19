@@ -8,16 +8,16 @@
       <div class="login-card">
         <LogoView />
 
-        <p class="login-title">Table virtuelle de jeu de rôle</p>
+        <p class="login-title">{{ $t('login.subtitle') }}</p>
 
           <q-form class="login-form" @submit="submit">
             <q-input
               v-model="login.pseudo"
-              label="Identifiant"
+              :label="$t('login.pseudoLabel')"
               color="primary"
               outlined
               class="q-mb-sm"
-              :rules="[(val) => !!val || 'Champ requis.']"
+              :rules="[(val) => !!val || $t('common.required')]"
             >
               <template v-slot:prepend>
                 <q-icon name="mdi-account-outline" color="primary" />
@@ -27,10 +27,10 @@
             <q-input
               v-model="login.password"
               :type="isPwd ? 'password' : 'text'"
-              label="Mot de passe"
+              :label="$t('login.passwordLabel')"
               color="primary"
               outlined
-              :rules="[(val) => !!val || 'Champ requis.']"
+              :rules="[(val) => !!val || $t('common.required')]"
             >
               <template v-slot:prepend>
                 <q-icon name="mdi-lock-outline" color="primary" />
@@ -48,11 +48,11 @@
             <div class="row justify-between items-center login-footer-row">
               <div class="row items-center q-gutter-xs">
                 <q-toggle v-model="isRememberMe" color="primary" size="sm" />
-                <span class="remember-label">Se souvenir de moi</span>
+                <span class="remember-label">{{ $t('login.rememberMe') }}</span>
               </div>
               <q-btn
                 flat
-                label="Mot de passe oublié ?"
+                :label="$t('login.forgotPassword')"
                 color="primary"
                 no-caps
                 dense
@@ -68,7 +68,7 @@
               rounded
               class="full-width login-submit q-mt-md"
               :loading="loading"
-              label="Se connecter"
+              :label="$t('login.submitBtn')"
               no-caps
             />
           </q-form>

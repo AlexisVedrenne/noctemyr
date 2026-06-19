@@ -6,11 +6,13 @@ import messages, { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } fro
 export type MessageLanguages = keyof typeof messages;
 export type MessageSchema = (typeof messages)['fr'];
 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 declare module 'vue-i18n' {
   export interface DefineLocaleMessage extends MessageSchema {}
   export interface DefineDateTimeFormat {}
   export interface DefineNumberFormat {}
 }
+/* eslint-enable @typescript-eslint/no-empty-object-type */
 
 const STORAGE_KEY = 'noctaris_locale';
 

@@ -3,19 +3,19 @@
     <div class="forgot-dialog">
       <div class="forgot-header">
         <q-icon name="mdi-lock-reset" size="32px" class="forgot-icon" />
-        <h6 class="forgot-title">Mot de passe oublié</h6>
-        <p class="forgot-subtitle">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+        <h6 class="forgot-title">{{ $t('forgotPassword.title') }}</h6>
+        <p class="forgot-subtitle">{{ $t('forgotPassword.subtitle') }}</p>
       </div>
 
       <q-form @submit="submit" class="forgot-form">
         <q-input
           v-model="email"
-          label="Email"
+          :label="$t('forgotPassword.emailLabel')"
           outlined
           color="primary"
           type="email"
           dark
-          :rules="[(val) => !!val || 'Email requis.']"
+          :rules="[(val) => !!val || $t('forgotPassword.emailRequired')]"
           class="q-mb-sm"
         >
           <template #prepend>
@@ -24,9 +24,9 @@
         </q-input>
 
         <div class="forgot-actions">
-          <q-btn flat label="Annuler" no-caps class="btn-cancel" @click="onDialogCancel" />
+          <q-btn flat :label="$t('common.cancel')" no-caps class="btn-cancel" @click="onDialogCancel" />
           <q-btn
-            label="Envoyer le lien"
+            :label="$t('forgotPassword.sendBtn')"
             no-caps
             rounded
             unelevated
@@ -42,9 +42,11 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent, useQuasar } from 'quasar';
 
 const $q = useQuasar();
+const { t } = useI18n();
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 
@@ -58,10 +60,10 @@ async function submit() {
   loading.value = true;
   try {
     await api.post('auth/forgot-password', { email: email.value });
-    notify.doneNotify('Si cet email existe, un lien vous a été envoyé.');
+    notify.doneNotify(t('forgotPassword.successMsg'));
     onDialogOK();
   } catch {
-    notify.errorNotify('Une erreur est survenue.');
+    notify.errorNotify(t('common.errorOccurred'));
   } finally {
     loading.value = false;
   }
