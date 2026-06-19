@@ -12,19 +12,19 @@
       <div class="hero-orb hero-orb--3" />
 
       <div class="hero-content">
-        <p class="hero-eyebrow">Aventures & récits</p>
-        <h1 class="hero-title">Mes Campagnes</h1>
-        <p class="hero-subtitle">Reprenez vos aventures ou rejoignez celles des autres.</p>
+        <p class="hero-eyebrow">{{ $t('campaign.page.eyebrow') }}</p>
+        <h1 class="hero-title">{{ $t('campaign.page.title') }}</h1>
+        <p class="hero-subtitle">{{ $t('campaign.page.subtitle') }}</p>
 
         <div v-if="!isMobile" class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ ownedCampaigns.length }}</span>
-            <span class="hero-stat-label">création{{ ownedCampaigns.length !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('campaign.page.statOwned', ownedCampaigns.length) }}</span>
           </div>
           <div class="hero-stat-sep" />
           <div class="hero-stat">
             <span class="hero-stat-value">{{ sharedCampaigns.length }}</span>
-            <span class="hero-stat-label">participation{{ sharedCampaigns.length !== 1 ? 's' : '' }}</span>
+            <span class="hero-stat-label">{{ $t('campaign.page.statShared', sharedCampaigns.length) }}</span>
           </div>
         </div>
       </div>
@@ -34,7 +34,7 @@
     <div v-if="!ownedCampaigns.length && !sharedCampaigns.length" class="content-area">
       <div class="empty-state">
         <q-icon name="mdi-map-off" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text q-mb-md">Aucune campagne pour le moment.</p>
+        <p class="empty-text q-mb-md">{{ $t('campaign.page.emptyText') }}</p>
       </div>
     </div>
 
@@ -46,7 +46,7 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-sword-cross" size="20px" class="section-icon" />
-            <h2 class="section-title">Vos créations</h2>
+            <h2 class="section-title">{{ $t('campaign.page.sectionOwned') }}</h2>
           </div>
         </div>
         <div class="card-grid">
@@ -65,7 +65,7 @@
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-account-arrow-right-outline" size="20px" class="section-icon" />
-            <h2 class="section-title">Campagnes où vous participez</h2>
+            <h2 class="section-title">{{ $t('campaign.page.sectionShared') }}</h2>
           </div>
         </div>
         <div class="card-grid">

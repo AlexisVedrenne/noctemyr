@@ -37,6 +37,28 @@ export default {
     },
   },
   campaign: {
+    form: {
+      titleCreate: 'Nouvelle campagne',
+      titleEdit: 'Modifier la campagne',
+      nameLabel: 'Nom de la campagne *',
+      gameSystemLabel: 'Système de jeu',
+      systemInfoRules: 'Règles',
+      systemInfoEmpty: 'Aucune description disponible.',
+      submitCreate: 'Créer la campagne',
+      submitEdit: 'Mettre à jour',
+      errorName: 'Nom requis',
+      errorDescription: 'Description requise',
+    },
+    page: {
+      eyebrow: 'Aventures & récits',
+      title: 'Mes Campagnes',
+      subtitle: 'Reprenez vos aventures ou rejoignez celles des autres.',
+      statOwned: 'création | créations',
+      statShared: 'participation | participations',
+      emptyText: 'Aucune campagne pour le moment.',
+      sectionOwned: 'Vos créations',
+      sectionShared: 'Campagnes où vous participez',
+    },
     card: {
       players: 'joueur | joueurs',
       tooltipJoin: 'Rejoindre',

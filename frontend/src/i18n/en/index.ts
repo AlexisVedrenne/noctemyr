@@ -36,6 +36,28 @@ export default {
     },
   },
   campaign: {
+    form: {
+      titleCreate: 'New campaign',
+      titleEdit: 'Edit campaign',
+      nameLabel: 'Campaign name *',
+      gameSystemLabel: 'Game system',
+      systemInfoRules: 'Rules',
+      systemInfoEmpty: 'No description available.',
+      submitCreate: 'Create campaign',
+      submitEdit: 'Update',
+      errorName: 'Name is required',
+      errorDescription: 'Description is required',
+    },
+    page: {
+      eyebrow: 'Adventures & stories',
+      title: 'My Campaigns',
+      subtitle: 'Resume your adventures or join those of others.',
+      statOwned: 'creation | creations',
+      statShared: 'participation | participations',
+      emptyText: 'No campaigns yet.',
+      sectionOwned: 'Your creations',
+      sectionShared: 'Campaigns you participate in',
+    },
     card: {
       players: 'player | players',
       tooltipJoin: 'Join',

@@ -11,7 +11,7 @@
           <q-icon name="mdi-map-marker-multiple-outline" size="16px" />
         </div>
         <span class="header-title">
-          {{ isEdit ? 'Modifier la campagne' : 'Nouvelle campagne' }}
+          {{ isEdit ? $t('campaign.form.titleEdit') : $t('campaign.form.titleCreate') }}
         </span>
         <button class="close-btn" type="button" @click="onDialogCancel">
           <q-icon name="mdi-close" size="18px" />
@@ -23,7 +23,7 @@
 
         <!-- Cover -->
         <div class="cover-group">
-          <div class="field-label">Image de couverture</div>
+          <div class="field-label">{{ $t('world.form.coverLabel') }}</div>
           <div class="cover-wrapper">
             <MediaUploader
               ref="mediaUploaderRef"
@@ -36,7 +36,7 @@
         <!-- Nom -->
         <q-input
           v-model="form.name"
-          label="Nom de la campagne *"
+          :label="$t('campaign.form.nameLabel')"
           outlined dense dark
           color="primary"
           class="dialog-input"
@@ -53,7 +53,7 @@
         <!-- Description -->
         <q-input
           v-model="form.description"
-          label="Description *"
+          :label="$t('world.form.descriptionLabel')"
           type="textarea"
           outlined dark
           color="primary"
@@ -73,7 +73,7 @@
           <q-select
             v-model="form.gameSystemKey"
             :options="gameSystemOptions"
-            label="Système de jeu"
+            :label="$t('campaign.form.gameSystemLabel')"
             outlined dense dark
             color="primary"
             emit-value map-options
@@ -147,11 +147,11 @@
               {{ systemInfoTarget.description }}
             </div>
             <div v-if="systemInfoTarget?.rulesContent" class="system-info-rules">
-              <div class="system-info-rules-title">Règles</div>
+              <div class="system-info-rules-title">{{ $t('campaign.form.systemInfoRules') }}</div>
               <div class="system-info-rules-content" v-html="markdownToHtml(systemInfoTarget.rulesContent)" />
             </div>
             <div v-if="!systemInfoTarget?.description && !systemInfoTarget?.rulesContent" class="system-info-empty">
-              Aucune description disponible.
+              {{ $t('campaign.form.systemInfoEmpty') }}
             </div>
           </div>
         </q-dialog>
@@ -160,10 +160,10 @@
 
       <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="onDialogCancel">Annuler</button>
+        <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
         <q-btn
           no-caps unelevated
-          :label="isEdit ? 'Mettre à jour' : 'Créer la campagne'"
+          :label="isEdit ? $t('campaign.form.submitEdit') : $t('campaign.form.submitCreate')"
           :loading="loading"
           :disable="loading"
           class="btn-submit"
@@ -177,6 +177,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
@@ -198,6 +199,7 @@ const props = defineProps<{
   mode?: 'create' | 'edit';
 }>();
 
+const { t } = useI18n();
 const route = useRoute();
 const campaignStore = CampaignStore();
 const gameSystemStore = GameSystemStore();
@@ -256,8 +258,8 @@ onMounted(async () => {
 
 function validate() {
   errors.value = { name: '', description: '' };
-  if (!form.value.name?.trim()) errors.value.name = 'Nom requis';
-  if (!form.value.description?.trim()) errors.value.description = 'Description requise';
+  if (!form.value.name?.trim()) errors.value.name = t('campaign.form.errorName');
+  if (!form.value.description?.trim()) errors.value.description = t('campaign.form.errorDescription');
   return !errors.value.name && !errors.value.description;
 }
 
