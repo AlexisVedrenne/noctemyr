@@ -10,7 +10,7 @@
           <div class="spinner-ring" />
           <div class="spinner-glow" />
         </div>
-        <span class="loader-label">Chargement de la scène…</span>
+        <span class="loader-label">{{ $t('game.stageLoading.label') }}</span>
       </div>
     </div>
   </Transition>

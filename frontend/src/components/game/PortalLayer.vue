@@ -23,15 +23,15 @@
         icon="delete" color="negative"
         @click.stop="emit('deletePortal', portal)"
       />
-      <q-tooltip v-if="!isMJ">Emprunter ce portail</q-tooltip>
+      <q-tooltip v-if="!isMJ">{{ $t('game.portal.tooltipUse') }}</q-tooltip>
     </div>
   </template>
 
   <!-- Portal placement overlay -->
   <div v-if="addingPortal && isMJ" class="spawn-overlay" @click="emit('portalPlacementClick', $event)">
     <q-icon name="mdi-door-open" size="48px" color="cyan-4" class="q-mb-sm" />
-    <div class="text-body2 text-cream">Cliquez sur la carte pour placer le portail</div>
-    <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelAddPortal')" />
+    <div class="text-body2 text-cream">{{ $t('game.portal.placementText') }}</div>
+    <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelAddPortal')" />
   </div>
 
   <!-- Portal creation dialog -->
@@ -43,14 +43,14 @@
         <div class="header-icon">
           <q-icon name="mdi-door-open" size="16px" />
         </div>
-        <div class="header-title">{{ editingPortal ? 'Modifier le portail' : 'Nouveau portail' }}</div>
+        <div class="header-title">{{ editingPortal ? $t('game.portal.titleEdit') : $t('game.portal.titleCreate') }}</div>
         <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="emit('cancelPortalDialog')" />
       </div>
 
       <div class="dialog-body">
         <q-input
           :model-value="portalForm.label"
-          label="Label *"
+          :label="$t('game.portal.labelInput')"
           outlined dense dark color="primary"
           class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, label: String($event) })"
@@ -66,7 +66,7 @@
           option-value="id"
           option-label="label"
           emit-value map-options
-          label="Étage cible *"
+          :label="$t('game.portal.targetStageLabel')"
           outlined dense dark color="primary"
           class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, targetStageId: String($event), returnPortalId: '' })"
@@ -82,8 +82,8 @@
           option-value="id"
           option-label="label"
           emit-value map-options clearable
-          label="Portail retour (optionnel)"
-          hint="Si défini, arrive à ce portail. Sinon, spawn point de l'étage."
+          :label="$t('game.portal.returnPortalLabel')"
+          :hint="$t('game.portal.returnPortalHint')"
           outlined dense dark color="primary"
           class="dialog-input"
           :disable="!portalForm.targetStageId || portalReturnOptions.length === 0"
@@ -100,7 +100,7 @@
           option-value="value"
           option-label="label"
           emit-value map-options
-          label="Icône"
+          :label="$t('game.portal.iconLabel')"
           outlined dense dark color="primary"
           class="dialog-input"
           @update:model-value="emit('update:portalForm', { ...portalForm, icon: String($event) })"
@@ -118,9 +118,9 @@
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" @click="emit('cancelPortalDialog')">Annuler</button>
+        <button class="btn-cancel" @click="emit('cancelPortalDialog')">{{ $t('common.cancel') }}</button>
         <q-btn
-          :label="editingPortal ? 'Modifier' : 'Créer'"
+          :label="editingPortal ? $t('game.portal.editBtn') : $t('game.portal.createBtn')"
           :icon="editingPortal ? 'mdi-content-save-outline' : 'mdi-plus'"
           no-caps
           class="btn-submit"

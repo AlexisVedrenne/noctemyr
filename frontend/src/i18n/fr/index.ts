@@ -832,6 +832,22 @@ export default {
       mediasTab: 'Médias',
       resourcesTab: 'Ressources',
     },
+    stageLoading: {
+      label: 'Chargement de la scène…',
+    },
+    portal: {
+      tooltipUse: 'Emprunter ce portail',
+      placementText: 'Cliquez sur la carte pour placer le portail',
+      titleCreate: 'Nouveau portail',
+      titleEdit: 'Modifier le portail',
+      labelInput: 'Label *',
+      targetStageLabel: 'Étage cible *',
+      returnPortalLabel: 'Portail retour (optionnel)',
+      returnPortalHint: 'Si défini, arrive à ce portail. Sinon, spawn point de l\'étage.',
+      iconLabel: 'Icône',
+      createBtn: 'Créer',
+      editBtn: 'Modifier',
+    },
   },
   campaignSettings: {
     title: 'Paramètres de campagne',

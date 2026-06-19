@@ -831,6 +831,22 @@ export default {
       mediasTab: 'Media',
       resourcesTab: 'Resources',
     },
+    stageLoading: {
+      label: 'Loading scene…',
+    },
+    portal: {
+      tooltipUse: 'Use this portal',
+      placementText: 'Click on the map to place the portal',
+      titleCreate: 'New portal',
+      titleEdit: 'Edit portal',
+      labelInput: 'Label *',
+      targetStageLabel: 'Target stage *',
+      returnPortalLabel: 'Return portal (optional)',
+      returnPortalHint: 'If set, arrives at this portal. Otherwise, uses the stage spawn point.',
+      iconLabel: 'Icon',
+      createBtn: 'Create',
+      editBtn: 'Edit',
+    },
   },
   campaignSettings: {
     title: 'Campaign settings',
