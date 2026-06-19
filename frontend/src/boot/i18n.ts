@@ -22,10 +22,11 @@ const QUASAR_LANG_MAP: Record<SupportedLocale, () => Promise<{ default: unknown 
 };
 
 function detectLocale(): SupportedLocale {
-  const stored = localStorage.getItem(STORAGE_KEY) as SupportedLocale | null;
-  if (stored && SUPPORTED_LOCALES.includes(stored)) return stored;
-  const browser = navigator.language.slice(0, 2) as SupportedLocale;
-  return SUPPORTED_LOCALES.includes(browser) ? browser : DEFAULT_LOCALE;
+  const locales = SUPPORTED_LOCALES as string[];
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored && locales.includes(stored)) return stored as SupportedLocale;
+  const browser = navigator.language.slice(0, 2);
+  return locales.includes(browser) ? (browser as SupportedLocale) : DEFAULT_LOCALE;
 }
 
 export default defineBoot(async ({ app }) => {
