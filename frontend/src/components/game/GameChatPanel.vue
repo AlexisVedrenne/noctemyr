@@ -7,7 +7,7 @@
           <q-spinner color="primary" size="24px" />
         </div>
         <div v-else-if="filteredMessages.length === 0" class="chat-empty">
-          Aucun message pour l'instant.
+          {{ $t('game.chatPanel.empty') }}
         </div>
         <div
           v-for="msg in filteredMessages"
@@ -29,12 +29,12 @@
           <!-- Whisper badge -->
           <span v-if="msg.targetUserId" class="chat-whisper-badge">
             <q-icon name="mdi-lock-outline" size="10px" />
-            <span v-if="msg.targetUserId === currentUserId">chuchoté à vous</span>
+            <span v-if="msg.targetUserId === currentUserId">{{ $t('game.chatPanel.whisperToYou') }}</span>
             <span v-else>→ {{ whisperTargetName(msg.targetUserId) }}</span>
           </span>
           <!-- Secret roll badge -->
           <span v-if="msg.messageType === 2 || msg.messageType === 3" class="chat-secret-badge">
-            <q-icon name="mdi-eye-off" size="10px" /> secret
+            <q-icon name="mdi-eye-off" size="10px" /> {{ $t('game.chat.toast.secret') }}
           </span>
           <span class="chat-time">{{ formatTime(msg.createdAt) }}</span>
           <q-btn
@@ -69,17 +69,17 @@
               <div v-if="isD10Roll(msg.diceFormula)" class="dice-successes">
                 <template v-if="extractResistance(msg.diceLabel) > 0">
                   <q-icon name="mdi-star" size="11px" color="amber-5" />
-                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
-                  <span class="resist-deduction">− {{ extractResistance(msg.diceLabel) }} résistance</span>
+                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} {{ $t('game.chat.toast.successes') }}
+                  <span class="resist-deduction">− {{ extractResistance(msg.diceLabel) }} {{ $t('game.chatPanel.resistance') }}</span>
                   =
                   <span :class="Math.max(0, countSuccesses(parseDiceDetails(msg.diceDetails)) - extractResistance(msg.diceLabel)) > 0 ? 'text-amber-4' : 'text-red-5'">
-                    {{ Math.max(0, countSuccesses(parseDiceDetails(msg.diceDetails)) - extractResistance(msg.diceLabel)) }} effectifs
+                    {{ Math.max(0, countSuccesses(parseDiceDetails(msg.diceDetails)) - extractResistance(msg.diceLabel)) }} {{ $t('game.chatPanel.effective') }}
                   </span>
                 </template>
                 <template v-else>
                   <q-icon name="mdi-star" size="11px" color="amber-5" />
-                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} succès
-                  / {{ parseDiceDetails(msg.diceDetails).length }} dés
+                  {{ countSuccesses(parseDiceDetails(msg.diceDetails)) }} {{ $t('game.chat.toast.successes') }}
+                  / {{ parseDiceDetails(msg.diceDetails).length }} {{ $t('game.chatPanel.dice') }}
                 </template>
               </div>
               <span v-else class="dice-total" :class="{
@@ -92,7 +92,7 @@
           <template v-else-if="msg.messageType === 3">
             <div class="dice-roll dice-roll--masked">
               <span class="dice-formula">🎲 {{ msg.diceFormula }}</span>
-              <span class="dice-masked"><q-icon name="mdi-eye-off" size="11px" /> Résultat masqué</span>
+              <span class="dice-masked"><q-icon name="mdi-eye-off" size="11px" /> {{ $t('game.chat.toast.maskedResult') }}</span>
             </div>
           </template>
           <div v-else class="chat-content" v-html="renderMarkdown(msg.content)"></div>
@@ -108,17 +108,17 @@
         class="filter-chip"
         :class="{ 'filter-chip--active': rollFilter === 'all' }"
         @click="rollFilter = 'all'"
-      >Tout</button>
+      >{{ $t('game.chatPanel.filterAll') }}</button>
       <button
         class="filter-chip"
         :class="{ 'filter-chip--active': rollFilter === 'rolls' }"
         @click="rollFilter = 'rolls'"
-      ><q-icon name="mdi-dice-multiple" size="12px" /> Jets</button>
+      ><q-icon name="mdi-dice-multiple" size="12px" /> {{ $t('game.chatPanel.filterRolls') }}</button>
       <button
         class="filter-chip"
         :class="{ 'filter-chip--active': rollFilter === 'messages' }"
         @click="rollFilter = 'messages'"
-      ><q-icon name="mdi-chat-outline" size="12px" /> Messages</button>
+      ><q-icon name="mdi-chat-outline" size="12px" /> {{ $t('game.chatPanel.filterMessages') }}</button>
     </div>
 
     <div class="chat-divider" />
@@ -132,7 +132,7 @@
         option-label="pseudo"
         dense dark borderless
         clearable
-        placeholder="Chuchoter à..."
+        :placeholder="$t('game.chatPanel.whisperPlaceholder')"
         class="whisper-select col"
       >
         <template #option="scope">
@@ -144,7 +144,7 @@
         </template>
         <template #selected>
           <span v-if="whisperTarget" class="whisper-target-label">→ {{ whisperTarget.pseudo }}</span>
-          <span v-else class="whisper-public-label">Message public</span>
+          <span v-else class="whisper-public-label">{{ $t('game.chatPanel.publicMessage') }}</span>
         </template>
       </q-select>
     </div>
@@ -157,7 +157,7 @@
         v-model="message"
         dense dark borderless
         class="chat-input col"
-        :placeholder="whisperTarget ? `Chuchoter à ${whisperTarget.pseudo}...` : 'Envoyer un message...'"
+        :placeholder="whisperTarget ? $t('game.chatPanel.whisperInputPlaceholder', { name: whisperTarget.pseudo }) : $t('game.chatPanel.inputPlaceholder')"
         autogrow
         :max-height="80"
         @keydown.enter.prevent="onEnter"
@@ -176,6 +176,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ChatStore } from 'src/stores/chat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
@@ -186,6 +187,7 @@ import type { QScrollArea } from 'quasar';
 import { useSanitize } from 'src/composables/useSanitize';
 
 const { sanitize } = useSanitize();
+const { t: $t } = useI18n();
 
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 

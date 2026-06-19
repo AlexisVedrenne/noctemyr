@@ -2,7 +2,7 @@
   <div class="connected-players-panel" :class="{ 'connected-players-panel--collapsed': collapsed }">
     <div class="connected-players-panel__header" @click="collapsed = !collapsed">
       <q-icon name="mdi-account-group" size="16px" />
-      <span class="connected-players-panel__title">Joueurs</span>
+      <span class="connected-players-panel__title">{{ $t('game.connectedPlayers.title') }}</span>
       <span class="connected-players-panel__count">({{ connectedCount }}/{{ players.length }})</span>
       <button
         class="mic-btn"
@@ -12,7 +12,7 @@
       >
         <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="14px" />
         <q-tooltip anchor="center right" self="center left" :delay="400">
-          {{ micEnabled ? 'Désactiver le micro' : 'Activer le micro' }}
+          {{ micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable') }}
         </q-tooltip>
       </button>
       <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" class="q-ml-xs" />
@@ -32,7 +32,7 @@
               :key="dev.deviceId"
               :value="dev.deviceId"
             >
-              {{ dev.label || `Micro ${availableDevices.indexOf(dev) + 1}` }}
+              {{ dev.label || $t('game.connectedPlayers.micFallback', { n: availableDevices.indexOf(dev) + 1 }) }}
             </option>
           </select>
         </div>
@@ -64,7 +64,7 @@
             :class="isConnected(player.id) ? 'connected-player__dot--on' : 'connected-player__dot--off'"
           />
         </div>
-        <div v-if="players.length === 0" class="connected-player__empty">Aucun joueur</div>
+        <div v-if="players.length === 0" class="connected-player__empty">{{ $t('game.connectedPlayers.empty') }}</div>
       </div>
     </transition>
   </div>
@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 
@@ -86,6 +87,8 @@ const emit = defineEmits<{
   toggleMic: [];
   deviceChange: [deviceId: string];
 }>();
+
+const { t: $t } = useI18n();
 
 const campaign = CampaignStore();
 const characterStore = CharacterStore();

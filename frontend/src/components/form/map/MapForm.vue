@@ -7,7 +7,7 @@
         <div class="header-icon">
           <q-icon name="mdi-map-plus" size="16px" />
         </div>
-        <div class="header-title">Nouvelle carte</div>
+        <div class="header-title">{{ t('map.form.title') }}</div>
         <button class="header-close" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
@@ -17,10 +17,10 @@
         <div class="dialog-body">
           <q-input
             v-model="form.name"
-            label="Nom de la carte *"
+            :label="t('map.form.nameInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || 'Nom requis.']"
+            :rules="[(val) => !!val || t('map.form.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-map-outline" color="primary" size="18px" />
@@ -29,7 +29,7 @@
 
           <q-input
             v-model="form.description"
-            label="Description"
+            :label="t('map.form.descriptionInput')"
             type="textarea"
             outlined dark color="primary"
             autogrow
@@ -42,11 +42,11 @@
 
           <q-input
             v-model.number="form.gridSize"
-            label="Taille de grille (px) *"
+            :label="t('map.form.gridSizeInput')"
             type="number"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || 'Taille requise.']"
+            :rules="[(val) => !!val || t('map.form.gridSizeRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-grid" color="primary" size="18px" />
@@ -56,11 +56,11 @@
 
         <div class="dialog-footer">
           <button type="button" class="btn-cancel" :disabled="loading" @click="onDialogCancel">
-            Annuler
+            {{ t('common.cancel') }}
           </button>
           <q-btn
             type="submit"
-            label="Créer la carte"
+            :label="t('map.form.submitBtn')"
             no-caps
             :loading="loading"
             class="btn-submit"
@@ -73,12 +73,15 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 
 defineEmits([...useDialogPluginComponent.emits]);
+
+const { t } = useI18n();
 
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 

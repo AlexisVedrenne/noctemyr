@@ -3,13 +3,13 @@
     <!-- Header -->
     <div class="panel-header">
       <q-icon name="mdi-shield-sword" color="primary" size="18px" />
-      <div class="panel-title">Rencontres</div>
+      <div class="panel-title">{{ $t('game.encounterPanel.title') }}</div>
       <q-btn
         dense flat round size="sm"
         icon="mdi-plus" color="primary"
         @click="openCreateDialog"
       >
-        <q-tooltip>Nouvelle rencontre</q-tooltip>
+        <q-tooltip>{{ $t('game.encounterPanel.tooltipNew') }}</q-tooltip>
       </q-btn>
     </div>
 
@@ -21,10 +21,10 @@
     <!-- Empty state -->
     <div v-else-if="encounterStore.templates.length === 0" class="empty-state">
       <q-icon name="mdi-shield-sword" size="44px" class="empty-icon" />
-      <div class="empty-text">Aucun template de rencontre.</div>
+      <div class="empty-text">{{ $t('game.encounterPanel.emptyText') }}</div>
       <q-btn
         no-caps unelevated
-        icon="mdi-plus" label="Créer une rencontre"
+        icon="mdi-plus" :label="$t('game.encounterPanel.createFirstBtn')"
         class="btn-create-first"
         @click="openCreateDialog"
       />
@@ -40,7 +40,7 @@
         <div class="template-info col">
           <div class="template-name">{{ template.name }}</div>
           <div class="template-meta">
-            {{ template.entries.reduce((s, e) => s + (e.count ?? 1), 0) }} token{{ template.entries.reduce((s, e) => s + (e.count ?? 1), 0) > 1 ? 's' : '' }}
+            {{ $t('game.encounterPanel.tokenCount', { count: template.entries.reduce((s, e) => s + (e.count ?? 1), 0) }) }}
             <span
               v-for="entry in template.entries.slice(0, 3)"
               :key="entry.id"
@@ -59,13 +59,13 @@
             :loading="encounterStore.spawning"
             @click="onSpawn(template.id)"
           >
-            <q-tooltip>Invoquer sur la carte</q-tooltip>
+            <q-tooltip>{{ $t('game.encounterPanel.tooltipSpawn') }}</q-tooltip>
           </q-btn>
           <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEditDialog(template)">
-            <q-tooltip>Modifier</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
           <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(template)">
-            <q-tooltip>Supprimer</q-tooltip>
+            <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
       </div>
@@ -81,7 +81,7 @@
             <q-icon name="mdi-shield-sword" size="15px" />
           </div>
           <div class="header-title">
-            {{ editingTemplate ? 'Modifier' : 'Nouvelle' }} rencontre
+            {{ $t(editingTemplate ? 'game.encounterPanel.dialog.titleEdit' : 'game.encounterPanel.dialog.titleCreate') }}
           </div>
           <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="editorOpen = false" />
         </div>
@@ -90,10 +90,10 @@
           <!-- Name -->
           <q-input
             v-model="form.name"
-            label="Nom de la rencontre"
+            :label="$t('game.encounterPanel.dialog.nameLabel')"
             outlined dense dark color="primary"
             class="dialog-input"
-            placeholder="Ex: Patrouille gobelin"
+            :placeholder="$t('game.encounterPanel.dialog.namePlaceholder')"
           >
             <template #prepend>
               <q-icon name="mdi-tag-outline" color="primary" size="18px" />
@@ -102,14 +102,14 @@
 
           <!-- Character picker -->
           <div>
-            <div class="field-label">Personnages ({{ form.entries.length }})</div>
+            <div class="field-label">{{ $t('game.encounterPanel.dialog.charactersLabel', { count: form.entries.length }) }}</div>
             <q-select
               v-model="pickerValue"
               outlined dense dark color="primary"
               :options="characterOptions"
               option-label="label"
               option-value="value"
-              label="Ajouter un personnage"
+              :label="$t('game.encounterPanel.dialog.addCharacterLabel')"
               emit-value map-options
               class="dialog-input"
               @update:model-value="onAddCharacter"
@@ -142,20 +142,20 @@
                 :min="1" :max="20"
                 class="entry-count-input dialog-input"
               >
-                <q-tooltip>Nombre de tokens</q-tooltip>
+                <q-tooltip>{{ $t('game.encounterPanel.dialog.tooltipTokenCount') }}</q-tooltip>
               </q-input>
               <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" @click="removeEntry(idx)" />
             </div>
           </div>
           <div v-else class="no-entries">
-            Aucun personnage ajouté.
+            {{ $t('game.encounterPanel.dialog.noEntries') }}
           </div>
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="editorOpen = false">Annuler</button>
+          <button class="btn-cancel" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
-            :label="editingTemplate ? 'Enregistrer' : 'Créer'"
+            :label="editingTemplate ? $t('common.save') : $t('game.encounterPanel.dialog.createBtn')"
             :icon="editingTemplate ? 'mdi-content-save-outline' : 'mdi-plus'"
             no-caps
             class="btn-submit"
@@ -171,6 +171,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
@@ -180,6 +181,8 @@ import dialog from 'src/plugin/dialog';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ stageId: string | null }>();
+
+const { t: $t } = useI18n();
 const emit = defineEmits<{ (e: 'startSpawning', templateId: string): void }>();
 
 const encounterStore = EncounterStore();
@@ -321,13 +324,13 @@ async function onSave() {
 function onDelete(template: EncounterTemplateDto) {
   if (!campaignStore.currentCampaignId) return;
   dialog.showDialog(
-    'Supprimer la rencontre',
-    `Supprimer "${template.name}" ?`,
-    'Supprimer',
+    $t('game.encounterPanel.deleteDialog.title'),
+    $t('game.encounterPanel.deleteDialog.msg', { name: template.name }),
+    $t('common.tooltipDelete'),
     async () => {
       await encounterStore.delete(campaignStore.currentCampaignId!, template.id);
     },
-    'Suppression...',
+    $t('game.encounterPanel.deleteDialog.loadingMsg'),
   );
 }
 

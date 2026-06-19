@@ -19,10 +19,10 @@
           <div class="toast-header-row">
             <span class="toast-sender">{{ toast.sender }}</span>
             <span v-if="toast.targetUserId" class="toast-badge toast-badge--whisper">
-              <q-icon name="mdi-lock-outline" size="9px" /> chuchotement
+              <q-icon name="mdi-lock-outline" size="9px" /> {{ $t('game.chat.toast.whisper') }}
             </span>
             <span v-else-if="toast.messageType === 2 || toast.messageType === 3" class="toast-badge toast-badge--secret">
-              <q-icon name="mdi-eye-off" size="9px" /> secret
+              <q-icon name="mdi-eye-off" size="9px" /> {{ $t('game.chat.toast.secret') }}
             </span>
           </div>
 
@@ -47,7 +47,7 @@
               </div>
               <div v-if="isD10Roll(toast.diceFormula)" class="toast-dice-successes">
                 <q-icon name="mdi-star" size="10px" color="amber-5" />
-                {{ countSuccesses(parseDice(toast.diceDetails)) }} succès
+                {{ countSuccesses(parseDice(toast.diceDetails)) }} {{ $t('game.chat.toast.successes') }}
               </div>
               <span
                 v-else
@@ -65,7 +65,7 @@
             <div class="toast-dice toast-dice--masked">
               <span class="toast-dice-formula">🎲 {{ toast.diceFormula }}</span>
               <span class="toast-dice-masked">
-                <q-icon name="mdi-eye-off" size="10px" /> Résultat masqué
+                <q-icon name="mdi-eye-off" size="10px" /> {{ $t('game.chat.toast.maskedResult') }}
               </span>
             </div>
           </template>
@@ -83,6 +83,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
+const { t: $t } = useI18n();
+
 interface ChatToast {
   id: string
   sender: string

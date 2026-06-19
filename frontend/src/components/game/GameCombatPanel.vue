@@ -5,9 +5,9 @@
       <q-icon name="mdi-sword-cross" color="primary" size="18px" />
       <div class="panel-title">
         <span v-if="combatStore.hasActiveSession">
-          Combat — Round {{ combatStore.session?.roundNumber ?? 1 }}
+          {{ $t('game.combatPanel.roundTitle', { round: combatStore.session?.roundNumber ?? 1 }) }}
         </span>
-        <span v-else>Combat</span>
+        <span v-else>{{ $t('game.combatPanel.title') }}</span>
       </div>
       <template v-if="isMJ && combatStore.hasActiveSession">
         <q-btn
@@ -16,7 +16,7 @@
           icon="group_add" color="primary"
           @click="openBatchDialog"
         >
-          <q-tooltip>Ajouter des participants</q-tooltip>
+          <q-tooltip>{{ $t('game.combatPanel.tooltipAddParticipants') }}</q-tooltip>
         </q-btn>
         <q-btn
           dense flat round size="sm"
@@ -24,7 +24,7 @@
           :loading="combatStore.loading"
           @click="onNextTurn"
         >
-          <q-tooltip>Tour suivant</q-tooltip>
+          <q-tooltip>{{ $t('game.combatPanel.tooltipNextTurn') }}</q-tooltip>
         </q-btn>
         <q-btn
           dense flat round size="sm"
@@ -32,13 +32,13 @@
           :loading="combatStore.loading"
           @click="onEndCombat"
         >
-          <q-tooltip>Terminer le combat</q-tooltip>
+          <q-tooltip>{{ $t('game.combatPanel.tooltipEndCombat') }}</q-tooltip>
         </q-btn>
       </template>
       <q-btn
         v-else-if="isMJ && !combatStore.hasActiveSession"
         dense no-caps unelevated
-        icon="mdi-sword" label="Démarrer"
+        icon="mdi-sword" :label="$t('game.combatPanel.startBtn')"
         size="sm"
         :loading="combatStore.loading"
         class="btn-start"
@@ -49,11 +49,11 @@
     <!-- Empty state -->
     <div v-if="!combatStore.hasActiveSession" class="empty-state">
       <q-icon name="mdi-sword-cross" size="44px" class="empty-icon" />
-      <div class="empty-text">Aucun combat en cours.</div>
+      <div class="empty-text">{{ $t('game.combatPanel.emptyText') }}</div>
       <q-btn
         v-if="isMJ"
         no-caps unelevated
-        icon="mdi-sword" label="Démarrer un combat"
+        icon="mdi-sword" :label="$t('game.combatPanel.startCombatBtn')"
         :loading="combatStore.loading"
         class="btn-create-first"
         @click="onStartCombat"
@@ -74,7 +74,7 @@
         <span class="col join-strip-name ellipsis">{{ selectedToken.character.name }}</span>
         <q-btn
           dense no-caps unelevated size="sm"
-          icon="mdi-dice-d20" label="Rejoindre"
+          icon="mdi-dice-d20" :label="$t('game.combatPanel.joinBtn')"
           class="btn-join"
           @click="openJoinDialog"
         />
@@ -83,7 +83,7 @@
       <!-- Already joined badge -->
       <div v-else-if="selectedToken && tokenAlreadyJoined" class="joined-badge">
         <q-icon name="mdi-check-circle-outline" color="green-4" size="14px" />
-        <span class="joined-text">{{ selectedToken.character.name }} est dans le combat</span>
+        <span class="joined-text">{{ $t('game.combatPanel.alreadyJoined', { name: selectedToken.character.name }) }}</span>
       </div>
 
       <!-- Participants list -->
@@ -92,7 +92,7 @@
           v-if="combatStore.orderedParticipants.length === 0"
           class="no-participants"
         >
-          Aucun participant. Sélectionnez un token pour rejoindre.
+          {{ $t('game.combatPanel.noParticipants') }}
         </div>
 
         <div
@@ -154,13 +154,13 @@
             :color="combatStore.targetParticipantId === p.id ? 'red-4' : 'blue-grey-6'"
             @click.stop="combatStore.setTarget(combatStore.targetParticipantId === p.id ? null : p.id)"
           >
-            <q-tooltip>{{ combatStore.targetParticipantId === p.id ? 'Déscibler' : 'Cibler' }}</q-tooltip>
+            <q-tooltip>{{ combatStore.targetParticipantId === p.id ? $t('game.combatPanel.tooltipUntarget') : $t('game.combatPanel.tooltipTarget') }}</q-tooltip>
           </q-btn>
 
           <!-- MJ controls -->
           <div v-if="isMJ" class="mj-col">
             <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" @click.stop="onRemoveParticipant(p.id)">
-              <q-tooltip>Retirer</q-tooltip>
+              <q-tooltip>{{ $t('game.combatPanel.tooltipRemove') }}</q-tooltip>
             </q-btn>
           </div>
         </div>
@@ -176,13 +176,13 @@
           <div class="header-icon">
             <q-icon name="mdi-account-multiple-plus-outline" size="15px" />
           </div>
-          <div class="header-title">Ajouter des participants</div>
+          <div class="header-title">{{ $t('game.combatPanel.batch.title') }}</div>
           <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="batchDialogOpen = false" />
         </div>
 
         <div class="dialog-body">
           <div v-if="batchItems.length === 0" class="no-participants text-center">
-            Tous les tokens de cette scène participent déjà au combat.
+            {{ $t('game.combatPanel.batch.allJoined') }}
           </div>
           <template v-else>
             <div class="batch-select-all">
@@ -191,7 +191,7 @@
                 :model-value="batchAllSelected"
                 :indeterminate="batchSomeSelected && !batchAllSelected"
                 @update:model-value="toggleBatchAll"
-                label="Tout sélectionner"
+                :label="$t('game.combatPanel.batch.selectAll')"
                 color="primary"
                 class="text-caption"
               />
@@ -227,7 +227,7 @@
                   icon="mdi-dice-multiple-outline" color="blue-grey-5"
                   @click.stop="rerollInitiative(item)"
                 >
-                  <q-tooltip>Relancer</q-tooltip>
+                  <q-tooltip>{{ $t('game.combatPanel.batch.tooltipReroll') }}</q-tooltip>
                 </q-btn>
               </div>
             </div>
@@ -235,10 +235,10 @@
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="batchDialogOpen = false">Annuler</button>
+          <button class="btn-cancel" @click="batchDialogOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
             v-if="batchItems.length > 0"
-            :label="`Ajouter (${batchSelectedCount})`"
+            :label="$t('game.combatPanel.batch.addBtn', { count: batchSelectedCount })"
             icon="mdi-plus"
             no-caps
             class="btn-submit"
@@ -259,7 +259,7 @@
           <div class="header-icon">
             <q-icon name="mdi-sword-cross" size="14px" />
           </div>
-          <div class="header-title">Rejoindre le combat</div>
+          <div class="header-title">{{ $t('game.combatPanel.join.title') }}</div>
           <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="joinDialogOpen = false" />
         </div>
 
@@ -285,14 +285,14 @@
               <span class="dice-result">{{ joinRoll.total }}</span>
             </div>
             <span v-else class="dice-result">{{ joinRoll?.total ?? '—' }}</span>
-            <span class="dice-label">Initiative</span>
+            <span class="dice-label">{{ $t('game.combatPanel.join.initiativeLabel') }}</span>
           </div>
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="joinDialogOpen = false">Annuler</button>
+          <button class="btn-cancel" @click="joinDialogOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
-            label="Rejoindre" icon="mdi-sword"
+            :label="$t('game.combatPanel.joinBtn')" icon="mdi-sword"
             no-caps
             class="btn-submit"
             :disable="joiningCombat"
@@ -312,14 +312,14 @@
           <div class="header-icon">
             <q-icon name="mdi-heart-pulse" size="14px" />
           </div>
-          <div class="header-title">{{ hpTarget?.name }} — PV</div>
+          <div class="header-title">{{ $t('game.combatPanel.hp.title', { name: hpTarget?.name }) }}</div>
           <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="hpDialogOpen = false" />
         </div>
 
         <div class="dialog-body">
           <q-input
             v-model.number="hpEditCurrent"
-            label="PV actuels"
+            :label="$t('game.combatPanel.hp.currentLabel')"
             type="number" outlined dense dark color="primary"
             :min="0" :max="hpEditMax"
             class="dialog-input"
@@ -331,7 +331,7 @@
 
           <q-input
             v-model.number="hpEditMax"
-            label="PV max"
+            :label="$t('game.combatPanel.hp.maxLabel')"
             type="number" outlined dense dark color="primary"
             :min="1"
             class="dialog-input"
@@ -342,7 +342,7 @@
           </q-input>
 
           <div>
-            <div class="field-label">Application rapide</div>
+            <div class="field-label">{{ $t('game.combatPanel.hp.quickApply') }}</div>
             <div class="quick-hp-row">
               <button class="quick-btn quick-btn--neg" @click="hpEditCurrent = Math.max(0, hpEditCurrent - 5)">−5</button>
               <button class="quick-btn quick-btn--neg" @click="hpEditCurrent = Math.max(0, hpEditCurrent - 3)">−3</button>
@@ -355,9 +355,9 @@
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="hpDialogOpen = false">Annuler</button>
+          <button class="btn-cancel" @click="hpDialogOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
-            label="Appliquer" icon="mdi-check"
+            :label="$t('game.combatPanel.hp.applyBtn')" icon="mdi-check"
             no-caps
             class="btn-submit"
             @click="submitHpEdit"
@@ -371,6 +371,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
@@ -382,6 +383,8 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
+
+const { t: $t } = useI18n();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
@@ -532,13 +535,13 @@ async function onStartCombat() {
 function onEndCombat() {
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
   dialog.showDialog(
-    'Terminer le combat',
-    'Voulez-vous vraiment terminer ce combat ?',
-    'Terminer',
+    $t('game.combatPanel.endDialog.title'),
+    $t('game.combatPanel.endDialog.msg'),
+    $t('game.combatPanel.endDialog.confirmBtn'),
     async () => {
       await combatStore.endSession(campaignStore.currentCampaignId!, combatStore.session!.id);
     },
-    'Fin du combat...',
+    $t('game.combatPanel.endDialog.loadingMsg'),
   );
 }
 

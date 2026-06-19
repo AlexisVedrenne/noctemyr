@@ -19,14 +19,14 @@
     <!-- Info -->
     <div class="actor-info">
       <div class="actor-name">{{ character.name }}</div>
-      <div class="actor-owner">{{ character.owner?.pseudo || 'Sans joueur' }}</div>
+      <div class="actor-owner">{{ character.owner?.pseudo || t('game.actorRow.noPlayer') }}</div>
     </div>
 
     <!-- Badges -->
     <div class="actor-badges">
       <span v-if="isOnStage" class="badge-stage">
         <q-icon name="mdi-map-marker" size="10px" />
-        Scène
+        {{ t('game.actorRow.badgeStage') }}
       </span>
       <span v-if="character.type?.name" class="badge-type">
         {{ character.type.name }}
@@ -41,15 +41,15 @@
         @click="spawnOnStage"
       >
         <q-icon name="mdi-map-marker-plus" size="14px" />
-        <q-tooltip>Placer sur la scène</q-tooltip>
+        <q-tooltip>{{ t('game.actorRow.actionSpawn') }}</q-tooltip>
       </button>
       <button class="action-btn" @click="onConfigure">
         <q-icon name="mdi-cog-outline" size="14px" />
-        <q-tooltip>Configurer</q-tooltip>
+        <q-tooltip>{{ t('character.item.configure') }}</q-tooltip>
       </button>
       <button class="action-btn action-btn--danger" @click="onDelete">
         <q-icon name="mdi-delete-outline" size="14px" />
-        <q-tooltip>Supprimer</q-tooltip>
+        <q-tooltip>{{ t('character.item.delete') }}</q-tooltip>
       </button>
     </div>
 
@@ -64,11 +64,11 @@
           @click="spawnOnStage"
         >
           <q-icon name="mdi-map-marker-plus" size="14px" />
-          Placer sur la scène
+          {{ t('game.actorRow.actionSpawn') }}
         </button>
         <button class="ctx-item" @click="onConfigure">
           <q-icon name="mdi-cog-outline" size="14px" />
-          Configurer
+          {{ t('character.item.configure') }}
         </button>
         <button
           v-if="character.folderId"
@@ -76,12 +76,12 @@
           @click="removeFromFolder"
         >
           <q-icon name="mdi-folder-remove-outline" size="14px" />
-          Retirer du dossier
+          {{ t('game.actorRow.actionRemoveFolder') }}
         </button>
         <div class="ctx-divider" />
         <button class="ctx-item ctx-item--danger" @click="onDelete">
           <q-icon name="mdi-delete-outline" size="14px" />
-          Supprimer
+          {{ t('character.item.delete') }}
         </button>
       </div>
     </q-menu>
@@ -90,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
@@ -98,6 +99,8 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import dialog from 'src/plugin/dialog';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<{ character: CharacterDto; depth?: number }>(), { depth: 0 });
 
@@ -144,13 +147,13 @@ async function removeFromFolder() {
 
 function onDelete() {
   dialog.showDialog(
-    'Attention',
-    `Supprimer le personnage '${props.character.name}' ?`,
-    'Confirmer et supprimer',
+    t('character.item.deleteConfirmTitle'),
+    t('character.item.deleteConfirmMsg', { name: props.character.name }),
+    t('character.item.deleteConfirmBtn'),
     async () => {
       await characterStore.deleteCharacter(props.character.id, campaignStore.currentCampaignId as string);
     },
-    `Suppression de ${props.character.name}...`,
+    t('character.item.deletingMsg'),
   );
 }
 </script>

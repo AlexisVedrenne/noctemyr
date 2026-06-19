@@ -23,22 +23,22 @@
         <div v-if="target" class="target-strip">
           <q-icon name="mdi-target" color="negative" size="14px" />
           <span class="col ellipsis text-caption" style="color: #EEF2FF">{{ target.name }}</span>
-          <span v-if="target.defense !== undefined" class="target-def">Déf. {{ target.defense }}</span>
+          <span v-if="target.defense !== undefined" class="target-def">{{ t('game.characterSheet.defLabel') }} {{ target.defense }}</span>
           <q-btn flat round dense size="xs" icon="close" color="grey-7"
             @click="combatStore.setTarget(null)" />
         </div>
         <div v-else class="target-empty">
           <q-icon name="mdi-target-variant" color="grey-8" size="13px" />
-          <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">Aucune cible sélectionnée</span>
+          <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">{{ t('game.characterSheet.noTarget') }}</span>
         </div>
       </template>
 
       <div v-if="gameSystemKey" class="tab-bar">
         <div class="tab-item" :class="{ 'tab-active': tab === 'sheet' }" @click="tab = 'sheet'">
-          <q-icon name="mdi-dice-d20" size="13px" /><span>Fiche</span>
+          <q-icon name="mdi-dice-d20" size="13px" /><span>{{ t('game.characterSheet.tabSheet') }}</span>
         </div>
         <div class="tab-item" :class="{ 'tab-active': tab === 'inventory' }" @click="tab = 'inventory'">
-          <q-icon name="mdi-bag-personal" size="13px" /><span>Inventaire</span>
+          <q-icon name="mdi-bag-personal" size="13px" /><span>{{ t('game.characterSheet.tabInventory') }}</span>
         </div>
       </div>
 
@@ -54,7 +54,7 @@
           </q-tab-panel>
           <q-tab-panel name="inventory" class="q-pa-sm">
             <div class="row justify-between items-center q-mb-sm q-px-xs">
-              <div class="inv-count">{{ items.length }} objet{{ items.length !== 1 ? 's' : '' }}</div>
+              <div class="inv-count">{{ items.length }} {{ t('game.characterSheet.invItem', items.length) }}</div>
               <q-btn v-if="canEdit" flat round dense icon="add" color="primary" @click="openAddDialog" />
             </div>
             <q-list separator>
@@ -64,7 +64,7 @@
                     <span class="item-name">{{ item.name }}</span>
                     <q-btn v-if="item.description || item.imageMediaFileId"
                       flat round dense size="xs" icon="visibility" color="grey-5"
-                      @click="openItemViewer(item)"><q-tooltip>Voir le contenu</q-tooltip></q-btn>
+                      @click="openItemViewer(item)"><q-tooltip>{{ t('game.characterSheet.tooltipViewContent') }}</q-tooltip></q-btn>
                   </q-item-label>
                 </q-item-section>
                 <q-item-section side style="min-width: 80px">
@@ -79,16 +79,16 @@
                   <div class="row items-center">
                     <q-btn v-if="campaignCharacters.length > 1"
                       flat round dense size="xs" icon="mdi-account-arrow-right" color="grey-5"
-                      @click="openGiveDialog(item)"><q-tooltip>Donner à un autre personnage</q-tooltip></q-btn>
+                      @click="openGiveDialog(item)"><q-tooltip>{{ t('game.characterSheet.tooltipGive') }}</q-tooltip></q-btn>
                     <q-btn flat round dense size="xs" icon="delete" class="delete-btn" @click="confirmDeleteItem(item)">
-                      <q-tooltip>Supprimer</q-tooltip></q-btn>
+                      <q-tooltip>{{ t('character.item.delete') }}</q-tooltip></q-btn>
                   </div>
                 </q-item-section>
               </q-item>
               <q-item v-if="items.length === 0">
                 <q-item-section class="text-center q-py-lg">
                   <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-7" class="q-mb-sm self-center" />
-                  <div class="empty-text">Inventaire vide</div>
+                  <div class="empty-text">{{ t('game.characterSheet.invEmpty') }}</div>
                 </q-item-section>
               </q-item>
             </q-list>
@@ -129,20 +129,20 @@
 
         <div v-if="isMyTurn" class="turn-banner">
           <q-icon name="mdi-crown" size="14px" />
-          <span>C'est votre tour !</span>
+          <span>{{ t('game.characterSheet.turnBanner') }}</span>
         </div>
 
         <template v-if="inCombat">
           <div v-if="target" class="target-strip">
             <q-icon name="mdi-target" color="negative" size="14px" />
             <span class="col ellipsis text-caption" style="color: #EEF2FF">{{ target.name }}</span>
-            <span v-if="target.defense !== undefined" class="target-def">Déf. {{ target.defense }}</span>
+            <span v-if="target.defense !== undefined" class="target-def">{{ t('game.characterSheet.defLabel') }} {{ target.defense }}</span>
             <q-btn flat round dense size="xs" icon="close" color="grey-7"
               @click="combatStore.setTarget(null)" />
           </div>
           <div v-else class="target-empty">
             <q-icon name="mdi-target-variant" color="grey-8" size="13px" />
-            <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">Aucune cible sélectionnée</span>
+            <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">{{ t('game.characterSheet.noTarget') }}</span>
           </div>
         </template>
       </template>
@@ -161,7 +161,7 @@
           </div>
           <div v-if="character.owner" class="owner-badge">
             <q-icon name="mdi-account-outline" size="11px" />
-            {{ character.owner.pseudo || character.owner.firstName || 'Joueur' }}
+            {{ character.owner.pseudo || character.owner.firstName || t('game.characterSheet.ownerFallback') }}
           </div>
           <q-btn flat round dense icon="close" color="grey-5" size="sm"
             @click="emit('update:modelValue', false)" />
@@ -172,11 +172,11 @@
       <div v-if="gameSystemKey" class="tab-bar">
         <div class="tab-item" :class="{ 'tab-active': tab === 'sheet' }" @click="tab = 'sheet'">
           <q-icon name="mdi-dice-d20" size="13px" />
-          <span>Fiche</span>
+          <span>{{ t('game.characterSheet.tabSheet') }}</span>
         </div>
         <div class="tab-item" :class="{ 'tab-active': tab === 'inventory' }" @click="tab = 'inventory'">
           <q-icon name="mdi-bag-personal" size="13px" />
-          <span>Inventaire</span>
+          <span>{{ t('game.characterSheet.tabInventory') }}</span>
         </div>
       </div>
 
@@ -205,7 +205,7 @@
           <q-tab-panel name="inventory" class="q-pa-sm">
             <div class="row justify-between items-center q-mb-sm q-px-xs">
               <div class="inv-count">
-                {{ items.length }} objet{{ items.length !== 1 ? 's' : '' }}
+                {{ items.length }} {{ t('game.characterSheet.invItem', items.length) }}
               </div>
               <q-btn v-if="canEdit" flat round dense icon="add" color="primary" @click="openAddDialog" />
             </div>
@@ -220,7 +220,7 @@
                       flat round dense size="xs" icon="visibility" color="grey-5"
                       @click="openItemViewer(item)"
                     >
-                      <q-tooltip>Voir le contenu</q-tooltip>
+                      <q-tooltip>{{ t('game.characterSheet.tooltipViewContent') }}</q-tooltip>
                     </q-btn>
                   </q-item-label>
                 </q-item-section>
@@ -241,10 +241,10 @@
                       flat round dense size="xs" icon="mdi-account-arrow-right" color="grey-5"
                       @click="openGiveDialog(item)"
                     >
-                      <q-tooltip>Donner à un autre personnage</q-tooltip>
+                      <q-tooltip>{{ t('game.characterSheet.tooltipGive') }}</q-tooltip>
                     </q-btn>
                     <q-btn flat round dense size="xs" icon="delete" class="delete-btn" @click="confirmDeleteItem(item)">
-                      <q-tooltip>Supprimer</q-tooltip>
+                      <q-tooltip>{{ t('character.item.delete') }}</q-tooltip>
                     </q-btn>
                   </div>
                 </q-item-section>
@@ -253,7 +253,7 @@
               <q-item v-if="items.length === 0">
                 <q-item-section class="text-center q-py-lg">
                   <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-7" class="q-mb-sm self-center" />
-                  <div class="empty-text">Inventaire vide</div>
+                  <div class="empty-text">{{ t('game.characterSheet.invEmpty') }}</div>
                 </q-item-section>
               </q-item>
             </q-list>
@@ -270,17 +270,17 @@
           <div class="header-icon">
             <q-icon :name="editingItem ? 'mdi-pencil' : 'mdi-plus'" size="16px" color="primary" />
           </div>
-          <div class="header-title">{{ editingItem ? 'Modifier' : 'Ajouter' }} un objet</div>
+          <div class="header-title">{{ editingItem ? t('game.characterSheet.itemDialog.titleEdit') : t('game.characterSheet.itemDialog.titleAdd') }}</div>
           <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="addDialogOpen = false" />
         </div>
         <div class="dialog-body">
-          <q-input v-model="form.name" label="Nom *" outlined dense dark color="primary" class="dialog-input" />
-          <q-input v-model="form.description" label="Description" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
-          <q-input v-model.number="form.quantity" label="Quantité" outlined dense dark color="primary" type="number" min="1" class="dialog-input" />
+          <q-input v-model="form.name" :label="t('game.characterSheet.itemDialog.nameLabel')" outlined dense dark color="primary" class="dialog-input" />
+          <q-input v-model="form.description" :label="t('game.characterSheet.itemDialog.descLabel')" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
+          <q-input v-model.number="form.quantity" :label="t('game.characterSheet.itemDialog.qtyLabel')" outlined dense dark color="primary" type="number" min="1" class="dialog-input" />
         </div>
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="addDialogOpen = false">Annuler</button>
-          <q-btn class="btn-submit" no-caps :label="editingItem ? 'Modifier' : 'Ajouter'" @click="submitItem" />
+          <button class="btn-cancel" @click="addDialogOpen = false">{{ t('common.cancel') }}</button>
+          <q-btn class="btn-submit" no-caps :label="editingItem ? t('game.characterSheet.itemDialog.editBtn') : t('game.characterSheet.itemDialog.addBtn')" @click="submitItem" />
         </div>
       </div>
     </q-dialog>
@@ -293,14 +293,14 @@
           <div class="header-icon">
             <q-icon name="mdi-account-arrow-right" size="16px" color="primary" />
           </div>
-          <div class="header-title">Donner « {{ givingItem?.name }} »</div>
+          <div class="header-title">{{ t('game.characterSheet.giveDialog.title', { name: givingItem?.name }) }}</div>
           <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="giveDialogOpen = false" />
         </div>
         <div class="dialog-body">
           <q-select
             v-model="giveTarget"
             :options="giveTargetOptions"
-            label="Personnage cible"
+            :label="t('game.characterSheet.giveDialog.targetLabel')"
             outlined dense dark color="primary"
             option-label="name"
             option-value="id"
@@ -309,8 +309,8 @@
           />
         </div>
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="giveDialogOpen = false">Annuler</button>
-          <q-btn class="btn-submit" no-caps label="Donner" :disable="!giveTarget" @click="submitGive" />
+          <button class="btn-cancel" @click="giveDialogOpen = false">{{ t('common.cancel') }}</button>
+          <q-btn class="btn-submit" no-caps :label="t('game.characterSheet.giveDialog.giveBtn')" :disable="!giveTarget" @click="submitGive" />
         </div>
       </div>
     </q-dialog>
@@ -327,17 +327,17 @@
           <div class="header-icon">
             <q-icon :name="editingItem ? 'mdi-pencil' : 'mdi-plus'" size="16px" color="primary" />
           </div>
-          <div class="header-title">{{ editingItem ? 'Modifier' : 'Ajouter' }} un objet</div>
+          <div class="header-title">{{ editingItem ? t('game.characterSheet.itemDialog.titleEdit') : t('game.characterSheet.itemDialog.titleAdd') }}</div>
           <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="addDialogOpen = false" />
         </div>
         <div class="dialog-body">
-          <q-input v-model="form.name" label="Nom *" outlined dense dark color="primary" class="dialog-input" />
-          <q-input v-model="form.description" label="Description" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
-          <q-input v-model.number="form.quantity" label="Quantité" outlined dense dark color="primary" type="number" min="1" class="dialog-input" />
+          <q-input v-model="form.name" :label="t('game.characterSheet.itemDialog.nameLabel')" outlined dense dark color="primary" class="dialog-input" />
+          <q-input v-model="form.description" :label="t('game.characterSheet.itemDialog.descLabel')" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
+          <q-input v-model.number="form.quantity" :label="t('game.characterSheet.itemDialog.qtyLabel')" outlined dense dark color="primary" type="number" min="1" class="dialog-input" />
         </div>
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="addDialogOpen = false">Annuler</button>
-          <q-btn class="btn-submit" no-caps :label="editingItem ? 'Modifier' : 'Ajouter'" @click="submitItem" />
+          <button class="btn-cancel" @click="addDialogOpen = false">{{ t('common.cancel') }}</button>
+          <q-btn class="btn-submit" no-caps :label="editingItem ? t('game.characterSheet.itemDialog.editBtn') : t('game.characterSheet.itemDialog.addBtn')" @click="submitItem" />
         </div>
       </div>
     </q-dialog>
@@ -348,7 +348,7 @@
           <div class="header-icon">
             <q-icon name="mdi-account-arrow-right" size="16px" color="primary" />
           </div>
-          <div class="header-title">Donner « {{ givingItem?.name }} »</div>
+          <div class="header-title">{{ t('game.characterSheet.giveDialog.title', { name: givingItem?.name }) }}</div>
           <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="giveDialogOpen = false" />
         </div>
         <div class="dialog-body">
@@ -357,8 +357,8 @@
             emit-value map-options class="dialog-input" />
         </div>
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="giveDialogOpen = false">Annuler</button>
-          <q-btn class="btn-submit" no-caps label="Donner" :disable="!giveTarget" @click="submitGive" />
+          <button class="btn-cancel" @click="giveDialogOpen = false">{{ t('common.cancel') }}</button>
+          <q-btn class="btn-submit" no-caps :label="t('game.characterSheet.giveDialog.giveBtn')" :disable="!giveTarget" @click="submitGive" />
         </div>
       </div>
     </q-dialog>
@@ -368,6 +368,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto } from 'src/interfaces/api/map/tokenDto';
@@ -399,6 +400,8 @@ const props = defineProps<{
   isMyTurn?: boolean;
   target?: CombatTarget | null;
 }>();
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
 const $q = useQuasar();
@@ -532,10 +535,10 @@ async function changeQty(item: InventoryItemDto, delta: number) {
 
 function confirmDeleteItem(item: InventoryItemDto) {
   $q.dialog({
-    title: 'Supprimer',
-    message: `Supprimer « ${item.name} » ?`,
-    cancel: { flat: true, label: 'Annuler' },
-    ok: { flat: true, color: 'negative', label: 'Supprimer' },
+    title: t('game.characterSheet.deleteItem.title'),
+    message: t('game.characterSheet.deleteItem.msg', { name: item.name }),
+    cancel: { flat: true, label: t('common.cancel') },
+    ok: { flat: true, color: 'negative', label: t('game.characterSheet.deleteItem.confirmBtn') },
   }).onOk(() => {
     void inventoryStore.deleteItem(props.character.id, item.id);
   });

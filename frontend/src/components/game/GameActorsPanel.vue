@@ -8,7 +8,7 @@
         <input
           v-model="search"
           class="search-input"
-          placeholder="Rechercher un acteur…"
+          :placeholder="$t('game.actorsPanel.searchPlaceholder')"
         />
         <button v-if="search" class="search-clear" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
@@ -16,12 +16,12 @@
       </div>
       <button class="btn-folder" @click="openFolderForm(null, null)">
         <q-icon name="mdi-folder-plus-outline" size="16px" />
-        <q-tooltip>Nouveau dossier</q-tooltip>
+        <q-tooltip>{{ $t('game.actorsPanel.tooltipNewFolder') }}</q-tooltip>
       </button>
       <button class="btn-create" @click="onCreateCharacter">
         <q-icon name="mdi-plus" size="16px" />
-        <span>Acteur</span>
-        <q-tooltip>Nouveau personnage</q-tooltip>
+        <span>{{ $t('game.actorsPanel.actorBtnLabel') }}</span>
+        <q-tooltip>{{ $t('game.actorsPanel.tooltipNewActor') }}</q-tooltip>
       </button>
     </div>
 
@@ -31,7 +31,7 @@
         class="type-chip"
         :class="{ 'type-chip--active': selectedType === null }"
         @click="selectedType = null"
-      >Tous</button>
+      >{{ $t('game.actorsPanel.filterAll') }}</button>
       <button
         v-for="t in characterTypeStore.getCharacterTypes"
         :key="t.id"
@@ -55,8 +55,8 @@
         class="empty-state"
       >
         <q-icon name="mdi-account-off-outline" size="28px" class="empty-icon" />
-        <div class="empty-text">Aucun personnage</div>
-        <div class="empty-sub">Créez un acteur ou affinez le filtre</div>
+        <div class="empty-text">{{ $t('game.actorsPanel.emptyTitle') }}</div>
+        <div class="empty-sub">{{ $t('game.actorsPanel.emptySub') }}</div>
       </div>
 
       <!-- Filtre actif → liste plate -->
@@ -85,26 +85,26 @@
       <div class="folder-form">
         <div class="folder-form-title">
           <q-icon :name="editingFolder ? 'mdi-pencil-outline' : 'mdi-folder-plus-outline'" size="16px" />
-          {{ editingFolder ? 'Renommer le dossier' : (folderFormParentId ? 'Nouveau sous-dossier' : 'Nouveau dossier') }}
+          {{ editingFolder ? $t('game.actorsPanel.folder.titleRename') : (folderFormParentId ? $t('game.actorsPanel.folder.titleNewSub') : $t('game.actorsPanel.folder.titleNew')) }}
         </div>
         <div v-if="folderFormParentName" class="folder-form-parent">
           <q-icon name="mdi-folder-outline" size="13px" />
-          Dans : {{ folderFormParentName }}
+          {{ $t('game.actorsPanel.folder.parentLabel') }} {{ folderFormParentName }}
         </div>
         <q-input
           v-model="folderFormName"
-          label="Nom du dossier"
+          :label="$t('game.actorsPanel.folder.nameLabel')"
           outlined dense dark color="primary"
           autofocus
           class="dialog-input"
           @keyup.enter="submitFolderForm"
         />
         <div class="folder-form-actions">
-          <button class="btn-cancel-sm" @click="folderFormOpen = false">Annuler</button>
+          <button class="btn-cancel-sm" @click="folderFormOpen = false">{{ $t('common.cancel') }}</button>
           <q-btn
             unelevated no-caps dense
             color="primary"
-            :label="editingFolder ? 'Enregistrer' : 'Créer'"
+            :label="editingFolder ? $t('common.save') : $t('game.actorsPanel.folder.createBtn')"
             :disable="!folderFormName.trim()"
             :loading="folderFormLoading"
             @click="submitFolderForm"
@@ -117,7 +117,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, provide } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
+
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
@@ -126,6 +128,8 @@ import dialog from 'src/plugin/dialog';
 import CharacterForm from 'src/components/form/character/CharacterForm.vue';
 import ActorRow from 'src/components/game/ActorRow.vue';
 import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
+
+const { t: $t } = useI18n();
 
 const search = ref('');
 const selectedType = ref<string | null>(null);
@@ -216,13 +220,13 @@ async function submitFolderForm() {
 
 function onDeleteFolder(folder: CharacterFolderDto) {
   dialog.showDialog(
-    'Attention',
-    `Supprimer le dossier '${folder.name}' ? Les sous-dossiers seront supprimés, les personnages resteront (hors dossier).`,
-    'Confirmer et supprimer',
+    $t('game.actorsPanel.folder.deleteTitle'),
+    $t('game.actorsPanel.folder.deleteMsg', { name: folder.name }),
+    $t('game.actorsPanel.folder.deleteConfirmBtn'),
     async () => {
       await characterStore.deleteFolder(folder.id, campaignStore.currentCampaignId as string);
     },
-    `Suppression de ${folder.name}...`,
+    $t('game.actorsPanel.folder.deletingMsg', { name: folder.name }),
   );
 }
 

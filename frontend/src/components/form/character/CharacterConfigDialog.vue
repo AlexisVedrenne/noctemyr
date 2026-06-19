@@ -7,7 +7,7 @@
         <div class="header-icon">
           <q-icon name="mdi-account-cog" size="16px" />
         </div>
-        <div class="header-title">Configurer le personnage</div>
+        <div class="header-title">{{ t('character.configDialog.title') }}</div>
         <q-btn
           flat round dense
           icon="mdi-book-open-page-variant-outline"
@@ -15,7 +15,7 @@
           size="sm"
           @click="openSheet"
         >
-          <q-tooltip>Ouvrir la fiche de personnage</q-tooltip>
+          <q-tooltip>{{ t('character.configDialog.tooltipOpenSheet') }}</q-tooltip>
         </q-btn>
         <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" @click="onDialogCancel" />
       </div>
@@ -30,10 +30,10 @@
           indicator-color="primary"
           class="char-tabs"
         >
-          <q-tab no-caps name="general" icon="mdi-tune" label="Général" />
-          <q-tab no-caps name="apparence" icon="mdi-image-outline" label="Apparence" />
-          <q-tab no-caps name="vision" icon="mdi-eye-outline" label="Vision" />
-          <q-tab no-caps name="lumiere" icon="mdi-lightbulb-outline" label="Lumière" />
+          <q-tab no-caps name="general" icon="mdi-tune" :label="t('character.configDialog.tabs.general')" />
+          <q-tab no-caps name="apparence" icon="mdi-image-outline" :label="t('character.configDialog.tabs.appearance')" />
+          <q-tab no-caps name="vision" icon="mdi-eye-outline" :label="t('character.configDialog.tabs.vision')" />
+          <q-tab no-caps name="lumiere" icon="mdi-lightbulb-outline" :label="t('character.configDialog.tabs.light')" />
         </q-tabs>
         <div class="tabs-separator" />
 
@@ -41,8 +41,8 @@
           <!-- GÉNÉRAL -->
           <q-tab-panel name="general" class="panel-content">
             <div class="field-group">
-              <div class="field-label">Portrait</div>
-              <div class="field-desc">Portrait utilisé dans les fiches et les dialogues.</div>
+              <div class="field-label">{{ t('character.configDialog.general.portraitLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.portraitDesc') }}</div>
               <div class="image-picker">
                 <q-img
                   v-if="form.mediaFileId"
@@ -56,7 +56,7 @@
                   no-caps unelevated
                   color="primary"
                   icon="mdi-image-multiple"
-                  label="Choisir une image"
+                  :label="t('character.configDialog.general.chooseImage')"
                   size="sm"
                   class="q-mt-xs"
                   @click="openExplorer('portrait')"
@@ -65,15 +65,15 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Informations principales</div>
-              <div class="field-desc">Nom et type de personnage associés à ce jeton.</div>
+              <div class="field-label">{{ t('character.configDialog.general.infoLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.infoDesc') }}</div>
               <div class="fields-col">
                 <q-input
                   v-model="form.name"
-                  label="Nom du personnage *"
+                  :label="t('character.configDialog.general.nameInput')"
                   outlined dense dark color="primary"
                   class="dialog-input"
-                  :rules="[(val) => !!val || 'Nom requis.']"
+                  :rules="[(val) => !!val || t('character.configDialog.general.nameRequired')]"
                 >
                   <template #prepend>
                     <q-icon name="mdi-account-outline" color="primary" size="18px" />
@@ -82,11 +82,11 @@
                 <q-select
                   v-model="form.typeId"
                   :options="typeOptions"
-                  label="Type de personnage *"
+                  :label="t('character.configDialog.general.typeInput')"
                   outlined dense dark color="primary"
                   emit-value map-options
                   class="dialog-input"
-                  :rules="[(val) => !!val || 'Type requis.']"
+                  :rules="[(val) => !!val || t('character.configDialog.general.typeRequired')]"
                 >
                   <template #prepend>
                     <q-icon name="mdi-shape-outline" color="primary" size="18px" />
@@ -96,12 +96,12 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Dossier</div>
-              <div class="field-desc">Regroupe ce personnage dans un dossier de la liste des acteurs. Optionnel.</div>
+              <div class="field-label">{{ t('character.configDialog.general.folderLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.folderDesc') }}</div>
               <q-select
                 v-model="form.folderId"
                 :options="characterFolderOptions"
-                label="Dossier"
+                :label="t('character.configDialog.general.folderInput')"
                 outlined dense dark color="primary"
                 emit-value map-options
                 clearable
@@ -112,31 +112,31 @@
                 </template>
                 <template #no-option>
                   <q-item>
-                    <q-item-section class="text-grey-5 text-caption">Aucun dossier — créez-en un depuis le panneau Acteurs</q-item-section>
+                    <q-item-section class="text-grey-5 text-caption">{{ t('character.configDialog.general.folderEmpty') }}</q-item-section>
                   </q-item>
                 </template>
               </q-select>
             </div>
 
             <div class="field-group">
-              <div class="field-label">Personnage du lore</div>
-              <div class="field-desc">Visible dans l'onglet Personnages de l'univers. Permet d'associer des articles de lore.</div>
-              <q-toggle v-model="form.isLore" dark color="primary" label="Fait partie de l'histoire" class="q-mt-sm" />
+              <div class="field-label">{{ t('character.configDialog.general.loreLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.loreDesc') }}</div>
+              <q-toggle v-model="form.isLore" dark color="primary" :label="t('character.configDialog.general.loreToggle')" class="q-mt-sm" />
             </div>
 
             <div class="field-group">
-              <div class="field-label">Affichage du nom</div>
-              <div class="field-desc">Si activé, le nom du personnage est masqué pour les joueurs.</div>
-              <q-toggle v-model="form.hideNameForPlayers" dark color="warning" label="Masquer le nom aux joueurs" class="q-mt-sm" />
+              <div class="field-label">{{ t('character.configDialog.general.hideNameLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.hideNameDesc') }}</div>
+              <q-toggle v-model="form.hideNameForPlayers" dark color="warning" :label="t('character.configDialog.general.hideNameToggle')" class="q-mt-sm" />
             </div>
 
             <div class="field-group">
-              <div class="field-label">Propriétaire</div>
-              <div class="field-desc">Joueur pouvant contrôler ce jeton en jeu.</div>
+              <div class="field-label">{{ t('character.configDialog.general.ownerLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.ownerDesc') }}</div>
               <q-select
                 v-model="form.ownerId"
                 :options="ownerOptions"
-                label="Propriétaire"
+                :label="t('character.configDialog.general.ownerInput')"
                 outlined dense dark color="primary"
                 emit-value map-options
                 class="dialog-input q-mt-sm"
@@ -151,8 +151,8 @@
           <!-- APPARENCE -->
           <q-tab-panel name="apparence" class="panel-content">
             <div class="field-group">
-              <div class="field-label">Image du jeton</div>
-              <div class="field-desc">Image représentant le jeton sur la scène.</div>
+              <div class="field-label">{{ t('character.configDialog.appearance.tokenImageLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.appearance.tokenImageDesc') }}</div>
               <div class="image-picker">
                 <q-img
                   v-if="form.tokenMediaFileId"
@@ -166,7 +166,7 @@
                   no-caps unelevated
                   color="primary"
                   icon="mdi-image-multiple"
-                  label="Choisir une image"
+                  :label="t('character.configDialog.general.chooseImage')"
                   size="sm"
                   class="q-mt-xs"
                   @click="openExplorer('token')"
@@ -175,27 +175,27 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Dimensions sur la grille</div>
-              <div class="field-desc">Largeur et hauteur occupées par le jeton (en cases).</div>
+              <div class="field-label">{{ t('character.configDialog.appearance.gridSizeLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.appearance.gridSizeDesc') }}</div>
               <div class="fields-row q-mt-sm">
                 <q-input
                   v-model.number="form.tokenWidthCells"
                   dense outlined dark color="primary"
-                  type="number" label="Largeur"
+                  type="number" :label="t('character.configDialog.appearance.widthInput')"
                   class="dialog-input"
                 />
                 <q-input
                   v-model.number="form.tokenHeightCells"
                   dense outlined dark color="primary"
-                  type="number" label="Hauteur"
+                  type="number" :label="t('character.configDialog.appearance.heightInput')"
                   class="dialog-input"
                 />
               </div>
             </div>
 
             <div class="field-group">
-              <div class="field-label">Ratio d'échelle</div>
-              <div class="field-desc">Rapport d'échelle de l'image par rapport à la grille.</div>
+              <div class="field-label">{{ t('character.configDialog.appearance.scaleLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.appearance.scaleDesc') }}</div>
               <div class="slider-row q-mt-sm">
                 <q-slider
                   v-model.number="form.tokenScaleRatio"
@@ -213,8 +213,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Opacité du jeton</div>
-              <div class="field-desc">Transparence du jeton sur la scène (1 = opaque, 0 = invisible).</div>
+              <div class="field-label">{{ t('character.configDialog.appearance.opacityLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.appearance.opacityDesc') }}</div>
               <div class="slider-row q-mt-sm">
                 <q-slider
                   v-model.number="form.tokenOpacity"
@@ -232,12 +232,12 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Garde-robe</div>
-              <div class="field-desc">Dossier média contenant les variantes de skin pour ce jeton.</div>
+              <div class="field-label">{{ t('character.configDialog.appearance.wardrobeLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.appearance.wardrobeDesc') }}</div>
               <q-select
                 v-model="form.wardrobeFolderId"
                 :options="folderOptions"
-                label="Dossier garde-robe"
+                :label="t('character.configDialog.appearance.wardrobeInput')"
                 outlined dense dark color="primary"
                 emit-value map-options
                 clearable
@@ -248,7 +248,7 @@
                 </template>
                 <template #no-option>
                   <q-item>
-                    <q-item-section class="text-grey-5 text-caption">Aucun dossier média créé pour ce personnage</q-item-section>
+                    <q-item-section class="text-grey-5 text-caption">{{ t('character.configDialog.appearance.wardrobeEmpty') }}</q-item-section>
                   </q-item>
                 </template>
               </q-select>
@@ -258,14 +258,14 @@
           <!-- VISION -->
           <q-tab-panel name="vision" class="panel-content">
             <div class="field-group">
-              <div class="field-label">Vision activée</div>
-              <div class="field-desc">Permet au jeton de voir les zones éclairées dans son champ de vision.</div>
+              <div class="field-label">{{ t('character.configDialog.vision.enabledLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.vision.enabledDesc') }}</div>
               <q-toggle v-model="form.visionEnabled" dark color="primary" class="q-mt-sm" />
             </div>
 
             <div class="field-group">
-              <div class="field-label">Portée de vision (cases)</div>
-              <div class="field-desc">Distance maximale visible sans source de lumière.</div>
+              <div class="field-label">{{ t('character.configDialog.vision.rangeLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.vision.rangeDesc') }}</div>
               <q-input
                 v-model.number="form.visionRangeMeters"
                 type="number" outlined dense dark color="primary"
@@ -274,8 +274,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Angle de vision (degrés)</div>
-              <div class="field-desc">Angle du cône de vision (par défaut 360°).</div>
+              <div class="field-label">{{ t('character.configDialog.vision.angleLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.vision.angleDesc') }}</div>
               <q-input
                 v-model.number="form.visionAngleDeg"
                 type="number" outlined dense dark color="primary"
@@ -284,15 +284,15 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Mode de vision</div>
-              <div class="field-desc">Effet visuel représentant un type de perception spécial.</div>
+              <div class="field-label">{{ t('character.configDialog.vision.modeLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.vision.modeDesc') }}</div>
               <q-select
                 v-model="form.visionMode"
                 :options="[
-                  { label: 'Vision de base', value: 'basic' },
-                  { label: 'Vision dans le noir', value: 'darkvision' },
-                  { label: 'Vision aveugle', value: 'blindsight' },
-                  { label: 'Vision véritable', value: 'truesight' },
+                  { label: t('character.configDialog.vision.modeBasic'), value: 'basic' },
+                  { label: t('character.configDialog.vision.modeDarkvision'), value: 'darkvision' },
+                  { label: t('character.configDialog.vision.modeBlindsight'), value: 'blindsight' },
+                  { label: t('character.configDialog.vision.modeTruesight'), value: 'truesight' },
                 ]"
                 emit-value map-options
                 outlined dense dark color="primary"
@@ -304,14 +304,14 @@
           <!-- LUMIÈRE -->
           <q-tab-panel name="lumiere" class="panel-content">
             <div class="field-group">
-              <div class="field-label">Lumière activée</div>
-              <div class="field-desc">Permet au jeton d'émettre de la lumière visible sur la scène.</div>
+              <div class="field-label">{{ t('character.configDialog.light.enabledLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.enabledDesc') }}</div>
               <q-toggle v-model="form.lightEnabled" dark color="primary" class="q-mt-sm" />
             </div>
 
             <div class="field-group">
-              <div class="field-label">Portée de la lumière (cases)</div>
-              <div class="field-desc">Distance maximale d'éclairage complet autour du jeton.</div>
+              <div class="field-label">{{ t('character.configDialog.light.rangeLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.rangeDesc') }}</div>
               <q-input
                 v-model.number="form.lightRangeMeters"
                 type="number" outlined dense dark color="primary"
@@ -321,8 +321,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Atténuation (cases)</div>
-              <div class="field-desc">Distance à partir de laquelle la lumière commence à faiblir.</div>
+              <div class="field-label">{{ t('character.configDialog.light.attenuationLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.attenuationDesc') }}</div>
               <q-input
                 v-model.number="form.lightAttenuationMeters"
                 type="number" outlined dense dark color="primary"
@@ -332,8 +332,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Angle de la lumière (degrés)</div>
-              <div class="field-desc">Angle du cône lumineux (360° = omnidirectionnel).</div>
+              <div class="field-label">{{ t('character.configDialog.light.angleLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.angleDesc') }}</div>
               <q-input
                 v-model.number="form.lightAngleDeg"
                 type="number" outlined dense dark color="primary"
@@ -343,13 +343,13 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Couleur de la lumière</div>
-              <div class="field-desc">Teinte du halo lumineux projeté.</div>
+              <div class="field-label">{{ t('character.configDialog.light.colorLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.colorDesc') }}</div>
               <q-input
                 filled readonly
                 v-model="form.lightColorHex"
                 dark color="primary"
-                label="Couleur sélectionnée"
+                :label="t('character.configDialog.light.colorInput')"
                 class="dialog-input q-mt-sm"
               >
                 <template #prepend>
@@ -366,8 +366,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Intensité</div>
-              <div class="field-desc">Luminosité du faisceau entre 0 (faible) et 1 (forte).</div>
+              <div class="field-label">{{ t('character.configDialog.light.intensityLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.intensityDesc') }}</div>
               <q-slider
                 v-model.number="form.lightIntensity"
                 :min="0" :max="1" :step="0.05"
@@ -377,20 +377,20 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Animation de lumière</div>
-              <div class="field-desc">Simule une torche vacillante, feu, ou effet magique.</div>
+              <div class="field-label">{{ t('character.configDialog.light.animationLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.animationDesc') }}</div>
               <q-select
                 v-model="form.lightAnimation"
                 :options="[
-                  { label: 'Aucune',  value: 'none'      },
-                  { label: 'Torche',  value: 'torch'     },
-                  { label: 'Feu',     value: 'fire'      },
-                  { label: 'Bougie',  value: 'flicker'   },
-                  { label: 'Pulse',   value: 'pulse'     },
-                  { label: 'Souffle', value: 'breathe'   },
-                  { label: 'Magie',   value: 'magic'     },
-                  { label: 'Éclair',  value: 'strobe'    },
-                  { label: 'Alarme',  value: 'emergency' },
+                  { label: t('character.configDialog.light.animNone'),      value: 'none'      },
+                  { label: t('character.configDialog.light.animTorch'),     value: 'torch'     },
+                  { label: t('character.configDialog.light.animFire'),      value: 'fire'      },
+                  { label: t('character.configDialog.light.animFlicker'),   value: 'flicker'   },
+                  { label: t('character.configDialog.light.animPulse'),     value: 'pulse'     },
+                  { label: t('character.configDialog.light.animBreathe'),   value: 'breathe'   },
+                  { label: t('character.configDialog.light.animMagic'),     value: 'magic'     },
+                  { label: t('character.configDialog.light.animStrobe'),    value: 'strobe'    },
+                  { label: t('character.configDialog.light.animEmergency'), value: 'emergency' },
                 ]"
                 emit-value map-options
                 outlined dense dark color="primary"
@@ -399,8 +399,8 @@
             </div>
 
             <div class="field-group">
-              <div class="field-label">Portée de visibilité par lumière (cases)</div>
-              <div class="field-desc">Distance depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision. 0 = désactivé.</div>
+              <div class="field-label">{{ t('character.configDialog.light.visibilityLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.light.visibilityDesc') }}</div>
               <q-input
                 v-model.number="form.lightVisibilityRange"
                 type="number" outlined dense dark color="primary"
@@ -413,11 +413,11 @@
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Annuler</button>
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">{{ t('common.cancel') }}</button>
         <q-btn
           unelevated no-caps
           icon="mdi-content-save-outline"
-          label="Enregistrer"
+          :label="t('character.configDialog.saveBtn')"
           :loading="loading"
           class="btn-submit"
           @click="submit"
@@ -441,8 +441,8 @@
   <q-dialog v-model="openMediaExplorer">
     <div class="media-explorer-wrapper">
       <q-tabs v-model="mediaExplorerTab" dense dark align="left" class="picker-tabs">
-        <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
-        <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+        <q-tab name="media" icon="mdi-folder-multiple-outline" :label="t('character.configDialog.mediaTabs.media')" />
+        <q-tab name="resources" icon="mdi-star-outline" :label="t('character.configDialog.mediaTabs.resources')" />
       </q-tabs>
       <q-tab-panels v-model="mediaExplorerTab" animated dark>
         <q-tab-panel name="media" class="q-pa-none">
@@ -464,6 +464,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { CharacterTypeStore } from 'src/stores/characterType';
@@ -477,6 +478,8 @@ import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import session from 'src/plugin/localStorage';
+
+const { t } = useI18n();
 
 const props = defineProps<{ character: CharacterDto }>();
 defineEmits([...useDialogPluginComponent.emits]);

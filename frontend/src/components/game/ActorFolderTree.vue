@@ -34,16 +34,16 @@
           <div class="ctx-menu">
             <button class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
               <q-icon name="mdi-folder-plus-outline" size="14px" />
-              Nouveau sous-dossier
+              {{ t('game.actorFolderTree.newSubfolder') }}
             </button>
             <button class="ctx-item" @click="actions.openFolderForm(folder, null)">
               <q-icon name="mdi-pencil-outline" size="14px" />
-              Renommer
+              {{ t('game.actorFolderTree.rename') }}
             </button>
             <div class="ctx-divider" />
             <button class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
               <q-icon name="mdi-delete-outline" size="14px" />
-              Supprimer le dossier
+              {{ t('game.actorFolderTree.deleteFolder') }}
             </button>
           </div>
         </q-menu>
@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, inject } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
@@ -81,6 +82,8 @@ const props = withDefaults(defineProps<{ parentId?: string | null; depth?: numbe
 
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
+
+const { t } = useI18n();
 
 const actions = inject<ActorFolderActions>('actorFolderActions')!;
 

@@ -7,7 +7,7 @@
         <div class="header-icon">
           <q-icon name="mdi-layers-plus" size="16px" />
         </div>
-        <div class="header-title">Nouvel étage</div>
+        <div class="header-title">{{ t('map.stageForm.title') }}</div>
         <button class="header-close" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
@@ -18,10 +18,10 @@
 
           <q-input
             v-model="form.name"
-            label="Nom de l'étage *"
+            :label="t('map.stageForm.nameInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || 'Nom requis.']"
+            :rules="[(val) => !!val || t('map.stageForm.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-map-marker-radius-outline" color="primary" size="18px" />
@@ -31,10 +31,10 @@
           <q-input
             v-model.number="form.level"
             type="number"
-            label="Niveau *"
+            :label="t('map.stageForm.levelInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => val !== null && val !== '' || 'Niveau requis.']"
+            :rules="[(val) => val !== null && val !== '' || t('map.stageForm.levelRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-stairs-up" color="primary" size="18px" />
@@ -45,10 +45,10 @@
             <q-input
               v-model.number="form.width"
               type="number"
-              label="Largeur (px)"
+              :label="t('map.stageForm.widthInput')"
               outlined dense dark color="primary"
               class="dialog-input"
-              :rules="[(val) => !!val || 'Requis.']"
+              :rules="[(val) => !!val || t('map.stageForm.dimRequired')]"
             >
               <template #prepend>
                 <q-icon name="mdi-arrow-expand-horizontal" color="primary" size="18px" />
@@ -58,10 +58,10 @@
             <q-input
               v-model.number="form.height"
               type="number"
-              label="Hauteur (px)"
+              :label="t('map.stageForm.heightInput')"
               outlined dense dark color="primary"
               class="dialog-input"
-              :rules="[(val) => !!val || 'Requis.']"
+              :rules="[(val) => !!val || t('map.stageForm.dimRequired')]"
             >
               <template #prepend>
                 <q-icon name="mdi-arrow-expand-vertical" color="primary" size="18px" />
@@ -73,7 +73,7 @@
           <div class="media-section">
             <div class="media-label">
               <q-icon name="mdi-image-outline" size="14px" class="media-label-icon" />
-              Image de fond
+              {{ t('map.stageForm.bgImageLabel') }}
             </div>
 
             <div v-if="form.mediaFileId" class="media-preview">
@@ -86,25 +86,25 @@
                 <span class="preview-dims">{{ form.width }} × {{ form.height }} px</span>
                 <button type="button" class="preview-remove" @click="form.mediaFileId = null">
                   <q-icon name="mdi-close" size="14px" />
-                  Retirer
+                  {{ t('map.stageForm.removeImage') }}
                 </button>
               </div>
             </div>
 
             <button type="button" class="btn-media" @click="openMediaExplorer = true">
               <q-icon name="mdi-image-search-outline" size="16px" />
-              {{ form.mediaFileId ? 'Changer l\'image' : 'Choisir une image' }}
+              {{ form.mediaFileId ? t('map.stageForm.changeImage') : t('map.stageForm.chooseImage') }}
             </button>
           </div>
         </div>
 
         <div class="dialog-footer">
           <button type="button" class="btn-cancel" :disabled="loading" @click="onDialogCancel">
-            Annuler
+            {{ t('common.cancel') }}
           </button>
           <q-btn
             type="submit"
-            label="Créer l'étage"
+            :label="t('map.stageForm.submitBtn')"
             no-caps
             :loading="loading"
             class="btn-submit"
@@ -130,6 +130,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
@@ -140,6 +141,8 @@ import { mediaUrl } from 'src/utils/mediaUrl';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const props = defineProps<{ idMap: string }>();
+
+const { t } = useI18n();
 
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 

@@ -7,7 +7,7 @@
         <div class="header-icon">
           <q-icon name="mdi-account-plus" size="16px" />
         </div>
-        <div class="header-title">Nouveau personnage</div>
+        <div class="header-title">{{ t('character.form.title') }}</div>
         <button class="header-close" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
@@ -17,10 +17,10 @@
         <div class="dialog-body">
           <q-input
             v-model="form.name"
-            label="Nom du personnage *"
+            :label="t('character.form.nameInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || 'Nom requis.']"
+            :rules="[(val) => !!val || t('character.form.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-account-outline" color="primary" size="18px" />
@@ -30,11 +30,11 @@
           <q-select
             v-model="form.typeId"
             :options="typeOptions"
-            label="Type de personnage *"
+            :label="t('character.form.typeInput')"
             outlined dense dark color="primary"
             emit-value map-options
             class="dialog-input"
-            :rules="[(val) => !!val || 'Type requis.']"
+            :rules="[(val) => !!val || t('character.form.typeRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-shape-outline" color="primary" size="18px" />
@@ -44,11 +44,11 @@
 
         <div class="dialog-footer">
           <button type="button" class="btn-cancel" :disabled="loading" @click="onDialogCancel">
-            Annuler
+            {{ t('common.cancel') }}
           </button>
           <q-btn
             type="submit"
-            label="Créer le personnage"
+            :label="t('character.form.submitBtn')"
             no-caps
             :loading="loading"
             class="btn-submit"
@@ -61,11 +61,14 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+
+const { t } = useI18n();
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
@@ -78,7 +81,7 @@ const loading = ref(false);
 const form = ref({ name: '', typeId: '' as string | null, mediaFileId: null as string | null });
 
 const typeOptions = computed(() =>
-  characterTypeStore.getCharacterTypes.map((t) => ({ label: t.name, value: t.id })),
+  characterTypeStore.getCharacterTypes.map((ct) => ({ label: ct.name, value: ct.id })),
 );
 
 async function submitForm() {
