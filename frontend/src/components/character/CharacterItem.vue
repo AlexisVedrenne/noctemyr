@@ -18,11 +18,11 @@
       <q-list dense>
         <q-item clickable v-close-popup @click="onConfigure">
           <q-item-section avatar><q-icon name="settings" /></q-item-section>
-          <q-item-section>Configurer</q-item-section>
+          <q-item-section>{{ $t('character.item.configure') }}</q-item-section>
         </q-item>
         <q-item class="text-negative" clickable v-close-popup @click="onDelete">
           <q-item-section avatar><q-icon name="delete" /></q-item-section>
-          <q-item-section>Supprimer</q-item-section>
+          <q-item-section>{{ $t('character.item.delete') }}</q-item-section>
         </q-item>
       </q-list>
     </q-menu>
@@ -30,12 +30,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import dialog from 'src/plugin/dialog';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { mediaUrl } from 'src/utils/mediaUrl';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   character: CharacterDto;
@@ -51,16 +54,16 @@ const campaignStore = CampaignStore();
 function onDelete() {
   const name = props.character.name || '';
   dialog.showDialog(
-    'Attention',
-    `Voulez-vous supprimer le personnage '${name}' ?`,
-    'Confirmer et supprimer',
+    t('character.item.deleteConfirmTitle'),
+    t('character.item.deleteConfirmMsg', { name }),
+    t('character.item.deleteConfirmBtn'),
     async () => {
       await characterStore.deleteCharacter(
         props.character.id,
         campaignStore.currentCampaignId as string,
       );
     },
-    'Suppression du personnage...',
+    t('character.item.deletingMsg'),
   );
 }
 

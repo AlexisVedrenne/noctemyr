@@ -8,18 +8,18 @@
           <q-icon name="mdi-cog-outline" size="16px" />
         </div>
         <div class="header-info">
-          <div class="header-title">Paramètres de campagne</div>
-          <div class="header-subtitle">{{ name || 'Campagne' }}</div>
+          <div class="header-title">{{ $t('campaignSettings.title') }}</div>
+          <div class="header-subtitle">{{ name || $t('campaignSettings.defaultName') }}</div>
         </div>
         <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="dialogRef?.hide()" />
       </div>
 
       <div class="dialog-tabs">
         <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
-          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
-          <q-tab name="players" icon="mdi-account-group-outline" label="Joueurs" />
-          <q-tab name="system" icon="mdi-cog-outline" label="Système" />
-          <q-tab name="combat" icon="mdi-shield-sword-outline" label="Combat" />
+          <q-tab name="general" icon="mdi-tune-variant" :label="$t('campaignSettings.tabs.general')" />
+          <q-tab name="players" icon="mdi-account-group-outline" :label="$t('campaignSettings.tabs.players')" />
+          <q-tab name="system" icon="mdi-cog-outline" :label="$t('campaignSettings.tabs.system')" />
+          <q-tab name="combat" icon="mdi-shield-sword-outline" :label="$t('campaignSettings.tabs.combat')" />
         </q-tabs>
       </div>
 
@@ -31,12 +31,12 @@
             <div class="panel-content">
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Informations générales</div>
-                  <div class="section-block-hint">Informations principales visibles par tous les joueurs de la campagne.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.general.sectionTitle') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.general.sectionHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <div class="form-section">
-                    <div class="field-label">Image de couverture</div>
+                    <div class="field-label">{{ $t('campaignSettings.general.coverLabel') }}</div>
                     <MediaUploader
                       ref="mediaUploaderRef"
                       entityType="Campaign"
@@ -45,23 +45,23 @@
                   </div>
 
                   <div class="form-section">
-                    <q-input v-model="name" label="Nom de la campagne" outlined dense dark color="primary" class="dialog-input">
+                    <q-input v-model="name" :label="$t('campaignSettings.general.nameLabel')" outlined dense dark color="primary" class="dialog-input">
                       <template #prepend><q-icon name="mdi-flag-outline" color="primary" size="18px" /></template>
                     </q-input>
-                    <div class="field-hint q-mt-xs">Nom affiché dans les menus et invitations (ex : “Chroniques d'Eldoria").</div>
+                    <div class="field-hint q-mt-xs">{{ $t('campaignSettings.general.nameHint') }}</div>
                   </div>
 
                   <div class="form-section">
-                    <q-input v-model="description" label="Description" type="textarea" autogrow outlined dark color="primary" class="dialog-input">
+                    <q-input v-model="description" :label="$t('campaignSettings.general.descriptionLabel')" type="textarea" autogrow outlined dark color="primary" class="dialog-input">
                       <template #prepend><q-icon name="mdi-text-box-outline" color="primary" size="18px" /></template>
                     </q-input>
-                    <div class="field-hint q-mt-xs">Contexte, ton et objectifs de la campagne.</div>
+                    <div class="field-hint q-mt-xs">{{ $t('campaignSettings.general.descriptionHint') }}</div>
                   </div>
 
                   <div class="form-section">
                     <q-select
                       v-model="tags"
-                      label="Tags"
+                      :label="$t('campaignSettings.general.tagsLabel')"
                       outlined dense dark color="primary"
                       multiple use-chips use-input hide-dropdown-icon
                       input-debounce="0"
@@ -69,19 +69,19 @@
                       :options="[]"
                       class="dialog-input"
                     />
-                    <div class="field-hint q-mt-xs">Entrée pour ajouter un tag. Ex : “fantaisie", “low-level".</div>
+                    <div class="field-hint q-mt-xs">{{ $t('campaignSettings.general.tagsHint') }}</div>
                   </div>
 
                   <div class="toggle-row">
                     <div>
-                      <div class="field-label">Campagne publique</div>
-                      <div class="field-hint">Visible par tous les membres de l'univers.</div>
+                      <div class="field-label">{{ $t('campaignSettings.general.publicLabel') }}</div>
+                      <div class="field-hint">{{ $t('campaignSettings.general.publicHint') }}</div>
                     </div>
                     <q-toggle v-model="isPublic" color="primary" />
                   </div>
 
                   <div class="row justify-end q-mt-sm">
-                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="saving" @click="saveGeneral" />
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" :label="$t('campaignSettings.saveBtn')" :loading="saving" @click="saveGeneral" />
                   </div>
                 </div>
               </div>
@@ -93,8 +93,8 @@
             <div class="panel-content">
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Lien d'invitation</div>
-                  <div class="section-block-hint">Partagez ce lien pour inviter des joueurs directement dans la campagne.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.players.inviteSection') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.players.inviteHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <div v-if="inviteLink" class="invite-link-row">
@@ -103,14 +103,14 @@
                       readonly outlined dense dark color="primary"
                       class="dialog-input invite-link-input"
                     />
-                    <q-btn flat round dense icon="mdi-content-copy" color="purple-3" size="sm" @click="copyInviteLink" title="Copier">
-                      <q-tooltip>Copier</q-tooltip>
+                    <q-btn flat round dense icon="mdi-content-copy" color="purple-3" size="sm" @click="copyInviteLink" :title="$t('campaignSettings.players.copyTooltip')">
+                      <q-tooltip>{{ $t('campaignSettings.players.copyTooltip') }}</q-tooltip>
                     </q-btn>
                   </div>
                   <q-btn
                     no-caps class="btn-submit q-mt-xs"
                     :icon="inviteLink ? 'mdi-refresh' : 'mdi-link-variant'"
-                    :label="inviteLink ? 'Regénérer' : 'Générer un lien'"
+                    :label="inviteLink ? $t('campaignSettings.players.regenBtn') : $t('campaignSettings.players.generateBtn')"
                     :loading="generatingInvite"
                     @click="generateInviteLink"
                   />
@@ -119,16 +119,16 @@
 
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Ajouter un joueur</div>
-                  <div class="section-block-hint">Identifiant utilisateur + rôle initial.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.players.addSection') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.players.addHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <q-form @submit="addPlayer" class="row q-gutter-sm items-end">
                     <div class="col">
-                      <q-input v-model="searchUserId" label="ID utilisateur" outlined dense dark color="primary" class="dialog-input" />
+                      <q-input v-model="searchUserId" :label="$t('campaignSettings.players.userIdLabel')" outlined dense dark color="primary" class="dialog-input" />
                     </div>
                     <div style="min-width: 150px">
-                      <q-select v-model="newPlayerRole" :options="roleOptions" outlined dense dark color="primary" emit-value map-options label="Rôle" class="dialog-input" />
+                      <q-select v-model="newPlayerRole" :options="roleOptions" outlined dense dark color="primary" emit-value map-options :label="$t('campaignSettings.players.roleLabel')" class="dialog-input" />
                     </div>
                     <q-btn icon="mdi-account-plus" no-caps class="btn-add-player" :loading="addingPlayer" type="submit" />
                   </q-form>
@@ -137,8 +137,8 @@
 
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Joueurs</div>
-                  <div class="section-block-hint">Participants et leurs rôles dans la campagne.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.players.listSection') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.players.listHint') }}</div>
                 </div>
                 <q-list class="player-list">
                   <q-item v-for="(p, index) in players" :key="index" class="player-item">
@@ -148,7 +148,7 @@
                       </q-avatar>
                     </q-item-section>
                     <q-item-section>
-                      <q-item-label class="player-name" :style="p.color ? { color: p.color } : {}">{{ p.pseudo || 'Inconnu' }}</q-item-label>
+                      <q-item-label class="player-name" :style="p.color ? { color: p.color } : {}">{{ p.pseudo || $t('campaignSettings.players.unknownPlayer') }}</q-item-label>
                       <q-item-label caption class="player-caption">
                         {{ p.firstName }} {{ p.lastName }}
                         <span v-if="p.pronouns" class="player-pronouns">· {{ p.pronouns }}</span>
@@ -158,7 +158,7 @@
                       <div class="row items-center q-gutter-sm">
                         <q-input
                           :model-value="p.pronouns ?? ''"
-                          placeholder="Pronoms"
+                          :placeholder="$t('campaignSettings.players.pronounsPlaceholder')"
                           outlined dense dark color="primary"
                           class="dialog-input pronouns-input"
                           @update:model-value="(v) => savePlayerProfile(p.id!, p.color ?? null, v as string)"
@@ -168,7 +168,7 @@
                             type="color"
                             :value="p.color ?? '#818cf8'"
                             class="native-color-picker"
-                            title="Couleur joueur"
+                            :title="$t('campaignSettings.players.colorTitle')"
                             @change="(e) => savePlayerProfile(p.id!, (e.target as HTMLInputElement).value, p.pronouns ?? null)"
                           />
                           <q-icon name="mdi-palette" size="16px" class="color-picker-icon" :style="p.color ? { color: p.color } : {}" />
@@ -189,7 +189,7 @@
                   <q-item v-if="players.length === 0">
                     <q-item-section class="empty-state">
                       <q-icon name="mdi-account-group-outline" size="28px" class="empty-icon" />
-                      <div>Aucun joueur</div>
+                      <div>{{ $t('campaignSettings.players.emptyList') }}</div>
                     </q-item-section>
                   </q-item>
                 </q-list>
@@ -197,30 +197,30 @@
 
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Permissions des joueurs</div>
-                  <div class="section-block-hint">Contrôle ce que les joueurs peuvent faire en partie.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.players.permissionsSection') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.players.permissionsHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <div class="toggle-items">
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.permissions.playersCanMoveTokens" color="primary" label="Déplacer tokens" />
-                      <div class="field-hint">Autorise le déplacement des tokens sur la carte.</div>
+                      <q-toggle v-model="engine.permissions.playersCanMoveTokens" color="primary" :label="$t('campaignSettings.players.permMoveTokens')" />
+                      <div class="field-hint">{{ $t('campaignSettings.players.permMoveTokensHint') }}</div>
                     </div>
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.permissions.playersCanRollDice" color="primary" label="Lancer dés" />
-                      <div class="field-hint">Autorise les jets de dés côté joueur.</div>
+                      <q-toggle v-model="engine.permissions.playersCanRollDice" color="primary" :label="$t('campaignSettings.players.permRollDice')" />
+                      <div class="field-hint">{{ $t('campaignSettings.players.permRollDiceHint') }}</div>
                     </div>
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.permissions.playersCanEditCharacters" color="primary" label="Éditer personnages" />
-                      <div class="field-hint">Permet la modification des fiches personnages.</div>
+                      <q-toggle v-model="engine.permissions.playersCanEditCharacters" color="primary" :label="$t('campaignSettings.players.permEditChars')" />
+                      <div class="field-hint">{{ $t('campaignSettings.players.permEditCharsHint') }}</div>
                     </div>
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.gameplay.tokenSnapEnabled" color="primary" label="Snap grille tokens" />
-                      <div class="field-hint">Désactiver pour placer les tokens librement sans accrochage à la grille.</div>
+                      <q-toggle v-model="engine.gameplay.tokenSnapEnabled" color="primary" :label="$t('campaignSettings.players.permGridSnap')" />
+                      <div class="field-hint">{{ $t('campaignSettings.players.permGridSnapHint') }}</div>
                     </div>
                   </div>
                   <div class="row justify-end q-mt-sm">
-                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="savingSettings" @click="saveSettings" />
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" :label="$t('campaignSettings.saveBtn')" :loading="savingSettings" @click="saveSettings" />
                   </div>
                 </div>
               </div>
@@ -232,8 +232,8 @@
             <div class="panel-content">
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Système de jeu</div>
-                  <div class="section-block-hint">Système de règles utilisé pour cette campagne. Défini à la création, non modifiable.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.system.sectionTitle') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.system.sectionHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <div class="system-display">
@@ -281,11 +281,11 @@
                         {{ currentSystem.description }}
                       </div>
                       <div v-if="currentSystem?.rulesContent" class="system-info-rules">
-                        <div class="system-info-rules-title">Règles</div>
+                        <div class="system-info-rules-title">{{ $t('campaign.form.systemInfoRules') }}</div>
                         <div class="system-info-rules-content" v-html="markdownToHtml(currentSystem.rulesContent)" />
                       </div>
                       <div v-if="!currentSystem?.description && !currentSystem?.rulesContent" class="system-info-empty">
-                        Aucune description disponible.
+                        {{ $t('campaign.form.systemInfoEmpty') }}
                       </div>
                     </div>
                   </q-dialog>
@@ -299,8 +299,8 @@
             <div class="panel-content">
               <div class="section-block">
                 <div class="section-block-header">
-                  <div class="section-block-title">Paramètres de combat</div>
-                  <div class="section-block-hint">Gestion des combats et de l'initiative.</div>
+                  <div class="section-block-title">{{ $t('campaignSettings.combat.sectionTitle') }}</div>
+                  <div class="section-block-hint">{{ $t('campaignSettings.combat.sectionHint') }}</div>
                 </div>
                 <div class="section-block-body">
                   <div class="form-section">
@@ -308,28 +308,28 @@
                       v-model="engine.combat.initiativeMode"
                       :options="[
                         { label: 'Auto', value: 'auto' },
-                        { label: 'Manuel', value: 'manual' },
+                        { label: $t('campaignSettings.combat.initiativeManual'), value: 'manual' },
                       ]"
                       outlined dense dark color="primary"
                       emit-value map-options
-                      label="Initiative"
+                      :label="$t('campaignSettings.combat.initiativeLabel')"
                       class="dialog-input"
                     />
-                    <div class="field-hint q-mt-xs">Définit comment l'ordre des tours est calculé.</div>
+                    <div class="field-hint q-mt-xs">{{ $t('campaignSettings.combat.initiativeHint') }}</div>
                   </div>
 
                   <div class="toggle-items q-mt-sm">
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.combat.statusEffectsEnabled" color="primary" label="Effets de statut" />
-                      <div class="field-hint">Active les effets (poison, stun, etc.).</div>
+                      <q-toggle v-model="engine.combat.statusEffectsEnabled" color="primary" :label="$t('campaignSettings.combat.statusEffects')" />
+                      <div class="field-hint">{{ $t('campaignSettings.combat.statusEffectsHint') }}</div>
                     </div>
                     <div class="toggle-item">
-                      <q-toggle v-model="engine.combat.showHpToPlayers" color="primary" label="HP visibles joueurs" />
-                      <div class="field-hint">Affiche ou masque les points de vie aux joueurs.</div>
+                      <q-toggle v-model="engine.combat.showHpToPlayers" color="primary" :label="$t('campaignSettings.combat.showHp')" />
+                      <div class="field-hint">{{ $t('campaignSettings.combat.showHpHint') }}</div>
                     </div>
                   </div>
                   <div class="row justify-end q-mt-sm">
-                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" label="Enregistrer" :loading="savingSettings" @click="saveSettings" />
+                    <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" :label="$t('campaignSettings.saveBtn')" :loading="savingSettings" @click="saveSettings" />
                   </div>
                 </div>
               </div>
@@ -344,6 +344,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent, useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
@@ -363,6 +364,7 @@ defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef } = useDialogPluginComponent();
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
+const { t } = useI18n();
 const $q = useQuasar();
 const campaignStore = CampaignStore();
 
@@ -443,11 +445,11 @@ const engine = ref({
 
 const players = computed<CampaignPlayerDto[]>(() => campaignStore.currentPlayers ?? []);
 
-const roleOptions = [
-  { label: 'Joueur', value: 'Player' },
-  { label: 'Co-MJ', value: 'GameMaster' },
-  { label: 'Observateur', value: 'Observer' },
-];
+const roleOptions = computed(() => [
+  { label: t('campaignSettings.players.rolePlayer'), value: 'Player' },
+  { label: t('campaignSettings.players.roleGM'), value: 'GameMaster' },
+  { label: t('campaignSettings.players.roleObserver'), value: 'Observer' },
+]);
 
 const savingSettings = ref(false);
 
@@ -522,9 +524,9 @@ async function saveGeneral() {
 
 function addPlayer() {
   dialog.showDialog(
-    'Merci de confirmer',
-    'Êtes-vous sûr de vouloir ajouter ce joueur à la campagne ?',
-    'Confirmer et ajouter',
+    t('campaignSettings.players.addConfirmTitle'),
+    t('campaignSettings.players.addConfirmMsg'),
+    t('campaignSettings.players.addConfirmBtn'),
     async () => {
       if (!props.campaignId || !searchUserId.value.trim()) return;
       addingPlayer.value = true;
@@ -544,9 +546,9 @@ function addPlayer() {
 
 function removePlayer(playerId: string) {
   dialog.showDialog(
-    'Attention !',
-    'Êtes-vous sûr de vouloir retirer ce joueur de la campagne ?',
-    'Confirmer et supprimer',
+    t('campaignSettings.players.removeConfirmTitle'),
+    t('campaignSettings.players.removeConfirmMsg'),
+    t('campaignSettings.players.removeConfirmBtn'),
     async () => {
       if (!props.campaignId) return;
       await campaignStore.removePlayer(props.campaignId, playerId);
@@ -584,7 +586,7 @@ async function generateInviteLink() {
 function copyInviteLink() {
   if (!inviteLink.value) return;
   void navigator.clipboard.writeText(inviteLink.value).then(() => {
-    $q.notify({ type: 'positive', message: 'Lien copié !', timeout: 1500 });
+    $q.notify({ type: 'positive', message: t('campaignSettings.players.linkCopied'), timeout: 1500 });
   });
 }
 </script>

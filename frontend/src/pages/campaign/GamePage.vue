@@ -124,22 +124,22 @@
       <!-- Spawn overlay -->
       <div v-if="spawningTemplateId" class="spawn-overlay" @click="onSpawnClick">
         <q-icon name="mdi-shield-sword" size="48px" color="accent" class="q-mb-sm" />
-        <div class="text-body2 text-cream">Cliquez sur la carte pour invoquer la rencontre</div>
-        <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="spawningTemplateId = null" />
+        <div class="text-body2 text-cream">{{ $t('game.spawn.overlayText') }}</div>
+        <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="spawningTemplateId = null" />
       </div>
 
       <!-- Give mode overlay -->
       <div v-if="giveModeState" class="spawn-overlay" @click="onGiveClick">
         <q-icon name="mdi-account-arrow-right" size="48px" color="accent" class="q-mb-sm" />
-        <div class="text-body2 text-cream">Cliquez un token pour lui donner <strong>« {{ giveModeState.itemName }} »</strong></div>
-        <q-btn flat dense label="Annuler" color="grey-5" class="q-mt-sm" @click.stop="cancelGive" />
+        <div class="text-body2 text-cream">{{ $t('game.giveMode.prefix') }}<strong>« {{ giveModeState.itemName }} »</strong></div>
+        <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="cancelGive" />
       </div>
 
       <!-- Preparation overlay (joueurs uniquement) -->
       <div v-if="campaignStatus === 'Preparation' && !isMJ" class="status-overlay">
         <q-icon name="mdi-castle" size="72px" color="grey-5" />
-        <div class="text-h5 text-grey-4 q-mt-md">Campagne en préparation</div>
-        <div class="text-body2 text-grey-6 q-mt-sm">La partie n'a pas encore commencé. Merci de patienter.</div>
+        <div class="text-h5 text-grey-4 q-mt-md">{{ $t('game.overlay.preparationTitle') }}</div>
+        <div class="text-body2 text-grey-6 q-mt-sm">{{ $t('game.overlay.preparationSub') }}</div>
       </div>
 
       <!-- Pause overlay (joueurs uniquement) — bloque les interactions sans fond noir -->
@@ -148,7 +148,7 @@
       <!-- Ended overlay (joueurs uniquement) -->
       <div v-if="campaignStatus === 'Ended' && !isMJ" class="status-overlay">
         <q-icon name="mdi-flag-checkered" size="72px" color="grey-5" />
-        <div class="text-h5 text-grey-4 q-mt-md">La session est terminée</div>
+        <div class="text-h5 text-grey-4 q-mt-md">{{ $t('game.overlay.endedTitle') }}</div>
       </div>
 
       <PixiStage
@@ -279,7 +279,7 @@
         @pointerdown.stop="onSpawnPointerDown"
       >
         <q-icon name="mdi-map-marker-star" size="28px" color="yellow" />
-        <q-tooltip>Point d'apparition joueurs (glisser pour déplacer)</q-tooltip>
+        <q-tooltip>{{ $t('game.overlay.spawnMarkerTooltip') }}</q-tooltip>
       </div>
 
       <PortalLayer
@@ -353,7 +353,7 @@
           />
           <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
           <q-tooltip>
-            {{ campaignStatus === 'Preparation' ? 'Double-clic pour configurer le son' : door.isDoorLocked ? 'Porte verrouillée' : door.isDoorOpen ? 'Fermer la porte' : 'Ouvrir la porte' }}
+            {{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : door.isDoorLocked ? $t('game.door.tooltipLocked') : door.isDoorOpen ? $t('game.door.tooltipClose') : $t('game.door.tooltipOpen') }}
           </q-tooltip>
         </div>
 
@@ -371,14 +371,14 @@
             size="18px"
             color="blue-3"
           />
-          <q-tooltip>{{ campaignStatus === 'Preparation' ? 'Double-clic pour configurer le son' : win.isDoorOpen ? 'Fermer la fenêtre' : 'Ouvrir la fenêtre' }}</q-tooltip>
+          <q-tooltip>{{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : win.isDoorOpen ? $t('game.door.tooltipWindowClose') : $t('game.door.tooltipWindowOpen') }}</q-tooltip>
         </div>
       </template>
 
       <!-- Scene name + stage selector -->
       <div class="overlay-top-center text-grey-3">
         <div class="row justify-center">
-          <q-badge outline color="grey-7">Scéne: {{ mapData.name }}</q-badge>
+          <q-badge outline color="grey-7">{{ $t('game.sceneBadge') }} {{ mapData.name }}</q-badge>
         </div>
         <div v-if="isMJ" class="row justify-center q-mt-xs">
           <q-select
@@ -421,16 +421,16 @@
           </div>
           <div class="row items-center q-gutter-xs">
             <q-btn dense flat round icon="mdi-dice-d20" color="accent" @click="chatPanelRef?.quickRoll('1d20', false)">
-              <q-tooltip>Lancer 1d20</q-tooltip>
+              <q-tooltip>{{ $t('game.chat.roll1d20') }}</q-tooltip>
             </q-btn>
             <q-btn dense flat round icon="mdi-dice-6" color="accent" @click="chatPanelRef?.quickRoll('1d6', false)">
-              <q-tooltip>Lancer 1d6</q-tooltip>
+              <q-tooltip>{{ $t('game.chat.roll1d6') }}</q-tooltip>
             </q-btn>
             <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" @click="chatPanelRef?.quickRoll('1d20', true)">
-              <q-tooltip>Jet secret 1d20</q-tooltip>
+              <q-tooltip>{{ $t('game.chat.secretRoll1d20') }}</q-tooltip>
             </q-btn>
             <q-btn dense flat round icon="mdi-dice-multiple" color="primary">
-              <q-tooltip>Formule personnalisée</q-tooltip>
+              <q-tooltip>{{ $t('game.chat.customFormula') }}</q-tooltip>
               <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
                 <div class="custom-dice-popup">
                   <div class="cdp-bar" />
@@ -438,7 +438,7 @@
                     <div class="cdp-header-icon">
                       <q-icon name="mdi-dice-multiple" size="14px" />
                     </div>
-                    <span class="cdp-title">Formule personnalisée</span>
+                    <span class="cdp-title">{{ $t('game.chat.customFormula') }}</span>
                   </div>
                   <div class="cdp-body">
                     <div class="cdp-inputs-row">
@@ -446,21 +446,21 @@
                         :model-value="customDice.count"
                         @update:model-value="(v) => (customDice.count = v as never)"
                         type="number" dense outlined dark color="primary"
-                        label="Dés" class="cdp-input" :min="1" :max="100"
+                        :label="$t('game.chat.dicesLabel')" class="cdp-input" :min="1" :max="100"
                       />
                       <span class="cdp-sep">d</span>
                       <q-input
                         :model-value="customDice.sides"
                         @update:model-value="(v) => (customDice.sides = v as never)"
                         type="number" dense outlined dark color="primary"
-                        label="Faces" class="cdp-input" :min="2" :max="1000"
+                        :label="$t('game.chat.facesLabel')" class="cdp-input" :min="2" :max="1000"
                       />
                       <span class="cdp-sep">±</span>
                       <q-input
                         :model-value="customDice.modifier"
                         @update:model-value="(v) => (customDice.modifier = v as never)"
                         type="number" dense outlined dark color="primary"
-                        label="Mod" class="cdp-input"
+                        :label="$t('game.chat.modLabel')" class="cdp-input"
                       />
                     </div>
                     <div class="cdp-formula">{{ customDiceFormula }}</div>
@@ -468,7 +468,7 @@
                       <q-toggle
                         :model-value="customDice.secret"
                         @update:model-value="(v) => (customDice.secret = v as never)"
-                        dense color="secondary" label="Jet secret"
+                        dense color="secondary" :label="$t('game.chat.secretToggle')"
                         class="cdp-toggle-label"
                       />
                     </div>
@@ -480,7 +480,7 @@
                       v-close-popup
                     >
                       <q-icon :name="customDice.secret ? 'mdi-eye-off' : 'mdi-dice-d20'" size="15px" />
-                      {{ customDice.secret ? 'Lancer (secret)' : 'Lancer' }}
+                      {{ customDice.secret ? $t('game.chat.rollSecretBtn') : $t('game.chat.rollBtn') }}
                     </button>
                   </div>
                 </div>
@@ -589,6 +589,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import { api } from 'src/boot/axios';
@@ -697,6 +698,8 @@ const lightSourceStore = LightSourceStore();
 const chatStore = ChatStore();
 const playlistStore = PlaylistStore();
 
+const { t } = useI18n();
+
 // Route / router
 const route = useRoute();
 const router = useRouter();
@@ -725,10 +728,10 @@ const statusColor = computed(() => {
 });
 const campaignStatusLabel = computed(() => {
   switch (campaignStatus.value) {
-    case 'Preparation': return 'Préparation';
-    case 'Active': return 'En cours';
-    case 'Paused': return 'En pause';
-    case 'Ended': return 'Terminée';
+    case 'Preparation': return t('campaign.card.statusPrep');
+    case 'Active': return t('campaign.card.statusActive');
+    case 'Paused': return t('campaign.card.statusPaused');
+    case 'Ended': return t('campaign.card.statusEnded');
     default: return campaignStatus.value;
   }
 });
@@ -1475,13 +1478,13 @@ function openPanel(p: Exclude<Panel, null>) {
 function closePanel() { activePanel.value = null; }
 const panelTitle = computed(() => {
   switch (activePanel.value) {
-    case 'scenes': return 'Scénes';
-    case 'actors': return 'Acteurs';
-    case 'pins': return 'Épingles';
-    case 'journal': return 'Journal';
-    case 'combat': return 'Combat';
-    case 'encounter': return 'Rencontres';
-    case 'playlist': return 'Playlist';
+    case 'scenes': return t('game.panel.scenes');
+    case 'actors': return t('game.panel.actors');
+    case 'pins': return t('game.panel.pins');
+    case 'journal': return t('game.panel.journal');
+    case 'combat': return t('game.panel.combat');
+    case 'encounter': return t('game.panel.encounter');
+    case 'playlist': return t('game.panel.playlist');
     default: return '';
   }
 });
