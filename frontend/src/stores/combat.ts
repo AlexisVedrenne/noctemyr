@@ -5,6 +5,7 @@ import type { AddCombatParticipantDto } from 'src/interfaces/api/combat/addComba
 import type { UpdateCombatParticipantDto } from 'src/interfaces/api/combat/updateCombatParticipantDto';
 import type { JoinCombatDto } from 'src/interfaces/api/combat/joinCombatDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 
@@ -174,11 +175,11 @@ function handleApiError(error: unknown) {
       notify.errorNotify(response.message);
       return;
     }
-    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+    notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   } else {
-    notify.errorNotify('Une erreur inconnue est survenue');
+    notify.errorNotify(t('errors.unknown'));
   }
 }
 

@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 2 juin 2026 (garde-robe ✅, cross-fade skin ✅)
+> Document vivant. Dernière mise à jour : 21 sept. 2026 (resync avec le code : 47 migrations, i18n partielle, Vestigia/Les Cendres)
 
 ---
 
@@ -23,6 +23,8 @@ User (role: SuperAdmin | Admin | Player)
 
 IGameSystem (interface backend — pattern Strategy)
 ├── SimpleJdrGameSystem  ✅
+├── VestigiaGameSystem   ✅
+├── LesCendresGameSystem ✅
 ├── DndGameSystem        (futur)
 └── ...
 Chaque système définit : characterSheetSchema, diceFormulas, combatRules
@@ -57,10 +59,13 @@ World
 | **WeatherChanged SignalR** | `WeatherChanged` broadcast côté serveur mais jamais capté côté clients. Fix : `windAngle` ajouté au broadcast backend (4 fichiers C#), `onWeatherChanged` ajouté dans `Handlers` + `realtime.ts`, handler dans `useGameRealtimeHandlers` patche le store (`weatherType/intensity/windAngle/soundEnabled/soundVolume`). Audio et Pixi réactifs via watchers existants sur `currentStage`. |
 | **Walls** | Pose fluide click-drag, anchor indicator, clic droit cancel, snap grille, magnétisme, fenêtres dynamiques, fix earcut vision, collision sub-grid flush |
 | **Garde-robe** | `Character.WardrobeFolderId: Guid?` (migration `AddWardrobeFolder`). `GET /api/character/{id}/wardrobe` retourne images du dossier. `PUT /api/character/{id}/wardrobe/skin` met à jour `TokenMediaFileId` + broadcast `CharacterUpdated`. `WardrobePanel.vue` — grille vignettes, skin actif surligné. Radial menu : item `mdi-tshirt-crew` visible si `wardrobeFolderId` non null. `CharacterConfigDialog` onglet Apparence : sélecteur dossier (arbre aplati). Cross-fade Pixi 280ms ease-in-out quad sur changement de texture. |
+| **5.1 — Systèmes additionnels** | Vestigia (v0.6), Les Cendres (v0.1), `GameSystemDefinition` éditable admin, dé d'initiative configurable |
+| **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés |
+| **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
+| **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
 
-**Migrations appliquées (35) :** Init → … → AddShowGrid *(détail dans CLAUDE.md)*
-**Migration en attente :** `AddWardrobeFolder` — lancer `dotnet ef migrations add AddWardrobeFolder && dotnet ef database update`
+**Migrations (47) :** Init → … → AddLesCendresGameSystem *(liste complète dans CLAUDE.md)*
 
 ---
 
@@ -68,17 +73,23 @@ World
 
 ---
 
-### Feature Responsive ⚡ PRIORITÉ
+### Feature i18n ⚡ EN COURS
 
-- [ ] Rendre l'ensemble du site entièrement responsive
-- [ ] **Exception :** `GamePage` exclue (VTT desktop uniquement)
+- [x] Infra vue-i18n FR/EN, détection locale, toggle langue (`guide-i18n.md`)
+- [x] ~54/86 `.vue` migrés (pages, layouts, world/lore, panneaux de jeu principaux)
+- [ ] Restes dans fichiers déjà migrés (`GamePage`, `CampaignSettingsDialog`, `LoreArticleEditor`, `MediaUploader`, `GameWeatherPanel`)
+- [ ] `MapStageConfigDialog`, `MapConfigDialog`, `MapExportDialog`
+- [ ] `MediaExplorer`, `ResourceLibraryBrowser`, `ResourceGrid`
+- [ ] Fiches game-systems (Simple JDR, Vestigia, Les Cendres) + `GameDayNightPanel`, `TokenRadialMenu`, `WallSoundDialog`, `WardrobePanel`
+- [x] Notifications stores/composables/boot migrées (`src/plugin/i18n.ts` → `t()` hors composant ; clés `errors.*` + `notify.*`). Restent : messages serveur (`response.message`, texte backend FR) non traduits.
+- [ ] Pages admin (`pages/admin/*`, `AdminUserDialog`), `JoinCampaignPage`, `GameMobilePage`
 
 ---
 
-### Feature Walls ⚡ PRIORITÉ
+### Mobile
 
-- [ ] **Collision trop large** — token bloqué dès qu'une case intersecte le mur ; le token doit pouvoir se coller visuellement au trait du mur. Réduire la marge de collision pour coller à la limite visuelle réelle.
-- [ ] **Vision porte en temps réel** — actuellement le recalcul vision/fog ne se déclenche qu'au déplacement du token. Ouvrir/fermer une porte doit déclencher immédiatement le recalcul fog of war et vision pour tous les tokens du stage.
+- [x] Responsive sur toutes les pages (`GamePage` exclue)
+- [ ] `GameMobilePage` : Joueur = fiche perso (HP temps réel + actions) ; MJ = dashboard (initiative, HP tokens, switch scène, ambiance/playlist)
 
 ---
 
@@ -93,4 +104,4 @@ World
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [ ] Drag réordonner participants combat + UI appliquer dégâts/soins
 - [ ] Vérification statut Campaign dans le Hub SignalR avant d'accepter les actions joueurs
-- [ ] Réduction des 130 warnings nullable C#
+- [ ] Réduction des 151 warnings nullable C#

@@ -134,6 +134,21 @@ Mettre les **actions et labels communs** dans `common.*` en premier — réutili
 
 ---
 
+## Traduire hors composant (stores, composables, boot)
+
+`useI18n()` n'est utilisable que dans `setup`. Ailleurs, importer le helper :
+
+```ts
+import { t } from 'src/plugin/i18n';
+
+notify.doneNotify(t('notify.inventory.added'));
+notify.errorNotify(t('errors.http', { status: error.response?.status ?? '' }));
+```
+
+`t` renvoie la clé brute si i18n n'est pas encore initialisé (boot). Clés génériques : `errors.unknown`, `errors.generic`, `errors.http`. Notifications par domaine : `notify.<domaine>.<clé>`.
+
+---
+
 ## Ajouter une nouvelle langue (ex: espagnol)
 
 1. Créer `src/i18n/es/index.ts` — copier la structure de `fr/index.ts`, traduire

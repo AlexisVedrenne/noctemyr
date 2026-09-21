@@ -3,6 +3,7 @@ import type { ExplorationHistoryDto } from 'src/interfaces/api/exploration/explo
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 export const ExplorationHistoryStore = defineStore('explorationHistory', {
   state: () => ({}),
@@ -19,7 +20,7 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
         // 404 = aucun historique existant, c'est normal
         if (axios.isAxiosError(error) && error.response?.status === 404) return null;
 
-        let errorMessage = "Erreur lors du chargement de l'exploration";
+        let errorMessage = t('notify.exploration.loadError');
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
           if (response?.message) {
@@ -45,7 +46,7 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
 
         return data;
       } catch (error: unknown) {
-        let errorMessage = "Erreur lors de la sauvegarde de l'exploration";
+        let errorMessage = t('notify.exploration.saveError');
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
           if (response?.message) {
@@ -70,7 +71,7 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
         const { data } = await api.put('exploration-history', exploration);
         return data;
       } catch (error: unknown) {
-        let errorMessage = "Erreur lors de la mise à jour de l'exploration";
+        let errorMessage = t('notify.exploration.updateError');
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
           if (response?.message) {
@@ -94,9 +95,9 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
       try {
         await api.delete(`exploration-history/${characterId}/${mapStageId}`);
 
-        notify.doneNotify('Exploration supprimée');
+        notify.doneNotify(t('notify.exploration.deleted'));
       } catch (error: unknown) {
-        let errorMessage = "Erreur lors de la suppression de l'exploration";
+        let errorMessage = t('notify.exploration.deleteError');
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
           if (response?.message) {

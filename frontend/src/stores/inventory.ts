@@ -7,6 +7,7 @@ import type {
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 export const InventoryStore = defineStore('inventory', {
   state: () => ({
@@ -21,7 +22,7 @@ export const InventoryStore = defineStore('inventory', {
         this.items[characterId] = data as InventoryItemDto[];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur chargement inventaire');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.inventory.loadError'));
         }
       }
     },
@@ -32,11 +33,11 @@ export const InventoryStore = defineStore('inventory', {
         const item = data.item as InventoryItemDto;
         if (!this.items[characterId]) this.items[characterId] = [];
         this.items[characterId].push(item);
-        notify.doneNotify('Objet ajouté');
+        notify.doneNotify(t('notify.inventory.added'));
         return item;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
         return null;
       }
@@ -52,10 +53,10 @@ export const InventoryStore = defineStore('inventory', {
         const updated = data.item as InventoryItemDto;
         const idx = (this.items[characterId] ?? []).findIndex((i) => i.id === itemId);
         if (idx !== -1) this.items[characterId]![idx] = updated;
-        notify.doneNotify('Objet mis à jour');
+        notify.doneNotify(t('notify.inventory.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -64,10 +65,10 @@ export const InventoryStore = defineStore('inventory', {
       try {
         await api.delete(`character/${characterId}/inventory/${itemId}`);
         this.items[characterId] = (this.items[characterId] ?? []).filter((i) => i.id !== itemId);
-        notify.doneNotify('Objet supprimé');
+        notify.doneNotify(t('notify.inventory.deleted'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -80,11 +81,11 @@ export const InventoryStore = defineStore('inventory', {
         if (!this.items[characterId].find((i) => i.id === item.id)) {
           this.items[characterId].push(item);
         }
-        notify.doneNotify('Objet ramassé');
+        notify.doneNotify(t('notify.inventory.pickedUp'));
         return item;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
         return null;
       }
@@ -104,10 +105,10 @@ export const InventoryStore = defineStore('inventory', {
         if (this.items[targetId]) {
           this.items[targetId].push(given);
         }
-        notify.doneNotify('Objet donné');
+        notify.doneNotify(t('notify.inventory.given'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },

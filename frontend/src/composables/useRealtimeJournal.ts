@@ -2,6 +2,7 @@ import { realtime } from 'src/boot/realtime';
 import { JournalStore } from 'src/stores/journal';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 export function useRealtimeJournal(getCampaignId: () => string | null, getIsMJ: () => boolean) {
   const journalStore = JournalStore();
@@ -40,7 +41,7 @@ export function useRealtimeJournal(getCampaignId: () => string | null, getIsMJ: 
           return;
         }
       } else if (entry.isPublic && existing && !existing.isPublic) {
-        notify.infoNotify(`Journal : "${entry.title}" est maintenant visible par les joueurs.`);
+        notify.infoNotify(t('notify.journal.nowPublic', { title: entry.title }));
       }
       journalStore.replaceEntry(entry);
     },

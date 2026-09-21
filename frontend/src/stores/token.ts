@@ -4,6 +4,7 @@ import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 export const TokenStore = defineStore('token', {
   state: () => ({
@@ -96,11 +97,11 @@ export const TokenStore = defineStore('token', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -122,11 +123,11 @@ export const TokenStore = defineStore('token', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -138,7 +139,7 @@ export const TokenStore = defineStore('token', {
       try {
         const { data } = await api.post(`token/${characterId}/${stageId}`, payload);
         await this.fetchAllByStage(stageId);
-        notify.doneNotify(data.message ?? 'Jeton créé');
+        notify.doneNotify(data.message ?? t('notify.token.created'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -154,7 +155,7 @@ export const TokenStore = defineStore('token', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -185,7 +186,7 @@ export const TokenStore = defineStore('token', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -218,7 +219,7 @@ export const TokenStore = defineStore('token', {
         this.addTokenCondition(stageId, tokenId, data as TokenConditionDto);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -228,7 +229,7 @@ export const TokenStore = defineStore('token', {
         this.removeTokenCondition(stageId, tokenId, conditionId);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -237,7 +238,7 @@ export const TokenStore = defineStore('token', {
         const { data } = await api.delete(`token/${tokenId}`);
         this.removeToken(stageId, tokenId);
         if (this.selected.tokenId === tokenId) this.deselect();
-        notify.doneNotify(data.message ?? 'Jeton supprimé');
+        notify.doneNotify(data.message ?? t('notify.token.deleted'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -253,7 +254,7 @@ export const TokenStore = defineStore('token', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

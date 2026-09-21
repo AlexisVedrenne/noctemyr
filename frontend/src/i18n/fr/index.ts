@@ -62,6 +62,7 @@ export default {
     },
   },
   map: {
+    defaultSceneName: 'Scène',
     stageForm: {
       title: "Nouvel étage",
       nameInput: "Nom de l'étage *",
@@ -912,6 +913,7 @@ export default {
     system: {
       sectionTitle: 'Système de jeu',
       sectionHint: 'Système de règles utilisé pour cette campagne. Défini à la création, non modifiable.',
+      keyLabel: 'Clé : {key}',
     },
     combat: {
       sectionTitle: 'Paramètres de combat',
@@ -940,5 +942,111 @@ export default {
     recentWorlds: 'Univers récents',
     emptyCampaigns: 'Aucune campagne pour le moment.',
     createCampaign: 'Créer une campagne',
+  },
+  notify: {
+    admin: {
+      loadUsersError: 'Erreur lors du chargement des utilisateurs',
+      userUpdated: 'Utilisateur mis à jour.',
+      updateError: 'Erreur lors de la mise à jour',
+      userDeleted: 'Utilisateur supprimé.',
+      deleteError: 'Erreur lors de la suppression',
+      loadInvitationsError: 'Erreur lors du chargement des invitations',
+      invitationRevoked: 'Invitation révoquée.',
+      revokeError: 'Erreur lors de la révocation',
+      resetEmailSent: 'Email de réinitialisation envoyé.',
+      sendEmailError: "Erreur lors de l'envoi de l'email",
+      invitationExtended: 'Invitation prolongée de 7 jours.',
+      extendError: 'Erreur lors de la prolongation',
+    },
+    auth: {
+      loginSuccess: 'Connexion réussie',
+      loggedOut: 'Vous êtes déconnecté.',
+      profileUpdated: 'Profil mis à jour.',
+      passwordChanged: 'Mot de passe modifié.',
+    },
+    campaign: {
+      updated: 'Campagne mise à jour',
+      statusUpdated: 'Statut mis à jour',
+      statusError: 'Erreur lors de la mise à jour du statut',
+      playerAdded: 'Joueur ajouté.',
+      addPlayerError: "Erreur lors de l'ajout.",
+      playerRemoved: 'Joueur retiré.',
+      removePlayerError: 'Erreur lors du retrait.',
+      roleError: 'Erreur lors de la mise à jour du rôle.',
+      profileError: 'Erreur lors de la mise à jour du profil.',
+      settingsUpdated: 'Paramètres mis à jour.',
+      settingsError: 'Erreur lors de la mise à jour des paramètres.',
+      inviteLinkError: 'Erreur lors de la génération du lien.',
+      inviteInvalid: 'Lien invalide ou expiré.',
+    },
+    characterType: {
+      updated: 'Type mis à jour',
+    },
+    condition: {
+      created: 'Condition créée',
+      updated: 'Condition mise à jour',
+      deleted: 'Condition supprimée',
+    },
+    encounter: {
+      spawned: 'Rencontre invoquée !',
+    },
+    exploration: {
+      loadError: "Erreur lors du chargement de l'exploration",
+      saveError: "Erreur lors de la sauvegarde de l'exploration",
+      updateError: "Erreur lors de la mise à jour de l'exploration",
+      deleteError: "Erreur lors de la suppression de l'exploration",
+      deleted: 'Exploration supprimée',
+    },
+    inventory: {
+      loadError: "Erreur lors du chargement de l'inventaire",
+      added: 'Objet ajouté',
+      updated: 'Objet mis à jour',
+      deleted: 'Objet supprimé',
+      pickedUp: 'Objet ramassé',
+      given: 'Objet donné',
+    },
+    map: {
+      sceneUpdated: 'Scène mise à jour',
+      stageUpdated: 'Étage mis à jour',
+      stageDeleted: 'Étage supprimé',
+      fogResetError: 'Erreur lors de la réinitialisation du brouillard.',
+      activateSceneError: "Erreur lors de l'activation de la scène.",
+      sceneConfigSaved: 'Configuration de la scène enregistrée',
+    },
+    pin: {
+      created: 'Épingle créée.',
+      updated: 'Épingle mise à jour.',
+      deleted: 'Épingle supprimée.',
+    },
+    media: {
+      deleted: 'Fichier supprimé',
+      uploaded: 'Fichier uploadé',
+    },
+    token: {
+      created: 'Jeton créé',
+      deleted: 'Jeton supprimé',
+    },
+    world: {
+      updated: 'Monde mis à jour',
+    },
+    portal: {
+      createError: 'Erreur lors de la création du portail.',
+      updateError: 'Erreur lors de la modification du portail.',
+      deleteError: 'Erreur lors de la suppression du portail.',
+      moveError: 'Erreur lors du déplacement du portail.',
+      selectToken: 'Sélectionnez un token pour emprunter ce portail.',
+      travelError: 'Erreur lors de la traversée du portail.',
+    },
+    api: {
+      sessionExpired: '[API] Session expirée ou invalide',
+    },
+    journal: {
+      nowPublic: 'Journal : « {title} » est maintenant visible par les joueurs.',
+    },
+  },
+  errors: {
+    unknown: 'Une erreur inconnue est survenue',
+    generic: 'Erreur',
+    http: 'Erreur {status}',
   },
 };

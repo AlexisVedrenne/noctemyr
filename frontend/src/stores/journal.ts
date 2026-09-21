@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 
@@ -83,11 +84,11 @@ function handleApiError(error: unknown) {
   if (axios.isAxiosError(error)) {
     const response = error.response?.data;
     if (response?.message) { notify.errorNotify(response.message); return; }
-    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+    notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   } else {
-    notify.errorNotify('Une erreur inconnue est survenue');
+    notify.errorNotify(t('errors.unknown'));
   }
 }
 

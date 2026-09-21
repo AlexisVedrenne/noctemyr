@@ -21,32 +21,41 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 - Pixi.js 8 (canvas unifié — toutes les couches carte : background, tokens, lumières, épingles, brouillard)
 - SignalR client (@microsoft/signalr)
 - Axios
+- vue-i18n (Composition API, `legacy: false`) — FR (défaut) + EN, voir `documents/guide-i18n.md`
+- PWA (Quasar PWA, `src-pwa/`, `boot/pwa-update.ts` + `SWUpdateDialog.vue`)
+
+**Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
 ---
 
 ## Architecture backend
 
 ```
-Controllers/     → 24 contrôleurs REST
-Services/        → Auth, Campaign, Character, CharacterType, Combat, Condition, Encounter, GameSystem, Inventory, Journal, LightSource, Lore, Map, MapPin, Media, Playlist, Realtime, Timeline, Token, Wall, World
+Controllers/     → 25 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, DebugRealtime, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
+Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (inclut murs/lumières/portails), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
+GameSystems/     → IGameSystem, GameSystemRegistry, SimpleJdr / Vestigia / LesCendres GameSystem
 Repositories/    → Couche data access (pattern Repository)
-Entities/        → 38 entités EF Core
+Entities/        → 41 entités EF Core
 DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Migrations/      → 39 migrations nommées (dernière : AddActiveStage)
+Migrations/      → 47 migrations nommées (dernière : AddLesCendresGameSystem)
 ```
+
+**Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène.
 
 ## Architecture frontend
 
 ```
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
 components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux...
-pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, visionRaycasting, wallCollision, PixiTextureCache
-stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin...)
-composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useGameRealtimeHandlers...
-boot/realtime.ts → Client SignalR (reconnexion auto + rejoin groupes)
+pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/
+stores/          → 25 stores Pinia + `example-store.ts` (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
+composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useMicDetection, useLocale, useGameRealtimeHandlers, useRealtime*...
+game-systems/    → core/ (registry + adapter interface), simple-jdr/, vestigia/, les-cendres/ (adapter + fiche Vue + types), vfxBus
+i18n/            → fr/ (défaut), en/ — `SupportedLocale = 'fr' | 'en'`
+boot/            → realtime.ts (SignalR, reconnexion auto + rejoin groupes), i18n.ts, pwa-update.ts, axios.ts, data.ts, interaction-guard.ts
 interfaces/      → DTOs TypeScript miroir du backend
 ```
 
@@ -130,7 +139,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `POST /api/auth/bootstrap` — crée le premier SuperAdmin si aucun user n'existe, retourne 403 ensuite
 
 **Déploiement :**
-- Guide complet dans `documents/deploiement-debian.md`
+- Guide Debian historique supprimé du dépôt ; déploiement actuel : `documents/docker/deploiement-docker.md`
 - systemd service + Nginx reverse proxy + Let's Encrypt + bootstrap
 
 ### Fonctionnel (socle existant)
@@ -232,6 +241,28 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 **Migration :** `AddGameSystem`
 
+### Phase 5.1 — Systèmes Vestigia & Les Cendres ✅ (juin 2026)
+
+- `GameSystemDefinition` (entité, migration `AddGameSystemDefinition`) — définition éditable côté admin, page `/admin` onglet Game Systems (`GameSystemsPage.vue`, règles rendues en HTML).
+- `VestigiaGameSystem` (v0.6, migration `AddVestigiaGameSystem`) et `LesCendresGameSystem` (v0.1 post-apo, migration `AddLesCendresGameSystem`, fiche en 4 onglets, action médecine, charge max). Specs : `documents/game-systeme/`. Architecture : `documents/game-systeme/game-systems-architecture.md`.
+- Frontend : `game-systems/core/` (`GameSystemRegistry.ts`, `IGameSystemAdapter.ts`, `ISheetComponentProps.ts`) + un dossier par système (`adapter.ts`, `types.ts`, `index.ts`, fiche Vue).
+- Dé d'initiative configurable par système (combat).
+
+### Autres ajouts juin 2026 (hors phases)
+
+- **i18n ✅ partiel** — vue-i18n FR/EN. ~54/86 `.vue` migrés. Restent : `MapStageConfigDialog`, `MapConfigDialog`, `MapExportDialog`, `MediaExplorer`, `ResourceLibraryBrowser`, fiches game-systems, pages `admin/*`, `JoinCampaignPage`, `GameMobilePage`, etc. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
+- **Sécurité ✅** — audits `documents/audit/` (API : 20/20 corrigés, front : findings fermés). Politique mdp renforcée, CORS restreint (headers SignalR autorisés), rate-limit auth, IDOR fermés (worlds, media, campaign players), Mailgun hors `appsettings.json`, MIME/taille upload limités, JWT en query pour média.
+- **Invitation joueur campagne ✅** — `CampaignInvitation` (migration `AddCampaignInvitation`), lien d'invitation, `JoinCampaignPage.vue`. Admin : édition identité user, invitations étendues.
+- **Dossiers de personnages ✅** — `CharacterFolder` (migration `AddCharacterFolders`), `ActorFolderTree.vue`, accès fiche depuis config.
+- **`AddExplorationHistoryUniqueIndex`** — unicité exploration par (token/scène).
+- **Overlay chargement scène ✅** — `StageLoadingOverlay.vue` au changement de scène.
+- **PWA ✅** — service worker, `pwa-update.ts` attend `controllerchange` avant reload.
+- **Redis snapshot cache ✅** — voir section backend.
+- **Fix fog ✅** — reconstruction exploration depuis mémoire à la sélection d'un token.
+- **Perf Pixi ✅** — réduction VRAM/draw calls/redraws ; hash murs par lumière (fix freeze après toggle porte).
+- **Présence ✅** — MJ inclus dans la liste joueurs, sync au join.
+- **Docker/Traefik** — `documents/docker/`, `docker-compose*.yml`, `traefik/`.
+
 ---
 
 ## Règles absolues — Migrations EF Core
@@ -289,12 +320,20 @@ dotnet ef database update
 31. `AddAmbientAudio`
 32. `AddAmbientAudioLoop`
 33. `AddPlaylist`
-34. `AddWeatherWindAngle`
-35. `AddShowGrid`
-36. `AddWardrobeFolder`
-37. `AddDoorSound`
-38. `AddResourceLibrary`
-39. `AddActiveStage`
+34. `AddWeather`
+35. `AddPortalReturnPortalId`
+36. `AddWeatherWindAngle`
+37. `AddGameSystemDefinition`
+38. `AddShowGrid`
+39. `AddWardrobeFolder`
+40. `AddExplorationHistoryUniqueIndex`
+41. `AddVestigiaGameSystem`
+42. `AddDoorSound`
+43. `AddResourceLibrary`
+44. `AddActiveStage`
+45. `AddCharacterFolders`
+46. `AddCampaignInvitation`
+47. `AddLesCendresGameSystem`
 
 ---
 
@@ -311,19 +350,19 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
-Voir `documents/feature-vision-lighting.md` et `documents/feature-lighting-daynnight.md` pour le détail d'implémentation.
-Voir `documents/design-vision-light-fog.md` pour les règles de séparation Vision / Lumière / Fog (décision juin 2026).
+Voir `documents/archives/feature-vision-lighting.md` et `documents/archives/feature-lighting-daynnight.md` pour le détail d'implémentation.
+Voir `documents/archives/design-vision-light-fog.md` pour les règles de séparation Vision / Lumière / Fog (décision juin 2026).
 
 ---
 
 ## Points d'attention pour la prochaine session
 
-- **Phase 4 — Migration Pixi.js ✅ COMPLÈTE** (étapes 0-7). Canvas unifié, voir `documents/plan-migration-pixi.md`.
+- **Phase 4 — Migration Pixi.js ✅ COMPLÈTE** (étapes 0-7). Canvas unifié (doc de plan supprimé).
 - **Phase 4.5 ✅ COMPLÈTE** — MapPin pickable inclus.
 - **Phase 4.6 ✅ COMPLÈTE** — correctifs stabilisation.
 - **Phase 5 ✅ COMPLÈTE (juin 2026)** — systèmes de jeu : `IGameSystem`, `GameSystemRegistry`, Simple JDR complet (stats, armes, sorts, fiche Vue).
 - **Phase 6 + 6.1 ✅ COMPLÈTES** — audio ambiance + playlist MJ avec broadcast SignalR.
-- **Refactoring GPU lumières ✅ (juin 2026)** — `LightLayer` + `DayNightLayer` : canvas 2D long-lived remplacés par `RenderTexture` (pattern hybride canvas temp → RT → `canvas.width=0`). Helper `renderGradientToRT`/`makeGradientRT`/`renderEraserToRT`/`makeEraserRT` dans `src/pixi/shaders/radialGradient.ts`. Élimine double stockage VRAM (~8MB→4MB/lumière) et `CanvasSource` long-lived. Contexte WebGL stable — plus de `CONTEXT_LOST_WEBGL`. Détail : `documents/plan-refactor-light-gpu.md`.
+- **Refactoring GPU lumières ✅ (juin 2026)** — `LightLayer` + `DayNightLayer` : canvas 2D long-lived remplacés par `RenderTexture` (pattern hybride canvas temp → RT → `canvas.width=0`). Helper `renderGradientToRT`/`makeGradientRT`/`renderEraserToRT`/`makeEraserRT` dans `src/pixi/shaders/radialGradient.ts`. Élimine double stockage VRAM (~8MB→4MB/lumière) et `CanvasSource` long-lived. Contexte WebGL stable — plus de `CONTEXT_LOST_WEBGL`. Détail : `documents/archives/plan-refactor-light-gpu.md`.
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Collision murs flush ✅ (juin 2026)** — `clampMovementToWall` : marge 1px supprimée. Token s'arrête bord visuel flush contre le mur (`minT` direct, plus de `safeT`). Pour murs sur ligne de grille, token atterrit sur position grille correcte.
 - **Vision porte temps réel ✅ (juin 2026)** — Ouverture/fermeture porte déclenche maintenant `updateCurrentVision` immédiatement. Fix : le watcher `walls` dans `PixiStage.vue` appelle `fogLayer.updateCurrentVision(visionShapes, lightShapes)` après `buildBaseFog`. Le `computed` `visionShapes` dépend de `walls` → recalcul polygones automatique.
@@ -342,18 +381,18 @@ Voir `documents/design-vision-light-fog.md` pour les règles de séparation Visi
 - **Mesure de distance ✅ (juin 2026)** — Outil règle dans `GameToolDock` (bouton mdi-ruler). Click-drag → SVG overlay ligne + dots + label `"X.X c"`. Couleur joueur. **Partagé en temps réel** : `SendRuler/RulerUpdated` SignalR, règle distante en pointillé + nom. Auto-clear mouseup + timeout 3s.
 - **Outil dessin éphémère ✅ (juin 2026)** — Bouton mdi-brush dans GameToolDock, curseur crosshair. Click-drag = tracé freehand couleur joueur. Broadcast `SendDrawing/DrawingReceived` au mouseup. Fade CSS 5s (3s plein → 2s fondu ease-in), supprimé DOM à 5s. Composables : `useDrawingTool.ts`, `useSharedRuler.ts`.
 - **Bouton main ✅ (juin 2026)** — Sélection par défaut dans GameToolDock (actif si aucun outil activé). Clic réinitialise : rulerMode, drawingMode, wallMode, placingLight.
-- **Optimisations temps réel ✅ (juin 2026)** — voir `documents/optimisation-realtime.md` pour détail. Résumé :
+- **Optimisations temps réel ✅ (juin 2026)** — voir `documents/archives/optimisation-realtime.md` pour détail. Résumé :
   - `TokenUpdated` = payload delta `{id, x, y, rotation}` (pas le DTO complet)
   - Queue flush globale tokens : `_pendingUpdates + _flushTimer` unique dans `token.ts` → N drags = 1 flush `Promise.all` au lieu de N timers étalés
   - Rate-limit `SendRuler` serveur : 80ms min entre broadcasts par connexion (~12 Hz), `ConcurrentDictionary` nettoyé au disconnect
   - `StageSnapshot` SignalR : switch de scène envoie tokens+walls+lights en 1 event (`RequestStageSnapshot` → `StageSnapshot`). Remplace 2 appels REST séparés. Pins restent REST.
-- **Bug audio coupures ✅ (juin 2026)** — `watch(() => map.currentStage, ...)` dans `GamePage.vue` remplacé par watches sur primitives : `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` pour la météo. L'audio ne coupe plus sur `StageUpdated` non-audio (jour/nuit, brouillard, grille…). Voir `documents/plan-features-audio-tokens-presence.md`.
+- **Bug audio coupures ✅ (juin 2026)** — `watch(() => map.currentStage, ...)` dans `GamePage.vue` remplacé par watches sur primitives : `[id, ambientAudioFileId, ambientAudioYoutubeUrl]` pour l'ambiance, `id` pour la météo. L'audio ne coupe plus sur `StageUpdated` non-audio (jour/nuit, brouillard, grille…).
 - **Drag joueur amélioré ✅ (juin 2026)** — remplace tick-based (150ms/case) par drag instantané avec collision mur. Ghost pendant le drag (token ne bouge qu'au mouseup, identique au MJ). Clamp depuis `originX/Y` (position de départ) à chaque frame — empêche le contournement des murs en plusieurs frames. `useTokenInteraction.ts` branche joueur réécrite.
 - **Camera follow joueur ✅ (juin 2026)** — caméra suit le token du joueur après chaque déplacement (drag souris + clavier + slide mur). `usePanZoom.ts` : `smoothCenterOn` (tween ease-in-out quad 300ms via RAF), `centerOn` inchangé pour `fitView`. Callback `onPlayerDropped?(x, y, wCells, hCells)` dans `useTokenInteraction` — déclenché pour les joueurs uniquement, absent pour le MJ.
 - **Volume SFX ✅ (juin 2026)** — `sfxVolume` ajouté dans `useLocalAudioMix.ts` (localStorage `noctaris_sfx_volume`, défaut 0.7). `useDoorSound.ts` et `useDiceSound.ts` utilisent `toAudioVolume(sfxVolume.value)` au lieu d'un volume hardcodé. Slider "Effets" (orange) ajouté dans `GamePlaylistPanel.vue`. Tout nouveau SFX one-shot doit importer `sfxVolume` depuis `useLocalAudioMix`.
 - **Auto-scène reconnect ✅ (juin 2026)** — Joueur redirigé vers la scène de son token au reconnect. `GamePage.vue` `onMounted` : appel `GET /api/token/campaign/{id}/my-stage` → stageId du premier token owned par le joueur (query EF : `Token.Character.Owner.Id + Token.Stage.Map.Campaign.Id`). `map.$patch` si différent de la scène active. Fallback localStorage si le backend échoue. MJ non affecté. Watch `currentStage.id` enregistré après restore (pas au setup) pour éviter d'écraser la valeur sauvée.
 - **Panneau joueurs connectés ✅ (juin 2026)** — `GameConnectedPlayersPanel.vue` fixe bottom-left : liste `campaign.currentPlayers`, avatar coloré, pseudo, nom du perso (via `characterStore.currentCharacters` — toujours dispo, indépendant des snapshots), pronoms, dot vert/gris. Rétractable. Présence temps réel via SignalR : `UserConnected/Disconnected` dans `IGameClient`, `_connectionCampaign ConcurrentDictionary` dans `GameHub` (broadcast au `JoinCampaign` + `OnDisconnectedAsync`). `connectedUserIds[]` dans `campaignStore`, handlers dans `useGameRealtimeHandlers`. `setupHandlers()` déplacé avant `realtime.start()` pour ne pas manquer le `UserConnected` propre au joueur.
-- 130 warnings nullable C# — non bloquants, à traiter progressivement
+- 151 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - **Détection parole micro ✅ (juin 2026)** — `useMicDetection.ts` (RMS > seuil 15), `SendSpeaking(stageId, tokenId)/StoppedSpeaking` SignalR, `PlayerSpeaking(stageId, userId, tokenId)` broadcast. Ring sonar Pixi sur `TokenSprite` : 3 ripples en `Container` enfants d'un `speakingRingsContainer` dédié au-dessus de `DayNightLayer` → non assombri par le cycle jour/nuit. Blend mode `add`, expand 1→2.2×, fade 1→0, phases décalées 0/33/66%. `tokenId` envoyé depuis `tokenStore.selected.tokenId` au moment du parler — pas de lookup `character.owner` (qui était null pour tokens NPC/MJ).
 

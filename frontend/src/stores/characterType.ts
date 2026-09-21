@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CharacterTypeDto } from 'src/interfaces/api/world/characterTypeDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 
@@ -42,12 +43,12 @@ export const CharacterTypeStore = defineStore('characterType', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -77,12 +78,12 @@ export const CharacterTypeStore = defineStore('characterType', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -114,12 +115,12 @@ export const CharacterTypeStore = defineStore('characterType', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -129,7 +130,7 @@ export const CharacterTypeStore = defineStore('characterType', {
 
         await this.fetchAll();
 
-        notify.doneNotify(data.message ?? 'Type mis à jour');
+        notify.doneNotify(data.message ?? t('notify.characterType.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -145,7 +146,7 @@ export const CharacterTypeStore = defineStore('characterType', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnu.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -178,12 +179,12 @@ export const CharacterTypeStore = defineStore('characterType', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

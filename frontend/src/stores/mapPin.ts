@@ -3,6 +3,7 @@ import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 interface TriggerLogEntry {
   count: number;
@@ -81,7 +82,7 @@ export const MapPinStore = defineStore('mapPin', {
         const { data } = await api.post('mappin', dto);
         const pin = data as MapPinDto;
         this.addPin(pin.mapStageId, pin);
-        notify.doneNotify('Épingle créée.');
+        notify.doneNotify(t('notify.pin.created'));
         return pin;
       } catch (error: unknown) {
         handleError(error);
@@ -94,7 +95,7 @@ export const MapPinStore = defineStore('mapPin', {
         const { data } = await api.put(`mappin/${id}`, dto);
         const pin = data as MapPinDto;
         this.updatePin(stageId, pin);
-        notify.doneNotify('Épingle mise à jour.');
+        notify.doneNotify(t('notify.pin.updated'));
         return pin;
       } catch (error: unknown) {
         handleError(error);
@@ -138,7 +139,7 @@ export const MapPinStore = defineStore('mapPin', {
       try {
         await api.delete(`mappin/${id}`);
         this.removePin(stageId, id);
-        notify.doneNotify('Épingle supprimée.');
+        notify.doneNotify(t('notify.pin.deleted'));
       } catch (error: unknown) {
         handleError(error);
       }
@@ -175,11 +176,11 @@ function handleError(error: unknown) {
       notify.errorNotify(messages);
       return;
     }
-    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+    notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   } else {
-    notify.errorNotify('Une erreur inconnue est survenue');
+    notify.errorNotify(t('errors.unknown'));
   }
 }
 

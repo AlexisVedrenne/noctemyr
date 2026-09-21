@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { CampaignStore } from './campaign';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import axios from 'axios';
 import { CharacterStore } from './character';
 import { MapStore } from './map';
@@ -52,12 +53,12 @@ export const GameStore = defineStore('game', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

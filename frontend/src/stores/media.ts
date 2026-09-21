@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import axios from 'axios';
 import type { MediaFileDto } from 'src/interfaces/api/media/MediaFileDto';
 
@@ -30,7 +31,7 @@ export const MediaStore = defineStore('media', {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -52,7 +53,7 @@ export const MediaStore = defineStore('media', {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -74,7 +75,7 @@ export const MediaStore = defineStore('media', {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -96,14 +97,14 @@ export const MediaStore = defineStore('media', {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
     async deleteFile(id: string) {
       try {
         const { data } = await api.delete(`${baseUrl}/file/${id}`);
-        notify.doneNotify(data.message ?? 'Fichier supprimé');
+        notify.doneNotify(data.message ?? t('notify.media.deleted'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -114,7 +115,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -123,7 +124,7 @@ export const MediaStore = defineStore('media', {
         const { data } = await api.post(`${baseUrl}/upload`, form, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
-        notify.doneNotify(data.message ?? 'Fichier uploadé');
+        notify.doneNotify(data.message ?? t('notify.media.uploaded'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -134,7 +135,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -143,7 +144,7 @@ export const MediaStore = defineStore('media', {
         const { data } = await api.post(`${baseUrl}/upload/file`, form, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
-        notify.doneNotify(data.message ?? 'Fichier uploadé');
+        notify.doneNotify(data.message ?? t('notify.media.uploaded'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -154,7 +155,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -170,7 +171,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -186,7 +187,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -210,7 +211,7 @@ export const MediaStore = defineStore('media', {
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
         return undefined;
       }

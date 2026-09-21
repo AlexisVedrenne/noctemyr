@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import axios from 'axios';
@@ -71,11 +72,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -118,11 +119,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -145,11 +146,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -157,7 +158,7 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.put(`${baseUrl}`, mapDto);
         await this.fetchAll(campaignId);
-        notify.doneNotify(data.message ?? 'Campagne mis é jour');
+        notify.doneNotify(data.message ?? t('notify.campaign.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -173,7 +174,7 @@ export const MapStore = defineStore('map', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -181,7 +182,7 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.put(`${baseUrl}`, mapDto);
         await this.fetchAll(campaignId);
-        notify.doneNotify(data.message ?? 'Scéne mise é jour');
+        notify.doneNotify(data.message ?? t('notify.map.sceneUpdated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -197,7 +198,7 @@ export const MapStore = defineStore('map', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -220,11 +221,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -247,11 +248,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -259,7 +260,7 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.put(`${baseUrl}/stage/save/config`, stage);
         await this.fetchAll(campaignId);
-        notify.doneNotify(data.message ?? 'Stage mis à jour');
+        notify.doneNotify(data.message ?? t('notify.map.stageUpdated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -274,11 +275,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -286,7 +287,7 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.delete(`${baseUrl}/stage/${id}`);
         await this.fetchAll(campaignId);
-        notify.doneNotify(data.message ?? 'Stage supprimé');
+        notify.doneNotify(data.message ?? t('notify.map.stageDeleted'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -301,11 +302,11 @@ export const MapStore = defineStore('map', {
             notify.errorNotify(messages);
             return;
           }
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -314,7 +315,7 @@ export const MapStore = defineStore('map', {
         await api.delete(`exploration-history/stage/${stageId}`);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors du reset du fog.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.map.fogResetError'));
         }
       }
     },
@@ -330,7 +331,7 @@ export const MapStore = defineStore('map', {
       } catch (error: unknown) {
         this.activatedStageId = null;
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur activation scène.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.map.activateSceneError'));
         }
       }
     },
@@ -338,7 +339,7 @@ export const MapStore = defineStore('map', {
       try {
         const { data } = await api.put(`${baseUrl}/save/config`, mapDto);
         await this.fetchAll(campaignId);
-        notify.doneNotify(data.message ?? 'Configuration de la scéne enregistrée');
+        notify.doneNotify(data.message ?? t('notify.map.sceneConfigSaved'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -354,7 +355,7 @@ export const MapStore = defineStore('map', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnue.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

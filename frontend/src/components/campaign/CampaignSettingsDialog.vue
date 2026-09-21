@@ -246,7 +246,7 @@
                     <q-icon v-else name="mdi-dice-d20" size="28px" class="system-icon" />
                     <div class="system-info">
                       <div class="system-label">{{ currentSystemLabel }}</div>
-                      <div class="field-hint">Clé : {{ campaignStore.currentCampaign?.gameSystemKey ?? '—' }}</div>
+                      <div class="field-hint">{{ t('campaignSettings.system.keyLabel', { key: campaignStore.currentCampaign?.gameSystemKey ?? '—' }) }}</div>
                     </div>
                     <q-btn
                       v-if="currentSystem"

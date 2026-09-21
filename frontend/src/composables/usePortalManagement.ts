@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
@@ -94,7 +95,7 @@ export function usePortalManagement(
       }
       if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
     } catch {
-      notify.errorNotify(editingPortal.value ? 'Erreur lors de la modification du portail.' : 'Erreur lors de la création du portail.');
+      notify.errorNotify(editingPortal.value ? t('notify.portal.updateError') : t('notify.portal.createError'));
     }
     editingPortal.value = null;
     portalDialog.value = false;
@@ -123,7 +124,7 @@ export function usePortalManagement(
       await api.delete(`map/stage/${stageId}/portals/${portal.id}`);
       if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
     } catch {
-      notify.errorNotify('Erreur lors de la suppression du portail.');
+      notify.errorNotify(t('notify.portal.deleteError'));
     }
   }
 
@@ -157,7 +158,7 @@ export function usePortalManagement(
           .then(() => {
             if (campaign.currentCampaignId) void map.fetchAll(campaign.currentCampaignId);
           })
-          .catch(() => notify.errorNotify('Erreur lors du déplacement du portail.'));
+          .catch(() => notify.errorNotify(t('notify.portal.moveError')));
       }
     };
 
@@ -169,14 +170,14 @@ export function usePortalManagement(
     if (getCampaignStatus() === 'Preparation') return;
     const tokenId = tokenStore.selected.tokenId;
     if (!tokenId) {
-      notify.infoNotify('Sélectionnez un token pour emprunter ce portail.');
+      notify.infoNotify(t('notify.portal.selectToken'));
       return;
     }
     const stageId = map.currentStage?.id;
     if (!stageId) return;
     void api
       .post(`map/stage/${stageId}/portals/${portal.id}/traverse`, { tokenId })
-      .catch(() => notify.errorNotify('Erreur lors de la traversée du portail.'));
+      .catch(() => notify.errorNotify(t('notify.portal.travelError')));
   }
 
   return {

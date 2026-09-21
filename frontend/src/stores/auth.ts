@@ -6,6 +6,7 @@ import session from 'src/plugin/localStorage';
 import { initData } from 'src/composables/useInitData';
 
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import axios from 'axios';
 
 const baseUrl = 'auth';
@@ -31,7 +32,7 @@ export const AuthStore = defineStore('auth', {
           user,
         });
         await initData();
-        notify.doneNotify(data.message ?? 'Connexion réussie');
+        notify.doneNotify(data.message ?? t('notify.auth.loginSuccess'));
         return user.id;
       } catch (error: unknown) {
         // 4️⃣ Gestion des erreurs
@@ -55,19 +56,19 @@ export const AuthStore = defineStore('auth', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
     logout() {
       try {
         session.destroySession();
-        notify.warningNotify('Vous êtes déconnecté.');
+        notify.warningNotify(t('notify.auth.loggedOut'));
       } catch (error: unknown) {
         // 4️⃣ Gestion des erreurs
         if (axios.isAxiosError(error)) {
@@ -90,12 +91,12 @@ export const AuthStore = defineStore('auth', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -112,11 +113,11 @@ export const AuthStore = defineStore('auth', {
         s.user.lastName = dto.lastName;
         session.setSession(s);
       }
-      notify.doneNotify(data.message ?? 'Profil mis à jour.');
+      notify.doneNotify(data.message ?? t('notify.auth.profileUpdated'));
     },
     async changePassword(dto: { currentPassword: string; newPassword: string }) {
       const { data } = await api.put(`${userUrl}/password`, dto);
-      notify.doneNotify(data.message ?? 'Mot de passe modifié.');
+      notify.doneNotify(data.message ?? t('notify.auth.passwordChanged'));
     },
     async verifyToken() {
       try {
@@ -146,7 +147,7 @@ export const AuthStore = defineStore('auth', {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

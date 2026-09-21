@@ -3,6 +3,7 @@ import axios, { type AxiosInstance } from 'axios';
 import dark from 'src/plugin/dark';
 import session from 'src/plugin/localStorage';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import clientId from 'src/plugin/clientId';
 
 declare module 'vue' {
@@ -40,7 +41,7 @@ export default boot(({ app, router }) => {
       const status = error.response?.status;
 
       if (status === 401) {
-        notify.warningNotify('[API] Session expirée ou invalide');
+        notify.warningNotify(t('notify.api.sessionExpired'));
         session.destroySession?.();
         void router.push({ name: 'login' });
       }

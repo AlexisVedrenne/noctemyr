@@ -746,7 +746,7 @@ const MAP_HEIGHT = computed(() => map.mapHeight);
 const GRID_SIZE = computed(() => map.gridSize);
 const SHOW_GRID = computed(() => map.showGrid);
 const mapUrl = computed(() => map.mapUrl);
-const mapData = computed(() => ({ name: map.currentMap?.name ?? 'Scéne', gridSize: map.gridSize }));
+const mapData = computed(() => ({ name: map.currentMap?.name ?? t('map.defaultSceneName'), gridSize: map.gridSize }));
 const stageOptions = computed(() =>
   map.sortedStages.map((s) => ({ label: `${s.name} (niv. ${s.level})`, value: s.level })),
 );

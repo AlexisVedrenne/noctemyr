@@ -2,6 +2,7 @@ import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import { WorldStore } from './world';
@@ -30,11 +31,11 @@ export const CharacterStore = defineStore('character', {
         this.loreCharacters = data as CharacterDto[];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -45,11 +46,11 @@ export const CharacterStore = defineStore('character', {
         this.loreCharacters = data as CharacterDto[];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -80,12 +81,12 @@ export const CharacterStore = defineStore('character', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -115,12 +116,12 @@ export const CharacterStore = defineStore('character', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -150,12 +151,12 @@ export const CharacterStore = defineStore('character', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -165,7 +166,7 @@ export const CharacterStore = defineStore('character', {
         this.folders = data as CharacterFolderDto[];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         }
@@ -178,7 +179,7 @@ export const CharacterStore = defineStore('character', {
         await this.fetchFolders(campaignId);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         }
@@ -191,7 +192,7 @@ export const CharacterStore = defineStore('character', {
         await this.fetchFolders(folder.campaignId);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         }
@@ -206,7 +207,7 @@ export const CharacterStore = defineStore('character', {
         await this.fetchAllByCampaign(campaignId);
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message || `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message || t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         }
@@ -244,12 +245,12 @@ export const CharacterStore = defineStore('character', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -261,7 +262,7 @@ export const CharacterStore = defineStore('character', {
         } else {
           await this.fetchAll();
         }
-        notify.doneNotify(data.message ?? 'Campagne mis à jour');
+        notify.doneNotify(data.message ?? t('notify.campaign.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -277,7 +278,7 @@ export const CharacterStore = defineStore('character', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnu.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -314,12 +315,12 @@ export const CharacterStore = defineStore('character', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },

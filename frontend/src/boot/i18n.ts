@@ -1,6 +1,7 @@
 import { defineBoot } from '#q-app/wrappers';
 import { createI18n } from 'vue-i18n';
 import { Quasar } from 'quasar';
+import { setI18n } from 'src/plugin/i18n';
 import messages, { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from 'src/i18n';
 
 export type MessageLanguages = keyof typeof messages;
@@ -40,6 +41,7 @@ export default defineBoot(async ({ app }) => {
   });
 
   app.use(i18n);
+  setI18n(i18n);
 
   const lang = await QUASAR_LANG_MAP[locale]();
   Quasar.lang.set(lang.default as Parameters<typeof Quasar.lang.set>[0]);

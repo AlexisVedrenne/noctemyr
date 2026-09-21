@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 
@@ -65,11 +66,11 @@ function handleApiError(error: unknown) {
   if (axios.isAxiosError(error)) {
     const msg = error.response?.data?.message;
     if (msg) { notify.errorNotify(msg); return; }
-    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+    notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   } else {
-    notify.errorNotify('Une erreur inconnue est survenue');
+    notify.errorNotify(t('errors.unknown'));
   }
 }
 

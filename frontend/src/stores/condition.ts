@@ -3,6 +3,7 @@ import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDef
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 export const ConditionStore = defineStore('condition', {
   state: () => ({
@@ -18,7 +19,7 @@ export const ConditionStore = defineStore('condition', {
         this.loaded = true;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? `Erreur ${error.response?.status}`);
+          notify.errorNotify(error.response?.data?.message ?? t('errors.http', { status: error.response?.status ?? '' }));
         }
       }
     },
@@ -27,10 +28,10 @@ export const ConditionStore = defineStore('condition', {
       try {
         const { data } = await api.post('admin/conditions', dto);
         this.definitions.push(data as ConditionDefinitionDto);
-        notify.doneNotify('Condition créée');
+        notify.doneNotify(t('notify.condition.created'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -40,10 +41,10 @@ export const ConditionStore = defineStore('condition', {
         const { data } = await api.put(`admin/conditions/${id}`, dto);
         const idx = this.definitions.findIndex((d) => d.id === id);
         if (idx !== -1) this.definitions[idx] = data as ConditionDefinitionDto;
-        notify.doneNotify('Condition mise à jour');
+        notify.doneNotify(t('notify.condition.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },
@@ -52,10 +53,10 @@ export const ConditionStore = defineStore('condition', {
       try {
         await api.delete(`admin/conditions/${id}`);
         this.definitions = this.definitions.filter((d) => d.id !== id);
-        notify.doneNotify('Condition supprimée');
+        notify.doneNotify(t('notify.condition.deleted'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur');
+          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
         }
       }
     },

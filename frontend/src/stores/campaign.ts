@@ -2,6 +2,7 @@ import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import { WorldStore } from './world';
@@ -63,12 +64,12 @@ export const CampaignStore = defineStore('campaign', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -99,12 +100,12 @@ export const CampaignStore = defineStore('campaign', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -135,12 +136,12 @@ export const CampaignStore = defineStore('campaign', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -148,7 +149,7 @@ export const CampaignStore = defineStore('campaign', {
       try {
         const { data } = await api.put(`${baseUrl}`, campaignDto);
         await this.fetchAll();
-        notify.doneNotify(data.message ?? 'Campagne mis à jour');
+        notify.doneNotify(data.message ?? t('notify.campaign.updated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
@@ -164,7 +165,7 @@ export const CampaignStore = defineStore('campaign', {
             return;
           }
         } else {
-          notify.errorNotify('Erreur inconnu.');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -197,12 +198,12 @@ export const CampaignStore = defineStore('campaign', {
           }
 
           // Si on a juste un statut sans message clair
-          notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
         } else if (error instanceof Error) {
           // Autre erreur (Zod par ex.)
           notify.errorNotify(error.message);
         } else {
-          notify.errorNotify('Une erreur inconnue est survenue');
+          notify.errorNotify(t('errors.unknown'));
         }
       }
     },
@@ -212,13 +213,13 @@ export const CampaignStore = defineStore('campaign', {
         if (this.currentCampaign?.id === id) {
           this.currentCampaign = { ...this.currentCampaign, status };
         }
-        notify.doneNotify(data.message ?? 'Statut mis à jour');
+        notify.doneNotify(data.message ?? t('notify.campaign.statusUpdated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
           if (response?.message) { notify.errorNotify(response.message); return; }
         }
-        notify.errorNotify('Erreur lors de la mise à jour du statut');
+        notify.errorNotify(t('notify.campaign.statusError'));
       }
     },
     async fetchAllPlayerInCampaign() {
@@ -227,7 +228,7 @@ export const CampaignStore = defineStore('campaign', {
         this.currentPlayers = data ?? [];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? `Erreur ${error.response?.status || ''}`);
+          notify.errorNotify(error.response?.data?.message ?? t('errors.http', { status: error.response?.status || '' }));
         }
       }
     },
@@ -243,10 +244,10 @@ export const CampaignStore = defineStore('campaign', {
       try {
         const { data } = await api.post(`${baseUrl}/player`, { idCampaign: campaignId, idPlayer: playerId, role });
         await this.fetchAllPlayerInCampaign();
-        notify.doneNotify(data.message ?? 'Joueur ajouté.');
+        notify.doneNotify(data.message ?? t('notify.campaign.playerAdded'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de l\'ajout.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.addPlayerError'));
         }
       }
     },
@@ -254,10 +255,10 @@ export const CampaignStore = defineStore('campaign', {
       try {
         const { data } = await api.delete(`${baseUrl}/player`, { data: { idCampaign: campaignId, idPlayer: playerId } });
         await this.fetchAllPlayerInCampaign();
-        notify.doneNotify(data.message ?? 'Joueur retiré.');
+        notify.doneNotify(data.message ?? t('notify.campaign.playerRemoved'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors du retrait.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.removePlayerError'));
         }
       }
     },
@@ -267,7 +268,7 @@ export const CampaignStore = defineStore('campaign', {
         await this.fetchAllPlayerInCampaign();
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour du rôle.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.roleError'));
         }
       }
     },
@@ -277,7 +278,7 @@ export const CampaignStore = defineStore('campaign', {
         await this.fetchAllPlayerInCampaign();
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour du profil.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.profileError'));
         }
       }
     },
@@ -287,10 +288,10 @@ export const CampaignStore = defineStore('campaign', {
         if (this.currentCampaign?.id === campaignId) {
           this.currentCampaign = { ...this.currentCampaign, settingsJson: JSON.stringify(settings) };
         }
-        notify.doneNotify(data.message ?? 'Paramètres mis à jour.');
+        notify.doneNotify(data.message ?? t('notify.campaign.settingsUpdated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la mise à jour des paramètres.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.settingsError'));
         }
       }
     },
@@ -308,7 +309,7 @@ export const CampaignStore = defineStore('campaign', {
         return data.token as string;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Erreur lors de la génération du lien.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.inviteLinkError'));
         }
         return null;
       }
@@ -319,7 +320,7 @@ export const CampaignStore = defineStore('campaign', {
         return data.campaignId as string;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? 'Lien invalide ou expiré.');
+          notify.errorNotify(error.response?.data?.message ?? t('notify.campaign.inviteInvalid'));
         }
         return null;
       }

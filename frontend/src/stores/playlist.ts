@@ -3,13 +3,14 @@ import type { PlaylistDto, PlaylistTrackDto } from 'src/interfaces/api/playlist/
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 const baseUrl = 'playlist';
 
 function handleApiError(error: unknown) {
   if (axios.isAxiosError(error)) {
     const msg = error.response?.data?.message;
-    notify.errorNotify(msg ?? `Erreur ${error.response?.status ?? ''}`);
+    notify.errorNotify(msg ?? t('errors.http', { status: error.response?.status ?? '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   }

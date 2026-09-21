@@ -3,6 +3,7 @@ import type { EncounterTemplateDto } from 'src/interfaces/api/encounter/encounte
 import type { CreateEncounterTemplateDto } from 'src/interfaces/api/encounter/createEncounterTemplateDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 
@@ -74,7 +75,7 @@ export const EncounterStore = defineStore('encounter', {
           `campaign/${campaignId}/encounter-templates/${templateId}/spawn`,
           payload,
         );
-        notify.doneNotify('Rencontre invoquée !');
+        notify.doneNotify(t('notify.encounter.spawned'));
         return data as TokenDto[];
       } catch (error: unknown) {
         handleApiError(error);
@@ -99,11 +100,11 @@ function handleApiError(error: unknown) {
       notify.errorNotify(response.message);
       return;
     }
-    notify.errorNotify(`Erreur ${error.response?.status || ''}`);
+    notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
   } else if (error instanceof Error) {
     notify.errorNotify(error.message);
   } else {
-    notify.errorNotify('Une erreur inconnue est survenue');
+    notify.errorNotify(t('errors.unknown'));
   }
 }
 

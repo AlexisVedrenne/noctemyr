@@ -61,6 +61,7 @@ export default {
     },
   },
   map: {
+    defaultSceneName: 'Scene',
     stageForm: {
       title: 'New stage',
       nameInput: 'Stage name *',
@@ -911,6 +912,7 @@ export default {
     system: {
       sectionTitle: 'Game system',
       sectionHint: 'Rules system used for this campaign. Set at creation, cannot be changed.',
+      keyLabel: 'Key: {key}',
     },
     combat: {
       sectionTitle: 'Combat settings',
@@ -939,5 +941,111 @@ export default {
     recentWorlds: 'Recent worlds',
     emptyCampaigns: 'No campaigns yet.',
     createCampaign: 'Create a campaign',
+  },
+  notify: {
+    admin: {
+      loadUsersError: 'Error loading users',
+      userUpdated: 'User updated.',
+      updateError: 'Update error',
+      userDeleted: 'User deleted.',
+      deleteError: 'Deletion error',
+      loadInvitationsError: 'Error loading invitations',
+      invitationRevoked: 'Invitation revoked.',
+      revokeError: 'Revocation error',
+      resetEmailSent: 'Reset email sent.',
+      sendEmailError: 'Error sending email',
+      invitationExtended: 'Invitation extended by 7 days.',
+      extendError: 'Extension error',
+    },
+    auth: {
+      loginSuccess: 'Login successful',
+      loggedOut: 'You have been signed out.',
+      profileUpdated: 'Profile updated.',
+      passwordChanged: 'Password changed.',
+    },
+    campaign: {
+      updated: 'Campaign updated',
+      statusUpdated: 'Status updated',
+      statusError: 'Error updating status',
+      playerAdded: 'Player added.',
+      addPlayerError: 'Error while adding.',
+      playerRemoved: 'Player removed.',
+      removePlayerError: 'Error while removing.',
+      roleError: 'Error updating role.',
+      profileError: 'Error updating profile.',
+      settingsUpdated: 'Settings updated.',
+      settingsError: 'Error updating settings.',
+      inviteLinkError: 'Error generating link.',
+      inviteInvalid: 'Invalid or expired link.',
+    },
+    characterType: {
+      updated: 'Type updated',
+    },
+    condition: {
+      created: 'Condition created',
+      updated: 'Condition updated',
+      deleted: 'Condition deleted',
+    },
+    encounter: {
+      spawned: 'Encounter spawned!',
+    },
+    exploration: {
+      loadError: 'Error loading exploration',
+      saveError: 'Error saving exploration',
+      updateError: 'Error updating exploration',
+      deleteError: 'Error deleting exploration',
+      deleted: 'Exploration deleted',
+    },
+    inventory: {
+      loadError: 'Error loading inventory',
+      added: 'Item added',
+      updated: 'Item updated',
+      deleted: 'Item deleted',
+      pickedUp: 'Item picked up',
+      given: 'Item given',
+    },
+    map: {
+      sceneUpdated: 'Scene updated',
+      stageUpdated: 'Stage updated',
+      stageDeleted: 'Stage deleted',
+      fogResetError: 'Error resetting fog.',
+      activateSceneError: 'Error activating scene.',
+      sceneConfigSaved: 'Scene configuration saved',
+    },
+    pin: {
+      created: 'Pin created.',
+      updated: 'Pin updated.',
+      deleted: 'Pin deleted.',
+    },
+    media: {
+      deleted: 'File deleted',
+      uploaded: 'File uploaded',
+    },
+    token: {
+      created: 'Token created',
+      deleted: 'Token deleted',
+    },
+    world: {
+      updated: 'World updated',
+    },
+    portal: {
+      createError: 'Error creating portal.',
+      updateError: 'Error updating portal.',
+      deleteError: 'Error deleting portal.',
+      moveError: 'Error moving portal.',
+      selectToken: 'Select a token to use this portal.',
+      travelError: 'Error travelling through portal.',
+    },
+    api: {
+      sessionExpired: '[API] Session expired or invalid',
+    },
+    journal: {
+      nowPublic: 'Journal: "{title}" is now visible to players.',
+    },
+  },
+  errors: {
+    unknown: 'An unknown error occurred',
+    generic: 'Error',
+    http: 'Error {status}',
   },
 };
