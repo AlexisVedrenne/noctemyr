@@ -8,7 +8,7 @@
           <q-icon name="mdi-layers-outline" size="16px" />
         </div>
         <div class="header-info">
-          <div class="header-title">Configurer la carte</div>
+          <div class="header-title">{{ $t('map.stageConfig.title') }}</div>
           <div class="header-subtitle">{{ form.name }}</div>
         </div>
         <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="onDialogCancel" :disable="loading" />
@@ -16,11 +16,11 @@
 
       <div class="dialog-tabs">
         <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
-          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
-          <q-tab name="lights" icon="mdi-weather-sunny" label="Lumière" />
-          <q-tab name="ambiance" icon="mdi-palette-outline" label="Ambiance" />
-          <q-tab name="fog" icon="mdi-weather-fog" label="Brouillard" />
-          <q-tab name="weather" icon="mdi-weather-lightning-rainy" label="Météo" />
+          <q-tab name="general" icon="mdi-tune-variant" :label="$t('map.stageConfig.tabGeneral')" />
+          <q-tab name="lights" icon="mdi-weather-sunny" :label="$t('map.stageConfig.tabLights')" />
+          <q-tab name="ambiance" icon="mdi-palette-outline" :label="$t('map.stageConfig.tabAmbiance')" />
+          <q-tab name="fog" icon="mdi-weather-fog" :label="$t('map.stageConfig.tabFog')" />
+          <q-tab name="weather" icon="mdi-weather-lightning-rainy" :label="$t('map.stageConfig.tabWeather')" />
         </q-tabs>
       </div>
 
@@ -31,39 +31,39 @@
           <q-tab-panel name="general">
             <div class="panel-content">
               <div class="form-section">
-                <div class="field-label">Nom de la carte</div>
-                <div class="field-hint">Identifie la carte dans la scène. Sert pour les transitions et scripts.</div>
+                <div class="field-label">{{ $t('map.stageConfig.nameLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.nameHint') }}</div>
                 <q-input v-model="form.name" outlined dense dark color="primary" class="dialog-input q-mt-xs">
                   <template #prepend><q-icon name="mdi-map-marker-radius-outline" color="primary" size="18px" /></template>
                 </q-input>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Niveau de la carte</div>
-                <div class="field-hint">Ordre vertical (0 = sol, 1 = étage supérieur, etc.).</div>
+                <div class="field-label">{{ $t('map.stageConfig.levelLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.levelHint') }}</div>
                 <q-input v-model.number="form.level" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs">
                   <template #prepend><q-icon name="mdi-stairs-up" color="primary" size="18px" /></template>
                 </q-input>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Dimensions (px)</div>
-                <div class="field-hint">Largeur et hauteur totales. Utilisées pour positionner les tokens et la grille.</div>
+                <div class="field-label">{{ $t('map.stageConfig.dimsLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.dimsHint') }}</div>
                 <div class="row q-gutter-sm q-mt-xs">
-                  <q-input class="col dialog-input" v-model.number="form.width" type="number" label="Largeur" outlined dense dark color="primary">
+                  <q-input class="col dialog-input" v-model.number="form.width" type="number" :label="$t('map.stageConfig.width')" outlined dense dark color="primary">
                     <template #prepend><q-icon name="mdi-arrow-expand-horizontal" color="primary" size="18px" /></template>
                   </q-input>
-                  <q-input class="col dialog-input" v-model.number="form.height" type="number" label="Hauteur" outlined dense dark color="primary">
+                  <q-input class="col dialog-input" v-model.number="form.height" type="number" :label="$t('map.stageConfig.height')" outlined dense dark color="primary">
                     <template #prepend><q-icon name="mdi-arrow-expand-vertical" color="primary" size="18px" /></template>
                   </q-input>
                 </div>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Image de fond</div>
-                <div class="field-hint">Image représentant la carte, utilisée comme fond de la scène.</div>
+                <div class="field-label">{{ $t('map.stageConfig.bgLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.bgHint') }}</div>
                 <div class="image-picker-area">
-                  <q-btn no-caps dense icon="mdi-image-multiple" label="Choisir une carte" class="btn-pick-media" @click="openMediaExplorer = true" />
+                  <q-btn no-caps dense icon="mdi-image-multiple" :label="$t('map.stageConfig.pickMap')" class="btn-pick-media" @click="openMediaExplorer = true" />
                   <q-img
                     v-if="form.mediaFileId"
                     :src="mediaUrl(form.mediaFileId, true)"
@@ -84,16 +84,16 @@
               <div class="form-section">
                 <div class="toggle-row">
                   <div>
-                    <div class="field-label">Lumière directionnelle</div>
-                    <div class="field-hint">Simule soleil/lune/fenêtre. Teinte colorée + gradient d'ombre du côté opposé.</div>
+                    <div class="field-label">{{ $t('map.stageConfig.dirLightLabel') }}</div>
+                    <div class="field-hint">{{ $t('map.stageConfig.dirLightHint') }}</div>
                   </div>
                   <q-toggle v-model="form.globalLightEnabled" color="primary" />
                 </div>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Intensité</div>
-                <div class="field-hint">1.0 = pleine lumière, 0 = obscurité quasi totale. En dessous de 1.0, une zone d'ombre apparaît du côté opposé à la source.</div>
+                <div class="field-label">{{ $t('map.stageConfig.intensityLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.lightIntensityHint') }}</div>
                 <div class="slider-row q-mt-xs">
                   <q-slider v-model.number="form.globalLightIntensity" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
                   <q-input v-model.number="form.globalLightIntensity" type="number" outlined dense dark color="primary" class="dialog-input slider-input" />
@@ -101,8 +101,8 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Couleur de la lumière</div>
-                <div class="field-hint">Blanc = neutre. Bleu = lune. Orange = torche. Rose = magie. La teinte est visible dès que la lumière est activée.</div>
+                <div class="field-label">{{ $t('map.stageConfig.lightColorLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.lightColorHint') }}</div>
                 <div class="color-picker-row q-mt-xs">
                   <div class="color-swatch" :style="{ background: form.globalLightColor }" />
                   <span class="color-value">{{ form.globalLightColor }}</span>
@@ -115,8 +115,8 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Direction de la source (angle)</div>
-                <div class="field-hint">D'où vient la lumière. 0° = haut → ombre en bas. 90° = gauche → ombre à droite. N'a d'effet que si l'intensité &lt; 1.</div>
+                <div class="field-label">{{ $t('map.stageConfig.lightAngleLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.lightAngleHint') }}</div>
                 <q-input v-model.number="form.globalLightAngle" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs">
                   <template #prepend><q-icon name="mdi-angle-right" color="primary" size="18px" /></template>
                 </q-input>
@@ -129,11 +129,11 @@
             <div class="panel-content">
 
               <!-- Visuel -->
-              <div class="ambiance-section-title">Visuel</div>
+              <div class="ambiance-section-title">{{ $t('map.stageConfig.visualTitle') }}</div>
 
               <div class="form-section">
-                <div class="field-label">Couleur dominante</div>
-                <div class="field-hint">Filtre coloré appliqué à la scène (tons froids = nuit, chauds = caverne).</div>
+                <div class="field-label">{{ $t('map.stageConfig.dominantColorLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.dominantColorHint') }}</div>
                 <div class="color-picker-row q-mt-xs">
                   <div class="color-swatch" :style="{ background: form.ambientColor }" />
                   <span class="color-value">{{ form.ambientColor }}</span>
@@ -146,8 +146,8 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Luminosité globale</div>
-                <div class="field-hint">Ajuste la luminosité moyenne de la scène.</div>
+                <div class="field-label">{{ $t('map.stageConfig.brightnessLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.brightnessHint') }}</div>
                 <div class="slider-row q-mt-xs">
                   <q-slider v-model.number="form.ambientBrightness" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
                   <span class="slider-val">{{ Math.round(form.ambientBrightness * 100) }}%</span>
@@ -155,8 +155,8 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Saturation des couleurs</div>
-                <div class="field-hint">Accentue ou atténue les couleurs pour renforcer l'ambiance visuelle.</div>
+                <div class="field-label">{{ $t('map.stageConfig.saturationLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.saturationHint') }}</div>
                 <div class="slider-row q-mt-xs">
                   <q-slider v-model.number="form.ambientSaturation" :min="0" :max="2" :step="0.1" color="primary" class="slider-track" />
                   <span class="slider-val">{{ form.ambientSaturation.toFixed(1) }}</span>
@@ -165,11 +165,11 @@
 
               <!-- Séparateur Son -->
               <div class="ambiance-section-divider" />
-              <div class="ambiance-section-title">Son d'ambiance</div>
+              <div class="ambiance-section-title">{{ $t('map.stageConfig.soundTitle') }}</div>
 
               <div class="form-section">
-                <div class="field-label">Source audio</div>
-                <div class="field-hint">Musique ou ambiance jouée automatiquement quand cette carte est active.</div>
+                <div class="field-label">{{ $t('map.stageConfig.audioSourceLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.audioSourceHint') }}</div>
                 <div class="audio-source-pills q-mt-sm">
                   <button
                     v-for="opt in audioSourceOptions"
@@ -186,13 +186,13 @@
 
               <!-- Fichier audio -->
               <div v-if="form.audioSource === 'file'" class="form-section">
-                <div class="field-label">Fichier audio</div>
-                <div class="field-hint">Sélectionnez un fichier audio depuis la médiathèque (mp3, ogg, wav).</div>
+                <div class="field-label">{{ $t('map.stageConfig.audioFileLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.audioFileHint') }}</div>
                 <div class="image-picker-area q-mt-xs">
-                  <q-btn no-caps dense icon="mdi-music-box-outline" label="Choisir un fichier" class="btn-pick-media" @click="openAudioExplorer = true" />
+                  <q-btn no-caps dense icon="mdi-music-box-outline" :label="$t('map.stageConfig.pickFile')" class="btn-pick-media" @click="openAudioExplorer = true" />
                   <div v-if="form.ambientAudioFileId" class="audio-selected-badge">
                     <q-icon name="mdi-music-note" size="16px" color="primary" />
-                    <span class="audio-selected-name">Fichier sélectionné</span>
+                    <span class="audio-selected-name">{{ $t('map.stageConfig.fileSelected') }}</span>
                     <q-btn flat round dense icon="mdi-close" size="xs" color="grey-5" @click="form.ambientAudioFileId = undefined" />
                   </div>
                   <div v-else class="audio-empty">
@@ -203,8 +203,8 @@
 
               <!-- YouTube -->
               <div v-if="form.audioSource === 'youtube'" class="form-section">
-                <div class="field-label">Lien YouTube</div>
-                <div class="field-hint">URL d'une vidéo ou playlist YouTube. Audio joué en arrière-plan.</div>
+                <div class="field-label">{{ $t('map.stageConfig.youtubeLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.youtubeHint') }}</div>
                 <q-input
                   v-model="form.ambientAudioYoutubeUrl"
                   outlined dense dark color="primary"
@@ -220,7 +220,7 @@
                     class="youtube-thumb"
                     alt="thumbnail"
                   />
-                  <span class="youtube-id">ID : {{ youtubeVideoId }}</span>
+                  <span class="youtube-id">{{ $t('map.stageConfig.youtubeId', { id: youtubeVideoId }) }}</span>
                 </div>
               </div>
 
@@ -229,16 +229,16 @@
                 <div class="form-section">
                   <div class="toggle-row">
                     <div>
-                      <div class="field-label">Lecture en boucle</div>
-                      <div class="field-hint">Rejoue automatiquement le son à la fin. Désactivé = lecture unique.</div>
+                      <div class="field-label">{{ $t('map.stageConfig.loopLabel') }}</div>
+                      <div class="field-hint">{{ $t('map.stageConfig.loopHint') }}</div>
                     </div>
                     <q-toggle v-model="form.ambientAudioLoop" color="primary" />
                   </div>
                 </div>
 
                 <div class="form-section">
-                  <div class="field-label">Volume</div>
-                  <div class="field-hint">Niveau sonore appliqué à la source audio de cette carte.</div>
+                  <div class="field-label">{{ $t('map.stageConfig.volumeLabel') }}</div>
+                  <div class="field-hint">{{ $t('map.stageConfig.volumeHint') }}</div>
                   <div class="slider-row q-mt-xs">
                     <q-slider v-model.number="form.ambientVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
                     <span class="slider-val">{{ Math.round(form.ambientVolume * 100) }}%</span>
@@ -255,8 +255,8 @@
               <div class="form-section">
                 <div class="toggle-row">
                   <div>
-                    <div class="field-label">Brouillard de guerre</div>
-                    <div class="field-hint">Les zones non explorées sont masquées aux joueurs.</div>
+                    <div class="field-label">{{ $t('map.stageConfig.fogLabel') }}</div>
+                    <div class="field-hint">{{ $t('map.stageConfig.fogHint') }}</div>
                   </div>
                   <q-toggle v-model="form.fogEnabled" color="primary" />
                 </div>
@@ -265,25 +265,25 @@
               <div class="form-section">
                 <div class="toggle-row">
                   <div>
-                    <div class="field-label">Exploration progressive</div>
-                    <div class="field-hint">Zones déjà visitées restent visibles hors du champ de vision actuel.</div>
+                    <div class="field-label">{{ $t('map.stageConfig.explorationLabel') }}</div>
+                    <div class="field-hint">{{ $t('map.stageConfig.explorationHint') }}</div>
                   </div>
                   <q-toggle v-model="form.fogExplorationEnabled" color="primary" :disable="!form.fogEnabled" />
                 </div>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Opacités du brouillard</div>
-                <div class="field-hint">0 = transparent, 1 = opaque.</div>
+                <div class="field-label">{{ $t('map.stageConfig.opacitiesLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.opacitiesHint') }}</div>
                 <div class="row q-gutter-sm q-mt-xs">
-                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" label="Non explorée" outlined dark color="primary" v-model.number="form.fogUnexploredOpacity" :disable="!form.fogEnabled" />
-                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" label="Explorée non visible" outlined dark color="primary" v-model.number="form.fogExploredOpacity" :disable="!form.fogEnabled" />
+                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" :label="$t('map.stageConfig.unexplored')" outlined dark color="primary" v-model.number="form.fogUnexploredOpacity" :disable="!form.fogEnabled" />
+                  <q-input class="col dialog-input" dense type="number" step="0.05" min="0" max="1" :label="$t('map.stageConfig.exploredHidden')" outlined dark color="primary" v-model.number="form.fogExploredOpacity" :disable="!form.fogEnabled" />
                 </div>
               </div>
 
               <div class="form-section">
-                <div class="field-label">Couleur du brouillard</div>
-                <div class="field-hint">Teinte masquant les zones non explorées.</div>
+                <div class="field-label">{{ $t('map.stageConfig.fogColorLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.fogColorHint') }}</div>
                 <div class="color-picker-row q-mt-xs" :class="{ 'color-picker-disabled': !form.fogEnabled }">
                   <div class="color-swatch" :style="{ background: form.fogColorHex }" />
                   <span class="color-value">{{ form.fogColorHex }}</span>
@@ -296,17 +296,17 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Résolution (px)</div>
-                <div class="field-hint">Précision de la grille. Valeur plus faible = meilleures performances.</div>
+                <div class="field-label">{{ $t('map.stageConfig.resolutionLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.resolutionHint') }}</div>
                 <q-input v-model.number="form.fogResolution" type="number" outlined dense dark color="primary" class="dialog-input q-mt-xs" :disable="!form.fogEnabled">
                   <template #prepend><q-icon name="mdi-grid" color="primary" size="18px" /></template>
                 </q-input>
               </div>
 
               <div class="danger-zone">
-                <div class="danger-title">Réinitialiser l'exploration</div>
-                <div class="field-hint">Efface l'historique d'exploration de tous les personnages. Irréversible.</div>
-                <q-btn no-caps dense icon="mdi-restart" label="Réinitialiser le brouillard" class="btn-danger q-mt-xs" :disable="!form.fogEnabled || !form.id" @click="onResetFog" />
+                <div class="danger-title">{{ $t('map.stageConfig.dangerTitle') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.dangerHint') }}</div>
+                <q-btn no-caps dense icon="mdi-restart" :label="$t('map.stageConfig.resetBtn')" class="btn-danger q-mt-xs" :disable="!form.fogEnabled || !form.id" @click="onResetFog" />
               </div>
             </div>
           </q-tab-panel>
@@ -316,8 +316,8 @@
             <div class="panel-content">
 
               <div class="form-section">
-                <div class="field-label">Type de météo</div>
-                <div class="field-hint">Effet visuel Pixi.js joué en temps réel sur la carte pour tous les joueurs.</div>
+                <div class="field-label">{{ $t('map.stageConfig.weatherTypeLabel') }}</div>
+                <div class="field-hint">{{ $t('map.stageConfig.weatherTypeHint') }}</div>
                 <q-select
                   v-model="form.weatherType"
                   :options="weatherTypeOptions"
@@ -330,8 +330,8 @@
 
               <template v-if="form.weatherType !== 'none'">
                 <div class="form-section">
-                  <div class="field-label">Intensité</div>
-                  <div class="field-hint">Contrôle la densité des particules et le volume sonore de base.</div>
+                  <div class="field-label">{{ $t('map.stageConfig.intensityLabel') }}</div>
+                  <div class="field-hint">{{ $t('map.stageConfig.weatherIntensityHint') }}</div>
                   <div class="slider-row q-mt-xs">
                     <q-slider v-model.number="form.weatherIntensity" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
                     <span class="slider-val">{{ Math.round(form.weatherIntensity * 100) }}%</span>
@@ -341,16 +341,16 @@
                 <div class="form-section">
                   <div class="toggle-row">
                     <div>
-                      <div class="field-label">Son météo</div>
-                      <div class="field-hint">Joue en boucle un son d'ambiance associé à la météo (3ème couche audio).</div>
+                      <div class="field-label">{{ $t('map.stageConfig.weatherSoundLabel') }}</div>
+                      <div class="field-hint">{{ $t('map.stageConfig.weatherSoundHint') }}</div>
                     </div>
                     <q-toggle v-model="form.weatherSoundEnabled" color="primary" />
                   </div>
                 </div>
 
                 <div v-if="form.weatherSoundEnabled" class="form-section">
-                  <div class="field-label">Volume son météo</div>
-                  <div class="field-hint">Volume de base (multiplié par le volume local du joueur).</div>
+                  <div class="field-label">{{ $t('map.stageConfig.weatherVolumeLabel') }}</div>
+                  <div class="field-hint">{{ $t('map.stageConfig.weatherVolumeHint') }}</div>
                   <div class="slider-row q-mt-xs">
                     <q-slider v-model.number="form.weatherSoundVolume" :min="0" :max="1" :step="0.05" color="primary" class="slider-track" />
                     <span class="slider-val">{{ Math.round(form.weatherSoundVolume * 100) }}%</span>
@@ -360,8 +360,8 @@
 
               <div v-if="form.weatherType === 'none'" class="weather-empty-state">
                 <q-icon name="mdi-weather-sunny" size="36px" class="q-mb-sm" />
-                <div>Aucune météo active</div>
-                <div class="field-hint q-mt-xs">Sélectionnez un type pour activer les effets visuels et sonores.</div>
+                <div>{{ $t('map.stageConfig.weatherEmptyTitle') }}</div>
+                <div class="field-hint q-mt-xs">{{ $t('map.stageConfig.weatherEmptyHint') }}</div>
               </div>
 
             </div>
@@ -371,16 +371,16 @@
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Annuler</button>
-        <q-btn label="Enregistrer" icon="mdi-content-save-outline" no-caps class="btn-submit" :loading="loading" @click="submit" />
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">{{ $t('map.stageConfig.cancel') }}</button>
+        <q-btn :label="$t('map.stageConfig.save')" icon="mdi-content-save-outline" no-caps class="btn-submit" :loading="loading" @click="submit" />
       </div>
     </div>
 
     <q-dialog v-model="openMediaExplorer">
       <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
         <q-tabs v-model="mediaExplorerTab" dense dark align="left" class="picker-tabs">
-          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
-          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+          <q-tab name="media" icon="mdi-folder-multiple-outline" :label="$t('map.stageConfig.tabMedia')" />
+          <q-tab name="resources" icon="mdi-star-outline" :label="$t('map.stageConfig.tabResources')" />
         </q-tabs>
         <q-tab-panels v-model="mediaExplorerTab" animated dark>
           <q-tab-panel name="media" class="q-pa-none">
@@ -404,8 +404,8 @@
     <q-dialog v-model="openAudioExplorer">
       <div style="width: 90rem; max-width: 80vw; background: rgba(14,12,28,0.98); border-radius: 12px; overflow: hidden;">
         <q-tabs v-model="audioExplorerTab" dense dark align="left" class="picker-tabs">
-          <q-tab name="media" icon="mdi-folder-multiple-outline" label="Médias" />
-          <q-tab name="resources" icon="mdi-star-outline" label="Ressources" />
+          <q-tab name="media" icon="mdi-folder-multiple-outline" :label="$t('map.stageConfig.tabMedia')" />
+          <q-tab name="resources" icon="mdi-star-outline" :label="$t('map.stageConfig.tabResources')" />
         </q-tabs>
         <q-tab-panels v-model="audioExplorerTab" animated dark>
           <q-tab-panel name="media" class="q-pa-none">
@@ -432,6 +432,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { MapStore } from 'src/stores/map';
@@ -446,6 +447,7 @@ const props = defineProps<{ stage: Partial<MapStageDto>; idMap?: string; initial
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
+const { t } = useI18n();
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
@@ -453,18 +455,18 @@ const tab = ref<'general' | 'lights' | 'ambiance' | 'fog' | 'weather'>(
   (props.initialTab as 'general' | 'lights' | 'ambiance' | 'fog' | 'weather') ?? 'general'
 );
 
-const weatherTypeOptions = [
-  { label: 'Aucun',                value: 'none',       icon: 'mdi-weather-sunny' },
-  { label: 'Pluie légère',         value: 'rain_light', icon: 'mdi-weather-rainy' },
-  { label: 'Pluie forte',          value: 'rain_heavy', icon: 'mdi-weather-pouring' },
-  { label: 'Orage',                value: 'storm',      icon: 'mdi-weather-lightning-rainy' },
-  { label: 'Brouillard',           value: 'fog',        icon: 'mdi-weather-fog' },
-  { label: 'Vent',                 value: 'wind',       icon: 'mdi-weather-windy' },
-  { label: 'Neige',                value: 'snow',       icon: 'mdi-weather-snowy' },
-  { label: 'Blizzard',             value: 'blizzard',   icon: 'mdi-weather-snowy-heavy' },
-  { label: 'Tempête de sable',     value: 'sandstorm',  icon: 'mdi-weather-dust' },
-  { label: 'Cendres',              value: 'ash',        icon: 'mdi-fire' },
-];
+const weatherTypeOptions = computed(() => [
+  { label: t('game.weather.none'),       value: 'none',       icon: 'mdi-weather-sunny' },
+  { label: t('game.weather.rainLight'),  value: 'rain_light', icon: 'mdi-weather-rainy' },
+  { label: t('game.weather.rainHeavy'),  value: 'rain_heavy', icon: 'mdi-weather-pouring' },
+  { label: t('game.weather.storm'),      value: 'storm',      icon: 'mdi-weather-lightning-rainy' },
+  { label: t('game.weather.fog'),        value: 'fog',        icon: 'mdi-weather-fog' },
+  { label: t('game.weather.wind'),       value: 'wind',       icon: 'mdi-weather-windy' },
+  { label: t('game.weather.snow'),       value: 'snow',       icon: 'mdi-weather-snowy' },
+  { label: t('game.weather.blizzard'),   value: 'blizzard',   icon: 'mdi-weather-snowy-heavy' },
+  { label: t('game.weather.sandstorm'),  value: 'sandstorm',  icon: 'mdi-weather-dust' },
+  { label: t('game.weather.ash'),        value: 'ash',        icon: 'mdi-fire' },
+]);
 const loading = ref(false);
 const openMediaExplorer = ref(false);
 const openAudioExplorer = ref(false);
@@ -479,11 +481,11 @@ const creatingFolder = ref({
   parentId: null as string | null,
 });
 
-const audioSourceOptions = [
-  { value: 'none', label: 'Aucun', icon: 'mdi-volume-off' },
-  { value: 'file', label: 'Fichier', icon: 'mdi-music-box-outline' },
+const audioSourceOptions = computed(() => [
+  { value: 'none', label: t('map.stageConfig.audioNone'), icon: 'mdi-volume-off' },
+  { value: 'file', label: t('map.stageConfig.audioFile'), icon: 'mdi-music-box-outline' },
   { value: 'youtube', label: 'YouTube', icon: 'mdi-youtube' },
-] as const;
+] as const);
 
 type AudioSource = 'none' | 'file' | 'youtube';
 
@@ -603,13 +605,13 @@ function selectAudioFile(mediaFileId: string) {
 
 function onResetFog() {
   dialog.showDialog(
-    'Réinitialiser le brouillard',
-    `Effacer tout l'historique d'exploration du stage '${form.value.name}' pour tous les personnages ? Action irréversible.`,
-    'Réinitialiser',
+    t('map.stageConfig.resetTitle'),
+    t('map.stageConfig.resetMsg', { name: form.value.name }),
+    t('map.stageConfig.resetConfirm'),
     async () => {
       await mapStore.resetExploration(form.value.id);
     },
-    'Réinitialisation...',
+    t('map.stageConfig.resetHeader'),
   );
 }
 

@@ -4,8 +4,8 @@
       <q-avatar color="primary" text-color="white" size="32px">{{ stage.level }}</q-avatar>
     </q-item-section>
     <q-item-section>
-      <div class="text-subtitle2">{{ stage.name || 'Sans nom' }}</div>
-      <div class="text-caption text-grey-5">Niveau {{ stage.level }}</div>
+      <div class="text-subtitle2">{{ stage.name || $t('map.stageItem.unnamed') }}</div>
+      <div class="text-caption text-grey-5">{{ $t('map.stageItem.level', { level: stage.level }) }}</div>
     </q-item-section>
     <q-item-section side class="row no-wrap items-center q-gutter-xs">
       <q-btn flat round dense size="sm" icon="arrow_upward" color="accent" :disable="disableUp" @click="$emit('move-up')" />
@@ -15,11 +15,11 @@
       <q-list dense>
         <q-item clickable v-close-popup @click="onConfigure">
           <q-item-section avatar><q-icon name="settings" /></q-item-section>
-          <q-item-section>Configurer</q-item-section>
+          <q-item-section>{{ $t('map.actions.configure') }}</q-item-section>
         </q-item>
         <q-item class="text-negative" clickable v-close-popup @click="onDelete">
           <q-item-section avatar><q-icon name="delete" /></q-item-section>
-          <q-item-section>Supprimer</q-item-section>
+          <q-item-section>{{ $t('map.actions.delete') }}</q-item-section>
         </q-item>
       </q-list>
     </q-menu>
@@ -41,10 +41,12 @@ const emit = defineEmits<{
   (e: 'deleted', id?: string): void;
 }>();
 
+import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import dialog from 'src/plugin/dialog';
 import MapStageConfigDialog from './MapStageConfigDialog.vue';
+const { t } = useI18n();
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 
@@ -55,14 +57,14 @@ function onDelete() {
     return;
   }
   dialog.showDialog(
-    'Attention',
-    `Voulez-vous supprimer la carte '${props.stage.name || ''}' ?`,
-    'Confirmer et supprimer',
+    t('map.actions.warning'),
+    t('map.stageItem.deleteMsg', { name: props.stage.name || '' }),
+    t('map.actions.confirmDelete'),
     async () => {
       await mapStore.deleteStage(id, campaignStore.currentCampaignId as string);
       emit('deleted', id);
     },
-    'Suppression de la carte',
+    t('map.stageItem.deleteHeader'),
   );
 }
 

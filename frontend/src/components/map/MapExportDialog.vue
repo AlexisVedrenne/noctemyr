@@ -8,7 +8,7 @@
           <q-icon name="mdi-map-outline" size="16px" />
         </div>
         <div class="header-info">
-          <div class="header-title">Export / Import de cartes</div>
+          <div class="header-title">{{ $t('map.exportDialog.title') }}</div>
           <div class="header-subtitle">{{ campaign.currentCampaign?.name }}</div>
         </div>
         <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" class="close-btn" @click="onDialogCancel" />
@@ -16,8 +16,8 @@
 
       <div class="dialog-tabs">
         <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
-          <q-tab name="export" icon="mdi-export" label="Exporter" />
-          <q-tab name="import" icon="mdi-import" label="Importer" />
+          <q-tab name="export" icon="mdi-export" :label="$t('map.exportDialog.tabExport')" />
+          <q-tab name="import" icon="mdi-import" :label="$t('map.exportDialog.tabImport')" />
         </q-tabs>
       </div>
 
@@ -27,7 +27,7 @@
           <!-- ── Export ── -->
           <q-tab-panel name="export">
             <div class="section-hint">
-              Sélectionnez les cartes à inclure dans l'archive ZIP (fond, étages, murs, lumières, portails, audio).
+              {{ $t('map.exportDialog.exportHint') }}
             </div>
 
             <div class="map-list">
@@ -54,21 +54,21 @@
                   <q-icon v-else name="mdi-map" size="14px" class="thumb-icon" />
                 </div>
                 <div class="map-name">{{ m.name }}</div>
-                <div class="map-stages">{{ m.stages?.length ?? 0 }} étage{{ (m.stages?.length ?? 0) !== 1 ? 's' : '' }}</div>
+                <div class="map-stages">{{ $t('map.exportDialog.stageCount', m.stages?.length ?? 0) }}</div>
               </label>
 
-              <div v-if="!mapStore.maps.length" class="empty-hint">Aucune carte dans cette campagne.</div>
+              <div v-if="!mapStore.maps.length" class="empty-hint">{{ $t('map.exportDialog.noMaps') }}</div>
             </div>
 
             <div class="select-row">
-              <button class="link-btn" @click="selectAll">Tout sélectionner</button>
+              <button class="link-btn" @click="selectAll">{{ $t('map.exportDialog.selectAll') }}</button>
               <span class="sep">·</span>
-              <button class="link-btn" @click="selectNone">Aucun</button>
+              <button class="link-btn" @click="selectNone">{{ $t('map.exportDialog.selectNone') }}</button>
               <span class="count">{{ selectedMapIds.length }} / {{ mapStore.maps.length }}</span>
             </div>
 
             <div class="actions">
-              <button class="btn-cancel" @click="onDialogCancel">Annuler</button>
+              <button class="btn-cancel" @click="onDialogCancel">{{ $t('map.exportDialog.cancel') }}</button>
               <button
                 class="btn-submit"
                 :disabled="selectedMapIds.length === 0 || exportLoading"
@@ -76,16 +76,14 @@
               >
                 <q-spinner v-if="exportLoading" size="14px" />
                 <q-icon v-else name="mdi-download" size="16px" />
-                Exporter
+                {{ $t('map.exportDialog.tabExport') }}
               </button>
             </div>
           </q-tab-panel>
 
           <!-- ── Import ── -->
           <q-tab-panel name="import">
-            <div class="section-hint">
-              Importez un fichier <code>.zip</code> exporté depuis Noctaris. Les cartes et leurs ressources seront recréées dans cette campagne.
-            </div>
+            <div class="section-hint" v-html="$t('map.exportDialog.importHint')" />
 
             <div class="dropzone" :class="{ 'dropzone--over': dragOver }"
               @dragenter.prevent="dragOver = true"
@@ -95,25 +93,25 @@
               @click="fileInput?.click()"
             >
               <q-icon name="mdi-file-import-outline" size="32px" class="drop-icon" />
-              <div class="drop-label">Glissez un .zip ici ou cliquez pour choisir</div>
+              <div class="drop-label">{{ $t('map.exportDialog.dropLabel') }}</div>
               <div v-if="importFile" class="drop-file">{{ importFile.name }}</div>
             </div>
             <input ref="fileInput" type="file" accept=".zip" class="hidden-input" @change="onFileChange" />
 
             <!-- Result -->
             <div v-if="importResult" class="import-result">
-              <div class="result-row"><q-icon name="mdi-map-outline" size="14px" /> {{ importResult.mapsImported }} carte{{ importResult.mapsImported !== 1 ? 's' : '' }}</div>
-              <div class="result-row"><q-icon name="mdi-layers-outline" size="14px" /> {{ importResult.stagesImported }} étage{{ importResult.stagesImported !== 1 ? 's' : '' }}</div>
-              <div class="result-row"><q-icon name="mdi-wall" size="14px" /> {{ importResult.wallsImported }} mur{{ importResult.wallsImported !== 1 ? 's' : '' }}</div>
-              <div class="result-row"><q-icon name="mdi-lightbulb-outline" size="14px" /> {{ importResult.lightsImported }} lumière{{ importResult.lightsImported !== 1 ? 's' : '' }}</div>
-              <div class="result-row"><q-icon name="mdi-image-outline" size="14px" /> {{ importResult.mediaFilesImported }} fichier{{ importResult.mediaFilesImported !== 1 ? 's' : '' }} média</div>
+              <div class="result-row"><q-icon name="mdi-map-outline" size="14px" /> {{ $t('map.exportDialog.resultMaps', importResult.mapsImported) }}</div>
+              <div class="result-row"><q-icon name="mdi-layers-outline" size="14px" /> {{ $t('map.exportDialog.resultStages', importResult.stagesImported) }}</div>
+              <div class="result-row"><q-icon name="mdi-wall" size="14px" /> {{ $t('map.exportDialog.resultWalls', importResult.wallsImported) }}</div>
+              <div class="result-row"><q-icon name="mdi-lightbulb-outline" size="14px" /> {{ $t('map.exportDialog.resultLights', importResult.lightsImported) }}</div>
+              <div class="result-row"><q-icon name="mdi-image-outline" size="14px" /> {{ $t('map.exportDialog.resultMedia', importResult.mediaFilesImported) }}</div>
               <div v-for="w in importResult.warnings" :key="w" class="result-warning">
                 <q-icon name="mdi-alert-outline" size="13px" /> {{ w }}
               </div>
             </div>
 
             <div class="actions">
-              <button class="btn-cancel" @click="onDialogCancel">{{ importResult ? 'Fermer' : 'Annuler' }}</button>
+              <button class="btn-cancel" @click="onDialogCancel">{{ importResult ? $t('map.exportDialog.close') : $t('map.exportDialog.cancel') }}</button>
               <button
                 v-if="!importResult"
                 class="btn-submit"
@@ -122,7 +120,7 @@
               >
                 <q-spinner v-if="importLoading" size="14px" />
                 <q-icon v-else name="mdi-upload" size="16px" />
-                Importer
+                {{ $t('map.exportDialog.tabImport') }}
               </button>
             </div>
           </q-tab-panel>

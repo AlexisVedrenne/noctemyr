@@ -8,7 +8,7 @@
           <q-icon name="mdi-map-outline" size="16px" />
         </div>
         <div class="header-info">
-          <div class="header-title">Configurer la scène</div>
+          <div class="header-title">{{ $t('map.config.title') }}</div>
           <div class="header-subtitle">{{ map?.name }}</div>
         </div>
         <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="onDialogCancel" :disable="loading" />
@@ -16,8 +16,8 @@
 
       <div class="dialog-tabs">
         <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
-          <q-tab name="general" icon="mdi-tune-variant" label="Général" />
-          <q-tab name="stages" icon="mdi-map-outline" label="Cartes" />
+          <q-tab name="general" icon="mdi-tune-variant" :label="$t('map.config.tabGeneral')" />
+          <q-tab name="stages" icon="mdi-map-outline" :label="$t('map.config.tabStages')" />
         </q-tabs>
       </div>
 
@@ -27,13 +27,13 @@
           <q-tab-panel name="general">
             <div class="panel-content">
               <div class="form-section">
-                <div class="field-label">Nom de la scène</div>
-                <div class="field-hint">Visible dans la liste des scènes et sur les interfaces de jeu.</div>
+                <div class="field-label">{{ $t('map.config.nameLabel') }}</div>
+                <div class="field-hint">{{ $t('map.config.nameHint') }}</div>
                 <q-input
                   v-model="form.name"
                   outlined dense dark color="primary"
                   class="dialog-input q-mt-xs"
-                  :rules="[(val) => !!val || 'Nom requis.']"
+                  :rules="[(val) => !!val || $t('map.form.nameRequired')]"
                 >
                   <template #prepend>
                     <q-icon name="mdi-movie-open-outline" color="primary" size="18px" />
@@ -42,8 +42,8 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Description</div>
-                <div class="field-hint">Informations générales sur la scène (ambiance, contexte, remarques...).</div>
+                <div class="field-label">{{ $t('map.form.descriptionInput') }}</div>
+                <div class="field-hint">{{ $t('map.config.descriptionHint') }}</div>
                 <q-input
                   v-model="form.description"
                   type="textarea"
@@ -58,14 +58,14 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Taille de la grille (px)</div>
-                <div class="field-hint">Taille en pixels d'une cellule. Plus la valeur est élevée, plus la grille est large à l'écran.</div>
+                <div class="field-label">{{ $t('map.config.gridSizeLabel') }}</div>
+                <div class="field-hint">{{ $t('map.config.gridSizeHint') }}</div>
                 <q-input
                   v-model.number="form.gridSize"
                   type="number"
                   outlined dense dark color="primary"
                   class="dialog-input q-mt-xs"
-                  :rules="[(val) => !!val || 'Taille requise.']"
+                  :rules="[(val) => !!val || $t('map.form.gridSizeRequired')]"
                 >
                   <template #prepend>
                     <q-icon name="mdi-grid" color="primary" size="18px" />
@@ -74,11 +74,11 @@
               </div>
 
               <div class="form-section">
-                <div class="field-label">Affichage de la grille</div>
-                <div class="field-hint">Afficher ou masquer les lignes de la grille sur la carte.</div>
+                <div class="field-label">{{ $t('map.config.showGridLabel') }}</div>
+                <div class="field-hint">{{ $t('map.config.showGridHint') }}</div>
                 <q-toggle
                   v-model="form.showGrid"
-                  label="Afficher la grille"
+                  :label="$t('map.config.showGridToggle')"
                   color="primary"
                   class="q-mt-xs"
                 />
@@ -91,11 +91,11 @@
             <div class="panel-content">
               <div class="stages-header">
                 <div>
-                  <div class="field-label">Cartes associées</div>
-                  <div class="field-hint">Chaque scène peut contenir plusieurs cartes représentant différents lieux ou états.</div>
+                  <div class="field-label">{{ $t('map.config.stagesLabel') }}</div>
+                  <div class="field-hint">{{ $t('map.config.stagesHint') }}</div>
                 </div>
                 <q-btn
-                  label="Ajouter"
+                  :label="$t('map.config.add')"
                   icon="mdi-plus"
                   no-caps dense size="sm"
                   class="btn-add-stage"
@@ -119,7 +119,7 @@
 
               <div v-else class="empty-state">
                 <q-icon name="mdi-map-outline" size="32px" class="empty-icon" />
-                <div>Aucune carte enregistrée</div>
+                <div>{{ $t('map.config.emptyStages') }}</div>
               </div>
             </div>
           </q-tab-panel>
@@ -127,9 +127,9 @@
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">Fermer</button>
+        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">{{ $t('map.config.close') }}</button>
         <q-btn
-          label="Enregistrer"
+          :label="$t('map.config.save')"
           icon="mdi-content-save-outline"
           no-caps
           class="btn-submit"
