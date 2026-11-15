@@ -65,9 +65,11 @@ export const JournalStore = defineStore('journal', {
       }
     },
 
+    // Upsert: players only receive an entry once it becomes public, so an update can be the first time they see it.
     replaceEntry(entry: JournalEntryDto) {
       const idx = this.entries.findIndex((e) => e.id === entry.id);
       if (idx !== -1) this.entries[idx] = entry;
+      else this.addEntry(entry);
     },
 
     removeEntry(id: string) {

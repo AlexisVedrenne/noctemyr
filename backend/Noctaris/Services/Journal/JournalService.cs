@@ -3,6 +3,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.JournalRepo;
+using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.Journal
@@ -12,22 +13,26 @@ namespace Noctaris.Services.Journal
         private readonly IJournalRepository _repo;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
+        private readonly ICampaignAccessService _access;
 
-        public JournalService(IJournalRepository repo, IMapper mapper, IRealtimeNotifier realtime)
+        public JournalService(IJournalRepository repo, IMapper mapper, IRealtimeNotifier realtime, ICampaignAccessService access)
         {
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
+            _access = access;
         }
 
-        public async Task<ICollection<JournalEntryDto>> FetchByCampaignAsync(Guid campaignId, bool isMJ)
+        public async Task<ICollection<JournalEntryDto>> FetchByCampaignAsync(Guid campaignId, Guid userId)
         {
-            var entries = await _repo.FetchByCampaignAsync(campaignId, publicOnly: !isMJ);
+            var isGm = await _access.EnsureMemberAsync(campaignId, userId);
+            var entries = await _repo.FetchByCampaignAsync(campaignId, publicOnly: !isGm);
             return _mapper.Map<ICollection<JournalEntryDto>>(entries);
         }
 
         public async Task<JournalEntryDto> CreateAsync(CreateJournalEntryDto dto, Guid authorId, string? originClientId)
         {
+            await _access.EnsureGameMasterAsync(dto.CampaignId, authorId);
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
 
@@ -52,10 +57,11 @@ namespace Noctaris.Services.Journal
             return result;
         }
 
-        public async Task<JournalEntryDto> UpdateAsync(UpdateJournalEntryDto dto, string? originClientId)
+        public async Task<JournalEntryDto> UpdateAsync(UpdateJournalEntryDto dto, Guid userId, string? originClientId)
         {
             var entry = await _repo.FetchByIdAsync(dto.Id)
                 ?? throw new AppException("Entrée introuvable.", 404);
+            await _access.EnsureGameMasterAsync(entry.CampaignId, userId);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
@@ -73,10 +79,11 @@ namespace Noctaris.Services.Journal
             return result;
         }
 
-        public async Task DeleteAsync(Guid id, string? originClientId)
+        public async Task DeleteAsync(Guid id, Guid userId, string? originClientId)
         {
             var entry = await _repo.FetchByIdAsync(id)
                 ?? throw new AppException("Entrée introuvable.", 404);
+            await _access.EnsureGameMasterAsync(entry.CampaignId, userId);
 
             var campaignId = entry.CampaignId.ToString();
             await _repo.DeleteAsync(entry);

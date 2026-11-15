@@ -31,12 +31,15 @@ export const MapPinStore = defineStore('mapPin', {
     },
     addPin(stageId: string, pin: MapPinDto) {
       if (!this.pinsByStage[stageId]) this.pinsByStage[stageId] = [];
+      if (this.pinsByStage[stageId].some((p) => p.id === pin.id)) return;
       this.pinsByStage[stageId].push(pin);
     },
+    // Upsert: players only receive a hidden pin once it is revealed, so an update can be the first time they see it.
     updatePin(stageId: string, pin: MapPinDto) {
       const arr = this.pinsByStage[stageId] || [];
       const idx = arr.findIndex((p) => p.id === pin.id);
       if (idx !== -1) arr[idx] = pin;
+      else this.addPin(stageId, pin);
     },
     removePin(stageId: string, pinId: string) {
       const arr = this.pinsByStage[stageId] || [];

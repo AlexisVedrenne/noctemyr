@@ -50,7 +50,7 @@ namespace Noctaris.Services.Realtime
         Task BroadcastMapPinCreated(string stageId, MapPinDto pin, string originClientId);
         Task BroadcastMapPinUpdated(string stageId, MapPinDto pin, string originClientId);
         Task BroadcastMapPinDeleted(string stageId, string pinId, string originClientId);
-        Task BroadcastMapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
+        Task BroadcastMapPinVisibilityChanged(string stageId, MapPinDto pin, string originClientId);
         //Fog
         Task BroadcastFogReset(string stageId);
         //Condition

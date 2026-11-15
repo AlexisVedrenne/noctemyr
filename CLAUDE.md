@@ -31,7 +31,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 ## Architecture backend
 
 ```
-Controllers/     → 25 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, DebugRealtime, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
+Controllers/     → 24 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
 Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (inclut murs/lumières/portails), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
 GameSystems/     → IGameSystem, GameSystemRegistry, SimpleJdr / Vestigia / LesCendres GameSystem
 Repositories/    → Couche data access (pattern Repository)
@@ -94,6 +94,9 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `StageActivated(campaignId, MapStageDto, originClientId)`
 
 `originClientId` = header `X-Client-Id` pour éviter l'écho.
+
+**Contrôle d'accès (nov 2026)** : `ICampaignAccessService` (`Services/Access/`) = source unique « membre / MJ » (rôle `CampaignUserRole` ou propriétaire du monde). Le hub refuse `JoinStage`/`JoinCampaign`/`RequestStageSnapshot` aux non-membres et ignore les `Send*` hors scène autorisée ; l'expéditeur des pings/règles vient de l'identité JWT, jamais du client.
+Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `:players`. **Toute donnée réservée au MJ doit être envoyée au sous-groupe `:gm`, jamais au groupe commun** (filtrer côté client ne protège rien). Appliqué : journal privé, épingles cachées non interactives (les cachées cliquables/à l'approche restent envoyées aux joueurs, révélées côté client).
 
 ---
 

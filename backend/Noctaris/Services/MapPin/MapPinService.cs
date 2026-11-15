@@ -3,6 +3,7 @@ using Noctaris.DTOs.MapPin;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MapPinRepo;
+using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.MapPinService
@@ -12,20 +13,23 @@ namespace Noctaris.Services.MapPinService
         private readonly IMapPinRepository _repo;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
+        private readonly ICampaignAccessService _access;
 
-        public MapPinService(IMapPinRepository repo, IMapper mapper, IRealtimeNotifier realtime)
+        public MapPinService(IMapPinRepository repo, IMapper mapper, IRealtimeNotifier realtime, ICampaignAccessService access)
         {
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
+            _access = access;
         }
 
-        public async Task<ICollection<MapPinDto>> FetchAllByStage(Guid stageId)
+        public async Task<ICollection<MapPinDto>> FetchAllByStage(Guid stageId, Guid userId)
         {
             try
             {
-                var pins = await _repo.FetchAllByStageAsync(stageId);
-                return _mapper.Map<ICollection<MapPinDto>>(pins);
+                var (_, isGm) = await _access.EnsureStageMemberAsync(stageId, userId);
+                var pins = _mapper.Map<ICollection<MapPinDto>>(await _repo.FetchAllByStageAsync(stageId));
+                return isGm ? pins : pins.Where(RealtimeNotifier.IsPinSentToPlayers).ToList();
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de récupérer les épingles.", ex); }
@@ -35,6 +39,7 @@ namespace Noctaris.Services.MapPinService
         {
             try
             {
+                await _access.EnsureStageGameMasterAsync(dto.MapStageId, authorId);
                 var pin = new MapPin
                 {
                     MapStageId = dto.MapStageId,
@@ -68,12 +73,13 @@ namespace Noctaris.Services.MapPinService
             catch (Exception ex) { throw new Exception("Impossible de créer l'épingle.", ex); }
         }
 
-        public async Task<MapPinDto> Update(Guid id, UpdateMapPinDto dto, string? originClientId)
+        public async Task<MapPinDto> Update(Guid id, UpdateMapPinDto dto, Guid userId, string? originClientId)
         {
             try
             {
                 var pin = await _repo.FetchByIdAsync(id)
                     ?? throw new AppException("Épingle introuvable.", 404);
+                await _access.EnsureStageGameMasterAsync(pin.MapStageId, userId);
 
                 pin.PosX = dto.PosX;
                 pin.PosY = dto.PosY;
@@ -102,12 +108,13 @@ namespace Noctaris.Services.MapPinService
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour l'épingle.", ex); }
         }
 
-        public async Task Delete(Guid id, string? originClientId)
+        public async Task Delete(Guid id, Guid userId, string? originClientId)
         {
             try
             {
                 var pin = await _repo.FetchByIdAsync(id)
                     ?? throw new AppException("Épingle introuvable.", 404);
+                await _access.EnsureStageGameMasterAsync(pin.MapStageId, userId);
 
                 var stageId = pin.MapStageId.ToString();
                 await _repo.DeleteAsync(pin);
@@ -119,19 +126,20 @@ namespace Noctaris.Services.MapPinService
             catch (Exception ex) { throw new Exception("Impossible de supprimer l'épingle.", ex); }
         }
 
-        public async Task SetVisibility(Guid id, bool isVisible, string? originClientId)
+        public async Task SetVisibility(Guid id, bool isVisible, Guid userId, string? originClientId)
         {
             try
             {
                 var pin = await _repo.FetchByIdAsync(id)
                     ?? throw new AppException("Épingle introuvable.", 404);
+                await _access.EnsureStageGameMasterAsync(pin.MapStageId, userId);
 
                 pin.IsVisibleToPlayers = isVisible;
                 pin.UpdatedAt = DateTime.UtcNow;
                 await _repo.UpdateAsync(pin);
 
                 if (originClientId != null)
-                    await _realtime.BroadcastMapPinVisibilityChanged(pin.MapStageId.ToString(), id.ToString(), isVisible, originClientId);
+                    await _realtime.BroadcastMapPinVisibilityChanged(pin.MapStageId.ToString(), _mapper.Map<MapPinDto>(pin), originClientId);
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de modifier la visibilité de l'épingle.", ex); }
@@ -143,6 +151,7 @@ namespace Noctaris.Services.MapPinService
             {
                 var pin = await _repo.FetchByIdAsync(id)
                     ?? throw new AppException("Épingle introuvable.", 404);
+                await _access.EnsureStageMemberAsync(pin.MapStageId, userId);
 
                 var log = new MapPinTriggerLog
                 {

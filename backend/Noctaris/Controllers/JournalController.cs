@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
-using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Services.Journal;
 using System.Security.Claims;
 
@@ -11,12 +10,9 @@ using System.Security.Claims;
 public class JournalController : ControllerBase
 {
     private readonly IJournalService _journalService;
-    private readonly ICampaignRepository _campaignRepo;
-
-    public JournalController(IJournalService journalService, ICampaignRepository campaignRepo)
+    public JournalController(IJournalService journalService)
     {
         _journalService = journalService;
-        _campaignRepo = campaignRepo;
     }
 
     [HttpGet("campaign/{campaignId}")]
@@ -26,9 +22,7 @@ public class JournalController : ControllerBase
         try
         {
             var userId = GetUserId();
-            var role = await _campaignRepo.GetUserRoleAsync(campaignId, userId);
-            var isMJ = role != null && role.Name == CampaignRole.GameMaster;
-            var entries = await _journalService.FetchByCampaignAsync(campaignId, isMJ);
+            var entries = await _journalService.FetchByCampaignAsync(campaignId, userId);
             return Ok(entries);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -56,8 +50,9 @@ public class JournalController : ControllerBase
     {
         try
         {
+            var userId = GetUserId();
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            var result = await _journalService.UpdateAsync(dto, originClientId);
+            var result = await _journalService.UpdateAsync(dto, userId, originClientId);
             return Ok(new { dto = result, message = "Entrée mise à jour." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -70,8 +65,9 @@ public class JournalController : ControllerBase
     {
         try
         {
+            var userId = GetUserId();
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            await _journalService.DeleteAsync(id, originClientId);
+            await _journalService.DeleteAsync(id, userId, originClientId);
             return Ok(new { message = "Entrée supprimée." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }

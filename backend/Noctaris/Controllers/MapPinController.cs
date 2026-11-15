@@ -22,7 +22,8 @@ public class MapPinController : ControllerBase
     {
         try
         {
-            var result = await _service.FetchAllByStage(stageId);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _service.FetchAllByStage(stageId, userId);
             return Ok(result);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -51,7 +52,8 @@ public class MapPinController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            var result = await _service.Update(id, dto, originClientId);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _service.Update(id, dto, userId, originClientId);
             return Ok(result);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -65,7 +67,8 @@ public class MapPinController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            await _service.Delete(id, originClientId);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _service.Delete(id, userId, originClientId);
             return Ok(new { message = "Épingle supprimée." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -79,7 +82,8 @@ public class MapPinController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            await _service.SetVisibility(id, dto.IsVisible, originClientId);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _service.SetVisibility(id, dto.IsVisible, userId, originClientId);
             return Ok(new { message = "Visibilité mise à jour." });
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }

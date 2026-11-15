@@ -7,6 +7,7 @@ using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Playlist;
+using Noctaris.Services.Access;
 using Noctaris.Services.MapService;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.StageSnapshot;
@@ -99,84 +100,121 @@ namespace Noctaris.Hubs
         Task PlayerStoppedSpeaking(string stageId, string userId);
     }
 
+    /// <summary>
+    /// SignalR group names. Every stage/campaign has a shared group plus a
+    /// role sub-group so GM-only payloads (private journal, hidden pins) never
+    /// reach player sockets.
+    /// </summary>
+    public static class HubGroups
+    {
+        public static string Stage(string stageId) => $"stage:{stageId}";
+        public static string StageGm(string stageId) => $"stage:{stageId}:gm";
+        public static string StagePlayers(string stageId) => $"stage:{stageId}:players";
+        public static string Campaign(string campaignId) => $"campaign:{campaignId}";
+        public static string CampaignGm(string campaignId) => $"campaign:{campaignId}:gm";
+        public static string CampaignPlayers(string campaignId) => $"campaign:{campaignId}:players";
+        public static string User(string userId) => $"user:{userId}";
+    }
+
     [Authorize]
     public sealed class GameHub : Hub<IGameClient>
     {
-        private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
         private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
         private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _campaignActiveUsers = new();
+        // connectionId -> (stageId -> isGameMaster). Cache of stages this connection is authorized on.
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, bool>> _connectionStages = new();
 
         private readonly ITokenService _tokenService;
         private readonly IMapService _mapService;
         private readonly IStageSnapshotCache _snapshotCache;
+        private readonly ICampaignAccessService _access;
 
-        public GameHub(ITokenService tokenService, IMapService mapService, IStageSnapshotCache snapshotCache)
+        public GameHub(ITokenService tokenService, IMapService mapService, IStageSnapshotCache snapshotCache, ICampaignAccessService access)
         {
             _tokenService = tokenService;
             _mapService = mapService;
             _snapshotCache = snapshotCache;
+            _access = access;
         }
 
         public override async Task OnConnectedAsync()
         {
             var userId = Context.UserIdentifier;
             if (!string.IsNullOrEmpty(userId))
-                await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+                await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.User(userId));
             await base.OnConnectedAsync();
         }
 
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
             _lastRulerTick.TryRemove(Context.ConnectionId, out _);
+            _connectionStages.TryRemove(Context.ConnectionId, out _);
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
             {
                 var userId = Context.UserIdentifier ?? "";
                 if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
                     users.TryRemove(userId, out _);
-                await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
+                await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
             }
             await base.OnDisconnectedAsync(exception);
         }
 
         public async Task JoinStage(string stageId)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("stage",stageId));
+            var isGm = await AuthorizeStageAsync(stageId)
+                ?? throw new HubException("Accès refusé à cette scène.");
+            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
+            await Groups.AddToGroupAsync(Context.ConnectionId, isGm ? HubGroups.StageGm(stageId) : HubGroups.StagePlayers(stageId));
         }
 
         public async Task LeaveStage(string stageId)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-                await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("stage", stageId));
+            if (string.IsNullOrWhiteSpace(stageId)) return;
+            if (Guid.TryParse(stageId, out var id) && _connectionStages.TryGetValue(Context.ConnectionId, out var stages))
+                stages.TryRemove(id, out _);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StageGm(stageId));
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StagePlayers(stageId));
         }
+
         public async Task JoinCampaign(string campaignId)
         {
-            if (string.IsNullOrWhiteSpace(campaignId)) return;
+            if (!Guid.TryParse(campaignId, out var id) || !TryGetUserId(out var userGuid)
+                || !await _access.IsMemberAsync(id, userGuid))
+                throw new HubException("Accès refusé à cette campagne.");
+
+            var isGm = await _access.IsGameMasterAsync(id, userGuid);
             _connectionCampaign[Context.ConnectionId] = campaignId;
-            await Groups.AddToGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Campaign(campaignId));
+            await Groups.AddToGroupAsync(Context.ConnectionId, isGm ? HubGroups.CampaignGm(campaignId) : HubGroups.CampaignPlayers(campaignId));
+
             var userId = Context.UserIdentifier ?? "";
             var users = _campaignActiveUsers.GetOrAdd(campaignId, _ => new ConcurrentDictionary<string, byte>());
             var snapshot = users.Keys.ToList();
             await Clients.Caller.ConnectedUsersSnapshot(campaignId, snapshot);
             users.TryAdd(userId, 0);
-            await Clients.OthersInGroup(GroupName("campaign", campaignId)).UserConnected(campaignId, userId);
+            await Clients.OthersInGroup(HubGroups.Campaign(campaignId)).UserConnected(campaignId, userId);
         }
 
         public async Task LeaveCampaign(string campaignId)
         {
             if (string.IsNullOrWhiteSpace(campaignId)) return;
             _connectionCampaign.TryRemove(Context.ConnectionId, out _);
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName("campaign", campaignId));
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Campaign(campaignId));
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.CampaignGm(campaignId));
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.CampaignPlayers(campaignId));
             var userId = Context.UserIdentifier ?? "";
             if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
                 users.TryRemove(userId, out _);
-            await Clients.Group(GroupName("campaign", campaignId)).UserDisconnected(campaignId, userId);
+            await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
         }
 
         public async Task RequestStageSnapshot(string stageId)
         {
-            if (string.IsNullOrWhiteSpace(stageId) || !Guid.TryParse(stageId, out var id)) return;
+            if (await AuthorizeStageAsync(stageId) is null)
+                throw new HubException("Accès refusé à cette scène.");
+            var id = Guid.Parse(stageId);
 
             var cached = await _snapshotCache.GetAsync(stageId);
             if (cached is not null)
@@ -193,48 +231,68 @@ namespace Noctaris.Hubs
             await Clients.Caller.StageSnapshot(stageId, payload);
         }
 
+        // senderName / senderId stay in the signature for client compatibility,
+        // but the server always broadcasts the authenticated identity (no spoofing).
         public async Task SendPing(string stageId, float x, float y, string senderName, string senderId)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-                await Clients.Group(GroupName("stage", stageId)).PingReceived(stageId, x, y, senderName, senderId);
+            if (await AuthorizeStageAsync(stageId) is null) return;
+            var userId = Context.UserIdentifier ?? "";
+            var name = Context.User?.Identity?.Name ?? senderName;
+            await Clients.Group(HubGroups.Stage(stageId)).PingReceived(stageId, x, y, name, userId);
         }
 
         public async Task SendRuler(string stageId, float? fromX, float? fromY, float? toX, float? toY, string senderName, string senderColor)
         {
-            if (string.IsNullOrWhiteSpace(stageId)) return;
             var now = Environment.TickCount64;
             var last = _lastRulerTick.GetOrAdd(Context.ConnectionId, 0L);
             if (now - last < 80) return; // ~12 Hz max
             _lastRulerTick[Context.ConnectionId] = now;
+            if (await AuthorizeStageAsync(stageId) is null) return;
             var senderId = Context.UserIdentifier ?? "";
-            await Clients.Group(GroupName("stage", stageId)).RulerUpdated(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
+            var name = Context.User?.Identity?.Name ?? senderName;
+            await Clients.Group(HubGroups.Stage(stageId)).RulerUpdated(stageId, senderId, name, senderColor, fromX, fromY, toX, toY);
         }
 
         public async Task SendDrawing(string stageId, float[] points, string senderColor)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-            {
-                var senderId = Context.UserIdentifier ?? "";
-                await Clients.Group(GroupName("stage", stageId)).DrawingReceived(stageId, senderId, senderColor, points);
-            }
+            if (await AuthorizeStageAsync(stageId) is null) return;
+            var senderId = Context.UserIdentifier ?? "";
+            await Clients.Group(HubGroups.Stage(stageId)).DrawingReceived(stageId, senderId, senderColor, points);
         }
 
         public async Task SendSpeaking(string stageId, string tokenId)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-            {
-                var userId = Context.UserIdentifier ?? "";
-                await Clients.Group(GroupName("stage", stageId)).PlayerSpeaking(stageId, userId, tokenId);
-            }
+            if (await AuthorizeStageAsync(stageId) is null) return;
+            var userId = Context.UserIdentifier ?? "";
+            await Clients.Group(HubGroups.Stage(stageId)).PlayerSpeaking(stageId, userId, tokenId);
         }
 
         public async Task SendStoppedSpeaking(string stageId)
         {
-            if (!string.IsNullOrWhiteSpace(stageId))
-            {
-                var userId = Context.UserIdentifier ?? "";
-                await Clients.Group(GroupName("stage", stageId)).PlayerStoppedSpeaking(stageId, userId);
-            }
+            if (await AuthorizeStageAsync(stageId) is null) return;
+            var userId = Context.UserIdentifier ?? "";
+            await Clients.Group(HubGroups.Stage(stageId)).PlayerStoppedSpeaking(stageId, userId);
         }
+
+        /// <summary>
+        /// Returns whether the caller is GM on the stage's campaign, or null if they have no access.
+        /// Cached per connection: only the first call per stage hits the database.
+        /// </summary>
+        private async Task<bool?> AuthorizeStageAsync(string stageId)
+        {
+            if (!Guid.TryParse(stageId, out var id) || !TryGetUserId(out var userId)) return null;
+
+            var stages = _connectionStages.GetOrAdd(Context.ConnectionId, _ => new ConcurrentDictionary<Guid, bool>());
+            if (stages.TryGetValue(id, out var cachedIsGm)) return cachedIsGm;
+
+            var campaignId = await _access.GetCampaignIdForStageAsync(id);
+            if (campaignId is null || !await _access.IsMemberAsync(campaignId.Value, userId)) return null;
+
+            var isGm = await _access.IsGameMasterAsync(campaignId.Value, userId);
+            stages[id] = isGm;
+            return isGm;
+        }
+
+        private bool TryGetUserId(out Guid userId) => Guid.TryParse(Context.UserIdentifier, out userId);
     }
 }

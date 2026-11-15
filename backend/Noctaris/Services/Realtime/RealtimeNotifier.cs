@@ -94,28 +94,58 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CampaignSettingsChanged(campaignId, settingsJson, originClientId);
 
-        //Journal
+        //Journal — private entries are GM-only and must never reach player sockets.
         public Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryCreated(campaignId, entry, originClientId);
+            => entry.IsPublic
+                ? _hub.Clients.Group(HubGroups.Campaign(campaignId)).JournalEntryCreated(campaignId, entry, originClientId)
+                : _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).JournalEntryCreated(campaignId, entry, originClientId);
 
-        public Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryUpdated(campaignId, entry, originClientId);
+        public async Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId)
+        {
+            if (entry.IsPublic)
+            {
+                await _hub.Clients.Group(HubGroups.Campaign(campaignId)).JournalEntryUpdated(campaignId, entry, originClientId);
+                return;
+            }
+            await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).JournalEntryUpdated(campaignId, entry, originClientId);
+            // The entry may have just switched from public to private: players drop it, with no content sent.
+            await _hub.Clients.Group(HubGroups.CampaignPlayers(campaignId)).JournalEntryDeleted(campaignId, entry.Id.ToString(), originClientId);
+        }
 
         public Task BroadcastJournalEntryDeleted(string campaignId, string entryId, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).JournalEntryDeleted(campaignId, entryId, originClientId);
+            => _hub.Clients.Group(HubGroups.Campaign(campaignId)).JournalEntryDeleted(campaignId, entryId, originClientId);
 
-        //MapPin
+        //MapPin — hidden, non-interactive pins (GM notes) are GM-only.
+        // Hidden pins that are clickable or trigger on approach are still sent to players:
+        // they are revealed client-side when triggered.
+        public static bool IsPinSentToPlayers(MapPinDto pin)
+            => pin.IsVisibleToPlayers || pin.IsClickable || pin.TriggerOnApproach;
+
         public Task BroadcastMapPinCreated(string stageId, MapPinDto pin, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinCreated(stageId, pin, originClientId);
+            => IsPinSentToPlayers(pin)
+                ? _hub.Clients.Group(HubGroups.Stage(stageId)).MapPinCreated(stageId, pin, originClientId)
+                : _hub.Clients.Group(HubGroups.StageGm(stageId)).MapPinCreated(stageId, pin, originClientId);
 
-        public Task BroadcastMapPinUpdated(string stageId, MapPinDto pin, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinUpdated(stageId, pin, originClientId);
+        public async Task BroadcastMapPinUpdated(string stageId, MapPinDto pin, string originClientId)
+        {
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).MapPinUpdated(stageId, pin, originClientId);
+            await SendPinStateToPlayers(stageId, pin, originClientId);
+        }
 
         public Task BroadcastMapPinDeleted(string stageId, string pinId, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinDeleted(stageId, pinId, originClientId);
+            => _hub.Clients.Group(HubGroups.Stage(stageId)).MapPinDeleted(stageId, pinId, originClientId);
 
-        public Task BroadcastMapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).MapPinVisibilityChanged(stageId, pinId, isVisible, originClientId);
+        public async Task BroadcastMapPinVisibilityChanged(string stageId, MapPinDto pin, string originClientId)
+        {
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).MapPinVisibilityChanged(stageId, pin.Id.ToString(), pin.IsVisibleToPlayers, originClientId);
+            await SendPinStateToPlayers(stageId, pin, originClientId);
+        }
+
+        // Players either get the full pin (client upserts it) or a delete, never a hidden GM note.
+        private Task SendPinStateToPlayers(string stageId, MapPinDto pin, string originClientId)
+            => IsPinSentToPlayers(pin)
+                ? _hub.Clients.Group(HubGroups.StagePlayers(stageId)).MapPinUpdated(stageId, pin, originClientId)
+                : _hub.Clients.Group(HubGroups.StagePlayers(stageId)).MapPinDeleted(stageId, pin.Id.ToString(), originClientId);
 
         //Fog
         public Task BroadcastFogReset(string stageId)

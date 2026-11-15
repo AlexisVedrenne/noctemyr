@@ -521,7 +521,13 @@ class RealtimeClient {
     // console.debug('[Realtime] joinStage', stageId);
     this.desiredStages.add(stageId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('JoinStage', stageId);
+      try {
+        await this.connection.invoke('JoinStage', stageId);
+      } catch (e) {
+        // Refused by the server (not a member, stage deleted): stop retrying on reconnect.
+        this.desiredStages.delete(stageId);
+        console.warn('[Realtime] join stage refused', stageId, e);
+      }
     }
   }
   async leaveStage(stageId: string) {
@@ -536,7 +542,12 @@ class RealtimeClient {
     // console.debug('[Realtime] joinCampaign', campaignId);
     this.desiredCampaigns.add(campaignId);
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('JoinCampaign', campaignId);
+      try {
+        await this.connection.invoke('JoinCampaign', campaignId);
+      } catch (e) {
+        this.desiredCampaigns.delete(campaignId);
+        console.warn('[Realtime] join campaign refused', campaignId, e);
+      }
     }
   }
   async leaveCampaign(campaignId: string) {
@@ -587,7 +598,11 @@ class RealtimeClient {
 
   async requestStageSnapshot(stageId: string) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('RequestStageSnapshot', stageId);
+      try {
+        await this.connection.invoke('RequestStageSnapshot', stageId);
+      } catch (e) {
+        console.warn('[Realtime] stage snapshot refused', stageId, e);
+      }
     }
   }
 
