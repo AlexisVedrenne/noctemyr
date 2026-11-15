@@ -10,7 +10,7 @@
           <div class="left-toolbar">
             <q-input
               v-model="filter"
-              placeholder="Rechercher…"
+              :placeholder="$t('media.explorer.search')"
               outlined dense dark color="primary"
               class="dialog-input flex-1"
             >
@@ -20,11 +20,11 @@
             </q-input>
             <button class="action-btn" @click="$emit('refresh')">
               <q-icon name="mdi-refresh" size="16px" />
-              <q-tooltip>Rafraîchir</q-tooltip>
+              <q-tooltip>{{ $t('media.explorer.refresh') }}</q-tooltip>
             </button>
             <button class="action-btn action-btn--primary" @click="onCreateFolderInCurrent()">
               <q-icon name="mdi-folder-plus-outline" size="16px" />
-              <q-tooltip>Nouveau dossier</q-tooltip>
+              <q-tooltip>{{ $t('media.explorer.newFolder') }}</q-tooltip>
             </button>
           </div>
 
@@ -52,16 +52,16 @@
                   <div class="ctx-menu">
                     <button class="ctx-item" @click="onAddSubfolder(node.id)">
                       <q-icon name="mdi-folder-plus-outline" size="14px" />
-                      Sous-dossier
+                      {{ $t('media.explorer.subFolder') }}
                     </button>
                     <button class="ctx-item" @click="openRenameDialog(node)">
                       <q-icon name="mdi-pencil-outline" size="14px" />
-                      Renommer
+                      {{ $t('media.explorer.rename') }}
                     </button>
                     <div class="ctx-divider" />
                     <button class="ctx-item ctx-item--danger" @click="onDeleteFolder()">
                       <q-icon name="mdi-delete-outline" size="14px" />
-                      Supprimer
+                      {{ $t('media.explorer.delete') }}
                     </button>
                   </div>
                 </q-menu>
@@ -71,7 +71,7 @@
 
           <div v-else class="empty-tree">
             <q-icon name="mdi-folder-outline" size="24px" class="empty-tree-icon" />
-            <span>Aucun dossier</span>
+            <span>{{ $t('media.explorer.noFolder') }}</span>
           </div>
         </div>
       </template>
@@ -107,9 +107,9 @@
               @click="emitUpload(selectedFolderId!)"
             >
               <q-icon name="mdi-upload" size="15px" />
-              Importer
+              {{ $t('media.explorer.importBtn') }}
               <q-tooltip :delay="400">
-                Importer dans {{ currentFolder?.name }}
+                {{ $t('media.explorer.importInto', { name: currentFolder?.name }) }}
               </q-tooltip>
             </button>
           </div>
@@ -122,7 +122,7 @@
             <div v-if="currentFolder?.subFolders?.length" class="content-section">
               <div class="section-label">
                 <q-icon name="mdi-folder-multiple-outline" size="13px" />
-                Dossiers
+                {{ $t('media.explorer.folders') }}
               </div>
               <div class="folder-grid">
                 <div
@@ -142,12 +142,12 @@
               <div class="section-header">
                 <div class="section-label">
                   <q-icon name="mdi-image-multiple-outline" size="13px" />
-                  Fichiers
+                  {{ $t('media.explorer.files') }}
                   <span class="section-count">{{ filteredFiles.length }}</span>
                 </div>
                 <q-input
                   v-model="fileFilter"
-                  placeholder="Filtrer…"
+                  :placeholder="$t('media.explorer.filter')"
                   outlined dense dark color="primary"
                   class="dialog-input file-search"
                 >
@@ -185,14 +185,14 @@
                     @click.stop="onToggleResource(f)"
                   >
                     <q-icon :name="f.isResource ? 'mdi-star' : 'mdi-star-outline'" size="14px" />
-                    <q-tooltip :delay="400">{{ f.isResource ? 'Retirer des ressources' : 'Épingler comme ressource' }}</q-tooltip>
+                    <q-tooltip :delay="400">{{ f.isResource ? $t('media.explorer.unpin') : $t('media.explorer.pin') }}</q-tooltip>
                   </button>
 
                   <q-menu context-menu>
                     <div class="ctx-menu">
                       <button class="ctx-item ctx-item--danger" @click="onDeleteFile(f)">
                         <q-icon name="mdi-delete-outline" size="14px" />
-                        Supprimer
+                        {{ $t('media.explorer.delete') }}
                       </button>
                     </div>
                   </q-menu>
@@ -201,7 +201,7 @@
 
               <div v-else class="empty-files">
                 <q-icon name="mdi-image-off-outline" size="28px" class="empty-files-icon" />
-                <span>Aucun fichier dans ce dossier</span>
+                <span>{{ $t('media.explorer.noFiles') }}</span>
               </div>
             </div>
 
@@ -209,7 +209,9 @@
           <!-- Drop overlay -->
           <div v-if="isDragOver" class="drop-overlay">
             <q-icon name="mdi-cloud-upload-outline" size="44px" class="drop-overlay-icon" />
-            <span class="drop-overlay-label">Déposer pour importer dans <strong>{{ currentFolder?.name }}</strong></span>
+            <i18n-t keypath="media.explorer.dropInto" tag="span" class="drop-overlay-label">
+              <template #name><strong>{{ currentFolder?.name }}</strong></template>
+            </i18n-t>
           </div>
 
         </div>
@@ -234,7 +236,7 @@
           <div class="header-icon">
             <q-icon name="mdi-pencil-outline" size="14px" />
           </div>
-          <div class="header-title">Renommer le dossier</div>
+          <div class="header-title">{{ $t('media.explorer.renameTitle') }}</div>
           <button class="header-close" @click="renameDialog.open = false">
             <q-icon name="mdi-close" size="14px" />
           </button>
@@ -243,7 +245,7 @@
           <div class="dialog-body">
             <q-input
               v-model="renameDialog.newName"
-              label="Nouveau nom"
+              :label="$t('media.explorer.newName')"
               outlined dense dark color="primary"
               class="dialog-input"
               autofocus
@@ -251,9 +253,9 @@
           </div>
           <div class="dialog-footer">
             <button type="button" class="btn-cancel" :disabled="isRenaming" @click="renameDialog.open = false">
-              Annuler
+              {{ $t('media.explorer.cancel') }}
             </button>
-            <q-btn type="submit" label="Renommer" no-caps :loading="isRenaming" class="btn-submit" />
+            <q-btn type="submit" :label="$t('media.explorer.rename')" no-caps :loading="isRenaming" class="btn-submit" />
           </div>
         </q-form>
       </div>
@@ -267,7 +269,7 @@
           <div class="header-icon">
             <q-icon name="mdi-folder-plus-outline" size="14px" />
           </div>
-          <div class="header-title">Nouveau dossier</div>
+          <div class="header-title">{{ $t('media.explorer.newFolder') }}</div>
           <button class="header-close" @click="createFolderModal.open = false">
             <q-icon name="mdi-close" size="14px" />
           </button>
@@ -276,7 +278,7 @@
           <div class="dialog-body">
             <q-input
               v-model="createFolderModal.name"
-              label="Nom du dossier"
+              :label="$t('media.explorer.folderName')"
               outlined dense dark color="primary"
               class="dialog-input"
               autofocus
@@ -284,9 +286,9 @@
           </div>
           <div class="dialog-footer">
             <button type="button" class="btn-cancel" :disabled="isCreating" @click="createFolderModal.open = false">
-              Annuler
+              {{ $t('media.explorer.cancel') }}
             </button>
-            <q-btn type="submit" label="Créer" no-caps :loading="isCreating" class="btn-submit" />
+            <q-btn type="submit" :label="$t('media.explorer.create')" no-caps :loading="isCreating" class="btn-submit" />
           </div>
         </q-form>
       </div>
@@ -297,6 +299,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import dialog from 'src/plugin/dialog';
@@ -333,6 +336,7 @@ interface Node {
   label: string;
 }
 
+const { t } = useI18n();
 const mediaStore = MediaStore();
 
 const props = defineProps<{
@@ -497,16 +501,16 @@ const IMAGE_EXT = /\.(png|jpe?g|gif|bmp|webp|svg)$/i;
 
 function matchesAccept(file: File, accept: string): boolean {
   return accept.split(',').some((token) => {
-    const t = token.trim();
-    if (t.endsWith('/*')) {
-      const category = t.slice(0, -2); // 'audio' | 'image' | ...
+    const pattern = token.trim();
+    if (pattern.endsWith('/*')) {
+      const category = pattern.slice(0, -2); // 'audio' | 'image' | ...
       if (file.type) return file.type.startsWith(category + '/');
       if (category === 'audio') return AUDIO_EXT.test(file.name);
       if (category === 'image') return IMAGE_EXT.test(file.name);
       return false;
     }
-    if (t.startsWith('.')) return file.name.toLowerCase().endsWith(t.toLowerCase());
-    return file.type === t;
+    if (pattern.startsWith('.')) return file.name.toLowerCase().endsWith(pattern.toLowerCase());
+    return file.type === pattern;
   });
 }
 
@@ -520,16 +524,16 @@ async function uploadFiles(files: File[], folderId: string) {
   const accept = props.accept ?? 'image/*';
   const accepted = files.filter((f) => matchesAccept(f, accept));
   if (!accepted.length) {
-    notify.errorNotify('Format de fichier non supporté.');
+    notify.errorNotify(t('media.explorer.unsupportedFormat'));
     return;
   }
   const oversized = accepted.filter((f) => f.size > MAX_UPLOAD_BYTES);
   if (oversized.length) {
-    notify.errorNotify(`${oversized.map((f) => f.name).join(', ')} dépasse la limite de 100 MB.`);
+    notify.errorNotify(t('media.explorer.tooBig', { names: oversized.map((f) => f.name).join(', ') }));
     return;
   }
   try {
-    loading.showLoading('Importation des fichiers');
+    loading.showLoading(t('media.explorer.importing'));
     for (const file of accepted) {
       const form = new FormData();
       form.append('file', file);
@@ -575,12 +579,12 @@ async function onDrop(e: DragEvent) {
 
 function onDeleteFolder() {
   dialog.showDialog(
-    'Attention',
-    `Vous êtes sur de vouloir supprimer le dossier '${currentFolder.value?.name}'`,
-    'Confirmer et supprimer',
+    t('media.explorer.warning'),
+    t('media.explorer.deleteFolderMsg', { name: currentFolder.value?.name }),
+    t('media.explorer.confirmDelete'),
     async () => {
       try {
-        loading.showLoading('Suppression du dossier');
+        loading.showLoading(t('media.explorer.deletingFolder'));
         await mediaStore.deleteFolder(selectedFolderId.value);
         emit('refresh');
       } finally {
@@ -592,12 +596,12 @@ function onDeleteFolder() {
 
 function onDeleteFile(file: MediaFile) {
   dialog.showDialog(
-    'Attention',
-    `Vous êtes sur de vouloir supprimer le fichier '${file.name}'`,
-    'Confirmer et supprimer',
+    t('media.explorer.warning'),
+    t('media.explorer.deleteFileMsg', { name: file.name }),
+    t('media.explorer.confirmDelete'),
     async () => {
       try {
-        loading.showLoading('Suppression du fichier');
+        loading.showLoading(t('media.explorer.deletingFile'));
         await mediaStore.deleteFile(file.id);
         emit('refresh');
       } finally {

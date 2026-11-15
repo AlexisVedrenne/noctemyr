@@ -3,7 +3,7 @@
     <div class="browser-toolbar">
       <q-input
         v-model="search"
-        placeholder="Rechercher…"
+        :placeholder="$t('media.resourceBrowser.search')"
         outlined dense dark color="primary"
         class="browser-search"
       >
@@ -13,7 +13,7 @@
       </q-input>
       <button class="action-btn" @click="load">
         <q-icon name="mdi-refresh" size="16px" />
-        <q-tooltip>Rafraîchir</q-tooltip>
+        <q-tooltip>{{ $t('media.resourceBrowser.refresh') }}</q-tooltip>
       </button>
     </div>
 
@@ -24,8 +24,8 @@
 
       <div v-else-if="!filtered.length" class="browser-empty">
         <q-icon name="mdi-star-off-outline" size="28px" class="empty-icon" />
-        <span>Aucune ressource épinglée</span>
-        <span class="empty-hint">Marquez des fichiers ⭐ dans la médiathèque pour les retrouver ici.</span>
+        <span>{{ $t('media.resourceBrowser.empty') }}</span>
+        <span class="empty-hint">{{ $t('media.resourceBrowser.emptyHint') }}</span>
       </div>
 
       <div v-else class="file-grid">

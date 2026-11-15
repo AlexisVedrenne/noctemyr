@@ -2,13 +2,13 @@
   <section class="resources">
     <!-- Header -->
     <div class="row items-center justify-between q-mb-md">
-      <h6 class="text-accent">Ressources de l’univers</h6>
+      <h6 class="text-accent">{{ $t('media.resourceGrid.title') }}</h6>
 
       <q-btn
         v-if="isOwner"
         color="secondary"
         icon="upload"
-        label="Ajouter"
+        :label="$t('media.resourceGrid.add')"
         glossy
         rounded
         no-caps
@@ -19,7 +19,7 @@
     <!-- Si aucune ressource -->
     <div v-if="!resources?.length" class="empty column items-center q-pa-xl">
       <q-icon name="folder_open" size="4rem" color="grey-7" />
-      <p class="text-grey-6 q-mt-md text-center">Aucune ressource disponible pour cet univers.</p>
+      <p class="text-grey-6 q-mt-md text-center">{{ $t('media.resourceGrid.empty') }}</p>
     </div>
 
     <!-- Grille de ressources -->
