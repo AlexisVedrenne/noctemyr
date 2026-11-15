@@ -397,6 +397,7 @@ import { useLightPlacement } from 'src/composables/useLightPlacement';
 import { useSpeakingIndicators } from 'src/composables/useSpeakingIndicators';
 import { useGameAudio } from 'src/composables/useGameAudio';
 import { useRuler } from 'src/composables/useRuler';
+import { useStageLifecycle } from 'src/composables/useStageLifecycle';
 import { useDoorSound } from 'src/composables/useDoorSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
@@ -433,8 +434,6 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
-const stageLoading = ref(true);
-let stageReadyTimeout: ReturnType<typeof setTimeout> | null = null;
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 
 // Stores
@@ -653,21 +652,6 @@ const {
   stopAmbientAudio, stopPlaylistAudio, stopWeatherAudio,
 } = useGameAudio(() => isMJ.value);
 
-// Stage snapshot — tokens + walls + lights en un seul event SignalR
-realtime.setHandlers({
-  onStageSnapshot: (stageId, payload) => {
-    tokenStore.replaceStageTokens(stageId, payload.tokens);
-    wallStore.setByStage(stageId, payload.walls);
-    lightSourceStore.setByStage(stageId, payload.lights);
-    autoSelectPlayerToken(stageId);
-    const myToken = payload.tokens.find((t) => t.character?.owner?.id === currentUserId.value);
-    if (myToken) {
-      const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
-      const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
-      centerOn(myToken.positionX, myToken.positionY, vw, vh);
-    }
-  },
-});
 
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
@@ -1039,19 +1023,6 @@ function openCampaignSettings() {
   });
 }
 
-function autoSelectPlayerToken(stageId: string) {
-  if (isMJ.value) return;
-  const owned = (tokenStore.tokensByStage[stageId] ?? []).find(
-    (t) => t.character?.owner?.id === currentUserId.value,
-  );
-  if (owned) tokenStore.select(stageId, owned.id);
-}
-
-function handleSmartDeselect() {
-  const stageId = map.currentStage?.id;
-  if (!stageId || isMJ.value) { tokenStore.deselect(); return; }
-  autoSelectPlayerToken(stageId);
-}
 
 // Cancel in-progress wall drawing when Ctrl is released mid-draw
 function onCtrlRelease(e: KeyboardEvent) {
@@ -1068,34 +1039,16 @@ watch(
   },
 );
 
-function onStageReady(): void {
-  if (stageReadyTimeout) {
-    clearTimeout(stageReadyTimeout);
-    stageReadyTimeout = null;
-  }
-  stageLoading.value = false;
-}
-
-// Stage switch: reload tokens/walls/lights via snapshot + pins via REST + re-center
-// Watch currentStage?.id so it fires on map change AND stage level change atomically
-watch(
-  () => map.currentStage?.id,
-  async (newStageId) => {
-    stageLoading.value = true;
-    if (stageReadyTimeout) clearTimeout(stageReadyTimeout);
-    stageReadyTimeout = setTimeout(() => {
-      stageLoading.value = false;
-      stageReadyTimeout = null;
-    }, 8000);
-    if (newStageId) {
-      void realtime.requestStageSnapshot(newStageId);
-      await pinStore.fetchByStage(newStageId);
-    }
-    const vw = canvasContainerRef.value?.clientWidth ?? window.innerWidth;
-    const vh = canvasContainerRef.value?.clientHeight ?? window.innerHeight;
-    fitView(vw, vh);
-  },
-);
+// Stage lifecycle: loading overlay, stage switch watcher, StageSnapshot handler, auto-selection.
+// Called here, where the stage-switch watcher was, to keep watcher registration order.
+const { stageLoading, onStageReady, handleSmartDeselect, clearStageReadyTimeout } =
+  useStageLifecycle(
+    () => isMJ.value,
+    () => currentUserId.value,
+    () => canvasContainerRef.value,
+    centerOn,
+    fitView,
+  );
 
 onMounted(async () => {
   const id = (route.params.id as string) || 'campaign-1';
@@ -1165,7 +1118,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  if (stageReadyTimeout) clearTimeout(stageReadyTimeout);
+  clearStageReadyTimeout();
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('keyup', onCtrlRelease);
