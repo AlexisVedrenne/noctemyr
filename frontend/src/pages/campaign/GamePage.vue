@@ -424,8 +424,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import { api } from 'src/boot/axios';
 import { GameStore } from 'src/stores/game';
-import { ChatStore } from 'src/stores/chat';
-import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
@@ -465,11 +463,11 @@ import { usePinInteraction } from 'src/composables/usePinInteraction';
 import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
+import { useChatToasts } from 'src/composables/useChatToasts';
 import { useMicDetection } from 'src/composables/useMicDetection';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
 import { useDoorSound } from 'src/composables/useDoorSound';
-import { useDiceSound } from 'src/composables/useDiceSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
@@ -525,7 +523,6 @@ const pinStore = MapPinStore();
 const wallStore = WallStore();
 const inventoryStore = InventoryStore();
 const lightSourceStore = LightSourceStore();
-const chatStore = ChatStore();
 const playlistStore = PlaylistStore();
 
 const { t } = useI18n();
@@ -770,7 +767,6 @@ const {
 } = useWallEditor(() => map.currentStage?.id, () => GRID_SIZE.value);
 
 const { playDoorSound } = useDoorSound();
-const { playDiceSound } = useDiceSound();
 
 useRealtimeWalls(() => map.currentStage?.id ?? null, {
   onDoorToggled: (wall, isOpening) => playDoorSound(wall.soundPreset, isOpening),
@@ -1239,65 +1235,8 @@ const panelOpen = computed({
 });
 const chatPanelOpen = computed(() => chatOpen.value);
 
-// ── Chat toast notifications ──────────────────────────────────────────
-interface ChatToast {
-  id: string
-  sender: string
-  messageType: number
-  content: string
-  diceFormula?: string | null
-  diceDetails?: string | null
-  diceTotal?: number | null
-  diceLabel?: string | null
-  targetUserId?: string | null
-  whisperTargetName?: string | null
-}
-const chatToasts = ref<ChatToast[]>([])
-const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
-
-watch(chatOpen, (val) => {
-  if (val && activePanel.value === null) { toastTimers.forEach(clearTimeout); toastTimers.clear(); chatToasts.value = [] }
-})
-
-function showChatToast(msg: ChatMessageDto) {
-  const sender = msg.author?.name ?? msg.senderPseudo ?? '?'
-  const all = (campaign.currentPlayers as unknown as { id: string; pseudo?: string }[]) ?? []
-  const whisperTargetName = msg.targetUserId ? (all.find(p => p.id === msg.targetUserId)?.pseudo ?? '?') : null
-  const toast: ChatToast = {
-    id: msg.id,
-    sender,
-    messageType: msg.messageType,
-    content: msg.content,
-    diceFormula: msg.diceFormula ?? null,
-    diceDetails: msg.diceDetails ?? null,
-    diceTotal: msg.diceTotal ?? null,
-    diceLabel: msg.diceLabel ?? null,
-    targetUserId: msg.targetUserId ?? null,
-    whisperTargetName,
-  }
-  chatToasts.value = [...chatToasts.value.slice(-2), toast]
-  toastTimers.set(msg.id, setTimeout(() => dismissChatToast(msg.id), 6000))
-}
-function dismissChatToast(id: string) {
-  chatToasts.value = chatToasts.value.filter(t => t.id !== id)
-  const t = toastTimers.get(id); if (t) { clearTimeout(t); toastTimers.delete(id) }
-}
-function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
-  if (campaignId !== campaign.currentCampaignId) return
-  if (msg.messageType === 3) {
-    playDiceSound()
-    // Roller already sees the full result (type 2) — skip the masked notification for them
-    if (msg.senderUserId !== session.getUser()?.id) {
-      chatStore.addMessage(msg)
-      if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
-    }
-    return
-  }
-  chatStore.addMessage(msg)
-  if (msg.messageType === 1 || msg.messageType === 2) playDiceSound()
-  if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
-}
-realtime.setHandlers({ onMessageCreated: onChatMessageCreated })
+// Chat toasts + onMessageCreated handler (registered here, same setup position as before)
+const { chatToasts, dismissChatToast } = useChatToasts(chatOpen, activePanel);
 
 function openPanel(p: Exclude<Panel, null>) {
   if (p === 'chat') { chatOpen.value = !chatOpen.value; return; }

@@ -1,0 +1,82 @@
+import { ref, watch, type Ref } from 'vue';
+import { realtime } from 'src/boot/realtime';
+import { CampaignStore } from 'src/stores/campaign';
+import { ChatStore } from 'src/stores/chat';
+import session from 'src/plugin/localStorage';
+import { useDiceSound } from 'src/composables/useDiceSound';
+import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
+
+export interface ChatToast {
+  id: string
+  sender: string
+  messageType: number
+  content: string
+  diceFormula?: string | null
+  diceDetails?: string | null
+  diceTotal?: number | null
+  diceLabel?: string | null
+  targetUserId?: string | null
+  whisperTargetName?: string | null
+}
+
+/**
+ * Incoming chat messages on the game page: store them, play the dice sound and show a
+ * toast when the floating chat is not visible.
+ *
+ * Registers the `onMessageCreated` realtime handler when called: it must be called during
+ * setup at the same point as before (handlers are merged, the last registration wins).
+ */
+export function useChatToasts(chatOpen: Ref<boolean>, activePanel: Ref<unknown>) {
+  const campaign = CampaignStore();
+  const chatStore = ChatStore();
+  const { playDiceSound } = useDiceSound();
+
+  const chatToasts = ref<ChatToast[]>([])
+  const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+  watch(chatOpen, (val) => {
+    if (val && activePanel.value === null) { toastTimers.forEach(clearTimeout); toastTimers.clear(); chatToasts.value = [] }
+  })
+
+  function showChatToast(msg: ChatMessageDto) {
+    const sender = msg.author?.name ?? msg.senderPseudo ?? '?'
+    const all = (campaign.currentPlayers as unknown as { id: string; pseudo?: string }[]) ?? []
+    const whisperTargetName = msg.targetUserId ? (all.find(p => p.id === msg.targetUserId)?.pseudo ?? '?') : null
+    const toast: ChatToast = {
+      id: msg.id,
+      sender,
+      messageType: msg.messageType,
+      content: msg.content,
+      diceFormula: msg.diceFormula ?? null,
+      diceDetails: msg.diceDetails ?? null,
+      diceTotal: msg.diceTotal ?? null,
+      diceLabel: msg.diceLabel ?? null,
+      targetUserId: msg.targetUserId ?? null,
+      whisperTargetName,
+    }
+    chatToasts.value = [...chatToasts.value.slice(-2), toast]
+    toastTimers.set(msg.id, setTimeout(() => dismissChatToast(msg.id), 6000))
+  }
+  function dismissChatToast(id: string) {
+    chatToasts.value = chatToasts.value.filter(t => t.id !== id)
+    const t = toastTimers.get(id); if (t) { clearTimeout(t); toastTimers.delete(id) }
+  }
+  function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
+    if (campaignId !== campaign.currentCampaignId) return
+    if (msg.messageType === 3) {
+      playDiceSound()
+      // Roller already sees the full result (type 2) — skip the masked notification for them
+      if (msg.senderUserId !== session.getUser()?.id) {
+        chatStore.addMessage(msg)
+        if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+      }
+      return
+    }
+    chatStore.addMessage(msg)
+    if (msg.messageType === 1 || msg.messageType === 2) playDiceSound()
+    if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+  }
+  realtime.setHandlers({ onMessageCreated: onChatMessageCreated })
+
+  return { chatToasts, dismissChatToast };
+}
