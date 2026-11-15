@@ -74,5 +74,6 @@ Erreurs connues de la référence (tolérées) : `401 POST /auth/token` sur la p
 ## Bugs repérés (hors refactor, à traiter après)
 
 - Handlers journal déclarés 3 fois : 2 sont morts (écrasés par `useGameRealtimeHandlers`).
+- Boutons porte/fenêtre : `doorButtonList`/`windowButtonList` renvoient `[]` en Préparation, donc le double-clic « préparation → dialog son » et la classe `door-btn--prep` sont inatteignables (le son reste réglable via le panneau murs).
 - GamePage charge les templates de rencontre pour tous (`encounterStore.fetchByCampaign`) → 403 côté joueur (endpoint MJ).
 - `selectedTokenCanEdit` commenté (code mort) ; indentation cassée de `:viewerTokens` dans le template.

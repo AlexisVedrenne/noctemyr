@@ -223,46 +223,16 @@
         </div>
       </template>
 
-      <!-- Door buttons (tous modes pour MJ, hors préparation pour joueurs) -->
-      <template v-if="isMJ || campaignStatus !== 'Preparation'">
-        <div
-          v-for="door in doorButtonList"
-          :key="'door-' + door.id"
-          class="door-btn"
-          :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
-          :style="{ left: door.sx + 'px', top: door.sy + 'px' }"
-          @click.stop="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
-          @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? onWallDblClick(door.id) : undefined"
-          @contextmenu.stop.prevent="isMJ ? onDoorRightClick(door.id) : undefined"
-        >
-          <q-icon
-            :name="door.isDoorOpen ? 'mdi-door-open' : 'mdi-door-closed'"
-            size="20px"
-            :color="door.isDoorLocked ? 'red-4' : 'yellow-6'"
-          />
-          <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
-          <q-tooltip>
-            {{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : door.isDoorLocked ? $t('game.door.tooltipLocked') : door.isDoorOpen ? $t('game.door.tooltipClose') : $t('game.door.tooltipOpen') }}
-          </q-tooltip>
-        </div>
-
-        <div
-          v-for="win in windowButtonList"
-          :key="'window-' + win.id"
-          class="door-btn door-btn--window"
-          :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
-          :style="{ left: win.sx + 'px', top: win.sy + 'px' }"
-          @click.stop="campaignStatus !== 'Preparation' ? onWindowClick(win.id) : undefined"
-          @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? onWallDblClick(win.id) : undefined"
-        >
-          <q-icon
-            :name="win.isDoorOpen ? 'mdi-window-open-variant' : 'mdi-window-closed-variant'"
-            size="18px"
-            color="blue-3"
-          />
-          <q-tooltip>{{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : win.isDoorOpen ? $t('game.door.tooltipWindowClose') : $t('game.door.tooltipWindowOpen') }}</q-tooltip>
-        </div>
-      </template>
+      <GameDoorButtons
+        :walls="walls"
+        :viewerTokens="viewerTokens"
+        :isMJ="isMJ"
+        :campaignStatus="campaignStatus"
+        :pan="pan"
+        :scale="scale"
+        :gridSize="GRID_SIZE"
+        @wallDblClick="onWallDblClick"
+      />
 
       <!-- Scene name + stage selector -->
       <div class="overlay-top-center text-grey-3">
@@ -453,6 +423,7 @@ import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
 import GameStatusOverlays from 'src/components/game/GameStatusOverlays.vue';
 import GameFloatingChat from 'src/components/game/GameFloatingChat.vue';
 import GameCombatOverlays from 'src/components/game/GameCombatOverlays.vue';
+import GameDoorButtons from 'src/components/game/GameDoorButtons.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
@@ -475,7 +446,6 @@ import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDial
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
-import { isVisionOccluded } from 'src/pixi/visionRaycasting';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
 
@@ -923,79 +893,6 @@ realtime.setHandlers({
     }
   },
 });
-
-// Door / window buttons — visible hors mode préparation
-// Pour les joueurs : filtrés par vision (midpoint dans le cône du token actif)
-const _isDoorVisible = (mx: number, my: number): boolean => {
-  if (isMJ.value) return true;
-  const half = GRID_SIZE.value / 2;
-  const activeWalls = walls.value;
-  const visionViewers = viewerTokens.value.filter(
-    (t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0,
-  );
-  // Si aucun token viewer avec vision configurée → pas de restriction
-  if (visionViewers.length === 0) return true;
-  for (const viewer of visionViewers) {
-    const vx = viewer.positionX + half;
-    const vy = viewer.positionY + half;
-    const range = (viewer.character?.visionRangeMeters ?? 0) * 50;
-    const dist = Math.sqrt((mx - vx) ** 2 + (my - vy) ** 2);
-    if (dist <= range && !isVisionOccluded(vx, vy, mx, my, activeWalls)) return true;
-  }
-  return false;
-};
-
-const doorButtonList = computed(() => {
-  if (campaignStatus.value === 'Preparation') return [];
-  return walls.value
-    .filter((w) => w.type === 'door')
-    .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
-    .map((w) => ({
-      id: w.id,
-      isDoorOpen: w.isDoorOpen,
-      isDoorLocked: w.isDoorLocked,
-      sx: pan.x + ((w.x1 + w.x2) / 2) * scale.value,
-      sy: pan.y + ((w.y1 + w.y2) / 2) * scale.value,
-    }));
-});
-
-const windowButtonList = computed(() => {
-  if (campaignStatus.value === 'Preparation') return [];
-  return walls.value
-    .filter((w) => w.type === 'window')
-    .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
-    .map((w) => ({
-      id: w.id,
-      isDoorOpen: w.isDoorOpen,
-      sx: pan.x + ((w.x1 + w.x2) / 2) * scale.value,
-      sy: pan.y + ((w.y1 + w.y2) / 2) * scale.value,
-    }));
-});
-
-function onDoorClick(wallId: string, isDoorOpen: boolean, isDoorLocked: boolean): void {
-  if (!isMJ.value && campaignStatus.value !== 'Active') return;
-  if (isDoorLocked && !isMJ.value) return;
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
-  playDoorSound(wall?.soundPreset, !isDoorOpen);
-  void wallStore.toggleDoor(stageId, wallId);
-}
-
-function onDoorRightClick(wallId: string): void {
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  void wallStore.toggleLock(stageId, wallId);
-}
-
-function onWindowClick(wallId: string): void {
-  if (!isMJ.value && campaignStatus.value !== 'Active') return;
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
-  playDoorSound(wall?.soundPreset, !wall?.isDoorOpen);
-  void wallStore.toggleDoor(stageId, wallId);
-}
 
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
@@ -1624,51 +1521,6 @@ onBeforeUnmount(() => {
     cursor: grabbing;
     transform: translate(-50%, -50%) scale(1.2);
     z-index: 9999;
-  }
-}
-
-.door-btn {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 20;
-  cursor: pointer;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1.5px solid rgba(255, 200, 50, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s, border-color 0.15s;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.75);
-    border-color: rgba(255, 220, 80, 0.9);
-  }
-
-  &.door-btn--locked {
-    border-color: rgba(220, 50, 50, 0.7);
-    &:hover { border-color: rgba(255, 80, 80, 0.9); }
-  }
-
-  &.door-btn--window {
-    border-color: rgba(96, 165, 250, 0.55);
-    &:hover { border-color: rgba(147, 197, 253, 0.90); }
-    &.door-btn--open { border-color: rgba(96, 165, 250, 0.25); }
-  }
-
-  .door-lock-badge {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-  }
-
-  &.door-btn--prep {
-    opacity: 0.55;
-    cursor: crosshair;
-    border-style: dashed;
-    &:hover { opacity: 0.85; }
   }
 }
 
