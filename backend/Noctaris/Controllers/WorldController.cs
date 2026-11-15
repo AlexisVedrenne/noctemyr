@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
@@ -94,7 +94,9 @@ public class WorldController : ControllerBase
     {
         try
         {
-            Guid id = await _worldService.CreateWorld(worldDto);
+            if (!Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var ownerId))
+                return Unauthorized();
+            Guid id = await _worldService.CreateWorld(worldDto, ownerId);
             return Ok(new { id, message = "Univers créé." });
         }
         catch (AppException ex)
@@ -124,7 +126,7 @@ public class WorldController : ControllerBase
             {
                 throw new AppException("Vous n'êtes pas le propriétaire de cette univers");
             }
-            await _worldService.UpdateWorld(worldDto);
+            await _worldService.UpdateWorld(worldDto, userId);
             return Ok(new {  message = "Univers mis à jour." });
         }
         catch (AppException ex)

@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.ConditionService;
 using Noctaris.Services.TokenService;
 using System.Security.Claims;
@@ -14,11 +15,13 @@ public class TokenController : ControllerBase
 {
     private readonly ITokenService _tokenService;
     private readonly IConditionService _conditionService;
+    private readonly ICampaignAccessService _access;
 
-    public TokenController(ITokenService tokenService, IConditionService conditionService)
+    public TokenController(ITokenService tokenService, IConditionService conditionService, ICampaignAccessService access)
     {
         _tokenService = tokenService;
         _conditionService = conditionService;
+        _access = access;
     }
 
     [HttpGet("all/stage/{stageId}")]
@@ -28,6 +31,7 @@ public class TokenController : ControllerBase
         try
         {
 
+            await _access.EnsureStageMemberAsync(stageId, GetUserId());
             var result = await _tokenService.FetchAllTokenInStage(stageId);
             return Ok(result);
         }
@@ -46,6 +50,7 @@ public class TokenController : ControllerBase
     {
         try
         {
+            await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId());
             var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter);
             return Ok(result);
         }
@@ -76,6 +81,9 @@ public class TokenController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+            if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
+                throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
             await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
             return Ok(new {message = "Token créé." });
         }
@@ -96,6 +104,7 @@ public class TokenController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId());
             await _tokenService.UpdateToken(tokenDto, originClientId);
             return Ok(new { message = "Token mis à jour." });
         }
@@ -116,6 +125,7 @@ public class TokenController : ControllerBase
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
             var userId = GetUserId();
+            await _access.EnsureCanControlTokenAsync(id, userId);
             await _tokenService.DeleteToken(id, originClientId, userId);
             return Ok(new { message = "Token supprimé." });
         }
@@ -136,6 +146,7 @@ public class TokenController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureCanControlTokenAsync(id, GetUserId());
             var result = await _conditionService.AddConditionToToken(id, dto, originClientId);
             return Ok(result);
         }
@@ -150,6 +161,7 @@ public class TokenController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureCanControlTokenAsync(id, GetUserId());
             await _conditionService.RemoveConditionFromToken(id, conditionId, originClientId);
             return Ok(new { message = "Condition retirée." });
         }

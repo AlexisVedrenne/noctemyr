@@ -97,6 +97,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 **Contrôle d'accès (nov 2026)** : `ICampaignAccessService` (`Services/Access/`) = source unique « membre / MJ » (rôle `CampaignUserRole` ou propriétaire du monde). Le hub refuse `JoinStage`/`JoinCampaign`/`RequestStageSnapshot` aux non-membres et ignore les `Send*` hors scène autorisée ; l'expéditeur des pings/règles vient de l'identité JWT, jamais du client.
 Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `:players`. **Toute donnée réservée au MJ doit être envoyée au sous-groupe `:gm`, jamais au groupe commun** (filtrer côté client ne protège rien). Appliqué : journal privé, épingles cachées non interactives (les cachées cliquables/à l'approche restent envoyées aux joueurs, révélées côté client).
+**REST** : chaque contrôleur de contenu vérifie via `ICampaignAccessService` avant d'appeler le service. Règles : membre = lecture ; MJ = écriture (cartes, scènes, murs, lumières, portails, perso, dossiers, playlist, journal, épingles, export) ; joueur = ses propres persos/tokens (déplacer, conditions, garde-robe, inventaire, exploration, traverser un portail) + ouvrir/fermer portes et fenêtres non verrouillées (`SetDoorOpenAsPlayer`, seul `IsDoorOpen` change). Les références croisées (portail, token, don d'objet, ramassage) doivent rester dans la même campagne. Médias : seul le créateur renomme/supprime. Propriétaire d'un monde = toujours l'utilisateur du JWT. Test : `tests/integration/access-control.mjs` (base vide obligatoire).
 
 ---
 

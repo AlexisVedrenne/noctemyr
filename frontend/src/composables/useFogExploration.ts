@@ -88,12 +88,17 @@ export function useFogExploration() {
     }
   }
 
-  async function saveAllCharacterExplorations(mapStageId: string): Promise<void> {
+  // canSave: exploration of every visible token is loaded for display, but only
+  // characters the user controls may be written back (the server refuses the others).
+  async function saveAllCharacterExplorations(
+    mapStageId: string,
+    canSave: (characterId: string) => boolean = () => true,
+  ): Promise<void> {
     if (explorationByCharacter.value.size === 0) return;
 
     const now = new Date().toISOString();
     for (const [characterId, circles] of explorationByCharacter.value.entries()) {
-      if (circles.length === 0) continue;
+      if (circles.length === 0 || !canSave(characterId)) continue;
 
       const payload: ExplorationHistoryDto = {
         characterId,

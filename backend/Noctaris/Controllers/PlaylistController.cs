@@ -2,17 +2,34 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Playlist;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.Playlist;
+using System.Security.Claims;
 
 [ApiController]
 [Route("api/playlist")]
 public class PlaylistController : ControllerBase
 {
     private readonly IPlaylistService _service;
+    private readonly ICampaignAccessService _access;
 
-    public PlaylistController(IPlaylistService service)
+    public PlaylistController(IPlaylistService service, ICampaignAccessService access)
     {
         _service = service;
+        _access = access;
+    }
+
+    private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+        ? id
+        : throw new AppException("Token invalide.", 401);
+
+    // Track endpoints carry both ids: the track must belong to the playlist the GM controls.
+    private async Task EnsureTrackGameMaster(Guid playlistId, Guid trackId)
+    {
+        var campaignId = await _access.GetCampaignIdForPlaylistAsync(playlistId);
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        if (await _access.GetCampaignIdForTrackAsync(trackId) != campaignId)
+            throw new AppException("Piste introuvable.", 404);
     }
 
     [HttpGet("campaign/{campaignId}")]
@@ -21,6 +38,7 @@ public class PlaylistController : ControllerBase
     {
         try
         {
+            await _access.EnsureMemberAsync(campaignId, UserId);
             var playlists = await _service.FetchByCampaignAsync(campaignId);
             return Ok(playlists);
         }
@@ -35,6 +53,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(campaignId, UserId);
             var result = await _service.CreateAsync(campaignId, dto.Name, originClientId);
             return Ok(new { dto = result, message = "Playlist créée." });
         }
@@ -49,6 +68,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForPlaylistAsync(id), UserId);
             var result = await _service.RenameAsync(id, dto.Name, originClientId);
             return Ok(new { dto = result, message = "Playlist renommée." });
         }
@@ -63,6 +83,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForPlaylistAsync(id), UserId);
             await _service.DeleteAsync(id, originClientId);
             return Ok(new { message = "Playlist supprimée." });
         }
@@ -77,6 +98,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForPlaylistAsync(id), UserId);
             var result = await _service.AddTrackAsync(id, dto, originClientId);
             return Ok(new { dto = result, message = "Piste ajoutée." });
         }
@@ -91,6 +113,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await EnsureTrackGameMaster(id, trackId);
             var result = await _service.UpdateTrackAsync(trackId, dto, originClientId);
             return Ok(new { dto = result, message = "Piste mise à jour." });
         }
@@ -105,6 +128,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await EnsureTrackGameMaster(id, trackId);
             await _service.DeleteTrackAsync(trackId, originClientId);
             return Ok(new { message = "Piste supprimée." });
         }
@@ -118,6 +142,7 @@ public class PlaylistController : ControllerBase
     {
         try
         {
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForPlaylistAsync(id), UserId);
             await _service.ReorderTracksAsync(id, orders.Select(o => (o.Id, o.Order)));
             return Ok(new { message = "Ordre mis à jour." });
         }
@@ -132,6 +157,9 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(campaignId, UserId);
+            if (await _access.GetCampaignIdForTrackAsync(dto.TrackId) != campaignId)
+                throw new AppException("Piste introuvable.", 404);
             await _service.BroadcastPlayAsync(campaignId, dto.TrackId, dto.LoopTrack, dto.LoopPlaylist, originClientId);
             return Ok(new { message = "Lecture diffusée." });
         }
@@ -146,6 +174,7 @@ public class PlaylistController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _access.EnsureGameMasterAsync(campaignId, UserId);
             await _service.BroadcastStopAsync(campaignId, originClientId);
             return Ok(new { message = "Lecture arrêtée." });
         }

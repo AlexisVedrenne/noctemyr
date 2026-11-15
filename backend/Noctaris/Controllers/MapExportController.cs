@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.MapExport;
 using System.Security.Claims;
 
@@ -9,10 +10,12 @@ using System.Security.Claims;
 public class MapExportController : ControllerBase
 {
     private readonly IMapExportService _exportService;
+    private readonly ICampaignAccessService _access;
 
-    public MapExportController(IMapExportService exportService)
+    public MapExportController(IMapExportService exportService, ICampaignAccessService access)
     {
         _exportService = exportService;
+        _access = access;
     }
 
     [HttpGet("export")]
@@ -34,6 +37,7 @@ public class MapExportController : ControllerBase
                     .ToList();
             }
 
+            await _access.EnsureGameMasterAsync(campaignId, userId);
             var stream = await _exportService.ExportAsync(campaignId, ids, userId);
             var filename = $"maps-export-{DateTime.UtcNow:yyyy-MM-dd}.zip";
             return File(stream, "application/zip", filename);
@@ -62,6 +66,7 @@ public class MapExportController : ControllerBase
                 return BadRequest(new { message = "Fichier ZIP requis." });
 
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _access.EnsureGameMasterAsync(campaignId, userId);
             var result = await _exportService.ImportAsync(campaignId, file, userId);
             return Ok(result);
         }

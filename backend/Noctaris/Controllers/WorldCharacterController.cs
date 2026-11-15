@@ -24,6 +24,8 @@ public class WorldCharacterController : ControllerBase
     {
         try
         {
+            if (!await _worldRepo.IsWorldAccessibleAsync(worldId, GetUserId()))
+                throw new AppException("Accès refusé.", 403);
             var result = await _characterService.FetchLoreByWorldAsync(worldId);
             return Ok(result);
         }

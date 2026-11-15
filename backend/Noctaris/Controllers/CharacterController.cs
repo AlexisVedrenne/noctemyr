@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.CharacterService;
 using System.Security.Claims;
 using Noctaris.DTOs.Media;
@@ -11,10 +12,16 @@ using Noctaris.DTOs.Media;
 public class CharacterController : ControllerBase
 {
     private readonly ICharacterService _characterService;
-    public CharacterController(ICharacterService characterService)
+    private readonly ICampaignAccessService _access;
+    public CharacterController(ICharacterService characterService, ICampaignAccessService access)
     {
         _characterService = characterService;
+        _access = access;
     }
+
+    private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+        ? id
+        : throw new AppException("Token invalide.", 401);
 
     [HttpGet("all")]
     [Authorize]
@@ -47,6 +54,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureMemberAsync(idCampaign, UserId);
             var result = await _characterService.FetchAllByIdCampaign(idCampaign);
             return Ok(result);
         }
@@ -67,6 +75,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureCharacterMemberAsync(id, UserId);
             CharacterDto characterDto = await _characterService.FetchCharacterById(id);
             return Ok(characterDto);
         }
@@ -87,6 +96,7 @@ public class CharacterController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureGameMasterAsync(characterDto.Campaign?.Id ?? Guid.Empty, UserId);
             CharacterDto dto = await _characterService.CreateCharacter(characterDto, originClientId);
             return Ok(new { dto, message = "Personnage créé." });
         }
@@ -107,6 +117,7 @@ public class CharacterController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureGameMasterAsync((await _access.EnsureCharacterMemberAsync(characterDto.Id, UserId)).CampaignId, UserId);
             await _characterService.UpdateCharacter(characterDto, originClientId);
             return Ok(new { message = "Personnage mis à jour." });
         }
@@ -148,6 +159,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureCharacterMemberAsync(id, UserId);
             var images = await _characterService.GetWardrobeImages(id);
             return Ok(images);
         }
@@ -168,6 +180,7 @@ public class CharacterController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureCanControlCharacterAsync(id, UserId);
             var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, originClientId);
             return Ok(dto);
         }
@@ -187,6 +200,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureMemberAsync(campaignId, UserId);
             var folders = await _characterService.FetchFoldersByCampaign(campaignId);
             return Ok(folders);
         }
@@ -206,6 +220,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureGameMasterAsync(folderDto.CampaignId, UserId);
             var dto = await _characterService.CreateFolder(folderDto);
             return Ok(new { dto, message = "Dossier créé." });
         }
@@ -225,6 +240,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForCharacterFolderAsync(folderDto.Id), UserId);
             var dto = await _characterService.UpdateFolder(folderDto);
             return Ok(new { dto, message = "Dossier mis à jour." });
         }
@@ -244,6 +260,7 @@ public class CharacterController : ControllerBase
     {
         try
         {
+            await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForCharacterFolderAsync(id), UserId);
             await _characterService.DeleteFolder(id);
             return Ok(new { message = "Dossier supprimé." });
         }
@@ -270,6 +287,7 @@ public class CharacterController : ControllerBase
             }
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
             Guid userId = Guid.Parse(userIdClaim);
+            await _access.EnsureGameMasterAsync((await _access.EnsureCharacterMemberAsync(id, userId)).CampaignId, userId);
             await _characterService.DeleteCharacter(id, userId, originClientId);
             return Ok(new { message = "Personnage supprimé." });
         }

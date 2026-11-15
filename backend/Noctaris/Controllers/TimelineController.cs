@@ -28,6 +28,8 @@ public class TimelineController : ControllerBase
             var userId = GetUserId();
             var world = await _worldRepo.FetchWorldByIdAsync(worldId);
             var isOwner = world != null && world.Owner.Id == userId;
+            if (!await _worldRepo.IsWorldAccessibleAsync(worldId, userId))
+                throw new AppException("Accès refusé.", 403);
             var result = await _timelineService.FetchByWorldAsync(worldId, isOwner);
             return Ok(result);
         }

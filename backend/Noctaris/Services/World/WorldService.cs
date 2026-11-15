@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -50,7 +50,7 @@ namespace Noctaris.Services.WorldService
             }
         }
 
-        public async Task<Guid> CreateWorld(WorldDto worldDto)
+        public async Task<Guid> CreateWorld(WorldDto worldDto, Guid ownerId)
         {
             try
             {
@@ -60,7 +60,8 @@ namespace Noctaris.Services.WorldService
                     Description = worldDto.Description,
                 };
 
-                User? owner = await _userRepository.GetByIdAsync(worldDto.Owner.Id);
+                // Owner is always the authenticated caller, never taken from the request body.
+                User? owner = await _userRepository.GetByIdAsync(ownerId);
 
                 if(owner == null)
                 {
@@ -101,7 +102,7 @@ namespace Noctaris.Services.WorldService
                 throw new Exception("Impossible de récupérer les univers.", ex);
             }
         }
-        public async Task UpdateWorld(WorldDto worldDto)
+        public async Task UpdateWorld(WorldDto worldDto, Guid userId)
         {
             try
             {
@@ -109,6 +110,11 @@ namespace Noctaris.Services.WorldService
                 {
                     throw new AppException("L'id doit être fourni");
                 }
+                // Check the stored owner, never the owner sent in the request body.
+                var existing = await _worldRepository.FetchWorldByIdAsync(worldDto.Id)
+                    ?? throw new AppException("Univers introuvable.", 404);
+                if (existing.Owner.Id != userId)
+                    throw new AppException("Vous ne pouvez pas modifier un univers qui ne vous appartient pas.", 403);
                 var world = _mapper.Map<Noctaris.Entities.World>(worldDto);
                 await _worldRepository.UpdateWorldAsync(world);
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Inventory;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.InventoryService;
 using System.Security.Claims;
 
@@ -11,10 +12,12 @@ using System.Security.Claims;
 public class InventoryController : ControllerBase
 {
     private readonly IInventoryService _inventoryService;
+    private readonly ICampaignAccessService _access;
 
-    public InventoryController(IInventoryService inventoryService)
+    public InventoryController(IInventoryService inventoryService, ICampaignAccessService access)
     {
         _inventoryService = inventoryService;
+        _access = access;
     }
 
     private Guid GetUserId()
@@ -29,6 +32,7 @@ public class InventoryController : ControllerBase
     {
         try
         {
+            await _access.EnsureCharacterMemberAsync(characterId, GetUserId());
             var items = await _inventoryService.GetInventoryAsync(characterId);
             return Ok(items);
         }
@@ -42,6 +46,7 @@ public class InventoryController : ControllerBase
         try
         {
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
             var item = await _inventoryService.AddItemAsync(characterId, GetUserId(), dto, clientId);
             return Ok(new { item, message = "Objet ajouté." });
         }
@@ -55,6 +60,7 @@ public class InventoryController : ControllerBase
         try
         {
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
             var item = await _inventoryService.UpdateItemAsync(characterId, itemId, GetUserId(), dto, clientId);
             return Ok(new { item, message = "Objet mis à jour." });
         }
@@ -68,6 +74,7 @@ public class InventoryController : ControllerBase
         try
         {
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
             await _inventoryService.DeleteItemAsync(characterId, itemId, GetUserId(), clientId);
             return Ok(new { message = "Objet supprimé." });
         }
@@ -81,6 +88,10 @@ public class InventoryController : ControllerBase
         try
         {
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var sourceCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+            var (targetCampaignId, _) = await _access.EnsureCharacterMemberAsync(dto.TargetCharacterId, GetUserId());
+            if (targetCampaignId != sourceCampaignId)
+                throw new AppException("Le destinataire doit être dans la même campagne.", 400);
             var item = await _inventoryService.GiveItemAsync(characterId, itemId, dto.TargetCharacterId, GetUserId(), clientId);
             return Ok(new { item, message = "Objet donné." });
         }
@@ -94,6 +105,9 @@ public class InventoryController : ControllerBase
         try
         {
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+            if (await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPinAsync(pinId)) != characterCampaignId)
+                throw new AppException("Épingle introuvable.", 404);
             var item = await _inventoryService.PickupPinAsync(characterId, pinId, GetUserId(), clientId);
             return Ok(new { item, message = "Objet ramassé." });
         }

@@ -186,6 +186,125 @@ const pub2 = await must('POST', '/journal', gm.token, { title: 'after-reconnect'
 await sleep(400);
 check('Reconnect: player receives events again', received(cPl2, 'JournalEntryCreated', (a) => a[1].id === pub2.dto.id).length === 1);
 
+// =====================================================================
+// Content controllers: maps, walls, portals, tokens, characters, playlist,
+// inventory, exploration, media, worlds, export, lore/timeline, combat.
+// =====================================================================
+const st = async (method, path, token, body) => (await http(method, path, token, body)).status;
+const is403 = (s) => s === 403;
+
+// A second campaign owned by the admin: the "foreign" campaign used for cross-campaign checks.
+const typeRes = await must('POST', '/characterType', admin.token, { name: 'Humain' });
+const typeId = typeRes.id;
+const fWorld = await must('POST', '/world', admin.token, { name: 'FW', description: 'd', owner: { id: admin.user.id } });
+const fCamp = await must('POST', '/campaign', admin.token, { name: 'FC', description: 'd', world: { id: fWorld.id }, worldId: fWorld.id, tags: '', gameSystemKey: 'simple-jdr' });
+await must('POST', '/map', admin.token, { name: 'FM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: fCamp.id } });
+const fStageId = (await must('GET', `/map/${fCamp.id}/all`, admin.token))[0].stages[0].id;
+const fChar = (await must('POST', '/character', admin.token, { name: 'Foreign', type: { id: typeId }, campaign: { id: fCamp.id } })).dto;
+
+// GM side of the main campaign: a second stage, a player character and an NPC, both with tokens.
+await must('POST', '/map', gm.token, { name: 'M2', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
+const allMaps = await must('GET', `/map/${camp.id}/all`, gm.token);
+const stage2Id = allMaps.find((m) => m.name === 'M2').stages[0].id;
+const pc = (await must('POST', '/character', gm.token, { name: 'PC', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
+const npc = (await must('POST', '/character', gm.token, { name: 'NPC', type: { id: typeId }, campaign: { id: camp.id } })).dto;
+await must('POST', `/token/${pc.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+await must('POST', `/token/${npc.id}/${stageId}`, gm.token, { positionX: 50, positionY: 0, rotation: 0 });
+const stageTokens = await must('GET', `/token/all/stage/${stageId}`, gm.token);
+const pcToken = stageTokens.find((t) => t.character?.id === pc.id);
+const npcToken = stageTokens.find((t) => t.character?.id === npc.id);
+
+// --- maps / stages ---
+check('Map list: outsider refused', is403(await st('GET', `/map/${camp.id}/all`, outsider.token)));
+check('Map list: player allowed', (await st('GET', `/map/${camp.id}/all`, player.token)) === 200);
+check('Map create: player refused', is403(await st('POST', '/map', player.token, { name: 'x', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } })));
+check('Map create in foreign campaign: GM refused', is403(await st('POST', '/map', gm.token, { name: 'x', description: 'd', gridSize: 50, showGrid: true, campaign: { id: fCamp.id } })));
+check('Stage activate: player refused', is403(await st('POST', `/map/stage/${stageId}/activate`, player.token)));
+check('Time of day: player refused', is403(await st('PUT', `/map/stage/${stageId}/time`, player.token, { timeOfDay: 3 })));
+check('Weather: player refused', is403(await st('PUT', `/map/stage/${stageId}/weather`, player.token, { weatherType: 'rain', weatherIntensity: 1 })));
+
+// --- walls / doors ---
+const wallBase = { mapStageId: stageId, x1: 0, y1: 0, x2: 100, y2: 0, isDoorOpen: false, isDoorLocked: false };
+const door = await must('POST', `/map/stage/${stageId}/walls`, gm.token, { ...wallBase, type: 'door' });
+const solid = await must('POST', `/map/stage/${stageId}/walls`, gm.token, { ...wallBase, type: 'solid' });
+check('Wall create: player refused', is403(await st('POST', `/map/stage/${stageId}/walls`, player.token, { ...wallBase, type: 'solid' })));
+check('Walls read: outsider refused', is403(await st('GET', `/map/stage/${stageId}/walls`, outsider.token)));
+check('Door: player can open it', (await st('PUT', `/map/stage/${stageId}/walls/${door.id}`, player.token, { ...door, isDoorOpen: true, x1: 999, type: 'solid' })) === 200);
+const doorAfter = (await must('GET', `/map/stage/${stageId}/walls`, gm.token)).find((w) => w.id === door.id);
+check('Door: player only changed open state (no move, no retype)', doorAfter.isDoorOpen === true && doorAfter.x1 === 0 && doorAfter.type === 'door');
+check('Solid wall: player refused', is403(await st('PUT', `/map/stage/${stageId}/walls/${solid.id}`, player.token, { ...solid, isDoorOpen: true })));
+await must('PUT', `/map/stage/${stageId}/walls/${door.id}`, gm.token, { ...doorAfter, isDoorLocked: true });
+check('Locked door: player refused', is403(await st('PUT', `/map/stage/${stageId}/walls/${door.id}`, player.token, { ...doorAfter, isDoorOpen: false })));
+check('Wall delete: player refused', is403(await st('DELETE', `/map/stage/${stageId}/walls/${solid.id}`, player.token)));
+check('Light create: player refused', is403(await st('POST', `/map/stage/${stageId}/lights`, player.token, { mapStageId: stageId, positionX: 0, positionY: 0, colorHex: '#fff', rangeMeters: 5, attenuationMeters: 1, intensity: 1, animation: 'none', isActive: true })));
+
+// --- portals ---
+const portalBase = { sourceStageId: stageId, posX: 10, posY: 10, targetX: 0, targetY: 0, icon: 'door' };
+check('Portal to foreign campaign: GM refused (400)', (await st('POST', `/map/stage/${stageId}/portals`, gm.token, { ...portalBase, targetStageId: fStageId })) === 400);
+const portal = await must('POST', `/map/stage/${stageId}/portals`, gm.token, { ...portalBase, targetStageId: stage2Id });
+check('Portal create: player refused', is403(await st('POST', `/map/stage/${stageId}/portals`, player.token, { ...portalBase, targetStageId: stage2Id })));
+check('Traverse with NPC token: player refused', is403(await st('POST', `/map/stage/${stageId}/portals/${portal.id}/traverse`, player.token, { tokenId: npcToken.id })));
+check('Traverse with own token: player allowed', (await st('POST', `/map/stage/${stageId}/portals/${portal.id}/traverse`, player.token, { tokenId: pcToken.id })) === 200);
+
+// --- tokens --- (pc token is now on stage 2)
+check('Tokens read: outsider refused', is403(await st('GET', `/token/all/stage/${stageId}`, outsider.token)));
+check('Move NPC token: player refused', is403(await st('PUT', '/token', player.token, { ...npcToken, positionX: 500 })));
+check('Move own token: player allowed', (await st('PUT', '/token', player.token, { ...pcToken, positionX: 100 })) === 200);
+check('Delete NPC token: player refused', is403(await st('DELETE', `/token/${npcToken.id}`, player.token)));
+check('Create NPC token: player refused', is403(await st('POST', `/token/${npc.id}/${stageId}`, player.token, { positionX: 0, positionY: 0, rotation: 0 })));
+check('Token on foreign stage: GM refused (400)', (await st('POST', `/token/${npc.id}/${fStageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 })) === 400);
+check('NPC condition: player refused', is403(await st('POST', `/token/${npcToken.id}/conditions`, player.token, { conditionDefinitionId: '00000000-0000-0000-0000-000000000000' })));
+
+// --- characters ---
+check('Character read: outsider refused', is403(await st('GET', `/character/${npc.id}`, outsider.token)));
+check('Character create: player refused', is403(await st('POST', '/character', player.token, { name: 'x', type: { id: typeId }, campaign: { id: camp.id } })));
+check('Character edit: player refused (incl. own)', is403(await st('PUT', '/character', player.token, { ...pc, owner: { id: player.user.id } })));
+check('Character delete: player refused', is403(await st('DELETE', `/character/${npc.id}`, player.token)));
+check('Character list: outsider refused', is403(await st('GET', `/character/all/campaign/${camp.id}`, outsider.token)));
+check('Folder create: player refused', is403(await st('POST', '/character/folders', player.token, { campaignId: camp.id, name: 'x' })));
+
+// --- playlist ---
+const pl = await must('POST', `/playlist/campaign/${camp.id}`, gm.token, { name: 'Ambiance' });
+const plId = pl.id ?? pl.dto?.id;
+check('Playlist read: outsider refused', is403(await st('GET', `/playlist/campaign/${camp.id}`, outsider.token)));
+check('Playlist read: player allowed', (await st('GET', `/playlist/campaign/${camp.id}`, player.token)) === 200);
+check('Playlist create: player refused', is403(await st('POST', `/playlist/campaign/${camp.id}`, player.token, { name: 'x' })));
+check('Playlist delete: player refused', is403(await st('DELETE', `/playlist/${plId}`, player.token)));
+check('Playlist stop: player refused', is403(await st('POST', `/playlist/campaign/${camp.id}/stop`, player.token)));
+
+// --- inventory ---
+check('Inventory add to NPC: player refused', is403(await st('POST', `/character/${npc.id}/inventory`, player.token, { name: 'x', quantity: 1 })));
+const item = (await must('POST', `/character/${pc.id}/inventory`, player.token, { name: 'Torch', quantity: 1 })).item;
+check('Inventory add to own character: player allowed', !!item?.id);
+check('Inventory read: outsider refused', is403(await st('GET', `/character/${pc.id}/inventory`, outsider.token)));
+check('Give item to foreign campaign: refused', [400, 403].includes(await st('POST', `/character/${pc.id}/inventory/${item.id}/give`, player.token, { targetCharacterId: fChar.id })));
+check('Give item to same-campaign character: allowed', (await st('POST', `/character/${pc.id}/inventory/${item.id}/give`, player.token, { targetCharacterId: npc.id })) === 200);
+
+// --- exploration ---
+const explo = (charId) => ({ characterId: charId, mapStageId: stageId, explorationCircles: [{ centerX: 1, centerY: 1, radius: 5, startRadians: 0, endRadians: 1, orderIndex: 0 }] });
+check('Exploration save for NPC: player refused', is403(await st('POST', '/exploration-history/save', player.token, explo(npc.id))));
+check('Exploration save for own character: player allowed', (await st('POST', '/exploration-history/save', player.token, explo(pc.id))) === 200);
+check('Exploration read: outsider refused', is403(await st('GET', `/exploration-history/${pc.id}/${stageId}`, outsider.token)));
+check('Fog reset: player refused', is403(await st('DELETE', `/exploration-history/stage/${stageId}`, player.token)));
+
+// --- media ---
+const folder = (await must('POST', '/media/folder', gm.token, { entityId: camp.id, entityType: 'Campaign', name: 'GM assets' })).folder;
+check('Media folder delete: player refused', is403(await st('DELETE', `/media/folder/${folder.id}`, player.token)));
+check('Media folder rename: player refused', is403(await st('POST', '/media/folder/rename', player.token, { ...folder, name: 'pwned' })));
+check('Media folder delete: creator allowed', (await st('DELETE', `/media/folder/${folder.id}`, gm.token)) === 200);
+
+// --- worlds ---
+check('World update: outsider refused even when spoofing owner', is403(await st('PUT', '/world', outsider.token, { id: world.id, name: 'pwned', description: 'd', owner: { id: outsider.user.id } })));
+check('World name unchanged', (await must('GET', `/world/${world.id}`, gm.token)).name === 'W');
+const spoofed = await must('POST', '/world', outsider.token, { name: 'Spoof', description: 'd', owner: { id: gm.user.id } });
+check('World create: owner comes from JWT, not body', is403(await st('GET', `/world/${spoofed.id}`, gm.token)));
+
+// --- export / lore / timeline / combat ---
+check('Map export: player refused', is403(await st('GET', `/campaign/${camp.id}/maps/export`, player.token)));
+check('Lore read: outsider refused', is403(await st('GET', `/world/${world.id}/lore`, outsider.token)));
+check('Timeline read: outsider refused', is403(await st('GET', `/world/${world.id}/timeline`, outsider.token)));
+check('Combat read: outsider refused', is403(await st('GET', `/campaign/${camp.id}/combat`, outsider.token)));
+
 // ---------- removed debug endpoint ----------
 const dbg = await http('POST', `/debugRealtime/delete?stageId=${stageId}&tokenId=x`, null);
 check('Debug endpoint removed', dbg.status === 404 || dbg.status === 405, `status ${dbg.status}`);

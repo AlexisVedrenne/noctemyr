@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Noctaris.Entities;
 
 namespace Noctaris.Repositories.MediaRepo
@@ -23,6 +23,8 @@ namespace Noctaris.Repositories.MediaRepo
         Task ToggleResourceAsync(Guid fileId, bool isResource);
         Task<ICollection<MediaFile>> FetchResourcesByUserAsync(Guid userId, string? mimeTypePrefix);
         Task<bool> CanAccessFileAsync(Guid fileId, Guid userId);
+        Task<bool> IsFolderCreatorAsync(Guid folderId, Guid userId);
+        Task<bool> IsFileUploaderAsync(Guid fileId, Guid userId);
         Task<bool> CanAccessEntityAsync(string entityType, Guid entityId, Guid userId);
     }
     

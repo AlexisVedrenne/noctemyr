@@ -1,4 +1,4 @@
-﻿using Noctaris.DTOs.Map;
+using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 
 namespace Noctaris.Services.MapService
@@ -20,6 +20,8 @@ namespace Noctaris.Services.MapService
         Task<ICollection<WallDto>> GetWalls(Guid stageId);
         Task<WallDto> CreateWall(Guid stageId, WallDto dto, string? originClientId);
         Task<WallDto> UpdateWall(Guid wallId, WallDto dto, string? originClientId);
+        /// <summary>Player-safe door/window toggle: only IsDoorOpen changes, locked doors refuse.</summary>
+        Task<WallDto> SetDoorOpenAsPlayer(Guid wallId, bool isOpen, string? originClientId);
         Task DeleteWall(Guid wallId, string? originClientId);
         Task<ICollection<LightSourceDto>> GetLightSources(Guid stageId);
         Task<LightSourceDto> CreateLightSource(Guid stageId, LightSourceDto dto, string? originClientId);

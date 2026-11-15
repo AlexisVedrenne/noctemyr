@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.DTOs.Media;
@@ -194,7 +194,9 @@ public class MediaController : ControllerBase
     {
         try
         {
-            await _mediaService.RenameFolder(dto);
+            if (!Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+                return Unauthorized();
+            await _mediaService.RenameFolder(dto, userId);
             return Ok(new { message = "Dossier Renomé." });
         }
         catch (AppException ex)
@@ -212,7 +214,9 @@ public class MediaController : ControllerBase
     {
         try
         {
-            await _mediaService.DeleteFolderRecursiveAsync(id);
+            if (!Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+                return Unauthorized();
+            await _mediaService.DeleteFolderRecursiveAsync(id, userId);
             return Ok(new { message = "Dossier supprimé." });
         }
         catch (AppException ex)
@@ -230,7 +234,9 @@ public class MediaController : ControllerBase
     {
         try
         {
-            await _mediaService.DeleteMediaFile(id);
+            if (!Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+                return Unauthorized();
+            await _mediaService.DeleteMediaFile(id, userId);
             return Ok(new { message = "Fichier supprimé." });
         }
         catch (AppException ex)

@@ -207,7 +207,7 @@ function throttledUpdateHistory(): void {
       accumulateExploration(props.visionShapes ?? [], props.lightShapes ?? []);
       if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
       autoSaveTimeout = setTimeout(() => {
-        void saveAllCharacterExplorations(props.mapStageId ?? '');
+        void saveAllCharacterExplorations(props.mapStageId ?? '', canSaveExploration);
         autoSaveTimeout = null;
       }, 2000);
     }
@@ -235,8 +235,16 @@ function clearCharacterExploration(characterId: string): void {
   updateFog();
 }
 
+// GM saves every character; a player only the characters they own.
+function canSaveExploration(characterId: string): boolean {
+  if (props.isMJ) return true;
+  return (props.tokens ?? []).some(
+    (t) => t.character?.id === characterId && t.character?.owner?.id === props.currentUserId,
+  );
+}
+
 async function saveExplorationManual(): Promise<void> {
-  await saveAllCharacterExplorations(props.mapStageId ?? '');
+  await saveAllCharacterExplorations(props.mapStageId ?? '', canSaveExploration);
 }
 
 async function loadFogForTokens(): Promise<void> {

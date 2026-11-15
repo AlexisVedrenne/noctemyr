@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.DTOs.Media;
 using Noctaris.Entities;
@@ -337,13 +337,17 @@ namespace Noctaris.Services.MediaService
                 throw new Exception("Impossible de récupérer les dossiers.", ex);
             }
         }
-        public async Task RenameFolder(MediaFolderDto folder)
+        public async Task RenameFolder(MediaFolderDto folder, Guid userId)
         {
             try
             {
                 if (folder == null)
                 {
                     throw new AppException("Un fichier doit être fourni");
+                }
+                if (!await _mediaRepository.IsFolderCreatorAsync(folder.Id, userId))
+                {
+                    throw new AppException("Seul le créateur du dossier peut le modifier.", 403);
                 }
                 var folderToRename = await _mediaRepository.FetchFolderByIdAsync(folder.Id);
                 if (folderToRename == null)
@@ -362,7 +366,14 @@ namespace Noctaris.Services.MediaService
                 throw new Exception("Impossible de renomer le fichier.", ex);
             }
         }
-       public async Task DeleteFolderRecursiveAsync(Guid folderId)
+       public async Task DeleteFolderRecursiveAsync(Guid folderId, Guid userId)
+        {
+            if (!await _mediaRepository.IsFolderCreatorAsync(folderId, userId))
+                throw new AppException("Seul le créateur du dossier peut le supprimer.", 403);
+            await DeleteFolderRecursiveUncheckedAsync(folderId);
+        }
+
+       public async Task DeleteFolderRecursiveUncheckedAsync(Guid folderId)
         {
             try
             {
@@ -404,10 +415,12 @@ namespace Noctaris.Services.MediaService
             catch (Exception ex) { throw new Exception("Impossible de récupérer les ressources.", ex); }
         }
 
-        public async Task DeleteMediaFile(Guid id)
+        public async Task DeleteMediaFile(Guid id, Guid userId)
         {
             try
             {
+                if (!await _mediaRepository.IsFileUploaderAsync(id, userId))
+                    throw new AppException("Seul l'auteur du fichier peut le supprimer.", 403);
                 MediaFile? file = await _mediaRepository.FetchMediaFile(id);
                 if (file == null)
                 {

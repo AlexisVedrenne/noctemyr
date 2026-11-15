@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.MapService;
 using System.Security.Claims;
 
@@ -12,9 +13,25 @@ using System.Security.Claims;
 public class MapController : ControllerBase
 {
     private readonly IMapService _mapService;
-    public MapController(IMapService mapService)
+    private readonly ICampaignAccessService _access;
+    public MapController(IMapService mapService, ICampaignAccessService access)
     {
         _mapService = mapService;
+        _access = access;
+    }
+
+    private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+        ? id
+        : throw new AppException("Token invalide.", 401);
+
+    // A portal may only lead to a stage (and a return portal) of the same campaign.
+    private async Task EnsurePortalTargetsInCampaign(Guid campaignId, StagePortalDto dto)
+    {
+        if (await _access.GetCampaignIdForStageAsync(dto.TargetStageId) != campaignId)
+            throw new AppException("La scène cible doit appartenir à la même campagne.", 400);
+        if (dto.ReturnPortalId is Guid returnId
+            && await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPortalAsync(returnId)) != campaignId)
+            throw new AppException("Le portail retour doit appartenir à la même campagne.", 400);
     }
 
     [HttpGet("{campaignId}/all")]
@@ -24,6 +41,7 @@ public class MapController : ControllerBase
         try
         {
 
+            await _access.EnsureMemberAsync(campaignId, UserId);
             var result = await _mapService.FetchAllMapFromCampaign(campaignId);
             return Ok(result);
         }
@@ -43,6 +61,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureGameMasterAsync(mapDto.Campaign?.Id ?? Guid.Empty, UserId);
             await _mapService.CreateMapAsync(mapDto, originClientId);
             return Ok(new {message = "Scéne créer."});
         }
@@ -62,6 +81,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureMapGameMasterAsync(id, UserId);
             await _mapService.DeleteMap(id, originClientId);
             return Ok(new { message = "Scéne supprimée." });
         }
@@ -81,6 +101,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureMapGameMasterAsync(idMap, UserId);
             await _mapService.CreateMapStage(mapStageDto,idMap, originClientId);
             return Ok(new { message = "Carte créer." });
         }
@@ -100,6 +121,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureStageGameMasterAsync(idMapStage, UserId);
             await _mapService.DeleteMapStage(idMapStage, originClientId);
             return Ok(new { message = "Carte supprimer." });
         }
@@ -119,6 +141,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureStageGameMasterAsync(stageId, UserId);
             var dto = await _mapService.ActivateStage(stageId, originClientId);
             return Ok(dto);
         }
@@ -139,6 +162,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureMapGameMasterAsync(mapDto.Id, UserId);
             await _mapService.SaveMapConfig(mapDto, originClientId);
             return Ok(new { message = "Scéne mise à jour." });
         }
@@ -158,6 +182,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+            await _access.EnsureStageGameMasterAsync(mpaStageDto.Id, UserId);
             await _mapService.SaveMapStageConfig(mpaStageDto, originClientId);
             return Ok(new { message = "Carte mise à jour." });
         }
@@ -178,6 +203,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await EnsurePortalTargetsInCampaign(await _access.EnsureStageGameMasterAsync(stageId, UserId), dto);
             var result = await _mapService.CreatePortal(stageId, dto, originClientId);
             return Ok(result);
         }
@@ -192,6 +218,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await EnsurePortalTargetsInCampaign(await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForPortalAsync(portalId), UserId), dto);
             var result = await _mapService.UpdatePortal(portalId, dto, originClientId);
             return Ok(result);
         }
@@ -206,6 +233,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForPortalAsync(portalId), UserId);
             await _mapService.DeletePortal(portalId, originClientId);
             return Ok(new { message = "Portail supprimé." });
         }
@@ -219,6 +247,7 @@ public class MapController : ControllerBase
     {
         try
         {
+            await _access.EnsureStageMemberAsync(stageId, UserId);
             var result = await _mapService.GetWalls(stageId);
             return Ok(result);
         }
@@ -233,6 +262,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(stageId, UserId);
             var result = await _mapService.CreateWall(stageId, dto, originClientId);
             return Ok(result);
         }
@@ -247,7 +277,10 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            var result = await _mapService.UpdateWall(wallId, dto, originClientId);
+            var (_, isGm) = await _access.EnsureStageMemberAsync(await _access.GetStageIdForWallAsync(wallId), UserId);
+            var result = isGm
+                ? await _mapService.UpdateWall(wallId, dto, originClientId)
+                : await _mapService.SetDoorOpenAsPlayer(wallId, dto.IsDoorOpen, originClientId);
             return Ok(result);
         }
         catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
@@ -261,6 +294,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForWallAsync(wallId), UserId);
             await _mapService.DeleteWall(wallId, originClientId);
             return Ok(new { message = "Mur supprimé." });
         }
@@ -274,6 +308,7 @@ public class MapController : ControllerBase
     {
         try
         {
+            await _access.EnsureStageMemberAsync(stageId, UserId);
             var result = await _mapService.GetLightSources(stageId);
             return Ok(result);
         }
@@ -288,6 +323,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(stageId, UserId);
             var result = await _mapService.CreateLightSource(stageId, dto, originClientId);
             return Ok(result);
         }
@@ -302,6 +338,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForLightAsync(lightId), UserId);
             var result = await _mapService.UpdateLightSource(lightId, dto, originClientId);
             return Ok(result);
         }
@@ -316,6 +353,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForLightAsync(lightId), UserId);
             await _mapService.DeleteLightSource(lightId, originClientId);
             return Ok(new { message = "Source lumineuse supprimée." });
         }
@@ -330,6 +368,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(stageId, UserId);
             await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, request.WindAngle, originClientId);
             return Ok(new { message = "Météo mise à jour." });
         }
@@ -344,6 +383,7 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageGameMasterAsync(stageId, UserId);
             await _mapService.UpdateTimeOfDay(stageId, request.TimeOfDay, originClientId);
             return Ok(new { message = "Heure mise à jour." });
         }
@@ -358,6 +398,8 @@ public class MapController : ControllerBase
         try
         {
             var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+            await _access.EnsureStageMemberAsync(await _access.GetStageIdForPortalAsync(portalId), UserId);
+            await _access.EnsureCanControlTokenAsync(request.TokenId, UserId);
             var result = await _mapService.TraversePortal(portalId, request.TokenId, originClientId);
             return Ok(result);
         }

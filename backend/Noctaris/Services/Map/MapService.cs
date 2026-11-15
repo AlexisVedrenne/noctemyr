@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Noctaris.DTOs.Map;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MapRepo;
@@ -111,7 +111,7 @@ namespace Noctaris.Services.MapService
                 var folders = await _mediaService.FetchAllFolderByEntity(map.Id, "Map");
                 foreach (var folder in folders)
                 {
-                    await _mediaService.DeleteFolderRecursiveAsync(folder.Id);
+                    await _mediaService.DeleteFolderRecursiveUncheckedAsync(folder.Id);
                     
                 }
 
@@ -546,6 +546,24 @@ namespace Noctaris.Services.MapService
             }
             catch (AppException) { throw; }
             catch (Exception ex) { throw new Exception("Impossible de mettre à jour le mur.", ex); }
+        }
+
+        public async Task<WallDto> SetDoorOpenAsPlayer(Guid wallId, bool isOpen, string? originClientId)
+        {
+            var wall = await _mapRepository.FetchWallByIdAsync(wallId)
+                ?? throw new AppException("Mur introuvable.", 404);
+            if (wall.Type != "door" && wall.Type != "window")
+                throw new AppException("Seul le MJ peut modifier ce mur.", 403);
+            if (wall.Type == "door" && wall.IsDoorLocked)
+                throw new AppException("Cette porte est verrouillée.", 403);
+
+            wall.IsDoorOpen = isOpen;
+            wall.UpdatedAt = DateTime.UtcNow;
+            await _mapRepository.UpdateWallAsync(wall);
+            var result = _mapper.Map<WallDto>(wall);
+            if (originClientId != null)
+                await _realtime.BroadcastWallUpdated(wall.MapStageId.ToString(), result, originClientId);
+            return result;
         }
 
         public async Task DeleteWall(Guid wallId, string? originClientId)

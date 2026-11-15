@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Entities;
@@ -309,6 +309,12 @@ namespace Noctaris.Repositories.MediaRepo
                 throw new Exception("Impossible de récupérer les ressources.", ex);
             }
         }
+
+        public Task<bool> IsFolderCreatorAsync(Guid folderId, Guid userId)
+            => _context.MediaFolders.AnyAsync(f => f.Id == folderId && f.CreatedById == userId);
+
+        public Task<bool> IsFileUploaderAsync(Guid fileId, Guid userId)
+            => _context.MediaFiles.AnyAsync(f => f.Id == fileId && f.UploadedById == userId);
 
         public async Task<bool> CanAccessFileAsync(Guid fileId, Guid userId)
         {

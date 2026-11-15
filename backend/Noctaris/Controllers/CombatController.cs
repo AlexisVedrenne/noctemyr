@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Combat;
 using Noctaris.Exceptions;
+using Noctaris.Services.Access;
 using Noctaris.Services.Combat;
 using System.Security.Claims;
 
@@ -13,10 +14,12 @@ namespace Noctaris.Controllers
     public class CombatController : ControllerBase
     {
         private readonly ICombatService _combatService;
+        private readonly ICampaignAccessService _access;
 
-        public CombatController(ICombatService combatService)
+        public CombatController(ICombatService combatService, ICampaignAccessService access)
         {
             _combatService = combatService;
+            _access = access;
         }
 
         [HttpGet]
@@ -24,6 +27,9 @@ namespace Noctaris.Controllers
         {
             try
             {
+                if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                    return Unauthorized();
+                await _access.EnsureMemberAsync(campaignId, userId);
                 var result = await _combatService.GetActiveSessionAsync(campaignId);
                 if (result is null) return NoContent();
                 return Ok(result);

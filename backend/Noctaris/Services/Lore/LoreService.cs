@@ -32,6 +32,8 @@ namespace Noctaris.Services.Lore
         public async Task<ICollection<LoreArticleDto>> FetchByCharacterAsync(Guid worldId, Guid characterId, bool isOwner)
         {
             var articles = await _repo.FetchByCharacterAsync(characterId, publicOnly: !isOwner);
+            // isOwner is about worldId: never return articles from another world.
+            articles = articles.Where(a => a.WorldId == worldId).ToList();
             return articles.Select(ToDto).ToList();
         }
 
