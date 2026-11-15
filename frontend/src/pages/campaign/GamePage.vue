@@ -43,83 +43,14 @@
         />
       </div>
 
-      <!-- Ephemeral overlays: ruler + remote rulers + drawings -->
-      <svg
-        v-if="(rulerMode && rulerSvgData) || remoteRulerSvgData.length > 0 || currentStrokeSvgPoints || strokesSvgData.length > 0"
-        class="ruler-svg"
-        style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;overflow:visible"
-      >
-        <!-- Local ruler -->
-        <template v-if="rulerMode && rulerSvgData">
-          <line
-            :x1="rulerSvgData.sx1" :y1="rulerSvgData.sy1"
-            :x2="rulerSvgData.sx2" :y2="rulerSvgData.sy2"
-            :stroke="rulerColor" stroke-width="3" stroke-linecap="round" opacity="0.9"
-          />
-          <circle :cx="rulerSvgData.sx1" :cy="rulerSvgData.sy1" r="7" :fill="rulerColor" />
-          <circle
-            v-for="(dot, i) in rulerSvgData.stepDots" :key="i"
-            :cx="dot.x" :cy="dot.y" r="4" :fill="rulerColor" opacity="0.9"
-          />
-          <circle :cx="rulerSvgData.sx2" :cy="rulerSvgData.sy2" r="7" :fill="rulerColor" />
-          <text
-            :x="rulerSvgData.midX" :y="rulerSvgData.midY - 10"
-            text-anchor="middle"
-            font-family="Inter, sans-serif" font-size="14" font-weight="700"
-            :fill="rulerColor"
-            paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
-          >{{ rulerSvgData.cells.toFixed(1) }} c</text>
-        </template>
-
-        <!-- Remote rulers -->
-        <template v-for="r in remoteRulerSvgData" :key="r.senderId">
-          <line
-            :x1="r.sx1" :y1="r.sy1" :x2="r.sx2" :y2="r.sy2"
-            :stroke="r.senderColor" stroke-width="3" stroke-linecap="round"
-            stroke-dasharray="8 5" opacity="0.75"
-          />
-          <circle :cx="r.sx1" :cy="r.sy1" r="7" :fill="r.senderColor" opacity="0.75" />
-          <circle
-            v-for="(dot, i) in r.stepDots" :key="i"
-            :cx="dot.x" :cy="dot.y" r="4" :fill="r.senderColor" opacity="0.75"
-          />
-          <circle :cx="r.sx2" :cy="r.sy2" r="7" :fill="r.senderColor" opacity="0.75" />
-          <text
-            :x="r.midX" :y="r.midY - 10"
-            text-anchor="middle"
-            font-family="Inter, sans-serif" font-size="14" font-weight="700"
-            :fill="r.senderColor"
-            paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
-          >{{ r.cells.toFixed(1) }} c</text>
-          <text
-            :x="r.midX" :y="r.midY + 6"
-            text-anchor="middle"
-            font-family="Inter, sans-serif" font-size="11" font-weight="600"
-            :fill="r.senderColor"
-            paint-order="stroke" stroke="#080814" stroke-width="2" stroke-linejoin="round"
-          >{{ r.senderName }}</text>
-        </template>
-
-        <!-- Current drawing stroke (local, in progress) -->
-        <polyline
-          v-if="currentStrokeSvgPoints"
-          :points="currentStrokeSvgPoints"
-          :stroke="rulerColor"
-          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
-          fill="none" opacity="0.9"
-        />
-
-        <!-- Completed strokes (local + remote, fade out over 30s) -->
-        <polyline
-          v-for="s in strokesSvgData"
-          :key="s.id"
-          :points="s.points"
-          :stroke="s.color"
-          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
-          fill="none"
-          class="drawing-stroke"
-        />
-      </svg>
+      <GameRulerOverlay
+        :rulerMode="rulerMode"
+        :rulerSvgData="rulerSvgData"
+        :rulerColor="rulerColor"
+        :remoteRulerSvgData="remoteRulerSvgData"
+        :currentStrokeSvgPoints="currentStrokeSvgPoints"
+        :strokesSvgData="strokesSvgData"
+      />
 
       <!-- Spawn overlay -->
       <div v-if="spawningTemplateId" class="spawn-overlay" @click="onSpawnClick">
@@ -643,6 +574,7 @@ import { useDoorSound } from 'src/composables/useDoorSound';
 import { useDiceSound } from 'src/composables/useDiceSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
+import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
@@ -2139,13 +2071,6 @@ onBeforeUnmount(() => {
 .cursor-draw,
 .cursor-draw * {
   cursor: crosshair !important;
-}
-.drawing-stroke {
-  animation: drawing-fade 5s ease-in forwards;
-}
-@keyframes drawing-fade {
-  0%, 60% { opacity: 0.85; }
-  100%     { opacity: 0; }
 }
 
 // ── Floating chat panel ───────────────────────────────────────────────
