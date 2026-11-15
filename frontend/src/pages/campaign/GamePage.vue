@@ -464,6 +464,7 @@ import { useTokenInteraction } from 'src/composables/useTokenInteraction';
 import { useGameKeyboard } from 'src/composables/useGameKeyboard';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
 import { useChatToasts } from 'src/composables/useChatToasts';
+import { useCampaignStatus } from 'src/composables/useCampaignStatus';
 import { useMicDetection } from 'src/composables/useMicDetection';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
@@ -544,28 +545,7 @@ const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === '
 const currentUserId = computed(() => session.getUser()?.id ?? null);
 
 // Campaign status
-const campaignStatus = computed(() => campaign.currentCampaign?.status ?? 'Preparation');
-const statusColor = computed(() => {
-  switch (campaignStatus.value) {
-    case 'Active': return 'positive';
-    case 'Paused': return 'warning';
-    case 'Ended': return 'grey';
-    default: return 'blue-grey';
-  }
-});
-const campaignStatusLabel = computed(() => {
-  switch (campaignStatus.value) {
-    case 'Preparation': return t('campaign.card.statusPrep');
-    case 'Active': return t('campaign.card.statusActive');
-    case 'Paused': return t('campaign.card.statusPaused');
-    case 'Ended': return t('campaign.card.statusEnded');
-    default: return campaignStatus.value;
-  }
-});
-async function changeStatus(status: string) {
-  if (!campaign.currentCampaignId) return;
-  await campaign.updateStatus(campaign.currentCampaignId, status);
-}
+const { campaignStatus, statusColor, campaignStatusLabel, changeStatus } = useCampaignStatus();
 
 // Map dimensions
 const MAP_WIDTH = computed(() => map.mapWidth);
