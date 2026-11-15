@@ -398,7 +398,7 @@ import { useChatToasts } from 'src/composables/useChatToasts';
 import { useCampaignStatus } from 'src/composables/useCampaignStatus';
 import { useSelectedTokenSheet } from 'src/composables/useSelectedTokenSheet';
 import { useLightPlacement } from 'src/composables/useLightPlacement';
-import { useMicDetection } from 'src/composables/useMicDetection';
+import { useSpeakingIndicators } from 'src/composables/useSpeakingIndicators';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
 import { useDoorSound } from 'src/composables/useDoorSound';
@@ -438,9 +438,6 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
 const stageLoading = ref(true);
-const speakingUserIds = ref<Set<string>>(new Set());
-const speakingTokenIds = ref<Map<string, string>>(new Map()); // tokenId → color
-const _speakingUserTokenMap = ref<Map<string, string>>(new Map()); // userId → tokenId
 let stageReadyTimeout: ReturnType<typeof setTimeout> | null = null;
 const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 
@@ -879,38 +876,11 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   },
 );
 
-function onSpeakingChanged(userId: string, tokenId: string, speaking: boolean): void {
-  const nextUsers = new Set(speakingUserIds.value);
-  const nextTokens = new Map(speakingTokenIds.value);
-  const nextUserTokenMap = new Map(_speakingUserTokenMap.value);
-  if (speaking) {
-    nextUsers.add(userId);
-    if (tokenId) {
-      const color = campaign.currentPlayers.find((p) => p.id === userId)?.color ?? '#4ade80';
-      nextTokens.set(tokenId, color);
-      nextUserTokenMap.set(userId, tokenId);
-    }
-  } else {
-    nextUsers.delete(userId);
-    const tid = nextUserTokenMap.get(userId);
-    if (tid) nextTokens.delete(tid);
-    nextUserTokenMap.delete(userId);
-  }
-  speakingUserIds.value = nextUsers;
-  speakingTokenIds.value = nextTokens;
-  _speakingUserTokenMap.value = nextUserTokenMap;
-}
-
-const { micEnabled, availableDevices, selectedDeviceId, toggle: toggleMicDetection, setDevice } = useMicDetection();
-
-function handleToggleMic(): void {
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  toggleMicDetection(
-    () => void realtime.sendSpeaking(stageId, tokenStore.selected.tokenId ?? ''),
-    () => void realtime.sendStoppedSpeaking(stageId),
-  );
-}
+// Speaking indicators + mic toggle
+const {
+  speakingUserIds, speakingTokenIds, onSpeakingChanged,
+  micEnabled, availableDevices, selectedDeviceId, setDevice, handleToggleMic,
+} = useSpeakingIndicators();
 
 const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
 
