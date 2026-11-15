@@ -24,9 +24,7 @@
     "@types/marked": "^6.0.0",
     "axios": "^1.2.1",
     "dompurify": "^3.4.9",
-    "i": "^0.3.7",
     "marked": "^18.0.5",
-    "npm": "^11.12.1",
     "pinia": "^3.0.1",
     "pixi-viewport": "^6.0.3",
     "pixi.js": "^8",
@@ -65,5 +63,18 @@
     "node": "^28 || ^26 || ^24 || ^22 || ^20",
     "npm": ">= 6.13.4",
     "yarn": ">= 1.21.1"
+  },
+  "overrides": {
+    "typescript-eslint": "8.46.1",
+    "@typescript-eslint/eslint-plugin": "8.46.1",
+    "@typescript-eslint/parser": "8.46.1",
+    "@typescript-eslint/project-service": "8.46.1",
+    "@typescript-eslint/scope-manager": "8.46.1",
+    "@typescript-eslint/tsconfig-utils": "8.46.1",
+    "@typescript-eslint/type-utils": "8.46.1",
+    "@typescript-eslint/types": "8.46.1",
+    "@typescript-eslint/typescript-estree": "8.46.1",
+    "@typescript-eslint/utils": "8.46.1",
+    "@typescript-eslint/visitor-keys": "8.46.1"
   }
 }
