@@ -396,8 +396,7 @@ import { useSelectedTokenSheet } from 'src/composables/useSelectedTokenSheet';
 import { useLightPlacement } from 'src/composables/useLightPlacement';
 import { useSpeakingIndicators } from 'src/composables/useSpeakingIndicators';
 import { useGameAudio } from 'src/composables/useGameAudio';
-import { useSharedRuler } from 'src/composables/useSharedRuler';
-import { useDrawingTool } from 'src/composables/useDrawingTool';
+import { useRuler } from 'src/composables/useRuler';
 import { useDoorSound } from 'src/composables/useDoorSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
@@ -608,38 +607,13 @@ const selectedWall = computed(() =>
 
 const { giveModeState, cancelGive } = useGiveMode();
 
-// Ruler
-const rulerMode = ref(false);
-const rulerStart = ref<{ x: number; y: number } | null>(null);
-const rulerEnd = ref<{ x: number; y: number } | null>(null);
-const rulerColor = computed(() => {
-  const p = campaign.currentPlayers.find((pl) => pl.id === currentUserId.value);
-  return (p?.color && p.color !== '') ? p.color : '#FFD166';
-});
-
-const { remoteRulerSvgData, setRemoteRuler } = useSharedRuler(
-  () => pan,
-  () => scale.value,
-  () => GRID_SIZE.value,
-);
-
+// Ruler + drawing tools (mutual exclusion watchers registered here)
 const {
-  drawingMode, isDrawing,
-  startDrawing, continueDrawing, finishDrawing, cancelDrawing,
-  spawnStroke: spawnRemoteStroke,
-  strokesSvgData, currentStrokeSvgPoints,
-} = useDrawingTool(() => pan, () => scale.value);
-
-// Mutual exclusion: ruler and drawing modes
-watch(drawingMode, (v) => {
-  if (v) rulerMode.value = false;
-  if (!v) cancelDrawing();
-});
-watch(rulerMode, (v) => {
-  if (v && drawingMode.value) drawingMode.value = false;
-});
-
-let _lastRulerSend = 0;
+  rulerMode, rulerColor, rulerSvgData, remoteRulerSvgData, setRemoteRuler,
+  startRuler, moveRuler, endRuler,
+  drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
+  spawnRemoteStroke, strokesSvgData, currentStrokeSvgPoints,
+} = useRuler(() => pan, () => scale.value, () => GRID_SIZE.value, () => currentUserId.value);
 
 function onSelectHand() {
   rulerMode.value = false;
@@ -647,25 +621,6 @@ function onSelectHand() {
   wallMode.value = null;
   placingLight.value = false;
 }
-const rulerSvgData = computed(() => {
-  const s = rulerStart.value, e = rulerEnd.value;
-  if (!s || !e) return null;
-  const sc = scale.value;
-  const sx1 = pan.x + s.x * sc, sy1 = pan.y + s.y * sc;
-  const sx2 = pan.x + e.x * sc, sy2 = pan.y + e.y * sc;
-  const dx = e.x - s.x, dy = e.y - s.y;
-  const dist = Math.hypot(dx, dy);
-  const cells = dist / GRID_SIZE.value;
-  const stepDots: { x: number; y: number }[] = [];
-  if (dist > 1) {
-    const numSteps = Math.floor(cells);
-    for (let i = 1; i <= numSteps; i++) {
-      const t = (i * GRID_SIZE.value) / dist;
-      stepDots.push({ x: pan.x + (s.x + dx * t) * sc, y: pan.y + (s.y + dy * t) * sc });
-    }
-  }
-  return { sx1, sy1, sx2, sy2, cells, stepDots, midX: (sx1 + sx2) / 2, midY: (sy1 + sy2) / 2 };
-});
 
 // Wall sound dialog
 const wallSoundDialogOpen = ref(false);
@@ -931,7 +886,7 @@ function onPointerDownWrapped(e: MouseEvent) {
   }
 
   if (rulerMode.value && e.button === 0) {
-    rulerStart.value = { x: wx, y: wy };
+    startRuler(wx, wy);
     return;
   }
 
@@ -980,20 +935,7 @@ function onPointerMoveWrapped(e: MouseEvent) {
     continueDrawing(wx, wy);
   }
 
-  if (rulerMode.value && rulerStart.value) {
-    rulerEnd.value = { x: wx, y: wy };
-    // Throttled broadcast (~25Hz)
-    const now = Date.now();
-    if (now - _lastRulerSend > 40) {
-      _lastRulerSend = now;
-      const stageId = map.currentStage?.id;
-      if (stageId) {
-        const user = session.getUser();
-        const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
-        void realtime.sendRuler(stageId, rulerStart.value.x, rulerStart.value.y, rulerEnd.value.x, rulerEnd.value.y, senderName, rulerColor.value);
-      }
-    }
-  }
+  moveRuler(wx, wy);
 
   // Always update snap/preview on mouse move — Ctrl is only required for clicking/placing
   onWallMouseMove(wx, wy);
@@ -1007,17 +949,7 @@ function onPointerUpWrapped(e: MouseEvent) {
     finishDrawing(map.currentStage?.id, currentUserId.value ?? '', rulerColor.value);
   }
 
-  if (rulerMode.value) {
-    // Broadcast clear before wiping local state
-    const stageId = map.currentStage?.id;
-    if (stageId) {
-      const user = session.getUser();
-      const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
-      void realtime.sendRuler(stageId, null, null, null, null, senderName, rulerColor.value);
-    }
-    rulerStart.value = null;
-    rulerEnd.value = null;
-  }
+  endRuler();
 
   onPointerUp(e);
 }
