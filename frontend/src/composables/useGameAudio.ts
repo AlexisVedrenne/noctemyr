@@ -8,6 +8,7 @@ import { usePlaylistAudio } from 'src/composables/usePlaylistAudio';
 import { useWeatherAudio } from 'src/composables/useWeatherAudio';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
 import type { WeatherType } from 'src/pixi/WeatherLayer';
+import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 
 /**
  * Game page audio: stage ambience, weather loop + thunder, MJ playlist (broadcast play/stop,
@@ -122,9 +123,23 @@ export function useGameAudio(isMJ: () => boolean) {
     },
   });
 
-  return {
-    onThunder,
-    playAmbientStage, playWeather, localWeatherVolume,
-    stopAmbientAudio, stopPlaylistAudio, stopWeatherAudio,
-  };
+  /** Initial audio of the stage shown when the page opens (ambience + weather loop). */
+  function startStageAudio(stage: MapStageDto) {
+    playAmbientStage(stage);
+    playWeather(
+      (stage.weatherType ?? 'none') as WeatherType,
+      stage.weatherSoundEnabled ?? true,
+      stage.weatherSoundVolume ?? 0.5,
+      localWeatherVolume.value,
+    );
+  }
+
+  /** Stop every audio layer of the game page (on unmount). */
+  function stopAllAudio() {
+    stopAmbientAudio();
+    stopPlaylistAudio();
+    stopWeatherAudio();
+  }
+
+  return { onThunder, startStageAudio, stopAllAudio };
 }

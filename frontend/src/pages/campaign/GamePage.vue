@@ -81,7 +81,7 @@
         :selectedTokenId="tokenStore.selected.tokenId"
         :isMJ="isMJ"
         :currentUserId="currentUserId"
-:viewerTokens="viewerTokens"
+        :viewerTokens="viewerTokens"
         :fogEnabled="fogConfig.enabled"
         :pins="visiblePins"
         :isPreparation="campaignStatus === 'Preparation'"
@@ -381,7 +381,6 @@ import { useWallEditor } from 'src/composables/useWallEditor';
 import { useGiveMode } from 'src/composables/useGiveMode';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
-import type { WeatherType } from 'src/pixi/WeatherLayer';
 import { PlaylistStore } from 'src/stores/playlist';
 import { WallStore } from 'src/stores/wall';
 import { LightSourceStore } from 'src/stores/lightSource';
@@ -563,7 +562,6 @@ function setSuppressNextClick(v: boolean) { suppressNextClick = v; }
 // Composables
 const { applyPreset } = useLightPresets();
 
-
 const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePingSystem(
   () => map.currentStage?.id,
   () => pan,
@@ -645,12 +643,7 @@ const dayNightEnabled = computed(() => map.currentStage?.dayNightEnabled ?? fals
 const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage?.id ?? ''));
 
 // Audio: ambience, weather, playlist (watchers + PlaylistPlay/Stop handlers registered here)
-const {
-  onThunder,
-  playAmbientStage, playWeather, localWeatherVolume,
-  stopAmbientAudio, stopPlaylistAudio, stopWeatherAudio,
-} = useGameAudio(() => isMJ.value);
-
+const { onThunder, startStageAudio, stopAllAudio } = useGameAudio(() => isMJ.value);
 
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
@@ -819,7 +812,6 @@ function openCampaignSettings() {
   });
 }
 
-
 // Cancel in-progress wall drawing when Ctrl is released mid-draw
 function onCtrlRelease(e: KeyboardEvent) {
   if (e.key !== 'Control' || !wallMode.value || wallMode.value === 'select') return;
@@ -869,26 +861,9 @@ const {
   radialMenu, pixiStageRef,
 });
 
-onMounted(async () => {
-  const id = (route.params.id as string) || 'campaign-1';
-  await game.init(id);
-  const initialStage = map.currentStage;
-  if (initialStage) {
-    playAmbientStage(initialStage);
-    playWeather(
-      (initialStage.weatherType ?? 'none') as WeatherType,
-      initialStage.weatherSoundEnabled ?? true,
-      initialStage.weatherSoundVolume ?? 0.5,
-      localWeatherVolume.value,
-    );
-  }
-  if (campaign.currentCampaignId) {
-    await campaign.fetchMyRole(campaign.currentCampaignId);
-    await combatStore.fetchActive(campaign.currentCampaignId);
-    await encounterStore.fetchByCampaign(campaign.currentCampaignId);
-  }
-  if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
-
+// Player only: open the stage of their own token (DB is the source of truth, localStorage
+// is the fallback when the backend cannot answer). The GM keeps the active stage.
+async function restorePlayerStage(id: string) {
   if (!isMJ.value) {
     // Priorité : scène du token du joueur en DB (source de vérité)
     let targetStageId: string | null = null;
@@ -913,24 +888,55 @@ onMounted(async () => {
       }
     }
   }
+}
+
+// Remember the player's stage for the localStorage fallback above.
+// ⚠️ Must be registered AFTER restorePlayerStage, otherwise it overwrites the saved stage.
+function rememberPlayerStage(id: string) {
   watch(
     () => map.currentStage?.id,
     (stageId) => {
       if (stageId) localStorage.setItem(`noctaris:player-stage:${id}`, stageId);
     },
   );
+}
 
+onMounted(async () => {
+  const id = (route.params.id as string) || 'campaign-1';
+
+  // 1. Campaign data (maps, stages, characters…), then the audio of the stage shown.
+  await game.init(id);
+  const initialStage = map.currentStage;
+  if (initialStage) startStageAudio(initialStage);
+
+  // 2. Role, combat, encounters, condition definitions.
+  if (campaign.currentCampaignId) {
+    await campaign.fetchMyRole(campaign.currentCampaignId);
+    await combatStore.fetchActive(campaign.currentCampaignId);
+    await encounterStore.fetchByCampaign(campaign.currentCampaignId);
+  }
+  if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
+
+  // 3. Player: restore the stage of their token, then start remembering it (order matters).
+  await restorePlayerStage(id);
+  rememberPlayerStage(id);
+
+  // 4. Realtime. setupHandlers() BEFORE start(): otherwise the player misses their own UserConnected.
   setupHandlers();
   try {
     await realtime.start();
   } catch (e) {
     console.warn('[Realtime] start failed', e);
   }
+
+  // 5. Initial stage content: tokens/walls/lights via snapshot, pins via REST.
   const stageId = map.currentStage?.id;
   if (stageId) {
     void realtime.requestStageSnapshot(stageId);
     await pinStore.fetchByStage(stageId);
   }
+
+  // 6. Keyboard.
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('keyup', onCtrlRelease);
@@ -944,9 +950,7 @@ onBeforeUnmount(() => {
   campaign.clearConnectedUsers();
   combatStore.reset();
   encounterStore.reset();
-  stopAmbientAudio();
-  stopPlaylistAudio();
-  stopWeatherAudio();
+  stopAllAudio();
   playlistStore.clear();
 });
 </script>
