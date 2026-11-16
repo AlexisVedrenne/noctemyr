@@ -132,7 +132,8 @@ namespace Noctaris.Services.Encounter
                 .Where(c => characterIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id);
 
-            var spawnedTokens = new List<TokenDto>();
+            // All tokens are saved in one SaveChanges (all-or-nothing), then broadcast.
+            var newTokens = new List<Token>();
 
             foreach (var entry in template.Entries)
             {
@@ -168,17 +169,25 @@ namespace Noctaris.Services.Encounter
                     };
 
                     _context.Tokens.Add(token);
-                    await _context.SaveChangesAsync();
-
-                    var loaded = await _context.Tokens
-                        .Include(t => t.Character).ThenInclude(c => c.Type)
-                        .Include(t => t.Stage)
-                        .SingleAsync(t => t.Id == token.Id);
-
-                    var tokenDto = _mapper.Map<TokenDto>(loaded);
-                    await _realtime.BroadcastTokenCreated(dto.StageId.ToString(), tokenDto, clientId);
-                    spawnedTokens.Add(tokenDto);
+                    newTokens.Add(token);
                 }
+            }
+
+            await _context.SaveChangesAsync();
+
+            var ids = newTokens.Select(t => t.Id).ToList();
+            var loaded = await _context.Tokens
+                .Include(t => t.Character).ThenInclude(c => c.Type)
+                .Include(t => t.Stage)
+                .Where(t => ids.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id);
+
+            var spawnedTokens = new List<TokenDto>();
+            foreach (var id in ids)
+            {
+                var tokenDto = _mapper.Map<TokenDto>(loaded[id]);
+                await _realtime.BroadcastTokenCreated(dto.StageId.ToString(), tokenDto, clientId);
+                spawnedTokens.Add(tokenDto);
             }
 
             return spawnedTokens;

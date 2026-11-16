@@ -134,6 +134,18 @@ await updateCharacter(goblin, { tokensShareSheet: true });
 const relinked = await goblinTokens();
 check('Relink: every token back on the character sheet', relinked.every((t) => t.sheetData == null));
 
+// ---------- encounter spawn: one copy per spawned token, saved together ----------
+// (goblin is linked again at this point: unlink first)
+await updateCharacter(goblin, { tokensShareSheet: false });
+const tplRes = await must('POST', `/campaign/${camp.id}/encounter-templates`, gm.token, { name: 'Bande', entries: [{ characterId: goblin.id, offsetX: 0, offsetY: 0, count: 3 }] }, GM_CLIENT);
+const tpl = tplRes.dto ?? tplRes;
+const before = (await goblinTokens()).length;
+const spawned = await must('POST', `/campaign/${camp.id}/encounter-templates/${tpl.id}/spawn`, gm.token, { stageId, originX: 500, originY: 500 }, GM_CLIENT);
+const spawnedList = Array.isArray(spawned) ? spawned : (spawned.dto ?? spawned.tokens ?? []);
+check('Spawn: 3 tokens created', spawnedList.length === 3 && (await goblinTokens()).length === before + 3);
+check('Spawn: each spawned token has its own sheet copy', spawnedList.every((t) => pv(t.sheetData) === 20));
+await updateCharacter(goblin, { tokensShareSheet: true });
+
 // ---------- snapshot carries token sheets ----------
 await updateCharacter(goblin, { tokensShareSheet: false });
 const snap = await new Promise((resolve) => {
@@ -143,6 +155,21 @@ const snap = await new Promise((resolve) => {
 });
 const snapTokens = snap?.[1]?.tokens ?? [];
 check('Stage snapshot includes token sheetData', snapTokens.some((t) => t.character?.id === goblin.id && pv(t.sheetData) === 20));
+
+// ---------- map export -> import round trip (import runs in one transaction) ----------
+const exportRes = await fetch(`${BASE}/campaign/${camp.id}/maps/export`, { headers: { Authorization: `Bearer ${gm.token}` } });
+check('Export: ZIP returned', exportRes.status === 200);
+const form = new FormData();
+form.append('file', new Blob([await exportRes.arrayBuffer()], { type: 'application/zip' }), 'maps.zip');
+const importRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: form });
+const imported = await importRes.json().catch(() => null);
+check('Import: maps re-created', importRes.status === 200 && (imported?.mapsImported ?? imported?.MapsImported) >= 1, `status ${importRes.status}`);
+const mapsAfter = await must('GET', `/map/${camp.id}/all`, gm.token);
+check('Import: campaign now has the imported map too', mapsAfter.length >= 2);
+const badForm = new FormData();
+badForm.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'application/zip' }), 'bad.zip');
+const badRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: badForm });
+check('Import: corrupt archive refused (400) without creating maps', badRes.status === 400 && (await must('GET', `/map/${camp.id}/all`, gm.token)).length === mapsAfter.length, `status ${badRes.status}`);
 
 await conn.stop();
 const failed = results.filter((r) => !r.ok);

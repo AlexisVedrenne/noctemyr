@@ -26,7 +26,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne, 111 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token (18 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso (utile avec Redis, à lancer après token-sheet). **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 3 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne, 111 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso (utile avec Redis, à lancer après token-sheet). **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 3 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
