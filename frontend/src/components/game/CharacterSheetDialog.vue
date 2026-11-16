@@ -368,6 +368,7 @@
 </template>
 
 <script setup lang="ts">
+import { avatarColor } from 'src/utils/avatarColor';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
@@ -489,13 +490,6 @@ onMounted(() => {
 });
 
 // ── Left-mode: header summary ─────────────────────────────────────
-const AVATAR_COLORS = [
-  '#b3261e', '#e55b13', '#d18a47', '#c9a227', '#7da63f',
-  '#2d7a6e', '#4a6b9a', '#7b4fa6', '#9a3d6e',
-];
-function avatarColor(name: string): string {
-  return AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length] ?? '#e55b13';
-}
 
 const summary = ref<SheetSummary | null>(null);
 const sheetComponent = computed(() =>

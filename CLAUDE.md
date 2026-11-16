@@ -27,7 +27,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 119 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso (utile avec Redis, à lancer après token-sheet). **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 3 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 120 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 3 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
@@ -53,7 +53,7 @@ Migrations/      → 48 migrations nommées (dernière : AddTokenSheetData)
 
 ```
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
-components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux, overlays extraits de GamePage (GameRulerOverlay, GameStatusOverlays, GameFloatingChat, GameCombatOverlays, GameDoorButtons, GameLightMarkers)...
+components/game/ → combat/ (panneau combat découpé : ligne participant + dialogs ajout groupé / rejoindre / PV, règles dans `composables/useCombatRules.ts`), GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux, overlays extraits de GamePage (GameRulerOverlay, GameStatusOverlays, GameFloatingChat, GameCombatOverlays, GameDoorButtons, GameLightMarkers)...
 pages/campaign/GamePage.vue → orchestrateur (~1 000 lignes, découpé nov 2026, voir documents/refactor-gamepage.md). L'ORDRE des appels de composables y est significatif (watchers enregistrés à l'appel). `realtime.setHandlers` = bus multi-abonnés (nov. 2026) : chaque handler s'ajoute aux autres, retour = désabonnement, auto-désabonné au démontage si appelé pendant le `setup` ; **après un `await`, garder le retour et l'appeler à l'unmount**.
 pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/
 stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
@@ -100,7 +100,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `StageTokensSnapshot(stageId, IEnumerable<TokenDto>)`
 - `StageActivated(campaignId, MapStageDto, originClientId)`
 
-`originClientId` = header `X-Client-Id` pour éviter l'écho.
+`originClientId` = header `X-Client-Id` pour éviter l'écho. Header absent → `string.Empty` dans les contrôleurs : **toujours diffuser** (la diffusion invalide aussi le cache snapshot).
 
 **Contrôle d'accès (nov 2026)** : `ICampaignAccessService` (`Services/Access/`) = source unique « membre / MJ » (rôle `CampaignUserRole` ou propriétaire du monde). Le hub refuse `JoinStage`/`JoinCampaign`/`RequestStageSnapshot` aux non-membres et ignore les `Send*` hors scène autorisée ; l'expéditeur des pings/règles vient de l'identité JWT, jamais du client.
 Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `:players`. **Toute donnée réservée au MJ doit être envoyée au sous-groupe `:gm`, jamais au groupe commun** (filtrer côté client ne protège rien). Appliqué : journal privé, épingles cachées non interactives (les cachées cliquables/à l'approche restent envoyées aux joueurs, révélées côté client).
