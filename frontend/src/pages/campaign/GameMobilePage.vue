@@ -307,7 +307,7 @@ watch(() => map.currentStage?.id, async (stageId) => {
 useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeCombat(() => campaign.currentCampaignId);
 const noOpRef = ref(null);
-const { setupHandlers } = useGameRealtimeHandlers(
+useGameRealtimeHandlers(
   noOpRef,
   () => { /* ping: no-op */ },
   () => { /* ruler: no-op */ },
@@ -333,7 +333,6 @@ onMounted(async () => {
   const stageId = map.currentStage?.id;
   if (stageId) await tokenStore.fetchAllByStage(stageId);
 
-  setupHandlers();
   // Registered after awaits: no active scope, so unsubscribe by hand on unmount.
   offChat = realtime.setHandlers({ onMessageCreated: onChatMessage });
 

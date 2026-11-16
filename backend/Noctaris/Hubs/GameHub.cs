@@ -195,9 +195,11 @@ namespace Noctaris.Hubs
 
             var userId = Context.UserIdentifier ?? "";
             var users = _campaignActiveUsers.GetOrAdd(campaignId, _ => new ConcurrentDictionary<string, byte>());
+            // Add the caller first: the snapshot it receives must include itself
+            // (UserConnected only goes to the others).
+            users.TryAdd(userId, 0);
             var snapshot = users.Keys.ToList();
             await Clients.Caller.ConnectedUsersSnapshot(campaignId, snapshot);
-            users.TryAdd(userId, 0);
             await Clients.OthersInGroup(HubGroups.Campaign(campaignId)).UserConnected(campaignId, userId);
         }
 

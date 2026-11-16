@@ -720,7 +720,7 @@ const {
   micEnabled, availableDevices, selectedDeviceId, setDevice, handleToggleMic,
 } = useSpeakingIndicators();
 
-const { setupHandlers } = useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
+useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
 
 // Realtime subscriptions
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
@@ -924,8 +924,7 @@ onMounted(async () => {
   await restorePlayerStage(id);
   rememberPlayerStage(id);
 
-  // 4. Realtime. setupHandlers() BEFORE start(): otherwise the player misses their own UserConnected.
-  setupHandlers();
+  // 4. Realtime (handlers are already registered at setup by useGameRealtimeHandlers).
   try {
     await realtime.start();
   } catch (e) {
