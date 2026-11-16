@@ -286,6 +286,7 @@ check('Give item to same-campaign character: allowed', (await st('POST', `/chara
 const explo = (charId) => ({ characterId: charId, mapStageId: stageId, explorationCircles: [{ centerX: 1, centerY: 1, radius: 5, startRadians: 0, endRadians: 1, orderIndex: 0 }] });
 check('Exploration save for NPC: player refused', is403(await st('POST', '/exploration-history/save', player.token, explo(npc.id))));
 check('Exploration save for own character: player allowed', (await st('POST', '/exploration-history/save', player.token, explo(pc.id))) === 200);
+check('Exploration read without history: 204 (not an error)', (await st('GET', `/exploration-history/${npc.id}/${stageId}`, gm.token)) === 204);
 check('Exploration read: outsider refused', is403(await st('GET', `/exploration-history/${pc.id}/${stageId}`, outsider.token)));
 check('Fog reset: player refused', is403(await st('DELETE', `/exploration-history/stage/${stageId}`, player.token)));
 

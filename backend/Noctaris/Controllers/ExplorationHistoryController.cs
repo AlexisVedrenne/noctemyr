@@ -44,8 +44,10 @@ public class ExplorationHistoryController : ControllerBase
     {
         await EnsureExplorationAccess(characterId, mapStageId, write: false);
         var result = await _service.FetchAsync(characterId, mapStageId);
+        // No history yet is the normal case for a token that has not moved: 204, not an error
+        // (a 404 logged a console error in the browser for every such token).
         if (result == null)
-            return NotFound(new { message = "Aucun historique d'exploration trouvé." });
+            return NoContent();
         return Ok(result);
     }
 

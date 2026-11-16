@@ -15,7 +15,8 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
       try {
         const { data } = await api.get(`exploration-history/${characterId}/${mapStageId}`);
 
-        return data as ExplorationHistoryDto;
+        // 204 = no history yet.
+        return (data || null) as ExplorationHistoryDto | null;
       } catch (error: unknown) {
         // 404 = aucun historique existant, c'est normal
         if (axios.isAxiosError(error) && error.response?.status === 404) return null;
