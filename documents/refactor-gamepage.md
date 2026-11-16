@@ -2,6 +2,8 @@
 
 > Démarré le 2026-11-15. Fichier de départ : 2 339 lignes (template ~590, script ~1 320, styles ~430).
 > Objectif : GamePage ≈ 500–600 lignes, réduit à la **composition** des pièces + l'**ordre d'initialisation**.
+>
+> **Terminé le 2026-11-16 — 2 339 → 1 036 lignes** (template ~350, script ~600, styles ~80). Le script ne contient plus que l'appel ordonné des composables et quelques petits handlers d'UI ; le reste du volume vient des props de `PixiStage` / `PortalLayer` et des dialogs. 14 commits, chacun validé par tsc + lint + build + test navigateur (74 vérifications à la fin).
 
 ## Règles du chantier
 
@@ -27,24 +29,24 @@
 | # | Extraction | Contenu | Risque | Statut |
 |---|-----------|---------|--------|--------|
 | 0 | Référence | Environnement de test (backend + base jetable + front dev), checklist de référence passée sur le code actuel | — | ✅ 39/39 (×2) |
-| 1 | `GameRulerOverlay.vue` | Overlay SVG : règle locale, règles distantes, tracés | faible | ⬜ |
-| 2 | `GameStatusOverlays.vue` | Overlays préparation / pause / fin, spawn, mode don | faible | ⬜ |
-| 3 | `GameFloatingChat.vue` | Chat flottant + popup dés (`useCustomDice` dedans) | faible | ⬜ |
-| 4 | `useChatToasts` | Toasts + handler `onMessageCreated` | moyen | ⬜ |
-| 5 | `useCampaignStatus` | Statut, couleur, libellé, `changeStatus` | faible | ⬜ |
-| 6 | `GameCombatOverlays.vue` + `useCombatView` | Overlays combat, cible, fiche auto au tour | moyen | ⬜ |
-| 7 | `GameDoorButtons.vue` | Boutons porte/fenêtre + filtre visibilité par vision | moyen | ⬜ |
-| 8 | `GameLightMarkers.vue` + `useLightPlacement` | Marqueurs, drag, éditeur lumière | moyen | ⬜ |
-| 9 | `useSpeakingIndicators` | Rings de parole + micro | faible | ⬜ |
-| 10 | `useGameAudio` | Ambiance, météo, playlist, auto-advance | **élevé** | ⬜ |
-| 11 | `useRuler` | Règle locale + envoi throttlé + exclusion dessin | moyen | ⬜ |
-| 12 | `useStageLifecycle` | Chargement, switch de scène, snapshot, auto-sélection | **élevé** | ⬜ |
-| 13 | `useMapInputRouter` | pointer down/move/up, click, dblclick, contextmenu, drag mur | **élevé** | ⬜ |
-| 14 | Init / teardown | `onMounted` / `onBeforeUnmount` lisibles, ordre inchangé et commenté | **élevé** | ⬜ |
+| 1 | `GameRulerOverlay.vue` | Overlay SVG : règle locale, règles distantes, tracés | faible | ✅ `4403d12` |
+| 2 | `GameStatusOverlays.vue` | Overlays préparation / pause / fin, spawn, mode don | faible | ✅ `12ab360` |
+| 3 | `GameFloatingChat.vue` | Chat flottant + popup dés (`useCustomDice` dedans) | faible | ✅ `f8b5d8c` |
+| 4 | `useChatToasts` | Toasts + handler `onMessageCreated` | moyen | ✅ `78688bd` |
+| 5 | `useCampaignStatus` | Statut, couleur, libellé, `changeStatus` | faible | ✅ `d58f16c` |
+| 6 | `GameCombatOverlays.vue` + `useCombatView` | Overlays combat, cible, fiche auto au tour | moyen | ✅ `dcd01a9` (composable nommé `useSelectedTokenSheet`) |
+| 7 | `GameDoorButtons.vue` | Boutons porte/fenêtre + filtre visibilité par vision | moyen | ✅ `d711a56` |
+| 8 | `GameLightMarkers.vue` + `useLightPlacement` | Marqueurs, drag, éditeur lumière | moyen | ✅ `0494c6f` |
+| 9 | `useSpeakingIndicators` | Rings de parole + micro | faible | ✅ `652278f` |
+| 10 | `useGameAudio` | Ambiance, météo, playlist, auto-advance | **élevé** | ✅ `d6a63f4` |
+| 11 | `useRuler` | Règle locale + envoi throttlé + exclusion dessin | moyen | ✅ `cf99d90` |
+| 12 | `useStageLifecycle` | Chargement, switch de scène, snapshot, auto-sélection | **élevé** | ✅ `b544107` |
+| 13 | `useMapInputRouter` | pointer down/move/up, click, dblclick, contextmenu, drag mur | **élevé** | ✅ `1b7306e` |
+| 14 | Init / teardown | `onMounted` / `onBeforeUnmount` lisibles, ordre inchangé et commenté | **élevé** | ✅ `a2d158c` |
 
 ## Test navigateur automatisé
 
-Script Playwright (Chrome headless, deux sessions MJ + joueur) : setup via l'API sur base vide, puis 39 vérifications (chargement, zoom, portes/fenêtres/verrou, lumières, règle locale + distante, dessin, ping, drag token joueur, chat + toast + dés, combat + couronne, menu radial, overlays de statut, changement de scène, restauration joueur au rechargement, aucune nouvelle erreur console/HTTP).
+Script Playwright (Chrome headless, deux sessions MJ + joueur) : setup via l'API sur base vide, puis 64 vérifications (39 au départ, étendues à chaque étape) (chargement, zoom, portes/fenêtres/verrou, lumières, règle locale + distante, dessin, ping, drag token joueur, chat + toast + dés, combat + couronne, menu radial, overlays de statut, changement de scène, restauration joueur au rechargement, spawn de rencontre, mode don, popup de dés, menu de statut, fiche auto en combat, éditeur et pose de lumière, parole simulée, audio instrumenté (play/pause), aucune nouvelle erreur console/HTTP).
 Erreurs connues de la référence (tolérées) : `401 POST /auth/token` sur la page de login, `403 encounter-templates` côté joueur.
 
 ## Checklist navigateur (MJ + joueur, deux sessions)
@@ -70,6 +72,28 @@ Erreurs connues de la référence (tolérées) : `401 POST /auth/token` sur la p
 - [ ] Épingles : pose, drag MJ, clic joueur, approche
 - [ ] Menu radial : conditions, garde-robe, suppression MJ
 - [ ] Spawn rencontre, mode don d'objet, portails (pose, traversée)
+
+## Structure finale
+
+| Pièce | Rôle |
+|-------|------|
+| `GameRulerOverlay.vue` | SVG règle locale / distantes / tracés |
+| `GameStatusOverlays.vue` | Overlays spawn, don, préparation / pause / fin |
+| `GameFloatingChat.vue` | Chat flottant + popup dés |
+| `GameCombatOverlays.vue` | Cadres + couronne des participants au combat |
+| `GameDoorButtons.vue` | Boutons porte / fenêtre (filtre vision) |
+| `GameLightMarkers.vue` | Marqueurs de lumière MJ (drag, on/off) |
+| `useChatToasts` | Toasts + handler `onMessageCreated` |
+| `useCampaignStatus` | Statut campagne, couleur, libellé |
+| `useSelectedTokenSheet` | Token sélectionné, fiche, tour + cible de combat |
+| `useLightPlacement` | Mode pose + état de l'éditeur de lumière |
+| `useSpeakingIndicators` | Parole + micro |
+| `useGameAudio` | Ambiance, météo, playlist (watchers sur primitives) |
+| `useRuler` | Règle + dessin + exclusion mutuelle |
+| `useStageLifecycle` | Chargement, switch de scène, snapshot, auto-sélection |
+| `useMapInputRouter` | Routage souris (priorités documentées) |
+
+**Règle pour la suite** : dans `GamePage.vue`, l'**ordre des appels de composables est significatif** (watchers et `realtime.setHandlers` sont enregistrés à l'appel). Ne pas réordonner sans relire la section « Pièges ».
 
 ## Bugs repérés (hors refactor, à traiter après)
 

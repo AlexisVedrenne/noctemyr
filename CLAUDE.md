@@ -49,7 +49,8 @@ Migrations/      → 47 migrations nommées (dernière : AddLesCendresGameSystem
 
 ```
 pages/           → login, home, world (index+detail), campaign (index+GamePage)
-components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux...
+components/game/ → GameMapStage (wrapper events+global light), PixiStage (canvas Pixi unifié), panneaux, overlays extraits de GamePage (GameRulerOverlay, GameStatusOverlays, GameFloatingChat, GameCombatOverlays, GameDoorButtons, GameLightMarkers)...
+pages/campaign/GamePage.vue → orchestrateur (~1 000 lignes, découpé nov 2026, voir documents/refactor-gamepage.md). L'ORDRE des appels de composables y est significatif (watchers + realtime.setHandlers enregistrés à l'appel, le dernier handler gagne).
 pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/
 stores/          → 25 stores Pinia + `example-store.ts` (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
 composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useMicDetection, useLocale, useGameRealtimeHandlers, useRealtime*...
