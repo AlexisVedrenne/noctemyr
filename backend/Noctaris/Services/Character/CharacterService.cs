@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Noctaris.DTOs.GameSystem;
 using Noctaris.DTOs.Media;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -149,6 +150,10 @@ namespace Noctaris.Services.CharacterService
             character.Name = characterDto.Name;
             character.IsLore = characterDto.IsLore;
             character.HideNameForPlayers = characterDto.HideNameForPlayers;
+            var sheetLinkChanged = characterDto.TokensShareSheet.HasValue
+                && characterDto.TokensShareSheet.Value != character.TokensShareSheet;
+            if (sheetLinkChanged)
+                character.TokensShareSheet = characterDto.TokensShareSheet!.Value;
 
             // --- Dossier d'organisation ---
             if (characterDto.FolderId.HasValue)
@@ -189,10 +194,31 @@ namespace Noctaris.Services.CharacterService
             character.UpdatedAt = DateTime.UtcNow;
 
             await _characterRepository.UpdateCharacterAsync(character);
+            if (sheetLinkChanged)
+                await ApplySheetLinkToTokens(character);
             if(originClientId != null)
             {
                 CharacterDto updatedCharacter = _mapper.Map<CharacterDto>(character);
                 await _realtime.BroadcastCharacterUpdated(character.Campaign.Id.ToString(), updatedCharacter, originClientId);
+            }
+        }
+
+        /// <summary>
+        /// Lié → non lié : chaque token reçoit une copie de la fiche actuelle.
+        /// Non lié → lié : les fiches des tokens sont abandonnées au profit de celle du perso.
+        /// </summary>
+        private async Task ApplySheetLinkToTokens(Character character)
+        {
+            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(character.Id);
+            foreach (var token in tokens)
+            {
+                var next = character.TokensShareSheet ? null : (token.SheetData ?? character.SheetData);
+                if (next == token.SheetData) continue;
+                token.SheetData = next;
+                token.UpdatedAt = DateTime.UtcNow;
+                await _tokenRepository.UpdateTokenAsync(token);
+                // Server-side effect: no origin, so the author's client applies it too.
+                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, string.Empty);
             }
         }
 
@@ -311,11 +337,21 @@ namespace Noctaris.Services.CharacterService
             return _mapper.Map<ICollection<CharacterDto>>(characters);
         }
 
-        public async Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, Guid userId, string? originClientId)
+        public async Task<SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, string patchJson, Guid userId, string? originClientId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
             if (character == null)
                 throw new AppException("Personnage introuvable.", 404);
+
+            // Token ciblé : seulement s'il appartient bien à ce personnage. Ignoré si le perso
+            // partage sa fiche (les clients envoient toujours le tokenId quand ils en ont un).
+            Token? token = null;
+            if (tokenId.HasValue && !character.TokensShareSheet)
+            {
+                token = await _tokenRepository.FetchTokenByIdAsync(tokenId.Value);
+                if (token == null || token.Character?.Id != character.Id)
+                    throw new AppException("Token introuvable pour ce personnage.", 404);
+            }
 
             var campaign = await _campaignRepository.FetchCampaignByIdAsync(character.Campaign.Id);
             if (campaign == null)
@@ -336,6 +372,20 @@ namespace Noctaris.Services.CharacterService
             }
 
             var gameSystem = _gameSystemRegistry.Get(campaign.GameSystemKey);
+
+            if (token != null)
+            {
+                // Copie absente (token posé avant le passage en non lié) : on part de la fiche du perso.
+                token.SheetData = gameSystem.ComputeSheet(token.SheetData ?? character.SheetData, patchJson);
+                token.UpdatedAt = DateTime.UtcNow;
+                await _tokenRepository.UpdateTokenAsync(token);
+
+                if (originClientId != null)
+                    await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, originClientId);
+
+                return new SheetUpdateResultDto { CharacterId = character.Id, TokenId = token.Id, SheetData = token.SheetData };
+            }
+
             character.SheetData = gameSystem.ComputeSheet(character.SheetData, patchJson);
             character.UpdatedAt = DateTime.UtcNow;
 
@@ -345,7 +395,7 @@ namespace Noctaris.Services.CharacterService
             if (originClientId != null)
                 await _realtime.BroadcastCharacterUpdated(campaign.Id.ToString(), dto, originClientId);
 
-            return dto;
+            return new SheetUpdateResultDto { CharacterId = character.Id, SheetData = character.SheetData };
         }
 
         public async Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId)

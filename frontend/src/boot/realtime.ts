@@ -73,6 +73,8 @@ type Handlers = {
   onCombatParticipantRemoved?: (campaignId: string, participantId: string, originClientId: string) => void;
   onCombatTurnAdvanced?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
   onCombatSessionUpdated?: (campaignId: string, session: CombatSessionDto, originClientId: string) => void;
+  // Fiche propre d'un token (perso non lié). sheetData null = retour à la fiche du perso.
+  onTokenSheetUpdated?: (stageId: string, tokenId: string, sheetData: string | null, originClientId: string) => void;
   // Condition events
   onConditionAdded?: (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => void;
   onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
@@ -369,6 +371,12 @@ class RealtimeClient {
       },
     );
 
+    this.connection.on(
+      'TokenSheetUpdated',
+      (stageId: string, tokenId: string, sheetData: string | null, originClientId: string) => {
+        this.handlers.onTokenSheetUpdated?.(stageId, tokenId, sheetData, originClientId);
+      },
+    );
     this.connection.on(
       'ConditionAdded',
       (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => {

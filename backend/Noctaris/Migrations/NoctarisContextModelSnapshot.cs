@@ -17,7 +17,7 @@ namespace Noctaris.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.6")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -232,6 +232,11 @@ namespace Noctaris.Migrations
 
                     b.Property<double>("TokenWidthCells")
                         .HasColumnType("double precision");
+
+                    b.Property<bool>("TokensShareSheet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<Guid>("TypeId")
                         .HasColumnType("uuid");
@@ -1729,6 +1734,9 @@ namespace Noctaris.Migrations
 
                     b.Property<float>("Rotation")
                         .HasColumnType("real");
+
+                    b.Property<string>("SheetData")
+                        .HasColumnType("jsonb");
 
                     b.Property<Guid>("StageId")
                         .HasColumnType("uuid");

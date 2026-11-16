@@ -13,6 +13,10 @@ class SimpleJdrAdapter implements IGameSystemAdapter {
     return { current: sheet.pvCurrent, max: sheet.pvMax }
   }
 
+  getHpPatch(current: number): Record<string, unknown> {
+    return { pvCurrent: current }
+  }
+
   getDefense(sheetData: string): number {
     return parseSheet(sheetData).defense
   }

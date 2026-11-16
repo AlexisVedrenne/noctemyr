@@ -261,6 +261,7 @@
       v-model="sheetPanelOpen"
       :position="combatStore.hasActiveSession ? 'left' : 'standard'"
       :character="selectedToken.character"
+      :token="selectedToken"
       :is-m-j="isMJ"
       :current-user-id="currentUserId"
       :campaign-characters="characterStore.getCharacters"

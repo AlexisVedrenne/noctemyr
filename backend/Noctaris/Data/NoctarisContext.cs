@@ -73,6 +73,17 @@ namespace Noctaris.Data
                 .Property(c => c.SheetData)
                 .HasColumnType("jsonb");
 
+            modelBuilder.Entity<Character>()
+                .Property(c => c.TokensShareSheet)
+                // Default true for existing rows. Sentinel true: EF only omits the column when
+                // the value is true, so an explicit false is still written.
+                .HasDefaultValue(true)
+                .HasSentinel(true);
+
+            modelBuilder.Entity<Token>()
+                .Property(t => t.SheetData)
+                .HasColumnType("jsonb");
+
             // Relation Personnage → Propriétaire (User)
             modelBuilder.Entity<Character>()
                 .HasOne(c => c.Owner)

@@ -47,6 +47,8 @@ namespace Noctaris.Services.TokenService
                  PositionX = tokenDto.PositionX,
                  PositionY = tokenDto.PositionY,
                  Rotation = tokenDto.Rotation,
+                 // Perso non lié : chaque token part d'une copie de la fiche.
+                 SheetData = character.TokensShareSheet ? null : character.SheetData,
                  StageId = stage.Id,
                  Stage = stage,
                  CreatedAt = DateTime.UtcNow,

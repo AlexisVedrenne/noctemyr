@@ -135,14 +135,14 @@
               <div class="hp-bar-fill" :style="hpBarStyle(p)" />
             </div>
             <div
-              v-if="p.maxHp > 0"
+              v-if="participantHp(p).max > 0"
               class="hp-text row items-center justify-center q-gutter-xs no-wrap"
             >
               <q-btn v-if="isMJ" flat round dense size="xs" icon="remove" color="red-4"
-                @click="applyHpDelta(p, -1)" :disable="p.currentHp <= 0" />
-              <span class="hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && openHpDialog(p)">{{ p.currentHp }}/{{ p.maxHp }}</span>
+                @click="applyHpDelta(p, -1)" :disable="participantHp(p).current <= 0" />
+              <span class="hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && openHpDialog(p)">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
               <q-btn v-if="isMJ" flat round dense size="xs" icon="add" color="green-4"
-                @click="applyHpDelta(p, +1)" :disable="p.currentHp >= p.maxHp" />
+                @click="applyHpDelta(p, +1)" :disable="participantHp(p).current >= participantHp(p).max" />
             </div>
             <div v-else class="hp-text text-center hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && openHpDialog(p)">—</div>
           </div>
@@ -381,6 +381,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import dialog from 'src/plugin/dialog';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { saveSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
@@ -432,8 +433,9 @@ function avatarColor(name: string): string {
 }
 
 function hpBarStyle(p: CombatParticipantDto) {
-  if (p.maxHp <= 0) return { width: '0%', background: '#555' };
-  const pct = Math.max(0, Math.min(1, p.currentHp / p.maxHp));
+  const hp = participantHp(p);
+  if (hp.max <= 0) return { width: '0%', background: '#555' };
+  const pct = Math.max(0, Math.min(1, hp.current / hp.max));
   const r = Math.round(179 - pct * (179 - 125));
   const g = Math.round(38 + pct * (166 - 38));
   const b = Math.round(30 + pct * (63 - 30));
@@ -481,14 +483,45 @@ function rollInitiative(sheetData = ''): InitiativeRoll {
 }
 
 function rollInitiativeForToken(token: TokenDto): number {
-  return rollInitiative(token.character?.sheetData ?? '').total;
+  return rollInitiative(tokenSheet(token) ?? '').total;
 }
 
 
 function hpForToken(token: TokenDto): { currentHp: number; maxHp: number } {
   const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
-  const hp = adapter?.getHp(token.character?.sheetData ?? '') ?? { current: 0, max: 0 };
+  const hp = adapter?.getHp(tokenSheet(token) ?? '') ?? { current: 0, max: 0 };
   return { currentHp: hp.current, maxHp: hp.max };
+}
+
+// PV d'un participant : la fiche fait foi dès qu'il a un token (fiche du token si perso non lié).
+// Les PV du participant ne servent que pour les entrées sans token (ajoutées à la main).
+function participantToken(p: CombatParticipantDto): TokenDto | null {
+  if (!p.tokenId) return null;
+  return tokenStore.allTokens.find((t) => t.id === p.tokenId) ?? null;
+}
+
+function participantHp(p: CombatParticipantDto): { current: number; max: number } {
+  const token = participantToken(p);
+  const sheet = tokenSheet(token);
+  const adapter = getAdapter();
+  if (token?.character && sheet && adapter) return adapter.getHp(sheet);
+  return { current: p.currentHp, max: p.maxHp };
+}
+
+async function setParticipantHp(p: CombatParticipantDto, current: number, max?: number) {
+  if (!campaignStore.currentCampaignId || !combatStore.session) return;
+  const token = participantToken(p);
+  const adapter = getAdapter();
+  if (token?.character && tokenSheet(token) && adapter) {
+    await saveSheet({ characterId: token.character.id, tokenId: token.id }, adapter.getHpPatch(current));
+  }
+  // Mirror on the participant (fallback for entries without token, players' HP bar).
+  await combatStore.updateParticipant(
+    campaignStore.currentCampaignId,
+    combatStore.session.id,
+    p.id,
+    max === undefined ? { currentHp: current } : { currentHp: current, maxHp: max },
+  );
 }
 
 function rerollInitiative(item: BatchItem) {
@@ -567,31 +600,21 @@ const hpEditMax = ref(1);
 
 function openHpDialog(p: CombatParticipantDto) {
   hpTarget.value = p;
-  hpEditCurrent.value = p.currentHp;
-  hpEditMax.value = p.maxHp > 0 ? p.maxHp : 10;
+  const hp = participantHp(p);
+  hpEditCurrent.value = hp.current;
+  hpEditMax.value = hp.max > 0 ? hp.max : 10;
   hpDialogOpen.value = true;
 }
 
 async function submitHpEdit() {
-  if (!hpTarget.value || !campaignStore.currentCampaignId || !combatStore.session) return;
+  if (!hpTarget.value) return;
   hpDialogOpen.value = false;
-  await combatStore.updateParticipant(
-    campaignStore.currentCampaignId,
-    combatStore.session.id,
-    hpTarget.value.id,
-    { currentHp: hpEditCurrent.value, maxHp: hpEditMax.value },
-  );
+  await setParticipantHp(hpTarget.value, hpEditCurrent.value, hpEditMax.value);
 }
 
 async function applyHpDelta(p: CombatParticipantDto, delta: number) {
-  if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  const newHp = Math.max(0, Math.min(p.maxHp, p.currentHp + delta));
-  await combatStore.updateParticipant(
-    campaignStore.currentCampaignId,
-    combatStore.session.id,
-    p.id,
-    { currentHp: newHp },
-  );
+  const hp = participantHp(p);
+  await setParticipantHp(p, Math.max(0, Math.min(hp.max, hp.current + delta)));
 }
 
 // Join flow (player + token selected)
@@ -600,7 +623,7 @@ const joinRoll = ref<InitiativeRoll | null>(null);
 const joiningCombat = ref(false);
 
 function openJoinDialog() {
-  const sheetData = selectedToken.value?.character?.sheetData ?? '';
+  const sheetData = tokenSheet(selectedToken.value) ?? '';
   joinRoll.value = rollInitiative(sheetData);
   joinDialogOpen.value = true;
 }

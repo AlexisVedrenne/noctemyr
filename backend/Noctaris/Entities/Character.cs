@@ -57,6 +57,10 @@ namespace Noctaris.Entities
         // Fiche de personnage (JSONB — structure définie par le système de jeu)
         public string? SheetData { get; set; }
 
+        // true  = tous les tokens lisent/écrivent SheetData du personnage (PJ).
+        // false = chaque token reçoit sa propre copie à la création (Token.SheetData) — ex. 5 gobelins, 5 fiches.
+        public bool TokensShareSheet { get; set; } = true;
+
         // Métadonnées
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

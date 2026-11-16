@@ -53,6 +53,8 @@ export const CharacterDtoSchema = z.object({
   hideNameForPlayers: z.boolean().optional(),
   folderId: z.string().nullable().optional(),
   sheetData: z.string().nullable().optional(),
+  // true (défaut) = tous les tokens partagent la fiche ; false = une copie par token.
+  tokensShareSheet: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

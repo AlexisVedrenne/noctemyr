@@ -131,6 +131,12 @@
             </div>
 
             <div class="field-group">
+              <div class="field-label">{{ t('character.configDialog.general.shareSheetLabel') }}</div>
+              <div class="field-desc">{{ t('character.configDialog.general.shareSheetDesc') }}</div>
+              <q-toggle v-model="form.tokensShareSheet" dark color="primary" :label="t('character.configDialog.general.shareSheetToggle')" class="q-mt-sm" />
+            </div>
+
+            <div class="field-group">
               <div class="field-label">{{ t('character.configDialog.general.ownerLabel') }}</div>
               <div class="field-desc">{{ t('character.configDialog.general.ownerDesc') }}</div>
               <q-select
@@ -478,6 +484,7 @@ import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import session from 'src/plugin/localStorage';
+import dialog from 'src/plugin/dialog';
 
 const { t } = useI18n();
 
@@ -521,6 +528,7 @@ const form = ref({
   lightVisibilityRange: 0 as number,
   isLore: false as boolean,
   hideNameForPlayers: false as boolean,
+  tokensShareSheet: true as boolean,
   wardrobeFolderId: null as string | null,
   folderId: null as string | null,
 });
@@ -614,6 +622,7 @@ onMounted(async () => {
   form.value.lightVisibilityRange = c.lightVisibilityRange ?? 0;
   form.value.isLore = c.isLore ?? false;
   form.value.hideNameForPlayers = c.hideNameForPlayers ?? false;
+  form.value.tokensShareSheet = c.tokensShareSheet ?? true;
   form.value.wardrobeFolderId = c.wardrobeFolderId || null;
   form.value.folderId = c.folderId || null;
   creatingFolder.value = { entityId: c.id, entityType: 'Character', name: null, parentId: null };
@@ -643,6 +652,23 @@ function selectFile(mediaFileId: string) {
 }
 
 async function submit() {
+  // Non lié → lié : les fiches propres des tokens vont être écrasées par celle du perso.
+  const relinking = form.value.tokensShareSheet && props.character.tokensShareSheet === false;
+  if (relinking) {
+    dialog.showDialog(
+      t('character.configDialog.general.shareSheetConfirmTitle'),
+      t('character.configDialog.general.shareSheetConfirmMsg'),
+      t('character.configDialog.general.shareSheetConfirmOk'),
+      () => save(),
+      undefined,
+      t('common.cancel'),
+    );
+    return;
+  }
+  await save();
+}
+
+async function save() {
   try {
     loading.value = true;
     const payload = {
@@ -670,6 +696,7 @@ async function submit() {
       lightVisibilityRange: form.value.lightVisibilityRange,
       isLore: form.value.isLore,
       hideNameForPlayers: form.value.hideNameForPlayers,
+      tokensShareSheet: form.value.tokensShareSheet,
       wardrobeFolderId: form.value.wardrobeFolderId || undefined,
       folderId: form.value.folderId || null,
       campaign: { id: campaignStore.currentCampaignId as string },

@@ -58,6 +58,10 @@ export const TokenStore = defineStore('token', {
       this.selected.stageId = null;
       this.selected.tokenId = null;
     },
+    setTokenSheet(stageId: string, tokenId: string, sheetData: string | null) {
+      const t = (this.tokensByStage[stageId] || []).find((k) => k.id === tokenId);
+      if (t) t.sheetData = sheetData;
+    },
     addTokenCondition(stageId: string, tokenId: string, condition: TokenConditionDto) {
       const arr = this.tokensByStage[stageId] || [];
       const t = arr.find((k) => k.id === tokenId);

@@ -14,6 +14,10 @@ class LesCendresAdapter implements IGameSystemAdapter {
     return { current: s.pvCurrent, max: s.pvMax }
   }
 
+  getHpPatch(current: number): Record<string, unknown> {
+    return { pvCurrent: current }
+  }
+
   getDefense(sheetData: string): number {
     return parseSheet(sheetData).defense
   }

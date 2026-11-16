@@ -26,7 +26,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès, ~98 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. Pas encore de tests unitaires ni de CI.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès, ~98 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token (18 vérifications), même backend, peut tourner juste après. Pas encore de tests unitaires ni de CI.
 
 ---
 
@@ -43,7 +43,7 @@ Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
 Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide).
-Migrations/      → 47 migrations nommées (dernière : AddLesCendresGameSystem)
+Migrations/      → 48 migrations nommées (dernière : AddTokenSheetData)
 ```
 
 **Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène.
@@ -78,7 +78,9 @@ CampaignUserRole (jointure joueurs/rôles par campagne)
 **Entités importantes :**
 - `Character` : vision (range, angle, mode), lighting (range, color, intensity), token dimensions/scale/opacity
 - `MapStage` : dimensions, gridSize, lighting global, ambiance (color/brightness/saturation/volume), fog (enabled, explorationEnabled, opacités, couleur, résolution), spawnPointX/Y
-- `Token` : positionX, positionY, rotation — lié à Character + MapStage
+- `Token` : positionX, positionY, rotation, sheetData? — lié à Character + MapStage
+
+**Fiche par token (nov. 2026)** : `Character.TokensShareSheet` (défaut `true`, toggle dans `CharacterConfigDialog`). `true` = tous les tokens lisent/écrivent `Character.SheetData` (PJ). `false` = chaque token créé (pose ou rencontre) reçoit une copie dans `Token.SheetData` (5 gobelins = 5 fiches). Bascule lié→non lié : copie dans les tokens existants ; non lié→lié : fiches tokens effacées (confirmation). `PUT /api/character/{id}/sheet?tokenId=` — le serveur écrit dans le token seulement si le perso est non lié ; renvoie `SheetUpdateResultDto { characterId, tokenId?, sheetData }`. SignalR `TokenSheetUpdated(stageId, tokenId, sheetData?)`. **Front : toujours passer par `game-systems/core/sheetAccess.ts`** (`tokenSheet(token)`, `readSheet`, `saveSheet`) — ne jamais lire `token.character.sheetData` directement. Combat : les PV d'un participant avec token viennent de la fiche (adapter `getHp`/`getHpPatch`) ; `CombatParticipant.CurrentHp/MaxHp` = miroir + participants sans token.
 
 ---
 
@@ -354,6 +356,7 @@ dotnet ef database update
 45. `AddCharacterFolders`
 46. `AddCampaignInvitation`
 47. `AddLesCendresGameSystem`
+48. `AddTokenSheetData`
 
 ---
 

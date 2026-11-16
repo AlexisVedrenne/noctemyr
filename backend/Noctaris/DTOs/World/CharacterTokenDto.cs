@@ -89,6 +89,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("sheetData")]
         public string? SheetData { get; set; }
 
+        // Null en entrée = inchangé (anciens clients qui n'envoient pas le champ).
+        [JsonPropertyName("tokensShareSheet")]
+        public bool? TokensShareSheet { get; set; }
+
         // Métadonnées
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -29,8 +29,12 @@ namespace Noctaris.Mappers
                 .ForMember(d => d.Picture, o => o.MapFrom(s => s.User.Picture))
                 .ForMember(d => d.CampaignRole, o => o.MapFrom(s => s.Name.ToString()));
 
-            CreateMap<CharacterDto, Character>().ReverseMap();
-            CreateMap<CharacterTokenDto, Character>().ReverseMap();
+            CreateMap<CharacterDto, Character>()
+                .ForMember(c => c.TokensShareSheet, o => o.MapFrom(d => d.TokensShareSheet ?? true))
+                .ReverseMap();
+            CreateMap<CharacterTokenDto, Character>()
+                .ForMember(c => c.TokensShareSheet, o => o.MapFrom(d => d.TokensShareSheet ?? true))
+                .ReverseMap();
             CreateMap<CharacterVisionConfigDto, Character>().ReverseMap();
             CreateMap<CharacterTypeDto, CharacterType>().ReverseMap();
             CreateMap<CharacterFolderDto, CharacterFolder>().ReverseMap();

@@ -262,7 +262,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { api } from 'src/boot/axios'
+import { saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { TokenStore } from 'src/stores/token'
@@ -280,6 +280,7 @@ import { rollCheck } from './diceFormulas'
 
 const props = defineProps<{
   characterId: string
+  tokenId?: string | null | undefined
   inCombat: boolean | undefined
   target?: CombatTarget | null
   sheetData: string | null | undefined
@@ -521,7 +522,7 @@ async function applyDmgSpell(formula: string, label: string) {
   if (t) {
     const { total: dmg, detail } = evalFormula(formula)
     const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
-    await api.put(`/character/${t.characterId}/sheet`, { pvCurrent: newHp })
+    await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
     if (combatStore.session) {
       await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
     }
@@ -544,7 +545,7 @@ async function applyHealSpell(formula: string, label: string, targetOnly: boolea
   }
   if (t) {
     const newHp = Math.min(t.maxHp ?? 999, (t.currentHp ?? 0) + heal)
-    await api.put(`/character/${t.characterId}/sheet`, { pvCurrent: newHp })
+    await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
     if (combatStore.session) {
       await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
     }
@@ -651,7 +652,7 @@ async function resolveAttack(config: AttackConfig) {
       msg += ` — Dégâts : ${dmgDetail}${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''} = **${dmg}**`
       const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
       msg += ` (${t.name} : ${newHp}/${t.maxHp ?? '?'} PV)`
-      await api.put(`/character/${t.characterId}/sheet`, { pvCurrent: newHp })
+      await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
       if (combatStore.session && props.campaignId) {
         await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
       }
@@ -670,8 +671,8 @@ async function adjustPv(delta: number) { await patch({ pvCurrent: sheet.value.pv
 async function adjustMana(delta: number) { await patch({ manaCurrent: sheet.value.manaCurrent + delta }) }
 async function patch(data: Record<string, unknown>) {
   try {
-    const res = await api.put<{ sheetData: string }>(`/character/${props.characterId}/sheet`, data)
-    if (res.data.sheetData) { sheet.value = parseSheet(res.data.sheetData); emit('updated', res.data.sheetData) }
+    const sheetData = await saveSheet({ characterId: props.characterId, tokenId: props.tokenId }, data)
+    if (sheetData) { sheet.value = parseSheet(sheetData); emit('updated', sheetData) }
   } catch (e) { console.error('Erreur mise à jour fiche', e) }
 }
 </script>

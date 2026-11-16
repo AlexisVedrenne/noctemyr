@@ -10,16 +10,14 @@ import {
 } from './types'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
-import { CharacterStore } from 'src/stores/character'
 import { CampaignStore } from 'src/stores/campaign'
-import { api } from 'src/boot/axios'
+import { readSheet, saveSheet } from '../core/sheetAccess'
 
 const props = defineProps<SheetComponentProps>()
 const emit  = defineEmits<SheetComponentEmits>()
 
 const chatStore      = ChatStore()
 const combatStore    = CombatStore()
-const characterStore = CharacterStore()
 const campaignStore  = CampaignStore()
 const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster')
 
@@ -42,12 +40,8 @@ watch(sheet, (s) => {
 
 async function patch(fields: Partial<LesCendresSheet>) {
   try {
-    const res = await api.put<{ sheetData: string }>(`/character/${props.characterId}/sheet`, fields)
-    if (res.data.sheetData) {
-      emit('updated', res.data.sheetData)
-      const storeChar = characterStore.currentCharacters.find(c => String(c.id) === String(props.characterId))
-      if (storeChar) storeChar.sheetData = res.data.sheetData
-    }
+    const sheetData = await saveSheet({ characterId: String(props.characterId), tokenId: props.tokenId }, fields)
+    if (sheetData) emit('updated', sheetData)
   } catch (e) { console.error('Erreur mise à jour fiche Les Cendres', e) }
 }
 
@@ -224,14 +218,11 @@ async function rollWeapon(w: LesCendresWeapon) {
   } catch { /* non bloquant */ }
 
   if (target.characterId) {
-    const char = characterStore.currentCharacters.find(c => String(c.id) === String(target.characterId))
-    if (char?.sheetData) {
+    const ref = { characterId: target.characterId, tokenId: target.tokenId }
+    const current = readSheet(ref)
+    if (current) {
       try {
-        const ts = parseSheet(char.sheetData)
-        const res = await api.put<{ sheetData: string }>(`/character/${target.characterId}/sheet`, {
-          pvCurrent: Math.max(0, ts.pvCurrent - total),
-        })
-        if (res.data.sheetData) char.sheetData = res.data.sheetData
+        await saveSheet(ref, { pvCurrent: Math.max(0, parseSheet(current).pvCurrent - total) })
       } catch { /* non bloquant */ }
     }
   }

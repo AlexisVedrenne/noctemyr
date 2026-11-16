@@ -15,7 +15,7 @@ namespace Noctaris.Services.CharacterService
         Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign);
         Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId);
         Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
-        Task<CharacterDto> UpdateSheet(Guid characterId, string patchJson, Guid userId, string? originClientId);
+        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, string patchJson, Guid userId, string? originClientId);
         Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId);
         Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId);
 

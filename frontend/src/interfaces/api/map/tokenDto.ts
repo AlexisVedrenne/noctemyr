@@ -46,6 +46,7 @@ export const CharacterLightDtoSchema = z.object({
   lightAnimation: z.enum(['none', 'torch', 'fire', 'flicker', 'pulse', 'breathe', 'magic', 'strobe', 'emergency']).optional(),
   lightVisibilityRange: z.number().optional(),
   sheetData: z.string().nullable().optional(),
+  tokensShareSheet: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });
@@ -58,6 +59,8 @@ export const TokenDtoSchema = z.object({
   stageId: z.string(),
   stage: z.lazy(() => MapStageLightDtoSchema),
   character: z.lazy(() => CharacterLightDtoSchema),
+  // Fiche propre au token (perso non lié). Lire via tokenSheet(), jamais directement.
+  sheetData: z.string().nullable().optional(),
   conditions: z.array(z.any()).optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

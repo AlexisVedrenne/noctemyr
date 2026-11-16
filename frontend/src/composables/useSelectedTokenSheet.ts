@@ -1,6 +1,9 @@
 import { ref, computed, watch } from 'vue';
 import { TokenStore } from 'src/stores/token';
 import { CombatStore } from 'src/stores/combat';
+import { CampaignStore } from 'src/stores/campaign';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
+import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
@@ -11,6 +14,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 export function useSelectedTokenSheet(getTokens: () => TokenDto[]) {
   const tokenStore = TokenStore();
   const combatStore = CombatStore();
+  const campaignStore = CampaignStore();
   const tokens = computed(() => getTokens());
 
   const selectedTokenCharacter = computed(() => {
@@ -45,26 +49,19 @@ export function useSelectedTokenSheet(getTokens: () => TokenDto[]) {
     const p = combatStore.orderedParticipants.find((x) => x.id === id);
     if (!p) return null;
     const token = tokens.value.find((t) => t.id === p.tokenId);
-    const rawSheet = token?.character?.sheetData;
-    let defense: number | undefined;
-    let sheetHp: number | undefined;
-    let sheetMaxHp: number | undefined;
-    if (rawSheet) {
-      try {
-        const parsed = JSON.parse(rawSheet) as Record<string, unknown>;
-        defense = parsed.defense as number | undefined;
-        sheetHp = parsed.pvCurrent as number | undefined;
-        sheetMaxHp = parsed.pvMax as number | undefined;
-      } catch { /* */ }
-    }
+    // Fiche du token (copie propre si perso non lié), lue via l'adapter du système de jeu.
+    const rawSheet = tokenSheet(token);
+    const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
+    const hp = rawSheet && adapter ? adapter.getHp(rawSheet) : null;
     const characterId = token?.character?.id ?? p.characterId;
     return {
       participantId: id,
       ...(characterId ? { characterId } : {}),
+      ...(token ? { tokenId: token.id } : {}),
       name: p.name,
-      defense,
-      currentHp: sheetHp ?? p.currentHp,
-      maxHp: sheetMaxHp ?? p.maxHp,
+      defense: rawSheet && adapter ? adapter.getDefense(rawSheet) : undefined,
+      currentHp: hp?.current ?? p.currentHp,
+      maxHp: hp?.max ?? p.maxHp,
     };
   });
 

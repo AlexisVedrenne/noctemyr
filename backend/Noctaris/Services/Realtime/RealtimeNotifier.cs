@@ -41,6 +41,12 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("stage", stageId)).TokenDeleted(stageId, tokenId, originClientId);
         }
 
+        public async Task BroadcastTokenSheetUpdated(string stageId, string tokenId, string? sheetData, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).TokenSheetUpdated(stageId, tokenId, sheetData, originClientId);
+        }
+
         //Character
         public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CharacterCreated(campaignId, character, originClientId);

@@ -6,16 +6,14 @@ import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, weaponDice,
   type VestigiaSheet, type StatKey, type VestigiaWeapon, type WeaponType } from './types'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
-import { CharacterStore } from 'src/stores/character'
 import { CampaignStore } from 'src/stores/campaign'
-import { api } from 'src/boot/axios'
+import { readSheet, saveSheet } from '../core/sheetAccess'
 
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
 
 const chatStore = ChatStore()
 const combatStore = CombatStore()
-const characterStore = CharacterStore()
 const campaignStore = CampaignStore()
 const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster')
 
@@ -37,12 +35,8 @@ watch(sheet, (s) => {
 
 async function patch(fields: Partial<VestigiaSheet>) {
   try {
-    const res = await api.put<{ sheetData: string }>(`/character/${props.characterId}/sheet`, fields)
-    if (res.data.sheetData) {
-      emit('updated', res.data.sheetData)
-      const storeChar = characterStore.currentCharacters.find(c => String(c.id) === String(props.characterId))
-      if (storeChar) storeChar.sheetData = res.data.sheetData
-    }
+    const sheetData = await saveSheet({ characterId: String(props.characterId), tokenId: props.tokenId }, fields)
+    if (sheetData) emit('updated', sheetData)
   } catch (e) { console.error('Erreur mise à jour fiche Vestigia', e) }
 }
 
@@ -118,9 +112,9 @@ async function rollStat(key: StatKey) {
     if (target) {
       let resistance = 0
       if (target.characterId) {
-        const char = characterStore.currentCharacters.find(c => c.id === target.characterId)
-        if (char?.sheetData) {
-          try { resistance = parseSheet(char.sheetData).resistance } catch { resistance = 0 }
+        const targetSheet = readSheet({ characterId: target.characterId, tokenId: target.tokenId })
+        if (targetSheet) {
+          try { resistance = parseSheet(targetSheet).resistance } catch { resistance = 0 }
         }
       }
       fullLabel = resistance > 0
@@ -189,13 +183,12 @@ async function rollWeapon(w: VestigiaWeapon) {
 
   // Met à jour sheetData.pvCurrent si le participant a un personnage
   if (target.characterId) {
-    const char = characterStore.currentCharacters.find(c => String(c.id) === String(target.characterId))
-    if (char?.sheetData) {
+    const ref = { characterId: target.characterId, tokenId: target.tokenId }
+    const current = readSheet(ref)
+    if (current) {
       try {
-        const targetSheet = parseSheet(char.sheetData)
-        const newPv = Math.max(0, targetSheet.pvCurrent - total)
-        const res = await api.put<{ sheetData: string }>(`/character/${target.characterId}/sheet`, { pvCurrent: newPv })
-        if (res.data.sheetData) char.sheetData = res.data.sheetData
+        const newPv = Math.max(0, parseSheet(current).pvCurrent - total)
+        await saveSheet(ref, { pvCurrent: newPv })
       } catch { /* non bloquant */ }
     }
   }

@@ -3,6 +3,8 @@ import type { SheetSummary } from '../sheetSummary'
 
 export interface SheetComponentProps {
   characterId: number
+  // Token dont on affiche la fiche (null = fiche du perso, ex. depuis la liste des acteurs).
+  tokenId?: string | null | undefined
   sheetData: string | null | undefined
   canEdit: boolean
   campaignId: string | null | undefined

@@ -46,7 +46,7 @@
         <q-tab-panels v-model="tab" animated>
           <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
             <component :is="sheetComponent" v-if="sheetComponent"
-              :character-id="character.id" :in-combat="inCombat" :target="target ?? null"
+              :character-id="character.id" :token-id="token?.id ?? null" :in-combat="inCombat" :target="target ?? null"
               :sheet-data="localSheetData" :can-edit="canEdit"
               :campaign-id="campaignId ?? (character as CharacterDto).campaign?.id ?? null"
               :author-id="character.id" :compact="false"
@@ -189,6 +189,7 @@
               :is="sheetComponent"
               v-if="sheetComponent"
               :character-id="character.id"
+              :token-id="token?.id ?? null"
               :in-combat="inCombat"
               :target="target ?? null"
               :sheet-data="localSheetData"
@@ -371,7 +372,8 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
-import type { CharacterLightDto } from 'src/interfaces/api/map/tokenDto';
+import type { CharacterLightDto, TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
@@ -387,6 +389,8 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 
 const props = defineProps<{
   character: CharacterDto | CharacterLightDto;
+  // Token dont on montre la fiche : sa copie propre si le perso n'est pas lié.
+  token?: TokenDto | null;
   isMJ: boolean;
   currentUserId: string | null;
   campaignCharacters: CharacterDto[];
@@ -457,9 +461,10 @@ onUnmounted(() => {
   document.removeEventListener('mousemove', onDragMove);
   document.removeEventListener('mouseup', stopDrag);
 });
-const localSheetData = ref<string | null | undefined>(props.character.sheetData);
+const shownSheet = () => (props.token ? tokenSheet(props.token) : props.character.sheetData);
+const localSheetData = ref<string | null | undefined>(shownSheet());
 
-watch(() => props.character.sheetData, (val) => {
+watch(shownSheet, (val) => {
   localSheetData.value = val;
 });
 

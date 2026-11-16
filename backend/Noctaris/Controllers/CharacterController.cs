@@ -77,13 +77,13 @@ public class CharacterController : ControllerBase
     }
     [HttpPut("{id}/sheet")]
     [Authorize]
-    public async Task<IActionResult> UpdateSheet([FromRoute] Guid id, [FromBody] System.Text.Json.JsonElement patch)
+    public async Task<IActionResult> UpdateSheet([FromRoute] Guid id, [FromQuery] Guid? tokenId, [FromBody] System.Text.Json.JsonElement patch)
     {
         string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim)) return Unauthorized();
         var userId = Guid.Parse(userIdClaim);
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-        var dto = await _characterService.UpdateSheet(id, patch.GetRawText(), userId, originClientId);
+        var dto = await _characterService.UpdateSheet(id, tokenId, patch.GetRawText(), userId, originClientId);
         return Ok(dto);
     }
 

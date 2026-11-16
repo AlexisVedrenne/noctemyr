@@ -1,0 +1,75 @@
+import { api } from 'src/boot/axios';
+import { TokenStore } from 'src/stores/token';
+import { CharacterStore } from 'src/stores/character';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { CombatTarget } from '../combatTypes';
+
+/**
+ * Single entry point for reading and writing a character sheet.
+ *
+ * A character either shares one sheet across all its tokens (`tokensShareSheet`, default)
+ * or gives each token its own copy (`token.sheetData`, e.g. 5 goblins = 5 sheets).
+ * Always pass the tokenId when you have one: the server decides which sheet to patch.
+ */
+export interface SheetRef {
+  characterId: string;
+  tokenId?: string | null | undefined;
+}
+
+interface SheetUpdateResult {
+  characterId: string;
+  tokenId?: string | null;
+  sheetData?: string | null;
+}
+
+/** Ref of a combat target's sheet. */
+export function targetSheetRef(t: CombatTarget): SheetRef {
+  return { characterId: t.characterId ?? '', tokenId: t.tokenId };
+}
+
+/** Sheet shown for a token: its own copy if it has one, else its character's. */
+export function tokenSheet(token: TokenDto | null | undefined): string | null | undefined {
+  if (!token) return undefined;
+  return token.sheetData ?? token.character?.sheetData;
+}
+
+function findToken(tokenId: string): TokenDto | undefined {
+  return TokenStore().allTokens.find((t) => t.id === tokenId);
+}
+
+/** Current sheet behind a ref, from the stores. */
+export function readSheet(ref: SheetRef): string | null | undefined {
+  if (ref.tokenId) {
+    const token = findToken(ref.tokenId);
+    if (token?.sheetData) return token.sheetData;
+  }
+  const character = CharacterStore().currentCharacters.find((c) => String(c.id) === String(ref.characterId));
+  if (character?.sheetData) return character.sheetData;
+  return ref.tokenId ? findToken(ref.tokenId)?.character?.sheetData : undefined;
+}
+
+/** Apply a sheet change (local save or realtime event) to every store that holds it. */
+export function applySheetUpdate(res: SheetUpdateResult): void {
+  if (res.sheetData == null && !res.tokenId) return;
+  const tokenStore = TokenStore();
+  if (res.tokenId) {
+    const token = findToken(res.tokenId);
+    if (token) token.sheetData = res.sheetData ?? null;
+    return;
+  }
+  const character = CharacterStore().currentCharacters.find((c) => String(c.id) === String(res.characterId));
+  if (character) character.sheetData = res.sheetData ?? null;
+  for (const t of tokenStore.allTokens) {
+    if (t.character && String(t.character.id) === String(res.characterId)) {
+      t.character.sheetData = res.sheetData ?? null;
+    }
+  }
+}
+
+/** Patch a sheet. Returns the full new sheet JSON (or null if the server sent none). */
+export async function saveSheet(ref: SheetRef, patch: Record<string, unknown>): Promise<string | null> {
+  const params = ref.tokenId ? { tokenId: ref.tokenId } : undefined;
+  const res = await api.put<SheetUpdateResult>(`/character/${ref.characterId}/sheet`, patch, { params });
+  applySheetUpdate(res.data);
+  return res.data.sheetData ?? null;
+}

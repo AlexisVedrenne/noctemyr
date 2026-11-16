@@ -161,6 +161,8 @@ namespace Noctaris.Services.Encounter
                         PositionX = dto.OriginX + entry.OffsetX + subX,
                         PositionY = dto.OriginY + entry.OffsetY + subY,
                         Rotation = 0,
+                        // Perso non lié : chaque token spawné a sa propre copie de la fiche.
+                        SheetData = character.TokensShareSheet ? null : character.SheetData,
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow,
                     };

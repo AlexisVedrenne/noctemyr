@@ -20,6 +20,9 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("stage")]
         public MapStageTokenDto? Stage { get; set; }
         public CharacterTokenDto? Character { get; set; }
+        // Fiche propre au token ; null = utiliser Character.SheetData.
+        [JsonPropertyName("sheetData")]
+        public string? SheetData { get; set; }
         [JsonPropertyName("conditions")]
         public ICollection<TokenConditionDto> Conditions { get; set; } = new List<TokenConditionDto>();
         [JsonPropertyName("updatedAt")]
