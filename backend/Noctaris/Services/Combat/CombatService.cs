@@ -182,48 +182,32 @@ namespace Noctaris.Services.Combat
 
             int insertPos = session.Participants.Count(p => p.Initiative > dto.Initiative);
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            // Shift the tracked entities (not raw SQL): the returned / broadcast session must carry
+            // the new orders, a raw UPDATE left the loaded participants with stale, duplicated ones.
+            foreach (var other in session.Participants.Where(p => p.Order >= insertPos))
+                other.Order++;
+
+            if (session.Participants.Count > 0 && session.CurrentTurnIndex >= insertPos)
+                session.CurrentTurnIndex++;
+
+            _context.CombatParticipants.Add(new CombatParticipant
             {
-                await _context.Database.ExecuteSqlInterpolatedAsync($@"
-    UPDATE ""CombatParticipants""
-    SET ""Order"" = ""Order"" + 1
-    WHERE ""CombatSessionId"" = {sessionId}
-    AND ""Order"" >= {insertPos}
-");
+                Id = Guid.NewGuid(),
+                CombatSessionId = sessionId,
+                TokenId = dto.TokenId,
+                CharacterId = token.Character?.Id,
+                Name = token.Character?.Name ?? "Inconnu",
+                Initiative = dto.Initiative,
+                CurrentHp = 0,
+                MaxHp = 0,
+                HpVisible = true,
+                Order = insertPos,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            });
 
-                await _context.Entry(session)
-                    .Collection(s => s.Participants)
-                    .LoadAsync();
-
-                if (session.Participants.Count > 0 && session.CurrentTurnIndex >= insertPos)
-                    session.CurrentTurnIndex++;
-
-                _context.CombatParticipants.Add(new CombatParticipant
-                {
-                    Id = Guid.NewGuid(),
-                    CombatSessionId = sessionId,
-                    TokenId = dto.TokenId,
-                    CharacterId = token.Character?.Id,
-                    Name = token.Character?.Name ?? "Inconnu",
-                    Initiative = dto.Initiative,
-                    CurrentHp = 0,
-                    MaxHp = 0,
-                    HpVisible = true,
-                    Order = insertPos,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow,
-                });
-
-                session.UpdatedAt = DateTime.UtcNow;
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                throw new AppException("Le combat a changé pendant l'action. Réessayez.", 409);
-            }
+            session.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
 
             var updatedSession = _mapper.Map<CombatSessionDto>(session);
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);
