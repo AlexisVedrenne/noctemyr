@@ -34,7 +34,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 ```
 Controllers/     → 24 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
-Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (inclut murs/lumières/portails), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
+Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (cartes, scènes, jour/nuit, météo) + Map/WallService, LightService, PortalService (découpés nov. 2026), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
 GameSystems/     → IGameSystem, GameSystemRegistry, SimpleJdr / Vestigia / LesCendres GameSystem
 Repositories/    → Couche data access (pattern Repository)
 Entities/        → 41 entités EF Core

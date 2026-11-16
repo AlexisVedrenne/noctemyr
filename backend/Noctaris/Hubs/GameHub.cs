@@ -128,14 +128,16 @@ namespace Noctaris.Hubs
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, bool>> _connectionStages = new();
 
         private readonly ITokenService _tokenService;
-        private readonly IMapService _mapService;
+        private readonly IWallService _wallService;
+        private readonly ILightService _lightService;
         private readonly IStageSnapshotCache _snapshotCache;
         private readonly ICampaignAccessService _access;
 
-        public GameHub(ITokenService tokenService, IMapService mapService, IStageSnapshotCache snapshotCache, ICampaignAccessService access)
+        public GameHub(ITokenService tokenService, IWallService wallService, ILightService lightService, IStageSnapshotCache snapshotCache, ICampaignAccessService access)
         {
             _tokenService = tokenService;
-            _mapService = mapService;
+            _wallService = wallService;
+            _lightService = lightService;
             _snapshotCache = snapshotCache;
             _access = access;
         }
@@ -226,8 +228,8 @@ namespace Noctaris.Hubs
             }
 
             var tokens = await _tokenService.FetchAllTokenInStage(id);
-            var walls = await _mapService.GetWalls(id);
-            var lights = await _mapService.GetLightSources(id);
+            var walls = await _wallService.GetWalls(id);
+            var lights = await _lightService.GetLightSources(id);
             var payload = new StageSnapshotPayload(tokens, walls, lights);
             await _snapshotCache.SetAsync(stageId, payload);
             await Clients.Caller.StageSnapshot(stageId, payload);
