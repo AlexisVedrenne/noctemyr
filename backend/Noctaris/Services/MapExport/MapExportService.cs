@@ -6,8 +6,7 @@ using Noctaris.Data;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using Noctaris.Helpers;
 
 namespace Noctaris.Services.MapExport
 {
@@ -250,13 +249,7 @@ namespace Noctaris.Services.MapExport
                             try
                             {
                                 var thumbPath = Path.Combine(folderDir, $"{newId}_thumbnail{ext}");
-                                using var img = await Image.LoadAsync(destPath);
-                                img.Mutate(x => x.Resize(new ResizeOptions
-                                {
-                                    Size = new Size(400, 0),
-                                    Mode = ResizeMode.Max,
-                                }));
-                                await img.SaveAsync(thumbPath);
+                                await ImageProcessing.CreateThumbnailAsync(destPath, thumbPath);
                             }
                             catch { /* non-fatal */ }
                         }

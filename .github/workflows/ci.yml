@@ -18,11 +18,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      # Debug: SixLabors.ImageSharp 3.2+ validates a license at build time and only
-      # blocks Release builds. Switch to Release once SixLaborsLicenseKey is a CI secret.
-      - name: Build
+      - name: Build (Release, like the Docker image)
         working-directory: backend/Noctaris
-        run: dotnet build -nologo
+        run: dotnet build -c Release -nologo
 
   frontend:
     name: Frontend typecheck + lint
@@ -89,7 +87,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build backend
         working-directory: backend/Noctaris
-        run: dotnet build -nologo -o ${{ runner.temp }}/api
+        run: dotnet build -c Release -nologo -o ${{ runner.temp }}/api
       - name: Start backend (applies migrations on startup)
         working-directory: backend/Noctaris
         run: |

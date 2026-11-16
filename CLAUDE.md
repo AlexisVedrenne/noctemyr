@@ -13,6 +13,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 - JWT Bearer authentication
 - AutoMapper 16.x (API v13+ : `AddAutoMapper(cfg => cfg.AddMaps(...))`)
 - Swashbuckle 10.x / OpenAPI 2.x (types dans `Microsoft.OpenApi`, plus de sous-namespace `Models`)
+- SkiaSharp 3.119 (MIT) pour les images : ré-encodage upload (supprime EXIF/GPS, GIF gardés tels quels) + vignettes 400 px, via `Helpers/ImageProcessing.cs`. **Ne pas réintroduire SixLabors.ImageSharp ≥ 3.2** : licence exigée au build Release (Docker), les 3.1.x ont des failles High.
 
 **Frontend** : `frontend/src/`
 - Vue 3 Composition API + TypeScript

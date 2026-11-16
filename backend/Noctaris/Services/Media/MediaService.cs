@@ -4,12 +4,7 @@ using Noctaris.DTOs.Media;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MediaRepo;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using Noctaris.Helpers;
 
 namespace Noctaris.Services.MediaService
 {
@@ -61,18 +56,8 @@ namespace Noctaris.Services.MediaService
             // --- Sauvegarde du fichier avec compression si image ---
             if (file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
             {
-                using (var image = await Image.LoadAsync(file.OpenReadStream()))
-                {
-                    IImageEncoder encoder = file.ContentType.ToLower() switch
-                    {
-                        "image/jpeg" => new JpegEncoder { Quality = 80 },
-                        "image/png" => new PngEncoder { CompressionLevel = PngCompressionLevel.Level6 },
-                        "image/webp" => new WebpEncoder { Quality = 80 },
-                        _ => new PngEncoder()
-                    };
-
-                    await image.SaveAsync(filePath, encoder);
-                }
+                await using var input = file.OpenReadStream();
+                await ImageProcessing.SaveUploadAsync(input, file.ContentType, filePath);
             }
             else
             {
@@ -88,16 +73,7 @@ namespace Noctaris.Services.MediaService
                 var baseName = Path.GetFileNameWithoutExtension(filePath);
                 var thumbPath = Path.Combine(folderDir, $"{baseName}_thumbnail{ext}");
 
-                using (var image = await Image.LoadAsync(filePath))
-                {
-                    image.Mutate(x => x.Resize(new ResizeOptions
-                    {
-                        Size = new Size(400, 0), // largeur max 400px, hauteur auto
-                        Mode = ResizeMode.Max
-                    }));
-
-                    await image.SaveAsync(thumbPath);
-                }
+                await ImageProcessing.CreateThumbnailAsync(filePath, thumbPath);
             }
 
             // --- Enregistrement en base ---
@@ -115,17 +91,6 @@ namespace Noctaris.Services.MediaService
             return await _mediaRepository.CreateMediaFile(mediaFile);
         }
 
-        // --- Helper pour choisir l’encodeur selon le MIME ---
-        private static IImageEncoder GetEncoder(string mime)
-        {
-            return mime switch
-            {
-                "image/jpeg" => new JpegEncoder(),
-                "image/png" => new PngEncoder(),
-                "image/webp" => new WebpEncoder(),
-                _ => new PngEncoder()
-            };
-        }
 
 
 
@@ -156,15 +121,7 @@ namespace Noctaris.Services.MediaService
                     var baseName = Path.GetFileNameWithoutExtension(filePath);
                     var thumbPath = Path.Combine(uploadsDir, $"{baseName}_thumbnail{ext}");
 
-                    using (var image = await Image.LoadAsync(filePath))
-                    {
-                        image.Mutate(x => x.Resize(new ResizeOptions
-                        {
-                            Size = new Size(400, 0), // largeur max 400px
-                            Mode = ResizeMode.Max
-                        }));
-                        await image.SaveAsync(thumbPath);
-                    }
+                    await ImageProcessing.CreateThumbnailAsync(filePath, thumbPath);
                 }
 
                 // --- Création du MediaFile ---
