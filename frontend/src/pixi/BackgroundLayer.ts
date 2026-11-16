@@ -24,23 +24,17 @@ async function loadTextureFromUrl(url: string): Promise<Texture> {
 export class BackgroundLayer {
   readonly container: Container;
   private bgSprite: Sprite | null = null;
-  // gridGraphics est enfant direct du viewport (parent), pas du container background.
-  // Garanti au-dessus du sprite de fond sans dépendre de l'ordre Pixi dans le container.
-  private gridGraphics: Graphics;
   private ambientGraphics: Graphics;
   private loadedUrl = '';
   private _destroyed = false;
   private _filter: ColorMatrixFilter | null = null;
-  private _parent: Container;
 
+  // La grille n'est pas rendue ici : overlay CSS dans PixiStage.vue.
   constructor(parent: Container) {
-    this._parent = parent;
     this.container = new Container();
-    this.gridGraphics = new Graphics();
     this.ambientGraphics = new Graphics();
     this.container.addChild(this.ambientGraphics);
     parent.addChild(this.container);
-    parent.addChild(this.gridGraphics);
   }
 
   async loadMap(url: string, width: number, height: number): Promise<void> {
@@ -69,12 +63,6 @@ export class BackgroundLayer {
     this.bgSprite.width = width;
     this.bgSprite.height = height;
     this.container.addChildAt(this.bgSprite, 0);
-  }
-
-  drawGrid(/* width, height, gridSize — CSS overlay in PixiStage handles rendering */): void {
-    if (this._destroyed) return;
-    this.gridGraphics.clear();
-    // Grid rendering delegated to CSS overlay in PixiStage.vue
   }
 
   setAmbiance(brightness: number, saturation: number, color: string, width: number, height: number): void {
@@ -116,7 +104,5 @@ export class BackgroundLayer {
     this._destroyed = true;
     this._clearFilter();
     this.container.destroy({ children: true });
-    this._parent.removeChild(this.gridGraphics);
-    this.gridGraphics.destroy();
   }
 }
