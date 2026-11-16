@@ -56,7 +56,7 @@ public class TokenController : ControllerBase
     public async Task<IActionResult> CreateToken([FromBody] TokenDto tokenDto, [FromRoute] Guid characterId, [FromRoute] Guid stageId)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
             throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
         await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
@@ -68,7 +68,7 @@ public class TokenController : ControllerBase
     public async Task<IActionResult> UpdateToken([FromBody] TokenDto tokenDto)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-        await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId());
+        await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId(), isMove: true);
         await _tokenService.UpdateToken(tokenDto, originClientId);
         return Ok(new { message = "Token mis à jour." });
     }

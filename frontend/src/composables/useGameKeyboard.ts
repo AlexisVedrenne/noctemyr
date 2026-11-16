@@ -18,6 +18,8 @@ export function useGameKeyboard(
   isOwnerOf: (t: TokenDto) => boolean,
   onEscape: () => void,
   onDeletePressed?: () => boolean,
+  // false = token moves/deletes refused (player while the campaign is not Active; the server refuses too).
+  canActOnMap: () => boolean = () => true,
 ) {
   const keyRepeat = useKeyRepeat();
 
@@ -32,6 +34,7 @@ export function useGameKeyboard(
 
     if (e.key === 'Delete') {
       if (onDeletePressed?.()) { e.preventDefault(); return; }
+      if (!canActOnMap()) return;
       const id = getSelectedTokenId();
       if (!id) return;
       const t = getTokens().find((tk) => tk.id === id);
@@ -49,7 +52,7 @@ export function useGameKeyboard(
       ArrowRight: [1, 0],
     };
     const dir = dirs[e.key];
-    if (!dir) return;
+    if (!dir || !canActOnMap()) return;
     e.preventDefault();
     // Skip native browser key-repeat events: let the internal interval handle pacing at
     // a constant rate (150 ms), instead of the variable OS key-repeat rate.

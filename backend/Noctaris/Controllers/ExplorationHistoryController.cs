@@ -33,7 +33,7 @@ public class ExplorationHistoryController : ControllerBase
     {
         var (stageCampaignId, _) = await _access.EnsureStageMemberAsync(stageId, UserId);
         var characterCampaignId = write
-            ? await _access.EnsureCanControlCharacterAsync(characterId, UserId)
+            ? await _access.EnsureCanControlCharacterAsync(characterId, UserId, PlayerActionScope.None)
             : (await _access.EnsureCharacterMemberAsync(characterId, UserId)).CampaignId;
         if (characterCampaignId != stageCampaignId)
             throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);

@@ -161,7 +161,8 @@ public class MapController : ControllerBase
     public async Task<IActionResult> UpdateWall([FromRoute] Guid stageId, [FromRoute] Guid wallId, [FromBody] WallDto dto)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-        var (_, isGm) = await _access.EnsureStageMemberAsync(await _access.GetStageIdForWallAsync(wallId), UserId);
+        var (campaignId, isGm) = await _access.EnsureStageMemberAsync(await _access.GetStageIdForWallAsync(wallId), UserId);
+        if (!isGm) await _access.EnsurePlayerCanActAsync(campaignId, UserId, PlayerActionScope.Map);
         var result = isGm
             ? await _mapService.UpdateWall(wallId, dto, originClientId)
             : await _mapService.SetDoorOpenAsPlayer(wallId, dto.IsDoorOpen, originClientId);
@@ -243,7 +244,7 @@ public class MapController : ControllerBase
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
         await _access.EnsureStageMemberAsync(await _access.GetStageIdForPortalAsync(portalId), UserId);
-        await _access.EnsureCanControlTokenAsync(request.TokenId, UserId);
+        await _access.EnsureCanControlTokenAsync(request.TokenId, UserId, isMove: true);
         var result = await _mapService.TraversePortal(portalId, request.TokenId, originClientId);
         return Ok(result);
     }

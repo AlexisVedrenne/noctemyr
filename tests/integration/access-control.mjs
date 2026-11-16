@@ -96,6 +96,8 @@ const maps = await must('GET', `/map/${camp.id}/all`, gm.token);
 const mapList = Array.isArray(maps) ? maps : (maps.maps ?? maps.dto ?? []);
 const mapId = mapList[0].id;
 const stageId = mapList[0].stages[0].id; // map creation auto-creates a level-0 stage
+// New campaigns start in Preparation, where players cannot act on the map: play the checks below in Active.
+await must('PUT', `/campaign/${camp.id}/status`, gm.token, { status: 'Active' });
 console.log('setup ok', { campaign: camp.id, map: mapId, stage: stageId });
 
 // ---------- connections ----------
@@ -309,6 +311,33 @@ check('Map export: player refused', is403(await st('GET', `/campaign/${camp.id}/
 check('Lore read: outsider refused', is403(await st('GET', `/world/${world.id}/lore`, outsider.token)));
 check('Timeline read: outsider refused', is403(await st('GET', `/world/${world.id}/timeline`, outsider.token)));
 check('Combat read: outsider refused', is403(await st('GET', `/campaign/${camp.id}/combat`, outsider.token)));
+
+// ---------- campaign status ----------
+// Map actions need Active; character edits are allowed in Preparation, refused in Paused / Ended. GM never blocked.
+const setStatus = (status) => must('PUT', `/campaign/${camp.id}/status`, gm.token, { status });
+const movePc = (token) => st('PUT', '/token', token, { ...pcToken, positionX: 120 });
+const editPcSheet = () => st('PUT', `/character/${pc.id}/sheet`, player.token, { pvCurrent: 10 });
+// Sheet edits are off for players by default: turn them on so only the status can refuse.
+await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: true } });
+check('Active: player can edit own sheet', (await editPcSheet()) === 200);
+await setStatus('Paused');
+check('Paused: player cannot move own token', is403(await movePc(player.token)));
+check('Paused: player cannot open a door', is403(await st('PUT', `/map/stage/${stageId}/walls/${door.id}`, player.token, { ...door, isDoorOpen: false })));
+check('Paused: player cannot edit own sheet', is403(await editPcSheet()));
+check('Paused: player cannot add inventory', is403(await st('POST', `/character/${pc.id}/inventory`, player.token, { name: 'Rope', quantity: 1 })));
+check('Paused: exploration save still allowed', (await st('POST', '/exploration-history/save', player.token, explo(pc.id))) === 200);
+check('Paused: GM can still move the token', (await movePc(gm.token)) === 200);
+await setStatus('Preparation');
+check('Preparation: player cannot move own token', is403(await movePc(player.token)));
+check('Preparation: player can edit own sheet', (await editPcSheet()) === 200);
+await setStatus('Ended');
+check('Ended: player cannot move own token', is403(await movePc(player.token)));
+await setStatus('Active');
+check('Active again: player can move own token', (await movePc(player.token)) === 200);
+await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: false, playersCanRollDice: true, playersCanEditCharacters: true } });
+check('Setting off: player cannot move own token', is403(await movePc(player.token)));
+check('Setting off: GM can move it', (await movePc(gm.token)) === 200);
+await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: true } });
 
 // ---------- removed debug endpoint ----------
 const dbg = await http('POST', `/debugRealtime/delete?stageId=${stageId}&tokenId=x`, null);

@@ -66,7 +66,7 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GiveItem([FromRoute] Guid characterId, [FromRoute] Guid itemId, [FromBody] GiveInventoryItemDto dto)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-        var sourceCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+        var sourceCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         var (targetCampaignId, _) = await _access.EnsureCharacterMemberAsync(dto.TargetCharacterId, GetUserId());
         if (targetCampaignId != sourceCampaignId)
             throw new AppException("Le destinataire doit être dans la même campagne.", 400);
@@ -78,7 +78,7 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> PickupPin([FromRoute] Guid characterId, [FromRoute] Guid pinId)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         if (await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPinAsync(pinId)) != characterCampaignId)
             throw new AppException("Épingle introuvable.", 404);
         var item = await _inventoryService.PickupPinAsync(characterId, pinId, GetUserId(), clientId);

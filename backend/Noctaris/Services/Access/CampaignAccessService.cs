@@ -31,11 +31,17 @@ namespace Noctaris.Services.Access
         Task<Guid> GetStageIdForLightAsync(Guid lightId);
         Task<Guid> GetStageIdForPortalAsync(Guid portalId);
 
-        /// <summary>Throws 403 unless the user is GM of the token's campaign or owns the token's character.</summary>
-        Task EnsureCanControlTokenAsync(Guid tokenId, Guid userId);
+        /// <summary>Throws 403 unless the user is GM of the token's campaign or owns the token's character.
+        /// Players also need the campaign to be Active (map action), and for a move
+        /// (<paramref name="isMove"/>) the campaign setting "players can move tokens".</summary>
+        Task EnsureCanControlTokenAsync(Guid tokenId, Guid userId, bool isMove = false);
 
-        /// <summary>Throws 403 unless the user is GM of the character's campaign or owns the character. Returns the campaign id.</summary>
-        Task<Guid> EnsureCanControlCharacterAsync(Guid characterId, Guid userId);
+        /// <summary>Throws 403 unless the user is GM of the character's campaign or owns the character. Returns the campaign id.
+        /// Players are also checked against the campaign status for <paramref name="scope"/>.</summary>
+        Task<Guid> EnsureCanControlCharacterAsync(Guid characterId, Guid userId, PlayerActionScope scope = PlayerActionScope.Character);
+
+        /// <summary>Throws 403 when the campaign status forbids this player action. No-op for the GM.</summary>
+        Task EnsurePlayerCanActAsync(Guid campaignId, Guid userId, PlayerActionScope scope);
 
         /// <summary>Throws 403 unless the user is a member of the character's campaign. Returns (campaignId, isGameMaster).</summary>
         Task<(Guid CampaignId, bool IsGameMaster)> EnsureCharacterMemberAsync(Guid characterId, Guid userId);
@@ -128,7 +134,7 @@ namespace Noctaris.Services.Access
             => await _context.StagePortals.Where(p => p.Id == portalId).Select(p => (Guid?)p.SourceStageId).SingleOrDefaultAsync()
                ?? throw new AppException("Portail introuvable.", 404);
 
-        public async Task EnsureCanControlTokenAsync(Guid tokenId, Guid userId)
+        public async Task EnsureCanControlTokenAsync(Guid tokenId, Guid userId, bool isMove = false)
         {
             var token = await _context.Tokens
                 .Where(t => t.Id == tokenId)
@@ -137,16 +143,45 @@ namespace Noctaris.Services.Access
                 ?? throw new AppException("Token introuvable.", 404);
 
             if (await IsGameMasterAsync(token.CampaignId, userId)) return;
-            if (token.OwnerId == userId && await IsMemberAsync(token.CampaignId, userId)) return;
+            if (token.OwnerId == userId && await IsMemberAsync(token.CampaignId, userId))
+            {
+                await EnsureStatusAllowsAsync(token.CampaignId, PlayerActionScope.Map);
+                if (isMove) await EnsurePlayersCanMoveTokensAsync(token.CampaignId);
+                return;
+            }
             throw new AppException("Vous ne contrôlez pas ce token.", 403);
         }
 
-        public async Task<Guid> EnsureCanControlCharacterAsync(Guid characterId, Guid userId)
+        public async Task<Guid> EnsureCanControlCharacterAsync(Guid characterId, Guid userId, PlayerActionScope scope = PlayerActionScope.Character)
         {
             var c = await FetchCharacterLinksAsync(characterId);
             if (await IsGameMasterAsync(c.CampaignId, userId)) return c.CampaignId;
-            if (c.OwnerId == userId && await IsMemberAsync(c.CampaignId, userId)) return c.CampaignId;
+            if (c.OwnerId == userId && await IsMemberAsync(c.CampaignId, userId))
+            {
+                await EnsureStatusAllowsAsync(c.CampaignId, scope);
+                return c.CampaignId;
+            }
             throw new AppException("Vous ne contrôlez pas ce personnage.", 403);
+        }
+
+        public async Task EnsurePlayerCanActAsync(Guid campaignId, Guid userId, PlayerActionScope scope)
+        {
+            if (await IsGameMasterAsync(campaignId, userId)) return;
+            await EnsureStatusAllowsAsync(campaignId, scope);
+        }
+
+        private async Task EnsurePlayersCanMoveTokensAsync(Guid campaignId)
+        {
+            var json = await _context.Campaigns.Where(c => c.Id == campaignId).Select(c => c.SettingsJson).SingleAsync();
+            if (!Helpers.CampaignSettingsHelper.Parse(json).Permissions.PlayersCanMoveTokens)
+                throw new AppException("Le MJ a désactivé le déplacement des jetons par les joueurs.", 403);
+        }
+
+        private async Task EnsureStatusAllowsAsync(Guid campaignId, PlayerActionScope scope)
+        {
+            if (scope == PlayerActionScope.None) return;
+            var status = await _context.Campaigns.Where(c => c.Id == campaignId).Select(c => c.Status).SingleAsync();
+            CampaignPlayState.EnsurePlayerCanAct(status, scope);
         }
 
         public async Task<(Guid CampaignId, bool IsGameMaster)> EnsureCharacterMemberAsync(Guid characterId, Guid userId)

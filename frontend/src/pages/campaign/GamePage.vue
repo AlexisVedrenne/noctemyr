@@ -711,6 +711,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
     }
     return false;
   },
+  () => isMJ.value || campaignStatus.value === 'Active',
 );
 
 // Speaking indicators + mic toggle

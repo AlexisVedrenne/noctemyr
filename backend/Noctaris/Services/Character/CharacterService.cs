@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Noctaris.Services.Access;
 using Noctaris.DTOs.GameSystem;
 using Noctaris.DTOs.Media;
 using Noctaris.DTOs.World;
@@ -369,6 +370,8 @@ namespace Noctaris.Services.CharacterService
                 var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
                 if (!settings.Permissions.PlayersCanEditCharacters)
                     throw new AppException("La modification des fiches personnages est désactivée pour les joueurs.", 403);
+
+                CampaignPlayState.EnsurePlayerCanAct(campaign.Status, PlayerActionScope.Character);
             }
 
             var gameSystem = _gameSystemRegistry.Get(campaign.GameSystemKey);
