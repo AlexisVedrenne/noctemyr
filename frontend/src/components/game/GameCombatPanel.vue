@@ -487,12 +487,6 @@ function rollInitiativeForToken(token: TokenDto): number {
 }
 
 
-function hpForToken(token: TokenDto): { currentHp: number; maxHp: number } {
-  const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
-  const hp = adapter?.getHp(tokenSheet(token) ?? '') ?? { current: 0, max: 0 };
-  return { currentHp: hp.current, maxHp: hp.max };
-}
-
 // PV d'un participant : la fiche fait foi dès qu'il a un token (fiche du token si perso non lié).
 // Les PV du participant ne servent que pour les entrées sans token (ajoutées à la main).
 function participantToken(p: CombatParticipantDto): TokenDto | null {
@@ -538,19 +532,13 @@ async function onBatchJoin() {
   if (selected.length === 0) return;
   batchLoading.value = true;
   try {
+    // Same path as a player joining: links the token (HP read from its sheet) and
+    // inserts by initiative; the server refuses a token already in the fight.
     for (const item of selected) {
-      const hp = hpForToken(item.token);
-      await combatStore.addParticipant(
+      await combatStore.joinWithToken(
         campaignStore.currentCampaignId,
         combatStore.session.id,
-        {
-          name: item.token.character?.name ?? item.token.id,
-          characterId: item.token.character?.id,
-          initiative: item.initiative,
-          currentHp: hp.currentHp,
-          maxHp: hp.maxHp,
-          hpVisible: true,
-        },
+        { tokenId: item.token.id, initiative: item.initiative },
       );
     }
     batchDialogOpen.value = false;

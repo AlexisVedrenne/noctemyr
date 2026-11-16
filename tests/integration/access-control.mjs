@@ -311,6 +311,22 @@ check('Map export: player refused', is403(await st('GET', `/campaign/${camp.id}/
 check('Lore read: outsider refused', is403(await st('GET', `/world/${world.id}/lore`, outsider.token)));
 check('Timeline read: outsider refused', is403(await st('GET', `/world/${world.id}/timeline`, outsider.token)));
 check('Combat read: outsider refused', is403(await st('GET', `/campaign/${camp.id}/combat`, outsider.token)));
+// Combat: a session is only reachable through its own campaign, and joined tokens must come from it.
+await must('POST', `/token/${fChar.id}/${fStageId}`, admin.token, { positionX: 0, positionY: 0, rotation: 0 });
+const fToken = (await must('GET', `/token/all/stage/${fStageId}`, admin.token))[0];
+const fight = await must('POST', `/campaign/${camp.id}/combat`, gm.token, {});
+const fFight = await must('POST', `/campaign/${fCamp.id}/combat`, admin.token, {});
+const join = (token, campaignId, sessionId, tokenId) => st('POST', `/campaign/${campaignId}/combat/${sessionId}/join`, token, { tokenId, initiative: 10 });
+check('Combat start: player refused', is403(await st('POST', `/campaign/${camp.id}/combat`, player.token, {})));
+check('Combat join with a foreign campaign token: GM refused', (await join(gm.token, camp.id, fight.id, fToken.id)) === 404);
+check('Combat join with NPC token: player refused', is403(await join(player.token, camp.id, fight.id, npcToken.id)));
+check('Combat join with own token: player allowed', (await join(player.token, camp.id, fight.id, pcToken.id)) === 200);
+check('Combat join twice with the same token: refused', (await join(player.token, camp.id, fight.id, pcToken.id)) === 409);
+check('Combat join through another campaign route: refused', [403, 404].includes(await join(player.token, fCamp.id, fight.id, pcToken.id)));
+check('Combat session of another campaign via own route: GM refused', (await st('POST', `/campaign/${camp.id}/combat/${fFight.id}/next-turn`, gm.token)) === 404);
+check('Combat add participant with foreign character: refused', (await st('POST', `/campaign/${camp.id}/combat/${fight.id}/participants`, gm.token, { characterId: fChar.id, name: 'x', initiative: 1, currentHp: 1, maxHp: 1, hpVisible: true })) === 400);
+await must('DELETE', `/campaign/${camp.id}/combat/${fight.id}`, gm.token);
+await must('DELETE', `/campaign/${fCamp.id}/combat/${fFight.id}`, admin.token);
 
 // ---------- campaign status ----------
 // Map actions need Active; character edits are allowed in Preparation, refused in Paused / Ended. GM never blocked.

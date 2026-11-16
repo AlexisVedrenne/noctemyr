@@ -47,7 +47,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            await _combatService.EndSessionAsync(sessionId, userId, clientId);
+            await _combatService.EndSessionAsync(campaignId, sessionId, userId, clientId);
             return NoContent();
         }
 
@@ -56,7 +56,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.AddParticipantAsync(sessionId, userId, dto, clientId);
+            var result = await _combatService.AddParticipantAsync(campaignId, sessionId, userId, dto, clientId);
             return StatusCode(201, result);
         }
 
@@ -65,7 +65,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.UpdateParticipantAsync(sessionId, participantId, userId, dto, clientId);
+            var result = await _combatService.UpdateParticipantAsync(campaignId, sessionId, participantId, userId, dto, clientId);
             return Ok(result);
         }
 
@@ -74,7 +74,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            await _combatService.RemoveParticipantAsync(sessionId, participantId, userId, clientId);
+            await _combatService.RemoveParticipantAsync(campaignId, sessionId, participantId, userId, clientId);
             return NoContent();
         }
 
@@ -83,7 +83,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.JoinWithTokenAsync(sessionId, userId, dto, clientId);
+            var result = await _combatService.JoinWithTokenAsync(campaignId, sessionId, userId, dto, clientId);
             return Ok(result);
         }
 
@@ -92,7 +92,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.AdvanceTurnAsync(sessionId, userId, clientId);
+            var result = await _combatService.AdvanceTurnAsync(campaignId, sessionId, userId, clientId);
             return Ok(result);
         }
 
