@@ -26,7 +26,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès, ~98 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token (18 vérifications), même backend, peut tourner juste après. Pas encore de tests unitaires ni de CI.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne, 111 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token (18 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso (utile avec Redis, à lancer après token-sheet). **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 3 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
@@ -46,7 +46,7 @@ Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppExce
 Migrations/      → 48 migrations nommées (dernière : AddTokenSheetData)
 ```
 
-**Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène.
+**Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène. **Règle : tout événement qui modifie le contenu du snapshot (tokens + leur perso + conditions, murs, lumières) doit invalider le snapshot de la scène** — fait dans `RealtimeNotifier` (perso = toutes les scènes de la campagne). Sérialisation en `IgnoreCycles` (avant nov. 2026 chaque SET échouait en silence sur `Owner.Characters`, le cache ne servait jamais).
 
 ## Architecture frontend
 
@@ -416,7 +416,7 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 - **Auto-scène reconnect ✅ (juin 2026)** — Joueur redirigé vers la scène de son token au reconnect. `GamePage.vue` `onMounted` : appel `GET /api/token/campaign/{id}/my-stage` → stageId du premier token owned par le joueur (query EF : `Token.Character.Owner.Id + Token.Stage.Map.Campaign.Id`). `map.$patch` si différent de la scène active. Fallback localStorage si le backend échoue. MJ non affecté. Watch `currentStage.id` enregistré après restore (pas au setup) pour éviter d'écraser la valeur sauvée.
 - **Panneau joueurs connectés ✅ (juin 2026)** — `GameConnectedPlayersPanel.vue` fixe bottom-left : liste `campaign.currentPlayers`, avatar coloré, pseudo, nom du perso (via `characterStore.currentCharacters` — toujours dispo, indépendant des snapshots), pronoms, dot vert/gris. Rétractable. Présence temps réel via SignalR : `UserConnected/Disconnected` dans `IGameClient`, `_connectionCampaign ConcurrentDictionary` dans `GameHub` (broadcast au `JoinCampaign` + `OnDisconnectedAsync`). `connectedUserIds[]` dans `campaignStore`, handlers dans `useGameRealtimeHandlers`. `setupHandlers()` déplacé avant `realtime.start()` pour ne pas manquer le `UserConnected` propre au joueur.
 - 159 warnings nullable C# — non bloquants, à traiter progressivement
-- Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
+- **Statut de campagne appliqué côté serveur (nov. 2026)** — `PlayerActionScope` (`Services/Access/`) : actions carte (token, porte, portail, ramassage/don) = Active uniquement ; fiche/inventaire/garde-robe = Preparation ou Active ; exploration non bloquée ; MJ jamais bloqué. Vérifié dans `EnsureCanControlTokenAsync`/`EnsureCanControlCharacterAsync` (+ `EnsurePlayerCanActAsync`, `CampaignPlayState`). Réglage `PlayersCanMoveTokens` désormais appliqué côté serveur aussi (`isMove`). Les messages hub éphémères (ping, règle, dessin, parole) ne sont pas bloqués.
 - **Détection parole micro ✅ (juin 2026)** — `useMicDetection.ts` (RMS > seuil 15), `SendSpeaking(stageId, tokenId)/StoppedSpeaking` SignalR, `PlayerSpeaking(stageId, userId, tokenId)` broadcast. Ring sonar Pixi sur `TokenSprite` : 3 ripples en `Container` enfants d'un `speakingRingsContainer` dédié au-dessus de `DayNightLayer` → non assombri par le cycle jour/nuit. Blend mode `add`, expand 1→2.2×, fade 1→0, phases décalées 0/33/66%. `tokenId` envoyé depuis `tokenStore.selected.tokenId` au moment du parler — pas de lookup `character.owner` (qui était null pour tokens NPC/MJ).
 
 **Architecture audio (mai 2026) :**

@@ -10,6 +10,9 @@ namespace Noctaris.Services.StageSnapshot
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            // TokenDto -> Character -> Owner -> Characters -> Owner... : without this every SET failed
+            // (logged as a warning) and the cache never held a stage with an owned token.
+            ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles,
         };
 
         private readonly IDatabase _db;
@@ -22,6 +25,8 @@ namespace Noctaris.Services.StageSnapshot
         }
 
         private static RedisKey Key(string stageId) => $"snapshot:{stageId}";
+
+        public bool Enabled => true;
 
         public async Task<StageSnapshotPayload?> GetAsync(string stageId)
         {

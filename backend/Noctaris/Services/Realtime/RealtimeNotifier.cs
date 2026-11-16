@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Noctaris.Data;
 using Noctaris.DTOs.Combat;
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
@@ -18,11 +20,28 @@ namespace Noctaris.Services.Realtime
     {
         private readonly IHubContext<GameHub, IGameClient> _hub;
         private readonly IStageSnapshotCache _snapshotCache;
+        private readonly NoctarisContext _context;
 
-        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache)
+        // Rule: every event that changes something inside StageSnapshotPayload (tokens with their
+        // character and conditions, walls, lights) must invalidate the cached snapshot of that stage.
+        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache, NoctarisContext context)
         {
             _hub = hub;
             _snapshotCache = snapshotCache;
+            _context = context;
+        }
+
+        // A character is embedded in each of its tokens: drop the snapshots of every stage of the campaign
+        // (also works after a delete, when its tokens are already gone).
+        private async Task InvalidateCampaignStagesAsync(string campaignId)
+        {
+            if (!_snapshotCache.Enabled || !Guid.TryParse(campaignId, out var id)) return;
+            var stageIds = await _context.MapStages
+                .Where(s => s.Map.Campaign.Id == id)
+                .Select(s => s.Id)
+                .ToListAsync();
+            foreach (var stageId in stageIds)
+                await _snapshotCache.InvalidateAsync(stageId.ToString());
         }
         private static string GroupName(string label,string stageId) => $"{label}:{stageId}";
         //Token
@@ -32,8 +51,11 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
         }
 
-        public Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
+        public async Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
+        }
 
         public async Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)
         {
@@ -51,11 +73,17 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CharacterCreated(campaignId, character, originClientId);
 
-        public Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterUpdated(campaignId, payload, originClientId);
+        public async Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId)
+        {
+            await InvalidateCampaignStagesAsync(campaignId);
+            await _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterUpdated(campaignId, payload, originClientId);
+        }
 
-        public Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterDeleted(campaignId, characterId, originClientId);
+        public async Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)
+        {
+            await InvalidateCampaignStagesAsync(campaignId);
+            await _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterDeleted(campaignId, characterId, originClientId);
+        }
 
         //Stage
         public Task BroadcastStageCreated(string campaignId,string mapId, MapStageDto stage, string originClientId)
@@ -70,8 +98,12 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastStageActivated(string campaignId, MapStageDto stage, string? originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).StageActivated(campaignId, stage, originClientId ?? string.Empty);
 
-        public Task BroadcastTokenMovedToStage(string campaignId, string sourceStageId, string targetStageId, TokenDto token, string? originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, originClientId ?? string.Empty);
+        public async Task BroadcastTokenMovedToStage(string campaignId, string sourceStageId, string targetStageId, TokenDto token, string? originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(sourceStageId);
+            await _snapshotCache.InvalidateAsync(targetStageId);
+            await _hub.Clients.Group(GroupName("campaign", campaignId)).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, originClientId ?? string.Empty);
+        }
 
         //Map
         public Task BroadcastMapCreated(string campaignId, MapDto payload, string originClientId)
@@ -158,11 +190,17 @@ namespace Noctaris.Services.Realtime
             => _hub.Clients.Group(GroupName("stage", stageId)).FogReset(stageId);
 
         //Condition
-        public Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
+        public async Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
+        }
 
-        public Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId)
-            => _hub.Clients.Group(GroupName("stage", stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
+        public async Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId)
+        {
+            await _snapshotCache.InvalidateAsync(stageId);
+            await _hub.Clients.Group(GroupName("stage", stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
+        }
 
         //Combat
         public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId)

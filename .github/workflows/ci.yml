@@ -60,10 +60,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
     env:
       # Throwaway values: CI only, empty database.
       JwtKey: ci-only-jwt-key-0123456789-0123456789-0123456789-0123456789-abcdef
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
+      # Snapshot cache on, so the cached path is what the tests exercise.
+      ConnectionStrings__Redis: localhost:6380
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5099
     steps:
@@ -95,6 +101,8 @@ jobs:
         run: node tests/integration/access-control.mjs
       - name: Per-token sheets
         run: node tests/integration/token-sheet.mjs
+      - name: Stage snapshot cache
+        run: node tests/integration/snapshot-cache.mjs
       - name: Backend log on failure
         if: failure()
         run: tail -n 200 ${{ runner.temp }}/api.log
