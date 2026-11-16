@@ -70,7 +70,7 @@ namespace Noctaris.Services.CampaignService
                     ?? throw new AppException("Cet univers n'existe pas.", 404);
 
                 if (world.Owner.Id != userId)
-                    throw new AppException("Vous ne pouvez pas ajouter une campagne sur un monde qui ne vous appartient pas.", 401);
+                    throw new AppException("Vous ne pouvez pas ajouter une campagne sur un monde qui ne vous appartient pas.", 403);
 
                 campaign.World = world;
                 return await _campaignRepository.CreateCampaignAsync(campaign);
@@ -103,7 +103,7 @@ namespace Noctaris.Services.CampaignService
                     throw new AppException("L'id doit être fourni");
 
                 if (!await IsAuthorizedToManage(campaignDto.Id, userId))
-                    throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 403);
 
                 var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignDto.Id)
                     ?? throw new AppException("Campagne introuvable.", 404);
@@ -148,7 +148,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(campaignId, currentUserId))
-                    throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 403);
 
                 var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignId)
                     ?? throw new AppException("La campagne n'existe pas.", 404);
@@ -171,7 +171,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(campaignId, currentUserId))
-                    throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 403);
 
                 var characters = await _characterRepository.FetchAllByCampaignIdAsync(campaignId);
                 var ownedCharacters = characters.Where(c => c?.Owner?.Id == playerId).ToList();
@@ -193,7 +193,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(campaignId, currentUserId))
-                    throw new AppException("Vous n'êtes pas autorisé à modifier les rôles de cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à modifier les rôles de cette campagne.", 403);
 
                 if (!Enum.TryParse<CampaignRole>(role, out var campaignRole))
                     throw new AppException($"Rôle invalide : {role}.", 400);
@@ -209,7 +209,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(campaignId, currentUserId))
-                    throw new AppException("Vous n'êtes pas autorisé à modifier ce joueur.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à modifier ce joueur.", 403);
 
                 await _campaignRepository.UpdatePlayerProfileAsync(campaignId, playerId, color, pronouns);
             }
@@ -276,7 +276,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(id, userId))
-                    throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 403);
 
                 var json = JsonSerializer.Serialize(dto);
                 await _campaignRepository.UpdateSettingsAsync(id, json);
@@ -291,7 +291,7 @@ namespace Noctaris.Services.CampaignService
             try
             {
                 if (!await IsAuthorizedToManage(id, userId))
-                    throw new AppException("Vous n'êtes pas autorisé à modifier le statut de cette campagne.", 401);
+                    throw new AppException("Vous n'êtes pas autorisé à modifier le statut de cette campagne.", 403);
 
                 if (!Enum.TryParse<CampaignStatus>(status, out var newStatus))
                     throw new AppException($"Statut invalide : {status}.", 400);

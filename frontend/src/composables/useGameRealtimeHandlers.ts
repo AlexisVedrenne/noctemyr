@@ -3,7 +3,6 @@ import { realtime } from 'src/boot/realtime';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
-import { JournalStore } from 'src/stores/journal';
 import { InventoryStore } from 'src/stores/inventory';
 import { CampaignStore } from 'src/stores/campaign';
 import session from 'src/plugin/localStorage';
@@ -19,7 +18,6 @@ export function useGameRealtimeHandlers(
   const map = MapStore();
   const tokenStore = TokenStore();
   const pinStore = MapPinStore();
-  const journalStore = JournalStore();
   const inventoryStore = InventoryStore();
   const campaign = CampaignStore();
 
@@ -42,18 +40,6 @@ export function useGameRealtimeHandlers(
       onMapPinVisibilityChanged: (stageId, pinId, isVisible, originClientId) => {
         if (originClientId === clientId) return;
         pinStore.updatePinVisibility(stageId, pinId, isVisible);
-      },
-      onJournalEntryCreated: (_campaignId, entry, originClientId) => {
-        if (originClientId === clientId) return;
-        journalStore.addEntry(entry);
-      },
-      onJournalEntryUpdated: (_campaignId, entry, originClientId) => {
-        if (originClientId === clientId) return;
-        journalStore.replaceEntry(entry);
-      },
-      onJournalEntryDeleted: (_campaignId, entryId, originClientId) => {
-        if (originClientId === clientId) return;
-        journalStore.removeEntry(entryId);
       },
       onConditionAdded: (stageId, tokenId, condition, originClientId) => {
         if (originClientId === clientId) return;

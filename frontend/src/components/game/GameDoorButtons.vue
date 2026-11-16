@@ -90,7 +90,8 @@ const _isDoorVisible = (mx: number, my: number): boolean => {
 };
 
 const doorButtonList = computed(() => {
-  if (props.campaignStatus === 'Preparation') return [];
+  // Players see no buttons in preparation; the GM sees them dashed (double-click → sound, right-click → lock).
+  if (props.campaignStatus === 'Preparation' && !props.isMJ) return [];
   return props.walls
     .filter((w) => w.type === 'door')
     .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
@@ -104,7 +105,8 @@ const doorButtonList = computed(() => {
 });
 
 const windowButtonList = computed(() => {
-  if (props.campaignStatus === 'Preparation') return [];
+  // Players see no buttons in preparation; the GM sees them dashed (double-click → sound, right-click → lock).
+  if (props.campaignStatus === 'Preparation' && !props.isMJ) return [];
   return props.walls
     .filter((w) => w.type === 'window')
     .filter((w) => _isDoorVisible((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))

@@ -95,9 +95,12 @@ Erreurs connues de la référence (tolérées) : `401 POST /auth/token` sur la p
 
 **Règle pour la suite** : dans `GamePage.vue`, l'**ordre des appels de composables est significatif** (watchers et `realtime.setHandlers` sont enregistrés à l'appel). Ne pas réordonner sans relire la section « Pièges ».
 
-## Bugs repérés (hors refactor, à traiter après)
+## Bugs repérés pendant le refactor — ✅ corrigés (2026-11-16)
 
-- Handlers journal déclarés 3 fois : 2 sont morts (écrasés par `useGameRealtimeHandlers`).
-- Boutons porte/fenêtre : `doorButtonList`/`windowButtonList` renvoient `[]` en Préparation, donc le double-clic « préparation → dialog son » et la classe `door-btn--prep` sont inatteignables (le son reste réglable via le panneau murs).
-- GamePage charge les templates de rencontre pour tous (`encounterStore.fetchByCampaign`) → 403 côté joueur (endpoint MJ).
-- `selectedTokenCanEdit` commenté (code mort) ; indentation cassée de `:viewerTokens` dans le template.
+- **Handlers journal déclarés 3 fois** → une seule version gardée (`useRealtimeJournal` : filtre campagne, transitions public/privé, notification MJ « maintenant public » qui n'était jamais déclenchée). Retirés de `useGameRealtimeHandlers` et `useRealtimeCampaign`.
+- **Boutons porte/fenêtre invisibles pour le MJ en Préparation** → le double-clic « dialog son » et la classe `door-btn--prep` sont de nouveau atteignables (le filtre datait d'avant l'ajout du mode préparation, `92743ac` vs `bf71396`).
+- **Templates de rencontre chargés pour les joueurs (403)** → chargés seulement pour le MJ.
+- **Refus de permission en 401 dans `CampaignService`** (8 cas) → 403. Le front déconnecte l'utilisateur sur 401 (« session expirée »), donc un simple refus le renvoyait au login.
+- Code mort `selectedTokenCanEdit` supprimé ; indentation `:viewerTokens` corrigée (étape 14).
+
+Tests ajoutés : portes en préparation + dialog son, journal temps réel côté joueur + notification MJ, aucune erreur HTTP tolérée hors `/auth/token` (navigateur, 80/80) ; refus en 403 (API, 98/98). Les nouveaux tests navigateur échouent sur le code d'avant correctif.

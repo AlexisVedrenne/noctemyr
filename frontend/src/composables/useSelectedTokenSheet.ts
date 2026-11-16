@@ -34,10 +34,6 @@ export function useSelectedTokenSheet(getTokens: () => TokenDto[]) {
     }
   });
 
-  // const selectedTokenCanEdit = computed(() =>
-  //   isMJ.value || selectedToken.value?.character?.owner?.id === currentUserId.value,
-  // );
-
   const isSelectedTokenTurn = computed(() => {
     const active = combatStore.activeParticipant;
     return !!active && active.tokenId === selectedToken.value?.id;

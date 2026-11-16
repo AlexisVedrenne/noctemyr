@@ -299,6 +299,11 @@ check('World name unchanged', (await must('GET', `/world/${world.id}`, gm.token)
 const spoofed = await must('POST', '/world', outsider.token, { name: 'Spoof', description: 'd', owner: { id: gm.user.id } });
 check('World create: owner comes from JWT, not body', is403(await st('GET', `/world/${spoofed.id}`, gm.token)));
 
+// --- permission denials are 403, never 401 (the front logs the user out on 401) ---
+check('Campaign status change by player: 403 not 401', (await st('PUT', `/campaign/${camp.id}/status`, player.token, { status: 'Paused' })) === 403);
+check('Campaign update by player: 403 not 401', (await st('PUT', '/campaign', player.token, { id: camp.id, name: 'x', worldId: world.id, world: { id: world.id }, tags: '', gameSystemKey: 'simple-jdr' })) === 403);
+check('Campaign on a foreign world: 403 not 401', (await st('POST', '/campaign', gm.token, { name: 'x', world: { id: fWorld.id }, worldId: fWorld.id, tags: '', gameSystemKey: 'simple-jdr' })) === 403);
+
 // --- export / lore / timeline / combat ---
 check('Map export: player refused', is403(await st('GET', `/campaign/${camp.id}/maps/export`, player.token)));
 check('Lore read: outsider refused', is403(await st('GET', `/world/${world.id}/lore`, outsider.token)));

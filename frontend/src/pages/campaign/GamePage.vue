@@ -913,7 +913,8 @@ onMounted(async () => {
   if (campaign.currentCampaignId) {
     await campaign.fetchMyRole(campaign.currentCampaignId);
     await combatStore.fetchActive(campaign.currentCampaignId);
-    await encounterStore.fetchByCampaign(campaign.currentCampaignId);
+    // Encounter templates are GM-only (the endpoint refuses players); the role is known at this point.
+    if (isMJ.value) await encounterStore.fetchByCampaign(campaign.currentCampaignId);
   }
   if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
 
