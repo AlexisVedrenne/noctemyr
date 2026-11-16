@@ -118,7 +118,6 @@
       <div class="media-explorer-card">
         <MediaExplorer
           :modelValue="folders"
-          :baseFileUrl="`media/file`"
           :creatFolder="creatingFolder"
           @refresh="refresh"
           @select:file="selectFile"
@@ -184,6 +183,7 @@ const form = ref({
 
 function selectFile(mediaFileId: string) {
   form.value.mediaFileId = mediaFileId;
+  openMediaExplorer.value = false;
   const img = new Image();
   img.onload = () => {
     form.value.width = img.naturalWidth;

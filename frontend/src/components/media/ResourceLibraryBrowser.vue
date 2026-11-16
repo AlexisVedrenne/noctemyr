@@ -59,6 +59,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { humanSize, isAudio } from 'src/utils/mediaFile';
 import type { MediaFileDto } from 'src/interfaces/api/media/MediaFileDto';
 
 const props = defineProps<{
@@ -86,18 +87,6 @@ const filtered = computed(() => {
   const q = search.value.toLowerCase();
   return resources.value.filter((f) => (f.name ?? '').toLowerCase().includes(q));
 });
-
-function isAudio(f: MediaFileDto): boolean {
-  return (f.mimeType ?? '').startsWith('audio/') || /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name ?? '');
-}
-
-function humanSize(bytes: number) {
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let i = 0;
-  let n = bytes;
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
-  return `${n.toFixed(n < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
-}
 
 async function load() {
   loading.value = true;

@@ -159,20 +159,23 @@ export const MediaStore = defineStore('media', {
         }
       }
     },
-    async toggleResource(id: string, isResource: boolean): Promise<void> {
+    /** Returns false (after notifying) when the server refused. */
+    async toggleResource(id: string, isResource: boolean): Promise<boolean> {
       try {
         await api.put(`${baseUrl}/file/${id}/resource`, isResource, {
           headers: { 'Content-Type': 'application/json' },
         });
+        return true;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
-          if (response?.message) { notify.errorNotify(response.message); return; }
+          if (response?.message) { notify.errorNotify(response.message); return false; }
         } else if (error instanceof Error) {
           notify.errorNotify(error.message);
         } else {
           notify.errorNotify(t('errors.unknown'));
         }
+        return false;
       }
     },
     async fetchResources(mimeType?: string): Promise<MediaFileDto[] | undefined> {

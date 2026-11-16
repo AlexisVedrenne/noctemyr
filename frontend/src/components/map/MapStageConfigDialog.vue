@@ -386,7 +386,6 @@
           <q-tab-panel name="media" class="q-pa-none">
             <MediaExplorer
               :modelValue="folders"
-              :baseFileUrl="`media/file`"
               :creatFolder="creatingFolder"
               @refresh="refresh"
               @select:file="(id) => { selectFile(id); openMediaExplorer = false; }"
@@ -411,7 +410,6 @@
           <q-tab-panel name="media" class="q-pa-none">
             <MediaExplorer
               :modelValue="folders"
-              :baseFileUrl="`media/file`"
               :creatFolder="creatingFolder"
               accept="audio/*"
               @refresh="refresh"
