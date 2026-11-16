@@ -26,6 +26,8 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès, ~98 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. Pas encore de tests unitaires ni de CI.
+
 ---
 
 ## Architecture backend
@@ -151,7 +153,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - Auth JWT (login/register/token)
 - CRUD World, Campaign, Map, MapStage, Character, Token, Media
 - SignalR temps réel (tokens, characters, maps, stages)
-- Rendu jeu : carte image + grille CSS + tokens HTML/CSS + lighting CSS
+- Rendu jeu : canvas Pixi unifié (carte, tokens, lumières, brouillard…) + grille en overlay CSS
 - Brouillard de guerre Pixi.js + persistance ExplorationHistory (JSONB)
 - Gestionnaire de médias (upload, dossiers, thumbnails)
 - Chat temps réel (texte + dés + chuchotements + filtres)
@@ -249,14 +251,15 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 ### Phase 5.1 — Systèmes Vestigia & Les Cendres ✅ (juin 2026)
 
 - `GameSystemDefinition` (entité, migration `AddGameSystemDefinition`) — définition éditable côté admin, page `/admin` onglet Game Systems (`GameSystemsPage.vue`, règles rendues en HTML).
-- `VestigiaGameSystem` (v0.6, migration `AddVestigiaGameSystem`) et `LesCendresGameSystem` (v0.1 post-apo, migration `AddLesCendresGameSystem`, fiche en 4 onglets, action médecine, charge max). Specs : `documents/game-systeme/`. Architecture : `documents/game-systeme/game-systems-architecture.md`.
+- `VestigiaGameSystem` (v0.6, migration `AddVestigiaGameSystem`) et `LesCendresGameSystem` (v0.1 post-apo, migration `AddLesCendresGameSystem`, fiche en 4 onglets, action médecine, charge max). Specs : `documents/game-systeme/`.
+- **Chrome & Gène** (Cyberpunk RED simplifié + pouvoirs façon MHA/X-Men) : règles en conception (`documents/game-systeme/chrome-gene-systeme.md`), **non implémenté** — ne pas coder sans demande. Architecture : `documents/game-systeme/game-systems-architecture.md`.
 - Frontend : `game-systems/core/` (`GameSystemRegistry.ts`, `IGameSystemAdapter.ts`, `ISheetComponentProps.ts`) + un dossier par système (`adapter.ts`, `types.ts`, `index.ts`, fiche Vue).
 - Dé d'initiative configurable par système (combat).
 
 ### Autres ajouts juin 2026 (hors phases)
 
-- **i18n ✅ partiel** — vue-i18n FR/EN. ~54/86 `.vue` migrés. Restent : `MapStageConfigDialog`, `MapConfigDialog`, `MapExportDialog`, `MediaExplorer`, `ResourceLibraryBrowser`, fiches game-systems, pages `admin/*`, `JoinCampaignPage`, `GameMobilePage`, etc. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
-- **Sécurité ✅** — audits `documents/audit/` (API : 20/20 corrigés, front : findings fermés). Politique mdp renforcée, CORS restreint (headers SignalR autorisés), rate-limit auth, IDOR fermés (worlds, media, campaign players), Mailgun hors `appsettings.json`, MIME/taille upload limités, JWT en query pour média.
+- **i18n ⏸ en pause depuis nov. 2026** — vue-i18n FR/EN. 65/92 `.vue` migrés. Restent : fiches game-systems, pages `admin/*`, `AdminUserDialog`, `JoinCampaignPage`, `GameMobilePage`, `SWUpdateDialog`, `TokenRadialMenu`, `WardrobePanel`, `WallSoundDialog`, `GameDayNightPanel`. Tout nouveau composant utilise `t()` dès le départ. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
+- **Sécurité ✅** — audits `documents/audit/` (API : 20/20 corrigés + revue nov. 2026, front : findings fermés). Revue nov. 2026 : contrôle d'accès hub + REST via `ICampaignAccessService` (voir section SignalR), endpoint `DebugRealtime` anonyme supprimé, refus de permission en **403 jamais 401** (le front déconnecte sur 401), dépendances patchées (0 vulnérabilité prod). Politique mdp renforcée, CORS restreint (headers SignalR autorisés), rate-limit auth, IDOR fermés (worlds, media, campaign players), Mailgun hors `appsettings.json`, MIME/taille upload limités, JWT en query pour média.
 - **Invitation joueur campagne ✅** — `CampaignInvitation` (migration `AddCampaignInvitation`), lien d'invitation, `JoinCampaignPage.vue`. Admin : édition identité user, invitations étendues.
 - **Dossiers de personnages ✅** — `CharacterFolder` (migration `AddCharacterFolders`), `ActorFolderTree.vue`, accès fiche depuis config.
 - **`AddExplorationHistoryUniqueIndex`** — unicité exploration par (token/scène).
@@ -267,6 +270,17 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 - **Perf Pixi ✅** — réduction VRAM/draw calls/redraws ; hash murs par lumière (fix freeze après toggle porte).
 - **Présence ✅** — MJ inclus dans la liste joueurs, sync au join.
 - **Docker/Traefik** — `documents/docker/`, `docker-compose*.yml`, `traefik/`.
+
+---
+
+### Novembre 2026
+
+- **Sécurité** — revue complète : hub SignalR (appartenance, groupes `:gm`/`:players`), contrôle d'accès sur tous les contrôleurs de contenu, endpoint debug supprimé, 403 au lieu de 401. Détail : section SignalR ci-dessus + `documents/audit/security-audit-api.md` (revue nov. 2026).
+- **Dépendances** — NuGet et npm patchés (0 vulnérabilité prod), `yarn.lock` et deps parasites (`npm`, `i`) retirés, Docker `node:22`. `typescript-eslint` figé en 8.46.1 via `overrides` (la 8.72 signale à tort des assertions nécessaires, son autofix casse les types).
+- **Refactor `GamePage.vue`** — 2 339 → ~1 040 lignes, 6 composants + 9 composables extraits sans changement de comportement. Plan, pièges et structure : `documents/refactor-gamepage.md`. **L'ordre des appels de composables dans GamePage est significatif.**
+- **Bugs corrigés** — handlers journal en triple (seul `useRealtimeJournal` reste), portes invisibles pour le MJ en préparation, templates de rencontre chargés pour les joueurs, refus en 401 qui déconnectaient l'utilisateur.
+- **Chrome & Gène** — nouveau système de jeu en conception (règles uniquement).
+- **i18n** — mis en pause (65/92).
 
 ---
 
@@ -397,7 +411,7 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 - **Volume SFX ✅ (juin 2026)** — `sfxVolume` ajouté dans `useLocalAudioMix.ts` (localStorage `noctaris_sfx_volume`, défaut 0.7). `useDoorSound.ts` et `useDiceSound.ts` utilisent `toAudioVolume(sfxVolume.value)` au lieu d'un volume hardcodé. Slider "Effets" (orange) ajouté dans `GamePlaylistPanel.vue`. Tout nouveau SFX one-shot doit importer `sfxVolume` depuis `useLocalAudioMix`.
 - **Auto-scène reconnect ✅ (juin 2026)** — Joueur redirigé vers la scène de son token au reconnect. `GamePage.vue` `onMounted` : appel `GET /api/token/campaign/{id}/my-stage` → stageId du premier token owned par le joueur (query EF : `Token.Character.Owner.Id + Token.Stage.Map.Campaign.Id`). `map.$patch` si différent de la scène active. Fallback localStorage si le backend échoue. MJ non affecté. Watch `currentStage.id` enregistré après restore (pas au setup) pour éviter d'écraser la valeur sauvée.
 - **Panneau joueurs connectés ✅ (juin 2026)** — `GameConnectedPlayersPanel.vue` fixe bottom-left : liste `campaign.currentPlayers`, avatar coloré, pseudo, nom du perso (via `characterStore.currentCharacters` — toujours dispo, indépendant des snapshots), pronoms, dot vert/gris. Rétractable. Présence temps réel via SignalR : `UserConnected/Disconnected` dans `IGameClient`, `_connectionCampaign ConcurrentDictionary` dans `GameHub` (broadcast au `JoinCampaign` + `OnDisconnectedAsync`). `connectedUserIds[]` dans `campaignStore`, handlers dans `useGameRealtimeHandlers`. `setupHandlers()` déplacé avant `realtime.start()` pour ne pas manquer le `UserConnected` propre au joueur.
-- 151 warnings nullable C# — non bloquants, à traiter progressivement
+- 159 warnings nullable C# — non bloquants, à traiter progressivement
 - Hub SignalR ne vérifie pas encore le statut Campaign avant d'accepter les actions joueurs
 - **Détection parole micro ✅ (juin 2026)** — `useMicDetection.ts` (RMS > seuil 15), `SendSpeaking(stageId, tokenId)/StoppedSpeaking` SignalR, `PlayerSpeaking(stageId, userId, tokenId)` broadcast. Ring sonar Pixi sur `TokenSprite` : 3 ripples en `Container` enfants d'un `speakingRingsContainer` dédié au-dessus de `DayNightLayer` → non assombri par le cycle jour/nuit. Blend mode `add`, expand 1→2.2×, fade 1→0, phases décalées 0/33/66%. `tokenId` envoyé depuis `tokenStore.selected.tokenId` au moment du parler — pas de lookup `character.owner` (qui était null pour tokens NPC/MJ).
 
@@ -473,11 +487,7 @@ TokenCondition (jointure Token ↔ ConditionDefinition)
 - `conditionKey` = string opaque, pas de validation liste → compatible IGameSystem Phase 5
 
 **Frontend :**
-- Visuels pure CSS/HTML sur `GameToken.vue` (zéro Pixi.js)
-  - Aura : pseudo-element `::before` derrière token, `border-radius: 50%`, blur coloré
-  - Ring : `box-shadow` animé couleur condition
-  - Badge icône : coin bas-gauche, max 4 empilés
-  - Animations `@keyframes` mappées sur `AnimationType` + `AnimationSpeed`
+- Visuels rendus en Pixi dans `TokenSprite.ts` (aura, anneau, badges, animations selon `AnimationType` / `AnimationSpeed`). L'ancienne version CSS `GameToken.vue` n'existe plus depuis la migration Pixi (Phase 4).
 - `conditionStore` Pinia — charge définitions au boot
 - Settings admin : tableau CRUD ConditionDefinition, color picker, icon picker mdi, vitesse animation
 

@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 21 sept. 2026 (resync avec le code : 47 migrations, i18n partielle, Vestigia/Les Cendres)
+> Document vivant. Dernière mise à jour : 16 nov. 2026 (revue sécurité, dépendances, découpage GamePage, i18n en pause, Chrome & Gène en conception)
 
 ---
 
@@ -25,6 +25,7 @@ IGameSystem (interface backend — pattern Strategy)
 ├── SimpleJdrGameSystem  ✅
 ├── VestigiaGameSystem   ✅
 ├── LesCendresGameSystem ✅
+├── Chrome & Gène        (en conception — documents/game-systeme/chrome-gene-systeme.md)
 ├── DndGameSystem        (futur)
 └── ...
 Chaque système définit : characterSheetSchema, diceFormulas, combatRules
@@ -59,8 +60,11 @@ World
 | **WeatherChanged SignalR** | `WeatherChanged` broadcast côté serveur mais jamais capté côté clients. Fix : `windAngle` ajouté au broadcast backend (4 fichiers C#), `onWeatherChanged` ajouté dans `Handlers` + `realtime.ts`, handler dans `useGameRealtimeHandlers` patche le store (`weatherType/intensity/windAngle/soundEnabled/soundVolume`). Audio et Pixi réactifs via watchers existants sur `currentStage`. |
 | **Walls** | Pose fluide click-drag, anchor indicator, clic droit cancel, snap grille, magnétisme, fenêtres dynamiques, fix earcut vision, collision sub-grid flush |
 | **Garde-robe** | `Character.WardrobeFolderId: Guid?` (migration `AddWardrobeFolder`). `GET /api/character/{id}/wardrobe` retourne images du dossier. `PUT /api/character/{id}/wardrobe/skin` met à jour `TokenMediaFileId` + broadcast `CharacterUpdated`. `WardrobePanel.vue` — grille vignettes, skin actif surligné. Radial menu : item `mdi-tshirt-crew` visible si `wardrobeFolderId` non null. `CharacterConfigDialog` onglet Apparence : sélecteur dossier (arbre aplati). Cross-fade Pixi 280ms ease-in-out quad sur changement de texture. |
-| **5.1 — Systèmes additionnels** | Vestigia (v0.6), Les Cendres (v0.1), `GameSystemDefinition` éditable admin, dé d'initiative configurable |
-| **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés |
+| **5.1 — Systèmes additionnels** | Vestigia (v0.6), Les Cendres (v0.1), `GameSystemDefinition` éditable admin, dé d'initiative configurable. Chrome & Gène (Cyberpunk RED + pouvoirs) : règles en conception, non implémenté |
+| **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés. **Revue nov. 2026** : hub SignalR (appartenance, groupes `:gm`/`:players`, journal privé et épingles cachées jamais envoyés aux joueurs), contrôle d'accès sur tous les contrôleurs de contenu via `ICampaignAccessService`, endpoint debug anonyme supprimé, refus en 403 (plus de déconnexion sur refus) |
+| **Dépendances (nov. 2026)** | NuGet patchés dans les majeures (.NET 10.0.15, EF, AutoMapper 16.3, ImageSharp 3.2…), npm audit fix (quasar 2.35, dompurify, vue, axios), deps parasites retirées, un seul lockfile (npm), Docker node 22. **0 vulnérabilité en prod** ; 23 restantes côté outils de build (majeures) |
+| **Refactor GamePage (nov. 2026)** | 2 339 → ~1 040 lignes en 14 étapes : 6 composants + 9 composables extraits (voir `documents/refactor-gamepage.md`). 4 bugs trouvés au passage corrigés |
+| **Tests** | `tests/integration/access-control.mjs` : test d'intégration API + SignalR (98 vérifications, base vide requise). Test navigateur Playwright (80 vérifications) hors dépôt pour l'instant |
 | **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
 | **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
@@ -73,16 +77,17 @@ World
 
 ---
 
-### Feature i18n ⚡ EN COURS
+### Feature i18n ⏸ EN PAUSE (depuis nov. 2026)
 
 - [x] Infra vue-i18n FR/EN, détection locale, toggle langue (`guide-i18n.md`)
-- [x] ~54/86 `.vue` migrés (pages, layouts, world/lore, panneaux de jeu principaux)
+- [x] 65/92 `.vue` migrés (pages, layouts, world/lore, panneaux de jeu, dialogs carte/scène/export, médiathèque)
 - [ ] Restes dans fichiers déjà migrés (`GamePage`, `CampaignSettingsDialog`, `LoreArticleEditor`, `MediaUploader`, `GameWeatherPanel`)
-- [ ] `MapStageConfigDialog`, `MapConfigDialog`, `MapExportDialog`
-- [ ] `MediaExplorer`, `ResourceLibraryBrowser`, `ResourceGrid`
+- [x] `MapStageConfigDialog`, `MapConfigDialog`, `MapExportDialog`
+- [x] `MediaExplorer`, `ResourceLibraryBrowser`, `ResourceGrid`
 - [ ] Fiches game-systems (Simple JDR, Vestigia, Les Cendres) + `GameDayNightPanel`, `TokenRadialMenu`, `WallSoundDialog`, `WardrobePanel`
 - [x] Notifications stores/composables/boot migrées (`src/plugin/i18n.ts` → `t()` hors composant ; clés `errors.*` + `notify.*`). Restent : messages serveur (`response.message`, texte backend FR) non traduits.
-- [ ] Pages admin (`pages/admin/*`, `AdminUserDialog`), `JoinCampaignPage`, `GameMobilePage`
+- [ ] Pages admin (`pages/admin/*`, `AdminUserDialog`), `JoinCampaignPage`, `GameMobilePage`, `SWUpdateDialog`
+- [ ] Vérifier les composants extraits de GamePage sans texte visible (`GameRulerOverlay`, `GameCombatOverlays`, `GameLightMarkers` : rien à traduire a priori)
 
 ---
 
@@ -101,7 +106,12 @@ World
 
 ### Futur
 
+- [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [ ] Drag réordonner participants combat + UI appliquer dégâts/soins
 - [ ] Vérification statut Campaign dans le Hub SignalR avant d'accepter les actions joueurs
-- [ ] Réduction des 151 warnings nullable C#
+- [ ] Réduction des 159 warnings nullable C#
+- [ ] Intégration continue GitHub (build, lint, tsc, test d'intégration API, test navigateur)
+- [ ] Ajouter le test navigateur Playwright au dépôt
+- [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux
+- [ ] Dépendances de build en retard de majeure (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`) ; `typescript-eslint` figé en 8.46.1 (faux positifs en 8.72)
