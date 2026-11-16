@@ -334,13 +334,16 @@ onMounted(async () => {
   if (stageId) await tokenStore.fetchAllByStage(stageId);
 
   setupHandlers();
-  realtime.setHandlers({ onMessageCreated: onChatMessage });
+  // Registered after awaits: no active scope, so unsubscribe by hand on unmount.
+  offChat = realtime.setHandlers({ onMessageCreated: onChatMessage });
 
   activeTab.value = isMJ.value ? 'combat' : 'sheet';
   loading.value = false;
 });
 
+let offChat: (() => void) | null = null;
 onBeforeUnmount(() => {
+  offChat?.();
   combatStore.reset();
 });
 </script>

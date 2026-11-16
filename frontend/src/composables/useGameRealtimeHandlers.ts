@@ -1,4 +1,4 @@
-import type { Ref } from 'vue';
+import { onScopeDispose, type Ref } from 'vue';
 import { realtime } from 'src/boot/realtime';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
@@ -21,10 +21,16 @@ export function useGameRealtimeHandlers(
   const inventoryStore = InventoryStore();
   const campaign = CampaignStore();
 
+  // setupHandlers() is called from onMounted after awaits (no active scope there):
+  // keep the unsubscribe and run it when the component using this composable unmounts.
+  let offRealtime: (() => void) | null = null;
+  onScopeDispose(() => offRealtime?.());
+
   function setupHandlers() {
     const clientId = localStorage.getItem('noctaris-client-id') ?? '';
 
-    realtime.setHandlers({
+    offRealtime?.();
+    offRealtime = realtime.setHandlers({
       onMapPinCreated: (stageId, pin, originClientId) => {
         if (originClientId === clientId) return;
         pinStore.addPin(stageId, pin);

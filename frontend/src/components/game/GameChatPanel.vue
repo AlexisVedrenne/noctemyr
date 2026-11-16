@@ -323,10 +323,13 @@ onMounted(async () => {
     await campaignStore.fetchAllPlayerInCampaign();
   }
   scrollToBottom();
-  realtime.setHandlers({ onMessageDeleted });
+  // Registered after awaits: no active scope, so unsubscribe by hand on unmount.
+  offRealtime = realtime.setHandlers({ onMessageDeleted });
 });
 
+let offRealtime: (() => void) | null = null;
 onBeforeUnmount(() => {
+  offRealtime?.();
   chatStore.clear();
 });
 

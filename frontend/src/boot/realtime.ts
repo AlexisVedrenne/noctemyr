@@ -1,4 +1,5 @@
 ﻿import { boot } from 'quasar/wrappers';
+import { getCurrentScope, onScopeDispose } from 'vue';
 import * as signalR from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
 import { api } from 'src/boot/axios';
@@ -112,9 +113,13 @@ type Handlers = {
   onPlayerStoppedSpeaking?: (stageId: string, userId: string) => void;
 };
 
+// Internal storage type: handlers are typed through Handlers at the API boundary (setHandlers / emit).
+type AnyHandler = (...args: unknown[]) => void;
+
 class RealtimeClient {
   private connection: HubConnection | null = null;
-  private handlers: Handlers = {};
+  // Several subscribers per event (no more "last handler wins"). See setHandlers().
+  private listeners = new Map<keyof Handlers, Set<AnyHandler>>();
   private desiredStages = new Set<string>();
   private desiredCampaigns = new Set<string>();
 
@@ -145,21 +150,21 @@ class RealtimeClient {
       'TokenCreated',
       (stageId: string, token: TokenDto, originClientId: string) => {
         // // console.debug('[Realtime] TokenCreated', { stageId, token, originClientId });
-        this.handlers.onTokenCreated?.(stageId, token, originClientId);
+        this.emit('onTokenCreated', stageId, token, originClientId);
       },
     );
     this.connection.on(
       'TokenUpdated',
       (stageId: string, payload: TokenUpdatedPayload, originClientId: string) => {
         // // console.debug('[Realtime] TokenUpdated', { stageId, payload, originClientId });
-        this.handlers.onTokenUpdated?.(stageId, payload, originClientId);
+        this.emit('onTokenUpdated', stageId, payload, originClientId);
       },
     );
     this.connection.on(
       'TokenDeleted',
       (stageId: string, tokenId: string, originClientId: string) => {
         // // console.debug('[Realtime] TokenDeleted', { stageId, tokenId, originClientId });
-        this.handlers.onTokenDeleted?.(stageId, tokenId, originClientId);
+        this.emit('onTokenDeleted', stageId, tokenId, originClientId);
       },
     );
 
@@ -167,21 +172,21 @@ class RealtimeClient {
       'CharacterCreated',
       (campaignId: string, character: CharacterDto, originClientId: string) => {
         // // console.debug('[Realtime] CharacterCreated', { campaignId, character, originClientId });
-        this.handlers.onCharacterCreated?.(campaignId, character, originClientId);
+        this.emit('onCharacterCreated', campaignId, character, originClientId);
       },
     );
     this.connection.on(
       'CharacterUpdated',
       (campaignId: string, character: CharacterDto, originClientId: string) => {
         // console.debug('[Realtime] CharacterUpdated', { campaignId, character, originClientId });
-        this.handlers.onCharacterUpdated?.(campaignId, character, originClientId);
+        this.emit('onCharacterUpdated', campaignId, character, originClientId);
       },
     );
     this.connection.on(
       'CharacterDeleted',
       (campaignId: string, characterId: string, originClientId: string) => {
         // console.debug('[Realtime] CharacterDeleted', { campaignId, characterId, originClientId });
-        this.handlers.onCharacterDeleted?.(campaignId, characterId, originClientId);
+        this.emit('onCharacterDeleted', campaignId, characterId, originClientId);
       },
     );
 
@@ -190,56 +195,56 @@ class RealtimeClient {
       'MapCreated',
       (campaignId: string, map: MapDto, originClientId: string) => {
         // console.debug('[Realtime] MapCreated', { campaignId, map, originClientId });
-        this.handlers.onMapCreated?.(campaignId, map, originClientId);
+        this.emit('onMapCreated', campaignId, map, originClientId);
       },
     );
     this.connection.on(
       'MapUpdated',
       (campaignId: string, map: MapDto, originClientId: string) => {
         // console.debug('[Realtime] MapUpdated', { campaignId, map, originClientId });
-        this.handlers.onMapUpdated?.(campaignId, map, originClientId);
+        this.emit('onMapUpdated', campaignId, map, originClientId);
       },
     );
     this.connection.on(
       'MapDeleted',
       (campaignId: string, mapId: string, originClientId: string) => {
         // console.debug('[Realtime] MapDeleted', { campaignId, mapId, originClientId });
-        this.handlers.onMapDeleted?.(campaignId, mapId, originClientId);
+        this.emit('onMapDeleted', campaignId, mapId, originClientId);
       },
     );
     this.connection.on(
       'StageCreated',
       (campaignId: string, mapId: string, stage: MapStageDto, originClientId: string) => {
         // console.debug('[Realtime] StageCreated', { campaignId, mapId, stage, originClientId });
-        this.handlers.onStageCreated?.(campaignId, mapId, stage, originClientId);
+        this.emit('onStageCreated', campaignId, mapId, stage, originClientId);
       },
     );
     this.connection.on(
       'StageUpdated',
       (stageId: string, stage: MapStageDto, originClientId: string) => {
         // console.debug('[Realtime] StageUpdated', { stageId, stage, originClientId });
-        this.handlers.onStageUpdated?.(stageId, stage, originClientId);
+        this.emit('onStageUpdated', stageId, stage, originClientId);
       },
     );
     this.connection.on(
       'StageDeleted',
       (campaignId: string, mapId: string, stageId: string, originClientId: string) => {
         // console.debug('[Realtime] StageDeleted', { campaignId, mapId, stageId, originClientId });
-        this.handlers.onStageDeleted?.(campaignId, mapId, stageId, originClientId);
+        this.emit('onStageDeleted', campaignId, mapId, stageId, originClientId);
       },
     );
     this.connection.on(
       'StageActivated',
       (campaignId: string, stage: MapStageDto, originClientId: string) => {
         // console.debug('[Realtime] StageActivated', { campaignId, stage, originClientId });
-        this.handlers.onStageActivated?.(campaignId, stage, originClientId);
+        this.emit('onStageActivated', campaignId, stage, originClientId);
       },
     );
     this.connection.on(
       'TokenMovedToStage',
       (campaignId: string, sourceStageId: string, targetStageId: string, token: TokenDto, originClientId: string) => {
         // console.debug('[Realtime] TokenMovedToStage', { campaignId, sourceStageId, targetStageId, token, originClientId });
-        this.handlers.onTokenMovedToStage?.(campaignId, sourceStageId, targetStageId, token, originClientId);
+        this.emit('onTokenMovedToStage', campaignId, sourceStageId, targetStageId, token, originClientId);
       },
     );
 
@@ -247,270 +252,270 @@ class RealtimeClient {
       'MessageCreated',
       (campaignId: string, message: ChatMessageDto, originClientId: string) => {
         // console.debug('[Realtime] MessageCreated', { campaignId, message, originClientId });
-        this.handlers.onMessageCreated?.(campaignId, message, originClientId);
+        this.emit('onMessageCreated', campaignId, message, originClientId);
       },
     );
     this.connection.on(
       'MessageDeleted',
       (campaignId: string, messageId: string, originClientId: string) => {
         // console.debug('[Realtime] MessageDeleted', { campaignId, messageId, originClientId });
-        this.handlers.onMessageDeleted?.(campaignId, messageId, originClientId);
+        this.emit('onMessageDeleted', campaignId, messageId, originClientId);
       },
     );
 
     this.connection.on(
       'CampaignStatusChanged',
       (campaignId: string, status: string, originClientId: string) => {
-        this.handlers.onCampaignStatusChanged?.(campaignId, status, originClientId);
+        this.emit('onCampaignStatusChanged', campaignId, status, originClientId);
       },
     );
 
     this.connection.on(
       'CampaignSettingsChanged',
       (campaignId: string, settingsJson: string, originClientId: string) => {
-        this.handlers.onCampaignSettingsChanged?.(campaignId, settingsJson, originClientId);
+        this.emit('onCampaignSettingsChanged', campaignId, settingsJson, originClientId);
       },
     );
 
     this.connection.on(
       'JournalEntryCreated',
       (campaignId: string, entry: JournalEntryDto, originClientId: string) => {
-        this.handlers.onJournalEntryCreated?.(campaignId, entry, originClientId);
+        this.emit('onJournalEntryCreated', campaignId, entry, originClientId);
       },
     );
     this.connection.on(
       'JournalEntryUpdated',
       (campaignId: string, entry: JournalEntryDto, originClientId: string) => {
-        this.handlers.onJournalEntryUpdated?.(campaignId, entry, originClientId);
+        this.emit('onJournalEntryUpdated', campaignId, entry, originClientId);
       },
     );
     this.connection.on(
       'JournalEntryDeleted',
       (campaignId: string, entryId: string, originClientId: string) => {
-        this.handlers.onJournalEntryDeleted?.(campaignId, entryId, originClientId);
+        this.emit('onJournalEntryDeleted', campaignId, entryId, originClientId);
       },
     );
 
     this.connection.on(
       'MapPinCreated',
       (stageId: string, pin: MapPinDto, originClientId: string) => {
-        this.handlers.onMapPinCreated?.(stageId, pin, originClientId);
+        this.emit('onMapPinCreated', stageId, pin, originClientId);
       },
     );
     this.connection.on(
       'MapPinUpdated',
       (stageId: string, pin: MapPinDto, originClientId: string) => {
-        this.handlers.onMapPinUpdated?.(stageId, pin, originClientId);
+        this.emit('onMapPinUpdated', stageId, pin, originClientId);
       },
     );
     this.connection.on(
       'MapPinDeleted',
       (stageId: string, pinId: string, originClientId: string) => {
-        this.handlers.onMapPinDeleted?.(stageId, pinId, originClientId);
+        this.emit('onMapPinDeleted', stageId, pinId, originClientId);
       },
     );
     this.connection.on(
       'MapPinVisibilityChanged',
       (stageId: string, pinId: string, isVisible: boolean, originClientId: string) => {
-        this.handlers.onMapPinVisibilityChanged?.(stageId, pinId, isVisible, originClientId);
+        this.emit('onMapPinVisibilityChanged', stageId, pinId, isVisible, originClientId);
       },
     );
 
     this.connection.on('FogReset', (stageId: string) => {
       // console.debug('[Realtime] FogReset', { stageId });
-      this.handlers.onFogReset?.(stageId);
+      this.emit('onFogReset', stageId);
     });
 
     this.connection.on(
       'CombatStarted',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
         // console.debug('[Realtime] CombatStarted', { campaignId, session, originClientId });
-        this.handlers.onCombatStarted?.(campaignId, session, originClientId);
+        this.emit('onCombatStarted', campaignId, session, originClientId);
       },
     );
     this.connection.on(
       'CombatEnded',
       (campaignId: string, sessionId: string, originClientId: string) => {
         // console.debug('[Realtime] CombatEnded', { campaignId, sessionId, originClientId });
-        this.handlers.onCombatEnded?.(campaignId, sessionId, originClientId);
+        this.emit('onCombatEnded', campaignId, sessionId, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantAdded',
       (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
         // console.debug('[Realtime] CombatParticipantAdded', { campaignId, participant, originClientId });
-        this.handlers.onCombatParticipantAdded?.(campaignId, participant, originClientId);
+        this.emit('onCombatParticipantAdded', campaignId, participant, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantUpdated',
       (campaignId: string, participant: CombatParticipantDto, originClientId: string) => {
         // console.debug('[Realtime] CombatParticipantUpdated', { campaignId, participant, originClientId });
-        this.handlers.onCombatParticipantUpdated?.(campaignId, participant, originClientId);
+        this.emit('onCombatParticipantUpdated', campaignId, participant, originClientId);
       },
     );
     this.connection.on(
       'CombatParticipantRemoved',
       (campaignId: string, participantId: string, originClientId: string) => {
         // console.debug('[Realtime] CombatParticipantRemoved', { campaignId, participantId, originClientId });
-        this.handlers.onCombatParticipantRemoved?.(campaignId, participantId, originClientId);
+        this.emit('onCombatParticipantRemoved', campaignId, participantId, originClientId);
       },
     );
     this.connection.on(
       'CombatTurnAdvanced',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
         // console.debug('[Realtime] CombatTurnAdvanced', { campaignId, session, originClientId });
-        this.handlers.onCombatTurnAdvanced?.(campaignId, session, originClientId);
+        this.emit('onCombatTurnAdvanced', campaignId, session, originClientId);
       },
     );
     this.connection.on(
       'CombatSessionUpdated',
       (campaignId: string, session: CombatSessionDto, originClientId: string) => {
         // console.debug('[Realtime] CombatSessionUpdated', { campaignId, session, originClientId });
-        this.handlers.onCombatSessionUpdated?.(campaignId, session, originClientId);
+        this.emit('onCombatSessionUpdated', campaignId, session, originClientId);
       },
     );
 
     this.connection.on(
       'TokenSheetUpdated',
       (stageId: string, tokenId: string, sheetData: string | null, originClientId: string) => {
-        this.handlers.onTokenSheetUpdated?.(stageId, tokenId, sheetData, originClientId);
+        this.emit('onTokenSheetUpdated', stageId, tokenId, sheetData, originClientId);
       },
     );
     this.connection.on(
       'ConditionAdded',
       (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => {
         // console.debug('[Realtime] ConditionAdded', { stageId, tokenId, condition, originClientId });
-        this.handlers.onConditionAdded?.(stageId, tokenId, condition, originClientId);
+        this.emit('onConditionAdded', stageId, tokenId, condition, originClientId);
       },
     );
     this.connection.on(
       'ConditionRemoved',
       (stageId: string, tokenId: string, conditionId: string, originClientId: string) => {
         // console.debug('[Realtime] ConditionRemoved', { stageId, tokenId, conditionId, originClientId });
-        this.handlers.onConditionRemoved?.(stageId, tokenId, conditionId, originClientId);
+        this.emit('onConditionRemoved', stageId, tokenId, conditionId, originClientId);
       },
     );
     this.connection.on(
       'PingReceived',
       (stageId: string, x: number, y: number, senderName: string, senderId: string) => {
-        this.handlers.onPingReceived?.(stageId, x, y, senderName, senderId);
+        this.emit('onPingReceived', stageId, x, y, senderName, senderId);
       },
     );
 
     this.connection.on(
       'InventoryItemAdded',
       (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => {
-        this.handlers.onInventoryItemAdded?.(campaignId, characterId, item, originClientId);
+        this.emit('onInventoryItemAdded', campaignId, characterId, item, originClientId);
       },
     );
     this.connection.on(
       'InventoryItemUpdated',
       (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => {
-        this.handlers.onInventoryItemUpdated?.(campaignId, characterId, item, originClientId);
+        this.emit('onInventoryItemUpdated', campaignId, characterId, item, originClientId);
       },
     );
     this.connection.on(
       'InventoryItemRemoved',
       (campaignId: string, characterId: string, itemId: string, originClientId: string) => {
-        this.handlers.onInventoryItemRemoved?.(campaignId, characterId, itemId, originClientId);
+        this.emit('onInventoryItemRemoved', campaignId, characterId, itemId, originClientId);
       },
     );
     this.connection.on(
       'InventoryItemGiven',
       (campaignId: string, fromCharacterId: string, toCharacterId: string, item: InventoryItemDto, originClientId: string) => {
-        this.handlers.onInventoryItemGiven?.(campaignId, fromCharacterId, toCharacterId, item, originClientId);
+        this.emit('onInventoryItemGiven', campaignId, fromCharacterId, toCharacterId, item, originClientId);
       },
     );
 
     this.connection.on(
       'WallCreated',
       (stageId: string, wall: WallDto, originClientId: string) => {
-        this.handlers.onWallCreated?.(stageId, wall, originClientId);
+        this.emit('onWallCreated', stageId, wall, originClientId);
       },
     );
     this.connection.on(
       'WallUpdated',
       (stageId: string, wall: WallDto, originClientId: string) => {
-        this.handlers.onWallUpdated?.(stageId, wall, originClientId);
+        this.emit('onWallUpdated', stageId, wall, originClientId);
       },
     );
     this.connection.on(
       'WallDeleted',
       (stageId: string, wallId: string, originClientId: string) => {
-        this.handlers.onWallDeleted?.(stageId, wallId, originClientId);
+        this.emit('onWallDeleted', stageId, wallId, originClientId);
       },
     );
 
     this.connection.on(
       'LightCreated',
       (stageId: string, light: LightSourceDto, originClientId: string) => {
-        this.handlers.onLightCreated?.(stageId, light, originClientId);
+        this.emit('onLightCreated', stageId, light, originClientId);
       },
     );
     this.connection.on(
       'LightUpdated',
       (stageId: string, light: LightSourceDto, originClientId: string) => {
-        this.handlers.onLightUpdated?.(stageId, light, originClientId);
+        this.emit('onLightUpdated', stageId, light, originClientId);
       },
     );
     this.connection.on(
       'LightDeleted',
       (stageId: string, lightId: string, originClientId: string) => {
-        this.handlers.onLightDeleted?.(stageId, lightId, originClientId);
+        this.emit('onLightDeleted', stageId, lightId, originClientId);
       },
     );
     this.connection.on(
       'TimeOfDayChanged',
       (stageId: string, timeOfDay: number, originClientId: string) => {
-        this.handlers.onTimeOfDayChanged?.(stageId, timeOfDay, originClientId);
+        this.emit('onTimeOfDayChanged', stageId, timeOfDay, originClientId);
       },
     );
     this.connection.on(
       'PlaylistPlay',
       (campaignId: string, track: PlaylistTrackDto, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => {
-        this.handlers.onPlaylistPlay?.(campaignId, track, loopTrack, loopPlaylist, originClientId);
+        this.emit('onPlaylistPlay', campaignId, track, loopTrack, loopPlaylist, originClientId);
       },
     );
     this.connection.on(
       'PlaylistStop',
       (campaignId: string, originClientId: string) => {
-        this.handlers.onPlaylistStop?.(campaignId, originClientId);
+        this.emit('onPlaylistStop', campaignId, originClientId);
       },
     );
 
     this.connection.on(
       'RulerUpdated',
       (stageId: string, senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => {
-        this.handlers.onRulerUpdated?.(stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
+        this.emit('onRulerUpdated', stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY);
       },
     );
     this.connection.on(
       'DrawingReceived',
       (stageId: string, senderId: string, senderColor: string, points: number[]) => {
-        this.handlers.onDrawingReceived?.(stageId, senderId, senderColor, points);
+        this.emit('onDrawingReceived', stageId, senderId, senderColor, points);
       },
     );
     this.connection.on(
       'StageSnapshot',
       (stageId: string, payload: StageSnapshotPayload) => {
-        this.handlers.onStageSnapshot?.(stageId, payload);
+        this.emit('onStageSnapshot', stageId, payload);
       },
     );
     this.connection.on('UserConnected', (campaignId: string, userId: string) => {
-      this.handlers.onUserConnected?.(campaignId, userId);
+      this.emit('onUserConnected', campaignId, userId);
     });
     this.connection.on('UserDisconnected', (campaignId: string, userId: string) => {
-      this.handlers.onUserDisconnected?.(campaignId, userId);
+      this.emit('onUserDisconnected', campaignId, userId);
     });
     this.connection.on('ConnectedUsersSnapshot', (campaignId: string, userIds: string[]) => {
-      this.handlers.onConnectedUsersSnapshot?.(campaignId, userIds);
+      this.emit('onConnectedUsersSnapshot', campaignId, userIds);
     });
     this.connection.on('PlayerSpeaking', (stageId: string, userId: string, tokenId: string) => {
-      this.handlers.onPlayerSpeaking?.(stageId, userId, tokenId);
+      this.emit('onPlayerSpeaking', stageId, userId, tokenId);
     });
     this.connection.on('PlayerStoppedSpeaking', (stageId: string, userId: string) => {
-      this.handlers.onPlayerStoppedSpeaking?.(stageId, userId);
+      this.emit('onPlayerStoppedSpeaking', stageId, userId);
     });
 
     // console.debug('[Realtime] starting connection...');
@@ -520,9 +525,40 @@ class RealtimeClient {
     await this.flushJoins();
   }
 
-  setHandlers(h: Handlers) {
-    // console.debug('[Realtime] setHandlers');
-    this.handlers = { ...this.handlers, ...h };
+  /**
+   * Subscribe to server events. Each handler is added next to the others (it does not replace
+   * them). Returns a function that removes exactly these handlers.
+   * Called synchronously inside a component setup / effect scope, the handlers are removed
+   * automatically when that scope is disposed. Called after an `await` (no active scope),
+   * keep the returned function and call it on unmount.
+   */
+  setHandlers(h: Handlers): () => void {
+    const added: Array<[keyof Handlers, AnyHandler]> = [];
+    for (const key of Object.keys(h) as Array<keyof Handlers>) {
+      const fn = h[key] as AnyHandler | undefined;
+      if (!fn) continue;
+      let set = this.listeners.get(key);
+      if (!set) { set = new Set(); this.listeners.set(key, set); }
+      set.add(fn);
+      added.push([key, fn]);
+    }
+    let disposed = false;
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      for (const [key, fn] of added) this.listeners.get(key)?.delete(fn);
+    };
+    if (getCurrentScope()) onScopeDispose(dispose);
+    return dispose;
+  }
+
+  private emit<K extends keyof Handlers>(key: K, ...args: Parameters<NonNullable<Handlers[K]>>) {
+    const set = this.listeners.get(key);
+    if (!set) return;
+    // Copy: a handler may unsubscribe while we iterate. One failing handler must not stop the others.
+    for (const fn of [...set]) {
+      try { fn(...(args as unknown[])); } catch (e) { console.error(`[Realtime] handler ${String(key)} failed`, e); }
+    }
   }
 
   async joinStage(stageId: string) {
