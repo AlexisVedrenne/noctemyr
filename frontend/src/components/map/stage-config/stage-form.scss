@@ -1,0 +1,122 @@
+// Shared field layout of the stage config tabs (sections, labels, sliders, toggles, color rows).
+.panel-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #EEF2FF;
+  font-family: 'Inter', sans-serif;
+}
+.field-hint {
+  font-size: 12px;
+  color: rgba(165, 180, 252, 0.45);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+.dialog-input {
+  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
+  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
+    border-color: rgba(99, 102, 241, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
+  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
+  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
+  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+/* Toggle row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 10px;
+
+  :deep(.q-toggle__track) { opacity: 0.7; }
+}
+
+/* Slider row */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.slider-track { flex: 1; }
+.slider-input { width: 80px; flex-shrink: 0; }
+.slider-val {
+  width: 44px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  color: rgba(165, 180, 252, 0.70);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Color picker row */
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 8px;
+  transition: border-color 150ms;
+
+  &:hover { border-color: rgba(167, 139, 250, 0.35); }
+}
+.color-picker-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  flex-shrink: 0;
+}
+.color-value {
+  flex: 1;
+  font-size: 13px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  color: rgba(165, 180, 252, 0.75);
+  text-transform: uppercase;
+}
+.color-trigger {
+  color: rgba(165, 180, 252, 0.50);
+  flex-shrink: 0;
+  transition: color 150ms;
+  &:hover { color: #A78BFA; }
+}
+
+/* Image picker */
+.image-picker-area {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.btn-pick-media {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: 1px solid rgba(167, 139, 250, 0.25) !important;
+  color: #A78BFA !important;
+  border-radius: 8px !important;
+  &:hover { background: rgba(99, 102, 241, 0.25) !important; border-color: rgba(167, 139, 250, 0.45) !important; }
+}
