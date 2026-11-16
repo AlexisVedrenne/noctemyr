@@ -20,58 +20,25 @@ public class UserController : ControllerBase
     [HttpGet("profile")]
     public async Task<IActionResult> GetProfile()
     {
-        try
-        {
-            var userId = GetUserId();
-            var profile = await _authService.GetProfile(userId);
-            return Ok(profile);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception e)
-        {
-            return StatusCode(500, new { message = e.Message });
-        }
+        var userId = GetUserId();
+        var profile = await _authService.GetProfile(userId);
+        return Ok(profile);
     }
 
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
-        try
-        {
-            var userId = GetUserId();
-            await _authService.UpdateProfile(userId, dto);
-            return Ok(new { message = "Profil mis à jour." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception e)
-        {
-            return StatusCode(500, new { message = e.Message });
-        }
+        var userId = GetUserId();
+        await _authService.UpdateProfile(userId, dto);
+        return Ok(new { message = "Profil mis à jour." });
     }
 
     [HttpPut("password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
     {
-        try
-        {
-            var userId = GetUserId();
-            await _authService.ChangePassword(userId, dto);
-            return Ok(new { message = "Mot de passe modifié." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception e)
-        {
-            return StatusCode(500, new { message = e.Message });
-        }
+        var userId = GetUserId();
+        await _authService.ChangePassword(userId, dto);
+        return Ok(new { message = "Mot de passe modifié." });
     }
 
     private Guid GetUserId()

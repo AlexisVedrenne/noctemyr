@@ -28,40 +28,17 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAllTokenInStage([FromRoute] Guid stageId)
     {
-        try
-        {
-
-            await _access.EnsureStageMemberAsync(stageId, GetUserId());
-            var result = await _tokenService.FetchAllTokenInStage(stageId);
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await _access.EnsureStageMemberAsync(stageId, GetUserId());
+        var result = await _tokenService.FetchAllTokenInStage(stageId);
+        return Ok(result);
     }
     [HttpGet("all/character/{idCharacter}")]
     [Authorize]
     public async Task<IActionResult> GetAllTokenByCharacter([FromRoute] Guid idCharacter)
     {
-        try
-        {
-            await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId());
-            var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter);
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId());
+        var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter);
+        return Ok(result);
     }
 
     [HttpGet("campaign/{campaignId}/my-stage")]
@@ -78,95 +55,52 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> CreateToken([FromBody] TokenDto tokenDto, [FromRoute] Guid characterId, [FromRoute] Guid stageId)
     {
-        try
-        {
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
-            if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
-                throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
-            await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
-            return Ok(new {message = "Token créé." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
+        if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
+            throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
+        await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
+        return Ok(new {message = "Token créé." });
     }
 
     [HttpPut]
     [Authorize]
     public async Task<IActionResult> UpdateToken([FromBody] TokenDto tokenDto)
     {
-        try
-        {
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId());
-            await _tokenService.UpdateToken(tokenDto, originClientId);
-            return Ok(new { message = "Token mis à jour." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId());
+        await _tokenService.UpdateToken(tokenDto, originClientId);
+        return Ok(new { message = "Token mis à jour." });
     }
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteToken([FromRoute] Guid id)
     {
-        try
-        {
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            var userId = GetUserId();
-            await _access.EnsureCanControlTokenAsync(id, userId);
-            await _tokenService.DeleteToken(id, originClientId, userId);
-            return Ok(new { message = "Token supprimé." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var userId = GetUserId();
+        await _access.EnsureCanControlTokenAsync(id, userId);
+        await _tokenService.DeleteToken(id, originClientId, userId);
+        return Ok(new { message = "Token supprimé." });
     }
 
     [HttpPost("{id}/conditions")]
     [Authorize]
     public async Task<IActionResult> AddCondition([FromRoute] Guid id, [FromBody] AddTokenConditionDto dto)
     {
-        try
-        {
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            await _access.EnsureCanControlTokenAsync(id, GetUserId());
-            var result = await _conditionService.AddConditionToToken(id, dto, originClientId);
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        await _access.EnsureCanControlTokenAsync(id, GetUserId());
+        var result = await _conditionService.AddConditionToToken(id, dto, originClientId);
+        return Ok(result);
     }
 
     [HttpDelete("{id}/conditions/{conditionId}")]
     [Authorize]
     public async Task<IActionResult> RemoveCondition([FromRoute] Guid id, [FromRoute] Guid conditionId)
     {
-        try
-        {
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
-            await _access.EnsureCanControlTokenAsync(id, GetUserId());
-            await _conditionService.RemoveConditionFromToken(id, conditionId, originClientId);
-            return Ok(new { message = "Condition retirée." });
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        await _access.EnsureCanControlTokenAsync(id, GetUserId());
+        await _conditionService.RemoveConditionFromToken(id, conditionId, originClientId);
+        return Ok(new { message = "Condition retirée." });
     }
 
     private Guid GetUserId()

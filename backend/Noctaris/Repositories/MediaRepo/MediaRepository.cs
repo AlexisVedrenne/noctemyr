@@ -1,3 +1,4 @@
+using Noctaris.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
@@ -17,94 +18,50 @@ namespace Noctaris.Repositories.MediaRepo
 
         public async Task<MediaFolder?> FetchFolderByIdAsync(Guid? id)
         {
-            try
-            {
-                return await _context.MediaFolders.SingleOrDefaultAsync(c => c.Id == id);
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erreur lors de la récupération d'un dossier", ex);
-            }
+            return await _context.MediaFolders.SingleOrDefaultAsync(c => c.Id == id);
 
         }
 
         public async Task<Object> CreateMediaFile(MediaFile mediaFile)
         {
-            try
-            {
-                _context.MediaFiles.Add(mediaFile);
-                await _context.SaveChangesAsync();
-                return new { mediaFile.Id, mediaFile.Name };
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erreur lors de l'enregistrement d'un fichier.", ex);
-            }
+            _context.MediaFiles.Add(mediaFile);
+            await _context.SaveChangesAsync();
+            return new { mediaFile.Id, mediaFile.Name };
         }
         public async Task<MediaFile?> FetchMediaFile(Guid id)
         {
-            try
-            {
-                MediaFile? media = await _context.MediaFiles.SingleOrDefaultAsync(mediaFile => mediaFile.Id == id);
-                return media;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erreur lors de l'enregistrement d'un fichier.", ex);
-            }
+            MediaFile? media = await _context.MediaFiles.SingleOrDefaultAsync(mediaFile => mediaFile.Id == id);
+            return media;
         }
 
         public async Task<MediaFolder> CreateFolder(MediaFolder folder, MediaLink link)
         {
-            try
-            {
-                _context.MediaFolders.Add(folder);
-                _context.MediaLinks.Add(link);
-                await _context.SaveChangesAsync();
-                return folder;
-
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer le dossier.", ex);
-            }
+            _context.MediaFolders.Add(folder);
+            _context.MediaLinks.Add(link);
+            await _context.SaveChangesAsync();
+            return folder;
         }
         public async Task<MediaFile> CreateMediaSingleFile(MediaFile file, MediaFileLink link)
         {
-            try
-            {
-                _context.MediaFiles.Add(file);
-                _context.MediaFileLinks.Add(link);
-                await _context.SaveChangesAsync();
-                return file;
-
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer le fichier.", ex);
-            }
+            _context.MediaFiles.Add(file);
+            _context.MediaFileLinks.Add(link);
+            await _context.SaveChangesAsync();
+            return file;
         }
         public async Task<ICollection<MediaFolder>> FetchAllFolderByEntity(Guid entityId, string entityType)
         {
-            try
-            {
-                // Récupère les dossiers racine
-                var roots = await _context.MediaFolders
-                    .Where(f => _context.MediaLinks
-                        .Any(l => l.TargetType == entityType && l.TargetId == entityId && l.FolderId == f.Id))
-                    .Include(f => f.Files)
-                    .ToListAsync();
+            // Récupère les dossiers racine
+            var roots = await _context.MediaFolders
+                .Where(f => _context.MediaLinks
+                    .Any(l => l.TargetType == entityType && l.TargetId == entityId && l.FolderId == f.Id))
+                .Include(f => f.Files)
+                .ToListAsync();
 
-                // Charge récursivement leurs sous-dossiers
-                foreach (var folder in roots)
-                    await LoadSubFoldersAsync(folder);
+            // Charge récursivement leurs sous-dossiers
+            foreach (var folder in roots)
+                await LoadSubFoldersAsync(folder);
 
-                return roots;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les dossiers.", ex);
-            }
+            return roots;
         }
 
         private async Task LoadSubFoldersAsync(MediaFolder folder)
@@ -163,151 +120,95 @@ namespace Noctaris.Repositories.MediaRepo
         }
         public async Task<MediaFileLink?> FetchLinkedFileAsync(Guid entityId, string entityType)
         {
-            try
-            {
-                return await _context.MediaFileLinks
-                .Where(l => l.TargetType == entityType && l.TargetId == entityId)
-                .Include(l => l.File)
-                .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les les liens.", ex);
-            }
+            return await _context.MediaFileLinks
+            .Where(l => l.TargetType == entityType && l.TargetId == entityId)
+            .Include(l => l.File)
+            .FirstOrDefaultAsync();
 
 
         }
         public async Task DeleteMediaLinkSingleFile(MediaFileLink link)
         {
-            try
-            {
-                _context.MediaFiles.Remove(link.File);
-                _context.MediaFileLinks.Remove(link);
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de supprimer les le lien et le fichier.", ex);
-            }
+            _context.MediaFiles.Remove(link.File);
+            _context.MediaFileLinks.Remove(link);
+            await _context.SaveChangesAsync();
 
         }
         public async Task RenameFolder(MediaFolder folder)
         {
-            try
-            {
-                _context.MediaFolders.Update(folder);
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de renommer le fichier.", ex);
-            }
+            _context.MediaFolders.Update(folder);
+            await _context.SaveChangesAsync();
         }
         public async Task DeleteFolderRecursiveAsync(Guid folderId)
         {
-            try
+            var folder = await _context.MediaFolders
+            .Include(f => f.Files)
+            .Include(f => f.SubFolders)
+            .FirstOrDefaultAsync(f => f.Id == folderId);
+
+            if (folder == null)
+                throw new AppException("Dossier introuvable.", 404);
+
+            // --- 1️⃣ Supprimer les MediaLink associés à ce dossier ---
+            var links = await _context.MediaLinks
+                .Where(l => l.FolderId == folder.Id)
+                .ToListAsync();
+
+            if (links.Any())
+                _context.MediaLinks.RemoveRange(links);
+
+            // --- 2️⃣ Supprimer les fichiers dans ce dossier ---
+            foreach (var file in folder.Files.ToList())
             {
-                var folder = await _context.MediaFolders
-                .Include(f => f.Files)
-                .Include(f => f.SubFolders)
-                .FirstOrDefaultAsync(f => f.Id == folderId);
+                if (System.IO.File.Exists(file.Path))
+                    System.IO.File.Delete(file.Path);
 
-                if (folder == null)
-                    throw new Exception("Dossier introuvable.");
-
-                // --- 1️⃣ Supprimer les MediaLink associés à ce dossier ---
-                var links = await _context.MediaLinks
-                    .Where(l => l.FolderId == folder.Id)
-                    .ToListAsync();
-
-                if (links.Any())
-                    _context.MediaLinks.RemoveRange(links);
-
-                // --- 2️⃣ Supprimer les fichiers dans ce dossier ---
-                foreach (var file in folder.Files.ToList())
-                {
-                    if (System.IO.File.Exists(file.Path))
-                        System.IO.File.Delete(file.Path);
-
-                    _context.MediaFiles.Remove(file);
-                }
-
-                // --- 3️⃣ Supprimer récursivement les sous-dossiers ---
-                foreach (var subFolder in folder.SubFolders.ToList())
-                {
-                    await DeleteFolderRecursiveAsync(subFolder.Id);
-                }
-
-                // --- 4️⃣ Supprimer le dossier lui-même ---
-                _context.MediaFolders.Remove(folder);
-
-                await _context.SaveChangesAsync();
+                _context.MediaFiles.Remove(file);
             }
-            catch (Exception ex)
+
+            // --- 3️⃣ Supprimer récursivement les sous-dossiers ---
+            foreach (var subFolder in folder.SubFolders.ToList())
             {
-                throw new Exception("Impossible de supprimer le dossier", ex);
+                await DeleteFolderRecursiveAsync(subFolder.Id);
             }
+
+            // --- 4️⃣ Supprimer le dossier lui-même ---
+            _context.MediaFolders.Remove(folder);
+
+            await _context.SaveChangesAsync();
 
         }
         public async Task DeleteMediaFile(MediaFile file)
         {
-            try
-            {
-                _context.MediaFiles.Remove(file);
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossinle de supprimer le media", ex);
-            }
+            _context.MediaFiles.Remove(file);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<ICollection<MediaFile>> FetchFilesByFolderIdAsync(Guid folderId)
         {
-            try
-            {
-                return await _context.MediaFiles
-                    .Where(f => f.FolderId == folderId && f.MimeType != null && f.MimeType.StartsWith("image/"))
-                    .OrderBy(f => f.Name)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les fichiers du dossier.", ex);
-            }
+            return await _context.MediaFiles
+                .Where(f => f.FolderId == folderId && f.MimeType != null && f.MimeType.StartsWith("image/"))
+                .OrderBy(f => f.Name)
+                .ToListAsync();
         }
 
         public async Task ToggleResourceAsync(Guid fileId, bool isResource)
         {
-            try
-            {
-                var file = await _context.MediaFiles.FindAsync(fileId);
-                if (file == null) throw new Exception("Fichier introuvable.");
-                file.IsResource = isResource;
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de modifier le statut ressource.", ex);
-            }
+            var file = await _context.MediaFiles.FindAsync(fileId);
+            if (file == null) throw new AppException("Fichier introuvable.", 404);
+            file.IsResource = isResource;
+            await _context.SaveChangesAsync();
         }
 
         public async Task<ICollection<MediaFile>> FetchResourcesByUserAsync(Guid userId, string? mimeTypePrefix)
         {
-            try
-            {
-                var query = _context.MediaFiles
-                    .Where(f => f.UploadedById == userId && f.IsResource);
+            var query = _context.MediaFiles
+                .Where(f => f.UploadedById == userId && f.IsResource);
 
-                if (!string.IsNullOrEmpty(mimeTypePrefix))
-                    query = query.Where(f => f.MimeType != null && f.MimeType.StartsWith(mimeTypePrefix));
+            if (!string.IsNullOrEmpty(mimeTypePrefix))
+                query = query.Where(f => f.MimeType != null && f.MimeType.StartsWith(mimeTypePrefix));
 
-                return await query.OrderBy(f => f.Name).ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les ressources.", ex);
-            }
+            return await query.OrderBy(f => f.Name).ToListAsync();
         }
 
         public Task<bool> IsFolderCreatorAsync(Guid folderId, Guid userId)

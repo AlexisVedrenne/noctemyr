@@ -15,114 +15,72 @@ namespace Noctaris.Repositories.TokenRepo
 
         public async Task<Token> FetchTokenByIdAsync(Guid id)
         {
-            try
-            {
-                return await _context.Tokens
-                    .Include(t => t.Stage)
-                    .Include(t => t.Character)
-                        .ThenInclude(c => c.Type)
-                    .Include(t => t.Character)
-                        .ThenInclude(c => c.Owner)
-                    .Include(t => t.Conditions)
-                        .ThenInclude(tc => tc.ConditionDefinition)
-                    .SingleOrDefaultAsync(t => t.Id == id);
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer le token");
-            }
+            return await _context.Tokens
+                .Include(t => t.Stage)
+                .Include(t => t.Character)
+                    .ThenInclude(c => c.Type)
+                .Include(t => t.Character)
+                    .ThenInclude(c => c.Owner)
+                .Include(t => t.Conditions)
+                    .ThenInclude(tc => tc.ConditionDefinition)
+                .SingleOrDefaultAsync(t => t.Id == id);
         }
         public async Task<Token> CreateTokenAsync(Token token)
         {
-            try
+            if (token == null)
             {
-                if (token == null)
-                {
-                    throw new ArgumentNullException(nameof(token));
-                }
-                _context.Tokens.Add(token);
-                await _context.SaveChangesAsync();
-                var createdToken = await this.FetchTokenByIdAsync(token.Id);
-                return createdToken;
+                throw new ArgumentNullException(nameof(token));
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer le token");
-            }
+            _context.Tokens.Add(token);
+            await _context.SaveChangesAsync();
+            var createdToken = await this.FetchTokenByIdAsync(token.Id);
+            return createdToken;
         }
         public async Task UpdateTokenAsync(Token token)
         {
-            try
+            if (token == null)
             {
-                if (token == null)
-                {
-                    throw new ArgumentNullException(nameof(token));
-                }
-                _context.Tokens.Update(token);
-                await _context.SaveChangesAsync();
+                throw new ArgumentNullException(nameof(token));
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de mettre à jour le token");
-            }
+            _context.Tokens.Update(token);
+            await _context.SaveChangesAsync();
         }
         public async Task DeleteTokenAsync(Token token)
         {
-            try
+            if (token == null)
             {
-                if (token == null)
-                {
-                    throw new ArgumentNullException(nameof(token));
-                }
-                _context.Tokens.Remove(token);
-                await _context.SaveChangesAsync();
+                throw new ArgumentNullException(nameof(token));
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de supprimer le token");
-            }
+            _context.Tokens.Remove(token);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<ICollection<Token>> FetchAllTokenInStageAsync(Guid stageId)
         {
-            try
+            if (stageId == null)
             {
-                if (stageId == null)
-                {
-                    throw new ArgumentNullException(nameof(stageId));
-                }
-                var tokens = await _context.Tokens
-                        .Include(t => t.Character)
-                            .ThenInclude(c => c.Owner)
-                        .Include(t => t.Character)
-                            .ThenInclude(c => c.Type)
-                        .Include(t => t.Conditions)
-                            .ThenInclude(tc => tc.ConditionDefinition)
-                        .Where(t => t.StageId == stageId).ToListAsync();
-                return tokens;
+                throw new ArgumentNullException(nameof(stageId));
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les tokens de la carte.");
-            }
+            var tokens = await _context.Tokens
+                    .Include(t => t.Character)
+                        .ThenInclude(c => c.Owner)
+                    .Include(t => t.Character)
+                        .ThenInclude(c => c.Type)
+                    .Include(t => t.Conditions)
+                        .ThenInclude(tc => tc.ConditionDefinition)
+                    .Where(t => t.StageId == stageId).ToListAsync();
+            return tokens;
         }
         public async Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId)
         {
-            try
+            if (characterId == null)
             {
-                if (characterId == null)
-                {
-                    throw new ArgumentNullException(nameof(characterId));
-                }
-                var tokens = await _context.Tokens
-                        .Include(t=>t.Character)
-                        .Where(t => t.Character.Id== characterId).ToListAsync();
-                return tokens;
+                throw new ArgumentNullException(nameof(characterId));
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les tokens du personnage.");
-            }
+            var tokens = await _context.Tokens
+                    .Include(t=>t.Character)
+                    .Where(t => t.Character.Id== characterId).ToListAsync();
+            return tokens;
         }
 
         public async Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)

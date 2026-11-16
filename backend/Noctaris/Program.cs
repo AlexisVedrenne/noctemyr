@@ -85,6 +85,10 @@ builder.Services.AddCors(options =>
               .AllowCredentials());
 });
 
+// --- Errors: AppException → status + message, everything else → logged generic 500 ---
+builder.Services.AddExceptionHandler<Noctaris.Exceptions.GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 // --- Controllers + JSON ---
 builder.Services.AddControllers()
     .AddJsonOptions(opt =>
@@ -284,13 +288,14 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     Console.WriteLine("Swagger activ� (mode d�veloppement)");
-    app.UseDeveloperExceptionPage();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
+// After CORS: error responses must still carry the CORS headers.
+app.UseExceptionHandler();
 app.UseRateLimiter();
 
 app.UseAuthentication();

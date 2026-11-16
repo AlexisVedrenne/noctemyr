@@ -19,59 +19,39 @@ public class JournalController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetByCampaign([FromRoute] Guid campaignId)
     {
-        try
-        {
-            var userId = GetUserId();
-            var entries = await _journalService.FetchByCampaignAsync(campaignId, userId);
-            return Ok(entries);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var userId = GetUserId();
+        var entries = await _journalService.FetchByCampaignAsync(campaignId, userId);
+        return Ok(entries);
     }
 
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateJournalEntryDto dto)
     {
-        try
-        {
-            var userId = GetUserId();
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            var result = await _journalService.CreateAsync(dto, userId, originClientId);
-            return Ok(new { dto = result, message = "Entrée créée." });
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var userId = GetUserId();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var result = await _journalService.CreateAsync(dto, userId, originClientId);
+        return Ok(new { dto = result, message = "Entrée créée." });
     }
 
     [HttpPut]
     [Authorize]
     public async Task<IActionResult> Update([FromBody] UpdateJournalEntryDto dto)
     {
-        try
-        {
-            var userId = GetUserId();
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            var result = await _journalService.UpdateAsync(dto, userId, originClientId);
-            return Ok(new { dto = result, message = "Entrée mise à jour." });
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var userId = GetUserId();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var result = await _journalService.UpdateAsync(dto, userId, originClientId);
+        return Ok(new { dto = result, message = "Entrée mise à jour." });
     }
 
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        try
-        {
-            var userId = GetUserId();
-            var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
-            await _journalService.DeleteAsync(id, userId, originClientId);
-            return Ok(new { message = "Entrée supprimée." });
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var userId = GetUserId();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        await _journalService.DeleteAsync(id, userId, originClientId);
+        return Ok(new { message = "Entrée supprimée." });
     }
 
     private Guid GetUserId()

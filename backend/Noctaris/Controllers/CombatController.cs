@@ -25,115 +25,75 @@ namespace Noctaris.Controllers
         [HttpGet]
         public async Task<IActionResult> GetActive([FromRoute] Guid campaignId)
         {
-            try
-            {
-                if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
-                    return Unauthorized();
-                await _access.EnsureMemberAsync(campaignId, userId);
-                var result = await _combatService.GetActiveSessionAsync(campaignId);
-                if (result is null) return NoContent();
-                return Ok(result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Unauthorized();
+            await _access.EnsureMemberAsync(campaignId, userId);
+            var result = await _combatService.GetActiveSessionAsync(campaignId);
+            if (result is null) return NoContent();
+            return Ok(result);
         }
 
         [HttpPost]
         public async Task<IActionResult> StartSession([FromRoute] Guid campaignId, [FromBody] CreateCombatSessionDto dto)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                var result = await _combatService.StartSessionAsync(campaignId, userId, dto, clientId);
-                return StatusCode(201, result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.StartSessionAsync(campaignId, userId, dto, clientId);
+            return StatusCode(201, result);
         }
 
         [HttpDelete("{sessionId}")]
         public async Task<IActionResult> EndSession([FromRoute] Guid campaignId, [FromRoute] Guid sessionId)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                await _combatService.EndSessionAsync(sessionId, userId, clientId);
-                return NoContent();
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _combatService.EndSessionAsync(sessionId, userId, clientId);
+            return NoContent();
         }
 
         [HttpPost("{sessionId}/participants")]
         public async Task<IActionResult> AddParticipant([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromBody] AddCombatParticipantDto dto)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                var result = await _combatService.AddParticipantAsync(sessionId, userId, dto, clientId);
-                return StatusCode(201, result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.AddParticipantAsync(sessionId, userId, dto, clientId);
+            return StatusCode(201, result);
         }
 
         [HttpPut("{sessionId}/participants/{participantId}")]
         public async Task<IActionResult> UpdateParticipant([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromRoute] Guid participantId, [FromBody] UpdateCombatParticipantDto dto)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                var result = await _combatService.UpdateParticipantAsync(sessionId, participantId, userId, dto, clientId);
-                return Ok(result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.UpdateParticipantAsync(sessionId, participantId, userId, dto, clientId);
+            return Ok(result);
         }
 
         [HttpDelete("{sessionId}/participants/{participantId}")]
         public async Task<IActionResult> RemoveParticipant([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromRoute] Guid participantId)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                await _combatService.RemoveParticipantAsync(sessionId, participantId, userId, clientId);
-                return NoContent();
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            await _combatService.RemoveParticipantAsync(sessionId, participantId, userId, clientId);
+            return NoContent();
         }
 
         [HttpPost("{sessionId}/join")]
         public async Task<IActionResult> JoinWithToken([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromBody] JoinCombatDto dto)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                var result = await _combatService.JoinWithTokenAsync(sessionId, userId, dto, clientId);
-                return Ok(result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.JoinWithTokenAsync(sessionId, userId, dto, clientId);
+            return Ok(result);
         }
 
         [HttpPost("{sessionId}/next-turn")]
         public async Task<IActionResult> AdvanceTurn([FromRoute] Guid campaignId, [FromRoute] Guid sessionId)
         {
-            try
-            {
-                var userId = GetUserId();
-                var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-                var result = await _combatService.AdvanceTurnAsync(sessionId, userId, clientId);
-                return Ok(result);
-            }
-            catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-            catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.AdvanceTurnAsync(sessionId, userId, clientId);
+            return Ok(result);
         }
 
         private Guid GetUserId()

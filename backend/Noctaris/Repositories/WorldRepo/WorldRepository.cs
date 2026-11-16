@@ -19,22 +19,15 @@ namespace Noctaris.Repositories.WorldRepo
 
         public async Task<World?> FetchWorldByIdAsync(Guid id)
         {
-            try
-            {
-                var world = await _context.Worlds
-                    .Include(w => w.Owner)
-                    .Include(w => w.Campaigns)
-                    .SingleOrDefaultAsync(w => w.Id == id);
-                if (world == null) return null;
-                world.Cover = await _mediaRepository.GetLinkedMediaAsync(world.Id, "World");
-                if (world.Campaigns?.Any() == true)
-                    await _mediaRepository.LoadLinkedMediaAsync(world.Campaigns, "Campaign", (c, file) => c.Cover = file);
-                return world;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erreur lors de la récupération d'un monde", ex);
-            }
+            var world = await _context.Worlds
+                .Include(w => w.Owner)
+                .Include(w => w.Campaigns)
+                .SingleOrDefaultAsync(w => w.Id == id);
+            if (world == null) return null;
+            world.Cover = await _mediaRepository.GetLinkedMediaAsync(world.Id, "World");
+            if (world.Campaigns?.Any() == true)
+                await _mediaRepository.LoadLinkedMediaAsync(world.Campaigns, "Campaign", (c, file) => c.Cover = file);
+            return world;
         }
 
         public async Task<Guid> CreateWorldAsync(World world)
@@ -58,104 +51,69 @@ namespace Noctaris.Repositories.WorldRepo
 
         public async Task<ICollection<World>> FetchAllByIdUserAsync(Guid id)
         {
-            try
-            {
-                var worlds= await _context.Worlds
-                    .Include(w => w.Owner)
-                    .Where(w => w.Owner.Id == id)
-                    .ToListAsync();
-                await _mediaRepository.LoadLinkedMediaAsync(worlds, "World", (w, file) => w.Cover = file);
-                return worlds;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception($"Une erreur est survenue : {ex.Message}", ex);
-            }
+            var worlds= await _context.Worlds
+                .Include(w => w.Owner)
+                .Where(w => w.Owner.Id == id)
+                .ToListAsync();
+            await _mediaRepository.LoadLinkedMediaAsync(worlds, "World", (w, file) => w.Cover = file);
+            return worlds;
         }
 
         public async Task<ICollection<World>> FetchAllSharedByIdUserAsync(Guid userId)
         {
-            try
-            {
-                var worlds = await _context.Worlds
-                    .Include(w => w.Owner)
-                    .Include(w => w.Campaigns)
-                        .ThenInclude(c => c.CampaignUserRoles)
-                    .Where(w =>
-                        w.Owner.Id != userId &&
-                        w.Campaigns.Any(c => c.CampaignUserRoles != null && c.CampaignUserRoles.Any(r => r.UserId == userId))
-                    )
-                    .ToListAsync();
-                await _mediaRepository.LoadLinkedMediaAsync(worlds, "World", (w, file) => w.Cover = file);
-                return worlds;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception($"Erreur lors de la récupération des univers partagés : {ex.Message}", ex);
-            }
+            var worlds = await _context.Worlds
+                .Include(w => w.Owner)
+                .Include(w => w.Campaigns)
+                    .ThenInclude(c => c.CampaignUserRoles)
+                .Where(w =>
+                    w.Owner.Id != userId &&
+                    w.Campaigns.Any(c => c.CampaignUserRoles != null && c.CampaignUserRoles.Any(r => r.UserId == userId))
+                )
+                .ToListAsync();
+            await _mediaRepository.LoadLinkedMediaAsync(worlds, "World", (w, file) => w.Cover = file);
+            return worlds;
         }
         public async Task UpdateWorldAsync(World world)
         {
-            try
-            {
-                if (world == null)
-                    throw new ArgumentNullException(nameof(world), "L'objet World ne peut pas être nul.");
+            if (world == null)
+                throw new ArgumentNullException(nameof(world), "L'objet World ne peut pas être nul.");
 
-                var existingWorld = await this.FetchWorldByIdAsync(world.Id);
+            var existingWorld = await this.FetchWorldByIdAsync(world.Id);
 
-                if (existingWorld == null)
-                    throw new Exception("L'univers spécifié est introuvable.");
+            if (existingWorld == null)
+                throw new AppException("L'univers spécifié est introuvable.", 404);
 
-                existingWorld.Name = world.Name;
-                existingWorld.Description = world.Description;
-                existingWorld.UpdatedAt = DateTime.UtcNow;
+            existingWorld.Name = world.Name;
+            existingWorld.Description = world.Description;
+            existingWorld.UpdatedAt = DateTime.UtcNow;
 
-                _context.Worlds.Update(existingWorld);
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception($"Erreur lors de la mise à jour de l'univers : {ex.Message}", ex);
-            }
+            _context.Worlds.Update(existingWorld);
+            await _context.SaveChangesAsync();
         }
         public async Task DeleteWorldAsync(Guid id)
         {
-            try
+            if (id == null)
             {
-                if (id == null)
-                {
-                    throw new ArgumentNullException(nameof(id), "L'id ne peut pas être nul.");
-                }
-
-                var existingWorld = await this.FetchWorldByIdAsync(id);
-
-                if (existingWorld == null)
-                    throw new Exception("L'univers spécifié est introuvable.");
-
-
-                _context.Worlds.Remove(existingWorld);
-                await _context.SaveChangesAsync();
+                throw new ArgumentNullException(nameof(id), "L'id ne peut pas être nul.");
             }
-            catch (Exception ex)
-            {
-                throw new Exception($"Erreur lors de la mise à jour de l'univers : {ex.Message}", ex);
-            }
+
+            var existingWorld = await this.FetchWorldByIdAsync(id);
+
+            if (existingWorld == null)
+                throw new AppException("L'univers spécifié est introuvable.", 404);
+
+
+            _context.Worlds.Remove(existingWorld);
+            await _context.SaveChangesAsync();
         }
         public async Task<ICollection<User>> FetchWorldPlayerAsync(Guid idWorld)
         {
-            try
-            {
-                return await _context.CampaignRoles
-                    .Where(r => r.Campaign.WorldId == idWorld)
-                    .Include(r => r.User)
-                    .Select(r => r.User)
-                    .Distinct()
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception($"Une erreur est survenue : {ex.Message}", ex);
-            }
+            return await _context.CampaignRoles
+                .Where(r => r.Campaign.WorldId == idWorld)
+                .Include(r => r.User)
+                .Select(r => r.User)
+                .Distinct()
+                .ToListAsync();
         }
 
         public async Task<bool> IsWorldAccessibleAsync(Guid worldId, Guid userId)

@@ -19,94 +19,39 @@ public class CharacterTypeController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAllCharacterType()
     {
-        try
-        {
-            var result = await _characterTypeService.FetchAll();
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        var result = await _characterTypeService.FetchAll();
+        return Ok(result);
     }
 
     [HttpGet("{id}")]
     [Authorize]
     public async Task<IActionResult> GetCharacterType([FromRoute] Guid id)
     {
-        try
-        {
-            CharacterTypeDto characterTypeDto = await _characterTypeService.FetchCharacterTypeById(id);
-            return Ok(characterTypeDto);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        CharacterTypeDto characterTypeDto = await _characterTypeService.FetchCharacterTypeById(id);
+        return Ok(characterTypeDto);
     }
 
     [HttpPost]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> CreateCharacterType([FromBody] CharacterTypeDto characterTypeDto)
     {
-        try
-        {
-            Guid id = await _characterTypeService.CreateCharacterType(characterTypeDto);
-            return Ok(new { id, message = "Type créé." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        Guid id = await _characterTypeService.CreateCharacterType(characterTypeDto);
+        return Ok(new { id, message = "Type créé." });
     }
 
     [HttpPut]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> UpdateCharacterType([FromBody] CharacterTypeDto characterTypeDto)
     {
-        try
-        {
-            await _characterTypeService.UpdateCharacterType(characterTypeDto);
-            return Ok(new { message = "Type mis à jour." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la récupération d'un univers : {ex.Message}" });
-        }
+        await _characterTypeService.UpdateCharacterType(characterTypeDto);
+        return Ok(new { message = "Type mis à jour." });
     }
     [HttpDelete("{id}")]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> DeleteCharacterType([FromRoute] Guid id)
     {
-        try
-        {
-            await _characterTypeService.DeleteCharacterType(id);
-            return Ok(new { message = "Type supprimé." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue lors de la suppression d'une campagne : {ex.Message}" });
-        }
+        await _characterTypeService.DeleteCharacterType(id);
+        return Ok(new { message = "Type supprimé." });
     }
 }
 

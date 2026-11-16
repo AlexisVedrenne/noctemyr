@@ -42,98 +42,43 @@ public class ExplorationHistoryController : ControllerBase
     [HttpGet("{characterId}/{mapStageId}")]
     public async Task<IActionResult> Get([FromRoute] Guid characterId, [FromRoute] Guid mapStageId)
     {
-        try
-        {
-            await EnsureExplorationAccess(characterId, mapStageId, write: false);
-            var result = await _service.FetchAsync(characterId, mapStageId);
-            if (result == null)
-                return NotFound(new { message = "Aucun historique d'exploration trouvé." });
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await EnsureExplorationAccess(characterId, mapStageId, write: false);
+        var result = await _service.FetchAsync(characterId, mapStageId);
+        if (result == null)
+            return NotFound(new { message = "Aucun historique d'exploration trouvé." });
+        return Ok(result);
     }
 
     [HttpPost("save")]
     public async Task<IActionResult> Save([FromBody] ExplorationHistoryDto dto)
     {
-        try
-        {
-            await EnsureExplorationAccess(dto.CharacterId, dto.MapStageId, write: true);
-            var result = await _service.UpsertAsync(dto);
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await EnsureExplorationAccess(dto.CharacterId, dto.MapStageId, write: true);
+        var result = await _service.UpsertAsync(dto);
+        return Ok(result);
     }
 
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] ExplorationHistoryDto dto)
     {
-        try
-        {
-            await EnsureExplorationAccess(dto.CharacterId, dto.MapStageId, write: true);
-            var result = await _service.UpdateAsync(dto);
-            return Ok(result);
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await EnsureExplorationAccess(dto.CharacterId, dto.MapStageId, write: true);
+        var result = await _service.UpdateAsync(dto);
+        return Ok(result);
     }
 
     [HttpDelete("{characterId}/{mapStageId}")]
     public async Task<IActionResult> Delete([FromRoute] Guid characterId, [FromRoute] Guid mapStageId)
     {
-        try
-        {
-            await EnsureExplorationAccess(characterId, mapStageId, write: true);
-            await _service.DeleteAsync(characterId, mapStageId);
-            return Ok(new { message = "Historique d'exploration supprimé." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await EnsureExplorationAccess(characterId, mapStageId, write: true);
+        await _service.DeleteAsync(characterId, mapStageId);
+        return Ok(new { message = "Historique d'exploration supprimé." });
     }
 
     [HttpDelete("stage/{stageId}")]
     public async Task<IActionResult> ResetByStage([FromRoute] Guid stageId)
     {
-        try
-        {
-            await _access.EnsureStageGameMasterAsync(stageId, UserId);
-            await _service.ResetByStageAsync(stageId);
-            await _realtime.BroadcastFogReset(stageId.ToString());
-            return Ok(new { message = "Exploration réinitialisée." });
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { message = $"Une erreur est survenue : {ex.Message}" });
-        }
+        await _access.EnsureStageGameMasterAsync(stageId, UserId);
+        await _service.ResetByStageAsync(stageId);
+        await _realtime.BroadcastFogReset(stageId.ToString());
+        return Ok(new { message = "Exploration réinitialisée." });
     }
 }

@@ -23,154 +23,86 @@ namespace Noctaris.Services.WorldService
 
         public async Task<WorldDto> FetchWorldById(Guid id, Guid userId)
         {
-            try
-            {
-                if (!await _worldRepository.IsWorldAccessibleAsync(id, userId))
-                    throw new AppException("Accès refusé.", 403);
+            if (!await _worldRepository.IsWorldAccessibleAsync(id, userId))
+                throw new AppException("Accès refusé.", 403);
 
-                var world = await _worldRepository.FetchWorldByIdAsync(id);
-                WorldDto worldDto = _mapper.Map<WorldDto>(world);
-                if (worldDto != null)
-                {
-                    return worldDto;
-                }
-                else
-                {
-                    throw new AppException("Univers introuvable.", 404);
-                }
-
-            }
-            catch (AppException)
+            var world = await _worldRepository.FetchWorldByIdAsync(id);
+            WorldDto worldDto = _mapper.Map<WorldDto>(world);
+            if (worldDto != null)
             {
-                throw;
+                return worldDto;
             }
-            catch (Exception ex)
+            else
             {
-                throw new Exception("Impossible de récupérer l'univers",ex);
+                throw new AppException("Univers introuvable.", 404);
             }
         }
 
         public async Task<Guid> CreateWorld(WorldDto worldDto, Guid ownerId)
         {
-            try
+            var world = new Noctaris.Entities.World
             {
-                var world = new Noctaris.Entities.World
-                {
-                    Name = worldDto.Name,
-                    Description = worldDto.Description,
-                };
+                Name = worldDto.Name,
+                Description = worldDto.Description,
+            };
 
-                // Owner is always the authenticated caller, never taken from the request body.
-                User? owner = await _userRepository.GetByIdAsync(ownerId);
+            // Owner is always the authenticated caller, never taken from the request body.
+            User? owner = await _userRepository.GetByIdAsync(ownerId);
 
-                if(owner == null)
-                {
-                    throw new AppException("Cette utilisateur n'existe pas.", 404);
-                }
-
-                world.Owner = owner;
-
-                Guid id = await _worldRepository.CreateWorldAsync(world);
-                return id;
-            }
-            catch (AppException)
+            if(owner == null)
             {
-                throw;
+                throw new AppException("Cette utilisateur n'existe pas.", 404);
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer l'univers.", ex);
-            }
+
+            world.Owner = owner;
+
+            Guid id = await _worldRepository.CreateWorldAsync(world);
+            return id;
         }
 
         public async Task<Object> FetchAllByIdUser(Guid id)
         {
-            try
-            {
-                var worlds = await _worldRepository.FetchAllByIdUserAsync(id);
-                var sharedWorld = await _worldRepository.FetchAllSharedByIdUserAsync(id);
-                var data = new { owned = _mapper.Map<ICollection<WorldDto>>(worlds), shared = _mapper.Map<ICollection<WorldDto>>(sharedWorld) };
+            var worlds = await _worldRepository.FetchAllByIdUserAsync(id);
+            var sharedWorld = await _worldRepository.FetchAllSharedByIdUserAsync(id);
+            var data = new { owned = _mapper.Map<ICollection<WorldDto>>(worlds), shared = _mapper.Map<ICollection<WorldDto>>(sharedWorld) };
 
-                return data;
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les univers.", ex);
-            }
+            return data;
         }
         public async Task UpdateWorld(WorldDto worldDto, Guid userId)
         {
-            try
+            if(worldDto.Id == Guid.Empty)
             {
-                if(worldDto.Id == Guid.Empty)
-                {
-                    throw new AppException("L'id doit être fourni");
-                }
-                // Check the stored owner, never the owner sent in the request body.
-                var existing = await _worldRepository.FetchWorldByIdAsync(worldDto.Id)
-                    ?? throw new AppException("Univers introuvable.", 404);
-                if (existing.Owner.Id != userId)
-                    throw new AppException("Vous ne pouvez pas modifier un univers qui ne vous appartient pas.", 403);
-                var world = _mapper.Map<Noctaris.Entities.World>(worldDto);
-                await _worldRepository.UpdateWorldAsync(world);
-
+                throw new AppException("L'id doit être fourni");
             }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les univers.", ex);
-            }
+            // Check the stored owner, never the owner sent in the request body.
+            var existing = await _worldRepository.FetchWorldByIdAsync(worldDto.Id)
+                ?? throw new AppException("Univers introuvable.", 404);
+            if (existing.Owner.Id != userId)
+                throw new AppException("Vous ne pouvez pas modifier un univers qui ne vous appartient pas.", 403);
+            var world = _mapper.Map<Noctaris.Entities.World>(worldDto);
+            await _worldRepository.UpdateWorldAsync(world);
         }
         public async Task DeleteWorld(Guid id,Guid userId)
         {
-            try
+            if (id == Guid.Empty)
             {
-                if (id == Guid.Empty)
-                {
-                    throw new AppException("L'id doit être fourni");
-                }
-                var world = await _worldRepository.FetchWorldByIdAsync(id);
-                if(world.Owner.Id != userId)
-                {
-                    throw new AppException("Vous n'êtes pas le propriétaire de cette univers");
-                }
-                await _worldRepository.DeleteWorldAsync(id);
+                throw new AppException("L'id doit être fourni");
             }
-            catch (AppException)
+            var world = await _worldRepository.FetchWorldByIdAsync(id);
+            if(world.Owner.Id != userId)
             {
-                throw;
+                throw new AppException("Vous n'êtes pas le propriétaire de cette univers");
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les univers.", ex);
-            }
+            await _worldRepository.DeleteWorldAsync(id);
         }
         public async Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId)
         {
-            try
-            {
-                var world = await _worldRepository.FetchWorldByIdAsync(idWorld);
-                if (world == null) throw new AppException("Univers introuvable.", 404);
-                if (world.Owner.Id != userId) throw new AppException("Accès refusé.", 403);
+            var world = await _worldRepository.FetchWorldByIdAsync(idWorld);
+            if (world == null) throw new AppException("Univers introuvable.", 404);
+            if (world.Owner.Id != userId) throw new AppException("Accès refusé.", 403);
 
-                var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
-                return _mapper.Map<ICollection<UserDto>>(users);
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les univers.", ex);
-            }
+            var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
+            return _mapper.Map<ICollection<UserDto>>(users);
         }
     }
 }

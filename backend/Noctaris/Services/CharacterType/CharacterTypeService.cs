@@ -21,117 +21,60 @@ namespace Noctaris.Services.CharacterTypeService
 
         public async Task<CharacterTypeDto> FetchCharacterTypeById(Guid id)
         {
-            try
+            var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(id);
+            CharacterTypeDto characterTypeDto = _mapper.Map<CharacterTypeDto>(characterType);
+            if (characterTypeDto != null)
             {
-                var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(id);
-                CharacterTypeDto characterTypeDto = _mapper.Map<CharacterTypeDto>(characterType);
-                if (characterTypeDto != null)
-                {
-                    return characterTypeDto;
-                }
-                else
-                {
-                    throw new AppException("Type introuvable.", 404);
-                }
-
+                return characterTypeDto;
             }
-            catch (AppException)
+            else
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer la personnage", ex);
+                throw new AppException("Type introuvable.", 404);
             }
         }
 
         public async Task<Guid> CreateCharacterType(CharacterTypeDto characterTypeDto)
         {
-            try
+            var type = await _characterTypeRepository.FetchCharacterTypeByNameAsync(characterTypeDto.Name);
+            if (type != null)
             {
-                var type = await _characterTypeRepository.FetchCharacterTypeByNameAsync(characterTypeDto.Name);
-                if (type != null)
-                {
-                    throw new AppException("Ce type existe déjà.");
-                }
-                var characterType = new CharacterType
-                {
-                    Name = characterTypeDto.Name
-                };
-                Guid id = await _characterTypeRepository.CreateCharacterTypeAsync(characterType);
-                return id;
+                throw new AppException("Ce type existe déjà.");
             }
-            catch (AppException)
+            var characterType = new CharacterType
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer la personnage.", ex);
-            }
+                Name = characterTypeDto.Name
+            };
+            Guid id = await _characterTypeRepository.CreateCharacterTypeAsync(characterType);
+            return id;
         }
 
         public async Task<ICollection<CharacterTypeDto>> FetchAll()
         {
-            try
-            {
-                var characterTypes = await _characterTypeRepository.FetchAllAsync();
-                return _mapper.Map<ICollection<CharacterTypeDto>>(characterTypes);
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les personnages.", ex);
-            }
+            var characterTypes = await _characterTypeRepository.FetchAllAsync();
+            return _mapper.Map<ICollection<CharacterTypeDto>>(characterTypes);
         }
         public async Task UpdateCharacterType(CharacterTypeDto characterTypeDto)
         {
-            try
+            if (characterTypeDto.Id == Guid.Empty)
             {
-                if (characterTypeDto.Id == Guid.Empty)
-                {
-                    throw new AppException("L'id doit être fourni");
-                }
-                var characterType = _mapper.Map<CharacterType>(characterTypeDto);
-                characterType.Name = characterTypeDto.Name;
-                await _characterTypeRepository.UpdateCharacterTypeAsync(characterType);
-
+                throw new AppException("L'id doit être fourni");
             }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de mettre à jour le type.", ex);
-            }
+            var characterType = _mapper.Map<CharacterType>(characterTypeDto);
+            characterType.Name = characterTypeDto.Name;
+            await _characterTypeRepository.UpdateCharacterTypeAsync(characterType);
         }
         public async Task DeleteCharacterType(Guid id)
         {
-            try
+            if (id == Guid.Empty)
             {
-                if (id == Guid.Empty)
-                {
-                    throw new AppException("L'id doit être fourni");
-                }
-                var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(id);
-                if (characterType == null)
-                {
-                    throw new AppException("Type introuvable.", 404);
-                }
-                await _characterTypeRepository.DeleteCharacterTypeAsync(id);
+                throw new AppException("L'id doit être fourni");
             }
-            catch (AppException)
+            var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(id);
+            if (characterType == null)
             {
-                throw;
+                throw new AppException("Type introuvable.", 404);
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les personnages.", ex);
-            }
+            await _characterTypeRepository.DeleteCharacterTypeAsync(id);
         }
     }
 }

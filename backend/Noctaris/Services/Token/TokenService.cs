@@ -32,144 +32,88 @@ namespace Noctaris.Services.TokenService
 
         public async Task CreateToken(TokenDto tokenDto, Guid characterId, Guid stageId, string originClientId)
         {
-            try
-            {
-                if (tokenDto == null)
-                    throw new AppException("Aucun token n'est fourni.");
+             if (tokenDto == null)
+                 throw new AppException("Aucun token n'est fourni.");
 
-                var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
-                    ?? throw new AppException("Le personnage n'existe pas.", 404);
+             var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
+                 ?? throw new AppException("Le personnage n'existe pas.", 404);
 
-                var stage = await _mapRepository.FetchMapStageAsync(stageId)
-                    ?? throw new AppException("La carte n'existe pas.", 404);
+             var stage = await _mapRepository.FetchMapStageAsync(stageId)
+                 ?? throw new AppException("La carte n'existe pas.", 404);
 
-                var token = new Token
-                {
-                    Character = character,
-                    PositionX = tokenDto.PositionX,
-                    PositionY = tokenDto.PositionY,
-                    Rotation = tokenDto.Rotation,
-                    StageId = stage.Id,
-                    Stage = stage,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
+             var token = new Token
+             {
+                 Character = character,
+                 PositionX = tokenDto.PositionX,
+                 PositionY = tokenDto.PositionY,
+                 Rotation = tokenDto.Rotation,
+                 StageId = stage.Id,
+                 Stage = stage,
+                 CreatedAt = DateTime.UtcNow,
+                 UpdatedAt = DateTime.UtcNow
+             };
 
-               var tokenCreated =  await _tokenRepository.CreateTokenAsync(token);
-                if (originClientId != null)
-                {
-                    TokenDto payload = _mapper.Map<TokenDto>(tokenCreated);
-                    await _realtime.BroadcastTokenCreated(token.StageId.ToString(), payload, originClientId);
-                }
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de créer le token.", ex);
-            }
+            var tokenCreated =  await _tokenRepository.CreateTokenAsync(token);
+             if (originClientId != null)
+             {
+                 TokenDto payload = _mapper.Map<TokenDto>(tokenCreated);
+                 await _realtime.BroadcastTokenCreated(token.StageId.ToString(), payload, originClientId);
+             }
         }
         public async Task UpdateToken(TokenDto tokenDto,string originClientId)
         {
-            try
-            {
-                var token = await _tokenRepository.FetchTokenByIdAsync(tokenDto.Id)
-                    ?? throw new AppException("Token introuvable.", 404);   
+            var token = await _tokenRepository.FetchTokenByIdAsync(tokenDto.Id)
+                ?? throw new AppException("Token introuvable.", 404);   
 
-                token.PositionX= tokenDto.PositionX;
-                token.PositionY= tokenDto.PositionY;
-                token.Rotation = tokenDto.Rotation;
-                token.UpdatedAt = DateTime.UtcNow;
-                await _tokenRepository.UpdateTokenAsync(token);
-                if (originClientId != null)
+            token.PositionX= tokenDto.PositionX;
+            token.PositionY= tokenDto.PositionY;
+            token.Rotation = tokenDto.Rotation;
+            token.UpdatedAt = DateTime.UtcNow;
+            await _tokenRepository.UpdateTokenAsync(token);
+            if (originClientId != null)
+            {
+                var payload = new TokenUpdatedPayload
                 {
-                    var payload = new TokenUpdatedPayload
-                    {
-                        Id = token.Id,
-                        PositionX = token.PositionX,
-                        PositionY = token.PositionY,
-                        Rotation = token.Rotation,
-                    };
-                    await _realtime.BroadcastTokenUpdated(token.StageId.ToString(), payload, originClientId);
-                }
-
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de mettre à jour le token.", ex);
+                    Id = token.Id,
+                    PositionX = token.PositionX,
+                    PositionY = token.PositionY,
+                    Rotation = token.Rotation,
+                };
+                await _realtime.BroadcastTokenUpdated(token.StageId.ToString(), payload, originClientId);
             }
         }
         public async Task DeleteToken(Guid id, string originClientId, Guid userId)
         {
-            try
-            {
-                var token = await _tokenRepository.FetchTokenByIdAsync(id)
-                        ?? throw new AppException("Token introuvable.", 404);
+            var token = await _tokenRepository.FetchTokenByIdAsync(id)
+                    ?? throw new AppException("Token introuvable.", 404);
 
-                var stage = await _mapRepository.FetchMapStageAsync(token.StageId)
-                    ?? throw new AppException("Scène introuvable.", 404);
-                //var role = await _campaignRepository.GetUserRoleAsync(stage.Map.Campaign.Id, userId);
-                //if (role == null || role.Name != CampaignRole.GameMaster)
-                //    throw new AppException("Seul le maître de jeu peut supprimer un token.", 403);
+            var stage = await _mapRepository.FetchMapStageAsync(token.StageId)
+                ?? throw new AppException("Scène introuvable.", 404);
+            //var role = await _campaignRepository.GetUserRoleAsync(stage.Map.Campaign.Id, userId);
+            //if (role == null || role.Name != CampaignRole.GameMaster)
+            //    throw new AppException("Seul le maître de jeu peut supprimer un token.", 403);
 
-                await _tokenRepository.DeleteTokenAsync(token);
-                if (originClientId != null)
-                {
-                    TokenDto payload = _mapper.Map<TokenDto>(token);
-                    await _realtime.BroadcastTokenDeleted(token.StageId.ToString(),id.ToString(), originClientId);
-                }
-            }
-            catch (AppException)
+            await _tokenRepository.DeleteTokenAsync(token);
+            if (originClientId != null)
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de supprimer le token.", ex);
+                TokenDto payload = _mapper.Map<TokenDto>(token);
+                await _realtime.BroadcastTokenDeleted(token.StageId.ToString(),id.ToString(), originClientId);
             }
         }
         public async Task<ICollection<TokenDto>> FetchAllTokenInStage(Guid stageId)
         {
-            try
-            {
-                var stage = await _mapRepository.FetchMapStageAsync(stageId)
-                    ?? throw new AppException("La carte est introuvable");
-                var tokens = await _tokenRepository.FetchAllTokenInStageAsync(stageId);
-                return _mapper.Map<ICollection<TokenDto>>(tokens);
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les tokens.", ex);
-            }
+            var stage = await _mapRepository.FetchMapStageAsync(stageId)
+                ?? throw new AppException("La carte est introuvable");
+            var tokens = await _tokenRepository.FetchAllTokenInStageAsync(stageId);
+            return _mapper.Map<ICollection<TokenDto>>(tokens);
         }
 
         public async Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId)
         {
-            try
-            {
-                var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
-                    ?? throw new AppException("Le personnage est introuvable");
-                var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId);
-                return _mapper.Map<ICollection<TokenDto>>(tokens);
-            }
-            catch (AppException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Impossible de récupérer les tokens.", ex);
-            }
+            var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
+                ?? throw new AppException("Le personnage est introuvable");
+            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId);
+            return _mapper.Map<ICollection<TokenDto>>(tokens);
         }
 
         public Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)

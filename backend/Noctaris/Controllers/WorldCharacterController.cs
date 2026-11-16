@@ -22,34 +22,24 @@ public class WorldCharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetLoreCharacters([FromRoute] Guid worldId)
     {
-        try
-        {
-            if (!await _worldRepo.IsWorldAccessibleAsync(worldId, GetUserId()))
-                throw new AppException("Accès refusé.", 403);
-            var result = await _characterService.FetchLoreByWorldAsync(worldId);
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        if (!await _worldRepo.IsWorldAccessibleAsync(worldId, GetUserId()))
+            throw new AppException("Accès refusé.", 403);
+        var result = await _characterService.FetchLoreByWorldAsync(worldId);
+        return Ok(result);
     }
 
     [HttpGet]
     [Authorize]
     public async Task<IActionResult> GetAllCharacters([FromRoute] Guid worldId)
     {
-        try
-        {
-            var userId = GetUserId();
-            var world = await _worldRepo.FetchWorldByIdAsync(worldId)
-                ?? throw new AppException("Univers introuvable.", 404);
-            if (world.Owner.Id != userId)
-                throw new AppException("Accès refusé.", 403);
+        var userId = GetUserId();
+        var world = await _worldRepo.FetchWorldByIdAsync(worldId)
+            ?? throw new AppException("Univers introuvable.", 404);
+        if (world.Owner.Id != userId)
+            throw new AppException("Accès refusé.", 403);
 
-            var result = await _characterService.FetchAllByWorldAsync(worldId);
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var result = await _characterService.FetchAllByWorldAsync(worldId);
+        return Ok(result);
     }
 
     private Guid GetUserId()

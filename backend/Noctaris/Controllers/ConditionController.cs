@@ -19,51 +19,31 @@ public class ConditionController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        try
-        {
-            var result = await _conditionService.GetAllDefinitions();
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var result = await _conditionService.GetAllDefinitions();
+        return Ok(result);
     }
 
     [HttpPost]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Create([FromBody] ConditionDefinitionDto dto)
     {
-        try
-        {
-            var result = await _conditionService.CreateDefinition(dto);
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var result = await _conditionService.CreateDefinition(dto);
+        return Ok(result);
     }
 
     [HttpPut("{id}")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] ConditionDefinitionDto dto)
     {
-        try
-        {
-            var result = await _conditionService.UpdateDefinition(id, dto);
-            return Ok(result);
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        var result = await _conditionService.UpdateDefinition(id, dto);
+        return Ok(result);
     }
 
     [HttpDelete("{id}")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        try
-        {
-            await _conditionService.DeleteDefinition(id);
-            return Ok(new { message = "Condition supprimée." });
-        }
-        catch (AppException ex) { return StatusCode(ex.StatusCode, new { message = ex.Message }); }
-        catch (Exception ex) { return StatusCode(500, new { message = ex.Message }); }
+        await _conditionService.DeleteDefinition(id);
+        return Ok(new { message = "Condition supprimée." });
     }
 }

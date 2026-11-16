@@ -57,32 +57,21 @@ public class GameSystemController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateGameSystemDefinitionDto dto)
     {
-        try
-        {
-            var def = await _db.GameSystemDefinitions.FindAsync(id);
-            if (def is null)
-                return NotFound(new { message = "Système de jeu introuvable." });
+        var def = await _db.GameSystemDefinitions.FindAsync(id);
+        if (def is null)
+            return NotFound(new { message = "Système de jeu introuvable." });
 
-            def.Description = dto.Description;
-            def.RulesContent = dto.RulesContent;
-            def.IconUrl = dto.IconUrl;
-            def.ConfigJson = dto.ConfigJson;
-            def.IsVisible = dto.IsVisible;
-            def.IsDeprecated = dto.IsDeprecated;
-            def.SortOrder = dto.SortOrder;
-            def.UpdatedAt = DateTime.UtcNow;
+        def.Description = dto.Description;
+        def.RulesContent = dto.RulesContent;
+        def.IconUrl = dto.IconUrl;
+        def.ConfigJson = dto.ConfigJson;
+        def.IsVisible = dto.IsVisible;
+        def.IsDeprecated = dto.IsDeprecated;
+        def.SortOrder = dto.SortOrder;
+        def.UpdatedAt = DateTime.UtcNow;
 
-            await _db.SaveChangesAsync();
-            return Ok(ToDto(def));
-        }
-        catch (AppException ex)
-        {
-            return StatusCode(ex.StatusCode, new { message = ex.Message });
-        }
-        catch (Exception e)
-        {
-            return StatusCode(500, new { message = e.Message });
-        }
+        await _db.SaveChangesAsync();
+        return Ok(ToDto(def));
     }
 
     private GameSystemDefinitionDto ToDto(Noctaris.Entities.GameSystemDefinition g) => new()
