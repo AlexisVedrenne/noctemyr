@@ -38,7 +38,7 @@ public class InventoryController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> AddItem([FromRoute] Guid characterId, [FromBody] CreateInventoryItemDto dto)
     {
-        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
         var item = await _inventoryService.AddItemAsync(characterId, GetUserId(), dto, clientId);
         return Ok(new { item, message = "Objet ajouté." });
@@ -47,7 +47,7 @@ public class InventoryController : ControllerBase
     [HttpPut("{itemId}")]
     public async Task<IActionResult> UpdateItem([FromRoute] Guid characterId, [FromRoute] Guid itemId, [FromBody] CreateInventoryItemDto dto)
     {
-        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
         var item = await _inventoryService.UpdateItemAsync(characterId, itemId, GetUserId(), dto, clientId);
         return Ok(new { item, message = "Objet mis à jour." });
@@ -56,7 +56,7 @@ public class InventoryController : ControllerBase
     [HttpDelete("{itemId}")]
     public async Task<IActionResult> DeleteItem([FromRoute] Guid characterId, [FromRoute] Guid itemId)
     {
-        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
         await _inventoryService.DeleteItemAsync(characterId, itemId, GetUserId(), clientId);
         return Ok(new { message = "Objet supprimé." });
@@ -65,7 +65,7 @@ public class InventoryController : ControllerBase
     [HttpPost("{itemId}/give")]
     public async Task<IActionResult> GiveItem([FromRoute] Guid characterId, [FromRoute] Guid itemId, [FromBody] GiveInventoryItemDto dto)
     {
-        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var sourceCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         var (targetCampaignId, _) = await _access.EnsureCharacterMemberAsync(dto.TargetCharacterId, GetUserId());
         if (targetCampaignId != sourceCampaignId)
@@ -77,7 +77,7 @@ public class InventoryController : ControllerBase
     [HttpPost("pickup/{pinId}")]
     public async Task<IActionResult> PickupPin([FromRoute] Guid characterId, [FromRoute] Guid pinId)
     {
-        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         if (await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPinAsync(pinId)) != characterCampaignId)
             throw new AppException("Épingle introuvable.", 404);

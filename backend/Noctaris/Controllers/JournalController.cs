@@ -29,7 +29,7 @@ public class JournalController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateJournalEntryDto dto)
     {
         var userId = GetUserId();
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var result = await _journalService.CreateAsync(dto, userId, originClientId);
         return Ok(new { dto = result, message = "Entrée créée." });
     }
@@ -39,7 +39,7 @@ public class JournalController : ControllerBase
     public async Task<IActionResult> Update([FromBody] UpdateJournalEntryDto dto)
     {
         var userId = GetUserId();
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var result = await _journalService.UpdateAsync(dto, userId, originClientId);
         return Ok(new { dto = result, message = "Entrée mise à jour." });
     }
@@ -49,7 +49,7 @@ public class JournalController : ControllerBase
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
         var userId = GetUserId();
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _journalService.DeleteAsync(id, userId, originClientId);
         return Ok(new { message = "Entrée supprimée." });
     }

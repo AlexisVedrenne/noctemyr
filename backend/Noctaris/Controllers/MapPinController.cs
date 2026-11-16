@@ -30,7 +30,7 @@ public class MapPinController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateMapPinDto dto)
     {
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var result = await _service.Create(dto, userId, originClientId);
         return Ok(result);
     }
@@ -39,7 +39,7 @@ public class MapPinController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateMapPinDto dto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var result = await _service.Update(id, dto, userId, originClientId);
         return Ok(result);
@@ -49,7 +49,7 @@ public class MapPinController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         await _service.Delete(id, userId, originClientId);
         return Ok(new { message = "Épingle supprimée." });
@@ -59,7 +59,7 @@ public class MapPinController : ControllerBase
     [Authorize]
     public async Task<IActionResult> SetVisibility([FromRoute] Guid id, [FromBody] SetVisibilityDto dto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         await _service.SetVisibility(id, dto.IsVisible, userId, originClientId);
         return Ok(new { message = "Visibilité mise à jour." });

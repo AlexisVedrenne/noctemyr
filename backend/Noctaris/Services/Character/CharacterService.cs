@@ -383,8 +383,9 @@ namespace Noctaris.Services.CharacterService
                 token.UpdatedAt = DateTime.UtcNow;
                 await _tokenRepository.UpdateTokenAsync(token);
 
-                if (originClientId != null)
-                    await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, originClientId);
+                // Always broadcast: it also invalidates the stage snapshot cache (a caller without
+                // X-Client-Id used to leave other clients and the cache with the old sheet).
+                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, originClientId ?? string.Empty);
 
                 return new SheetUpdateResultDto { CharacterId = character.Id, TokenId = token.Id, SheetData = token.SheetData };
             }
@@ -395,8 +396,7 @@ namespace Noctaris.Services.CharacterService
             await _characterRepository.UpdateCharacterAsync(character);
 
             CharacterDto dto = _mapper.Map<CharacterDto>(character);
-            if (originClientId != null)
-                await _realtime.BroadcastCharacterUpdated(campaign.Id.ToString(), dto, originClientId);
+            await _realtime.BroadcastCharacterUpdated(campaign.Id.ToString(), dto, originClientId ?? string.Empty);
 
             return new SheetUpdateResultDto { CharacterId = character.Id, SheetData = character.SheetData };
         }

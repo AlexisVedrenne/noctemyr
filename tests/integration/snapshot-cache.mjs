@@ -1,4 +1,4 @@
-// Stage snapshot cache: a snapshot must reflect token moves and character edits.
+// Stage snapshot cache: a snapshot must reflect token moves, character and sheet edits.
 // Meaningful with the Redis cache on (ConnectionStrings__Redis); passes trivially without it.
 // Run after token-sheet.mjs on the same throwaway DB: it reuses that test's ts-gm campaign.
 //
@@ -46,5 +46,10 @@ const chDto = ch.dto ?? ch;
 await http('PUT', '/character', gm.token, { ...chDto, type: { id: (chDto.type ?? tok.character.type).id }, name: 'Renamed-by-redis-check' });
 check('Snapshot after character edit shows new name', (await snapshot()).find((t) => t.id === tok.id).character.name === 'Renamed-by-redis-check');
 
+// Without X-Client-Id (API client, script): the sheet change must still invalidate the cache.
+await snapshot();
+const sheetRes = await fetch(`${BASE}/character/${tok.character.id}/sheet${tok.character.tokensShareSheet === false ? `?tokenId=${tok.id}` : ''}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}` }, body: JSON.stringify({ pvCurrent: 4 }) });
+const sheetOf = (t) => { try { return JSON.parse((t.character?.tokensShareSheet === false ? t.sheetData : t.character?.sheetData) ?? '{}').pvCurrent; } catch { return undefined; } };
+check('Snapshot after sheet edit without X-Client-Id shows new sheet', sheetRes.status === 200 && sheetOf((await snapshot()).find((t) => t.id === tok.id)) === 4);
 await conn.stop();
 process.exit(ok ? 0 : 1);

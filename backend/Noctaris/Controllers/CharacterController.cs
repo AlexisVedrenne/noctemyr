@@ -60,7 +60,7 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> CreateCharacter([FromBody] CharacterDto characterDto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureGameMasterAsync(characterDto.Campaign?.Id ?? Guid.Empty, UserId);
         CharacterDto dto = await _characterService.CreateCharacter(characterDto, originClientId);
         return Ok(new { dto, message = "Personnage créé." });
@@ -70,7 +70,7 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateCharacter([FromBody] CharacterDto characterDto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureGameMasterAsync((await _access.EnsureCharacterMemberAsync(characterDto.Id, UserId)).CampaignId, UserId);
         await _characterService.UpdateCharacter(characterDto, originClientId);
         return Ok(new { message = "Personnage mis à jour." });
@@ -82,7 +82,7 @@ public class CharacterController : ControllerBase
         string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim)) return Unauthorized();
         var userId = Guid.Parse(userIdClaim);
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var dto = await _characterService.UpdateSheet(id, tokenId, patch.GetRawText(), userId, originClientId);
         return Ok(dto);
     }
@@ -100,7 +100,7 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> SetSkin([FromRoute] Guid id, [FromBody] SetWardrobeSkinDto body)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlCharacterAsync(id, UserId);
         var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, originClientId);
         return Ok(dto);
@@ -151,7 +151,7 @@ public class CharacterController : ControllerBase
         {
             throw new AppException("Token invalide ou utilisateur non trouvé.");
         }
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         Guid userId = Guid.Parse(userIdClaim);
         await _access.EnsureGameMasterAsync((await _access.EnsureCharacterMemberAsync(id, userId)).CampaignId, userId);
         await _characterService.DeleteCharacter(id, userId, originClientId);

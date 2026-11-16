@@ -38,7 +38,7 @@ public class ChatController : ControllerBase
 
         var userId = Guid.Parse(userIdClaim);
         var userPseudo = User.FindFirst(ClaimTypes.Name)?.Value ?? "Inconnu";
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var result = await _chatService.CreateMessageAsync(dto, originClientId, userId, userPseudo);
         return Ok(new { dto = result, message = "Message envoyé." });
     }
@@ -51,7 +51,7 @@ public class ChatController : ControllerBase
         if (string.IsNullOrEmpty(userIdClaim))
             return Unauthorized(new { message = "Token invalide." });
 
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault();
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _chatService.DeleteMessageAsync(id, Guid.Parse(userIdClaim), originClientId);
         return Ok(new { message = "Message supprimé." });
     }

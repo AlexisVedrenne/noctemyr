@@ -125,7 +125,7 @@ public class CampaignController : ControllerBase
     public async Task<IActionResult> UpdateCampaignSettings([FromRoute] Guid id, [FromBody] CampaignSettingsDto dto)
     {
         var userId = GetUserId();
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _campaignService.UpdateSettings(id, dto, userId, originClientId);
         return Ok(new { message = "Paramètres mis à jour." });
     }
@@ -135,7 +135,7 @@ public class CampaignController : ControllerBase
     public async Task<IActionResult> UpdateCampaignStatus([FromRoute] Guid id, [FromBody] UpdateCampaignStatusDto dto)
     {
         var userId = GetUserId();
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? "";
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _campaignService.UpdateCampaignStatus(id, dto.Status, userId, originClientId);
         return Ok(new { message = "Statut mis à jour." });
     }

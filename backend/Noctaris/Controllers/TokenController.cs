@@ -55,7 +55,7 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> CreateToken([FromBody] TokenDto tokenDto, [FromRoute] Guid characterId, [FromRoute] Guid stageId)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
             throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
@@ -67,7 +67,7 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateToken([FromBody] TokenDto tokenDto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId(), isMove: true);
         await _tokenService.UpdateToken(tokenDto, originClientId);
         return Ok(new { message = "Token mis à jour." });
@@ -76,7 +76,7 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> DeleteToken([FromRoute] Guid id)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var userId = GetUserId();
         await _access.EnsureCanControlTokenAsync(id, userId);
         await _tokenService.DeleteToken(id, originClientId, userId);
@@ -87,7 +87,7 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> AddCondition([FromRoute] Guid id, [FromBody] AddTokenConditionDto dto)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlTokenAsync(id, GetUserId());
         var result = await _conditionService.AddConditionToToken(id, dto, originClientId);
         return Ok(result);
@@ -97,7 +97,7 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> RemoveCondition([FromRoute] Guid id, [FromRoute] Guid conditionId)
     {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? null;
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlTokenAsync(id, GetUserId());
         await _conditionService.RemoveConditionFromToken(id, conditionId, originClientId);
         return Ok(new { message = "Condition retirée." });
