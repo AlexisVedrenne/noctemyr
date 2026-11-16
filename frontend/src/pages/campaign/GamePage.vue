@@ -349,7 +349,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
@@ -363,7 +363,6 @@ import { CombatStore } from 'src/stores/combat';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
 import { MapPinStore } from 'src/stores/mapPin';
-import { InventoryStore } from 'src/stores/inventory';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
 import { useGridSnap } from 'src/composables/useGridSnap';
@@ -398,6 +397,7 @@ import { useSpeakingIndicators } from 'src/composables/useSpeakingIndicators';
 import { useGameAudio } from 'src/composables/useGameAudio';
 import { useRuler } from 'src/composables/useRuler';
 import { useStageLifecycle } from 'src/composables/useStageLifecycle';
+import { useMapInputRouter } from 'src/composables/useMapInputRouter';
 import { useDoorSound } from 'src/composables/useDoorSound';
 import { realtime } from 'src/boot/realtime';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
@@ -447,7 +447,6 @@ const combatStore = CombatStore();
 const encounterStore = EncounterStore();
 const pinStore = MapPinStore();
 const wallStore = WallStore();
-const inventoryStore = InventoryStore();
 const lightSourceStore = LightSourceStore();
 const playlistStore = PlaylistStore();
 
@@ -805,209 +804,6 @@ const mapStageStyle = computed(() => ({
         : '',
 }));
 
-function onWallPointerDown(wx: number, wy: number): void {
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  const dragInfo = startWallDragSetup(wx, wy);
-  if (!dragInfo) return;
-
-  const { wall } = dragInfo;
-  const origX1 = wall.x1, origY1 = wall.y1, origX2 = wall.x2, origY2 = wall.y2;
-  const startWx = wx, startWy = wy;
-  let didDrag = false;
-  let finalX1 = origX1, finalY1 = origY1, finalX2 = origX2, finalY2 = origY2;
-
-  const onMove = (me: MouseEvent) => {
-    const wp = screenToWorld(me.clientX, me.clientY);
-    didDrag = true;
-
-    if (dragInfo.kind === 'endpoint') {
-      const sp = snapWallPoint(wp.x, wp.y);
-      if (dragInfo.point === 'start') {
-        finalX1 = sp.x; finalY1 = sp.y; finalX2 = origX2; finalY2 = origY2;
-      } else {
-        finalX1 = origX1; finalY1 = origY1; finalX2 = sp.x; finalY2 = sp.y;
-      }
-    } else {
-      const dx = wp.x - startWx;
-      const dy = wp.y - startWy;
-      finalX1 = origX1 + dx; finalY1 = origY1 + dy;
-      finalX2 = origX2 + dx; finalY2 = origY2 + dy;
-    }
-
-    // Direct render bypass — no Vue reactivity, no fog/light recalc during drag
-    const tempWalls = wallStore.getByStage(stageId).map((w) =>
-      w.id === wall.id ? { ...w, x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 } : w,
-    );
-    pixiStageRef.value?.setWallsDirect(tempWalls, selectedWallId.value);
-  };
-
-  const onUp = async () => {
-    window.removeEventListener('mousemove', onMove);
-    if (!didDrag) return;
-    // Sync store once → triggers fog/light recalc one time
-    wallStore.updateWallLocal(stageId, wall.id, { x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 });
-    await wallStore.updateWall(stageId, wall.id, { x1: finalX1, y1: finalY1, x2: finalX2, y2: finalY2 });
-  };
-
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', () => { void onUp(); }, { once: true });
-}
-
-// Pointer wrappers (orchestrate: ping + pin drag + token drag + pan)
-function onPointerDownWrapped(e: MouseEvent) {
-  const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
-
-  // Right-click always pans regardless of active mode
-  if (e.button === 2) {
-    onPointerDown(e);
-    return;
-  }
-
-  if (drawingMode.value && e.button === 0) {
-    startDrawing(wx, wy);
-    return;
-  }
-
-  if (rulerMode.value && e.button === 0) {
-    startRuler(wx, wy);
-    return;
-  }
-
-  // Select mode: no Ctrl needed — click/drag walls freely
-  if (wallMode.value === 'select' && isMJ.value) {
-    onWallPointerDown(wx, wy);
-    return;
-  }
-
-  // Draw modes require Ctrl to place walls. Without Ctrl, normal map interaction.
-  if (wallMode.value && isMJ.value && e.ctrlKey) {
-    // Always suppress the click event — mousedown owns all wall logic.
-    // Without this, the click event re-calls onWallClick after anchor moved to P2,
-    // the magnet skips P2's walls (anti-self-snap), and returns raw cursor coords → mini-wall.
-    setSuppressNextClick(true);
-    void onWallClick(wx, wy); // sets anchor immediately on mousedown
-
-    const startWx = wx, startWy = wy;
-    const onDragUp = async (ue: MouseEvent) => {
-      const { x, y } = screenToWorld(ue.clientX, ue.clientY);
-      if (Math.hypot(x - startWx, y - startWy) >= 10) {
-        await onWallClick(x, y); // completes the wall
-      }
-    };
-    window.addEventListener('mouseup', (ue) => { void onDragUp(ue); }, { once: true });
-    return;
-  }
-
-  if (isMJ.value) {
-    const pinHit = hitTestPin(wx, wy);
-    if (pinHit) { startPinDrag(pinHit, e, wx, wy); return; }
-  }
-
-  const hit = hitTestToken(wx, wy);
-  if (hit && isOwnerOf(hit)) { startTokenDrag(hit, e, wx, wy); return; }
-
-  const viewportEl = (e.currentTarget as HTMLElement | null)?.parentElement ?? null;
-  if (viewportEl) startPingTimer(e.clientX, e.clientY, viewportEl);
-  onPointerDown(e);
-}
-function onPointerMoveWrapped(e: MouseEvent) {
-  updatePing(e.clientX, e.clientY);
-  const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
-
-  if (drawingMode.value && isDrawing.value) {
-    continueDrawing(wx, wy);
-  }
-
-  moveRuler(wx, wy);
-
-  // Always update snap/preview on mouse move — Ctrl is only required for clicking/placing
-  onWallMouseMove(wx, wy);
-  hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
-  onPointerMove(e);
-}
-function onPointerUpWrapped(e: MouseEvent) {
-  cancelPing();
-
-  if (drawingMode.value) {
-    finishDrawing(map.currentStage?.id, currentUserId.value ?? '', rulerColor.value);
-  }
-
-  endRuler();
-
-  onPointerUp(e);
-}
-
-async function onGiveClick(e: MouseEvent) {
-  if (!giveModeState.value) return;
-  const { x, y } = screenToWorld(e.clientX, e.clientY);
-  const hit = hitTestToken(x, y);
-  if (hit && hit.character.id !== giveModeState.value.sourceCharacterId) {
-    await inventoryStore.giveItem(giveModeState.value.sourceCharacterId, giveModeState.value.itemId, {
-      targetCharacterId: hit.character.id,
-    });
-  }
-  cancelGive();
-}
-
-// Map click handlers
-async function onMapClick(e: MouseEvent) {
-  if (suppressNextClick) { suppressNextClick = false; return; }
-  const { x, y } = screenToWorld(e.clientX, e.clientY);
-
-  // Select mode: click without Ctrl to select/deselect walls
-  if (wallMode.value === 'select' && isMJ.value) {
-    await onWallClick(x, y);
-    return;
-  }
-  // Draw modes: handled via suppressNextClick in onPointerDownWrapped (Ctrl+click)
-
-  if (placingLight.value && isMJ.value) {
-    editingLight.value = null;
-    pendingLightPos.value = { x, y };
-    lightEditorOpen.value = true;
-    return;
-  }
-
-  if (placingPin.value && isMJ.value) {
-    const pinHit = hitTestPin(x, y);
-    if (!pinHit) {
-      placingPin.value = false;
-      editingPin.value = null;
-      pendingPinPos.value = { x, y };
-      pinEditorOpen.value = true;
-      return;
-    }
-  }
-
-  const pinHit = hitTestPin(x, y);
-  if (pinHit) { onPinClick(pinHit); return; }
-
-  const hit = hitTestToken(x, y);
-  if (hit && isOwnerOf(hit)) { handleSelect(hit.id); }
-  else if (!hit) { handleSmartDeselect(); }
-}
-function onMapDblClick(e: MouseEvent) {
-  const { x, y } = screenToWorld(e.clientX, e.clientY);
-  const hit = hitTestToken(x, y);
-  if (hit && isOwnerOf(hit)) {
-    handleSelect(hit.id);
-    void nextTick(() => { sheetPanelOpen.value = true; });
-  }
-}
-function onMapContextMenu(e: MouseEvent) {
-  const { x, y } = screenToWorld(e.clientX, e.clientY);
-
-  if (wallMode.value && isMJ.value) return; // right-click is pan in all wall modes
-
-  const pinHit = hitTestPin(x, y);
-  if (pinHit && isMJ.value) { onPinEdit(pinHit); return; }
-  const hit = hitTestToken(x, y);
-  if (hit && isOwnerOf(hit)) {
-    radialMenu.value = { token: hit, position: { x: e.clientX, y: e.clientY } };
-  }
-}
-
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
     void document.documentElement.requestFullscreen();
@@ -1049,6 +845,29 @@ const { stageLoading, onStageReady, handleSmartDeselect, clearStageReadyTimeout 
     centerOn,
     fitView,
   );
+
+// Map input router (pointer down/move/up, click, dblclick, contextmenu, give click)
+const {
+  onPointerDownWrapped, onPointerMoveWrapped, onPointerUpWrapped,
+  onMapClick, onMapDblClick, onMapContextMenu, onGiveClick,
+} = useMapInputRouter({
+  onPointerDown, onPointerMove, onPointerUp,
+  rulerMode, rulerColor, startRuler, moveRuler, endRuler,
+  drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
+  wallMode, selectedWallId, onWallClick, onWallMouseMove, startWallDragSetup, snapWallPoint,
+  hitTestPin, startPinDrag, onPinClick, onPinEdit,
+  placingPin, editingPin, pendingPinPos, pinEditorOpen, hoveredPinId,
+  hitTestToken, isOwnerOf, startTokenDrag, handleSelect, handleSmartDeselect,
+  startPingTimer, updatePing, cancelPing,
+  placingLight, editingLight, pendingLightPos, lightEditorOpen,
+  giveModeState, cancelGive, sheetPanelOpen,
+  isMJ, currentUserId, screenToWorld, setSuppressNextClick,
+  consumeSuppressedClick: () => {
+    if (suppressNextClick) { suppressNextClick = false; return true; }
+    return false;
+  },
+  radialMenu, pixiStageRef,
+});
 
 onMounted(async () => {
   const id = (route.params.id as string) || 'campaign-1';
