@@ -209,6 +209,8 @@ check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, 
 const INV = `/campaign/${camp.id}/invite`;
 const memberOf = async (token) => (await st('GET', `/journal/campaign/${camp.id}`, token)) === 200;
 check('Campaign invite: none yet', (await must('GET', INV, gm.token)).token === null);
+check('Campaign invite: unknown campaign refused (403)', (await st('GET', `/campaign/${missingId}/invite`, gm.token)) === 403 && (await st('POST', `/campaign/${missingId}/invite`, gm.token)) === 403);
+check('Campaign invite: unknown token (404)', (await st('POST', `/campaign/join/nope-${run}`, joiner.token)) === 404);
 check('Campaign invite: player cannot read (403)', (await st('GET', INV, player.token)) === 403);
 check('Campaign invite: player cannot create (403)', (await st('POST', INV, player.token)) === 403);
 const t1 = (await must('POST', INV, gm.token)).token;

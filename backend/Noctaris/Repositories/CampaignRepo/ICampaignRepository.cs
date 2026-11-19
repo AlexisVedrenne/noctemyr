@@ -11,6 +11,8 @@ namespace Noctaris.Repositories.CampaignRepo
         Task UpdateCampaignAsync(Campaign world);
         Task DeleteCampaignAsync(Guid id);
         Task AddPlayerAsync(Campaign campaign, User player, CampaignRole role);
+        /// <summary>Inserts a campaign role row (caller checks the user is not already a member).</summary>
+        Task AddMemberAsync(Guid campaignId, Guid userId, CampaignRole role);
         Task RemovePlayerAsync(Guid campaignId, Guid userId);
         Task UpdatePlayerRoleAsync(Guid campaignId, Guid userId, CampaignRole role);
         Task UpdatePlayerProfileAsync(Guid campaignId, Guid userId, string? color, string? pronouns);

@@ -106,6 +106,20 @@ namespace Noctaris.Repositories.CampaignRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task AddMemberAsync(Guid campaignId, Guid userId, CampaignRole role)
+        {
+            _context.CampaignRoles.Add(new CampaignUserRole
+            {
+                Id = Guid.NewGuid(),
+                CampaignId = campaignId,
+                UserId = userId,
+                Name = role,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            });
+            await _context.SaveChangesAsync();
+        }
+
         public async Task AddPlayerAsync(Campaign campaign, User player, CampaignRole role)
         {
             var existing = await _context.CampaignRoles
