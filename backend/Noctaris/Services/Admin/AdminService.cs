@@ -1,11 +1,10 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
-using Noctaris.Data;
 using Noctaris.DTOs.Admin;
 using Noctaris.DTOs.Auth;
 using Noctaris.DTOs.User;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.InvitationRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Services.Auth;
@@ -16,15 +15,15 @@ namespace Noctaris.Services.Admin
     {
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
-        private readonly NoctarisContext _context;
+        private readonly IInvitationRepository _invitationRepository;
         private readonly IMapper _mapper;
         private readonly IAuthService _authService;
 
-        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, NoctarisContext context, IMapper mapper, IAuthService authService)
+        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
-            _context = context;
+            _invitationRepository = invitationRepository;
             _mapper = mapper;
             _authService = authService;
         }
@@ -83,58 +82,33 @@ namespace Noctaris.Services.Admin
 
         public async Task<ICollection<AdminInvitationDto>> GetAllInvitations()
         {
-            var invitations = await _context.Invitations
-                .Include(i => i.CreatedBy)
-                .OrderByDescending(i => i.CreatedAt)
-                .ToListAsync();
-
-            return invitations.Select(i => new AdminInvitationDto
-            {
-                Id = i.Id,
-                Email = i.Email,
-                AssignedRole = i.AssignedRole,
-                Used = i.Used,
-                ExpiresAt = i.ExpiresAt,
-                CreatedAt = i.CreatedAt,
-                CreatedByPseudo = i.CreatedBy?.Pseudo ?? "inconnu"
-            }).ToList();
+            var invitations = await _invitationRepository.FetchAllAsync();
+            return invitations.Select(MapToAdminInvitationDto).ToList();
         }
 
         public async Task RevokeInvitation(Guid invitationId)
         {
-            var invitation = await _context.Invitations.FindAsync(invitationId)
+            var invitation = await _invitationRepository.FetchByIdAsync(invitationId)
                 ?? throw new AppException("Invitation introuvable.", 404);
 
             if (invitation.Used)
                 throw new AppException("Impossible de révoquer une invitation déjà utilisée.", 400);
 
-            _context.Invitations.Remove(invitation);
-            await _context.SaveChangesAsync();
+            await _invitationRepository.DeleteAsync(invitation);
         }
 
         public async Task<AdminInvitationDto> ExtendInvitation(Guid invitationId)
         {
-            var invitation = await _context.Invitations
-                .Include(i => i.CreatedBy)
-                .FirstOrDefaultAsync(i => i.Id == invitationId)
+            var invitation = await _invitationRepository.FetchByIdAsync(invitationId)
                 ?? throw new AppException("Invitation introuvable.", 404);
 
             if (invitation.Used)
                 throw new AppException("Impossible de prolonger une invitation déjà utilisée.", 400);
 
             invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
-            await _context.SaveChangesAsync();
+            await _invitationRepository.UpdateAsync(invitation);
 
-            return new AdminInvitationDto
-            {
-                Id = invitation.Id,
-                Email = invitation.Email,
-                AssignedRole = invitation.AssignedRole,
-                Used = invitation.Used,
-                ExpiresAt = invitation.ExpiresAt,
-                CreatedAt = invitation.CreatedAt,
-                CreatedByPseudo = invitation.CreatedBy?.Pseudo ?? "inconnu"
-            };
+            return MapToAdminInvitationDto(invitation);
         }
 
         public async Task SendPasswordReset(Guid userId)
@@ -144,6 +118,17 @@ namespace Noctaris.Services.Admin
 
             await _authService.ForgotPassword(new ForgotPasswordDto { Email = user.Email });
         }
+
+        private static AdminInvitationDto MapToAdminInvitationDto(Invitation invitation) => new()
+        {
+            Id = invitation.Id,
+            Email = invitation.Email,
+            AssignedRole = invitation.AssignedRole,
+            Used = invitation.Used,
+            ExpiresAt = invitation.ExpiresAt,
+            CreatedAt = invitation.CreatedAt,
+            CreatedByPseudo = invitation.CreatedBy?.Pseudo ?? "inconnu"
+        };
 
         private static AdminUserDto MapToAdminUserDto(User user) => new()
         {
