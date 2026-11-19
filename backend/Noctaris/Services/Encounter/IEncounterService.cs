@@ -7,8 +7,8 @@ namespace Noctaris.Services.Encounter
     {
         Task<IEnumerable<EncounterTemplateDto>> GetByCampaignAsync(Guid campaignId, Guid requestingUserId);
         Task<EncounterTemplateDto> CreateAsync(Guid campaignId, Guid requestingUserId, CreateEncounterTemplateDto dto);
-        Task<EncounterTemplateDto> UpdateAsync(Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto);
-        Task DeleteAsync(Guid templateId, Guid requestingUserId);
-        Task<IEnumerable<TokenDto>> SpawnAsync(Guid templateId, Guid requestingUserId, SpawnEncounterDto dto, string clientId);
+        Task<EncounterTemplateDto> UpdateAsync(Guid campaignId, Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto);
+        Task DeleteAsync(Guid campaignId, Guid templateId, Guid requestingUserId);
+        Task<IEnumerable<TokenDto>> SpawnAsync(Guid campaignId, Guid templateId, Guid requestingUserId, SpawnEncounterDto dto, string clientId);
     }
 }

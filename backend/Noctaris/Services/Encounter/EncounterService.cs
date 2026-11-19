@@ -34,6 +34,27 @@ namespace Noctaris.Services.Encounter
             _tokens = tokens;
         }
 
+        /// <summary>
+        /// Loads a template of <paramref name="campaignId"/> (404 for a template of another campaign, so the
+        /// campaign in the route is the one changed) and checks the user is its GM.
+        /// </summary>
+        private async Task<EncounterTemplate> LoadTemplateAsGmAsync(Guid campaignId, Guid templateId, Guid userId)
+        {
+            var template = await _repo.FetchByIdAsync(templateId);
+            if (template is null || template.CampaignId != campaignId)
+                throw new AppException("Template introuvable.", 404);
+
+            await _access.EnsureGameMasterAsync(campaignId, userId);
+            return template;
+        }
+
+        /// <summary>A template only references characters of its own campaign.</summary>
+        private async Task EnsureEntriesInCampaignAsync(Guid campaignId, IEnumerable<CreateEncounterTemplateEntryDto> entries)
+        {
+            if (!await _characters.AllInCampaignAsync(entries.Select(e => e.CharacterId), campaignId))
+                throw new AppException("Personnage introuvable dans cette campagne.", 400);
+        }
+
         public async Task<IEnumerable<EncounterTemplateDto>> GetByCampaignAsync(Guid campaignId, Guid requestingUserId)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
@@ -44,6 +65,7 @@ namespace Noctaris.Services.Encounter
         public async Task<EncounterTemplateDto> CreateAsync(Guid campaignId, Guid requestingUserId, CreateEncounterTemplateDto dto)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
+            await EnsureEntriesInCampaignAsync(campaignId, dto.Entries);
 
             var template = new EncounterTemplate
             {
@@ -69,12 +91,10 @@ namespace Noctaris.Services.Encounter
             return _mapper.Map<EncounterTemplateDto>(reloaded);
         }
 
-        public async Task<EncounterTemplateDto> UpdateAsync(Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto)
+        public async Task<EncounterTemplateDto> UpdateAsync(Guid campaignId, Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto)
         {
-            var template = await _repo.FetchByIdAsync(templateId)
-                ?? throw new AppException("Template introuvable.", 404);
-
-            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
+            var template = await LoadTemplateAsGmAsync(campaignId, templateId, requestingUserId);
+            await EnsureEntriesInCampaignAsync(campaignId, dto.Entries);
 
             template.Name = dto.Name;
 
@@ -95,24 +115,24 @@ namespace Noctaris.Services.Encounter
             return _mapper.Map<EncounterTemplateDto>(reloaded);
         }
 
-        public async Task DeleteAsync(Guid templateId, Guid requestingUserId)
+        public async Task DeleteAsync(Guid campaignId, Guid templateId, Guid requestingUserId)
         {
-            var template = await _repo.FetchByIdAsync(templateId)
-                ?? throw new AppException("Template introuvable.", 404);
-
-            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
+            await LoadTemplateAsGmAsync(campaignId, templateId, requestingUserId);
             await _repo.DeleteAsync(templateId);
         }
 
-        public async Task<IEnumerable<TokenDto>> SpawnAsync(Guid templateId, Guid requestingUserId, SpawnEncounterDto dto, string clientId)
+        public async Task<IEnumerable<TokenDto>> SpawnAsync(Guid campaignId, Guid templateId, Guid requestingUserId, SpawnEncounterDto dto, string clientId)
         {
-            var template = await _repo.FetchByIdAsync(templateId)
-                ?? throw new AppException("Template introuvable.", 404);
+            var template = await LoadTemplateAsGmAsync(campaignId, templateId, requestingUserId);
 
-            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
+            // Tokens only land on a stage of the template's campaign.
+            var stage = await _maps.FetchMapStageAsync(dto.StageId);
+            if (stage is null || stage.Map?.Campaign?.Id != campaignId)
+                throw new AppException("Scène introuvable dans cette campagne.", 400);
 
-            var stage = await _maps.FetchMapStageAsync(dto.StageId)
-                ?? throw new AppException("Stage introuvable.", 404);
+            // Templates saved before the entry check could still point at another campaign's characters.
+            if (!await _characters.AllInCampaignAsync(template.Entries.Select(e => e.CharacterId), campaignId))
+                throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
             var gridSize = stage.Map?.GridSize ?? 80;
 

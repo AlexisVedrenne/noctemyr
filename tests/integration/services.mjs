@@ -76,6 +76,12 @@ await must('PUT', `/campaign/${camp.id}/status`, gm.token, { status: 'Active' })
 const typeId = (await must('POST', '/characterType', admin.token, { name: `SvType-${run}` })).id;
 const goblin = (await must('POST', '/character', gm.token, { name: 'SvGob', type: { id: typeId }, campaign: { id: camp.id } })).dto;
 const missingId = randomUUID();
+// A campaign the GM is not part of: for the cross-campaign checks.
+const fWorld = await must('POST', '/world', admin.token, { name: 'SVFW', description: 'd', owner: { id: admin.user.id } });
+const fCamp = await must('POST', '/campaign', admin.token, { name: 'SVFC', description: 'd', world: { id: fWorld.id }, worldId: fWorld.id, tags: '', gameSystemKey: 'simple-jdr' });
+await must('POST', '/map', admin.token, { name: 'SVFM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: fCamp.id } });
+const fStageId = (await must('GET', `/map/${fCamp.id}/all`, admin.token))[0].stages[0].id;
+const fChar = (await must('POST', '/character', admin.token, { name: 'SvForeign', type: { id: typeId }, campaign: { id: fCamp.id } })).dto;
 console.log('setup ok', { campaign: camp.id, stage: stageId });
 
 // ---------- admin: users ----------
@@ -185,6 +191,17 @@ const listed = await must('GET', ENC, gm.token);
 check('Encounter: GM lists it', listed.some((t) => t.id === tplId && t.entries[0].count === 3));
 const spawned = await http('POST', `${ENC}/${tplId}/spawn`, gm.token, { stageId, originX: 100, originY: 100 });
 check('Encounter: spawn creates count tokens', spawned.status === 200 && spawned.data.length === 3);
+check('Encounter: spawn on another campaign’s stage refused (400)',
+  (await st('POST', `${ENC}/${tplId}/spawn`, gm.token, { stageId: fStageId, originX: 0, originY: 0 })) === 400
+  && !(await must('GET', `/token/all/stage/${fStageId}`, admin.token)).length);
+const foreignEntry = { name: 'x', entries: [{ characterId: fChar.id, offsetX: 0, offsetY: 0, count: 1 }] };
+check('Encounter: create with another campaign’s character refused (400)', (await st('POST', ENC, gm.token, foreignEntry)) === 400);
+check('Encounter: update with another campaign’s character refused (400)', (await st('PUT', `${ENC}/${tplId}`, gm.token, foreignEntry)) === 400);
+const fENC = `/campaign/${fCamp.id}/encounter-templates`;
+check('Encounter: template reached through another campaign route (404)',
+  (await st('PUT', `${fENC}/${tplId}`, admin.token, tplBody('x', 1))) === 404
+  && (await st('POST', `${fENC}/${tplId}/spawn`, admin.token, { stageId: fStageId, originX: 0, originY: 0 })) === 404
+  && (await st('DELETE', `${fENC}/${tplId}`, admin.token)) === 404);
 check('Encounter: GM deletes (204)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 204 && !(await must('GET', ENC, gm.token)).some((t) => t.id === tplId));
 check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 404);
 

@@ -39,7 +39,7 @@ namespace Noctaris.Controllers
         public async Task<IActionResult> Update([FromRoute] Guid campaignId, [FromRoute] Guid templateId, [FromBody] CreateEncounterTemplateDto dto)
         {
             var userId = GetUserId();
-            var result = await _encounterService.UpdateAsync(templateId, userId, dto);
+            var result = await _encounterService.UpdateAsync(campaignId, templateId, userId, dto);
             return Ok(result);
         }
 
@@ -47,7 +47,7 @@ namespace Noctaris.Controllers
         public async Task<IActionResult> Delete([FromRoute] Guid campaignId, [FromRoute] Guid templateId)
         {
             var userId = GetUserId();
-            await _encounterService.DeleteAsync(templateId, userId);
+            await _encounterService.DeleteAsync(campaignId, templateId, userId);
             return NoContent();
         }
 
@@ -56,7 +56,7 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _encounterService.SpawnAsync(templateId, userId, dto, clientId);
+            var result = await _encounterService.SpawnAsync(campaignId, templateId, userId, dto, clientId);
             return Ok(result);
         }
 
