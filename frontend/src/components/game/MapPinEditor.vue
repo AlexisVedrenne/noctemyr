@@ -184,15 +184,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onBeforeUnmount, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { useEditor, EditorContent } from '@tiptap/vue-3';
-import StarterKit from '@tiptap/starter-kit';
+import { ref, watch, computed } from 'vue';
+import { EditorContent } from '@tiptap/vue-3';
+import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
 import MediaUploader from '../media/MediaUploader.vue';
 
-const { t } = useI18n();
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -227,52 +225,7 @@ const form = ref({
   folder: undefined as string | undefined,
 });
 
-const editor = useEditor({
-  extensions: [StarterKit],
-  content: '',
-  editorProps: {
-    attributes: { class: 'tiptap-content' },
-  },
-});
-
-const toolbarActions = computed(() => [
-  {
-    icon: 'mdi-format-bold',
-    label: t('game.journalPanel.toolbar.bold'),
-    active: () => editor.value?.isActive('bold'),
-    command: () => editor.value?.chain().focus().toggleBold().run(),
-  },
-  {
-    icon: 'mdi-format-italic',
-    label: t('game.journalPanel.toolbar.italic'),
-    active: () => editor.value?.isActive('italic'),
-    command: () => editor.value?.chain().focus().toggleItalic().run(),
-  },
-  {
-    icon: 'mdi-format-list-bulleted',
-    label: t('game.journalPanel.toolbar.list'),
-    active: () => editor.value?.isActive('bulletList'),
-    command: () => editor.value?.chain().focus().toggleBulletList().run(),
-  },
-  {
-    icon: 'mdi-format-list-numbered',
-    label: t('game.journalPanel.toolbar.orderedList'),
-    active: () => editor.value?.isActive('orderedList'),
-    command: () => editor.value?.chain().focus().toggleOrderedList().run(),
-  },
-  {
-    icon: 'mdi-format-quote-close',
-    label: t('game.journalPanel.toolbar.blockquote'),
-    active: () => editor.value?.isActive('blockquote'),
-    command: () => editor.value?.chain().focus().toggleBlockquote().run(),
-  },
-  {
-    icon: 'mdi-minus',
-    label: t('game.journalPanel.toolbar.hr'),
-    active: () => false,
-    command: () => editor.value?.chain().focus().setHorizontalRule().run(),
-  },
-]);
+const { editor, toolbarActions } = useRichTextEditor({ mdiIcons: true });
 
 watch(
   () => props.pin,
@@ -376,9 +329,6 @@ function onCancel() {
   open.value = false;
 }
 
-onBeforeUnmount(() => {
-  editor.value?.destroy();
-});
 </script>
 
 <style scoped>

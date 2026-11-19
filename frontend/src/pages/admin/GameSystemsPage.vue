@@ -187,9 +187,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { useEditor, EditorContent } from '@tiptap/vue-3';
-import StarterKit from '@tiptap/starter-kit';
+import { ref, computed, onMounted } from 'vue';
+import { EditorContent } from '@tiptap/vue-3';
+import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import { markdownToHtml } from 'src/utils/markdownToHtml';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
@@ -212,24 +212,8 @@ const sortedSystems = computed(() =>
   [...store.systems].sort((a, b) => a.sortOrder - b.sortOrder)
 );
 
-const rulesEditor = useEditor({
-  extensions: [StarterKit],
-  content: '',
-  editorProps: { attributes: { class: 'tiptap-content', spellcheck: 'false' } },
-});
+const { editor: rulesEditor, toolbarActions } = useRichTextEditor({ headings: true, spellcheck: false });
 
-const toolbarActions = computed(() => [
-  { icon: 'format_bold',           label: 'Gras',              active: () => rulesEditor.value?.isActive('bold'),                      command: () => rulesEditor.value?.chain().focus().toggleBold().run() },
-  { icon: 'format_italic',         label: 'Italique',          active: () => rulesEditor.value?.isActive('italic'),                    command: () => rulesEditor.value?.chain().focus().toggleItalic().run() },
-  { icon: 'title',                 label: 'Titre H1',          active: () => rulesEditor.value?.isActive('heading', { level: 1 }),     command: () => rulesEditor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
-  { icon: 'text_fields',           label: 'Titre H2',          active: () => rulesEditor.value?.isActive('heading', { level: 2 }),     command: () => rulesEditor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
-  { icon: 'format_list_bulleted',  label: 'Liste',             active: () => rulesEditor.value?.isActive('bulletList'),                command: () => rulesEditor.value?.chain().focus().toggleBulletList().run() },
-  { icon: 'format_list_numbered',  label: 'Liste numérotée',   active: () => rulesEditor.value?.isActive('orderedList'),               command: () => rulesEditor.value?.chain().focus().toggleOrderedList().run() },
-  { icon: 'format_quote',          label: 'Citation',          active: () => rulesEditor.value?.isActive('blockquote'),                command: () => rulesEditor.value?.chain().focus().toggleBlockquote().run() },
-  { icon: 'horizontal_rule',       label: 'Séparateur',        active: () => false,                                                    command: () => rulesEditor.value?.chain().focus().setHorizontalRule().run() },
-]);
-
-onBeforeUnmount(() => rulesEditor.value?.destroy());
 
 async function patchField(sys: GameSystemDto, field: 'isVisible' | 'isDeprecated', value: boolean) {
   updating.value = sys.id;

@@ -83,14 +83,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { useEditor, EditorContent } from '@tiptap/vue-3';
-import StarterKit from '@tiptap/starter-kit';
+import { ref } from 'vue';
+import { EditorContent } from '@tiptap/vue-3';
+import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
 import { useScreen } from 'src/composables/useScreen';
 
-const { t } = useI18n();
 const { isMobile } = useScreen();
 
 const props = defineProps<{
@@ -112,29 +110,12 @@ const form = ref({
   order: props.initial?.order ?? 0,
 });
 
-const editor = useEditor({
-  extensions: [StarterKit],
+const { editor, toolbarActions } = useRichTextEditor({
   content: props.initial?.content ?? '',
-  editorProps: {
-    attributes: {
-      class: 'tiptap-content',
-      spellcheck: 'false',
-    },
-  },
+  headings: true,
+  spellcheck: false,
 });
 
-const toolbarActions = computed(() => [
-  { icon: 'format_bold', label: t('lore.editor.toolbar.bold'), active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
-  { icon: 'format_italic', label: t('lore.editor.toolbar.italic'), active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
-  { icon: 'title', label: t('lore.editor.toolbar.h1'), active: () => editor.value?.isActive('heading', { level: 1 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
-  { icon: 'text_fields', label: t('lore.editor.toolbar.h2'), active: () => editor.value?.isActive('heading', { level: 2 }), command: () => editor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
-  { icon: 'format_list_bulleted', label: t('lore.editor.toolbar.list'), active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
-  { icon: 'format_list_numbered', label: t('lore.editor.toolbar.orderedList'), active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
-  { icon: 'format_quote', label: t('lore.editor.toolbar.blockquote'), active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
-  { icon: 'horizontal_rule', label: t('lore.editor.toolbar.hr'), active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
-]);
-
-onBeforeUnmount(() => editor.value?.destroy());
 
 function addTag() {
   const tag = tagInput.value.trim().replace(/,/g, '');

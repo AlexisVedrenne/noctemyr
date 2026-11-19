@@ -133,10 +133,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { useEditor, EditorContent } from '@tiptap/vue-3';
-import StarterKit from '@tiptap/starter-kit';
+import { ref } from 'vue';
+import { EditorContent } from '@tiptap/vue-3';
+import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 
 const props = defineProps<{
@@ -149,7 +148,6 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-const { t } = useI18n();
 const saving = ref(false);
 const editorFocused = ref(false);
 
@@ -160,24 +158,12 @@ const form = ref({
   isPublic: props.initial?.isPublic ?? false,
 });
 
-const editor = useEditor({
-  extensions: [StarterKit],
+const { editor, toolbarActions } = useRichTextEditor({
   content: props.initial?.description ?? '',
-  editorProps: { attributes: { class: 'tiptap-content' } },
   onFocus: () => { editorFocused.value = true; },
   onBlur: () => { editorFocused.value = false; },
 });
 
-const toolbarActions = computed(() => [
-  { icon: 'format_bold', label: t('lore.editor.toolbar.bold'), active: () => editor.value?.isActive('bold'), command: () => editor.value?.chain().focus().toggleBold().run() },
-  { icon: 'format_italic', label: t('lore.editor.toolbar.italic'), active: () => editor.value?.isActive('italic'), command: () => editor.value?.chain().focus().toggleItalic().run() },
-  { icon: 'format_list_bulleted', label: t('timeline.editor.toolbar.bulletList'), active: () => editor.value?.isActive('bulletList'), command: () => editor.value?.chain().focus().toggleBulletList().run() },
-  { icon: 'format_list_numbered', label: t('lore.editor.toolbar.orderedList'), active: () => editor.value?.isActive('orderedList'), command: () => editor.value?.chain().focus().toggleOrderedList().run() },
-  { icon: 'format_quote', label: t('lore.editor.toolbar.blockquote'), active: () => editor.value?.isActive('blockquote'), command: () => editor.value?.chain().focus().toggleBlockquote().run() },
-  { icon: 'horizontal_rule', label: t('lore.editor.toolbar.hr'), active: () => false, command: () => editor.value?.chain().focus().setHorizontalRule().run() },
-]);
-
-onBeforeUnmount(() => editor.value?.destroy());
 
 function onSubmit() {
   if (!form.value.title.trim()) return;
