@@ -33,7 +33,6 @@
             :game-system-key="campaign.currentCampaign?.gameSystemKey ?? null"
             :campaign-id="campaign.currentCampaignId"
             :in-combat="combatStore.hasActiveSession"
-            :is-my-turn="isMyTurn"
             :target="null"
           />
           <div v-else class="mob-empty">
