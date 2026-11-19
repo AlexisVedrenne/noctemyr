@@ -37,7 +37,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 Controllers/     → 24 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
 Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (cartes, scènes, jour/nuit, météo) + Map/WallService, LightService, PortalService (découpés nov. 2026), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
 GameSystems/     → IGameSystem, GameSystemRegistry, SimpleJdr / Vestigia / LesCendres GameSystem
-Repositories/    → Couche data access (pattern Repository)
+Repositories/    → Couche data access (pattern Repository) — les services n'utilisent pas `NoctarisContext` directement. Exceptions assumées : `MapExportService` (transaction unique sur tout l'import), `CampaignAccessService`, `RealtimeNotifier` ; `GameSystemController` reste à migrer
 Entities/        → 41 entités EF Core
 DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
