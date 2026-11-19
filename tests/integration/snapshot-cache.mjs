@@ -24,7 +24,12 @@ const gm = await http('POST', '/auth/login', null, { pseudo: 'ts-gm', password: 
 const camps = await http('GET', '/campaign/all', gm.token);
 const list = camps?.owned ?? [];
 const camp = list.find((c) => c.name === 'TSC') ?? list[0];
-const stageId = (await http('GET', `/map/${camp.id}/all`, gm.token))[0].stages[0].id;
+// A stage that has tokens: token-sheet.mjs also imports maps, and the map order is not fixed.
+let stageId = null;
+for (const st of (await http('GET', `/map/${camp.id}/all`, gm.token)).flatMap((m) => m.stages ?? [])) {
+  if ((await http('GET', `/token/all/stage/${st.id}`, gm.token)).length) { stageId = st.id; break; }
+}
+if (!stageId) throw new Error('No stage with tokens in the ts-gm campaign (run token-sheet.mjs first).');
 
 const conn = new signalR.HubConnectionBuilder().withUrl(`${BASE}/hubs/game`, { accessTokenFactory: () => gm.token }).configureLogging(signalR.LogLevel.None).build();
 await conn.start();
