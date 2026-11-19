@@ -987,6 +987,9 @@ export default {
     },
     playlistPanel: {
       tooltipNew: 'New playlist',
+      deleteConfirmTitle: 'Delete playlist',
+      deleteConfirmMsg: 'Delete "{name}" and its {count} track(s)? This cannot be undone.',
+      deleteConfirmBtn: 'Delete',
       nowPlayingLabel: 'Now playing',
       noTrackTitle: 'Untitled track',
       loopTrackBadge: '↻ track',

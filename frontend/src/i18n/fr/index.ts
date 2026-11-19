@@ -988,6 +988,9 @@ export default {
     },
     playlistPanel: {
       tooltipNew: 'Nouvelle playlist',
+      deleteConfirmTitle: 'Supprimer la playlist',
+      deleteConfirmMsg: 'Supprimer « {name} » et ses {count} piste(s) ? Cette action est définitive.',
+      deleteConfirmBtn: 'Supprimer',
       nowPlayingLabel: 'En lecture',
       noTrackTitle: 'Piste sans titre',
       loopTrackBadge: '↻ piste',
