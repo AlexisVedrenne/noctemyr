@@ -85,9 +85,7 @@ namespace Noctaris.Services.Encounter
 
             template.Name = dto.Name;
 
-            _context.EncounterTemplateEntries.RemoveRange(template.Entries);
-
-            template.Entries = dto.Entries.Select(e => new EncounterTemplateEntry
+            var newEntries = dto.Entries.Select(e => new EncounterTemplateEntry
             {
                 Id = Guid.NewGuid(),
                 TemplateId = templateId,
@@ -97,7 +95,7 @@ namespace Noctaris.Services.Encounter
                 Count = Math.Max(1, e.Count),
             }).ToList();
 
-            var updated = await _repo.UpdateAsync(template);
+            var updated = await _repo.UpdateAsync(template, newEntries);
             var reloaded = await _repo.FetchByIdAsync(updated.Id)
                 ?? throw new AppException("Erreur lors de la mise à jour.", 500);
 

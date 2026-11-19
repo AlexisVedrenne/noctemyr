@@ -36,10 +36,14 @@ namespace Noctaris.Repositories.EncounterRepo
             return template;
         }
 
-        public async Task<EncounterTemplate> UpdateAsync(EncounterTemplate template)
+        public async Task<EncounterTemplate> UpdateAsync(EncounterTemplate template, ICollection<EncounterTemplateEntry> newEntries)
         {
+            // The template is tracked: its own changes are picked up by SaveChanges. The new entries
+            // are added explicitly — their Id is set client-side, so Update() saw them as existing
+            // rows and issued UPDATEs that matched nothing (concurrency exception, 500).
+            _context.EncounterTemplateEntries.RemoveRange(template.Entries);
+            _context.EncounterTemplateEntries.AddRange(newEntries);
             template.UpdatedAt = DateTime.UtcNow;
-            _context.EncounterTemplates.Update(template);
             await _context.SaveChangesAsync();
             return template;
         }
