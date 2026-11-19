@@ -81,6 +81,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("lightAnimation")]
         public string LightAnimation { get; set; } = "none";
 
+        // Cells: a lit token is visible to viewers within this range (useVision), so it must ride on the token.
+        [JsonPropertyName("lightVisibilityRange")]
+        public double LightVisibilityRange { get; set; } = 0;
+
         // Affichage
         [JsonPropertyName("hideNameForPlayers")]
         public bool HideNameForPlayers { get; set; } = false;

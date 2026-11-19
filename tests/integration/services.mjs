@@ -222,14 +222,18 @@ check('Encounter: template reached through another campaign route (404)',
 check('Encounter: GM deletes (204)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 204 && !(await must('GET', ENC, gm.token)).some((t) => t.id === tplId));
 check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 404);
 
-// ---------- character DTO wire format ----------
+// ---------- character DTO wire format (vision mode, light visibility range) ----------
 {
-  const body = { ...goblin, type: { id: typeId }, visionMode: 'darkvision' };
+  const body = { ...goblin, type: { id: typeId }, visionMode: 'darkvision', lightEnabled: true, lightVisibilityRange: 4 };
   delete body.VisionMode;
   await must('PUT', '/character', gm.token, body);
   const ch = await must('GET', `/character/${goblin.id}`, gm.token);
   const c = ch.dto ?? ch;
   check('Character DTO: visionMode sent in camelCase', c.visionMode === 'darkvision' && !('VisionMode' in c), JSON.stringify({ visionMode: c.visionMode, VisionMode: c.VisionMode }));
+  const tok = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === goblin.id);
+  check('Token DTO: character carries visionMode and lightVisibilityRange',
+    tok?.character?.visionMode === 'darkvision' && tok?.character?.lightVisibilityRange === 4,
+    JSON.stringify({ visionMode: tok?.character?.visionMode, lightVisibilityRange: tok?.character?.lightVisibilityRange }));
 }
 
 // ---------- campaign invitation link ----------
