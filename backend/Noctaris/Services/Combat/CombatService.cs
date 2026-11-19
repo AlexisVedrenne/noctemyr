@@ -1,10 +1,10 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
-using Noctaris.Data;
 using Noctaris.DTOs.Combat;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.CombatRepo;
+using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 
@@ -15,15 +15,18 @@ namespace Noctaris.Services.Combat
         private readonly ICombatRepository _repo;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
-        private readonly NoctarisContext _context;
+        private readonly ICharacterRepository _characters;
+        private readonly ITokenRepository _tokens;
         private readonly ICampaignAccessService _access;
 
-        public CombatService(ICombatRepository repo, IMapper mapper, IRealtimeNotifier realtime, NoctarisContext context, ICampaignAccessService access)
+        public CombatService(ICombatRepository repo, IMapper mapper, IRealtimeNotifier realtime,
+            ICharacterRepository characters, ITokenRepository tokens, ICampaignAccessService access)
         {
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
-            _context = context;
+            _characters = characters;
+            _tokens = tokens;
             _access = access;
         }
 
@@ -93,7 +96,7 @@ namespace Noctaris.Services.Combat
             var session = await LoadSessionAsGmAsync(campaignId, sessionId, requestingUserId);
 
             if (dto.CharacterId is Guid characterId
-                && !await _context.Characters.AnyAsync(c => c.Id == characterId && c.Campaign.Id == campaignId))
+                && !await _characters.ExistsInCampaignAsync(characterId, campaignId))
                 throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
             var maxOrder = session.Participants.Any()
@@ -160,18 +163,15 @@ namespace Noctaris.Services.Combat
 
         public async Task<CombatSessionDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, JoinCombatDto dto, string clientId)
         {
-            var session = await _context.CombatSessions
-                .Include(s => s.Participants)
-                .FirstOrDefaultAsync(s => s.Id == sessionId && s.CampaignId == campaignId)
-                ?? throw new AppException("Session de combat introuvable.", 404);
+            var session = await _repo.FetchByIdAsync(sessionId);
+            if (session is null || session.CampaignId != campaignId)
+                throw new AppException("Session de combat introuvable.", 404);
 
             if (session.Status != CombatStatus.Active)
                 throw new AppException("La session de combat n'est plus active.", 409);
 
             // The token must be on a map of this campaign: no pulling a token (and its name) from elsewhere.
-            var token = await _context.Tokens
-                .Include(t => t.Character)
-                .SingleOrDefaultAsync(t => t.Id == dto.TokenId && t.Stage.Map.Campaign.Id == campaignId)
+            var token = await _tokens.FetchTokenInCampaignAsync(dto.TokenId, campaignId)
                 ?? throw new AppException("Token introuvable.", 404);
 
             // GM, or member owning the token while the campaign is Active.
@@ -190,7 +190,7 @@ namespace Noctaris.Services.Combat
             if (session.Participants.Count > 0 && session.CurrentTurnIndex >= insertPos)
                 session.CurrentTurnIndex++;
 
-            _context.CombatParticipants.Add(new CombatParticipant
+            await _repo.JoinAsync(session, new CombatParticipant
             {
                 Id = Guid.NewGuid(),
                 CombatSessionId = sessionId,
@@ -205,9 +205,6 @@ namespace Noctaris.Services.Combat
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
             });
-
-            session.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
             var updatedSession = _mapper.Map<CombatSessionDto>(session);
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);

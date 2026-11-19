@@ -5,6 +5,7 @@ namespace Noctaris.Repositories.CharacterRepo
     public interface ICharacterRepository
     {
         Task<Character?> FetchCharacterByIdAsync(Guid id);
+        Task<bool> ExistsInCampaignAsync(Guid characterId, Guid campaignId);
         Task<Character> CreateCharacterAsync(Character character);
         Task<ICollection<Character>> FetchAllByIdUserAsync(Guid id);
         Task UpdateCharacterAsync(Character character);

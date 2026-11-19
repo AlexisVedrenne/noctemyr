@@ -61,6 +61,13 @@ namespace Noctaris.Repositories.CombatRepo
             }
         }
 
+        public async Task JoinAsync(CombatSession session, CombatParticipant participant)
+        {
+            _context.CombatParticipants.Add(participant);
+            session.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<CombatParticipant?> FetchParticipantByIdAsync(Guid id)
         {
             return await _context.CombatParticipants

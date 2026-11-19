@@ -13,6 +13,13 @@ namespace Noctaris.Repositories.TokenRepo
             _context = context;
         }
 
+        public async Task<Token?> FetchTokenInCampaignAsync(Guid tokenId, Guid campaignId)
+        {
+            return await _context.Tokens
+                .Include(t => t.Character)
+                .SingleOrDefaultAsync(t => t.Id == tokenId && t.Stage.Map.Campaign.Id == campaignId);
+        }
+
         public async Task<Token> FetchTokenByIdAsync(Guid id)
         {
             return await _context.Tokens

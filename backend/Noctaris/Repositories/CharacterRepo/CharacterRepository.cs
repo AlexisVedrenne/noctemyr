@@ -14,6 +14,11 @@ namespace Noctaris.Repositories.CharacterRepo
             _context = context;
         }
 
+        public async Task<bool> ExistsInCampaignAsync(Guid characterId, Guid campaignId)
+        {
+            return await _context.Characters.AnyAsync(c => c.Id == characterId && c.Campaign.Id == campaignId);
+        }
+
         public async Task<Character?> FetchCharacterByIdAsync(Guid id)
         {
             return await _context.Characters.Include(c=>c.Owner)
