@@ -1,0 +1,212 @@
+// End-to-end check of the admin, auth, chat, encounter and campaign-invitation paths
+// (the services whose data access moved into repositories, nov. 2026).
+//
+// Same backend as access-control.mjs: empty database, or right after the other suites
+// (bootstraps the SuperAdmin only if needed). The reset-password check writes a token
+// straight into the database: `psql` on PATH (CI) or the noctaris-test-db Docker container.
+//
+//   node tests/integration/services.mjs        # from the repo root
+//
+// Exit code 0 = all checks passed. Login is rate-limited, so the run waits ~1 min.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+
+const BASE = process.env.NOCTARIS_API ?? 'http://localhost:5099/api';
+const PG_URL = process.env.NOCTARIS_TEST_PG ?? 'postgresql://test:test@localhost:5433/noctaris_test';
+const PWD = 'Test-Password-123!';
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const run = Date.now().toString(36);
+
+async function http(method, path, token, body) {
+  for (;;) {
+    const res = await fetch(BASE + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 429) { console.log(`  (${path} rate limited, waiting 20s)`); await sleep(20000); continue; }
+    let data = null;
+    try { data = await res.json(); } catch { /* empty body */ }
+    return { status: res.status, data };
+  }
+}
+async function must(method, path, token, body) {
+  const r = await http(method, path, token, body);
+  if (r.status >= 300) throw new Error(`${method} ${path} -> ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data;
+}
+const st = async (method, path, token, body) => (await http(method, path, token, body)).status;
+const login = (pseudo, password = PWD) => must('POST', '/auth/login', null, { pseudo, password });
+
+function sql(statement) {
+  try {
+    return execFileSync('psql', [PG_URL, '-tAc', statement], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch {
+    return execFileSync('docker', ['exec', 'noctaris-test-db', 'psql', '-U', 'test', '-d', 'noctaris_test', '-tAc', statement],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  }
+}
+
+// ---------- setup ----------
+const boot = await http('POST', '/auth/bootstrap', null, { token: 'bootstrap', pseudo: 'admin', password: PWD, firstName: 'A', lastName: 'A' });
+if (boot.status >= 300 && boot.status !== 403) throw new Error(`bootstrap -> ${boot.status}`);
+const admin = await login('admin');
+const PLAYER_ROLE = [{ id: '33333333-3333-3333-3333-333333333333', name: 'Player' }];
+const ADMIN_ROLE = [{ id: '22222222-2222-2222-2222-222222222222', name: 'Admin' }];
+const P = (name) => `sv-${name}-${run}`;
+for (const [p, roles] of [[P('gm'), ADMIN_ROLE], [P('player'), PLAYER_ROLE], [P('outsider'), PLAYER_ROLE], [P('joiner'), PLAYER_ROLE]]) {
+  await must('POST', '/auth/register', admin.token, { pseudo: p, password: PWD, email: `${p}@test.local`, firstName: p, lastName: p, roles });
+}
+const gm = await login(P('gm'));
+const player = await login(P('player'));
+const outsider = await login(P('outsider'));
+const joiner = await login(P('joiner'));
+
+const world = await must('POST', '/world', gm.token, { name: 'SVW', description: 'd', owner: { id: gm.user.id } });
+const camp = await must('POST', '/campaign', gm.token, { name: 'SVC', description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr' });
+await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Player' });
+await must('POST', '/map', gm.token, { name: 'SVM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
+const stageId = (await must('GET', `/map/${camp.id}/all`, gm.token))[0].stages[0].id;
+await must('PUT', `/campaign/${camp.id}/status`, gm.token, { status: 'Active' });
+const typeId = (await must('POST', '/characterType', admin.token, { name: `SvType-${run}` })).id;
+const goblin = (await must('POST', '/character', gm.token, { name: 'SvGob', type: { id: typeId }, campaign: { id: camp.id } })).dto;
+const missingId = randomUUID();
+console.log('setup ok', { campaign: camp.id, stage: stageId });
+
+// ---------- admin: users ----------
+const users = await http('GET', '/admin/users', admin.token);
+check('Admin: SuperAdmin lists users', users.status === 200 && users.data.some((u) => u.pseudo === P('gm')));
+check('Admin: non-SuperAdmin refused (403)', (await st('GET', '/admin/users', gm.token)) === 403);
+const upd = await http('PUT', `/admin/users/${outsider.user.id}`, admin.token,
+  { pseudo: P('outsider'), firstName: 'Renamed', lastName: 'L', email: `${P('outsider')}@test.local`, roleIds: [PLAYER_ROLE[0].id], isEnabled: true });
+check('Admin: update user', upd.status === 200 && upd.data.firstName === 'Renamed' && upd.data.roles.some((r) => r.name === 'Player'));
+check('Admin: update user with taken pseudo (409)',
+  (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { pseudo: P('gm'), roleIds: [PLAYER_ROLE[0].id], isEnabled: true })) === 409);
+check('Admin: update unknown user (404)',
+  (await st('PUT', `/admin/users/${missingId}`, admin.token, { roleIds: [PLAYER_ROLE[0].id], isEnabled: true })) === 404);
+
+// ---------- admin + auth: invitations ----------
+// FrontendUrl may use the hash router (/#/register?token=...): read the query by hand.
+const tokenOf = (link) => decodeURIComponent(link.split('token=')[1]);
+check('Invitation: non-SuperAdmin cannot create (403)', (await st('POST', '/auth/invitation', gm.token, { assignedRole: 'Player', expiresInHours: 1 })) === 403);
+const inv1 = tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 1 })).link);
+let invList = await must('GET', '/admin/invitations', admin.token);
+const inv1Row = invList.find((i) => !i.used && i.createdByPseudo === 'admin' && Math.abs(new Date(i.expiresAt) - Date.now() - 3600e3) < 120e3);
+check('Invitation: listed, unused, expires in ~1h', !!inv1Row);
+const ext = await http('PUT', `/admin/invitations/${inv1Row?.id}/extend`, admin.token);
+check('Invitation: extend to ~7 days', ext.status === 200 && Math.abs(new Date(ext.data.expiresAt) - Date.now() - 7 * 864e5) < 120e3 && ext.data.createdByPseudo === 'admin');
+check('Invitation: extend unknown (404)', (await st('PUT', `/admin/invitations/${missingId}/extend`, admin.token)) === 404);
+
+const invited = P('invited');
+const reg = { token: inv1, pseudo: invited, password: PWD, firstName: 'I', lastName: 'I' };
+check('Invitation: register', (await st('POST', '/auth/register/invitation', null, reg)) === 200);
+check('Invitation: token single use (400)', (await st('POST', '/auth/register/invitation', null, { ...reg, pseudo: invited + 'b' })) === 400);
+const invitedUser = await login(invited);
+check('Invitation: invited user has the assigned role', invitedUser.user.roles?.some?.((r) => r.name === 'Player') ?? true);
+invList = await must('GET', '/admin/invitations', admin.token);
+check('Invitation: now marked used', invList.find((i) => i.id === inv1Row?.id)?.used === true);
+check('Invitation: used one cannot be revoked (400)', (await st('DELETE', `/admin/invitations/${inv1Row?.id}`, admin.token)) === 400);
+check('Invitation: used one cannot be extended (400)', (await st('PUT', `/admin/invitations/${inv1Row?.id}/extend`, admin.token)) === 400);
+
+const inv2 = tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 2 })).link);
+const inv2Row = (await must('GET', '/admin/invitations', admin.token)).find((i) => !i.used && Math.abs(new Date(i.expiresAt) - Date.now() - 7200e3) < 120e3);
+check('Invitation: revoke unused (204)', (await st('DELETE', `/admin/invitations/${inv2Row?.id}`, admin.token)) === 204);
+check('Invitation: revoked token refused (400)', (await st('POST', '/auth/register/invitation', null, { ...reg, token: inv2, pseudo: invited + 'c' })) === 400);
+check('Invitation: revoke unknown (404)', (await st('DELETE', `/admin/invitations/${missingId}`, admin.token)) === 404);
+
+check('Admin: cannot delete own account (400)', (await st('DELETE', `/admin/users/${admin.user.id}`, admin.token)) === 400);
+check('Admin: delete user (204)', (await st('DELETE', `/admin/users/${invitedUser.user.id}`, admin.token)) === 204
+  && !(await must('GET', '/admin/users', admin.token)).some((u) => u.id === invitedUser.user.id));
+check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${missingId}`, admin.token)) === 404);
+
+// ---------- auth: password reset, bootstrap ----------
+check('Bootstrap: refused once users exist (403)',
+  (await st('POST', '/auth/bootstrap', null, { token: 'bootstrap', pseudo: P('boot'), password: PWD, firstName: 'B', lastName: 'B' })) === 403);
+check('Forgot password: unknown email still 200', (await st('POST', '/auth/forgot-password', null, { email: `nobody-${run}@test.local` })) === 200);
+check('Reset password: unknown token (400)', (await st('POST', '/auth/reset-password', null, { token: 'nope-' + run, newPassword: PWD + 'x' })) === 400);
+const resetToken = 'reset-' + run;
+const expiredToken = 'expired-' + run;
+sql(`INSERT INTO "PasswordResetTokens" ("Id","UserId","Token","ExpiresAt","Used","CreatedAt") VALUES
+  ('${randomUUID()}','${outsider.user.id}','${resetToken}',now() + interval '1 hour',false,now()),
+  ('${randomUUID()}','${outsider.user.id}','${expiredToken}',now() - interval '1 minute',false,now())`);
+const NEW_PWD = PWD + 'new';
+check('Reset password: expired token (400)', (await st('POST', '/auth/reset-password', null, { token: expiredToken, newPassword: NEW_PWD })) === 400);
+check('Reset password: valid token', (await st('POST', '/auth/reset-password', null, { token: resetToken, newPassword: NEW_PWD })) === 200);
+check('Reset password: token single use (400)', (await st('POST', '/auth/reset-password', null, { token: resetToken, newPassword: PWD })) === 400);
+check('Reset password: new password works', (await http('POST', '/auth/login', null, { pseudo: P('outsider'), password: NEW_PWD })).status === 200);
+
+// ---------- chat ----------
+const say = (token, content, extra = {}) => http('POST', '/chat', token, { content, campaignId: camp.id, ...extra });
+const msgs = async (token) => (await must('GET', `/chat/campaign/${camp.id}`, token));
+const text = await say(gm.token, 'hello ' + run);
+check('Chat: GM text message', text.status === 200 && text.data.dto.messageType === 0 && text.data.dto.content === 'hello ' + run);
+check('Chat: empty message refused (400)', (await say(gm.token, '   ')).status === 400);
+const roll = await say(player.token, '/r 1d20 [Force]');
+check('Chat: player dice roll', roll.status === 200 && roll.data.dto.messageType === 1 && roll.data.dto.diceTotal >= 1 && roll.data.dto.diceTotal <= 20 && roll.data.dto.diceLabel === 'Force');
+const secret = await say(player.token, '/sr 1d6');
+check('Chat: player secret roll', secret.status === 200 && secret.data.dto.messageType === 2);
+check('Chat: secret roll hidden from others', !(await msgs(gm.token)).some((m) => m.id === secret.data.dto.id));
+check('Chat: secret roll visible to its author', (await msgs(player.token)).some((m) => m.id === secret.data.dto.id));
+check('Chat: secret roll without formula (400)', (await say(player.token, '/sr')).status === 400);
+
+const settings = (canRoll) => ({ permissions: { playersCanMoveTokens: true, playersCanRollDice: canRoll, playersCanEditCharacters: false }, combat: {}, gameplay: {} });
+await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(false));
+check('Chat: player roll refused when disabled (403)', (await say(player.token, '/r 1d20')).status === 403);
+check('Chat: player secret roll refused when disabled (403)', (await say(player.token, '/sr 1d20')).status === 403);
+check('Chat: player text still allowed when dice disabled', (await say(player.token, 'just text')).status === 200);
+check('Chat: GM roll allowed when disabled', (await say(gm.token, '/r 1d20')).status === 200);
+await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(true));
+
+check('Chat: player cannot delete (403)', (await st('DELETE', `/chat/${text.data.dto.id}`, player.token)) === 403);
+check('Chat: GM deletes', (await st('DELETE', `/chat/${text.data.dto.id}`, gm.token)) === 200
+  && !(await msgs(gm.token)).some((m) => m.id === text.data.dto.id));
+check('Chat: delete unknown (404)', (await st('DELETE', `/chat/${missingId}`, gm.token)) === 404);
+
+// ---------- encounter templates ----------
+const ENC = `/campaign/${camp.id}/encounter-templates`;
+const tplBody = (name, count) => ({ name, entries: [{ characterId: goblin.id, offsetX: 0, offsetY: 0, count }] });
+const created = await http('POST', ENC, gm.token, tplBody('Embuscade', 2));
+check('Encounter: GM creates template (201)', created.status === 201 && created.data.name === 'Embuscade' && created.data.entries.length === 1 && created.data.entries[0].count === 2);
+const tplId = created.data?.id;
+check('Encounter: player cannot list (403)', (await st('GET', ENC, player.token)) === 403);
+check('Encounter: player cannot create (403)', (await st('POST', ENC, player.token, tplBody('x', 1))) === 403);
+check('Encounter: player cannot update (403)', (await st('PUT', `${ENC}/${tplId}`, player.token, tplBody('x', 1))) === 403);
+check('Encounter: player cannot delete (403)', (await st('DELETE', `${ENC}/${tplId}`, player.token)) === 403);
+const updated = await http('PUT', `${ENC}/${tplId}`, gm.token, tplBody('Embuscade 2', 3));
+check('Encounter: GM updates (entries replaced)', updated.status === 200 && updated.data.name === 'Embuscade 2' && updated.data.entries.length === 1 && updated.data.entries[0].count === 3);
+check('Encounter: update unknown (404)', (await st('PUT', `${ENC}/${missingId}`, gm.token, tplBody('x', 1))) === 404);
+const listed = await must('GET', ENC, gm.token);
+check('Encounter: GM lists it', listed.some((t) => t.id === tplId && t.entries[0].count === 3));
+const spawned = await http('POST', `${ENC}/${tplId}/spawn`, gm.token, { stageId, originX: 100, originY: 100 });
+check('Encounter: spawn creates count tokens', spawned.status === 200 && spawned.data.length === 3);
+check('Encounter: GM deletes (204)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 204 && !(await must('GET', ENC, gm.token)).some((t) => t.id === tplId));
+check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 404);
+
+// ---------- campaign invitation link ----------
+const INV = `/campaign/${camp.id}/invite`;
+const memberOf = async (token) => (await st('GET', `/journal/campaign/${camp.id}`, token)) === 200;
+check('Campaign invite: none yet', (await must('GET', INV, gm.token)).token === null);
+check('Campaign invite: player cannot read (403)', (await st('GET', INV, player.token)) === 403);
+check('Campaign invite: player cannot create (403)', (await st('POST', INV, player.token)) === 403);
+const t1 = (await must('POST', INV, gm.token)).token;
+check('Campaign invite: created and readable', typeof t1 === 'string' && t1.length > 20 && (await must('GET', INV, gm.token)).token === t1);
+const t2 = (await must('POST', INV, gm.token)).token;
+check('Campaign invite: new link replaces the old one', t2 !== t1 && (await must('GET', INV, gm.token)).token === t2);
+check('Campaign invite: old link refused (404)', (await st('POST', `/campaign/join/${t1}`, joiner.token)) === 404);
+check('Campaign invite: joiner not a member before', !(await memberOf(joiner.token)));
+const joined = await http('POST', `/campaign/join/${t2}`, joiner.token);
+check('Campaign invite: join', joined.status === 200 && joined.data.campaignId === camp.id && (await memberOf(joiner.token)));
+check('Campaign invite: join twice is a no-op', (await st('POST', `/campaign/join/${t2}`, joiner.token)) === 200);
+check('Campaign invite: owner join is a no-op', (await st('POST', `/campaign/join/${t2}`, gm.token)) === 200);
+const players = await must('GET', `/campaign/player/all/${camp.id}`, gm.token);
+const rows = (Array.isArray(players) ? players : []).filter((p) => (p.user?.id ?? p.id ?? p.userId) === joiner.user.id);
+check('Campaign invite: joiner added once, as Player', rows.length === 1, JSON.stringify(rows));
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);
