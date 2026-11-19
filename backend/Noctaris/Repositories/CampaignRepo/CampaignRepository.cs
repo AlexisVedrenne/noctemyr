@@ -194,6 +194,14 @@ namespace Noctaris.Repositories.CampaignRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task<string?> GetSettingsJsonAsync(Guid id)
+        {
+            return await _context.Campaigns
+                .Where(c => c.Id == id)
+                .Select(c => c.SettingsJson)
+                .FirstOrDefaultAsync();
+        }
+
         public async Task UpdateSettingsAsync(Guid id, string settingsJson)
         {
             var campaign = await _context.Campaigns.FindAsync(id)

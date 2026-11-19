@@ -1,11 +1,11 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
-using Noctaris.Data;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Helpers;
+using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.ChatRepo;
+using Noctaris.Services.Access;
 using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
 
@@ -17,31 +17,18 @@ namespace Noctaris.Services.ChatService
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly IDiceService _dice;
-        private readonly NoctarisContext _context;
+        private readonly ICampaignRepository _campaignRepository;
+        private readonly ICampaignAccessService _access;
 
-        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice, NoctarisContext context)
+        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice,
+            ICampaignRepository campaignRepository, ICampaignAccessService access)
         {
             _chatRepository = chatRepository;
             _mapper = mapper;
             _realtime = realtime;
             _dice = dice;
-            _context = context;
-        }
-
-        private async Task EnsureIsMjAsync(Guid campaignId, Guid userId)
-        {
-            var campaign = await _context.Campaigns
-                .Include(c => c.World).ThenInclude(w => w.Owner)
-                .SingleOrDefaultAsync(c => c.Id == campaignId)
-                ?? throw new AppException("Campagne introuvable.", 404);
-
-            if (campaign.World?.Owner?.Id == userId) return;
-
-            var role = await _context.CampaignRoles
-                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
-
-            if (role?.Name != CampaignRole.GameMaster)
-                throw new AppException("Accès réservé au maître de jeu.", 403);
+            _campaignRepository = campaignRepository;
+            _access = access;
         }
 
         public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId, Guid userId)
@@ -49,17 +36,6 @@ namespace Noctaris.Services.ChatService
             var messages = await _chatRepository.FetchByCampaignAsync(campaignId);
             var filtered = messages.Where(m => m.MessageType != 2 || m.UserId == userId).ToList();
             return _mapper.Map<ICollection<ChatMessageDto>>(filtered);
-        }
-
-        private async Task<bool> IsMjInCampaign(Guid campaignId, Guid userId)
-        {
-            var campaign = await _context.Campaigns
-                .Include(c => c.World).ThenInclude(w => w.Owner)
-                .SingleOrDefaultAsync(c => c.Id == campaignId);
-            if (campaign?.World?.Owner?.Id == userId) return true;
-            var role = await _context.CampaignRoles
-                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
-            return role?.Name == CampaignRole.GameMaster;
         }
 
         public async Task<ChatMessageDto> CreateMessageAsync(CreateChatMessageDto dto, string? originClientId, Guid userId, string userPseudo)
@@ -71,10 +47,9 @@ namespace Noctaris.Services.ChatService
             var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));
             var isDiceRoll = isSecretRoll || _dice.IsDiceRoll(dto.Content);
 
-            if (isDiceRoll && !await IsMjInCampaign(dto.CampaignId, userId))
+            if (isDiceRoll && !await _access.IsGameMasterAsync(dto.CampaignId, userId))
             {
-                var campaign = await _context.Campaigns.FindAsync(dto.CampaignId);
-                var settings = CampaignSettingsHelper.Parse(campaign?.SettingsJson);
+                var settings = CampaignSettingsHelper.Parse(await _campaignRepository.GetSettingsJsonAsync(dto.CampaignId));
                 if (!settings.Permissions.PlayersCanRollDice)
                     throw new AppException("Les jets de dés sont désactivés pour les joueurs.", 403);
             }
@@ -202,7 +177,7 @@ namespace Noctaris.Services.ChatService
             if (message == null)
                 throw new AppException("Message introuvable.", 404);
 
-            await EnsureIsMjAsync(message.CampaignId, userId);
+            await _access.EnsureGameMasterAsync(message.CampaignId, userId);
 
             await _chatRepository.DeleteAsync(message);
 
