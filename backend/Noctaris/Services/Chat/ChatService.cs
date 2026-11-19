@@ -4,6 +4,7 @@ using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Helpers;
 using Noctaris.Repositories.CampaignRepo;
+using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.ChatRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Dice;
@@ -19,9 +20,10 @@ namespace Noctaris.Services.ChatService
         private readonly IDiceService _dice;
         private readonly ICampaignRepository _campaignRepository;
         private readonly ICampaignAccessService _access;
+        private readonly ICharacterRepository _characters;
 
         public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice,
-            ICampaignRepository campaignRepository, ICampaignAccessService access)
+            ICampaignRepository campaignRepository, ICampaignAccessService access, ICharacterRepository characters)
         {
             _chatRepository = chatRepository;
             _mapper = mapper;
@@ -29,19 +31,34 @@ namespace Noctaris.Services.ChatService
             _dice = dice;
             _campaignRepository = campaignRepository;
             _access = access;
+            _characters = characters;
         }
 
         public async Task<ICollection<ChatMessageDto>> FetchByCampaignAsync(Guid campaignId, Guid userId)
         {
+            await _access.EnsureMemberAsync(campaignId, userId);
+
             var messages = await _chatRepository.FetchByCampaignAsync(campaignId);
-            var filtered = messages.Where(m => m.MessageType != 2 || m.UserId == userId).ToList();
+            // Secret rolls: author only. Whispers: sender and recipient only (GM included in that rule).
+            var filtered = messages
+                .Where(m => m.MessageType != 2 || m.UserId == userId)
+                .Where(m => m.TargetUserId == null || m.UserId == userId || m.TargetUserId == userId)
+                .ToList();
             return _mapper.Map<ICollection<ChatMessageDto>>(filtered);
         }
 
         public async Task<ChatMessageDto> CreateMessageAsync(CreateChatMessageDto dto, string? originClientId, Guid userId, string userPseudo)
         {
+            await _access.EnsureMemberAsync(dto.CampaignId, userId);
+
             if (string.IsNullOrWhiteSpace(dto.Content))
                 throw new AppException("Le contenu du message ne peut pas être vide.", 400);
+
+            if (dto.TargetUserId is Guid targetId && !await _access.IsMemberAsync(dto.CampaignId, targetId))
+                throw new AppException("Destinataire introuvable dans cette campagne.", 400);
+
+            if (dto.AuthorId is Guid authorId && !await _characters.ExistsInCampaignAsync(authorId, dto.CampaignId))
+                throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
             var secretPrefixes = new[] { "/sr ", "/sr" };
             var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));

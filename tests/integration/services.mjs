@@ -59,17 +59,19 @@ const admin = await login('admin');
 const PLAYER_ROLE = [{ id: '33333333-3333-3333-3333-333333333333', name: 'Player' }];
 const ADMIN_ROLE = [{ id: '22222222-2222-2222-2222-222222222222', name: 'Admin' }];
 const P = (name) => `sv-${name}-${run}`;
-for (const [p, roles] of [[P('gm'), ADMIN_ROLE], [P('player'), PLAYER_ROLE], [P('outsider'), PLAYER_ROLE], [P('joiner'), PLAYER_ROLE]]) {
+for (const [p, roles] of [[P('gm'), ADMIN_ROLE], [P('player'), PLAYER_ROLE], [P('outsider'), PLAYER_ROLE], [P('joiner'), PLAYER_ROLE], [P('player2'), PLAYER_ROLE]]) {
   await must('POST', '/auth/register', admin.token, { pseudo: p, password: PWD, email: `${p}@test.local`, firstName: p, lastName: p, roles });
 }
 const gm = await login(P('gm'));
 const player = await login(P('player'));
 const outsider = await login(P('outsider'));
 const joiner = await login(P('joiner'));
+const player2 = await login(P('player2'));
 
 const world = await must('POST', '/world', gm.token, { name: 'SVW', description: 'd', owner: { id: gm.user.id } });
 const camp = await must('POST', '/campaign', gm.token, { name: 'SVC', description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr' });
 await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Player' });
+await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player2.user.id, role: 'Player' });
 await must('POST', '/map', gm.token, { name: 'SVM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
 const stageId = (await must('GET', `/map/${camp.id}/all`, gm.token))[0].stages[0].id;
 await must('PUT', `/campaign/${camp.id}/status`, gm.token, { status: 'Active' });
@@ -167,6 +169,21 @@ check('Chat: player secret roll refused when disabled (403)', (await say(player.
 check('Chat: player text still allowed when dice disabled', (await say(player.token, 'just text')).status === 200);
 check('Chat: GM roll allowed when disabled', (await say(gm.token, '/r 1d20')).status === 200);
 await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(true));
+
+// access: members only, whispers only reach sender and recipient
+check('Chat: non-member cannot read (403)', (await st('GET', `/chat/campaign/${camp.id}`, outsider.token)) === 403);
+check('Chat: non-member cannot post (403)', (await say(outsider.token, 'intrusion')).status === 403);
+check('Chat: whisper to a non-member refused (400)', (await say(player.token, 'psst', { targetUserId: outsider.user.id })).status === 400);
+check('Chat: author character of another campaign refused (400)', (await say(gm.token, 'as foreign', { authorId: fChar.id })).status === 400);
+check('Chat: author character of this campaign accepted', (await say(gm.token, 'as goblin', { authorId: goblin.id })).status === 200);
+const WHISPER = 'WHISPER-' + run;
+const whisper = await say(player.token, WHISPER, { targetUserId: gm.user.id });
+check('Chat: whisper to the GM', whisper.status === 200 && whisper.data.dto.targetUserId === gm.user.id);
+check('Chat: whisper visible to sender and recipient',
+  (await msgs(player.token)).some((m) => m.id === whisper.data.dto.id) && (await msgs(gm.token)).some((m) => m.id === whisper.data.dto.id));
+check('Chat: whisper hidden from other members', !JSON.stringify(await msgs(player2.token)).includes(WHISPER));
+const p2p = await say(player.token, WHISPER + '-p2p', { targetUserId: player2.user.id });
+check('Chat: player-to-player whisper hidden from the GM', p2p.status === 200 && !JSON.stringify(await msgs(gm.token)).includes(WHISPER + '-p2p'));
 
 check('Chat: player cannot delete (403)', (await st('DELETE', `/chat/${text.data.dto.id}`, player.token)) === 403);
 check('Chat: GM deletes', (await st('DELETE', `/chat/${text.data.dto.id}`, gm.token)) === 200
