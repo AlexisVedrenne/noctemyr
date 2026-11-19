@@ -222,6 +222,16 @@ check('Encounter: template reached through another campaign route (404)',
 check('Encounter: GM deletes (204)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 204 && !(await must('GET', ENC, gm.token)).some((t) => t.id === tplId));
 check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, gm.token)) === 404);
 
+// ---------- character DTO wire format ----------
+{
+  const body = { ...goblin, type: { id: typeId }, visionMode: 'darkvision' };
+  delete body.VisionMode;
+  await must('PUT', '/character', gm.token, body);
+  const ch = await must('GET', `/character/${goblin.id}`, gm.token);
+  const c = ch.dto ?? ch;
+  check('Character DTO: visionMode sent in camelCase', c.visionMode === 'darkvision' && !('VisionMode' in c), JSON.stringify({ visionMode: c.visionMode, VisionMode: c.VisionMode }));
+}
+
 // ---------- campaign invitation link ----------
 const INV = `/campaign/${camp.id}/invite`;
 const memberOf = async (token) => (await st('GET', `/journal/campaign/${camp.id}`, token)) === 200;

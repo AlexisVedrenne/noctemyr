@@ -62,7 +62,7 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("visionAngleDeg")]
         public double VisionAngleDeg { get; set; } = 360;
 
-        [JsonPropertyName("VisionMode")]
+        [JsonPropertyName("visionMode")]
         public string VisionMode { get; set; } = "basic";
 
         // Lumière
