@@ -1,11 +1,13 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
-using Noctaris.Data;
 using Noctaris.DTOs.Encounter;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.EncounterRepo;
+using Noctaris.Repositories.MapRepo;
+using Noctaris.Repositories.TokenRepo;
+using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.Encounter
@@ -15,42 +17,33 @@ namespace Noctaris.Services.Encounter
         private readonly IEncounterRepository _repo;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
-        private readonly NoctarisContext _context;
+        private readonly ICampaignAccessService _access;
+        private readonly IMapRepository _maps;
+        private readonly ICharacterRepository _characters;
+        private readonly ITokenRepository _tokens;
 
-        public EncounterService(IEncounterRepository repo, IMapper mapper, IRealtimeNotifier realtime, NoctarisContext context)
+        public EncounterService(IEncounterRepository repo, IMapper mapper, IRealtimeNotifier realtime,
+            ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens)
         {
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
-            _context = context;
-        }
-
-        private async Task EnsureIsMjAsync(Guid campaignId, Guid userId)
-        {
-            var campaign = await _context.Campaigns
-                .Include(c => c.World).ThenInclude(w => w.Owner)
-                .SingleOrDefaultAsync(c => c.Id == campaignId)
-                ?? throw new AppException("Campagne introuvable.", 404);
-
-            if (campaign.World?.Owner?.Id == userId) return;
-
-            var role = await _context.CampaignRoles
-                .FirstOrDefaultAsync(r => r.CampaignId == campaignId && r.UserId == userId);
-
-            if (role?.Name != CampaignRole.GameMaster)
-                throw new AppException("Accès réservé au maître de jeu.", 403);
+            _access = access;
+            _maps = maps;
+            _characters = characters;
+            _tokens = tokens;
         }
 
         public async Task<IEnumerable<EncounterTemplateDto>> GetByCampaignAsync(Guid campaignId, Guid requestingUserId)
         {
-            await EnsureIsMjAsync(campaignId, requestingUserId);
+            await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
             var templates = await _repo.FetchByCampaignIdAsync(campaignId);
             return _mapper.Map<IEnumerable<EncounterTemplateDto>>(templates);
         }
 
         public async Task<EncounterTemplateDto> CreateAsync(Guid campaignId, Guid requestingUserId, CreateEncounterTemplateDto dto)
         {
-            await EnsureIsMjAsync(campaignId, requestingUserId);
+            await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
 
             var template = new EncounterTemplate
             {
@@ -81,7 +74,7 @@ namespace Noctaris.Services.Encounter
             var template = await _repo.FetchByIdAsync(templateId)
                 ?? throw new AppException("Template introuvable.", 404);
 
-            await EnsureIsMjAsync(template.CampaignId, requestingUserId);
+            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
 
             template.Name = dto.Name;
 
@@ -107,7 +100,7 @@ namespace Noctaris.Services.Encounter
             var template = await _repo.FetchByIdAsync(templateId)
                 ?? throw new AppException("Template introuvable.", 404);
 
-            await EnsureIsMjAsync(template.CampaignId, requestingUserId);
+            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
             await _repo.DeleteAsync(templateId);
         }
 
@@ -116,19 +109,14 @@ namespace Noctaris.Services.Encounter
             var template = await _repo.FetchByIdAsync(templateId)
                 ?? throw new AppException("Template introuvable.", 404);
 
-            await EnsureIsMjAsync(template.CampaignId, requestingUserId);
+            await _access.EnsureGameMasterAsync(template.CampaignId, requestingUserId);
 
-            var stage = await _context.MapStages
-                .Include(s => s.Map)
-                .SingleOrDefaultAsync(s => s.Id == dto.StageId)
+            var stage = await _maps.FetchMapStageAsync(dto.StageId)
                 ?? throw new AppException("Stage introuvable.", 404);
 
             var gridSize = stage.Map?.GridSize ?? 80;
 
-            var characterIds = template.Entries.Select(e => e.CharacterId).ToHashSet();
-            var characters = await _context.Characters
-                .Where(c => characterIds.Contains(c.Id))
-                .ToDictionaryAsync(c => c.Id);
+            var characters = await _characters.FetchByIdsAsync(template.Entries.Select(e => e.CharacterId));
 
             // All tokens are saved in one SaveChanges (all-or-nothing), then broadcast.
             var newTokens = new List<Token>();
@@ -166,24 +154,16 @@ namespace Noctaris.Services.Encounter
                         UpdatedAt = DateTime.UtcNow,
                     };
 
-                    _context.Tokens.Add(token);
                     newTokens.Add(token);
                 }
             }
 
-            await _context.SaveChangesAsync();
-
-            var ids = newTokens.Select(t => t.Id).ToList();
-            var loaded = await _context.Tokens
-                .Include(t => t.Character).ThenInclude(c => c.Type)
-                .Include(t => t.Stage)
-                .Where(t => ids.Contains(t.Id))
-                .ToDictionaryAsync(t => t.Id);
+            var loaded = await _tokens.CreateTokensAsync(newTokens);
 
             var spawnedTokens = new List<TokenDto>();
-            foreach (var id in ids)
+            foreach (var token in loaded)
             {
-                var tokenDto = _mapper.Map<TokenDto>(loaded[id]);
+                var tokenDto = _mapper.Map<TokenDto>(token);
                 await _realtime.BroadcastTokenCreated(dto.StageId.ToString(), tokenDto, clientId);
                 spawnedTokens.Add(tokenDto);
             }

@@ -173,6 +173,7 @@ const tplBody = (name, count) => ({ name, entries: [{ characterId: goblin.id, of
 const created = await http('POST', ENC, gm.token, tplBody('Embuscade', 2));
 check('Encounter: GM creates template (201)', created.status === 201 && created.data.name === 'Embuscade' && created.data.entries.length === 1 && created.data.entries[0].count === 2);
 const tplId = created.data?.id;
+check('Encounter: unknown campaign refused (403, existence not revealed)', (await st('GET', `/campaign/${missingId}/encounter-templates`, gm.token)) === 403);
 check('Encounter: player cannot list (403)', (await st('GET', ENC, player.token)) === 403);
 check('Encounter: player cannot create (403)', (await st('POST', ENC, player.token, tplBody('x', 1))) === 403);
 check('Encounter: player cannot update (403)', (await st('PUT', `${ENC}/${tplId}`, player.token, tplBody('x', 1))) === 403);

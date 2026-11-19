@@ -19,6 +19,14 @@ namespace Noctaris.Repositories.CharacterRepo
             return await _context.Characters.AnyAsync(c => c.Id == characterId && c.Campaign.Id == campaignId);
         }
 
+        public async Task<Dictionary<Guid, Character>> FetchByIdsAsync(IEnumerable<Guid> ids)
+        {
+            var idSet = ids.ToHashSet();
+            return await _context.Characters
+                .Where(c => idSet.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id);
+        }
+
         public async Task<Character?> FetchCharacterByIdAsync(Guid id)
         {
             return await _context.Characters.Include(c=>c.Owner)

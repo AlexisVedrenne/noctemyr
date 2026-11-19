@@ -20,6 +20,20 @@ namespace Noctaris.Repositories.TokenRepo
                 .SingleOrDefaultAsync(t => t.Id == tokenId && t.Stage.Map.Campaign.Id == campaignId);
         }
 
+        public async Task<IList<Token>> CreateTokensAsync(IList<Token> tokens)
+        {
+            _context.Tokens.AddRange(tokens);
+            await _context.SaveChangesAsync();
+
+            var ids = tokens.Select(t => t.Id).ToList();
+            var loaded = await _context.Tokens
+                .Include(t => t.Character).ThenInclude(c => c.Type)
+                .Include(t => t.Stage)
+                .Where(t => ids.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id);
+            return ids.Select(id => loaded[id]).ToList();
+        }
+
         public async Task<Token> FetchTokenByIdAsync(Guid id)
         {
             return await _context.Tokens
