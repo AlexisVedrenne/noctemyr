@@ -58,5 +58,32 @@ namespace Noctaris.Repositories.UserRepo
             _context.Users.Remove(user);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<bool> AnyUserAsync()
+        {
+            return await _context.Users.AnyAsync();
+        }
+
+        public async Task<bool> CreateFirstUserAsync(User user)
+        {
+            await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            if (await _context.Users.AnyAsync())
+                return false;
+
+            _context.Users.Add(user);
+            try
+            {
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+                return true;
+            }
+            catch (Exception ex) when (ex is DbUpdateException
+                || ex is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.SerializationFailure })
+            {
+                // A concurrent bootstrap won the race: not an error, just "users exist now".
+                _context.Entry(user).State = EntityState.Detached;
+                return false;
+            }
+        }
     }
 }

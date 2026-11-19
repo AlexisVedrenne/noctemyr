@@ -1,12 +1,12 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Noctaris.Data;
 using Noctaris.DTOs.Auth;
 using Noctaris.DTOs.User;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.InvitationRepo;
+using Noctaris.Repositories.PasswordResetRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Services.Email;
@@ -23,16 +23,19 @@ namespace Noctaris.Services.Auth
         private readonly IConfiguration _config;
         private readonly IMapper _mapper;
         private readonly IEmailService _emailService;
-        private readonly NoctarisContext _context;
+        private readonly IInvitationRepository _invitationRepository;
+        private readonly IPasswordResetRepository _passwordResetRepository;
 
-        public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IMapper mapper, IEmailService emailService, NoctarisContext context)
+        public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IMapper mapper, IEmailService emailService,
+            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _config = config;
             _mapper = mapper;
             _emailService = emailService;
-            _context = context;
+            _invitationRepository = invitationRepository;
+            _passwordResetRepository = passwordResetRepository;
         }
 
         public async Task Register(RegisterDto dto)
@@ -189,20 +192,14 @@ namespace Noctaris.Services.Auth
             // On ne révèle pas si l'email existe ou non
             if (user == null) return;
 
-            // Invalider les anciens tokens
-            var oldTokens = await _context.PasswordResetTokens
-                .Where(t => t.UserId == user.Id && !t.Used)
-                .ToListAsync();
-            oldTokens.ForEach(t => t.Used = true);
-
+            // Invalide les anciens tokens et enregistre le nouveau
             var token = new PasswordResetToken
             {
                 UserId = user.Id,
                 Token = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
                 ExpiresAt = DateTime.UtcNow.AddHours(1),
             };
-            _context.PasswordResetTokens.Add(token);
-            await _context.SaveChangesAsync();
+            await _passwordResetRepository.ReplaceTokenAsync(token);
 
             var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:9000";
             var resetLink = $"{frontendUrl}/reset-password?token={Uri.EscapeDataString(token.Token)}";
@@ -212,25 +209,13 @@ namespace Noctaris.Services.Auth
 
         public async Task ResetPassword(ResetPasswordDto dto)
         {
-            // Atomic mark-as-used: prevents race condition where two requests
-            // both see !Used before either commits.
-            var updated = await _context.PasswordResetTokens
-                .Where(t => t.Token == dto.Token && !t.Used && t.ExpiresAt > DateTime.UtcNow)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Used, true));
-
-            if (updated == 0)
-                throw new AppException("Lien invalide ou expiré.", 400);
-
-            var resetToken = await _context.PasswordResetTokens
-                .Include(t => t.User)
-                .FirstOrDefaultAsync(t => t.Token == dto.Token);
-
-            if (resetToken?.User == null)
-                throw new AppException("Lien invalide ou expiré.", 400);
+            // Atomic mark-as-used (see ConsumeTokenAsync): two requests cannot both pass.
+            var user = await _passwordResetRepository.ConsumeTokenAsync(dto.Token)
+                ?? throw new AppException("Lien invalide ou expiré.", 400);
 
             var hasher = new PasswordHasher<User>();
-            resetToken.User.Password = hasher.HashPassword(resetToken.User, dto.NewPassword);
-            await _context.SaveChangesAsync();
+            user.Password = hasher.HashPassword(user, dto.NewPassword);
+            await _userRepository.UpdateUserAsync(user);
         }
 
         public async Task<string> CreateInvitation(Guid createdById, CreateInvitationDto dto)
@@ -244,8 +229,7 @@ namespace Noctaris.Services.Auth
                 CreatedById = createdById,
                 ExpiresAt = DateTime.UtcNow.AddHours(dto.ExpiresInHours),
             };
-            _context.Invitations.Add(invitation);
-            await _context.SaveChangesAsync();
+            await _invitationRepository.CreateAsync(invitation);
 
             var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:9000";
             var inviteLink = $"{frontendUrl}/register?token={Uri.EscapeDataString(token)}";
@@ -265,8 +249,7 @@ namespace Noctaris.Services.Auth
 
         public async Task RegisterByInvitation(RegisterByInvitationDto dto)
         {
-            var invitation = await _context.Invitations
-                .FirstOrDefaultAsync(i => i.Token == dto.Token && !i.Used);
+            var invitation = await _invitationRepository.FetchUnusedByTokenAsync(dto.Token);
 
             if (invitation == null || invitation.ExpiresAt < DateTime.UtcNow)
                 throw new AppException("Lien d'invitation invalide ou expiré.", 400);
@@ -274,8 +257,8 @@ namespace Noctaris.Services.Auth
             if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
                 throw new AppException("Ce pseudo est déjà utilisé.");
 
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == invitation.AssignedRole)
-                ?? await _context.Roles.FirstOrDefaultAsync(r => r.Name == "Player")
+            var role = await _roleRepository.GetByNameAsync(invitation.AssignedRole)
+                ?? await _roleRepository.GetByNameAsync("Player")
                 ?? throw new AppException("Rôle introuvable.", 500);
 
             var user = new User
@@ -289,40 +272,31 @@ namespace Noctaris.Services.Auth
             var hasher = new PasswordHasher<User>();
             user.Password = hasher.HashPassword(user, dto.Password);
 
-            await _userRepository.AddUserAsync(user);
-            invitation.Used = true;
-            await _context.SaveChangesAsync();
+            await _invitationRepository.ConsumeAsync(invitation, user);
         }
 
         public async Task Bootstrap(RegisterByInvitationDto dto)
         {
-            await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-            try
+            if (await _userRepository.AnyUserAsync())
+                throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+
+            var role = await _roleRepository.GetByNameAsync("SuperAdmin")
+                ?? throw new AppException("Rôle SuperAdmin introuvable.", 500);
+
+            var user = new User
             {
-                if (await _context.Users.AnyAsync())
-                    throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+                Pseudo = dto.Pseudo,
+                FirstName = dto.FirstName,
+                LastName = dto.LastName,
+                Email = "",
+                Roles = new List<Role> { role },
+            };
+            var hasher = new PasswordHasher<User>();
+            user.Password = hasher.HashPassword(user, dto.Password);
 
-                var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "SuperAdmin")
-                    ?? throw new AppException("Rôle SuperAdmin introuvable.", 500);
-
-                if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
-                    throw new AppException("Ce pseudo est déjà utilisé.");
-
-                var user = new User
-                {
-                    Pseudo = dto.Pseudo,
-                    FirstName = dto.FirstName,
-                    LastName = dto.LastName,
-                    Email = "",
-                    Roles = new List<Role> { role },
-                };
-                var hasher = new PasswordHasher<User>();
-                user.Password = hasher.HashPassword(user, dto.Password);
-                await _userRepository.AddUserAsync(user);
-                await tx.CommitAsync();
-            }
-            catch (AppException) { await tx.RollbackAsync(); throw; }
-            catch { await tx.RollbackAsync(); throw new AppException("Bootstrap impossible.", 403); }
+            // Re-checked inside a serializable transaction: a concurrent bootstrap loses here.
+            if (!await _userRepository.CreateFirstUserAsync(user))
+                throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
         }
     }
 }

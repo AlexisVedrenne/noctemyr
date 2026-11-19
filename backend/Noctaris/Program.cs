@@ -7,6 +7,8 @@ using Microsoft.OpenApi;
 using Noctaris.Data;
 using Noctaris.Hubs;
 using Noctaris.Repositories.CampaignRepo;
+using Noctaris.Repositories.InvitationRepo;
+using Noctaris.Repositories.PasswordResetRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.CharacterTypeRepo;
 using Noctaris.Repositories.ChatRepo;
@@ -109,6 +111,8 @@ builder.Services.AddDbContext<NoctarisContext>(options =>
 // --- D�pendances Repositories ---
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IInvitationRepository, InvitationRepository>();
+builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 builder.Services.AddScoped<IWorldRepository, WorldRepository>();
 builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();

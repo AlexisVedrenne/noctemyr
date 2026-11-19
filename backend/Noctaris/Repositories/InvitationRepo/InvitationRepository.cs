@@ -1,0 +1,61 @@
+using Microsoft.EntityFrameworkCore;
+using Noctaris.Data;
+using Noctaris.Entities;
+
+namespace Noctaris.Repositories.InvitationRepo
+{
+    public class InvitationRepository : IInvitationRepository
+    {
+        private readonly NoctarisContext _context;
+
+        public InvitationRepository(NoctarisContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<ICollection<Invitation>> FetchAllAsync()
+        {
+            return await _context.Invitations
+                .Include(i => i.CreatedBy)
+                .OrderByDescending(i => i.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<Invitation?> FetchByIdAsync(Guid id)
+        {
+            return await _context.Invitations
+                .Include(i => i.CreatedBy)
+                .FirstOrDefaultAsync(i => i.Id == id);
+        }
+
+        public async Task<Invitation?> FetchUnusedByTokenAsync(string token)
+        {
+            return await _context.Invitations
+                .FirstOrDefaultAsync(i => i.Token == token && !i.Used);
+        }
+
+        public async Task CreateAsync(Invitation invitation)
+        {
+            _context.Invitations.Add(invitation);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateAsync(Invitation invitation)
+        {
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(Invitation invitation)
+        {
+            _context.Invitations.Remove(invitation);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task ConsumeAsync(Invitation invitation, User newUser)
+        {
+            _context.Users.Add(newUser);
+            invitation.Used = true;
+            await _context.SaveChangesAsync();
+        }
+    }
+}

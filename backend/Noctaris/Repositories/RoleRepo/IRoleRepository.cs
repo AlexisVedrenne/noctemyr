@@ -6,5 +6,6 @@ namespace Noctaris.Repositories.RoleRepo
     {
         Task<ICollection<Role?>> GetAllRolesAsync();
         Task<ICollection<Role>> GetAllRolesByIdAsync(IEnumerable<Guid> roleIds);
+        Task<Role?> GetByNameAsync(string name);
     }
 }

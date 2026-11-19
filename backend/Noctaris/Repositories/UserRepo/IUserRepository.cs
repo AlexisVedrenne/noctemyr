@@ -11,5 +11,12 @@ namespace Noctaris.Repositories.UserRepo
         Task UpdateUserAsync(User user);
         Task<ICollection<User>> GetAllAsync();
         Task DeleteUserAsync(User user);
+        Task<bool> AnyUserAsync();
+
+        /// <summary>
+        /// Adds <paramref name="user"/> only if no user exists yet, in a serializable transaction
+        /// (two concurrent bootstraps cannot both win). False when a user already exists.
+        /// </summary>
+        Task<bool> CreateFirstUserAsync(User user);
     }
 }
