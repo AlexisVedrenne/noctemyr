@@ -20,6 +20,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik/letsencrypt:/letsencrypt
     restart: unless-stopped
+    networks:
+      - default
+      - edge
 
   frontend:
     build:
@@ -95,3 +98,7 @@ services:
 volumes:
   postgres_data:
   api_uploads:
+
+networks:
+  edge:
+    external: true
