@@ -95,7 +95,8 @@ const worldStore = WorldStore();
 const route = useRoute();
 const { isMobile } = useScreen();
 
-const tab = ref('lore');
+// ?tab=campaigns: links that lead to a given tab (home "create a campaign").
+const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'lore');
 const world = ref<WorldDto>();
 const loading = ref(true);
 const isOwner = ref(false);

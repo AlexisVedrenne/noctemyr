@@ -18,95 +18,116 @@
 
         <div class="hero-actions">
           <q-btn
+            v-if="lastCampaign"
             unelevated rounded no-caps
-            icon="mdi-sword-cross"
-            :label="$t('home.navCampaigns')"
+            icon="mdi-play"
+            :label="$t('home.resume', { name: lastCampaign.name })"
             class="btn-hero-primary"
-            @click="router.push({ name: 'campaign' })"
+            :to="{ name: 'gameCampaign', params: { id: lastCampaign.id } }"
           />
           <q-btn
             rounded no-caps
-            icon="mdi-earth"
-            :label="$t('home.navWorlds')"
-            class="btn-hero-secondary"
-            @click="router.push({ name: 'world' })"
-          />
-          <q-btn
-            rounded no-caps
-            icon="mdi-account-group"
-            :label="$t('home.navCharacters')"
-            class="btn-hero-secondary"
-            @click="router.push({ name: 'character' })"
+            icon="mdi-earth-plus"
+            :label="$t('home.createWorld')"
+            :class="lastCampaign ? 'btn-hero-secondary' : 'btn-hero-primary'"
+            :unelevated="!lastCampaign"
+            :to="{ name: 'world' }"
           />
         </div>
 
-        <div class="hero-stats">
-          <div class="hero-stat" @click="router.push({ name: 'campaign' })">
+        <nav class="hero-stats">
+          <router-link :to="{ name: 'campaign' }" class="hero-stat">
             <span class="hero-stat-value">{{ totalCampaigns }}</span>
             <span class="hero-stat-label">{{ $t('home.statCampaigns', totalCampaigns) }}</span>
-          </div>
+          </router-link>
           <div class="hero-stat-sep" />
-          <div class="hero-stat" @click="router.push({ name: 'world' })">
+          <router-link :to="{ name: 'world' }" class="hero-stat">
             <span class="hero-stat-value">{{ totalWorlds }}</span>
             <span class="hero-stat-label">{{ $t('home.statWorlds', totalWorlds) }}</span>
-          </div>
+          </router-link>
           <div class="hero-stat-sep" />
-          <div class="hero-stat" @click="router.push({ name: 'character' })">
+          <router-link :to="{ name: 'character' }" class="hero-stat">
             <span class="hero-stat-value">{{ totalCharacters }}</span>
             <span class="hero-stat-label">{{ $t('home.statCharacters', totalCharacters) }}</span>
-          </div>
-        </div>
+          </router-link>
+        </nav>
       </div>
     </section>
 
     <!-- Content -->
     <div class="content-area">
 
-      <!-- Campagnes récentes -->
+      <!-- Campagnes -->
       <section class="content-section">
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-map" size="20px" class="section-icon" />
-            <h2 class="section-title">{{ $t('home.recentCampaigns') }}</h2>
+            <h2 class="section-title">{{ $t('home.yourCampaigns') }}</h2>
+            <span v-if="campaigns.length > 1" class="section-hint">{{ $t('home.lastUpdatedFirst') }}</span>
           </div>
-          <q-btn flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
-            @click="router.push({ name: 'campaign' })" />
+          <q-btn v-if="campaigns.length" flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
+            :to="{ name: 'campaign' }" />
         </div>
 
-        <div v-if="recentCampaigns.length === 0" class="empty-state">
+        <!-- Empty: a campaign lives in a world, and joining goes through the GM's link -->
+        <div v-if="campaigns.length === 0" class="empty-state">
           <q-icon name="mdi-map-plus" size="3rem" class="empty-icon q-mb-md" />
-          <p class="empty-text q-mb-md">{{ $t('home.emptyCampaigns') }}</p>
-          <q-btn unelevated color="primary" :label="$t('home.createCampaign')" no-caps icon="mdi-plus" rounded
-            @click="router.push({ name: 'campaign' })" />
+          <p class="empty-text">{{ $t('home.emptyCampaigns') }}</p>
+          <p class="empty-text q-mb-md">
+            {{ firstOwnedWorld ? $t('home.emptyCampaignsWithWorld') : $t('home.emptyCampaignsNoWorld') }}
+          </p>
+          <q-btn
+            v-if="firstOwnedWorld"
+            unelevated color="primary" no-caps icon="mdi-plus" rounded
+            :label="$t('home.createCampaign')"
+            :to="{ name: 'worldDetail', params: { id: firstOwnedWorld.id }, query: { tab: 'campaigns' } }"
+          />
+          <q-btn
+            v-else
+            unelevated color="primary" no-caps icon="mdi-earth-plus" rounded
+            :label="$t('home.createWorld')"
+            :to="{ name: 'world' }"
+          />
+          <p class="empty-hint q-mt-md">
+            <q-icon name="mdi-link-variant" size="16px" />
+            {{ $t('home.joinHint') }}
+          </p>
         </div>
 
         <div v-else class="card-grid">
           <card-campaign
             v-for="campaign in recentCampaigns"
             :key="campaign.id ?? ''"
-            @click="router.push({ name: 'campaign' })"
             :campaign="campaign"
           />
         </div>
       </section>
 
-      <!-- Univers récents -->
-      <section v-if="recentWorlds.length > 0" class="content-section">
+      <!-- Univers -->
+      <section class="content-section">
         <div class="section-header">
           <div class="section-header-left">
             <q-icon name="mdi-earth" size="20px" class="section-icon" />
-            <h2 class="section-title">{{ $t('home.recentWorlds') }}</h2>
+            <h2 class="section-title">{{ $t('home.yourWorlds') }}</h2>
+            <span v-if="worlds.length > 1" class="section-hint">{{ $t('home.lastUpdatedFirst') }}</span>
           </div>
-          <q-btn flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
-            @click="router.push({ name: 'world' })" />
+          <q-btn v-if="worlds.length" flat dense :label="$t('common.viewAll')" color="primary" no-caps icon-right="mdi-chevron-right"
+            :to="{ name: 'world' }" />
         </div>
-        <div class="card-grid">
+
+        <div v-if="worlds.length === 0" class="empty-state">
+          <q-icon name="mdi-earth-plus" size="3rem" class="empty-icon q-mb-md" />
+          <p class="empty-text q-mb-md">{{ $t('home.emptyWorlds') }}</p>
+          <q-btn unelevated color="primary" no-caps icon="mdi-earth-plus" rounded
+            :label="$t('home.createWorld')" :to="{ name: 'world' }" />
+        </div>
+
+        <div v-else class="card-grid">
           <WorldCard
-            v-for="world in recentWorlds"
-            :key="world.id ?? ''"
-            @click="router.push({ name: 'worldDetail', params: { id: world.id ?? '' } })"
-            :world="world"
-            type="shared"
+            v-for="w in recentWorlds"
+            :key="w.world.id ?? ''"
+            :world="w.world"
+            :type="w.type"
           />
         </div>
       </section>
@@ -117,9 +138,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import { CharacterStore } from 'src/stores/character';
@@ -128,28 +148,42 @@ import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import WorldCard from 'src/components/worlds/WorldCard.vue';
 
 const { t } = useI18n();
-const router = useRouter();
 const campaignStore = CampaignStore();
 const worldStore = WorldStore();
 const characterStore = CharacterStore();
 
+// The characters are not loaded at boot (worlds and campaigns are): fetch them for the counter.
+onMounted(() => { void characterStore.fetchAll(); });
+
 const userName = computed(() => session.getUser()?.pseudo ?? t('home.defaultName'));
 
-const totalCampaigns = computed(
-  () => campaignStore.ownedCampaigns.length + campaignStore.sharedCampaigns.length,
-);
-const totalWorlds = computed(
-  () => worldStore.ownedWorlds.length + worldStore.sharedWorlds.length,
-);
+/** Most recently updated first (no "last played" date exists). */
+function byUpdated<T extends { updatedAt?: string | null | undefined }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+}
+
+const campaigns = computed(() => byUpdated([...campaignStore.ownedCampaigns, ...campaignStore.sharedCampaigns]));
+const worlds = computed(() => byUpdated([
+  ...worldStore.ownedWorlds.map((world) => ({ world, type: 'owned' as const, updatedAt: world.updatedAt })),
+  ...worldStore.sharedWorlds.map((world) => ({ world, type: 'shared' as const, updatedAt: world.updatedAt })),
+]));
+
+const totalCampaigns = computed(() => campaigns.value.length);
+const totalWorlds = computed(() => worlds.value.length);
 const totalCharacters = computed(() => characterStore.ownedCharacters.length);
 
-const recentCampaigns = computed(() =>
-  [...campaignStore.ownedCampaigns, ...campaignStore.sharedCampaigns].slice(0, 3),
-);
+const recentCampaigns = computed(() => campaigns.value.slice(0, 3));
+const recentWorlds = computed(() => worlds.value.slice(0, 3));
 
-const recentWorlds = computed(() =>
-  [...worldStore.ownedWorlds, ...worldStore.sharedWorlds].slice(0, 3),
-);
+/** Hero shortcut: the campaign touched last. */
+const lastCampaign = computed(() => {
+  const c = campaigns.value[0];
+  return c?.id ? { id: c.id, name: c.name ?? '' } : null;
+});
+const firstOwnedWorld = computed(() => {
+  const w = worldStore.ownedWorlds[0];
+  return w?.id ? { id: w.id } : null;
+});
 </script>
 
 <style scoped>
@@ -238,7 +272,7 @@ const recentWorlds = computed(() =>
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
   margin: 0 0 12px;
 }
 
@@ -255,7 +289,7 @@ const recentWorlds = computed(() =>
 .hero-subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 15px;
-  color: rgba(165, 180, 252, 0.60);
+  color: #C7D2FE;
   margin: 0 0 32px;
   line-height: 1.5;
 }
@@ -283,8 +317,8 @@ const recentWorlds = computed(() =>
 }
 
 .btn-hero-secondary {
-  border: 1px solid rgba(167, 139, 250, 0.30) !important;
-  color: rgba(196, 181, 253, 0.85) !important;
+  border: 1px solid rgba(167, 139, 250, 0.45) !important;
+  color: #DDD6FE !important;
   font-size: 14px !important;
   background: transparent !important;
   transition: all 150ms ease !important;
@@ -307,10 +341,14 @@ const recentWorlds = computed(() =>
   align-items: baseline;
   gap: 7px;
   cursor: pointer;
+  text-decoration: none;
+  border-radius: 6px;
   transition: opacity 150ms;
 }
 
-.hero-stat:hover { opacity: 0.75; }
+.hero-stat:hover { opacity: 0.8; }
+.hero-stat:hover .hero-stat-label { text-decoration: underline; }
+.hero-stat:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 4px; }
 
 .hero-stat-value {
   font-family: 'Inter', sans-serif;
@@ -323,7 +361,7 @@ const recentWorlds = computed(() =>
 .hero-stat-label {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
 }
 
 .hero-stat-sep {
@@ -409,6 +447,22 @@ const recentWorlds = computed(() =>
   color: var(--color-text-muted);
   font-size: 14px;
   margin: 0;
+  max-width: 460px;
+}
+
+.empty-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.section-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-left: 4px;
 }
 
 /* ── Responsive ── */
