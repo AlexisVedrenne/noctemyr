@@ -12,17 +12,24 @@ import axios from 'axios';
 const baseUrl = 'auth';
 const userUrl = 'user';
 
+function loginErrorMessage(error: unknown): string {
+  if (!axios.isAxiosError(error)) return t('errors.unknown');
+  const status = error.response?.status;
+  if (!status) return t('errors.network');
+  if (status === 429) return t('errors.tooManyRequests');
+  if (status === 400 || status === 401) return t('login.invalidCredentials');
+  return t('errors.http', { status });
+}
+
 export const AuthStore = defineStore('auth', {
   state: () => ({}),
 
   getters: {},
 
   actions: {
-    async login(login: LoginDto, isRememberMe: boolean) {
+    /** Signs in. Returns the user id, or the message to show in the form. */
+    async login(login: LoginDto, isRememberMe: boolean): Promise<{ id?: string; error?: string }> {
       try {
-        if (isRememberMe) {
-          session.setSouvenir(login.pseudo);
-        }
         const parsed = LoginDtoSchema.parse(login);
         const { data } = await api.post(`${baseUrl}/login`, parsed);
 
@@ -31,38 +38,12 @@ export const AuthStore = defineStore('auth', {
           accessToken: data.token,
           user,
         });
+        if (isRememberMe) session.setSouvenir(login.pseudo);
+        else session.removeSouvenir();
         await initData();
-        notify.doneNotify(data.message ?? t('notify.auth.loginSuccess'));
-        return user.id;
+        return user.id ? { id: user.id } : { error: t('errors.unknown') };
       } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
+        return { error: loginErrorMessage(error) };
       }
     },
     logout() {

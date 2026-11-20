@@ -16,6 +16,9 @@
               :label="$t('login.pseudoLabel')"
               color="primary"
               outlined
+              autocomplete="username"
+              name="username"
+              ref="pseudoInput"
               class="q-mb-sm"
               :rules="[(val) => !!val || $t('common.required')]"
             >
@@ -30,26 +33,39 @@
               :label="$t('login.passwordLabel')"
               color="primary"
               outlined
+              autocomplete="current-password"
+              name="password"
+              ref="passwordInput"
               :rules="[(val) => !!val || $t('common.required')]"
             >
               <template v-slot:prepend>
                 <q-icon name="mdi-lock-outline" color="primary" />
               </template>
               <template v-slot:append>
-                <q-icon
-                  :name="isPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                <q-btn
+                  flat
+                  round
+                  dense
                   color="primary"
-                  class="cursor-pointer"
+                  :icon="isPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                  :aria-label="isPwd ? $t('login.showPassword') : $t('login.hidePassword')"
+                  :aria-pressed="!isPwd"
                   @click="isPwd = !isPwd"
-                />
+                >
+                  <q-tooltip>{{ isPwd ? $t('login.showPassword') : $t('login.hidePassword') }}</q-tooltip>
+                </q-btn>
               </template>
             </q-input>
 
             <div class="row justify-between items-center login-footer-row">
-              <div class="row items-center q-gutter-xs">
-                <q-toggle v-model="isRememberMe" color="primary" size="sm" />
-                <span class="remember-label">{{ $t('login.rememberMe') }}</span>
-              </div>
+              <q-checkbox
+                v-model="isRememberMe"
+                :label="$t('login.rememberMe')"
+                color="primary"
+                size="sm"
+                dense
+                class="remember-check"
+              />
               <q-btn
                 flat
                 :label="$t('login.forgotPassword')"
@@ -59,6 +75,11 @@
                 class="forgot-btn"
                 @click="openForgotPassword"
               />
+            </div>
+
+            <div v-if="errorMsg" class="login-error q-mt-md" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="18px" />
+              <span>{{ errorMsg }}</span>
             </div>
 
             <q-btn
@@ -72,20 +93,35 @@
               no-caps
             />
           </q-form>
+
+          <p class="login-no-account">{{ $t('login.noAccount') }}</p>
+
+          <div class="login-lang" role="group" :aria-label="$t('login.language')">
+            <button
+              v-for="l in locales"
+              :key="l"
+              type="button"
+              class="lang-btn"
+              :class="{ 'lang-btn--active': l === locale }"
+              :aria-pressed="l === locale"
+              @click="setLocale(l)"
+            >{{ l.toUpperCase() }}</button>
+          </div>
         </div>
       </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useQuasar } from 'quasar';
+import { ref, onMounted, nextTick } from 'vue';
+import { useQuasar, type QInput } from 'quasar';
 import type { LoginDto } from 'src/interfaces/ui/auth/loginDto';
 import LogoView from 'src/components/graphic/LogoView.vue';
 import ForgotPasswordDialog from 'src/components/form/user/ForgotPasswordDialog.vue';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 import { useRouter, useRoute } from 'vue-router';
+import { useLocale } from 'src/composables/useLocale';
 
 const q = useQuasar();
 
@@ -96,6 +132,10 @@ const login = ref<LoginDto>({ pseudo: '', password: '' });
 const isPwd = ref(true);
 const loading = ref(false);
 const isRememberMe = ref(false);
+const errorMsg = ref('');
+const { locale, locales, setLocale } = useLocale();
+const pseudoInput = ref<QInput | null>(null);
+const passwordInput = ref<QInput | null>(null);
 const authStore = AuthStore();
 const router = useRouter();
 const route = useRoute();
@@ -106,15 +146,24 @@ onMounted(() => {
     isRememberMe.value = true;
     login.value.pseudo = value;
   }
+  // Remembered username: straight to the password.
+  (login.value.pseudo ? passwordInput : pseudoInput).value?.focus();
 });
 
 async function submit() {
+  errorMsg.value = '';
   try {
     loading.value = true;
-    const id = await authStore.login(login.value, isRememberMe.value);
+    const { id, error } = await authStore.login(login.value, isRememberMe.value);
     if (id) {
       const redirect = route.query.redirect as string;
       await router.push(redirect ? redirect : { name: 'home' });
+    } else {
+      errorMsg.value = error ?? '';
+      login.value.password = '';
+      await nextTick();
+      passwordInput.value?.resetValidation();
+      passwordInput.value?.focus();
     }
   } finally {
     loading.value = false;
@@ -178,7 +227,7 @@ async function submit() {
   font-size: 1.1rem;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: rgba(107, 114, 128, 0.85);
+  color: #4B5563;
   margin: 6px 0 20px;
   text-align: center;
   line-height: 1.3;
@@ -207,7 +256,7 @@ async function submit() {
 }
 
 .login-form :deep(.q-field__label) {
-  color: #6B7280;
+  color: #4B5563;
 }
 
 .login-form :deep(.q-field__native) {
@@ -228,15 +277,64 @@ async function submit() {
   }
 }
 
-.remember-label {
+.remember-check {
   font-size: 13px;
-  color: #6B7280;
+  color: #4B5563;
   font-family: 'Inter', sans-serif;
 }
 
 .forgot-btn {
   font-size: 13px !important;
-  color: #6366F1 !important;
+  color: #4338CA !important;
+}
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.login-no-account {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: #4B5563;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.login-lang {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.lang-btn {
+  border: 1px solid rgba(67, 56, 202, 0.25);
+  background: transparent;
+  color: #4338CA;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.lang-btn--active {
+  background: #4338CA;
+  border-color: #4338CA;
+  color: #fff;
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid #4338CA;
+  outline-offset: 2px;
 }
 
 .login-submit {

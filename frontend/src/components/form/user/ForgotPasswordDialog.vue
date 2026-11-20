@@ -13,15 +13,26 @@
           :label="$t('forgotPassword.emailLabel')"
           outlined
           color="primary"
-          type="email"
-          dark
-          :rules="[(val) => !!val || $t('forgotPassword.emailRequired')]"
+          type="text"
+          inputmode="email"
+          autocomplete="email"
+          name="email"
+          autofocus
+          :rules="[
+            (val) => !!val || $t('forgotPassword.emailRequired'),
+            (val) => EMAIL_RE.test(val) || $t('forgotPassword.emailInvalid'),
+          ]"
           class="q-mb-sm"
         >
           <template #prepend>
             <q-icon name="mdi-email-outline" color="primary" />
           </template>
         </q-input>
+
+        <div v-if="errorMsg" class="forgot-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="18px" />
+          <span>{{ errorMsg }}</span>
+        </div>
 
         <div class="forgot-actions">
           <q-btn flat :label="$t('common.cancel')" no-caps class="btn-cancel" @click="onDialogCancel" />
@@ -42,28 +53,35 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent, useQuasar } from 'quasar';
+import { api } from 'src/boot/axios';
+import notify from 'src/plugin/notify';
 
 const $q = useQuasar();
 const { t } = useI18n();
-import { api } from 'src/boot/axios';
-import notify from 'src/plugin/notify';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogCancel, onDialogOK } = useDialogPluginComponent();
 
 const email = ref('');
 const loading = ref(false);
+const errorMsg = ref('');
 
 async function submit() {
   loading.value = true;
+  errorMsg.value = '';
   try {
-    await api.post('auth/forgot-password', { email: email.value });
+    await api.post('auth/forgot-password', { email: email.value.trim() });
     notify.doneNotify(t('forgotPassword.successMsg'));
     onDialogOK();
-  } catch {
-    notify.errorNotify(t('common.errorOccurred'));
+  } catch (error: unknown) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    errorMsg.value = status === 429 ? t('errors.tooManyRequests')
+      : status === undefined ? t('errors.network')
+      : t('errors.http', { status });
   } finally {
     loading.value = false;
   }
@@ -71,16 +89,14 @@ async function submit() {
 </script>
 
 <style scoped>
+/* Same light card as the login page it opens from. */
 .forgot-dialog {
-  background: rgba(20, 17, 56, 0.80);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.20);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.40),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 64px rgba(30, 27, 75, 0.35);
   padding: 32px 28px 24px;
   width: 400px;
   max-width: 96vw;
@@ -109,23 +125,22 @@ async function submit() {
 }
 
 .forgot-icon {
-  color: #818CF8;
+  color: #4F46E5;
   margin-bottom: 12px;
-  filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.50));
 }
 
 .forgot-title {
   font-family: 'Gloock', serif;
   font-size: 1.2rem;
   font-weight: 400;
-  color: #EEF2FF;
+  color: #1E1B4B;
   letter-spacing: 0.02em;
   margin: 0 0 6px;
 }
 
 .forgot-subtitle {
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.75);
+  color: #4B5563;
   line-height: 1.5;
   margin: 0;
   max-width: 280px;
@@ -137,29 +152,41 @@ async function submit() {
   gap: 4px;
 }
 
-/* Input dark dans le dialog */
 .forgot-form :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.70);
   border-radius: 10px;
 }
 
 .forgot-form :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(167, 139, 250, 0.25);
+  border-color: rgba(99, 102, 241, 0.25);
   border-radius: 10px;
 }
 
 .forgot-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: #818CF8;
+  border-color: #6366F1;
   border-radius: 10px;
 }
 
 .forgot-form :deep(.q-field__label) {
-  color: rgba(165, 180, 252, 0.70);
+  color: #4B5563;
 }
 
 .forgot-form :deep(.q-field__native) {
-  color: #EEF2FF;
+  color: #1E1B4B;
   font-family: 'Inter', sans-serif;
+}
+
+.forgot-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .forgot-actions {
@@ -186,13 +213,13 @@ async function submit() {
 }
 
 .btn-cancel {
-  color: rgba(165, 180, 252, 0.60) !important;
+  color: #4B5563 !important;
   font-size: 13px !important;
 }
 
 .btn-cancel:hover {
-  color: rgba(165, 180, 252, 0.90) !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  color: #1E1B4B !important;
+  background: rgba(99, 102, 241, 0.08) !important;
 }
 
 .btn-send {
