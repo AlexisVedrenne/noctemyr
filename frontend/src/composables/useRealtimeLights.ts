@@ -1,4 +1,5 @@
 import { realtime } from 'src/boot/realtime';
+import clientId from 'src/plugin/clientId';
 import { LightSourceStore } from 'src/stores/lightSource';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 
@@ -8,16 +9,6 @@ export function useRealtimeLights(
 ) {
   const lightStore = LightSourceStore();
 
-  const clientKey = 'noctaris-client-id';
-  function getClientId(): string {
-    let id = localStorage.getItem(clientKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(clientKey, id);
-    }
-    return id;
-  }
-  const clientId = getClientId();
 
   function handleLightCreated(stageId: string, light: LightSourceDto, originClientId: string): void {
     if (originClientId === clientId) return;

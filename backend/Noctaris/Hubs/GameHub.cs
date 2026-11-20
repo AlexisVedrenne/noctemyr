@@ -123,7 +123,9 @@ namespace Noctaris.Hubs
     {
         private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
         private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
-        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _campaignActiveUsers = new();
+        // campaignId -> userId -> connectionIds. Several tabs = several connections: the user only
+        // goes offline when the last one leaves. Each inner dictionary is locked while changed.
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, HashSet<string>>> _campaignActiveUsers = new();
         // connectionId -> (stageId -> isGameMaster). Cache of stages this connection is authorized on.
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, bool>> _connectionStages = new();
 
@@ -157,9 +159,8 @@ namespace Noctaris.Hubs
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
             {
                 var userId = Context.UserIdentifier ?? "";
-                if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
-                    users.TryRemove(userId, out _);
-                await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
+                if (RemovePresence(campaignId, userId, Context.ConnectionId))
+                    await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
             }
             await base.OnDisconnectedAsync(exception);
         }
@@ -194,11 +195,15 @@ namespace Noctaris.Hubs
             await Groups.AddToGroupAsync(Context.ConnectionId, isGm ? HubGroups.CampaignGm(campaignId) : HubGroups.CampaignPlayers(campaignId));
 
             var userId = Context.UserIdentifier ?? "";
-            var users = _campaignActiveUsers.GetOrAdd(campaignId, _ => new ConcurrentDictionary<string, byte>());
+            var users = _campaignActiveUsers.GetOrAdd(campaignId, _ => new ConcurrentDictionary<string, HashSet<string>>());
             // Add the caller first: the snapshot it receives must include itself
             // (UserConnected only goes to the others).
-            users.TryAdd(userId, 0);
-            var snapshot = users.Keys.ToList();
+            List<string> snapshot;
+            lock (users)
+            {
+                users.GetOrAdd(userId, _ => new HashSet<string>()).Add(Context.ConnectionId);
+                snapshot = users.Keys.ToList();
+            }
             await Clients.Caller.ConnectedUsersSnapshot(campaignId, snapshot);
             await Clients.OthersInGroup(HubGroups.Campaign(campaignId)).UserConnected(campaignId, userId);
         }
@@ -211,9 +216,22 @@ namespace Noctaris.Hubs
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.CampaignGm(campaignId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.CampaignPlayers(campaignId));
             var userId = Context.UserIdentifier ?? "";
-            if (_campaignActiveUsers.TryGetValue(campaignId, out var users))
+            if (RemovePresence(campaignId, userId, Context.ConnectionId))
+                await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
+        }
+
+        /// <summary>Drops one connection of the user; true when it was their last one (now offline).</summary>
+        private static bool RemovePresence(string campaignId, string userId, string connectionId)
+        {
+            if (!_campaignActiveUsers.TryGetValue(campaignId, out var users)) return false;
+            lock (users)
+            {
+                if (!users.TryGetValue(userId, out var connections)) return false;
+                connections.Remove(connectionId);
+                if (connections.Count > 0) return false;
                 users.TryRemove(userId, out _);
-            await Clients.Group(HubGroups.Campaign(campaignId)).UserDisconnected(campaignId, userId);
+                return true;
+            }
         }
 
         public async Task RequestStageSnapshot(string stageId)

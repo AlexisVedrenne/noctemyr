@@ -195,9 +195,22 @@ export const CombatStore = defineStore('combat', {
       }
     },
 
+    /** Same rule as the server (CombatService.RemoveParticipantAsync): orders 0..n-1, the turn stays put. */
     removeParticipantById(participantId: string) {
-      if (!this.session) return;
-      this.session.participants = this.session.participants.filter((p) => p.id !== participantId);
+      const s = this.session;
+      if (!s) return;
+      const ordered = [...s.participants].sort((a, b) => a.order - b.order);
+      const removedIndex = ordered.findIndex((p) => p.id === participantId);
+      if (removedIndex === -1) return;
+      ordered.splice(removedIndex, 1);
+      ordered.forEach((p, i) => { p.order = i; });
+      if (ordered.length === 0) s.currentTurnIndex = 0;
+      else if (removedIndex < s.currentTurnIndex) s.currentTurnIndex--;
+      else if (s.currentTurnIndex >= ordered.length) {
+        s.currentTurnIndex = 0;
+        s.roundNumber++;
+      }
+      s.participants = ordered;
     },
   },
 });

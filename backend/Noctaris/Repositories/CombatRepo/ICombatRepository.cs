@@ -12,7 +12,11 @@ namespace Noctaris.Repositories.CombatRepo
         Task<CombatParticipant?> FetchParticipantByIdAsync(Guid id);
         Task<CombatParticipant> AddParticipantAsync(CombatParticipant participant);
         Task<CombatParticipant> UpdateParticipantAsync(CombatParticipant participant);
-        Task DeleteParticipantAsync(Guid id);
+        /// <summary>
+        /// Removes <paramref name="participant"/> from the tracked <paramref name="session"/> and saves it with the
+        /// session's pending changes (renumbered orders, turn index) in one SaveChanges.
+        /// </summary>
+        Task RemoveParticipantAsync(CombatSession session, CombatParticipant participant);
 
         /// <summary>
         /// Adds <paramref name="participant"/> to the tracked <paramref name="session"/> and saves it with the

@@ -1,4 +1,5 @@
 import { realtime } from 'src/boot/realtime';
+import clientId from 'src/plugin/clientId';
 import { WallStore } from 'src/stores/wall';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
@@ -9,16 +10,6 @@ interface RealtimeWallsOpts {
 export function useRealtimeWalls(getStageId: () => string | null, opts?: RealtimeWallsOpts) {
   const wallStore = WallStore();
 
-  const clientKey = 'noctaris-client-id';
-  function getClientId(): string {
-    let id = localStorage.getItem(clientKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(clientKey, id);
-    }
-    return id;
-  }
-  const clientId = getClientId();
 
   function handleWallCreated(stageId: string, wall: WallDto, originClientId: string): void {
     if (originClientId === clientId) return;

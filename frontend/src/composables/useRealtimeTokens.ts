@@ -1,5 +1,6 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { realtime } from 'src/boot/realtime';
+import clientId from 'src/plugin/clientId';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { TokenUpdatedPayload } from 'src/interfaces/api/map/tokenUpdatedPayload';
 
@@ -13,16 +14,6 @@ type TokenStoreApi = {
 };
 
 export function useRealtimeTokens(getStageId: () => string | null, tokenStore: TokenStoreApi) {
-  const clientKey = 'noctaris-client-id';
-  function getClientId(): string {
-    let id = localStorage.getItem(clientKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(clientKey, id);
-    }
-    return id;
-  }
-  const clientId = getClientId();
   // console.debug('[RealtimeTokens] setup with clientId', clientId);
 
   function handleCreated(stageId: string, token: TokenDto, originClientId: string) {

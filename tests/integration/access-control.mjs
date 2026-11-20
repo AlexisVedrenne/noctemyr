@@ -187,6 +187,16 @@ await tryInvoke(cPl2, 'JoinStage', stageId);
 const pub2 = await must('POST', '/journal', gm.token, { title: 'after-reconnect', content: 'x', campaignId: camp.id, isPublic: true }, 'gm-client');
 await sleep(400);
 check('Reconnect: player receives events again', received(cPl2, 'JournalEntryCreated', (a) => a[1].id === pub2.dto.id).length === 1);
+const playerLeft = () => received(cGm, 'UserDisconnected', (a) => a[1] === player.user.id).length;
+check('Presence: last connection closed -> offline', playerLeft() === 1, String(playerLeft()));
+
+// ---------- presence: second tab ----------
+// Closing one of two tabs must not show the player offline.
+const cTab = await connect(player.token, 'player-second-tab');
+await tryInvoke(cTab, 'JoinCampaign', camp.id);
+await cTab.conn.stop();
+await sleep(400);
+check('Presence: closing a second tab keeps the player online', playerLeft() === 1, String(playerLeft()));
 
 // =====================================================================
 // Content controllers: maps, walls, portals, tokens, characters, playlist,

@@ -1,4 +1,5 @@
 import { realtime } from 'src/boot/realtime';
+import clientId from 'src/plugin/clientId';
 import { JournalStore } from 'src/stores/journal';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import notify from 'src/plugin/notify';
@@ -7,16 +8,6 @@ import { t } from 'src/plugin/i18n';
 export function useRealtimeJournal(getCampaignId: () => string | null, getIsMJ: () => boolean) {
   const journalStore = JournalStore();
 
-  const clientKey = 'noctaris-client-id';
-  function getClientId(): string {
-    let id = localStorage.getItem(clientKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(clientKey, id);
-    }
-    return id;
-  }
-  const clientId = getClientId();
 
   realtime.setHandlers({
     onJournalEntryCreated: (campaignId: string, entry: JournalEntryDto, originClientId: string) => {

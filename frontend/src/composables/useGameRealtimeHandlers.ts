@@ -6,6 +6,7 @@ import { MapPinStore } from 'src/stores/mapPin';
 import { InventoryStore } from 'src/stores/inventory';
 import { CampaignStore } from 'src/stores/campaign';
 import session from 'src/plugin/localStorage';
+import clientId from 'src/plugin/clientId';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
 export function useGameRealtimeHandlers(
@@ -24,7 +25,6 @@ export function useGameRealtimeHandlers(
   // Registered right away, during the page setup: before any join can make the server answer
   // (ConnectedUsersSnapshot arrives as soon as JoinCampaign runs on an open connection), and
   // removed automatically when the page unmounts. Handlers only touch stores / optional refs.
-  const clientId = localStorage.getItem('noctaris-client-id') ?? '';
   realtime.setHandlers({
     onMapPinCreated: (stageId, pin, originClientId) => {
       if (originClientId === clientId) return;

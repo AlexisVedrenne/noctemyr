@@ -94,14 +94,12 @@ namespace Noctaris.Repositories.CombatRepo
                 .SingleAsync(p => p.Id == participant.Id);
         }
 
-        public async Task DeleteParticipantAsync(Guid id)
+        public async Task RemoveParticipantAsync(CombatSession session, CombatParticipant participant)
         {
-            var participant = await _context.CombatParticipants.FindAsync(id);
-            if (participant != null)
-            {
-                _context.CombatParticipants.Remove(participant);
-                await _context.SaveChangesAsync();
-            }
+            _context.CombatParticipants.Remove(participant);
+            session.Participants.Remove(participant);
+            session.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -1,4 +1,5 @@
 import { realtime } from 'src/boot/realtime';
+import clientId from 'src/plugin/clientId';
 import { CombatStore } from 'src/stores/combat';
 import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
@@ -6,16 +7,6 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 export function useRealtimeCombat(getCampaignId: () => string | null) {
   const combatStore = CombatStore();
 
-  const clientKey = 'noctaris-client-id';
-  function getClientId(): string {
-    let id = localStorage.getItem(clientKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(clientKey, id);
-    }
-    return id;
-  }
-  const clientId = getClientId();
 
   realtime.setHandlers({
     onCombatStarted: (campaignId: string, session: CombatSessionDto, originClientId: string) => {

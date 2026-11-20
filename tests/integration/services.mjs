@@ -310,6 +310,39 @@ check('Combat order: next turn follows the new order (B -> C, new round)', turnO
 await must('DELETE', `${CB}/${fight.id}`, gm.token);
 check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pb, pc] })) === 409);
 
+// ---------- combat: removal keeps the turn, join placement, HP mirror ----------
+{
+  const fr = await must('POST', CB, gm.token, {});
+  const addR = async (name, initiative) => (await must('POST', `${CB}/${fr.id}/participants`, gm.token,
+    { name, initiative, currentHp: 5, maxHp: 5, hpVisible: true })).id;
+  const [w, , y, z] = [await addR('W', 15), await addR('X', 10), await addR('Y', 5), await addR('Z', 1)];
+  await must('POST', `${CB}/${fr.id}/next-turn`, gm.token);
+  await must('POST', `${CB}/${fr.id}/next-turn`, gm.token); // Y's turn
+  const del = (id) => must('DELETE', `${CB}/${fr.id}/participants/${id}`, gm.token);
+  const orders = (sess) => [...sess.participants].sort((a, b) => a.order - b.order).map((p) => p.order).join('');
+  await del(w);
+  let s = await must('GET', CB, gm.token);
+  check('Combat remove: earlier participant removed, the turn stays with Y', turnOf(s) === 'Y' && orders(s) === '012', `${turnOf(s)} ${orders(s)}`);
+  await del(y);
+  s = await must('GET', CB, gm.token);
+  check('Combat remove: the playing one removed, the next one plays', turnOf(s) === 'Z' && s.roundNumber === 1, `${turnOf(s)} r${s.roundNumber}`);
+  await del(z);
+  s = await must('GET', CB, gm.token);
+  check('Combat remove: the last one removed while playing, first one plays, new round', turnOf(s) === 'X' && s.roundNumber === 2, `${turnOf(s)} r${s.roundNumber}`);
+
+  // X (10) then Q (20) added by hand: the order is X, Q. A token at 15 joins before the first lower one (X).
+  await addR('Q', 20);
+  const joiner = (await must('POST', '/character', gm.token, { name: 'SvJoiner', type: { id: typeId }, campaign: { id: camp.id } })).dto;
+  await must('PUT', `/character/${joiner.id}/sheet`, gm.token, { pvCurrent: 7 });
+  await must('POST', `/token/${joiner.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const joinTok = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === joiner.id);
+  s = await must('POST', `${CB}/${fr.id}/join`, gm.token, { tokenId: joinTok.id, initiative: 15 });
+  check('Combat join: placed before the first lower initiative, orders 0..n-1', namesInOrder(s) === 'SvJoinerXQ' && orders(s) === '012' && turnOf(s) === 'X', `${namesInOrder(s)} ${orders(s)} ${turnOf(s)}`);
+  const jp = s.participants.find((p) => p.characterId === joiner.id);
+  check('Combat join: HP mirror filled from the sheet', jp.currentHp === 7 && jp.maxHp > 0, `${jp.currentHp}/${jp.maxHp}`);
+  await must('DELETE', `${CB}/${fr.id}`, gm.token);
+}
+
 // ---------- combat: damage / heal ----------
 {
   // Player-owned character with a sheet and a token; an NPC participant without token.
