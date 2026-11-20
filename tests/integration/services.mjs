@@ -258,6 +258,32 @@ const players = await must('GET', `/campaign/player/all/${camp.id}`, gm.token);
 const rows = (Array.isArray(players) ? players : []).filter((p) => (p.user?.id ?? p.id ?? p.userId) === joiner.user.id);
 check('Campaign invite: joiner added once, as Player', rows.length === 1, JSON.stringify(rows));
 
+// ---------- game systems ----------
+const pub = await must('GET', '/gamesystems', player.token);
+check('Game systems: public list hides invisible/deprecated, sorted',
+  Array.isArray(pub) && pub.length > 0 && pub.every((g) => g.isVisible && !g.isDeprecated)
+  && pub.every((g, i) => i === 0 || pub[i - 1].sortOrder <= g.sortOrder));
+check('Game systems: simple-jdr has an implementation', pub.some((g) => g.key === 'simple-jdr' && g.hasImplementation === true));
+check('Game systems: admin list refused to non-SuperAdmin (403)',
+  (await st('GET', '/gamesystems/admin', player.token)) === 403 && (await st('GET', '/gamesystems/admin', gm.token)) === 403);
+const all = await must('GET', '/gamesystems/admin', admin.token);
+check('Game systems: admin list contains the public ones', pub.every((g) => all.some((a) => a.id === g.id)));
+const gs = pub[0];
+const gsBody = (over) => ({ description: gs.description, rulesContent: gs.rulesContent, iconUrl: gs.iconUrl, configJson: gs.configJson,
+  isVisible: gs.isVisible, isDeprecated: gs.isDeprecated, sortOrder: gs.sortOrder, ...over });
+check('Game systems: update refused to non-SuperAdmin (403)', (await st('PUT', `/gamesystems/${gs.id}`, gm.token, gsBody({}))) === 403);
+const gsMissing = await http('PUT', `/gamesystems/${missingId}`, admin.token, gsBody({}));
+check('Game systems: update unknown (404)', gsMissing.status === 404 && typeof gsMissing.data?.message === 'string', JSON.stringify(gsMissing));
+const hidden = await http('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ isVisible: false, description: `sv-${run}` }));
+check('Game systems: update returns the new values',
+  hidden.status === 200 && hidden.data.isVisible === false && hidden.data.description === `sv-${run}` && hidden.data.key === gs.key
+  && hidden.data.hasImplementation === gs.hasImplementation, JSON.stringify(hidden.data));
+check('Game systems: hidden one leaves the public list',
+  !(await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id)
+  && (await must('GET', '/gamesystems/admin', admin.token)).some((g) => g.id === gs.id && g.description === `sv-${run}`));
+await must('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({}));
+check('Game systems: restored', (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.description === gs.description));
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);
