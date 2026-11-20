@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const MediaFileDtoShema = z.object({
+export const MediaFileDtoSchema = z.object({
   id: z.string().uuid().nullable().optional(),
   name: z.string().nullable().optional(),
   path: z.string().nullable().optional(),
@@ -14,4 +14,4 @@ export const MediaFileDtoShema = z.object({
   createdAt: z.string().nullable().optional(),
 });
 
-export type MediaFileDto = z.infer<typeof MediaFileDtoShema>;
+export type MediaFileDto = z.infer<typeof MediaFileDtoSchema>;

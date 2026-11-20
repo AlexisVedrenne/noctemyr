@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MediaFileDtoShema } from '../media/MediaFileDto';
+import { MediaFileDtoSchema } from '../media/MediaFileDto';
 
 /** Fields of CampaignDto read where a campaign is embedded (CharacterDto.campaign, WorldDto.campaigns). */
 export const CampaignLightDtoSchema = z.object({
@@ -14,7 +14,7 @@ export const CampaignLightDtoSchema = z.object({
     })
     .nullable()
     .optional(),
-  cover: MediaFileDtoShema.nullable().optional(),
+  cover: MediaFileDtoSchema.nullable().optional(),
 });
 
 export type CampaignLightDto = z.infer<typeof CampaignLightDtoSchema>;

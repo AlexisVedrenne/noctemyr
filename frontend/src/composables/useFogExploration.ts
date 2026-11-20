@@ -110,7 +110,6 @@ export function useFogExploration() {
           startRadians: c.startRad,
           endRadians: c.endRad,
           orderIndex: i,
-          createdAt: now,
           polygonPoints: c.polygon,
         })),
         updatedAt: now,

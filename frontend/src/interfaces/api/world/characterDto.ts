@@ -8,14 +8,14 @@ import { CampaignLightDtoSchema } from './campaignLightDto';
 export const CharacterDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
   name: z.string(),
-  type: CharacterTypeDtoSchema,
-  inventory: z.string(),
-  owner: z.lazy(() => OwnerDtoSchema),
+  type: CharacterTypeDtoSchema.nullable(),
+  inventory: z.string().nullable(),
+  owner: z.lazy(() => OwnerDtoSchema).nullable(),
   campaign: z.lazy(() => CampaignLightDtoSchema),
   tokens: z.array(z.lazy(() => TokenDtoSchema)),
-  mediaFileId: z.string(),
-  tokenMediaFileId: z.string().optional(),
-  wardrobeFolderId: z.string().optional(),
+  mediaFileId: z.string().nullable(),
+  tokenMediaFileId: z.string().nullable().optional(),
+  wardrobeFolderId: z.string().nullable().optional(),
 
   // Apparence du jeton sur la grille
   tokenWidthCells: z.number().optional(),
@@ -45,7 +45,7 @@ export const CharacterDtoSchema = z.object({
   folderId: z.string().nullable().optional(),
   sheetData: z.string().nullable().optional(),
   // true (défaut) = tous les tokens partagent la fiche ; false = une copie par token.
-  tokensShareSheet: z.boolean().optional(),
+  tokensShareSheet: z.boolean().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

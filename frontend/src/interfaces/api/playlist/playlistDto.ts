@@ -6,8 +6,8 @@ export const PlaylistTrackDtoSchema = z.object({
   order: z.number(),
   title: z.string(),
   sourceType: z.enum(['file', 'youtube']),
-  mediaFileId: z.string().optional(),
-  youtubeUrl: z.string().optional(),
+  mediaFileId: z.string().nullable(),
+  youtubeUrl: z.string().nullable(),
 });
 
 export const PlaylistDtoSchema = z.object({

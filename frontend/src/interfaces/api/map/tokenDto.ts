@@ -17,12 +17,12 @@ export const CharacterLightDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
   name: z.string(),
   hideNameForPlayers: z.boolean().optional(),
-  type: CharacterTypeDtoSchema,
-  inventory: z.string(),
-  owner: z.lazy(() => OwnerDtoSchema),
-  mediaFileId: z.string(),
-  tokenMediaFileId: z.string().optional(),
-  wardrobeFolderId: z.string().optional(),
+  type: CharacterTypeDtoSchema.nullable(),
+  inventory: z.string().nullable(),
+  owner: z.lazy(() => OwnerDtoSchema).nullable(),
+  mediaFileId: z.string().nullable(),
+  tokenMediaFileId: z.string().nullable().optional(),
+  wardrobeFolderId: z.string().nullable().optional(),
 
   // Apparence du jeton sur la grille
   tokenWidthCells: z.number().optional(),
@@ -46,7 +46,7 @@ export const CharacterLightDtoSchema = z.object({
   lightAnimation: z.enum(['none', 'torch', 'fire', 'flicker', 'pulse', 'breathe', 'magic', 'strobe', 'emergency']).optional(),
   lightVisibilityRange: z.number().optional(),
   sheetData: z.string().nullable().optional(),
-  tokensShareSheet: z.boolean().optional(),
+  tokensShareSheet: z.boolean().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

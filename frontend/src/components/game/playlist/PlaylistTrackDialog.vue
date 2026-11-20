@@ -127,8 +127,8 @@ async function submit() {
   await playlistStore.addTrack(props.playlistId, {
     title,
     sourceType,
-    mediaFileId: sourceType === 'file' ? mediaFileId : undefined,
-    youtubeUrl: sourceType === 'youtube' ? youtubeUrl : undefined,
+    mediaFileId: sourceType === 'file' ? mediaFileId ?? null : null,
+    youtubeUrl: sourceType === 'youtube' ? youtubeUrl ?? null : null,
   });
   open.value = false;
 }

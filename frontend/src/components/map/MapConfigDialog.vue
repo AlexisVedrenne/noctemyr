@@ -177,7 +177,7 @@ const form = ref({
 onMounted(() => {
   const m = props.map;
   form.value.id = m.id;
-  form.value.name = m.name;
+  form.value.name = m.name ?? '';
   form.value.description = m.description || '';
   form.value.gridSize = m.gridSize ?? 64;
   form.value.showGrid = (m as unknown as { showGrid?: boolean }).showGrid ?? true;
@@ -214,7 +214,7 @@ onMounted(() => {
 function syncFromStore() {
   const m = mapStore.maps.find((mm) => mm.id === form.value.id);
   if (!m) return;
-  form.value.name = m.name;
+  form.value.name = m.name ?? '';
   form.value.description = m.description || '';
   form.value.gridSize = m.gridSize ?? form.value.gridSize;
   form.value.showGrid = (m as unknown as { showGrid?: boolean }).showGrid ?? true;

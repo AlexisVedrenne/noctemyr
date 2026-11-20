@@ -5,11 +5,11 @@ import { StagePortalDtoSchema } from './stagePortalDto';
 
 export const MapStageDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
-  name: z.string(),
+  name: z.string().nullable(),
   width: z.number(),
   height: z.number(),
   level: z.number(),
-  mediaFileId: z.string().optional(),
+  mediaFileId: z.string().nullable().optional(),
   // Lumière globale de la scène
   globalLightEnabled: z.boolean().optional(),
   globalLightIntensity: z.number().optional(),
@@ -27,8 +27,8 @@ export const MapStageDtoSchema = z.object({
   fogExploredOpacity: z.number().optional(), // 0..1
   fogColorHex: z.string().optional(),
   fogResolution: z.number().optional(),
-  ambientAudioFileId: z.string().optional(),
-  ambientAudioYoutubeUrl: z.string().optional(),
+  ambientAudioFileId: z.string().nullable().optional(),
+  ambientAudioYoutubeUrl: z.string().nullable().optional(),
   ambientAudioLoop: z.boolean().optional(),
   // Météo
   weatherType: z.string().optional(),
@@ -45,7 +45,7 @@ export const MapStageDtoSchema = z.object({
   dayNightAffectsVision: z.boolean().optional(),
   nightVisionMultiplier: z.number().optional(),
   portals: z.array(StagePortalDtoSchema).optional(),
-  tokens: z.array(z.lazy(() => TokenDtoSchema)),
+  tokens: z.array(z.lazy(() => TokenDtoSchema)).nullable(),
   isActive: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

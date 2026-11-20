@@ -290,7 +290,7 @@
       v-if="wardrobeState.token"
       :characterId="wardrobeState.token.character!.id"
       :position="wardrobeState.position"
-      :currentSkinId="wardrobeState.token.character?.tokenMediaFileId"
+      :currentSkinId="wardrobeState.token.character?.tokenMediaFileId ?? undefined"
       @close="wardrobeState.token = null"
       @skinSet="onWardrobeSkinSet"
     />

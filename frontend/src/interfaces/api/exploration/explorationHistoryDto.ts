@@ -3,23 +3,20 @@ import { z } from 'zod';
 const ExplorationPointSchema = z.object({ x: z.number(), y: z.number() });
 
 export const ExplorationCircleDtoSchema = z.object({
-  id: z.string().uuid().optional(),
-  explorationHistoryId: z.string().uuid().optional(),
   centerX: z.number(),
   centerY: z.number(),
   radius: z.number(),
   startRadians: z.number(),
   endRadians: z.number(),
   orderIndex: z.number(),
-  createdAt: z.string(),
-  polygonPoints: z.array(ExplorationPointSchema).optional(),
+  polygonPoints: z.array(ExplorationPointSchema).nullable().optional(),
 });
 
 export const ExplorationHistoryDtoSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.string().uuid().nullable().optional(),
   characterId: z.string().uuid(),
   mapStageId: z.string().uuid(),
-  explorationCircles: z.array(ExplorationCircleDtoSchema).optional(),
+  explorationCircles: z.array(ExplorationCircleDtoSchema),
   updatedAt: z.string(),
   createdAt: z.string(),
 });
