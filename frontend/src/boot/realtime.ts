@@ -20,15 +20,7 @@ import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import type { StageSnapshotPayload } from 'src/interfaces/api/map/stageSnapshotPayload';
-
-type TokenUpdatedPayload = {
-  id: string;
-  positionX: number;
-  positionY: number;
-  rotation: number;
-  updatedAt?: string;
-  version?: number;
-};
+import type { TokenUpdatedPayload } from 'src/interfaces/api/map/tokenUpdatedPayload';
 
 type Handlers = {
   onTokenCreated?: (stageId: string, token: TokenDto, originClientId: string) => void;

@@ -1,13 +1,5 @@
 import { api } from 'src/boot/axios';
-
-export interface MapImportResultDto {
-  mapsImported: number;
-  stagesImported: number;
-  wallsImported: number;
-  lightsImported: number;
-  mediaFilesImported: number;
-  warnings: string[];
-}
+import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 
 export async function exportMaps(campaignId: string, mapIds?: string[]): Promise<void> {
   const params = mapIds && mapIds.length > 0 ? `?mapIds=${mapIds.join(',')}` : '';

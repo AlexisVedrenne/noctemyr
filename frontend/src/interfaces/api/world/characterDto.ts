@@ -3,16 +3,7 @@ import { z } from 'zod';
 import { CharacterTypeDtoSchema } from './characterTypeDto';
 import { OwnerDtoSchema } from '../user/ownerDto';
 import { TokenDtoSchema } from '../map/tokenDto';
-
-const CampaignLightDtoSchema = z.object({
-  id: z.string(),
-  name: z.string().nullable().optional(),
-  worldId: z.string().optional(),
-  world: z.object({
-    id: z.string(),
-    name: z.string().nullable().optional(),
-  }).nullable().optional(),
-});
+import { CampaignLightDtoSchema } from './campaignLightDto';
 
 export const CharacterDtoSchema = z.object({
   id: z.string(), // Guid en TS = string

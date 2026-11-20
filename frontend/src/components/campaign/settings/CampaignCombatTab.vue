@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { CampaignSettings } from './campaignSettings';
+import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 
 /** Combat options of the campaign. */
 defineProps<{ savingSettings: boolean }>();

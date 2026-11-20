@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import { OwnerDtoSchema } from '../user/ownerDto';
 import { MediaFileDtoShema } from '../media/MediaFileDto';
-
-const CampaignLightDtoSchema = z.object({
-  id: z.string(),
-  name: z.string().nullable().optional(),
-  status: z.string().nullable().optional(),
-  cover: MediaFileDtoShema.nullable().optional(),
-});
+import { CampaignLightDtoSchema } from './campaignLightDto';
 
 export const WorldDtoSchema = z.object({
   id: z.string().nullable().optional(),
@@ -21,7 +15,8 @@ export const WorldDtoSchema = z.object({
     .lazy(() => MediaFileDtoShema)
     .nullable()
     .optional(),
-  campaigns: z.array(CampaignLightDtoSchema).nullable().optional(),
+  // The parent world is this one: not repeated on each campaign.
+  campaigns: z.array(CampaignLightDtoSchema.omit({ world: true })).nullable().optional(),
   updatedAt: z.string().nullable().optional(),
   createdAt: z.string().nullable().optional(),
 });

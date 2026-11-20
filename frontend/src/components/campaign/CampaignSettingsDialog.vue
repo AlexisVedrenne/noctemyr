@@ -57,7 +57,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
-import { parseCampaignSettings } from './settings/campaignSettings';
+import { parseCampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 import CampaignGeneralTab from './settings/CampaignGeneralTab.vue';
 import CampaignPlayersTab from './settings/CampaignPlayersTab.vue';
 import CampaignSystemTab from './settings/CampaignSystemTab.vue';

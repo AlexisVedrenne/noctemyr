@@ -2,6 +2,7 @@ import { api } from 'src/boot/axios';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { SheetUpdateResultDto } from 'src/interfaces/api/gameSystemDto';
 import type { CombatTarget } from '../combatTypes';
 
 /**
@@ -14,12 +15,6 @@ import type { CombatTarget } from '../combatTypes';
 export interface SheetRef {
   characterId: string;
   tokenId?: string | null | undefined;
-}
-
-interface SheetUpdateResult {
-  characterId: string;
-  tokenId?: string | null;
-  sheetData?: string | null;
 }
 
 /** Ref of a combat target's sheet. */
@@ -49,7 +44,7 @@ export function readSheet(ref: SheetRef): string | null | undefined {
 }
 
 /** Apply a sheet change (local save or realtime event) to every store that holds it. */
-export function applySheetUpdate(res: SheetUpdateResult): void {
+export function applySheetUpdate(res: SheetUpdateResultDto): void {
   if (res.sheetData == null && !res.tokenId) return;
   const tokenStore = TokenStore();
   if (res.tokenId) {
@@ -69,7 +64,7 @@ export function applySheetUpdate(res: SheetUpdateResult): void {
 /** Patch a sheet. Returns the full new sheet JSON (or null if the server sent none). */
 export async function saveSheet(ref: SheetRef, patch: Record<string, unknown>): Promise<string | null> {
   const params = ref.tokenId ? { tokenId: ref.tokenId } : undefined;
-  const res = await api.put<SheetUpdateResult>(`/character/${ref.characterId}/sheet`, patch, { params });
+  const res = await api.put<SheetUpdateResultDto>(`/character/${ref.characterId}/sheet`, patch, { params });
   applySheetUpdate(res.data);
   return res.data.sheetData ?? null;
 }

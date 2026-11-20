@@ -136,7 +136,8 @@ import { ref } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
-import { exportMaps, importMaps, type MapImportResultDto } from 'src/api/mapExportApi';
+import { exportMaps, importMaps } from 'src/api/mapExportApi';
+import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 defineEmits([...useDialogPluginComponent.emits]);

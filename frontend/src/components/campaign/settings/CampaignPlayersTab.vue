@@ -145,7 +145,7 @@ import { useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
 import dialog from 'src/plugin/dialog';
-import type { CampaignSettings } from './campaignSettings';
+import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 
 /** Invite link, add / edit / remove players, player permissions. */
 const props = defineProps<{ campaignId: string | null; savingSettings: boolean }>();

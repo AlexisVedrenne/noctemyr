@@ -1,6 +1,7 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { realtime } from 'src/boot/realtime';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { TokenUpdatedPayload } from 'src/interfaces/api/map/tokenUpdatedPayload';
 
 type TokenStoreApi = {
   tokensByStage: Record<string, TokenDto[]>;
@@ -39,7 +40,7 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
   }
   function handleUpdated(
     stageId: string,
-    payload: { id: string; positionX: number; positionY: number; rotation: number },
+    payload: TokenUpdatedPayload,
     originClientId: string,
   ) {
     // console.debug('[RealtimeTokens] onUpdated', { stageId, payload, originClientId });
