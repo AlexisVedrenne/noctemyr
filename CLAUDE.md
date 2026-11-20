@@ -177,7 +177,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - Build .NET 10 → 0 erreur
 
 ### Partiel / placeholder
-- `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime. Manque : drag réordonner + UI appliquer dégâts/soins.
+- `GameCombatPanel.vue` — ✅ complet : tracker initiative, start/end session, participants, HP bar MJ, join dialog joueur (d20), SignalR realtime, ordre du tour par glisser-déposer MJ (`PUT .../participants/order`, change `Order` pas l'initiative, le tour courant suit son participant). Manque : UI appliquer dégâts/soins.
 - `GameJournalPanel.vue` — ✅ complet : TipTap editor, QDate popup, toggle isPublic inline, groupé par mois, SignalR realtime via `useRealtimeJournal`.
 - Statuts visuels tokens — ✅ complet : backend (entités, migration `AddTokenConditions`, CRUD `/api/admin/conditions`, endpoints token, SignalR), frontend (GameToken aura/ring/badges, TokenRadialMenu.vue, conditionStore, GamePage câblé, realtime), UI admin (onglet "Conditions" dans `/admin`, tableau CRUD, color picker natif, preview icône live, aura size conditionnelle).
 

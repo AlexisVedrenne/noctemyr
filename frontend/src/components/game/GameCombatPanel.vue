@@ -102,7 +102,18 @@
           :active="index === currentTurnIndex"
           :is-m-j="isMJ"
           :show-hp="showHpToPlayers"
+          :draggable="isMJ"
+          :class="{
+            'row-dragging': dragId === p.id,
+            'drop-before': dropTarget?.index === index && dropTarget.before,
+            'drop-after': dropTarget?.index === index && !dropTarget.before,
+          }"
           @edit-hp="openHpDialog"
+          @dragstart="onDragStart($event, p.id)"
+          @dragover="onDragOver($event, index)"
+          @dragleave="onDragLeave(index)"
+          @drop="onDrop"
+          @dragend="onDragEnd"
         />
       </div>
     </template>
@@ -131,7 +142,7 @@ import CombatBatchDialog from './combat/CombatBatchDialog.vue';
 import CombatJoinDialog from './combat/CombatJoinDialog.vue';
 import CombatHpDialog from './combat/CombatHpDialog.vue';
 
-defineProps<{ isMJ: boolean; stageId: string | null }>();
+const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 
 const { t: $t } = useI18n();
 
@@ -167,6 +178,53 @@ const hpTarget = ref<CombatParticipantDto | null>(null);
 function openHpDialog(p: CombatParticipantDto) {
   hpTarget.value = p;
   hpDialogOpen.value = true;
+}
+
+// Turn order by drag & drop (MJ). Changes the order only, never the initiative.
+const dragId = ref<string | null>(null);
+const dropTarget = ref<{ index: number; before: boolean } | null>(null);
+
+function onDragStart(e: DragEvent, id: string) {
+  if (!props.isMJ) return;
+  dragId.value = id;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', id);
+  }
+}
+
+function onDragOver(e: DragEvent, index: number) {
+  if (!dragId.value) return;
+  e.preventDefault();
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  dropTarget.value = { index, before: e.clientY < rect.top + rect.height / 2 };
+}
+
+function onDragLeave(index: number) {
+  if (dropTarget.value?.index === index) dropTarget.value = null;
+}
+
+async function onDrop(e: DragEvent) {
+  e.preventDefault();
+  const id = dragId.value;
+  const target = dropTarget.value;
+  onDragEnd();
+  if (!id || !target || !campaignStore.currentCampaignId || !combatStore.session) return;
+
+  const ids = combatStore.orderedParticipants.map((p) => p.id);
+  const from = ids.indexOf(id);
+  let to = target.before ? target.index : target.index + 1;
+  if (from < to) to--;
+  if (from === to) return;
+  ids.splice(from, 1);
+  ids.splice(to, 0, id);
+  await combatStore.reorderParticipants(campaignStore.currentCampaignId, combatStore.session.id, ids);
+}
+
+function onDragEnd() {
+  dragId.value = null;
+  dropTarget.value = null;
 }
 
 // Combat actions (MJ)
@@ -299,6 +357,10 @@ async function onNextTurn() {
   flex: 1;
   overflow-y: auto;
   padding: 4px 0;
+
+  .row-dragging { opacity: 0.4; }
+  .drop-before { box-shadow: inset 0 2px 0 rgba(165, 180, 252, 0.8); }
+  .drop-after { box-shadow: inset 0 -2px 0 rgba(165, 180, 252, 0.8); }
 
   &::-webkit-scrollbar { width: 3px; }
   &::-webkit-scrollbar-track { background: transparent; }

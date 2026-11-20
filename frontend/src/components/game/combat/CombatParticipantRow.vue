@@ -9,6 +9,10 @@
         v-if="active"
         name="mdi-crown" color="amber-4" size="13px"
       />
+      <q-icon
+        v-else-if="isMJ"
+        name="mdi-drag-vertical" size="14px" class="drag-handle"
+      />
     </div>
 
     <!-- Portrait -->
@@ -154,6 +158,11 @@ async function onRemove() {
   flex-shrink: 0;
   display: flex;
   justify-content: center;
+}
+
+.drag-handle {
+  color: rgba(165, 180, 252, 0.35);
+  cursor: grab;
 }
 
 .portrait-col { flex-shrink: 0; }

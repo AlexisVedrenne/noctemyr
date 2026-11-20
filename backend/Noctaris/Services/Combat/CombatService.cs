@@ -211,6 +211,30 @@ namespace Noctaris.Services.Combat
             return updatedSession;
         }
 
+        public async Task<CombatSessionDto> ReorderParticipantsAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, ReorderCombatParticipantsDto dto, string clientId)
+        {
+            var session = await LoadSessionAsGmAsync(campaignId, sessionId, requestingUserId);
+
+            var ids = dto.ParticipantIds ?? new List<Guid>();
+            var byId = session.Participants.ToDictionary(p => p.Id);
+            if (ids.Count != byId.Count || ids.Distinct().Count() != ids.Count || !ids.All(byId.ContainsKey))
+                throw new AppException("La liste doit contenir chaque participant du combat une seule fois.", 400);
+
+            // Whoever is playing keeps the turn: the index follows them to their new place.
+            var current = session.Participants.OrderBy(p => p.Order).ElementAtOrDefault(session.CurrentTurnIndex);
+
+            for (var i = 0; i < ids.Count; i++)
+                byId[ids[i]].Order = i;
+            if (current != null)
+                session.CurrentTurnIndex = ids.IndexOf(current.Id);
+            session.UpdatedAt = DateTime.UtcNow;
+
+            var updated = await _repo.UpdateAsync(session);
+            var result = _mapper.Map<CombatSessionDto>(updated);
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, result, clientId);
+            return result;
+        }
+
         public async Task<CombatSessionDto> AdvanceTurnAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string clientId)
         {
             var session = await LoadSessionAsGmAsync(campaignId, sessionId, requestingUserId);

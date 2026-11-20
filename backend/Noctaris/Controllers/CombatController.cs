@@ -87,6 +87,15 @@ namespace Noctaris.Controllers
             return Ok(result);
         }
 
+        [HttpPut("{sessionId}/participants/order")]
+        public async Task<IActionResult> ReorderParticipants([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromBody] ReorderCombatParticipantsDto dto)
+        {
+            var userId = GetUserId();
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.ReorderParticipantsAsync(campaignId, sessionId, userId, dto, clientId);
+            return Ok(result);
+        }
+
         [HttpPost("{sessionId}/next-turn")]
         public async Task<IActionResult> AdvanceTurn([FromRoute] Guid campaignId, [FromRoute] Guid sessionId)
         {

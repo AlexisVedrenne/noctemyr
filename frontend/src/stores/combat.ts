@@ -127,6 +127,27 @@ export const CombatStore = defineStore('combat', {
       }
     },
 
+    /** GM: new turn order (initiative untouched). Applied locally first, the server answer wins. */
+    async reorderParticipants(campaignId: string, sessionId: string, participantIds: string[]) {
+      if (!this.session) return;
+      const current = this.activeParticipant;
+      participantIds.forEach((id, i) => {
+        const p = this.session!.participants.find((x) => x.id === id);
+        if (p) p.order = i;
+      });
+      if (current) this.session.currentTurnIndex = participantIds.indexOf(current.id);
+      try {
+        const { data } = await api.put(
+          `campaign/${campaignId}/combat/${sessionId}/participants/order`,
+          { participantIds },
+        );
+        this.session = data as CombatSessionDto;
+      } catch (error: unknown) {
+        handleApiError(error);
+        await this.fetchActive(campaignId);
+      }
+    },
+
     async advanceTurn(campaignId: string, sessionId: string) {
       try {
         const { data } = await api.post(`campaign/${campaignId}/combat/${sessionId}/next-turn`);

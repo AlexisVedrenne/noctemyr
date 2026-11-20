@@ -284,6 +284,32 @@ check('Game systems: hidden one leaves the public list',
 await must('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({}));
 check('Game systems: restored', (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.description === gs.description));
 
+// ---------- combat: turn order ----------
+const CB = `/campaign/${camp.id}/combat`;
+const fight = await must('POST', CB, gm.token, {});
+const addP = async (name, initiative) => (await must('POST', `${CB}/${fight.id}/participants`, gm.token,
+  { name, initiative, currentHp: 5, maxHp: 5, hpVisible: true })).id;
+const [pa, pb, pc] = [await addP('A', 15), await addP('B', 10), await addP('C', 5)];
+await must('POST', `${CB}/${fight.id}/next-turn`, gm.token); // B's turn
+const ORDER = `${CB}/${fight.id}/participants/order`;
+const namesInOrder = (sess) => [...sess.participants].sort((x, y) => x.order - y.order).map((x) => x.name).join('');
+const reordered = await http('PUT', ORDER, gm.token, { participantIds: [pc, pa, pb] });
+const turnOf = (sess) => [...sess.participants].sort((x, y) => x.order - y.order)[sess.currentTurnIndex]?.name;
+check('Combat order: GM reorders', reordered.status === 200 && namesInOrder(reordered.data) === 'CAB', JSON.stringify(reordered.data?.participants?.map((x) => [x.name, x.order])));
+check('Combat order: current turn stays with B', turnOf(reordered.data) === 'B' && reordered.data.currentTurnIndex === 2, String(reordered.data?.currentTurnIndex));
+check('Combat order: initiative untouched', reordered.data.participants.find((x) => x.id === pc)?.initiative === 5);
+const fetched = await must('GET', CB, player.token);
+check('Combat order: persisted', namesInOrder(fetched) === 'CAB' && turnOf(fetched) === 'B');
+check('Combat order: player refused (403)', (await st('PUT', ORDER, player.token, { participantIds: [pa, pb, pc] })) === 403);
+check('Combat order: missing participant (400)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pb] })) === 400);
+check('Combat order: duplicate (400)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pa, pb] })) === 400);
+check('Combat order: foreign id (400)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pb, missingId] })) === 400);
+check('Combat order: session of another campaign (404)', (await st('PUT', `/campaign/${fCamp.id}/combat/${fight.id}/participants/order`, admin.token, { participantIds: [pa, pb, pc] })) === 404);
+const next = await must('POST', `${CB}/${fight.id}/next-turn`, gm.token);
+check('Combat order: next turn follows the new order (B -> C, new round)', turnOf(next) === 'C' && next.roundNumber === 2, `${turnOf(next)} r${next.roundNumber}`);
+await must('DELETE', `${CB}/${fight.id}`, gm.token);
+check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pb, pc] })) === 409);
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);
