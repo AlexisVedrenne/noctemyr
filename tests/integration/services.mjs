@@ -148,6 +148,10 @@ check('Admin: delete user (204)', (await st('DELETE', `/admin/users/${invitedUse
   && !(await must('GET', '/admin/users', admin.token)).some((u) => u.id === invitedUser.user.id));
 check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${missingId}`, admin.token)) === 404);
 
+// ---------- worlds: delete refusals ----------
+check('World delete: not the owner (403)', (await st('DELETE', `/world/${world.id}`, player.token)) === 403);
+check('World delete: unknown world (404)', (await st('DELETE', `/world/${missingId}`, gm.token)) === 404);
+
 // ---------- profile ----------
 {
   const me = await login(P('outsider'));

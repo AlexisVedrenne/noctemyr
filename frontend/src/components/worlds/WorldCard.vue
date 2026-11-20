@@ -1,11 +1,18 @@
 <template>
-  <div class="world-card" @click="goToDetail">
+  <div
+    class="world-card"
+    role="link"
+    tabindex="0"
+    :aria-label="$t('world.card.open', { name: world.name })"
+    @click="goToDetail"
+    @keydown.enter.self="goToDetail"
+  >
 
     <!-- Cover -->
     <div class="card-cover">
       <div
         class="cover-bg"
-        :style="world.cover?.id ? { backgroundImage: `url(${mediaUrl(world.cover.id)})` } : {}"
+        :style="world.cover?.id ? { backgroundImage: `url(${mediaUrl(world.cover.id)})` } : placeholderStyle"
         :class="{ 'cover-placeholder': !world.cover?.id }"
       />
       <div class="cover-overlay" />
@@ -26,11 +33,11 @@
 
       <div class="card-footer">
         <div class="card-spacer" />
-        <div v-if="type === 'owned'" class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
-          <q-btn flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit" @click="editWorld">
+        <div v-if="type === 'owned'" class="card-actions card-actions--visible" @click.stop @keydown.stop>
+          <q-btn flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit" :aria-label="$t('common.tooltipEdit')" @click="editWorld">
             <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
-          <q-btn flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete" @click="deleteWorld">
+          <q-btn flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete" :aria-label="$t('common.tooltipDelete')" @click="deleteWorld">
             <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
@@ -41,13 +48,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { useScreen } from 'src/composables/useScreen';
+import { useQuasar } from 'quasar';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import { WorldStore } from 'src/stores/world';
+import { CampaignStore } from 'src/stores/campaign';
 import dialog from 'src/plugin/dialog';
+import loading from 'src/plugin/loading';
 import WorldForm from '../form/world/WorldForm.vue';
+import ConfirmDeleteDialog from '../form/ConfirmDeleteDialog.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const props = defineProps<{
@@ -56,7 +67,16 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { isMobile } = useScreen();
+const $q = useQuasar();
+const campaignStore = CampaignStore();
+
+/** Without a cover, a hue derived from the id: the cards stay distinguishable. */
+const placeholderStyle = computed(() => {
+  const id = props.world.id ?? '';
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return { background: `linear-gradient(135deg, hsl(${h} 45% 30%) 0%, hsl(${(h + 40) % 360} 50% 16%) 100%)` };
+});
 const router = useRouter();
 const worldStore = WorldStore();
 
@@ -64,16 +84,29 @@ async function goToDetail() {
   await router.push({ name: 'worldDetail', params: { id: props.world.id } });
 }
 
+/** Deleting a world takes its campaigns and lore with it (cascade): say so, and make the user type the name when campaigns go too. */
 function deleteWorld() {
-  dialog.showDialog(
-    t('world.card.deleteTitle'),
-    t('world.card.deleteMsg', { name: props.world.name }),
-    t('world.card.deleteBtn'),
-    async () => {
-      await worldStore.deleteWorld(props.world.id!);
+  const name = props.world.name ?? '';
+  const campaigns = campaignStore.ownedCampaigns.filter((c) => (c.worldId ?? c.world?.id) === props.world.id).length;
+  $q.dialog({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('world.card.deleteTitle'),
+      message: t('world.card.deleteMsg', { name }),
+      confirmLabel: t('world.card.deleteBtn'),
+      consequences: [
+        ...(campaigns ? [t('world.card.deleteCampaigns', campaigns)] : []),
+        t('world.card.deleteLore'),
+      ],
+      confirmName: campaigns ? name : '',
     },
-    t('world.card.deletingMsg', { name: props.world.name }),
-  );
+  }).onOk(() => {
+    loading.showLoading(t('world.card.deletingMsg', { name }));
+    void worldStore.deleteWorld(props.world.id!).finally(() => {
+      loading.hideLoading();
+      void campaignStore.fetchAll();
+    });
+  });
 }
 
 function editWorld() {

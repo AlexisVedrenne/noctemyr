@@ -39,9 +39,13 @@
     <div v-if="!ownedWorlds.length && !sharedWorlds.length" class="content-area">
       <div class="empty-state">
         <q-icon name="mdi-earth-off" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text q-mb-md">{{ $t('world.page.emptyText') }}</p>
+        <p class="empty-text q-mb-md">{{ $t('home.emptyWorlds') }}</p>
         <q-btn unelevated color="primary" :label="$t('world.page.createFirstBtn')" no-caps
           icon="mdi-plus" rounded @click="openFormWorld" />
+        <p class="empty-hint q-mt-md">
+          <q-icon name="mdi-link-variant" size="16px" />
+          {{ $t('home.joinHint') }}
+        </p>
       </div>
     </div>
 
@@ -72,6 +76,7 @@
           <div class="section-header-left">
             <q-icon name="mdi-account-arrow-right-outline" size="20px" class="section-icon" />
             <h2 class="section-title">{{ $t('world.page.sectionShared') }}</h2>
+            <span class="section-hint">{{ $t('world.page.sharedHint') }}</span>
           </div>
         </div>
         <div class="card-grid">
@@ -98,8 +103,11 @@ import dialog from 'src/plugin/dialog';
 
 const worldStore = WorldStore();
 
-const ownedWorlds = computed(() => worldStore.getOwnedWorlds);
-const sharedWorlds = computed(() => worldStore.getSharedWorlds);
+/** Most recently updated first. */
+const byUpdated = <T extends { updatedAt?: string | null | undefined }>(items: T[]) =>
+  [...items].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+const ownedWorlds = computed(() => byUpdated(worldStore.getOwnedWorlds));
+const sharedWorlds = computed(() => byUpdated(worldStore.getSharedWorlds));
 
 function openFormWorld() {
   dialog.showDialogComponent(WorldForm, async () => {
@@ -194,7 +202,7 @@ function openFormWorld() {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
   margin: 0 0 12px;
 }
 
@@ -211,7 +219,7 @@ function openFormWorld() {
 .hero-subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 15px;
-  color: rgba(165, 180, 252, 0.60);
+  color: #C7D2FE;
   margin: 0 0 32px;
   line-height: 1.5;
 }
@@ -258,7 +266,7 @@ function openFormWorld() {
 .hero-stat-label {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
 }
 
 .hero-stat-sep {
@@ -434,5 +442,20 @@ function openFormWorld() {
   .empty-state {
     padding: 28px 16px;
   }
+}
+.empty-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.section-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-left: 4px;
 }
 </style>

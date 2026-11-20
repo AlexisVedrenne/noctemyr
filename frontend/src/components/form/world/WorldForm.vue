@@ -1,6 +1,8 @@
 <template>
-  <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
+  <q-dialog ref="dialogRef" no-backdrop-dismiss @hide="onDialogHide">
     <div class="world-dialog">
+    <!-- Inside the div: Quasar only gives pointer events to a div child of the dialog -->
+    <q-form class="world-form" @submit="submitForm">
 
       <!-- Accent bar -->
       <div class="header-bar" />
@@ -13,25 +15,13 @@
         <span class="header-title">
           {{ isEdit ? $t('world.form.titleEdit') : $t('world.form.titleCreate') }}
         </span>
-        <button class="close-btn" type="button" @click="onDialogCancel">
+        <button class="close-btn" type="button" :aria-label="$t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="18px" />
         </button>
       </div>
 
       <!-- Body -->
       <div class="dialog-body">
-
-        <!-- Cover (édition uniquement — worldId requis pour le lien) -->
-        <div v-if="isEdit" class="cover-group">
-          <div class="field-label">{{ $t('world.form.coverLabel') }}</div>
-          <div class="cover-wrapper">
-            <MediaUploader
-              ref="mediaUploaderRef"
-              entityType="World"
-              :mediaId="form.cover?.id ?? undefined"
-            />
-          </div>
-        </div>
 
         <!-- Nom -->
         <q-input
@@ -59,15 +49,29 @@
           color="primary"
           autogrow
           class="dialog-input"
-          :error="!!errors.description"
-          :error-message="errors.description"
-          @update:model-value="errors.description = ''"
         >
           <template #prepend>
             <q-icon name="mdi-text-box-outline" color="primary" size="18px" />
           </template>
         </q-input>
 
+        <!-- Cover: uploaded once the world exists (right after creating it) -->
+        <div class="cover-group">
+          <div class="field-label">{{ $t('world.form.coverLabel') }} <span class="field-hint">{{ $t('world.form.coverHint') }}</span></div>
+          <div class="cover-wrapper">
+            <MediaUploader
+              ref="mediaUploaderRef"
+              entityType="World"
+              :mediaId="form.cover?.id ?? undefined"
+            />
+          </div>
+        </div>
+
+      </div>
+
+      <div v-if="submitError" class="form-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ submitError }}</span>
       </div>
 
       <!-- Footer -->
@@ -79,10 +83,11 @@
           :loading="loading"
           :disable="loading"
           class="btn-submit"
-          @click="submitForm"
+          type="submit"
         />
       </div>
 
+    </q-form>
     </div>
   </q-dialog>
 </template>
@@ -95,6 +100,7 @@ import { WorldStore } from 'src/stores/world';
 import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import session from 'src/plugin/localStorage';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -115,7 +121,8 @@ const localSession = ref();
 const form = ref<WorldDto>({ name: '', description: '', owner: { id: '' } });
 const isEdit = computed(() => props.mode === 'edit' || !!props.world?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
-const errors = ref({ name: '', description: '' });
+const errors = ref({ name: '' });
+const submitError = ref('');
 
 onMounted(() => {
   localSession.value = session.getUser();
@@ -134,14 +141,14 @@ onMounted(() => {
 });
 
 function validate() {
-  errors.value = { name: '', description: '' };
+  errors.value = { name: '' };
   if (!form.value.name?.trim()) errors.value.name = t('world.form.errorName');
-  if (!form.value.description?.trim()) errors.value.description = t('world.form.errorDescription');
-  return !errors.value.name && !errors.value.description;
+  return !errors.value.name;
 }
 
 async function submitForm() {
   if (!validate()) return;
+  submitError.value = '';
   try {
     loading.value = true;
     if (isEdit.value && form.value.id) {
@@ -150,9 +157,17 @@ async function submitForm() {
       await worldStore.updateWorld(form.value);
     } else {
       form.value.owner!.id = localSession.value.id;
-      await worldStore.createWorld(form.value);
+      const id = await worldStore.createWorld(form.value);
+      // The cover needs the world's id: sent right after the creation.
+      if (id && mediaUploaderRef.value) {
+        await mediaUploaderRef.value.upload(id);
+        await worldStore.fetchAll();
+      }
     }
     onDialogOK();
+  } catch (e: unknown) {
+    // The dialog stays open with what was typed.
+    submitError.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -350,5 +365,30 @@ async function submitForm() {
     box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
     transform: translateY(-1px);
   }
+}
+
+.field-hint {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+  margin-left: 4px;
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #FECACA;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.world-form {
+  display: contents;
 }
 </style>

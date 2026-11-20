@@ -1,5 +1,6 @@
 import { Dialog } from 'quasar';
 import loading from './loading';
+import { t } from './i18n';
 import type { Component } from 'vue';
 
 function showDialog(
@@ -16,10 +17,11 @@ function showDialog(
     transitionHide: 'slide-up',
     message,
     title: titre,
-    html: true,
+    // Plain text: messages carry user-typed names (world, campaign...), never HTML.
+    html: false,
     cancel: {
       noCaps: true,
-      label: labelCancel ?? 'Annuler',
+      label: labelCancel ?? t('common.cancel'),
       flat: true,
       rounded: true,
     },

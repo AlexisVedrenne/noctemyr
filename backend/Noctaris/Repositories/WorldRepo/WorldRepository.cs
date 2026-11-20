@@ -32,21 +32,13 @@ namespace Noctaris.Repositories.WorldRepo
 
         public async Task<Guid> CreateWorldAsync(World world)
         {
-            try
-            {
-                if (world == null)
-                    throw new ArgumentNullException(nameof(world), "L'objet World ne peut pas être nul.");
+            if (world == null)
+                throw new ArgumentNullException(nameof(world), "L'objet World ne peut pas être nul.");
 
-                _context.Worlds.Add(world);
-                await _context.SaveChangesAsync();
+            _context.Worlds.Add(world);
+            await _context.SaveChangesAsync();
 
-                return world.Id;
-            }
-            catch (Exception ex)
-            {
-                // Erreur inattendue
-                throw new Exception($"Une erreur est survenue : {ex.Message}",ex);
-            }
+            return world.Id;
         }
 
         public async Task<ICollection<World>> FetchAllByIdUserAsync(Guid id)

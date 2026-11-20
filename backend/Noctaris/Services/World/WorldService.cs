@@ -88,11 +88,10 @@ namespace Noctaris.Services.WorldService
             {
                 throw new AppException("L'id doit être fourni");
             }
-            var world = await _worldRepository.FetchWorldByIdAsync(id);
-            if(world.Owner.Id != userId)
-            {
-                throw new AppException("Vous n'êtes pas le propriétaire de cette univers");
-            }
+            var world = await _worldRepository.FetchWorldByIdAsync(id)
+                ?? throw new AppException("Univers introuvable.", 404);
+            if (world.Owner.Id != userId)
+                throw new AppException("Vous n'êtes pas le propriétaire de cet univers.", 403);
             await _worldRepository.DeleteWorldAsync(id);
         }
         public async Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId)
