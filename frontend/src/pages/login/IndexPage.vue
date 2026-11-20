@@ -96,17 +96,7 @@
 
           <p class="login-no-account">{{ $t('login.noAccount') }}</p>
 
-          <div class="login-lang" role="group" :aria-label="$t('login.language')">
-            <button
-              v-for="l in locales"
-              :key="l"
-              type="button"
-              class="lang-btn"
-              :class="{ 'lang-btn--active': l === locale }"
-              :aria-pressed="l === locale"
-              @click="setLocale(l)"
-            >{{ l.toUpperCase() }}</button>
-          </div>
+          <LangSwitch />
         </div>
       </div>
   </q-page>
@@ -121,7 +111,7 @@ import ForgotPasswordDialog from 'src/components/form/user/ForgotPasswordDialog.
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 import { useRouter, useRoute } from 'vue-router';
-import { useLocale } from 'src/composables/useLocale';
+import LangSwitch from 'src/components/graphic/LangSwitch.vue';
 
 const q = useQuasar();
 
@@ -133,7 +123,6 @@ const isPwd = ref(true);
 const loading = ref(false);
 const isRememberMe = ref(false);
 const errorMsg = ref('');
-const { locale, locales, setLocale } = useLocale();
 const pseudoInput = ref<QInput | null>(null);
 const passwordInput = ref<QInput | null>(null);
 const authStore = AuthStore();
@@ -146,6 +135,8 @@ onMounted(() => {
     isRememberMe.value = true;
     login.value.pseudo = value;
   }
+  // Coming from sign-up: the new username is already known.
+  if (typeof route.query.pseudo === 'string' && route.query.pseudo) login.value.pseudo = route.query.pseudo;
   // Remembered username: straight to the password.
   (login.value.pseudo ? passwordInput : pseudoInput).value?.focus();
 });
@@ -309,33 +300,7 @@ async function submit() {
   line-height: 1.5;
 }
 
-.login-lang {
-  display: flex;
-  gap: 4px;
-  margin-top: 12px;
-}
 
-.lang-btn {
-  border: 1px solid rgba(67, 56, 202, 0.25);
-  background: transparent;
-  color: #4338CA;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.lang-btn--active {
-  background: #4338CA;
-  border-color: #4338CA;
-  color: #fff;
-}
-
-.lang-btn:focus-visible {
-  outline: 2px solid #4338CA;
-  outline-offset: 2px;
-}
 
 .login-submit {
   height: 44px;

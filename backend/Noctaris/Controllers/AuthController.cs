@@ -54,6 +54,15 @@ public class AuthController : ControllerBase
         return Ok(new { link });
     }
 
+    /// <summary>Lets the sign-up page say up front that a link is invalid or expired.</summary>
+    [HttpGet("invitation/check")]
+    public async Task<IActionResult> CheckInvitation([FromQuery] string token)
+        => Ok(await _authService.CheckInvitation(token));
+
+    [HttpGet("reset-password/check")]
+    public async Task<IActionResult> CheckResetToken([FromQuery] string token)
+        => Ok(new { valid = await _authService.CheckResetToken(token) });
+
     [HttpPost("register/invitation")]
     public async Task<IActionResult> RegisterByInvitation([FromBody] RegisterByInvitationDto dto)
     {

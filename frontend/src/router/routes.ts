@@ -10,11 +10,13 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'reset-password',
         name: 'resetPassword',
+        meta: { public: true },
         component: () => import('src/pages/auth/ResetPasswordPage.vue'),
       },
       {
         path: 'register',
         name: 'register',
+        meta: { public: true },
         component: () => import('src/pages/auth/RegisterPage.vue'),
       },
     ],

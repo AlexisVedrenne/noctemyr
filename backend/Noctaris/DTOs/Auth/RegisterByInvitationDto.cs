@@ -26,5 +26,10 @@ namespace Noctaris.DTOs.Auth
         [Required]
         [JsonPropertyName("lastName")]
         public string LastName { get; set; }
+
+        /// <summary>Required when the invitation has no email (needed to reset the password later).</summary>
+        [EmailAddress]
+        [JsonPropertyName("email")]
+        public string? Email { get; set; }
     }
 }

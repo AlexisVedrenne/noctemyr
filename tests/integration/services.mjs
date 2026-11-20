@@ -112,7 +112,23 @@ check('Invitation: extend unknown (404)', (await st('PUT', `/admin/invitations/$
 
 const invited = P('invited');
 const reg = { token: inv1, pseudo: invited, password: PWD, firstName: 'I', lastName: 'I' };
+const chk = (token) => must('GET', `/auth/invitation/check?token=${encodeURIComponent(token)}`, null);
+const c1 = await chk(inv1);
+check('Invitation check: valid link without email', c1.valid === true && c1.hasEmail === false, JSON.stringify(c1));
+check('Invitation check: unknown link', (await chk('nope-' + run)).valid === false);
+check('Invitation: email required when the invitation has none (400)', (await st('POST', '/auth/register/invitation', null, reg)) === 400);
+const weak = await http('POST', '/auth/register/invitation', null, { ...reg, email: `${invited}@test.local`, password: 'abcdef' });
+check('Invitation: weak password refused with the rule (400)', weak.status === 400 && JSON.stringify(weak.data?.errors ?? {}).includes('12'), JSON.stringify(weak.data).slice(0, 160));
+// An invitation that carries an email (set in base: creating one through the API would send a mail).
+const inv1e = tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 1 })).link);
+sql(`UPDATE "Invitations" SET "Email" = '${invited}-mail@test.local' WHERE "Token" = '${inv1e}'`);
+const c1e = await chk(inv1e);
+check('Invitation check: link with email', c1e.valid === true && c1e.hasEmail === true, JSON.stringify(c1e));
+reg.email = `${invited}@test.local`;
 check('Invitation: register', (await st('POST', '/auth/register/invitation', null, reg)) === 200);
+check('Invitation check: used link is invalid', (await chk(inv1)).valid === false);
+check('Invitation: email already used (400)', (await st('POST', '/auth/register/invitation', null, { ...reg, token: inv1e, pseudo: invited + 'e', email: undefined })) === 200
+  && (await st('POST', '/auth/register/invitation', null, { ...reg, token: tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 1 })).link), pseudo: invited + 'f' })) === 400);
 check('Invitation: token single use (400)', (await st('POST', '/auth/register/invitation', null, { ...reg, pseudo: invited + 'b' })) === 400);
 const invitedUser = await login(invited);
 check('Invitation: invited user has the assigned role', invitedUser.user.roles?.some?.((r) => r.name === 'Player') ?? true);
@@ -143,8 +159,11 @@ sql(`INSERT INTO "PasswordResetTokens" ("Id","UserId","Token","ExpiresAt","Used"
   ('${randomUUID()}','${outsider.user.id}','${resetToken}',now() + interval '1 hour',false,now()),
   ('${randomUUID()}','${outsider.user.id}','${expiredToken}',now() - interval '1 minute',false,now())`);
 const NEW_PWD = PWD + 'new';
+const rchk = async (token) => (await must('GET', `/auth/reset-password/check?token=${encodeURIComponent(token)}`, null)).valid;
+check('Reset check: valid / expired / unknown', (await rchk(resetToken)) === true && (await rchk(expiredToken)) === false && (await rchk('nope-' + run)) === false);
 check('Reset password: expired token (400)', (await st('POST', '/auth/reset-password', null, { token: expiredToken, newPassword: NEW_PWD })) === 400);
 check('Reset password: valid token', (await st('POST', '/auth/reset-password', null, { token: resetToken, newPassword: NEW_PWD })) === 200);
+check('Reset check: used token is invalid', (await rchk(resetToken)) === false);
 check('Reset password: token single use (400)', (await st('POST', '/auth/reset-password', null, { token: resetToken, newPassword: PWD })) === 400);
 check('Reset password: new password works', (await http('POST', '/auth/login', null, { pseudo: P('outsider'), password: NEW_PWD })).status === 200);
 

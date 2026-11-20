@@ -1,238 +1,135 @@
 <template>
-  <q-page class="reset-page">
-    <div class="reset-bg" />
-
-    <div class="absolute-full flex flex-center" style="z-index: 1">
-      <div class="reset-card">
-        <LogoView />
-
-        <div class="card-header">
-          <h1 class="card-title">{{ $t('resetPassword.title') }}</h1>
-          <p class="card-subtitle">{{ $t('resetPassword.subtitle') }}</p>
-        </div>
-
-        <div v-if="error" class="error-banner">
-          <q-icon name="mdi-alert-circle-outline" size="18px" />
-          {{ error }}
-        </div>
-
-        <q-form class="reset-form" @submit="submit">
-          <q-input
-            v-model="newPassword"
-            :label="$t('resetPassword.passwordLabel')"
-            color="primary"
-            outlined
-            :type="showPwd ? 'text' : 'password'"
-            :rules="[(val) => (val && val.length >= 6) || t('resetPassword.passwordMinLength')]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-lock-reset" color="primary" />
-            </template>
-            <template #append>
-              <q-icon
-                :name="showPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-                color="primary"
-                class="cursor-pointer"
-                @click="showPwd = !showPwd"
-              />
-            </template>
-          </q-input>
-
-          <q-btn
-            type="submit"
-            unelevated rounded no-caps
-            :label="$t('resetPassword.submitBtn')"
-            class="full-width reset-submit q-mt-sm"
-            :loading="loading"
-            :disable="!!error && !newPassword"
-          />
-
-          <div class="back-link">
-            <router-link :to="{ name: 'login' }">
-              <q-icon name="mdi-arrow-left" size="14px" />
-              {{ $t('resetPassword.backToLogin') }}
-            </router-link>
-          </div>
-        </q-form>
-      </div>
+  <AuthShell :title="$t('resetPassword.title')" :subtitle="state === 'form' ? $t('resetPassword.subtitle') : ''">
+    <div v-if="state === 'checking'" class="auth-banner auth-banner--info">
+      <q-spinner size="16px" />
+      <span>{{ $t('auth.checkingLink') }}</span>
     </div>
-  </q-page>
+
+    <!-- Invalid / expired / used link: no form, a way to get a new one -->
+    <template v-else-if="state === 'invalid'">
+      <div class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ $t('resetPassword.invalidToken') }}</span>
+      </div>
+      <q-btn
+        unelevated rounded no-caps
+        class="full-width auth-submit q-mt-sm"
+        :label="$t('resetPassword.requestNewLink')"
+        @click="requestNewLink"
+      />
+      <div class="auth-link">
+        <router-link :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
+      </div>
+    </template>
+
+    <q-form v-else class="auth-form" @submit="submit">
+      <q-input
+        v-model="newPassword"
+        :label="$t('resetPassword.passwordLabel')"
+        color="primary"
+        outlined
+        :type="showPwd ? 'text' : 'password'"
+        autocomplete="new-password"
+        name="new-password"
+        autofocus
+        lazy-rules
+        :rules="[(val) => isStrongPassword(val) || t('auth.password.notStrong')]"
+      >
+        <template #prepend>
+          <q-icon name="mdi-lock-reset" color="primary" />
+        </template>
+        <template #append>
+          <q-btn
+            flat round dense color="primary"
+            :icon="showPwd ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+            :aria-label="showPwd ? $t('login.hidePassword') : $t('login.showPassword')"
+            :aria-pressed="showPwd"
+            @click="showPwd = !showPwd"
+          >
+            <q-tooltip>{{ showPwd ? $t('login.hidePassword') : $t('login.showPassword') }}</q-tooltip>
+          </q-btn>
+        </template>
+      </q-input>
+      <PasswordRules :password="newPassword" />
+
+      <div v-if="errorMsg" class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ errorMsg }}</span>
+      </div>
+
+      <q-btn
+        type="submit"
+        unelevated rounded no-caps
+        :label="$t('resetPassword.submitBtn')"
+        class="full-width auth-submit q-mt-sm"
+        :loading="loading"
+      />
+
+      <div class="auth-link">
+        <router-link :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
+      </div>
+    </q-form>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
-import LogoView from 'src/components/graphic/LogoView.vue';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { isStrongPassword } from 'src/utils/passwordPolicy';
+import AuthShell from 'src/components/graphic/AuthShell.vue';
+import PasswordRules from 'src/components/form/user/PasswordRules.vue';
+import ForgotPasswordDialog from 'src/components/form/user/ForgotPasswordDialog.vue';
 
 const { t } = useI18n();
+const q = useQuasar();
 const route = useRoute();
 const router = useRouter();
+
+const state = ref<'checking' | 'invalid' | 'form'>('checking');
 const newPassword = ref('');
 const loading = ref(false);
 const showPwd = ref(false);
-const error = ref('');
-const token = ref('');
+const errorMsg = ref('');
 
-onMounted(() => {
-  token.value = (route.query.token as string) ?? '';
-  if (!token.value) error.value = t('resetPassword.invalidToken');
-});
+const token = () => (route.query.token as string | undefined) ?? '';
+
+async function checkLink(): Promise<boolean> {
+  if (!token()) return false;
+  try {
+    const { data } = await api.get<{ valid: boolean }>('auth/reset-password/check', { params: { token: token() } });
+    return data.valid;
+  } catch {
+    return true;
+  }
+}
+
+watch(() => route.query.token, async () => {
+  state.value = 'checking';
+  state.value = (await checkLink()) ? 'form' : 'invalid';
+}, { immediate: true });
+
+function requestNewLink() {
+  q.dialog({ component: ForgotPasswordDialog });
+}
 
 async function submit() {
   loading.value = true;
-  error.value = '';
+  errorMsg.value = '';
   try {
-    await api.post('auth/reset-password', { token: token.value, newPassword: newPassword.value });
+    await api.post('auth/reset-password', { token: token(), newPassword: newPassword.value });
     notify.doneNotify(t('resetPassword.successMsg'));
     await router.push({ name: 'login' });
   } catch (e: unknown) {
-    error.value =
-      (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-      t('common.errorOccurred');
+    const message = apiErrorMessage(e);
+    if (!(await checkLink())) state.value = 'invalid';
+    else errorMsg.value = message;
   } finally {
     loading.value = false;
   }
 }
 </script>
-
-<style scoped>
-.reset-page {
-  position: relative;
-  background: #1A1542;
-}
-
-.reset-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
-    radial-gradient(ellipse 40% 30% at 60% 50%, rgba(109, 40, 217, 0.20) 0%, transparent 60%),
-    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
-}
-
-.reset-card {
-  position: relative;
-  z-index: 2;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 24px;
-  box-shadow:
-    0 24px 64px rgba(99, 102, 241, 0.20),
-    0 0 0 1px rgba(255, 255, 255, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  padding: 40px 36px;
-  width: 420px;
-  max-width: 90vw;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.card-header {
-  text-align: center;
-  margin: 8px 0 4px;
-}
-
-.card-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  color: #1E1B4B;
-  margin: 0 0 6px;
-  line-height: 1.2;
-}
-
-.card-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #6B7280;
-  margin: 0;
-}
-
-.error-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 12px 16px;
-  background: rgba(239, 68, 68, 0.10);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: 10px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #EF4444;
-}
-
-.reset-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.reset-form :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.70);
-  border-radius: 10px;
-}
-.reset-form :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(99, 102, 241, 0.20);
-  border-radius: 10px;
-}
-.reset-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: #6366F1;
-  border-radius: 10px;
-}
-.reset-form :deep(.q-field__label) {
-  color: #6B7280;
-  font-family: 'Inter', sans-serif;
-}
-.reset-form :deep(.q-field__native) {
-  color: #1E1B4B;
-  font-family: 'Inter', sans-serif;
-}
-.reset-form :deep(.q-field--error .q-field__bottom) {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-}
-
-.reset-submit {
-  height: 44px;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
-  transition: all 180ms ease !important;
-}
-.reset-submit:hover {
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
-  transform: translateY(-1px);
-}
-
-.back-link {
-  text-align: center;
-  margin-top: 8px;
-}
-.back-link a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #6366F1;
-  text-decoration: none;
-  font-weight: 500;
-}
-.back-link a:hover {
-  text-decoration: underline;
-}
-</style>

@@ -15,5 +15,7 @@ namespace Noctaris.Services.Auth
         Task<string> CreateInvitation(Guid createdById, CreateInvitationDto dto);
         Task RegisterByInvitation(RegisterByInvitationDto dto);
         Task Bootstrap(RegisterByInvitationDto dto);
+        Task<InvitationCheckDto> CheckInvitation(string token);
+        Task<bool> CheckResetToken(string token);
     }
 }

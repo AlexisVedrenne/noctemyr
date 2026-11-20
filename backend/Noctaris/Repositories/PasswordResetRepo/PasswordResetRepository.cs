@@ -36,5 +36,8 @@ namespace Noctaris.Repositories.PasswordResetRepo
                 .Select(t => t.User)
                 .FirstOrDefaultAsync();
         }
+
+        public Task<bool> IsTokenValidAsync(string token) =>
+            _context.PasswordResetTokens.AnyAsync(t => t.Token == token && !t.Used && t.ExpiresAt > DateTime.UtcNow);
     }
 }

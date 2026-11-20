@@ -240,7 +240,6 @@ namespace Noctaris.Services.Auth
                     {
                         { "{{inviteLink}}", inviteLink },
                         { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },
-                        { "{{prenom}}", "Alexis" }
                     });
             }
 
@@ -257,6 +256,17 @@ namespace Noctaris.Services.Auth
             if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
                 throw new AppException("Ce pseudo est déjà utilisé.");
 
+            // Without an email the account could never reset its password: ask for one when the invitation has none.
+            var email = invitation.Email;
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                email = dto.Email?.Trim();
+                if (string.IsNullOrWhiteSpace(email))
+                    throw new AppException("Email requis.", 400);
+                if (await _userRepository.GetByEmailAsync(email) != null)
+                    throw new AppException("Cet email est déjà utilisé.", 400);
+            }
+
             var role = await _roleRepository.GetByNameAsync(invitation.AssignedRole)
                 ?? await _roleRepository.GetByNameAsync("Player")
                 ?? throw new AppException("Rôle introuvable.", 500);
@@ -266,7 +276,7 @@ namespace Noctaris.Services.Auth
                 Pseudo = dto.Pseudo,
                 FirstName = dto.FirstName,
                 LastName = dto.LastName,
-                Email = invitation.Email ?? "",
+                Email = email,
                 Roles = new List<Role> { role },
             };
             var hasher = new PasswordHasher<User>();
@@ -274,6 +284,16 @@ namespace Noctaris.Services.Auth
 
             await _invitationRepository.ConsumeAsync(invitation, user);
         }
+
+        public async Task<InvitationCheckDto> CheckInvitation(string token)
+        {
+            var invitation = string.IsNullOrWhiteSpace(token) ? null : await _invitationRepository.FetchUnusedByTokenAsync(token);
+            var valid = invitation != null && invitation.ExpiresAt >= DateTime.UtcNow;
+            return new InvitationCheckDto { Valid = valid, HasEmail = valid && !string.IsNullOrWhiteSpace(invitation!.Email) };
+        }
+
+        public async Task<bool> CheckResetToken(string token) =>
+            !string.IsNullOrWhiteSpace(token) && await _passwordResetRepository.IsTokenValidAsync(token);
 
         public async Task Bootstrap(RegisterByInvitationDto dto)
         {
@@ -288,7 +308,7 @@ namespace Noctaris.Services.Auth
                 Pseudo = dto.Pseudo,
                 FirstName = dto.FirstName,
                 LastName = dto.LastName,
-                Email = "",
+                Email = dto.Email?.Trim() ?? "",
                 Roles = new List<Role> { role },
             };
             var hasher = new PasswordHasher<User>();

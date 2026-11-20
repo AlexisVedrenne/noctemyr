@@ -13,5 +13,8 @@ namespace Noctaris.Repositories.PasswordResetRepo
         /// the same token cannot both succeed.
         /// </summary>
         Task<User?> ConsumeTokenAsync(string token);
+
+        /// <summary>Unused and not expired, without consuming it.</summary>
+        Task<bool> IsTokenValidAsync(string token);
     }
 }

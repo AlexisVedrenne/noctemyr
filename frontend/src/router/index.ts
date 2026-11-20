@@ -36,6 +36,8 @@ export default defineRouter(function (/* { store, ssrContext } */) {
 
   Router.beforeEach((to, from, next) => {
     const localSession = session.getSession();
+    // Links from emails (sign-up, password reset): reachable signed in or not.
+    if (to.meta.public) return next();
     if (!to.meta.login && localSession) {
       return next({ name: 'home' });
     } else if (to.meta.login && !localSession) {

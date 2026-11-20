@@ -1,136 +1,222 @@
 <template>
-  <q-page class="register-page">
-    <div class="register-bg" />
-
-    <div class="absolute-full flex flex-center" style="z-index: 1">
-      <div class="register-card">
-        <LogoView />
-
-        <div class="card-header">
-          <h1 class="card-title">{{ $t('register.title') }}</h1>
-          <p class="card-subtitle">{{ $t('register.subtitle') }}</p>
-        </div>
-
-        <!-- Token invalide -->
-        <div v-if="invalidToken" class="error-banner">
-          <q-icon name="mdi-alert-circle-outline" size="18px" />
-          {{ $t('register.invalidToken') }}
-        </div>
-
-        <!-- Formulaire -->
-        <q-form v-else class="register-form" @submit="submit">
-          <q-input
-            v-model="form.pseudo"
-            :label="$t('register.pseudoLabel')"
-            color="primary"
-            outlined
-            :rules="[(val) => !!val || t('common.required')]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-account-outline" color="primary" />
-            </template>
-          </q-input>
-
-          <div class="form-row">
-            <q-input
-              v-model="form.firstName"
-              :label="$t('register.firstNameLabel')"
-              color="primary"
-              outlined
-              :rules="[(val) => !!val || t('common.required')]"
-              class="col"
-            >
-              <template #prepend>
-                <q-icon name="mdi-badge-account-outline" color="primary" />
-              </template>
-            </q-input>
-
-            <q-input
-              v-model="form.lastName"
-              :label="$t('register.lastNameLabel')"
-              color="primary"
-              outlined
-              :rules="[(val) => !!val || t('common.required')]"
-              class="col"
-            >
-              <template #prepend>
-                <q-icon name="mdi-badge-account-horizontal-outline" color="primary" />
-              </template>
-            </q-input>
-          </div>
-
-          <q-input
-            v-model="form.password"
-            :label="$t('register.passwordLabel')"
-            color="primary"
-            outlined
-            :type="showPwd ? 'text' : 'password'"
-            :rules="[(val) => (val && val.length >= 6) || t('resetPassword.passwordMinLength')]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-lock-outline" color="primary" />
-            </template>
-            <template #append>
-              <q-icon
-                :name="showPwd ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-                color="primary"
-                class="cursor-pointer"
-                @click="showPwd = !showPwd"
-              />
-            </template>
-          </q-input>
-
-          <q-btn
-            type="submit"
-            unelevated rounded no-caps
-            :label="$t('register.submitBtn')"
-            class="full-width register-submit q-mt-sm"
-            :loading="loading"
-          />
-
-          <div class="login-link">
-            {{ $t('register.alreadyAccount') }}
-            <router-link :to="{ name: 'login' }">{{ $t('register.loginLink') }}</router-link>
-          </div>
-        </q-form>
-      </div>
+  <AuthShell :title="$t('register.title')" :subtitle="$t('register.subtitle')" width="480px">
+    <div v-if="state === 'checking'" class="auth-banner auth-banner--info">
+      <q-spinner size="16px" />
+      <span>{{ $t('auth.checkingLink') }}</span>
     </div>
-  </q-page>
+
+    <!-- Invalid / expired link: say it, and leave a way out -->
+    <template v-else-if="state === 'invalid'">
+      <div class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ $t('register.invalidToken') }} {{ $t('register.invalidHelp') }}</span>
+      </div>
+      <div class="auth-link">
+        <router-link :to="{ name: 'login' }">{{ $t('register.backToLogin') }}</router-link>
+      </div>
+    </template>
+
+    <!-- Already signed in on this browser -->
+    <template v-else-if="loggedInAs">
+      <div class="auth-banner auth-banner--info">
+        <q-icon name="mdi-account-alert-outline" size="18px" />
+        <span>{{ $t('register.loggedInAs', { pseudo: loggedInAs }) }}</span>
+      </div>
+      <q-btn unelevated rounded no-caps class="full-width auth-submit q-mt-sm" :label="$t('register.logoutBtn')" @click="signOut" />
+    </template>
+
+    <q-form v-else class="auth-form" @submit="submit">
+      <q-input
+        v-model="form.pseudo"
+        :label="$t('register.pseudoLabel')"
+        color="primary"
+        outlined
+        autocomplete="username"
+        name="username"
+        autofocus
+        lazy-rules
+        :rules="[(val) => !!val || t('common.required')]"
+      >
+        <template #prepend>
+          <q-icon name="mdi-account-outline" color="primary" />
+        </template>
+      </q-input>
+
+      <div class="form-row">
+        <q-input
+          v-model="form.firstName"
+          :label="$t('register.firstNameLabel')"
+          color="primary"
+          outlined
+          autocomplete="given-name"
+          lazy-rules
+          :rules="[(val) => !!val || t('common.required')]"
+          class="col"
+        >
+          <template #prepend>
+            <q-icon name="mdi-badge-account-outline" color="primary" />
+          </template>
+        </q-input>
+
+        <q-input
+          v-model="form.lastName"
+          :label="$t('register.lastNameLabel')"
+          color="primary"
+          outlined
+          autocomplete="family-name"
+          lazy-rules
+          :rules="[(val) => !!val || t('common.required')]"
+          class="col"
+        >
+          <template #prepend>
+            <q-icon name="mdi-badge-account-horizontal-outline" color="primary" />
+          </template>
+        </q-input>
+      </div>
+
+      <!-- Only when the invitation has no email: without one the password could never be reset -->
+      <q-input
+        v-if="needsEmail"
+        v-model="form.email"
+        :label="$t('register.emailLabel')"
+        :hint="$t('register.emailHint')"
+        color="primary"
+        outlined
+        type="text"
+        inputmode="email"
+        autocomplete="email"
+        name="email"
+        lazy-rules
+        :rules="[
+          (val) => !!val || t('forgotPassword.emailRequired'),
+          (val) => EMAIL_RE.test(val) || t('forgotPassword.emailInvalid'),
+        ]"
+        class="q-mb-sm"
+      >
+        <template #prepend>
+          <q-icon name="mdi-email-outline" color="primary" />
+        </template>
+      </q-input>
+
+      <q-input
+        v-model="form.password"
+        :label="$t('register.passwordLabel')"
+        color="primary"
+        outlined
+        :type="showPwd ? 'text' : 'password'"
+        autocomplete="new-password"
+        name="new-password"
+        lazy-rules
+        :rules="[(val) => isStrongPassword(val) || t('auth.password.notStrong')]"
+      >
+        <template #prepend>
+          <q-icon name="mdi-lock-outline" color="primary" />
+        </template>
+        <template #append>
+          <q-btn
+            flat round dense color="primary"
+            :icon="showPwd ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+            :aria-label="showPwd ? $t('login.hidePassword') : $t('login.showPassword')"
+            :aria-pressed="showPwd"
+            @click="showPwd = !showPwd"
+          >
+            <q-tooltip>{{ showPwd ? $t('login.hidePassword') : $t('login.showPassword') }}</q-tooltip>
+          </q-btn>
+        </template>
+      </q-input>
+      <PasswordRules :password="form.password" />
+
+      <div v-if="errorMsg" class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ errorMsg }}</span>
+      </div>
+
+      <q-btn
+        type="submit"
+        unelevated rounded no-caps
+        :label="$t('register.submitBtn')"
+        class="full-width auth-submit q-mt-sm"
+        :loading="loading"
+      />
+
+      <div class="auth-link">
+        {{ $t('register.alreadyAccount') }}
+        <router-link :to="{ name: 'login' }">{{ $t('register.loginLink') }}</router-link>
+      </div>
+    </q-form>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
-import LogoView from 'src/components/graphic/LogoView.vue';
+import session from 'src/plugin/localStorage';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { isStrongPassword } from 'src/utils/passwordPolicy';
+import AuthShell from 'src/components/graphic/AuthShell.vue';
+import PasswordRules from 'src/components/form/user/PasswordRules.vue';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+
+const state = ref<'checking' | 'invalid' | 'form'>('checking');
+const needsEmail = ref(false);
+const loggedInAs = ref<string | null>(session.getSession()?.user.pseudo ?? null);
 const loading = ref(false);
-const invalidToken = ref(false);
 const showPwd = ref(false);
-const token = ref('');
+const errorMsg = ref('');
+const form = ref({ pseudo: '', firstName: '', lastName: '', email: '', password: '' });
 
-const form = ref({ pseudo: '', firstName: '', lastName: '', password: '' });
+const token = () => (route.query.token as string | undefined) ?? '';
 
-onMounted(() => {
-  token.value = (route.query.token as string) ?? '';
-  if (!token.value) invalidToken.value = true;
-});
+/** Asks the server whether the link can still be used (before the user fills anything). */
+async function checkLink(): Promise<boolean> {
+  if (!token()) return false;
+  try {
+    const { data } = await api.get<{ valid: boolean; hasEmail: boolean }>('auth/invitation/check', { params: { token: token() } });
+    needsEmail.value = data.valid && !data.hasEmail;
+    return data.valid;
+  } catch {
+    // Server unreachable: let the form show the real error on submit.
+    return true;
+  }
+}
+
+watch(() => route.query.token, async () => {
+  state.value = 'checking';
+  state.value = (await checkLink()) ? 'form' : 'invalid';
+}, { immediate: true });
+
+function signOut() {
+  session.destroySession();
+  loggedInAs.value = null;
+}
 
 async function submit() {
   loading.value = true;
+  errorMsg.value = '';
   try {
-    await api.post('auth/register/invitation', { ...form.value, token: token.value });
+    await api.post('auth/register/invitation', {
+      pseudo: form.value.pseudo.trim(),
+      firstName: form.value.firstName.trim(),
+      lastName: form.value.lastName.trim(),
+      password: form.value.password,
+      token: token(),
+      ...(needsEmail.value ? { email: form.value.email.trim() } : {}),
+    });
     notify.doneNotify(t('register.successMsg'));
-    await router.push({ name: 'login' });
+    await router.push({ name: 'login', query: { pseudo: form.value.pseudo.trim() } });
   } catch (e: unknown) {
-    const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-    if (msg?.includes('invalide') || msg?.includes('expiré')) invalidToken.value = true;
-    else notify.errorNotify(msg ?? t('common.errorOccurred'));
+    const message = apiErrorMessage(e);
+    // The link may have expired or been used meanwhile: ask the server instead of parsing its message.
+    if (!(await checkLink())) state.value = 'invalid';
+    else errorMsg.value = message;
   } finally {
     loading.value = false;
   }
@@ -138,144 +224,15 @@ async function submit() {
 </script>
 
 <style scoped>
-.register-page {
-  position: relative;
-  background: #1A1542;
-}
-
-.register-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
-    radial-gradient(ellipse 40% 30% at 60% 50%, rgba(109, 40, 217, 0.20) 0%, transparent 60%),
-    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
-}
-
-.register-card {
-  position: relative;
-  z-index: 2;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 24px;
-  box-shadow:
-    0 24px 64px rgba(99, 102, 241, 0.20),
-    0 0 0 1px rgba(255, 255, 255, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  padding: 40px 36px;
-  width: 480px;
-  max-width: 90vw;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.card-header {
-  text-align: center;
-  margin: 8px 0 4px;
-}
-
-.card-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  color: #1E1B4B;
-  margin: 0 0 6px;
-  line-height: 1.2;
-}
-
-.card-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #6B7280;
-  margin: 0;
-}
-
-.error-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 12px 16px;
-  background: rgba(239, 68, 68, 0.10);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: 10px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #EF4444;
-}
-
-.register-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .form-row {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
-/* Inputs */
-.register-form :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.70);
-  border-radius: 10px;
-}
-.register-form :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(99, 102, 241, 0.20);
-  border-radius: 10px;
-}
-.register-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: #6366F1;
-  border-radius: 10px;
-}
-.register-form :deep(.q-field__label) {
-  color: #6B7280;
-  font-family: 'Inter', sans-serif;
-}
-.register-form :deep(.q-field__native) {
-  color: #1E1B4B;
-  font-family: 'Inter', sans-serif;
-}
-.register-form :deep(.q-field--error .q-field__bottom) {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-}
-
-.register-submit {
-  height: 44px;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
-  transition: all 180ms ease !important;
-}
-.register-submit:hover {
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
-  transform: translateY(-1px);
-}
-
-.login-link {
-  text-align: center;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #6B7280;
-  margin-top: 8px;
-}
-.login-link a {
-  color: #6366F1;
-  text-decoration: none;
-  font-weight: 500;
-}
-.login-link a:hover {
-  text-decoration: underline;
+@media (max-width: 599px) {
+  .form-row {
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 </style>
