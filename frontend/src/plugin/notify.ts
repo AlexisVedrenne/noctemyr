@@ -17,10 +17,12 @@ function baseNotify({
   message,
   color,
   icon,
+  timeout = timeOut,
 }: {
   message: string;
   color: string;
   icon: string;
+  timeout?: number;
 }): void {
   Notify.create({
     message,
@@ -28,7 +30,9 @@ function baseNotify({
     icon,
     position,
     progress,
-    timeout: timeOut,
+    timeout,
+    // Every message can be dismissed; errors stay long enough to be read.
+    actions: [{ icon: 'close', color: 'white', round: true, dense: true, 'aria-label': 'Fermer' }],
     textColor: 'white',
     classes: 'notify-card shadow-10 text-body2',
     html: false,
@@ -37,7 +41,7 @@ function baseNotify({
 
 /* Variantes */
 function errorNotify(message: string): void {
-  baseNotify({ message, color: 'negative', icon: 'error' });
+  baseNotify({ message, color: 'negative', icon: 'error', timeout: 9000 });
 }
 
 function doneNotify(message: string): void {

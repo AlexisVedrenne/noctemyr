@@ -85,13 +85,14 @@ export const AuthStore = defineStore('auth', {
       const { data } = await api.get(`${userUrl}/profile`);
       return data as UserDto;
     },
-    async updateProfile(dto: { pseudo: string; firstName: string; lastName: string }) {
+    async updateProfile(dto: { pseudo: string; firstName: string; lastName: string; email: string }) {
       const { data } = await api.put(`${userUrl}/profile`, dto);
       const s = session.getSession();
       if (s) {
         s.user.pseudo = dto.pseudo;
         s.user.firstName = dto.firstName;
         s.user.lastName = dto.lastName;
+        s.user.email = dto.email;
         session.setSession(s);
       }
       notify.doneNotify(data.message ?? t('notify.auth.profileUpdated'));

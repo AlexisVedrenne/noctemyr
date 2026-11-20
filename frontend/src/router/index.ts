@@ -7,6 +7,7 @@ import {
 } from 'vue-router';
 import routes from './routes';
 import session from 'src/plugin/localStorage';
+import { t } from 'src/plugin/i18n';
 
 /*
  * If not building with SSR mode, you can
@@ -43,14 +44,21 @@ export default defineRouter(function (/* { store, ssrContext } */) {
     } else if (to.meta.login && !localSession) {
       return next({ name: 'login', query: { redirect: to.fullPath } });
     } else if (to.meta.isAdmin) {
+      // Same rule as the server: SuperAdmin = all of /admin, Admin = condition definitions only.
       const roles = localSession?.user.roles?.map((r) => r.name) ?? [];
-      if (roles.some((r) => r === 'SuperAdmin' || r === 'Admin')) {
-        return next();
-      }
+      if (roles.includes('SuperAdmin')) return next();
+      if (roles.includes('Admin')) return to.name === 'adminConditions' ? next() : next({ name: 'adminConditions' });
       return next({ name: 'home' });
     } else {
       return next();
     }
+  });
+
+  // Tab title per page: several tabs and the browser history stay readable.
+  Router.afterEach((to) => {
+    const key = `layout.titles.${String(to.name ?? '')}`;
+    const label = to.name ? t(key) : '';
+    document.title = label && label !== key ? `${label} · Noctaris` : 'Noctaris';
   });
 
   return Router;

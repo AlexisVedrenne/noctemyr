@@ -1,6 +1,6 @@
 <template>
-  <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <div class="profile-dialog">
+  <q-dialog ref="dialogRef" @hide="onDialogHide">
+    <div class="profile-dialog" role="dialog" :aria-label="$t('layout.profile')">
 
       <!-- Header -->
       <div class="profile-header">
@@ -13,7 +13,7 @@
           <div class="header-name">{{ profileForm.pseudo || $t('profile.defaultPseudo') }}</div>
           <div class="header-sub">{{ profileForm.firstName }} {{ profileForm.lastName }}</div>
         </div>
-        <button class="close-btn" @click="onDialogCancel">
+        <button class="close-btn" :aria-label="$t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="18px" />
         </button>
       </div>
@@ -43,10 +43,12 @@
               <div class="id-label">{{ $t('profile.shareId') }}</div>
               <div class="id-row">
                 <code class="id-value">{{ userId ?? '—' }}</code>
-                <button v-if="userId" class="id-copy" @click.prevent="copyId">
-                  <q-icon name="mdi-content-copy" size="14px" />
+                <button v-if="userId" type="button" class="id-copy" :aria-label="$t('profile.copyId')" @click="copyId">
+                  <q-icon :name="copied ? 'mdi-check' : 'mdi-content-copy'" size="14px" />
+                  <span v-if="copied" class="id-copied">{{ $t('profile.copied') }}</span>
                 </button>
               </div>
+              <div class="id-hint">{{ $t('profile.shareIdHint') }}</div>
             </div>
 
             <q-input
@@ -55,6 +57,8 @@
               outlined dark
               color="primary"
               class="profile-input"
+              autocomplete="username"
+              lazy-rules
               :rules="[(val) => !!val || $t('profile.pseudoRequired')]"
             >
               <template #prepend><q-icon name="mdi-badge-account-outline" color="primary" /></template>
@@ -67,6 +71,8 @@
                 outlined dark
                 color="primary"
                 class="profile-input"
+                autocomplete="given-name"
+                lazy-rules
                 :rules="[(val) => !!val || $t('common.required')]"
               >
                 <template #prepend><q-icon name="mdi-account-outline" color="primary" /></template>
@@ -77,14 +83,45 @@
                 outlined dark
                 color="primary"
                 class="profile-input"
+                autocomplete="family-name"
+                lazy-rules
                 :rules="[(val) => !!val || $t('common.required')]"
               >
                 <template #prepend><q-icon name="mdi-account-circle-outline" color="primary" /></template>
               </q-input>
             </div>
 
+            <q-input
+              v-model="profileForm.email"
+              :label="$t('profile.emailLabel')"
+              :hint="$t('profile.emailHint')"
+              outlined dark
+              color="primary"
+              class="profile-input"
+              type="text"
+              inputmode="email"
+              autocomplete="email"
+              lazy-rules
+              :rules="[
+                (val) => !!val || $t('forgotPassword.emailRequired'),
+                (val) => EMAIL_RE.test(val) || $t('forgotPassword.emailInvalid'),
+              ]"
+            >
+              <template #prepend><q-icon name="mdi-email-outline" color="primary" /></template>
+            </q-input>
+
+            <div class="lang-row">
+              <span class="lang-label">{{ $t('profile.language') }}</span>
+              <LangSwitch dark class="lang-switch-inline" />
+            </div>
+
+            <div v-if="profileError" class="form-error" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="18px" />
+              <span>{{ profileError }}</span>
+            </div>
+
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.close') }}</button>
               <q-btn :label="$t('common.save')" type="submit" no-caps unelevated rounded
                 class="btn-save" :loading="loadingProfile" />
             </div>
@@ -93,14 +130,17 @@
 
         <!-- Sécurité -->
         <q-tab-panel name="password" class="q-pa-none">
-          <q-form @submit="submitPassword" class="column q-gutter-sm">
+          <q-form ref="passwordFormRef" @submit="submitPassword" class="column q-gutter-sm">
 
             <q-input
               v-model="passwordForm.currentPassword"
               :label="$t('profile.currentPasswordLabel')"
+              stack-label
               outlined dark type="password"
               color="primary"
               class="profile-input"
+              autocomplete="current-password"
+              lazy-rules
               :rules="[(val) => !!val || $t('common.required')]"
             >
               <template #prepend><q-icon name="mdi-lock-outline" color="primary" /></template>
@@ -109,16 +149,35 @@
             <q-input
               v-model="passwordForm.newPassword"
               :label="$t('profile.newPasswordLabel')"
-              outlined dark type="password"
+              stack-label
+              outlined dark
+              :type="showPwd ? 'text' : 'password'"
               color="primary"
               class="profile-input"
-              :rules="[(val) => (val && val.length >= 6) || $t('profile.passwordMinLength')]"
+              autocomplete="new-password"
+              lazy-rules
+              :rules="[(val) => isStrongPassword(val) || $t('auth.password.notStrong')]"
             >
               <template #prepend><q-icon name="mdi-lock-open-outline" color="primary" /></template>
+              <template #append>
+                <q-btn
+                  flat round dense color="primary"
+                  :icon="showPwd ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                  :aria-label="showPwd ? $t('login.hidePassword') : $t('login.showPassword')"
+                  :aria-pressed="showPwd"
+                  @click="showPwd = !showPwd"
+                />
+              </template>
             </q-input>
+            <div><PasswordRules dark :password="passwordForm.newPassword" /></div>
+
+            <div v-if="passwordError" class="form-error" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="18px" />
+              <span>{{ passwordError }}</span>
+            </div>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.close') }}</button>
               <q-btn :label="$t('profile.changePasswordBtn')" type="submit" no-caps unelevated rounded
                 class="btn-save" :loading="loadingPassword" />
             </div>
@@ -131,20 +190,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useDialogPluginComponent } from 'quasar';
+import { ref, computed, onMounted, nextTick } from 'vue';
+import { useDialogPluginComponent, type QForm } from 'quasar';
+import { useI18n } from 'vue-i18n';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { isStrongPassword } from 'src/utils/passwordPolicy';
+import PasswordRules from 'src/components/form/user/PasswordRules.vue';
+import LangSwitch from 'src/components/graphic/LangSwitch.vue';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogCancel, onDialogOK } = useDialogPluginComponent();
 
+const { t } = useI18n();
 const auth = AuthStore();
 const activeTab = ref('profile');
 const loadingProfile = ref(false);
 const loadingPassword = ref(false);
+const profileError = ref('');
+const passwordError = ref('');
+const showPwd = ref(false);
+const copied = ref(false);
+const passwordFormRef = ref<QForm | null>(null);
 
-const profileForm = ref({ pseudo: '', firstName: '', lastName: '' });
+const profileForm = ref({ pseudo: '', firstName: '', lastName: '', email: '' });
 const passwordForm = ref({ currentPassword: '', newPassword: '' });
 const userId = ref<string | null>(null);
 
@@ -160,19 +233,35 @@ onMounted(() => {
     profileForm.value.pseudo = user.pseudo ?? '';
     profileForm.value.firstName = user.firstName ?? '';
     profileForm.value.lastName = user.lastName ?? '';
+    profileForm.value.email = user.email ?? '';
     userId.value = user.id ?? null;
   }
 });
 
-function copyId() {
-  if (userId.value) void navigator.clipboard.writeText(userId.value);
+async function copyId() {
+  if (!userId.value) return;
+  try {
+    await navigator.clipboard.writeText(userId.value);
+    copied.value = true;
+    setTimeout(() => { copied.value = false; }, 2000);
+  } catch {
+    notify.errorNotify(t('profile.copyFailed'));
+  }
 }
 
 async function submitProfile() {
   loadingProfile.value = true;
+  profileError.value = '';
   try {
-    await auth.updateProfile(profileForm.value);
+    await auth.updateProfile({
+      pseudo: profileForm.value.pseudo.trim(),
+      firstName: profileForm.value.firstName.trim(),
+      lastName: profileForm.value.lastName.trim(),
+      email: profileForm.value.email.trim(),
+    });
     onDialogOK();
+  } catch (e: unknown) {
+    profileError.value = apiErrorMessage(e);
   } finally {
     loadingProfile.value = false;
   }
@@ -180,9 +269,14 @@ async function submitProfile() {
 
 async function submitPassword() {
   loadingPassword.value = true;
+  passwordError.value = '';
   try {
     await auth.changePassword(passwordForm.value);
     passwordForm.value = { currentPassword: '', newPassword: '' };
+    await nextTick();
+    passwordFormRef.value?.resetValidation();
+  } catch (e: unknown) {
+    passwordError.value = apiErrorMessage(e);
   } finally {
     loadingPassword.value = false;
   }
@@ -431,5 +525,47 @@ async function submitPassword() {
     box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
     transform: translateY(-1px);
   }
+}
+
+.id-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #C7D2FE;
+  line-height: 1.4;
+}
+
+.id-copied {
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px;
+}
+
+.lang-label {
+  font-size: 13px;
+  color: #C7D2FE;
+}
+
+.lang-switch-inline {
+  margin-top: 0 !important;
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #FECACA;
+  font-size: 13px;
+  line-height: 1.4;
 }
 </style>

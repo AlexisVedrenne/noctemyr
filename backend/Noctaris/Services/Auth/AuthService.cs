@@ -166,6 +166,17 @@ namespace Noctaris.Services.Auth
             if (dto.Pseudo != user.Pseudo && await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
                 throw new AppException("Ce pseudo est déjà utilisé.");
 
+            if (dto.Email != null)
+            {
+                var email = dto.Email.Trim();
+                if (email.Length == 0)
+                    throw new AppException("Email requis.", 400);
+                if (!string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase)
+                    && await _userRepository.GetByEmailAsync(email) != null)
+                    throw new AppException("Cet email est déjà utilisé.", 400);
+                user.Email = email;
+            }
+
             user.Pseudo = dto.Pseudo;
             user.FirstName = dto.FirstName;
             user.LastName = dto.LastName;

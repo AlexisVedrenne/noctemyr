@@ -1,5 +1,5 @@
 <template>
-  <div class="lang-switch" role="group" :aria-label="$t('login.language')">
+  <div class="lang-switch" :class="{ 'lang-switch--dark': dark }" role="group" :aria-label="$t('login.language')">
     <button
       v-for="l in locales"
       :key="l"
@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { useLocale } from 'src/composables/useLocale';
 
+withDefaults(defineProps<{ dark?: boolean }>(), { dark: false });
 const { locale, locales, setLocale } = useLocale();
 </script>
 
@@ -40,6 +41,17 @@ const { locale, locales, setLocale } = useLocale();
 .lang-btn--active {
   background: #4338CA;
   border-color: #4338CA;
+  color: #fff;
+}
+
+.lang-switch--dark .lang-btn {
+  border-color: rgba(199, 210, 254, 0.35);
+  color: #C7D2FE;
+}
+
+.lang-switch--dark .lang-btn--active {
+  background: #6366F1;
+  border-color: #6366F1;
   color: #fff;
 }
 

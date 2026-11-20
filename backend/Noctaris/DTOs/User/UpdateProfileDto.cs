@@ -16,5 +16,10 @@ namespace Noctaris.DTOs.User
         [Required]
         [JsonPropertyName("lastName")]
         public string LastName { get; set; }
+
+        /// <summary>Null = unchanged (older clients). Needed to reset a forgotten password.</summary>
+        [EmailAddress]
+        [JsonPropertyName("email")]
+        public string? Email { get; set; }
     }
 }

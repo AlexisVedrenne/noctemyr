@@ -4,7 +4,7 @@
 
     <!-- Back + header -->
     <div class="page-header">
-      <q-btn flat dense round icon="mdi-arrow-left" color="primary" :to="{ name: 'admin' }" class="q-mr-sm" />
+      <q-btn v-if="isSuperAdmin" flat dense round icon="mdi-arrow-left" color="primary" :to="{ name: 'admin' }" class="q-mr-sm" :aria-label="$t('common.back')" />
       <div>
         <div class="page-eyebrow">Administration</div>
         <h1 class="page-title">Conditions</h1>
@@ -181,10 +181,13 @@
 import { ref, onMounted } from 'vue';
 import { useQuasar } from 'quasar';
 import { ConditionStore } from 'src/stores/condition';
+import session from 'src/plugin/localStorage';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 const $q = useQuasar();
 const conditionStore = ConditionStore();
+// The admin home is SuperAdmin only (an Admin manages the conditions alone).
+const isSuperAdmin = session.getUser()?.roles?.some((r) => r.name === 'SuperAdmin') ?? false;
 
 type ConditionForm = Omit<ConditionDefinitionDto, 'id' | 'createdAt' | 'updatedAt'>;
 

@@ -148,6 +148,20 @@ check('Admin: delete user (204)', (await st('DELETE', `/admin/users/${invitedUse
   && !(await must('GET', '/admin/users', admin.token)).some((u) => u.id === invitedUser.user.id));
 check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${missingId}`, admin.token)) === 404);
 
+// ---------- profile ----------
+{
+  const me = await login(P('outsider'));
+  const prof = (extra) => http('PUT', '/user/profile', me.token, { pseudo: P('outsider'), firstName: 'O', lastName: 'O', ...extra });
+  check('Profile: email updated', (await prof({ email: `out-${run}@test.local` })).status === 200
+    && (await must('GET', '/user/profile', me.token)).email === `out-${run}@test.local`);
+  check('Profile: invalid email (400)', (await prof({ email: 'pas-un-email' })).status === 400);
+  check('Profile: email of another account (400)', (await prof({ email: `${invited}-mail@test.local` })).status === 400);
+  check('Profile: no email field keeps it', (await prof({})).status === 200
+    && (await must('GET', '/user/profile', me.token)).email === `out-${run}@test.local`);
+  const weakPwd = await http('PUT', '/user/password', me.token, { currentPassword: PWD, newPassword: 'abcdef' });
+  check('Profile: weak new password refused with the rule (400)', weakPwd.status === 400 && JSON.stringify(weakPwd.data).includes('12'));
+}
+
 // ---------- auth: password reset, bootstrap ----------
 check('Bootstrap: refused once users exist (403)',
   (await st('POST', '/auth/bootstrap', null, { token: 'bootstrap', pseudo: P('boot'), password: PWD, firstName: 'B', lastName: 'B' })) === 403);

@@ -1,5 +1,5 @@
 <template>
-  <div class="pwd-rules" aria-live="polite">
+  <div class="pwd-rules" :class="{ 'pwd-rules--dark': dark }" aria-live="polite">
     <p class="pwd-rules-title">{{ $t('auth.password.rulesTitle') }}</p>
     <ul>
       <li v-for="rule in rules" :key="rule.key" :class="{ ok: rule.ok }">
@@ -14,7 +14,7 @@
 import { computed } from 'vue';
 import { PASSWORD_RULES } from 'src/utils/passwordPolicy';
 
-const props = defineProps<{ password: string }>();
+const props = withDefaults(defineProps<{ password: string; dark?: boolean }>(), { dark: false });
 const rules = computed(() => PASSWORD_RULES.map((r) => ({ key: r.key, ok: r.test(props.password ?? '') })));
 </script>
 
@@ -47,6 +47,14 @@ li {
 
 li.ok {
   color: #15803D;
+}
+
+.pwd-rules--dark {
+  color: #C7D2FE;
+}
+
+.pwd-rules--dark li.ok {
+  color: #86EFAC;
 }
 
 @media (max-width: 599px) {
