@@ -27,7 +27,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 121 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 121 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne, définitions de systèmes de jeu ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
@@ -35,9 +35,9 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 ```
 Controllers/     → 24 contrôleurs REST (Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Encounter, ExplorationHistory, GameSystem, Inventory, Journal, Lore, Map, MapExport, MapPin, Media, Playlist, Timeline, Token, User, WorldCharacter, World)
-Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, Inventory, Journal, Lore, Map (cartes, scènes, jour/nuit, météo) + Map/WallService, LightService, PortalService (découpés nov. 2026), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
+Services/        → Admin, Auth, Campaign, Character, CharacterType, Chat, Combat, Condition, Dice, Email, Encounter, ExplorationHistory, GameSystemDefinitions, Inventory, Journal, Lore, Map (cartes, scènes, jour/nuit, météo) + Map/WallService, LightService, PortalService (découpés nov. 2026), MapExport, MapPin, Media, Playlist, Realtime, StageSnapshot, Timeline, Token, World
 GameSystems/     → IGameSystem, GameSystemRegistry, SimpleJdr / Vestigia / LesCendres GameSystem
-Repositories/    → Couche data access (pattern Repository) — les services n'utilisent pas `NoctarisContext` directement. Exceptions assumées : `MapExportService` (transaction unique sur tout l'import), `CampaignAccessService`, `RealtimeNotifier` ; `GameSystemController` reste à migrer
+Repositories/    → Couche data access (pattern Repository) — les services n'utilisent pas `NoctarisContext` directement. Exceptions assumées : `MapExportService` (transaction unique sur tout l'import), `CampaignAccessService`, `RealtimeNotifier`
 Entities/        → 41 entités EF Core
 DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR

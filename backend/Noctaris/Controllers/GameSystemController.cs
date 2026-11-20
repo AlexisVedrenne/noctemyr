@@ -1,22 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Noctaris.Data;
 using Noctaris.DTOs.GameSystem;
-using Noctaris.Exceptions;
-using Noctaris.GameSystems;
+using Noctaris.Services.GameSystemDefinitions;
 
 [ApiController]
 [Route("api/gamesystems")]
 public class GameSystemController : ControllerBase
 {
-    private readonly NoctarisContext _db;
-    private readonly GameSystemRegistry _registry;
+    private readonly IGameSystemDefinitionService _gameSystems;
 
-    public GameSystemController(NoctarisContext db, GameSystemRegistry registry)
+    public GameSystemController(IGameSystemDefinitionService gameSystems)
     {
-        _db = db;
-        _registry = registry;
+        _gameSystems = gameSystems;
     }
 
     /// <summary>
@@ -26,13 +21,7 @@ public class GameSystemController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAll()
     {
-        var defs = await _db.GameSystemDefinitions
-            .Where(g => g.IsVisible && !g.IsDeprecated)
-            .OrderBy(g => g.SortOrder)
-            .ToListAsync();
-
-        var result = defs.Select(g => ToDto(g));
-        return Ok(result);
+        return Ok(await _gameSystems.GetPublicAsync());
     }
 
     /// <summary>
@@ -42,12 +31,7 @@ public class GameSystemController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> GetAllAdmin()
     {
-        var defs = await _db.GameSystemDefinitions
-            .OrderBy(g => g.SortOrder)
-            .ToListAsync();
-
-        var result = defs.Select(g => ToDto(g));
-        return Ok(result);
+        return Ok(await _gameSystems.GetAllAsync());
     }
 
     /// <summary>
@@ -57,35 +41,6 @@ public class GameSystemController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateGameSystemDefinitionDto dto)
     {
-        var def = await _db.GameSystemDefinitions.FindAsync(id);
-        if (def is null)
-            return NotFound(new { message = "Système de jeu introuvable." });
-
-        def.Description = dto.Description;
-        def.RulesContent = dto.RulesContent;
-        def.IconUrl = dto.IconUrl;
-        def.ConfigJson = dto.ConfigJson;
-        def.IsVisible = dto.IsVisible;
-        def.IsDeprecated = dto.IsDeprecated;
-        def.SortOrder = dto.SortOrder;
-        def.UpdatedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync();
-        return Ok(ToDto(def));
+        return Ok(await _gameSystems.UpdateAsync(id, dto));
     }
-
-    private GameSystemDefinitionDto ToDto(Noctaris.Entities.GameSystemDefinition g) => new()
-    {
-        Id = g.Id,
-        Key = g.Key,
-        Label = g.Label,
-        Description = g.Description,
-        RulesContent = g.RulesContent,
-        IconUrl = g.IconUrl,
-        ConfigJson = g.ConfigJson,
-        IsVisible = g.IsVisible,
-        IsDeprecated = g.IsDeprecated,
-        SortOrder = g.SortOrder,
-        HasImplementation = _registry.Has(g.Key),
-    };
 }

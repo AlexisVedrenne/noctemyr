@@ -41,7 +41,9 @@ using Noctaris.Repositories.TimelineRepo;
 using Noctaris.Services.Encounter;
 using Noctaris.Repositories.EncounterRepo;
 using Noctaris.Services.ConditionService;
+using Noctaris.Services.GameSystemDefinitions;
 using Noctaris.Repositories.ConditionRepo;
+using Noctaris.Repositories.GameSystemRepo;
 using Noctaris.Services.InventoryService;
 using Noctaris.Repositories.InventoryRepo;
 using Noctaris.Services.Playlist;
@@ -132,6 +134,7 @@ builder.Services.AddScoped<ILoreRepository, LoreRepository>();
 builder.Services.AddScoped<ITimelineRepository, TimelineRepository>();
 builder.Services.AddScoped<IEncounterRepository, EncounterRepository>();
 builder.Services.AddScoped<IConditionRepository, ConditionRepository>();
+builder.Services.AddScoped<IGameSystemRepository, GameSystemRepository>();
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 
 // --- D�pendances Services ---
@@ -160,6 +163,7 @@ builder.Services.AddScoped<ILoreService, LoreService>();
 builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IEncounterService, EncounterService>();
 builder.Services.AddScoped<IConditionService, ConditionService>();
+builder.Services.AddScoped<IGameSystemDefinitionService, GameSystemDefinitionService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IPlaylistRepository, PlaylistRepository>();
 builder.Services.AddScoped<IPlaylistService, PlaylistService>();
