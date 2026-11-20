@@ -633,6 +633,7 @@ export default {
     chatPanel: {
       empty: 'No messages yet.',
       whisperToYou: 'whispered to you',
+      gmOnly: 'GM',
       resistance: 'resistance',
       effective: 'effective',
       dice: 'dice',
@@ -757,6 +758,14 @@ export default {
         maxLabel: 'Max HP',
         quickApply: 'Quick apply',
         applyBtn: 'Apply',
+        titleMany: '{count} participants — HP',
+        amountLabel: 'Amount',
+        damageBtn: 'Damage',
+        healBtn: 'Heal',
+        setDirectly: 'Set directly',
+        selected: '{count} selected',
+        groupBtn: 'Damage / heal',
+        clearSelection: 'Clear selection',
       },
       endDialog: {
         title: 'End combat',

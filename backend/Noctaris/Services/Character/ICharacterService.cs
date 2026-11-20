@@ -8,6 +8,11 @@ namespace Noctaris.Services.CharacterService
     public interface ICharacterService
     {
         Task<CharacterDto> FetchCharacterById(Guid id);
+        /// <summary>
+        /// Writes a sheet patch (token's own sheet when the character does not share it, else the character's)
+        /// and broadcasts it. No permission check: callers check first.
+        /// </summary>
+        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId);
         Task<CharacterDto> CreateCharacter(CharacterDto characterDto, string originClientId);
         Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id);
         Task UpdateCharacter(CharacterDto worldDto, string originClientId);

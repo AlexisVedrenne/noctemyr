@@ -96,6 +96,16 @@ namespace Noctaris.Controllers
             return Ok(result);
         }
 
+        [HttpPost("{sessionId}/hp")]
+        public async Task<IActionResult> ApplyHp([FromRoute] Guid campaignId, [FromRoute] Guid sessionId, [FromBody] ApplyCombatHpDto dto)
+        {
+            var userId = GetUserId();
+            var pseudo = User.FindFirstValue(ClaimTypes.Name) ?? "Inconnu";
+            var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+            var result = await _combatService.ApplyHpAsync(campaignId, sessionId, userId, pseudo, dto, clientId);
+            return Ok(result);
+        }
+
         [HttpPost("{sessionId}/next-turn")]
         public async Task<IActionResult> AdvanceTurn([FromRoute] Guid campaignId, [FromRoute] Guid sessionId)
         {

@@ -16,6 +16,7 @@
             'chat-message',
             { 'chat-message--roll': msg.messageType === 1,
               'chat-message--secret': msg.messageType === 2,
+              'chat-message--combat': msg.messageType === 4 || msg.messageType === 5,
               'chat-message--whisper': !!msg.targetUserId }
           ]"
         >
@@ -35,6 +36,10 @@
           <!-- Secret roll badge -->
           <span v-if="msg.messageType === 2 || msg.messageType === 3" class="chat-secret-badge">
             <q-icon name="mdi-eye-off" size="10px" /> {{ $t('game.chat.toast.secret') }}
+          </span>
+          <!-- Combat HP log hidden from players -->
+          <span v-if="msg.messageType === 5" class="chat-secret-badge">
+            <q-icon name="mdi-eye-off" size="10px" /> {{ $t('game.chatPanel.gmOnly') }}
           </span>
           <span class="chat-time">{{ formatTime(msg.createdAt) }}</span>
           <q-btn
@@ -95,6 +100,9 @@
               <span class="dice-masked"><q-icon name="mdi-eye-off" size="11px" /> {{ $t('game.chat.toast.maskedResult') }}</span>
             </div>
           </template>
+          <div v-else-if="msg.messageType === 4 || msg.messageType === 5" class="chat-content chat-combat-log">
+            <q-icon name="mdi-heart-pulse" size="12px" /> {{ msg.content }}
+          </div>
           <div v-else class="chat-content" v-html="renderMarkdown(msg.content)"></div>
         </div>
       </div>
@@ -440,6 +448,11 @@ defineExpose({ quickRoll });
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+.chat-combat-log {
+  color: #FCA5A5;
+  font-style: italic;
 }
 
 .chat-secret-badge {

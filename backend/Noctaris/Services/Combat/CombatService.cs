@@ -2,10 +2,15 @@ using AutoMapper;
 using Noctaris.DTOs.Combat;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.GameSystems;
+using Noctaris.Helpers;
+using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.CombatRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
+using Noctaris.Services.CharacterService;
+using Noctaris.Services.ChatService;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.Combat
@@ -18,9 +23,14 @@ namespace Noctaris.Services.Combat
         private readonly ICharacterRepository _characters;
         private readonly ITokenRepository _tokens;
         private readonly ICampaignAccessService _access;
+        private readonly ICampaignRepository _campaigns;
+        private readonly ICharacterService _characterService;
+        private readonly IChatService _chat;
+        private readonly GameSystemRegistry _gameSystems;
 
         public CombatService(ICombatRepository repo, IMapper mapper, IRealtimeNotifier realtime,
-            ICharacterRepository characters, ITokenRepository tokens, ICampaignAccessService access)
+            ICharacterRepository characters, ITokenRepository tokens, ICampaignAccessService access,
+            ICampaignRepository campaigns, ICharacterService characterService, IChatService chat, GameSystemRegistry gameSystems)
         {
             _repo = repo;
             _mapper = mapper;
@@ -28,6 +38,10 @@ namespace Noctaris.Services.Combat
             _characters = characters;
             _tokens = tokens;
             _access = access;
+            _campaigns = campaigns;
+            _characterService = characterService;
+            _chat = chat;
+            _gameSystems = gameSystems;
         }
 
         /// <summary>
@@ -232,6 +246,85 @@ namespace Noctaris.Services.Combat
             var updated = await _repo.UpdateAsync(session);
             var result = _mapper.Map<CombatSessionDto>(updated);
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, result, clientId);
+            return result;
+        }
+
+        public async Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId)
+        {
+            var session = await _repo.FetchByIdAsync(sessionId);
+            if (session is null || session.CampaignId != campaignId)
+                throw new AppException("Session de combat introuvable.", 404);
+            await _access.EnsureMemberAsync(campaignId, requestingUserId);
+            if (session.Status != CombatStatus.Active)
+                throw new AppException("La session de combat n'est plus active.", 409);
+
+            var heal = dto.Kind switch
+            {
+                "heal" => true,
+                "damage" => false,
+                _ => throw new AppException("Type invalide : \"damage\" ou \"heal\".", 400),
+            };
+            if (dto.Amount < 1 || dto.Amount > 100000)
+                throw new AppException("Le montant doit être compris entre 1 et 100000.", 400);
+
+            var ids = (dto.ParticipantIds ?? new List<Guid>()).Distinct().ToList();
+            var byId = session.Participants.ToDictionary(p => p.Id);
+            if (ids.Count == 0 || !ids.All(byId.ContainsKey))
+                throw new AppException("Participant introuvable dans ce combat.", 400);
+            var targets = ids.Select(id => byId[id]).ToList();
+
+            // Player: only participants of their own characters (status rules included).
+            if (!await _access.IsGameMasterAsync(campaignId, requestingUserId))
+            {
+                foreach (var p in targets)
+                {
+                    if (p.CharacterId is not Guid characterId)
+                        throw new AppException("Seul le MJ peut modifier les PV de ce participant.", 403);
+                    await _access.EnsureCanControlCharacterAsync(characterId, requestingUserId, PlayerActionScope.Character);
+                }
+            }
+
+            var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
+                ?? throw new AppException("Campagne introuvable.", 404);
+            var gameSystem = _gameSystems.Get(campaign.GameSystemKey);
+            var delta = heal ? dto.Amount : -dto.Amount;
+            var lines = new List<string>();
+
+            foreach (var p in targets)
+            {
+                var before = p.CurrentHp;
+
+                // HP live in the sheet when the participant has a token with one (as the front reads them).
+                Token? token = p.TokenId is Guid tokenId ? await _tokens.FetchTokenByIdAsync(tokenId) : null;
+                Character? character = token?.Character != null ? await _characters.FetchCharacterByIdAsync(token.Character.Id) : null;
+                var sheet = character == null ? null : (character.TokensShareSheet ? null : token!.SheetData) ?? character.SheetData;
+
+                if (character != null && !string.IsNullOrWhiteSpace(sheet))
+                {
+                    var hp = gameSystem.GetHp(sheet);
+                    before = hp.Current;
+                    var res = await _characterService.ApplySheetPatchAsync(character, token, campaignId, campaign.GameSystemKey,
+                        gameSystem.GetHpPatch(Math.Clamp(hp.Current + delta, 0, hp.Max)), clientId);
+                    (p.CurrentHp, p.MaxHp) = gameSystem.GetHp(res.SheetData);
+                }
+                else
+                {
+                    p.CurrentHp = Math.Clamp(p.CurrentHp + delta, 0, p.MaxHp > 0 ? p.MaxHp : int.MaxValue);
+                }
+                p.UpdatedAt = DateTime.UtcNow;
+                lines.Add($"{p.Name} ({before} → {p.CurrentHp})");
+            }
+
+            var updated = await _repo.UpdateAsync(session);
+            var result = _mapper.Map<CombatSessionDto>(updated);
+            await _realtime.BroadcastCombatSessionUpdated(campaignId, result, clientId);
+
+            // Hidden HP (campaign setting or participant flag): the log goes to the GMs and the author only.
+            var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
+            var gmOnly = !settings.Combat.ShowHpToPlayers || targets.Any(p => !p.HpVisible);
+            var what = heal ? $"{dto.Amount} PV soignés" : $"{dto.Amount} dégâts";
+            await _chat.PostCombatLogAsync(campaignId, requestingUserId, userPseudo, $"{what} : {string.Join(", ", lines)}", gmOnly, clientId);
+
             return result;
         }
 

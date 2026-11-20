@@ -86,6 +86,19 @@
         <span class="joined-text">{{ $t('game.combatPanel.alreadyJoined', { name: selectedToken.character.name }) }}</span>
       </div>
 
+      <!-- Grouped damage / heal on the ticked participants -->
+      <div v-if="selectedParticipants.length > 0" class="selection-bar">
+        <span class="selection-count">{{ $t('game.combatPanel.hp.selected', { count: selectedParticipants.length }) }}</span>
+        <q-btn
+          no-caps unelevated dense icon="mdi-heart-pulse" class="selection-btn"
+          :label="$t('game.combatPanel.hp.groupBtn')"
+          @click="openHpDialogForSelection"
+        />
+        <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-4" @click="selectedIds = []">
+          <q-tooltip>{{ $t('game.combatPanel.hp.clearSelection') }}</q-tooltip>
+        </q-btn>
+      </div>
+
       <!-- Participants list -->
       <div class="participants-list">
         <div
@@ -102,6 +115,7 @@
           :active="index === currentTurnIndex"
           :is-m-j="isMJ"
           :show-hp="showHpToPlayers"
+          :selected="selectedIds.includes(p.id)"
           :draggable="isMJ"
           :class="{
             'row-dragging': dragId === p.id,
@@ -109,6 +123,7 @@
             'drop-after': dropTarget?.index === index && !dropTarget.before,
           }"
           @edit-hp="openHpDialog"
+          @toggle-select="toggleSelect"
           @dragstart="onDragStart($event, p.id)"
           @dragover="onDragOver($event, index)"
           @dragleave="onDragLeave(index)"
@@ -116,13 +131,14 @@
           @dragend="onDragEnd"
         />
       </div>
+
     </template>
 
     <CombatBatchDialog v-model="batchDialogOpen" :stage-id="stageId" />
 
     <CombatJoinDialog v-model="joinDialogOpen" :token="selectedToken" />
 
-    <CombatHpDialog v-model="hpDialogOpen" :participant="hpTarget" />
+    <CombatHpDialog v-model="hpDialogOpen" :participants="hpTargets" :is-m-j="isMJ" @applied="onHpApplied" />
 
   </div>
 </template>
@@ -173,11 +189,35 @@ const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ??
 const batchDialogOpen = ref(false);
 const joinDialogOpen = ref(false);
 const hpDialogOpen = ref(false);
-const hpTarget = ref<CombatParticipantDto | null>(null);
+const hpTargets = ref<CombatParticipantDto[]>([]);
+const hpFromSelection = ref(false);
 
 function openHpDialog(p: CombatParticipantDto) {
-  hpTarget.value = p;
+  hpTargets.value = [p];
+  hpFromSelection.value = false;
   hpDialogOpen.value = true;
+}
+
+// Ticked participants (a removed participant drops out of the selection).
+const selectedIds = ref<string[]>([]);
+const selectedParticipants = computed(() =>
+  combatStore.orderedParticipants.filter((p) => selectedIds.value.includes(p.id)),
+);
+
+function toggleSelect(id: string) {
+  selectedIds.value = selectedIds.value.includes(id)
+    ? selectedIds.value.filter((x) => x !== id)
+    : [...selectedIds.value, id];
+}
+
+function openHpDialogForSelection() {
+  hpTargets.value = selectedParticipants.value;
+  hpFromSelection.value = true;
+  hpDialogOpen.value = true;
+}
+
+function onHpApplied() {
+  if (hpFromSelection.value) selectedIds.value = [];
 }
 
 // Turn order by drag & drop (MJ). Changes the order only, never the initiative.
@@ -353,6 +393,28 @@ async function onNextTurn() {
 }
 
 /* ── Participants list ──────────────────────────────────── */
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.selection-count {
+  flex: 1;
+  font-size: 12px;
+  color: #C7D2FE;
+}
+
+.selection-btn {
+  background: rgba(99, 102, 241, 0.22);
+  color: #E0E7FF;
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
 .participants-list {
   flex: 1;
   overflow-y: auto;

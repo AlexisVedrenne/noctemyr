@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 namespace Noctaris.GameSystems
 {
     public interface IGameSystem
@@ -16,5 +19,20 @@ namespace Noctaris.GameSystems
         /// Retourne la valeur de défense du personnage (pour les jets d'attaque).
         /// </summary>
         int GetDefense(string sheetData);
+
+        /// <summary>
+        /// Current / max HP of a sheet. Every current system stores them as pvCurrent / pvMax;
+        /// override for a system that does not. Front mirror: adapter getHp.
+        /// </summary>
+        (int Current, int Max) GetHp(string? sheetData)
+        {
+            if (string.IsNullOrWhiteSpace(sheetData)) return (0, 0);
+            var sheet = JsonNode.Parse(sheetData) as JsonObject;
+            int Read(string key) => sheet?[key] is JsonValue v && v.TryGetValue<int>(out var i) ? i : 0;
+            return (Read("pvCurrent"), Read("pvMax"));
+        }
+
+        /// <summary>Sheet patch setting the current HP (ComputeSheet clamps it). Front mirror: adapter getHpPatch.</summary>
+        string GetHpPatch(int current) => JsonSerializer.Serialize(new Dictionary<string, int> { ["pvCurrent"] = current });
     }
 }

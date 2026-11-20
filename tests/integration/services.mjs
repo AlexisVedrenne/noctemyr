@@ -310,6 +310,65 @@ check('Combat order: next turn follows the new order (B -> C, new round)', turnO
 await must('DELETE', `${CB}/${fight.id}`, gm.token);
 check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.token, { participantIds: [pa, pb, pc] })) === 409);
 
+// ---------- combat: damage / heal ----------
+{
+  // Player-owned character with a sheet and a token; an NPC participant without token.
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvHero', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
+  await must('PUT', `/character/${hero.id}/sheet`, gm.token, { pvCurrent: 20 });
+  await must('POST', `/token/${hero.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const heroTok = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === hero.id);
+  const fightHp = await must('POST', CB, gm.token, {});
+  const HP = `${CB}/${fightHp.id}/hp`;
+  await must('POST', `${CB}/${fightHp.id}/join`, player.token, { tokenId: heroTok.id, initiative: 12 });
+  const orcId = (await must('POST', `${CB}/${fightHp.id}/participants`, gm.token, { name: 'SvOrc', initiative: 8, currentHp: 10, maxHp: 10, hpVisible: true })).id;
+  const sess = await must('GET', CB, gm.token);
+  const heroP = sess.participants.find((x) => x.characterId === hero.id).id;
+  const hpOf = (s, id) => s.participants.find((x) => x.id === id).currentHp;
+  const sheetHp = async () => JSON.parse((await must('GET', `/character/${hero.id}`, gm.token)).dto?.sheetData ?? (await must('GET', `/character/${hero.id}`, gm.token)).sheetData).pvCurrent;
+  const hpBody = (ids, amount, kind) => ({ participantIds: ids, amount, kind });
+
+  let r = await http('POST', HP, gm.token, hpBody([orcId], 7, 'damage'));
+  check('Combat HP: GM damages an NPC', r.status === 200 && hpOf(r.data, orcId) === 3, JSON.stringify(r.data?.participants?.map((x) => [x.name, x.currentHp])));
+  r = await http('POST', HP, gm.token, hpBody([orcId], 50, 'heal'));
+  check('Combat HP: heal capped at max', r.status === 200 && hpOf(r.data, orcId) === 10);
+  r = await http('POST', HP, gm.token, hpBody([orcId], 99, 'damage'));
+  check('Combat HP: damage floored at 0', r.status === 200 && hpOf(r.data, orcId) === 0);
+
+  // Player on their own character, campaign setting "players edit characters" off.
+  r = await http('POST', HP, player.token, hpBody([heroP], 5, 'damage'));
+  check('Combat HP: player damages own character (sheet + mirror)', r.status === 200 && (await sheetHp()) === 15 && hpOf(r.data, heroP) === 15, `${r.status} sheet ${await sheetHp()}`);
+  r = await http('POST', HP, player.token, hpBody([heroP], 2, 'heal'));
+  check('Combat HP: player heals own character', r.status === 200 && (await sheetHp()) === 17);
+  check('Combat HP: player refused on an NPC (403)', (await st('POST', HP, player.token, hpBody([orcId], 1, 'heal'))) === 403);
+  check('Combat HP: mixed targets refused as a whole (403, nothing written)',
+    (await st('POST', HP, player.token, hpBody([heroP, orcId], 1, 'damage'))) === 403 && (await sheetHp()) === 17);
+  check('Combat HP: other player refused (403)', (await st('POST', HP, player2.token, hpBody([heroP], 1, 'damage'))) === 403);
+  check('Combat HP: outsider refused (403)', (await st('POST', HP, outsider.token, hpBody([heroP], 1, 'damage'))) === 403);
+  check('Combat HP: bad kind / amount / id (400)',
+    (await st('POST', HP, gm.token, hpBody([orcId], 1, 'kill'))) === 400
+    && (await st('POST', HP, gm.token, hpBody([orcId], 0, 'damage'))) === 400
+    && (await st('POST', HP, gm.token, hpBody([missingId], 1, 'damage'))) === 400
+    && (await st('POST', HP, gm.token, hpBody([], 1, 'damage'))) === 400);
+  check('Combat HP: session of another campaign (404)', (await st('POST', `/campaign/${fCamp.id}/combat/${fightHp.id}/hp`, admin.token, hpBody([orcId], 1, 'damage'))) === 404);
+
+  // Chat log: public while HP are shown.
+  const logs = (list, type) => list.filter((m) => m.messageType === type).map((m) => m.content);
+  check('Combat HP: public log line', logs(await msgs(player.token), 4).includes('5 dégâts : SvHero (20 → 15)'), JSON.stringify(logs(await msgs(player.token), 4)));
+  check('Combat HP: heal log line', logs(await msgs(gm.token), 4).includes('2 PV soignés : SvHero (15 → 17)'));
+
+  // HP hidden from players: log for GMs + author only.
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: false }, combat: { showHpToPlayers: false }, gameplay: {} });
+  await must('POST', HP, gm.token, hpBody([orcId], 4, 'heal'));
+  await must('POST', HP, player.token, hpBody([heroP], 1, 'damage'));
+  const gmLogs = logs(await msgs(gm.token), 5);
+  check('Combat HP: hidden log seen by GM', gmLogs.includes('4 PV soignés : SvOrc (0 → 4)') && gmLogs.includes('1 dégâts : SvHero (17 → 16)'), JSON.stringify(gmLogs));
+  check('Combat HP: hidden log: author sees own, not the GM one',
+    JSON.stringify(logs(await msgs(player.token), 5)) === JSON.stringify(['1 dégâts : SvHero (17 → 16)']), JSON.stringify(logs(await msgs(player.token), 5)));
+  check('Combat HP: hidden log not seen by another player', logs(await msgs(player2.token), 5).length === 0);
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(true));
+  await must('DELETE', `${CB}/${fightHp.id}`, gm.token);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);

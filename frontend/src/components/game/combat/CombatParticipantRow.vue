@@ -15,6 +15,15 @@
       />
     </div>
 
+    <!-- Selection (participants whose HP this user may change) -->
+    <q-checkbox
+      v-if="canEdit"
+      :model-value="selected"
+      dense size="xs" color="primary" class="select-col"
+      @update:model-value="emit('toggle-select', p.id)"
+      @click.stop
+    />
+
     <!-- Portrait -->
     <q-avatar size="34px" :color="avatarColor(p.name)" class="portrait-col">
       <img
@@ -36,7 +45,7 @@
     </div>
 
     <!-- HP -->
-    <div v-if="isMJ || showHp" class="hp-col" @click.stop>
+    <div v-if="isMJ || showHp || canEdit" class="hp-col" @click.stop>
       <div class="hp-bar-track">
         <div class="hp-bar-fill" :style="hpBarStyle(p)" />
       </div>
@@ -44,13 +53,13 @@
         v-if="participantHp(p).max > 0"
         class="hp-text row items-center justify-center q-gutter-xs no-wrap"
       >
-        <q-btn v-if="isMJ" flat round dense size="xs" icon="remove" color="red-4"
-          @click="applyHpDelta(p, -1)" :disable="participantHp(p).current <= 0" />
-        <span class="hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && emit('edit-hp', p)">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
-        <q-btn v-if="isMJ" flat round dense size="xs" icon="add" color="green-4"
-          @click="applyHpDelta(p, +1)" :disable="participantHp(p).current >= participantHp(p).max" />
+        <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" color="red-4"
+          @click="applyHp([p.id], 1, 'damage')" :disable="participantHp(p).current <= 0" />
+        <span class="hp-val" :class="canEdit ? 'cursor-pointer' : ''" @click="canEdit && emit('edit-hp', p)">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
+        <q-btn v-if="canEdit" flat round dense size="xs" icon="add" color="green-4"
+          @click="applyHp([p.id], 1, 'heal')" :disable="participantHp(p).current >= participantHp(p).max" />
       </div>
-      <div v-else class="hp-text text-center hp-val" :class="isMJ ? 'cursor-pointer' : ''" @click="isMJ && emit('edit-hp', p)">—</div>
+      <div v-else class="hp-text text-center hp-val" :class="canEdit ? 'cursor-pointer' : ''" @click="canEdit && emit('edit-hp', p)">—</div>
     </div>
 
     <!-- Target button -->
@@ -92,15 +101,18 @@ const props = defineProps<{
   isMJ: boolean;
   /** Campaign setting: players see HP bars. */
   showHp: boolean;
+  /** Ticked for a grouped damage / heal. */
+  selected?: boolean;
 }>();
-const emit = defineEmits<{ 'edit-hp': [participant: CombatParticipantDto] }>();
+const emit = defineEmits<{ 'edit-hp': [participant: CombatParticipantDto]; 'toggle-select': [participantId: string] }>();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const characterStore = CharacterStore();
-const { participantHp, setParticipantHp } = useCombatRules();
+const { participantHp, canEditHp, applyHp } = useCombatRules();
 
 const p = computed(() => props.participant);
+const canEdit = computed(() => canEditHp(p.value, props.isMJ));
 
 function getCharacterImage(characterId: string): string | null {
   const character = characterStore.getCharacters.find((c) => c.id === characterId);
@@ -116,11 +128,6 @@ function hpBarStyle(participant: CombatParticipantDto) {
   const g = Math.round(38 + pct * (166 - 38));
   const b = Math.round(30 + pct * (63 - 30));
   return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
-}
-
-async function applyHpDelta(participant: CombatParticipantDto, delta: number) {
-  const hp = participantHp(participant);
-  await setParticipantHp(participant, Math.max(0, Math.min(hp.max, hp.current + delta)));
 }
 
 async function onRemove() {
@@ -166,6 +173,8 @@ async function onRemove() {
 }
 
 .portrait-col { flex-shrink: 0; }
+
+.select-col { flex-shrink: 0; margin: 0 -4px; }
 
 .info-col { min-width: 0; }
 

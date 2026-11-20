@@ -39,12 +39,37 @@ namespace Noctaris.Services.ChatService
             await _access.EnsureMemberAsync(campaignId, userId);
 
             var messages = await _chatRepository.FetchByCampaignAsync(campaignId);
+            var isGm = await _access.IsGameMasterAsync(campaignId, userId);
             // Secret rolls: author only. Whispers: sender and recipient only (GM included in that rule).
+            // GM combat logs: GMs and author.
             var filtered = messages
                 .Where(m => m.MessageType != 2 || m.UserId == userId)
+                .Where(m => m.MessageType != ChatMessageTypes.CombatLogGm || isGm || m.UserId == userId)
                 .Where(m => m.TargetUserId == null || m.UserId == userId || m.TargetUserId == userId)
                 .ToList();
             return _mapper.Map<ICollection<ChatMessageDto>>(filtered);
+        }
+
+        public async Task PostCombatLogAsync(Guid campaignId, Guid userId, string userPseudo, string content, bool gmOnly, string? originClientId)
+        {
+            var saved = await _chatRepository.CreateAsync(new ChatMessage
+            {
+                Id = Guid.NewGuid(),
+                Content = content,
+                UserId = userId,
+                SenderPseudo = userPseudo,
+                CampaignId = campaignId,
+                MessageType = gmOnly ? ChatMessageTypes.CombatLogGm : ChatMessageTypes.CombatLog,
+                IsShow = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            });
+            var dto = _mapper.Map<ChatMessageDto>(saved);
+            if (!gmOnly)
+                await _realtime.BroadcastMessageCreated(campaignId.ToString(), dto, originClientId ?? string.Empty);
+            else
+                await _realtime.BroadcastGameMasterMessage(campaignId.ToString(), userId.ToString(),
+                    await _access.IsGameMasterAsync(campaignId, userId), dto, originClientId ?? string.Empty);
         }
 
         public async Task<ChatMessageDto> CreateMessageAsync(CreateChatMessageDto dto, string? originClientId, Guid userId, string userPseudo)

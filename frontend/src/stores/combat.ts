@@ -4,6 +4,7 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import type { AddCombatParticipantDto } from 'src/interfaces/api/combat/addCombatParticipantDto';
 import type { UpdateCombatParticipantDto } from 'src/interfaces/api/combat/updateCombatParticipantDto';
 import type { JoinCombatDto } from 'src/interfaces/api/combat/joinCombatDto';
+import type { ApplyCombatHpDto } from 'src/interfaces/api/combat/applyCombatHpDto';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
@@ -145,6 +146,18 @@ export const CombatStore = defineStore('combat', {
       } catch (error: unknown) {
         handleApiError(error);
         await this.fetchActive(campaignId);
+      }
+    },
+
+    /** Damage / heal (GM: anyone, player: own characters). The server writes sheets and the chat log. */
+    async applyHp(campaignId: string, sessionId: string, dto: ApplyCombatHpDto): Promise<boolean> {
+      try {
+        const { data } = await api.post(`campaign/${campaignId}/combat/${sessionId}/hp`, dto);
+        this.session = data as CombatSessionDto;
+        return true;
+      } catch (error: unknown) {
+        handleApiError(error);
+        return false;
       }
     },
 

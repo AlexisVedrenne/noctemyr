@@ -1,6 +1,9 @@
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
+import { CharacterStore } from 'src/stores/character';
+import session from 'src/plugin/localStorage';
+import type { CombatHpKind } from 'src/interfaces/api/combat/applyCombatHpDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
@@ -22,6 +25,7 @@ export function useCombatRules() {
   const combatStore = CombatStore();
   const campaignStore = CampaignStore();
   const tokenStore = TokenStore();
+  const characterStore = CharacterStore();
 
   function getAdapter() {
     return gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
@@ -73,5 +77,25 @@ export function useCombatRules() {
     );
   }
 
-  return { rollInitiative, rollInitiativeForToken, isSheetBacked, participantHp, setParticipantHp };
+  /** Participant of a character owned by the current user. */
+  function isOwnParticipant(p: CombatParticipantDto): boolean {
+    const userId = session.getUser()?.id;
+    if (!userId || !p.characterId) return false;
+    const ownerId = characterStore.getCharacters.find((c) => c.id === p.characterId)?.owner?.id
+      ?? participantToken(p)?.character?.owner?.id;
+    return ownerId === userId;
+  }
+
+  /** GM: any participant; player: their own characters (same rule as the server). */
+  function canEditHp(p: CombatParticipantDto, isMJ: boolean): boolean {
+    return isMJ || isOwnParticipant(p);
+  }
+
+  /** Damage / heal through the server (sheet, participant and chat log in one call). */
+  async function applyHp(participantIds: string[], amount: number, kind: CombatHpKind): Promise<boolean> {
+    if (!campaignStore.currentCampaignId || !combatStore.session || participantIds.length === 0) return false;
+    return combatStore.applyHp(campaignStore.currentCampaignId, combatStore.session.id, { participantIds, amount, kind });
+  }
+
+  return { rollInitiative, rollInitiativeForToken, isSheetBacked, participantHp, setParticipantHp, canEditHp, applyHp };
 }

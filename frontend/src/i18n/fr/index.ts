@@ -634,6 +634,7 @@ export default {
     chatPanel: {
       empty: 'Aucun message pour l\'instant.',
       whisperToYou: 'chuchoté à vous',
+      gmOnly: 'MJ',
       resistance: 'résistance',
       effective: 'effectifs',
       dice: 'dés',
@@ -758,6 +759,14 @@ export default {
         maxLabel: 'PV max',
         quickApply: 'Application rapide',
         applyBtn: 'Appliquer',
+        titleMany: '{count} participants — PV',
+        amountLabel: 'Montant',
+        damageBtn: 'Dégâts',
+        healBtn: 'Soin',
+        setDirectly: 'Fixer directement',
+        selected: '{count} sélectionné(s)',
+        groupBtn: 'Dégâts / soins',
+        clearSelection: 'Vider la sélection',
       },
       endDialog: {
         title: 'Terminer le combat',

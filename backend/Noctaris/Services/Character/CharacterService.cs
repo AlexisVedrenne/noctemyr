@@ -374,7 +374,13 @@ namespace Noctaris.Services.CharacterService
                 CampaignPlayState.EnsurePlayerCanAct(campaign.Status, PlayerActionScope.Character);
             }
 
-            var gameSystem = _gameSystemRegistry.Get(campaign.GameSystemKey);
+            return await ApplySheetPatchAsync(character, token, campaign.Id, campaign.GameSystemKey, patchJson, originClientId);
+        }
+
+        public async Task<SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId)
+        {
+            var gameSystem = _gameSystemRegistry.Get(gameSystemKey);
+            if (character.TokensShareSheet) token = null;
 
             if (token != null)
             {
@@ -396,7 +402,7 @@ namespace Noctaris.Services.CharacterService
             await _characterRepository.UpdateCharacterAsync(character);
 
             CharacterDto dto = _mapper.Map<CharacterDto>(character);
-            await _realtime.BroadcastCharacterUpdated(campaign.Id.ToString(), dto, originClientId ?? string.Empty);
+            await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
 
             return new SheetUpdateResultDto { CharacterId = character.Id, SheetData = character.SheetData };
         }
