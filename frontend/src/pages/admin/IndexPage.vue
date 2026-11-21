@@ -9,34 +9,14 @@
       <div class="hero-orb hero-orb--2" />
       <div class="hero-orb hero-orb--3" />
       <div class="hero-content">
-        <div class="hero-eyebrow">Panneau de contrôle</div>
-        <h1 class="hero-title">Administration</h1>
-        <p class="hero-subtitle">Gérez les utilisateurs, invitations, conditions et systèmes de jeu.</p>
-        <div class="hero-stats">
-          <router-link :to="{ name: 'adminUsers' }" class="hero-stat">
-            <span class="hero-stat-value">{{ adminStore.users.length }}</span>
-            <span class="hero-stat-label">utilisateurs</span>
-          </router-link>
-          <div class="hero-stat-sep" />
-          <router-link :to="{ name: 'adminInvitations' }" class="hero-stat">
-            <span class="hero-stat-value">{{ activeInvitations }}</span>
-            <span class="hero-stat-label">invitations actives</span>
-          </router-link>
-          <div class="hero-stat-sep" />
-          <router-link :to="{ name: 'adminConditions' }" class="hero-stat">
-            <span class="hero-stat-value">{{ conditionStore.definitions.length }}</span>
-            <span class="hero-stat-label">conditions</span>
-          </router-link>
-        </div>
+        <div class="hero-eyebrow">{{ t('admin.home.eyebrow') }}</div>
+        <h1 class="hero-title">{{ t('admin.home.title') }}</h1>
+        <p class="hero-subtitle">{{ t('admin.home.subtitle') }}</p>
       </div>
     </section>
 
-    <!-- Sections admin -->
-    <div class="content-area">
-      <div class="section-header">
-        <q-icon name="mdi-view-grid-outline" size="20px" color="primary" style="opacity: 0.75" />
-        <span class="section-title">Sections</span>
-      </div>
+    <!-- Admin sections: each card carries its own count -->
+    <nav class="content-area" :aria-label="t('admin.home.sectionsLabel')">
       <div class="nav-grid">
         <router-link
           v-for="section in sections"
@@ -51,28 +31,56 @@
           <div class="nav-card-body">
             <div class="nav-card-title">{{ section.title }}</div>
             <div class="nav-card-desc">{{ section.description }}</div>
+            <div
+              class="nav-card-meta"
+              :class="{ 'nav-card-meta--error': loadState[section.name] === 'error' }"
+            >
+              <q-skeleton
+                v-if="loadState[section.name] === 'loading'"
+                type="text"
+                width="96px"
+                :aria-label="t('admin.home.loading')"
+              />
+              <template v-else-if="loadState[section.name] === 'error'">
+                <q-icon name="mdi-alert-circle-outline" size="15px" />
+                {{ t('admin.home.loadError') }}
+              </template>
+              <template v-else>{{ section.count }}</template>
+            </div>
           </div>
           <div class="nav-card-arrow">
             <q-icon name="mdi-arrow-right" size="18px" />
           </div>
-          <div v-if="section.badge !== null" class="nav-card-badge">
-            {{ section.badge }}
-          </div>
         </router-link>
       </div>
-    </div>
+    </nav>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { AdminStore } from 'src/stores/admin';
 import { ConditionStore } from 'src/stores/condition';
 import { GameSystemStore } from 'src/stores/gameSystem';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
+type SectionName = 'users' | 'invitations' | 'conditions' | 'gameSystems';
+type LoadState = 'loading' | 'ok' | 'error';
+
+const { t } = useI18n();
 const adminStore = AdminStore();
 const conditionStore = ConditionStore();
 const gameSystemStore = GameSystemStore();
+
+// One state per section: a slow or failed request must not show a fake "0".
+const loadState = reactive<Record<SectionName, LoadState>>({
+  users: 'loading',
+  invitations: 'loading',
+  conditions: 'loading',
+  gameSystems: 'loading',
+});
 
 const activeInvitations = computed(
   () => adminStore.invitations.filter((i) => !i.used && !i.isExpired).length
@@ -80,50 +88,61 @@ const activeInvitations = computed(
 
 const sections = computed(() => [
   {
-    name: 'users',
+    name: 'users' as const,
     route: { name: 'adminUsers' },
     icon: 'mdi-account-multiple',
-    title: 'Utilisateurs',
-    description: 'Gérer les comptes, rôles et accès.',
+    title: t('admin.home.users.title'),
+    description: t('admin.home.users.description'),
+    count: t('admin.home.users.count', adminStore.users.length),
     color: 'indigo',
-    badge: adminStore.users.length || null,
   },
   {
-    name: 'invitations',
+    name: 'invitations' as const,
     route: { name: 'adminInvitations' },
     icon: 'mdi-email-fast-outline',
-    title: 'Invitations',
-    description: 'Créer et gérer les liens d\'inscription.',
+    title: t('admin.home.invitations.title'),
+    description: t('admin.home.invitations.description'),
+    count: t('admin.home.invitations.count', activeInvitations.value),
     color: 'violet',
-    badge: adminStore.invitations.filter((i) => !i.used && !i.isExpired).length || null,
   },
   {
-    name: 'conditions',
+    name: 'conditions' as const,
     route: { name: 'adminConditions' },
     icon: 'mdi-shield-star-outline',
-    title: 'Conditions',
-    description: 'Effets visuels appliqués aux tokens.',
+    title: t('admin.home.conditions.title'),
+    description: t('admin.home.conditions.description'),
+    count: t('admin.home.conditions.count', conditionStore.definitions.length),
     color: 'amber',
-    badge: conditionStore.definitions.length || null,
   },
   {
-    name: 'gameSystems',
+    name: 'gameSystems' as const,
     route: { name: 'adminGameSystems' },
     icon: 'mdi-dice-d20-outline',
-    title: 'Systèmes de jeu',
-    description: 'Visibilité, ordre et métadonnées des systèmes de jeu.',
+    title: t('admin.home.gameSystems.title'),
+    description: t('admin.home.gameSystems.description'),
+    count: t('admin.home.gameSystems.count', gameSystemStore.systems.length),
     color: 'teal',
-    badge: gameSystemStore.systems.length || null,
   },
 ]);
 
-onMounted(async () => {
-  await Promise.all([
-    adminStore.fetchUsers(),
-    adminStore.fetchInvitations(),
-    conditionStore.fetchDefinitions(),
-    gameSystemStore.fetchAllAdmin(),
-  ]);
+async function track(name: SectionName, load: () => Promise<boolean>) {
+  try {
+    loadState[name] = (await load()) ? 'ok' : 'error';
+  } catch (error: unknown) {
+    loadState[name] = 'error';
+    notify.errorNotify(apiErrorMessage(error));
+  }
+}
+
+onMounted(() => {
+  // Independent loads: one failure only marks its own card.
+  void track('users', () => adminStore.fetchUsers());
+  void track('invitations', () => adminStore.fetchInvitations());
+  void track('conditions', () => conditionStore.fetchDefinitions());
+  void track('gameSystems', async () => {
+    await gameSystemStore.fetchAllAdmin();
+    return true;
+  });
 });
 </script>
 
@@ -164,7 +183,7 @@ onMounted(async () => {
   position: relative;
   background: linear-gradient(135deg, #1A1542 0%, #2D1B69 45%, #1E1B4B 100%);
   border-radius: 20px;
-  padding: 48px 52px 44px;
+  padding: 44px 52px 40px;
   overflow: hidden;
   z-index: 1;
 }
@@ -195,60 +214,27 @@ onMounted(async () => {
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.65);
+  color: #A5B4FC;
   margin-bottom: 10px;
 }
 .hero-title {
   font-family: 'Gloock', serif;
   font-size: 2.6rem;
   font-weight: 400;
-  background: linear-gradient(135deg, #6366F1 0%, #A78BFA 50%, #F59E0B 100%);
+  background: linear-gradient(135deg, #818CF8 0%, #A78BFA 50%, #F59E0B 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   margin: 0 0 10px;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .hero-subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 14px;
-  color: rgba(165, 180, 252, 0.65);
-  margin: 0 0 28px;
-}
-
-.hero-stats {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-.hero-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 24px 0 0;
-  text-decoration: none;
-  transition: opacity 150ms;
-}
-.hero-stat:first-child { padding-left: 0; }
-.hero-stat:hover { opacity: 0.8; }
-.hero-stat-value {
-  font-family: 'Inter', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  color: #EEF2FF;
-  line-height: 1;
-}
-.hero-stat-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.60);
-}
-.hero-stat-sep {
-  width: 1px;
-  height: 36px;
-  background: rgba(165, 180, 252, 0.16);
-  margin: 0 24px 0 0;
-  flex-shrink: 0;
+  color: #C7D2FE;
+  margin: 0;
+  max-width: 640px;
 }
 
 /* Content area */
@@ -262,20 +248,6 @@ onMounted(async () => {
     inset 0 1px 0 rgba(255, 255, 255, 0.80);
   border-radius: 20px;
   padding: 24px 28px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.section-title {
-  font-family: 'Gloock', serif;
-  font-size: 19px;
-  color: #1E1B4B;
 }
 
 /* Grid */
@@ -283,7 +255,7 @@ onMounted(async () => {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   gap: 16px;
 }
 
@@ -292,7 +264,8 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px 20px 20px 20px;
+  padding: 20px;
+  min-width: 0;
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.60);
   box-shadow:
@@ -314,6 +287,10 @@ onMounted(async () => {
     0 0 0 1px rgba(99, 102, 241, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.90);
 }
+.nav-card:focus-visible {
+  outline: 2px solid #6366F1;
+  outline-offset: 2px;
+}
 
 /* Icon wrap — couleur par section */
 .nav-card-icon-wrap {
@@ -333,17 +310,17 @@ onMounted(async () => {
 .nav-card--violet .nav-card-icon-wrap {
   background: rgba(167, 139, 250, 0.12);
   border: 1px solid rgba(167, 139, 250, 0.20);
-  color: #A78BFA;
+  color: #8B5CF6;
 }
 .nav-card--amber .nav-card-icon-wrap {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.20);
-  color: #F59E0B;
+  color: #D97706;
 }
 .nav-card--teal .nav-card-icon-wrap {
   background: rgba(20, 184, 166, 0.12);
   border: 1px solid rgba(20, 184, 166, 0.20);
-  color: #14B8A6;
+  color: #0D9488;
 }
 
 .nav-card-body { flex: 1; min-width: 0; }
@@ -357,12 +334,24 @@ onMounted(async () => {
 .nav-card-desc {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
-  color: #6B7280;
+  color: #4B5563;
   line-height: 1.4;
 }
+.nav-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  margin-top: 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4F46E5;
+}
+.nav-card-meta--error { color: #B91C1C; }
 
 .nav-card-arrow {
-  color: #9CA3AF;
+  color: #6B7280;
   flex-shrink: 0;
   transition: transform 150ms, color 150ms;
 }
@@ -371,17 +360,18 @@ onMounted(async () => {
   transform: translateX(4px);
 }
 
-.nav-card-badge {
-  position: absolute;
-  top: 14px;
-  right: 40px;
-  background: rgba(99, 102, 241, 0.10);
-  border: 1px solid rgba(99, 102, 241, 0.20);
-  color: #6366F1;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 9999px;
+@media (max-width: 1023px) {
+  .admin-index-page { padding: 16px; gap: 20px; }
+  .hero-section { padding: 32px 28px 28px; }
+  .content-area { padding: 20px; }
+}
+
+@media (max-width: 599px) {
+  .admin-index-page { padding: 12px; gap: 14px; }
+  .hero-section { padding: 24px 20px 22px; border-radius: 16px; }
+  .hero-title { font-size: 1.75rem; }
+  .content-area { padding: 12px; border-radius: 16px; }
+  .nav-card { padding: 16px; gap: 12px; }
+  .nav-card-icon-wrap { width: 40px; height: 40px; }
 }
 </style>

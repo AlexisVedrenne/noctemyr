@@ -17,10 +17,12 @@ export const ConditionStore = defineStore('condition', {
         const { data } = await api.get('admin/conditions');
         this.definitions = data as ConditionDefinitionDto[];
         this.loaded = true;
+        return true;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           notify.errorNotify(error.response?.data?.message ?? t('errors.http', { status: error.response?.status ?? '' }));
         }
+        return false;
       }
     },
 

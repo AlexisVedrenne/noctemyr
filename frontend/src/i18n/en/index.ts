@@ -1252,6 +1252,36 @@ export default {
     joinHint: "To join a GM's game, open the invitation link they sent you.",
     emptyWorlds: "No worlds yet. A world holds a setting's lore, timeline and campaigns.",
   },
+  admin: {
+    home: {
+      eyebrow: 'Control panel',
+      title: 'Administration',
+      subtitle: 'Accounts, invitations, token conditions and game systems for the whole instance.',
+      sectionsLabel: 'Administration sections',
+      loading: 'Loading…',
+      loadError: 'Could not load',
+      users: {
+        title: 'Users',
+        description: 'Accounts and roles, deactivation, password reset.',
+        count: 'No accounts | {n} account | {n} accounts',
+      },
+      invitations: {
+        title: 'Invitations',
+        description: 'Sign-up links: create, extend, revoke.',
+        count: 'No active invitations | {n} active invitation | {n} active invitations',
+      },
+      conditions: {
+        title: 'Conditions',
+        description: 'States applied to tokens in game and their visual effect.',
+        count: 'No conditions | {n} condition | {n} conditions',
+      },
+      gameSystems: {
+        title: 'Game systems',
+        description: 'Systems offered when creating a campaign: display, order, description, rules.',
+        count: 'No systems | {n} system | {n} systems',
+      },
+    },
+  },
   notify: {
     admin: {
       loadUsersError: 'Error loading users',

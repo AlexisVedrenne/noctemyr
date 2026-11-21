@@ -1253,6 +1253,36 @@ export default {
     joinHint: "Pour rejoindre la partie d'un MJ, ouvrez le lien d'invitation qu'il vous a envoyé.",
     emptyWorlds: "Aucun univers pour le moment. Un univers regroupe le lore, la chronologie et les campagnes d'un monde.",
   },
+  admin: {
+    home: {
+      eyebrow: 'Panneau de contrôle',
+      title: 'Administration',
+      subtitle: 'Comptes, invitations, conditions des jetons et systèmes de jeu de toute l\'instance.',
+      sectionsLabel: 'Sections de l\'administration',
+      loading: 'Chargement…',
+      loadError: 'Chargement impossible',
+      users: {
+        title: 'Utilisateurs',
+        description: 'Comptes et rôles, désactivation, réinitialisation du mot de passe.',
+        count: 'Aucun compte | {n} compte | {n} comptes',
+      },
+      invitations: {
+        title: 'Invitations',
+        description: 'Liens d\'inscription : créer, prolonger, révoquer.',
+        count: 'Aucune invitation active | {n} invitation active | {n} invitations actives',
+      },
+      conditions: {
+        title: 'Conditions',
+        description: 'États appliqués aux jetons en partie et leur effet visuel.',
+        count: 'Aucune condition | {n} condition | {n} conditions',
+      },
+      gameSystems: {
+        title: 'Systèmes de jeu',
+        description: 'Systèmes proposés à la création d\'une campagne : affichage, ordre, description, règles.',
+        count: 'Aucun système | {n} système | {n} systèmes',
+      },
+    },
+  },
   notify: {
     admin: {
       loadUsersError: 'Erreur lors du chargement des utilisateurs',

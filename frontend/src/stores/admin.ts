@@ -20,10 +20,12 @@ export const AdminStore = defineStore('admin', {
       try {
         const { data } = await api.get(`${baseUrl}/users`);
         this.users = data as AdminUserDto[];
+        return true;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           notify.errorNotify(error.response?.data?.message ?? t('notify.admin.loadUsersError'));
         }
+        return false;
       } finally {
         this.loading = false;
       }
@@ -60,10 +62,12 @@ export const AdminStore = defineStore('admin', {
       try {
         const { data } = await api.get(`${baseUrl}/invitations`);
         this.invitations = data as AdminInvitationDto[];
+        return true;
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           notify.errorNotify(error.response?.data?.message ?? t('notify.admin.loadInvitationsError'));
         }
+        return false;
       } finally {
         this.loading = false;
       }
