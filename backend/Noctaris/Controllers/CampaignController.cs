@@ -154,6 +154,12 @@ public class CampaignController : ControllerBase
         return Ok(new { token });
     }
 
+    /// <summary>Shown on the join page before the user confirms.</summary>
+    [HttpGet("join/{token}")]
+    [Authorize]
+    public async Task<IActionResult> PreviewCampaignInvite([FromRoute] string token)
+        => Ok(await _invitationService.PreviewAsync(token, GetUserId()));
+
     [HttpPost("join/{token}")]
     [Authorize]
     public async Task<IActionResult> JoinViaCampaignInvite([FromRoute] string token)

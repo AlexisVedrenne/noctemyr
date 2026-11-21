@@ -43,6 +43,23 @@ namespace Noctaris.Services.CampaignInvite
             return invitation.Token;
         }
 
+        public async Task<Noctaris.DTOs.World.CampaignInvitePreviewDto> PreviewAsync(string token, Guid userId)
+        {
+            var invitation = await _invitations.FetchActiveByTokenAsync(token)
+                ?? throw new AppException("Lien d'invitation invalide.", 404);
+            var campaign = await _campaigns.FetchWithWorldOwnerAsync(invitation.CampaignId)
+                ?? throw new AppException("Lien d'invitation invalide.", 404);
+
+            return new Noctaris.DTOs.World.CampaignInvitePreviewDto
+            {
+                CampaignId = campaign.Id,
+                CampaignName = campaign.Name,
+                WorldName = campaign.World?.Name,
+                GmPseudo = campaign.World?.Owner?.Pseudo,
+                AlreadyMember = await _access.IsMemberAsync(campaign.Id, userId),
+            };
+        }
+
         public async Task<Guid> JoinAsync(string token, Guid userId)
         {
             var invitation = await _invitations.FetchActiveByTokenAsync(token)

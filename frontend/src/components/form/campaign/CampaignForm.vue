@@ -35,6 +35,25 @@
           </div>
         </div>
 
+        <!-- World: asked when the form is not opened from a world page -->
+        <q-select
+          v-if="!isEdit && needsWorld"
+          v-model="pickedWorldId"
+          :options="worldOptions"
+          :label="$t('campaign.form.worldLabel')"
+          outlined dense dark
+          color="primary"
+          emit-value map-options
+          class="dialog-input"
+          :error="!!errors.world"
+          :error-message="errors.world"
+          @update:model-value="errors.world = ''"
+        >
+          <template #prepend>
+            <q-icon name="mdi-earth" color="primary" size="18px" />
+          </template>
+        </q-select>
+
         <!-- Nom -->
         <q-input
           v-model="form.name"
@@ -163,6 +182,7 @@ import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
+import { WorldStore } from 'src/stores/world';
 import GameSystemInfoDialog from 'src/components/campaign/GameSystemInfoDialog.vue';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
@@ -180,6 +200,8 @@ const props = defineProps<{
   onSubmit?: (data: CampaignDto) => Promise<void> | void;
   campaign?: CampaignDto | null;
   mode?: 'create' | 'edit';
+  /** World to create the campaign in; otherwise the world page's id, otherwise a picker. */
+  worldId?: string;
 }>();
 
 const { t } = useI18n();
@@ -190,7 +212,12 @@ const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
-const errors = ref({ name: '' });
+const errors = ref({ name: '', world: '' });
+const worldStore = WorldStore();
+const routeWorldId = route.name === 'worldDetail' ? String(route.params.id || '') : '';
+const needsWorld = !props.worldId && !routeWorldId;
+const pickedWorldId = ref<string | null>(worldStore.ownedWorlds.length === 1 ? (worldStore.ownedWorlds[0]?.id ?? null) : null);
+const worldOptions = computed(() => worldStore.ownedWorlds.map((w) => ({ value: w.id, label: w.name })));
 const submitError = ref('');
 
 const gameSystemOptions = computed(() =>
@@ -220,8 +247,8 @@ const form = ref<CampaignDto>({
   name: '',
   description: '',
   gameSystemKey: 'simple-jdr',
-  world: { id: String(route.params.id || '') },
-  worldId: String(route.params.id || ''),
+  world: { id: props.worldId || routeWorldId },
+  worldId: props.worldId || routeWorldId,
 });
 
 onMounted(async () => {
@@ -241,9 +268,13 @@ onMounted(async () => {
 });
 
 function validate() {
-  errors.value = { name: '' };
+  errors.value = { name: '', world: '' };
   if (!form.value.name?.trim()) errors.value.name = t('campaign.form.errorName');
-  return !errors.value.name;
+  if (!isEdit.value && needsWorld) {
+    if (!pickedWorldId.value) errors.value.world = t('campaign.form.worldRequired');
+    else form.value = { ...form.value, world: { id: pickedWorldId.value }, worldId: pickedWorldId.value };
+  }
+  return !errors.value.name && !errors.value.world;
 }
 
 async function submitForm() {

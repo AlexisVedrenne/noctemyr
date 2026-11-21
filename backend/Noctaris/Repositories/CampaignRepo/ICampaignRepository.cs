@@ -5,6 +5,9 @@ namespace Noctaris.Repositories.CampaignRepo
     public interface ICampaignRepository
     {
         Task<Campaign?> FetchCampaignByIdAsync(Guid id);
+
+        /// <summary>Campaign with its world and the world's owner only (invitation preview).</summary>
+        Task<Campaign?> FetchWithWorldOwnerAsync(Guid id);
         Task<Guid> CreateCampaignAsync(Campaign world);
         Task<ICollection<Campaign>> FetchAllByIdUserAsync(Guid id);
         Task<ICollection<Campaign>> FetchAllSharedByIdUserAsync(Guid userId);

@@ -25,9 +25,12 @@ const routes: RouteRecordRaw[] = [
   // --- Invitation campagne ---
   {
     path: '/campaign/join/:token',
-    name: 'joinCampaign',
     meta: { login: true },
-    component: () => import('src/pages/campaign/JoinCampaignPage.vue'),
+    // A layout is needed: the page is drawn in an AuthShell (QPage).
+    component: () => import('layouts/EmptyLayout.vue'),
+    children: [
+      { path: '', name: 'joinCampaign', component: () => import('src/pages/campaign/JoinCampaignPage.vue') },
+    ],
   },
 
   // --- App principale (sidebar layout) ---

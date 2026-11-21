@@ -1,5 +1,12 @@
 <template>
-  <div class="campaign-card" @click="go">
+  <div
+    class="campaign-card"
+    role="link"
+    tabindex="0"
+    :aria-label="$t('campaign.card.open', { name: campaign.name })"
+    @click="go"
+    @keydown.enter.self="go"
+  >
 
     <!-- Cover -->
     <div class="card-cover">
@@ -9,14 +16,11 @@
         class="cover-img"
         alt=""
       />
-      <div v-else class="cover-placeholder" />
+      <div v-else class="cover-placeholder" :style="placeholderStyle" />
       <div class="cover-overlay" />
       <div class="status-badge" :class="`status-badge--${statusKey(campaign.status)}`">
         <span class="status-dot" />
         {{ statusLabel(campaign.status) }}
-      </div>
-      <div class="visibility-badge">
-        <q-icon :name="campaign.isPublic ? 'mdi-earth' : 'mdi-lock'" size="12px" />
       </div>
     </div>
 
@@ -27,6 +31,10 @@
         <div class="card-name">{{ campaign.name }}</div>
       </div>
 
+      <div v-if="campaign.world?.name" class="card-world">
+        <q-icon name="mdi-earth" size="13px" />
+        {{ $t('campaign.card.world', { name: campaign.world.name }) }}
+      </div>
       <div class="card-desc">{{ campaign.description || $t('common.noDescription') }}</div>
 
       <div v-if="parsedTags.length" class="card-tags">
@@ -38,17 +46,18 @@
           <q-icon name="mdi-account-group" size="15px" />
           <span>{{ campaign.players?.length ?? 0 }} {{ $t('campaign.card.players', campaign.players?.length ?? 0) }}</span>
         </div>
-        <div class="card-actions" :class="{ 'card-actions--visible': isMobile }" @click.stop>
+        <div class="card-actions card-actions--visible" @click.stop @keydown.stop>
           <q-btn flat dense round size="sm" icon="mdi-play-circle-outline" class="btn-play"
+            :aria-label="$t('campaign.card.tooltipJoin')"
             :to="{ name: 'gameCampaign', params: { id: campaign.id } }">
             <q-tooltip>{{ $t('campaign.card.tooltipJoin') }}</q-tooltip>
           </q-btn>
           <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit"
-            @click="editCampaign">
+            :aria-label="$t('common.tooltipEdit')" @click="editCampaign">
             <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
           <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete"
-            @click="deleteCampaign">
+            :aria-label="$t('common.tooltipDelete')" @click="deleteCampaign">
             <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
@@ -62,7 +71,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { useScreen } from 'src/composables/useScreen';
+import { useQuasar } from 'quasar';
+import loading from 'src/plugin/loading';
+import ConfirmDeleteDialog from '../form/ConfirmDeleteDialog.vue';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import dialog from 'src/plugin/dialog';
 import { CampaignStore } from 'src/stores/campaign';
@@ -70,8 +81,7 @@ import CampaignForm from '../form/campaign/CampaignForm.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const { t } = useI18n();
-const { isMobile } = useScreen();
-
+const $q = useQuasar();
 const props = defineProps<{
   campaign: CampaignDto;
   isOwner?: boolean;
@@ -112,17 +122,32 @@ function go() {
   }
 }
 
+/** Without a cover, a hue derived from the id: the cards stay distinguishable. */
+const placeholderStyle = computed(() => {
+  let h = 0;
+  for (const ch of props.campaign.id ?? '') h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return { background: `linear-gradient(135deg, hsl(${h} 45% 30%) 0%, hsl(${(h + 40) % 360} 50% 16%) 100%)` };
+});
+
+/** A campaign takes its maps, characters, journal, chat and fights with it: say so, type the name. */
 function deleteCampaign() {
-  dialog.showDialog(
-    t('campaign.card.deleteTitle'),
-    t('campaign.card.deleteMsg', { name: props.campaign.name }),
-    t('campaign.card.deleteBtn'),
-    async () => {
-      await campaignStore.deleteCampaign(props.campaign.id ?? '');
-      emit('refresh');
+  const name = props.campaign.name ?? '';
+  $q.dialog({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('campaign.card.deleteTitle'),
+      message: t('campaign.card.deleteMsg', { name }),
+      confirmLabel: t('campaign.card.deleteBtn'),
+      consequences: [t('campaign.card.deleteContent')],
+      confirmName: name,
     },
-    t('campaign.card.deletingMsg', { name: props.campaign.name }),
-  );
+  }).onOk(() => {
+    loading.showLoading(t('campaign.card.deletingMsg', { name }));
+    void campaignStore.deleteCampaign(props.campaign.id ?? '').finally(() => {
+      loading.hideLoading();
+      emit('refresh');
+    });
+  });
 }
 
 function editCampaign() {
@@ -355,5 +380,19 @@ function editCampaign() {
 
 @media (hover: none) {
   .campaign-card:hover { transform: none; }
+}
+
+.card-world {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin: -2px 0 4px;
+}
+
+.campaign-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 </style>

@@ -291,6 +291,11 @@ const t2 = (await must('POST', INV, gm.token)).token;
 check('Campaign invite: new link replaces the old one', t2 !== t1 && (await must('GET', INV, gm.token)).token === t2);
 check('Campaign invite: old link refused (404)', (await st('POST', `/campaign/join/${t1}`, joiner.token)) === 404);
 check('Campaign invite: joiner not a member before', !(await memberOf(joiner.token)));
+const preview = await must('GET', `/campaign/join/${t2}`, joiner.token);
+check('Campaign invite: preview names the campaign, world and GM', preview.campaignId === camp.id && preview.campaignName === 'SVC'
+  && !!preview.worldName && !!preview.gmPseudo && preview.alreadyMember === false, JSON.stringify(preview));
+check('Campaign invite: preview of an old link (404)', (await st('GET', `/campaign/join/${t1}`, joiner.token)) === 404);
+check('Campaign invite: preview says a member is already in', (await must('GET', `/campaign/join/${t2}`, player.token)).alreadyMember === true);
 const joined = await http('POST', `/campaign/join/${t2}`, joiner.token);
 check('Campaign invite: join', joined.status === 200 && joined.data.campaignId === camp.id && (await memberOf(joiner.token)));
 check('Campaign invite: join twice is a no-op', (await st('POST', `/campaign/join/${t2}`, joiner.token)) === 200);

@@ -1,127 +1,136 @@
 <template>
-  <div class="join-page">
-    <div class="join-card">
-      <div class="join-card-header">
-        <q-icon name="mdi-sword-cross" size="36px" color="primary" />
-        <h1 class="join-title">Rejoindre une campagne</h1>
+  <AuthShell :title="$t('campaign.join.title')">
+    <div v-if="state === 'loading'" class="auth-banner auth-banner--info">
+      <q-spinner size="16px" />
+      <span>{{ $t('campaign.join.checking') }}</span>
+    </div>
+
+    <template v-else-if="state === 'invalid'">
+      <div class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ $t('campaign.join.invalid') }}</span>
+      </div>
+      <q-btn unelevated rounded no-caps class="full-width auth-submit q-mt-sm" :label="$t('campaign.join.toCampaigns')" :to="{ name: 'campaign' }" />
+    </template>
+
+    <!-- What the link leads to, before joining -->
+    <template v-else-if="preview">
+      <div class="join-preview">
+        <p class="join-invited">{{ preview.alreadyMember ? $t('campaign.join.alreadyMember') : $t('campaign.join.invitedTo') }}</p>
+        <p class="join-name">{{ preview.campaignName }}</p>
+        <p v-if="preview.worldName" class="join-line">
+          <q-icon name="mdi-earth" size="16px" /> {{ $t('campaign.join.worldLine', { name: preview.worldName }) }}
+        </p>
+        <p v-if="preview.gmPseudo" class="join-line">
+          <q-icon name="mdi-crown-outline" size="16px" /> {{ $t('campaign.join.gmLine', { name: preview.gmPseudo }) }}
+        </p>
       </div>
 
-      <template v-if="loading">
-        <q-spinner color="primary" size="40px" class="q-mt-md" />
-        <p class="join-hint">Vérification du lien…</p>
-      </template>
+      <div v-if="errorMsg" class="auth-banner auth-banner--error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ errorMsg }}</span>
+      </div>
 
-      <template v-else-if="error">
-        <q-icon name="mdi-alert-circle-outline" size="40px" color="negative" class="q-mt-md" />
-        <p class="join-error">{{ error }}</p>
-        <q-btn no-caps class="btn-action q-mt-sm" label="Retour à l'accueil" icon="mdi-home" @click="router.push({ name: 'campaign' })" />
-      </template>
-
-      <template v-else-if="!session.getToken()">
-        <p class="join-hint">Connectez-vous pour rejoindre la campagne.</p>
-        <q-btn no-caps class="btn-action q-mt-sm" label="Se connecter" icon="mdi-login" @click="redirectToLogin" />
-      </template>
-    </div>
-  </div>
+      <q-btn
+        v-if="preview.alreadyMember"
+        unelevated rounded no-caps class="full-width auth-submit q-mt-sm"
+        :label="$t('campaign.join.openBtn')"
+        :to="{ name: 'gameCampaign', params: { id: preview.campaignId } }"
+      />
+      <q-btn
+        v-else
+        unelevated rounded no-caps class="full-width auth-submit q-mt-sm"
+        :label="$t('campaign.join.joinBtn')"
+        :loading="joining"
+        @click="join"
+      />
+      <div class="auth-link">
+        <router-link :to="{ name: 'campaign' }">{{ $t('campaign.join.notNow') }}</router-link>
+      </div>
+    </template>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import axios from 'axios';
+import { api } from 'src/boot/axios';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import { CampaignStore } from 'src/stores/campaign';
-import session from 'src/plugin/localStorage';
+import AuthShell from 'src/components/graphic/AuthShell.vue';
 
+type Preview = { campaignId: string; campaignName: string | null; worldName: string | null; gmPseudo: string | null; alreadyMember: boolean };
+
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const campaignStore = CampaignStore();
 
-const loading = ref(false);
-const error = ref<string | null>(null);
+const state = ref<'loading' | 'invalid' | 'ready'>('loading');
+const preview = ref<Preview | null>(null);
+const joining = ref(false);
+const errorMsg = ref('');
+const token = () => String(route.params['token'] ?? '');
 
+// The route requires a session (login first, then back here): show what the link leads to.
 onMounted(async () => {
-  const token = route.params['token'] as string;
-  if (!token) { error.value = 'Lien invalide.'; return; }
-
-  if (!session.getToken()) return;
-
-  loading.value = true;
-  const campaignId = await campaignStore.joinViaCampaignInvite(token);
-  loading.value = false;
-
-  if (campaignId) {
-    await router.push({ name: 'gameCampaign', params: { id: campaignId } });
-  } else {
-    error.value = 'Lien d\'invitation invalide ou expiré.';
+  if (!token()) { state.value = 'invalid'; return; }
+  try {
+    const { data } = await api.get<Preview>(`campaign/join/${encodeURIComponent(token())}`);
+    preview.value = data;
+    state.value = 'ready';
+  } catch (e: unknown) {
+    if (axios.isAxiosError(e) && e.response?.status === 404) state.value = 'invalid';
+    else { state.value = 'ready'; errorMsg.value = apiErrorMessage(e); }
   }
 });
 
-function redirectToLogin() {
-  const token = route.params['token'] as string;
-  void router.push({ name: 'login', query: { redirect: `/campaign/join/${token}` } });
+async function join() {
+  if (!preview.value) return;
+  joining.value = true;
+  errorMsg.value = '';
+  try {
+    const { data } = await api.post<{ campaignId: string }>(`campaign/join/${encodeURIComponent(token())}`);
+    await campaignStore.fetchAll();
+    notify.doneNotify(t('campaign.join.welcome', { name: preview.value.campaignName ?? '' }));
+    await router.push({ name: 'gameCampaign', params: { id: data.campaignId } });
+  } catch (e: unknown) {
+    errorMsg.value = apiErrorMessage(e);
+  } finally {
+    joining.value = false;
+  }
 }
 </script>
 
-<style scoped lang="scss">
-.join-page {
-  min-height: 100vh;
+<style scoped>
+.join-preview {
+  text-align: center;
+  margin: 4px 0 8px;
+}
+
+.join-invited {
+  margin: 0;
+  font-size: 13px;
+  color: #4B5563;
+}
+
+.join-name {
+  margin: 4px 0 8px;
+  font-family: 'Gloock', serif;
+  font-size: 1.4rem;
+  color: #1E1B4B;
+}
+
+.join-line {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at 60% 40%, rgba(99, 102, 241, 0.12) 0%, transparent 70%),
-              linear-gradient(180deg, #0d0920 0%, #100c2a 100%);
-}
-
-.join-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  padding: 40px 48px;
-  max-width: 420px;
-  width: 90vw;
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
-}
-
-.join-card-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.join-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.5rem;
-  color: #EEF2FF;
-  margin: 0;
-}
-
-.join-hint {
-  font-size: 0.85rem;
-  color: rgba(165, 180, 252, 0.65);
-  margin: 0;
-  font-family: 'Inter', sans-serif;
-}
-
-.join-error {
-  font-size: 0.85rem;
-  color: #F87171;
-  margin: 0;
-  font-family: 'Inter', sans-serif;
-}
-
-.btn-action {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 13px;
+  color: #4B5563;
 }
 </style>

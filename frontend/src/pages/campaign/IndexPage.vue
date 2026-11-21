@@ -15,8 +15,11 @@
         <p class="hero-eyebrow">{{ $t('campaign.page.eyebrow') }}</p>
         <h1 class="hero-title">{{ $t('campaign.page.title') }}</h1>
         <p class="hero-subtitle">{{ $t('campaign.page.subtitle') }}</p>
-
-        <div v-if="!isMobile" class="hero-stats">
+        <div class="hero-actions">
+          <q-btn unelevated rounded no-caps icon="mdi-plus" :label="$t('campaign.page.createBtn')"
+            class="btn-hero-primary" @click="createCampaign" />
+        </div>
+        <div class="hero-stats">
           <div class="hero-stat">
             <span class="hero-stat-value">{{ ownedCampaigns.length }}</span>
             <span class="hero-stat-label">{{ $t('campaign.page.statOwned', ownedCampaigns.length) }}</span>
@@ -34,7 +37,13 @@
     <div v-if="!ownedCampaigns.length && !sharedCampaigns.length" class="content-area">
       <div class="empty-state">
         <q-icon name="mdi-map-off" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text q-mb-md">{{ $t('campaign.page.emptyText') }}</p>
+        <p class="empty-text">{{ $t('campaign.page.emptyText') }}</p>
+        <p class="empty-text q-mb-md">{{ hasWorld ? $t('campaign.page.emptyHint') : $t('campaign.page.noWorldHint') }}</p>
+        <q-btn unelevated rounded no-caps color="primary" icon="mdi-plus" :label="$t('campaign.page.createBtn')" @click="createCampaign" />
+        <p class="empty-hint q-mt-md">
+          <q-icon name="mdi-link-variant" size="16px" />
+          {{ $t('home.joinHint') }}
+        </p>
       </div>
     </div>
 
@@ -85,15 +94,37 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
+import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
 import { CampaignStore } from 'src/stores/campaign';
-import { useScreen } from 'src/composables/useScreen';
-
+import { WorldStore } from 'src/stores/world';
+import dialog from 'src/plugin/dialog';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
+import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 const campaignStore = CampaignStore();
-const { isMobile } = useScreen();
+const worldStore = WorldStore();
+const router = useRouter();
 
-const ownedCampaigns = computed(() => campaignStore.getOwnedCampaigns);
-const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
+// Running first, then paused, in preparation, ended; most recently updated first within a status.
+const STATUS_ORDER: Record<string, number> = { Active: 0, Paused: 1, Preparation: 2, Ended: 3 };
+const sortCampaigns = (list: CampaignDto[]) => [...list].sort((a, b) =>
+  (STATUS_ORDER[a.status ?? ''] ?? 9) - (STATUS_ORDER[b.status ?? ''] ?? 9)
+  || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+const ownedCampaigns = computed(() => sortCampaigns(campaignStore.getOwnedCampaigns));
+const sharedCampaigns = computed(() => sortCampaigns(campaignStore.getSharedCampaigns));
+const hasWorld = computed(() => worldStore.ownedWorlds.length > 0);
+
+/** A campaign lives in a world: the form asks which one; without any world, go create one first. */
+function createCampaign() {
+  if (!hasWorld.value) {
+    notify.warningNotify(t('campaign.page.noWorldHint'));
+    void router.push({ name: 'world' });
+    return;
+  }
+  dialog.showDialogComponent(CampaignForm, () => campaignStore.fetchAll());
+}
 
 </script>
 
@@ -183,7 +214,7 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
   margin: 0 0 12px;
 }
 
@@ -200,7 +231,7 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 .hero-subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 15px;
-  color: rgba(165, 180, 252, 0.60);
+  color: #C7D2FE;
   margin: 0 0 32px;
   line-height: 1.5;
 }
@@ -229,7 +260,7 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
 .hero-stat-label {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
 }
 
 .hero-stat-sep {
@@ -364,5 +395,31 @@ const sharedCampaigns = computed(() => campaignStore.getSharedCampaigns);
     grid-template-columns: 1fr;
     gap: 10px;
   }
+}
+
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.btn-hero-primary {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  padding: 10px 22px !important;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
+}
+
+.empty-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  margin-bottom: 0;
 }
 </style>

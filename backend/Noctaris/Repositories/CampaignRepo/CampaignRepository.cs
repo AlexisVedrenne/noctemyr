@@ -32,6 +32,12 @@ namespace Noctaris.Repositories.CampaignRepo
             return campaign;
         }
 
+        public Task<Campaign?> FetchWithWorldOwnerAsync(Guid id) =>
+            _context.Campaigns
+                .Include(c => c.World)
+                    .ThenInclude(w => w.Owner)
+                .SingleOrDefaultAsync(c => c.Id == id);
+
         public async Task<Guid> CreateCampaignAsync(Campaign campaign)
         {
             if (campaign == null)
