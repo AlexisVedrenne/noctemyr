@@ -104,6 +104,12 @@ namespace Noctaris.Services.Auth
                 throw new AppException("Pseudo ou mot de passe incorrect");
             }
 
+            // Checked after the password so the account state is not revealed to a guesser.
+            if (!user.IsEnabled)
+                throw new AppException("Ce compte est désactivé. Contactez l'administrateur.", 403);
+
+            await _userRepository.SetLastLoginAsync(user.Id, DateTime.UtcNow);
+
             // Création de la liste de claims
             var claims = new List<Claim>
             {
@@ -199,6 +205,9 @@ namespace Noctaris.Services.Auth
 
         public async Task ForgotPassword(ForgotPasswordDto dto)
         {
+            // Accounts without an email store "": never match them on a blank address.
+            if (string.IsNullOrWhiteSpace(dto.Email)) return;
+
             var user = await _userRepository.GetByEmailAsync(dto.Email);
             // On ne révèle pas si l'email existe ou non
             if (user == null) return;

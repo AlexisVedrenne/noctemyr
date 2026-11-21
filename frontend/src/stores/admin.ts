@@ -31,18 +31,13 @@ export const AdminStore = defineStore('admin', {
       }
     },
 
+    /** Throws on failure: the caller shows the message (the edit dialog keeps what was typed). */
     async updateUser(id: string, dto: AdminUpdateUserDto) {
-      try {
-        const { data } = await api.put(`${baseUrl}/users/${id}`, dto);
-        const idx = this.users.findIndex((u) => u.id === id);
-        if (idx !== -1) this.users[idx] = data as AdminUserDto;
-        notify.doneNotify(t('notify.admin.userUpdated'));
-        return data as AdminUserDto;
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('notify.admin.updateError'));
-        }
-      }
+      const { data } = await api.put(`${baseUrl}/users/${id}`, dto);
+      const idx = this.users.findIndex((u) => u.id === id);
+      if (idx !== -1) this.users[idx] = data as AdminUserDto;
+      notify.doneNotify(t('notify.admin.userUpdated'));
+      return data as AdminUserDto;
     },
 
     async deleteUser(id: string) {

@@ -27,7 +27,17 @@ namespace Noctaris.DTOs.Admin
         public bool IsEnabled { get; set; }
 
         [JsonPropertyName("lastLogin")]
-        public DateTime LastLogin { get; set; }
+        public DateTime? LastLogin { get; set; }
+
+        [JsonPropertyName("ownedWorlds")]
+        public int OwnedWorlds { get; set; }
+
+        [JsonPropertyName("ownedCampaigns")]
+        public int OwnedCampaigns { get; set; }
+
+        /// <summary>Characters of other players in this user's campaigns (deleted with the account).</summary>
+        [JsonPropertyName("otherPlayersCharacters")]
+        public int OtherPlayersCharacters { get; set; }
 
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; }

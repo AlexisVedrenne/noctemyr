@@ -98,6 +98,35 @@ check('Admin: update user with taken pseudo (409)',
 check('Admin: update unknown user (404)',
   (await st('PUT', `/admin/users/${missingId}`, admin.token, { roleIds: [PLAYER_ROLE[0].id], isEnabled: true })) === 404);
 
+// Account management rules (audit page 10).
+const SUPER_ROLE_ID = '11111111-1111-1111-1111-111111111111';
+const selfBody = { pseudo: 'admin', firstName: 'A', lastName: 'A', email: '', roleIds: [SUPER_ROLE_ID], isEnabled: true };
+const outsiderBody = { pseudo: P('outsider'), firstName: 'Renamed', lastName: 'L', email: `${P('outsider')}@test.local`, roleIds: [PLAYER_ROLE[0].id], isEnabled: true };
+check('Admin: two roles refused (400)',
+  (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, roleIds: [PLAYER_ROLE[0].id, ADMIN_ROLE[0].id] })) === 400);
+check('Admin: blank pseudo refused (400)',
+  (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, pseudo: '  ' })) === 400);
+check('Admin: cannot disable own account (400)',
+  (await st('PUT', `/admin/users/${admin.user.id}`, admin.token, { ...selfBody, isEnabled: false })) === 400);
+check('Admin: cannot drop own SuperAdmin role (400)',
+  (await st('PUT', `/admin/users/${admin.user.id}`, admin.token, { ...selfBody, roleIds: [PLAYER_ROLE[0].id] })) === 400);
+const cleared = await http('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, firstName: '' });
+check('Admin: first name can be cleared', cleared.status === 200 && cleared.data.firstName === '');
+check('Admin: reset link for an account without email (400)',
+  (await st('POST', `/admin/users/${admin.user.id}/send-reset`, admin.token)) === 400);
+check('Forgot password: blank email refused (400)', (await st('POST', '/auth/forgot-password', null, { email: '' })) === 400);
+const adminList = (await must('GET', '/admin/users', admin.token));
+const adminRow = adminList.find((u) => u.id === admin.user.id);
+const gmRow = adminList.find((u) => u.id === gm.user.id);
+check('Admin: last login recorded', !!adminRow?.lastLogin && Date.now() - new Date(adminRow.lastLogin) < 3600e3, adminRow?.lastLogin);
+check('Admin: never-signed-in shows null', adminList.every((u) => u.lastLogin === null || !u.lastLogin.startsWith('0001')));
+check('Admin: ownership counts', gmRow?.ownedWorlds >= 1 && gmRow?.ownedCampaigns >= 1, JSON.stringify(gmRow && [gmRow.ownedWorlds, gmRow.ownedCampaigns, gmRow.otherPlayersCharacters]));
+check('Admin: disable user', (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, isEnabled: false })) === 200);
+check('Disabled: login refused (403)', (await st('POST', '/auth/login', null, { pseudo: P('outsider'), password: PWD })) === 403);
+check('Disabled: existing token refused (401)', (await st('GET', '/user/profile', outsider.token)) === 401);
+check('Admin: re-enable user', (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, outsiderBody)) === 200);
+check('Re-enabled: token works again', (await st('GET', '/user/profile', outsider.token)) === 200);
+
 // ---------- admin + auth: invitations ----------
 // FrontendUrl may use the hash router (/#/register?token=...): read the query by hand.
 const tokenOf = (link) => decodeURIComponent(link.split('token=')[1]);

@@ -26,18 +26,14 @@ public class AdminController : ControllerBase
     [HttpPut("users/{id}")]
     public async Task<IActionResult> UpdateUser(Guid id, [FromBody] AdminUpdateUserDto dto)
     {
-        var updated = await _adminService.UpdateUser(id, dto);
+        var updated = await _adminService.UpdateUser(CallerId(), id, dto);
         return Ok(updated);
     }
 
     [HttpDelete("users/{id}")]
     public async Task<IActionResult> DeleteUser(Guid id)
     {
-        var callerIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (Guid.TryParse(callerIdClaim, out var callerId) && callerId == id)
-            return BadRequest(new { message = "Impossible de supprimer son propre compte." });
-
-        await _adminService.DeleteUser(id);
+        await _adminService.DeleteUser(CallerId(), id);
         return NoContent();
     }
 
@@ -61,6 +57,11 @@ public class AdminController : ControllerBase
         await _adminService.SendPasswordReset(id);
         return NoContent();
     }
+
+    private Guid CallerId() =>
+        Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
+            ? id
+            : throw new AppException("Utilisateur non identifié.", 403);
 
     [HttpPut("invitations/{id}/extend")]
     public async Task<IActionResult> ExtendInvitation(Guid id)

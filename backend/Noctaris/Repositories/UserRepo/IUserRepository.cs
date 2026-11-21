@@ -13,10 +13,22 @@ namespace Noctaris.Repositories.UserRepo
         Task DeleteUserAsync(User user);
         Task<bool> AnyUserAsync();
 
+        /// <summary>Null when the user does not exist.</summary>
+        Task<bool?> IsEnabledAsync(Guid id);
+        Task SetLastLoginAsync(Guid id, DateTime at);
+
+        /// <summary>
+        /// What deleting each user would take with them (worlds cascade to campaigns,
+        /// campaigns to every character in them). Only users owning something are listed.
+        /// </summary>
+        Task<Dictionary<Guid, UserOwnershipCounts>> GetOwnershipCountsAsync(Guid? userId = null);
+
         /// <summary>
         /// Adds <paramref name="user"/> only if no user exists yet, in a serializable transaction
         /// (two concurrent bootstraps cannot both win). False when a user already exists.
         /// </summary>
         Task<bool> CreateFirstUserAsync(User user);
     }
+
+    public record UserOwnershipCounts(int Worlds, int Campaigns, int OtherPlayersCharacters);
 }

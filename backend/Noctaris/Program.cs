@@ -139,6 +139,8 @@ builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 
 // --- D�pendances Services ---
 builder.Services.AddScoped<ICampaignAccessService, CampaignAccessService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IUserStatusCache, UserStatusCache>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IWorldService, WorldService>();
@@ -212,6 +214,14 @@ builder.Services.AddAuthentication(opt =>
                 (path.StartsWithSegments("/api/hubs/game") || path.StartsWithSegments("/api/media/file")))
                 context.Token = accessToken;
             return Task.CompletedTask;
+        },
+        // A disabled or deleted account loses access at once, not when its JWT expires.
+        OnTokenValidated = async context =>
+        {
+            var claim = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var status = context.HttpContext.RequestServices.GetRequiredService<IUserStatusCache>();
+            if (!Guid.TryParse(claim, out var userId) || !await status.IsActiveAsync(userId))
+                context.Fail("Account disabled or deleted.");
         }
     };
     opt.TokenValidationParameters = new TokenValidationParameters

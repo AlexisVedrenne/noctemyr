@@ -18,6 +18,7 @@ function loginErrorMessage(error: unknown): string {
   if (!status) return t('errors.network');
   if (status === 429) return t('errors.tooManyRequests');
   if (status === 400 || status === 401) return t('login.invalidCredentials');
+  if (status === 403) return t('login.accountDisabled');
   return t('errors.http', { status });
 }
 

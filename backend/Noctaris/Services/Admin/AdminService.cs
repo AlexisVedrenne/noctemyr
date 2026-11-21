@@ -7,6 +7,7 @@ using Noctaris.Exceptions;
 using Noctaris.Repositories.InvitationRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
+using Noctaris.Services.Access;
 using Noctaris.Services.Auth;
 
 namespace Noctaris.Services.Admin
@@ -18,9 +19,11 @@ namespace Noctaris.Services.Admin
         private readonly IInvitationRepository _invitationRepository;
         private readonly IMapper _mapper;
         private readonly IAuthService _authService;
+        private readonly IUserStatusCache _userStatus;
 
-        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService)
+        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService, IUserStatusCache userStatus)
         {
+            _userStatus = userStatus;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _invitationRepository = invitationRepository;
@@ -31,53 +34,77 @@ namespace Noctaris.Services.Admin
         public async Task<ICollection<AdminUserDto>> GetAllUsers()
         {
             var users = await _userRepository.GetAllAsync();
-            return users.Select(u => MapToAdminUserDto(u)).ToList();
+            var counts = await _userRepository.GetOwnershipCountsAsync();
+            return users.Select(u => MapToAdminUserDto(u, counts.GetValueOrDefault(u.Id))).ToList();
         }
 
-        public async Task<AdminUserDto> UpdateUser(Guid userId, AdminUpdateUserDto dto)
+        public async Task<AdminUserDto> UpdateUser(Guid callerId, Guid userId, AdminUpdateUserDto dto)
         {
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
 
-            var roles = await _roleRepository.GetAllRolesByIdAsync(dto.RoleIds);
-            if (roles.Count == 0)
-                throw new AppException("Aucun rôle valide fourni.", 400);
+            // One role per account, as an invitation assigns it.
+            var roleIds = (dto.RoleIds ?? []).Distinct().ToList();
+            if (roleIds.Count != 1)
+                throw new AppException("Choisissez un seul rôle.", 400);
+            var roles = await _roleRepository.GetAllRolesByIdAsync(roleIds);
+            if (roles.Count != 1)
+                throw new AppException("Rôle inconnu.", 400);
 
-            if (!string.IsNullOrWhiteSpace(dto.Pseudo) && dto.Pseudo != user.Pseudo)
+            // Every caller is a super admin: refusing self lock-out also keeps at least one.
+            if (userId == callerId)
             {
-                var existing = await _userRepository.GetByPseudoAsync(dto.Pseudo);
-                if (existing != null)
+                if (!dto.IsEnabled)
+                    throw new AppException("Vous ne pouvez pas désactiver votre propre compte.", 400);
+                if (roles.First().Name != "SuperAdmin")
+                    throw new AppException("Vous ne pouvez pas retirer votre propre rôle de super-administrateur.", 400);
+            }
+
+            var pseudo = dto.Pseudo?.Trim() ?? string.Empty;
+            if (pseudo.Length == 0)
+                throw new AppException("Le pseudo est obligatoire.", 400);
+            if (pseudo != user.Pseudo)
+            {
+                var existing = await _userRepository.GetByPseudoAsync(pseudo);
+                if (existing != null && existing.Id != user.Id)
                     throw new AppException("Ce pseudo est déjà utilisé.", 409);
-                user.Pseudo = dto.Pseudo.Trim();
+                user.Pseudo = pseudo;
             }
 
-            if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email != user.Email)
+            // Blank email = unchanged: an address is needed for password resets.
+            var email = dto.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (email.Length > 0 && email != user.Email)
             {
-                var existing = await _userRepository.GetByEmailAsync(dto.Email);
-                if (existing != null)
+                var existing = await _userRepository.GetByEmailAsync(email);
+                if (existing != null && existing.Id != user.Id)
                     throw new AppException("Cet email est déjà utilisé.", 409);
-                user.Email = dto.Email.Trim().ToLowerInvariant();
+                user.Email = email;
             }
 
-            if (!string.IsNullOrWhiteSpace(dto.FirstName))
-                user.FirstName = dto.FirstName.Trim();
-
-            if (!string.IsNullOrWhiteSpace(dto.LastName))
-                user.LastName = dto.LastName.Trim();
+            // First and last names are optional: blank clears them.
+            user.FirstName = dto.FirstName?.Trim() ?? string.Empty;
+            user.LastName = dto.LastName?.Trim() ?? string.Empty;
 
             user.Roles = roles;
             user.IsEnabled = dto.IsEnabled;
 
             await _userRepository.UpdateUserAsync(user);
-            return MapToAdminUserDto(user);
+            _userStatus.Invalidate(user.Id);
+
+            var counts = await _userRepository.GetOwnershipCountsAsync(user.Id);
+            return MapToAdminUserDto(user, counts.GetValueOrDefault(user.Id));
         }
 
-        public async Task DeleteUser(Guid userId)
+        public async Task DeleteUser(Guid callerId, Guid userId)
         {
+            if (userId == callerId)
+                throw new AppException("Impossible de supprimer son propre compte.", 400);
+
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
 
             await _userRepository.DeleteUserAsync(user);
+            _userStatus.Invalidate(userId);
         }
 
         public async Task<ICollection<AdminInvitationDto>> GetAllInvitations()
@@ -116,6 +143,9 @@ namespace Noctaris.Services.Admin
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
 
+            if (string.IsNullOrWhiteSpace(user.Email))
+                throw new AppException("Ce compte n'a pas d'adresse email : ajoutez-en une avant d'envoyer un lien.", 400);
+
             await _authService.ForgotPassword(new ForgotPasswordDto { Email = user.Email });
         }
 
@@ -130,15 +160,19 @@ namespace Noctaris.Services.Admin
             CreatedByPseudo = invitation.CreatedBy?.Pseudo ?? "inconnu"
         };
 
-        private static AdminUserDto MapToAdminUserDto(User user) => new()
+        private static AdminUserDto MapToAdminUserDto(User user, UserOwnershipCounts? counts = null) => new()
         {
+            OwnedWorlds = counts?.Worlds ?? 0,
+            OwnedCampaigns = counts?.Campaigns ?? 0,
+            OtherPlayersCharacters = counts?.OtherPlayersCharacters ?? 0,
             Id = user.Id,
             Pseudo = user.Pseudo,
             FirstName = user.FirstName,
             LastName = user.LastName,
             Email = user.Email,
             IsEnabled = user.IsEnabled,
-            LastLogin = user.LastLogin,
+            // Never signed in = default value in base: sent as null.
+            LastLogin = user.LastLogin == default ? null : DateTime.SpecifyKind(user.LastLogin, DateTimeKind.Utc),
             CreatedAt = user.CreatedAt,
             Roles = user.Roles?.Select(r => new RoleDto
             {

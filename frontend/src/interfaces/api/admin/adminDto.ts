@@ -8,8 +8,13 @@ export interface AdminUserDto {
   email: string;
   roles: RoleDto[];
   isEnabled: boolean;
-  lastLogin: string;
+  /** Null when the user never signed in. */
+  lastLogin: string | null;
   createdAt: string;
+  ownedWorlds: number;
+  ownedCampaigns: number;
+  /** Characters of other players in this user's campaigns (deleted with the account). */
+  otherPlayersCharacters: number;
 }
 
 export interface AdminUpdateUserDto {

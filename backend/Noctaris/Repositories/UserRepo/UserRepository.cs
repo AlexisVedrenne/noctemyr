@@ -64,6 +64,49 @@ namespace Noctaris.Repositories.UserRepo
             return await _context.Users.AnyAsync();
         }
 
+        public async Task<bool?> IsEnabledAsync(Guid id)
+        {
+            return await _context.Users
+                .Where(u => u.Id == id)
+                .Select(u => (bool?)u.IsEnabled)
+                .SingleOrDefaultAsync();
+        }
+
+        public async Task SetLastLoginAsync(Guid id, DateTime at)
+        {
+            await _context.Users
+                .Where(u => u.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastLogin, at));
+        }
+
+        public async Task<Dictionary<Guid, UserOwnershipCounts>> GetOwnershipCountsAsync(Guid? userId = null)
+        {
+            var worlds = await _context.Worlds
+                .Where(w => userId == null || w.Owner.Id == userId)
+                .GroupBy(w => w.Owner.Id)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+            var campaigns = await _context.Campaigns
+                .Where(c => userId == null || c.World.Owner.Id == userId)
+                .GroupBy(c => c.World.Owner.Id)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+            // Characters of other players living in this user's campaigns: deleted with them.
+            var others = await _context.Characters
+                .Where(c => c.Owner != null && c.Owner.Id != c.Campaign.World.Owner.Id)
+                .Where(c => userId == null || c.Campaign.World.Owner.Id == userId)
+                .GroupBy(c => c.Campaign.World.Owner.Id)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+            return worlds.Keys.ToDictionary(
+                id => id,
+                id => new UserOwnershipCounts(
+                    worlds[id],
+                    campaigns.GetValueOrDefault(id),
+                    others.GetValueOrDefault(id)));
+        }
+
         public async Task<bool> CreateFirstUserAsync(User user)
         {
             await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
