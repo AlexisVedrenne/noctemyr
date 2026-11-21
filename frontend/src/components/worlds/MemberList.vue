@@ -26,7 +26,6 @@
         </div>
         <div class="member-info">
           <div class="member-name">{{ owner.pseudo || $t('world.memberList.ownerFallback') }}</div>
-          <div class="member-sub">{{ $t('world.memberList.ownerSub') }}</div>
         </div>
         <div class="member-role member-role--mj">
           <q-icon name="mdi-crown-outline" size="12px" class="role-icon" />
@@ -47,7 +46,6 @@
         </div>
         <div class="member-info">
           <div class="member-name">{{ m.pseudo || $t('world.memberList.rolePlayer') }}</div>
-          <div class="member-sub">{{ $t('world.memberList.rolePlayer') }}</div>
         </div>
         <div class="member-role member-role--player">
           {{ $t('world.memberList.rolePlayer') }}

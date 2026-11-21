@@ -37,7 +37,7 @@
       <div class="timeline-line" />
 
       <div
-        v-for="event in timelineStore.events"
+        v-for="(event, index) in orderedEvents"
         :key="event.id"
         class="tl-row"
       >
@@ -57,17 +57,27 @@
             <div class="tl-header-inner">
               <div class="tl-header-top">
                 <span class="tl-date">{{ event.fictiveDate }}</span>
-                <div v-if="isOwner" class="tl-actions" @click.stop>
-                  <q-btn flat round dense size="xs"
-                    :icon="event.isPublic ? 'visibility_off' : 'visibility'"
-                    :color="event.isPublic ? 'amber-5' : 'grey-6'"
-                    @click="onTogglePublic(event)">
-                    <q-tooltip>{{ event.isPublic ? $t('timeline.section.tooltipMakePrivate') : $t('timeline.section.tooltipPublish') }}</q-tooltip>
+                <div v-if="isOwner" class="tl-actions tl-actions--visible" @click.stop @keydown.stop>
+                  <q-btn flat round dense size="sm" icon="mdi-arrow-up" color="grey-7" :disable="index === 0"
+                    :aria-label="$t('timeline.section.moveEarlier')" @click="moveEvent(index, -1)">
+                    <q-tooltip>{{ $t('timeline.section.moveEarlier') }}</q-tooltip>
                   </q-btn>
-                  <q-btn flat round dense size="xs" icon="edit" color="grey-5" @click="openEdit(event)">
+                  <q-btn flat round dense size="sm" icon="mdi-arrow-down" color="grey-7" :disable="index === orderedEvents.length - 1"
+                    :aria-label="$t('timeline.section.moveLater')" @click="moveEvent(index, 1)">
+                    <q-tooltip>{{ $t('timeline.section.moveLater') }}</q-tooltip>
+                  </q-btn>
+                  <!-- Shows the current state (same as the lore cards); the tooltip says what a click does -->
+                  <q-btn flat round dense size="sm"
+                    :icon="event.isPublic ? 'visibility' : 'lock'"
+                    :color="event.isPublic ? 'amber-7' : 'grey-7'"
+                    :aria-label="event.isPublic ? $t('timeline.section.statePublic') : $t('timeline.section.statePrivate')"
+                    @click="onTogglePublic(event)">
+                    <q-tooltip>{{ event.isPublic ? $t('timeline.section.statePublic') : $t('timeline.section.statePrivate') }}</q-tooltip>
+                  </q-btn>
+                  <q-btn flat round dense size="sm" icon="edit" color="grey-7" :aria-label="$t('common.tooltipEdit')" @click="openEdit(event)">
                     <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
                   </q-btn>
-                  <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(event)">
+                  <q-btn flat round dense size="sm" icon="delete" color="negative" :aria-label="$t('common.tooltipDelete')" @click="onDelete(event)">
                     <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
                   </q-btn>
                 </div>
@@ -81,7 +91,7 @@
       </div>
 
       <!-- Ajouter -->
-      <div v-if="isOwner" class="tl-row tl-row--add" @click="openCreate">
+      <div v-if="isOwner" class="tl-row tl-row--add" role="button" tabindex="0" @click="openCreate" @keydown.enter="openCreate">
         <div class="tl-dot tl-dot--add">
           <q-icon name="add" size="14px" />
         </div>
@@ -101,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TimelineStore } from 'src/stores/timeline';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
@@ -135,13 +145,32 @@ function openEdit(event: TimelineEventDto) {
   dialogOpen.value = true;
 }
 
+const orderedEvents = computed(() => [...timelineStore.events].sort((a, b) => a.sortOrder - b.sortOrder));
+
 async function onSave(payload: { fictiveDate: string; sortOrder: number; title: string; description: string; isPublic: boolean }) {
-  if (editingEvent.value) {
-    await timelineStore.updateEvent(props.worldId, editingEvent.value.id, payload);
-  } else {
-    await timelineStore.createEvent(props.worldId, payload);
+  // Nothing returned = the save failed (the store said why): the editor stays open.
+  const saved = editingEvent.value
+    ? await timelineStore.updateEvent(props.worldId, editingEvent.value.id, payload)
+    : await timelineStore.createEvent(props.worldId, { ...payload, sortOrder: orderedEvents.value.length });
+  if (saved) dialogOpen.value = false;
+}
+
+/** Moves an event one step earlier / later: orders are rewritten 0..n-1 (no number to remember). */
+async function moveEvent(index: number, delta: -1 | 1) {
+  const list = [...orderedEvents.value];
+  const target = index + delta;
+  if (target < 0 || target >= list.length) return;
+  [list[index], list[target]] = [list[target]!, list[index]!];
+  for (const [order, event] of list.entries()) {
+    if (event.sortOrder === order) continue;
+    await timelineStore.updateEvent(props.worldId, event.id, {
+      fictiveDate: event.fictiveDate,
+      sortOrder: order,
+      title: event.title,
+      description: event.description,
+      isPublic: event.isPublic,
+    });
   }
-  dialogOpen.value = false;
 }
 
 async function onTogglePublic(event: TimelineEventDto) {
@@ -447,4 +476,8 @@ function onDelete(event: TimelineEventDto) {
   }
 }
 
+
+.tl-actions--visible {
+  opacity: 1 !important;
+}
 </style>

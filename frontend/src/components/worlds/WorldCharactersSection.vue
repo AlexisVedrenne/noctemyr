@@ -53,10 +53,6 @@
         </div>
 
         <!-- Badge lore visible -->
-        <div v-if="isOwner && character.isLore" class="lore-badge">
-          <q-icon name="menu_book" size="11px" />
-          {{ $t('character.page.loreBadge') }}
-        </div>
       </div>
     </div>
 

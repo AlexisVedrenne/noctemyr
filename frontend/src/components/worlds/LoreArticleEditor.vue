@@ -1,9 +1,9 @@
 <template>
-  <q-dialog model-value persistent maximized transition-show="slide-up" transition-hide="slide-down" @keyup.esc="$emit('cancel')">
+  <q-dialog model-value persistent maximized transition-show="slide-up" transition-hide="slide-down">
     <div class="editor-root">
       <!-- Barre top -->
       <div class="editor-topbar">
-        <button class="topbar-back" @click="$emit('cancel')">
+        <button class="topbar-back" type="button" @click="requestCancel">
           <q-icon name="arrow_back" size="18px" />
           {{ $t('common.cancel') }}
         </button>
@@ -14,10 +14,17 @@
 
         <div class="topbar-right">
           <!-- Visibilité -->
-          <div class="visibility-pill" :class="{ 'visibility-pill--public': form.isPublic }" @click="form.isPublic = !form.isPublic">
+          <button
+            type="button"
+            class="visibility-pill"
+            :class="{ 'visibility-pill--public': form.isPublic }"
+            :aria-pressed="form.isPublic"
+            :title="$t('lore.editor.visibilityToggle')"
+            @click="form.isPublic = !form.isPublic"
+          >
             <q-icon :name="form.isPublic ? 'visibility' : 'lock'" size="14px" />
             <span>{{ form.isPublic ? $t('lore.editor.visibilityPublic') : $t('lore.editor.visibilityPrivate') }}</span>
-          </div>
+          </button>
 
           <q-btn
             no-caps unelevated
@@ -83,8 +90,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
+import dialog from 'src/plugin/dialog';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
 import { useScreen } from 'src/composables/useScreen';
@@ -110,11 +120,32 @@ const form = ref({
   order: props.initial?.order ?? 0,
 });
 
+const { t } = useI18n();
 const { editor, toolbarActions } = useRichTextEditor({
   content: props.initial?.content ?? '',
   headings: true,
-  spellcheck: false,
 });
+
+// What was there when the editor opened: closing asks first if anything changed.
+let baselineHtml: string | null = null;
+const baseline = JSON.stringify({ title: form.value.title, tags: form.value.tags, isPublic: form.value.isPublic });
+watch(editor, (e) => { if (e && baselineHtml === null) baselineHtml = e.getHTML(); }, { immediate: true });
+
+function isDirty(): boolean {
+  const now = JSON.stringify({ title: form.value.title, tags: form.value.tags, isPublic: form.value.isPublic });
+  return now !== baseline || !!tagInput.value.trim() || (editor.value?.getHTML() ?? '') !== (baselineHtml ?? '');
+}
+
+function requestCancel() {
+  if (!isDirty()) { emit('cancel'); return; }
+  confirming = true;
+  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'), () => emit('cancel'),
+    undefined, undefined, () => { confirming = false; });
+}
+
+// Escape asks too (Quasar keeps it from a persistent dialog); not while the confirmation is open.
+let confirming = false;
+useEscapeToCancel(requestCancel, () => confirming);
 
 
 function addTag() {
@@ -137,6 +168,8 @@ function onBackspaceTag() {
 
 function onSubmit() {
   if (!form.value.title.trim()) return;
+  // A tag typed but not confirmed with Enter is kept, not dropped.
+  if (tagInput.value.trim()) addTag();
   saving.value = true;
   try {
     emit('save', {
@@ -514,5 +547,11 @@ function onSubmit() {
   height: 0;
   pointer-events: none;
   font-style: italic;
+}
+
+button.visibility-pill {
+  font: inherit;
+  border-width: 1px;
+  cursor: pointer;
 }
 </style>

@@ -98,7 +98,9 @@ namespace Noctaris.Services.WorldService
         {
             var world = await _worldRepository.FetchWorldByIdAsync(idWorld);
             if (world == null) throw new AppException("Univers introuvable.", 404);
-            if (world.Owner.Id != userId) throw new AppException("Accès refusé.", 403);
+            // Members (owner or player of one of its campaigns) see who plays in the world.
+            if (world.Owner.Id != userId && !await _worldRepository.IsWorldAccessibleAsync(idWorld, userId))
+                throw new AppException("Accès refusé.", 403);
 
             var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
             return _mapper.Map<ICollection<UserDto>>(users);

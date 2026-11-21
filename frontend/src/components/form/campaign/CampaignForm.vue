@@ -1,6 +1,8 @@
 <template>
-  <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
+  <q-dialog ref="dialogRef" no-backdrop-dismiss @hide="onDialogHide">
     <div class="campaign-dialog">
+    <!-- Inside the div: Quasar only gives pointer events to a div child of the dialog -->
+    <q-form class="campaign-form" @submit="submitForm">
 
       <!-- Accent bar -->
       <div class="header-bar" />
@@ -13,7 +15,7 @@
         <span class="header-title">
           {{ isEdit ? $t('campaign.form.titleEdit') : $t('campaign.form.titleCreate') }}
         </span>
-        <button class="close-btn" type="button" @click="onDialogCancel">
+        <button class="close-btn" type="button" :aria-label="$t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="18px" />
         </button>
       </div>
@@ -59,9 +61,6 @@
           color="primary"
           autogrow
           class="dialog-input"
-          :error="!!errors.description"
-          :error-message="errors.description"
-          @update:model-value="errors.description = ''"
         >
           <template #prepend>
             <q-icon name="mdi-text-box-outline" color="primary" size="18px" />
@@ -78,6 +77,7 @@
             color="primary"
             emit-value map-options
             class="dialog-input"
+            :hint="$t('campaign.form.gameSystemHint')"
           >
             <template #prepend>
               <img
@@ -134,6 +134,11 @@
 
       </div>
 
+      <div v-if="submitError" class="form-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="18px" />
+        <span>{{ submitError }}</span>
+      </div>
+
       <!-- Footer -->
       <div class="dialog-footer">
         <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
@@ -143,10 +148,11 @@
           :loading="loading"
           :disable="loading"
           class="btn-submit"
-          @click="submitForm"
+          type="submit"
         />
       </div>
 
+    </q-form>
     </div>
   </q-dialog>
 </template>
@@ -162,6 +168,7 @@ import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -183,7 +190,8 @@ const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 
-const errors = ref({ name: '', description: '' });
+const errors = ref({ name: '' });
+const submitError = ref('');
 
 const gameSystemOptions = computed(() =>
   gameSystemStore.visibleSystems.map(s => ({
@@ -233,14 +241,14 @@ onMounted(async () => {
 });
 
 function validate() {
-  errors.value = { name: '', description: '' };
+  errors.value = { name: '' };
   if (!form.value.name?.trim()) errors.value.name = t('campaign.form.errorName');
-  if (!form.value.description?.trim()) errors.value.description = t('campaign.form.errorDescription');
-  return !errors.value.name && !errors.value.description;
+  return !errors.value.name;
 }
 
 async function submitForm() {
   if (!validate()) return;
+  submitError.value = '';
   try {
     loading.value = true;
     if (isEdit.value && form.value.id) {
@@ -248,9 +256,17 @@ async function submitForm() {
       if (mediaUploaderRef.value) await mediaUploaderRef.value.upload(campaignId);
       await campaignStore.updateCampign(form.value);
     } else {
-      await campaignStore.createCampaign(form.value);
+      const id = await campaignStore.createCampaign(form.value);
+      // The cover needs the campaign's id: sent right after the creation (it was dropped before).
+      if (id && mediaUploaderRef.value) {
+        await mediaUploaderRef.value.upload(id);
+        await campaignStore.fetchAll();
+      }
     }
     onDialogOK();
+  } catch (e: unknown) {
+    // The dialog stays open with what was typed.
+    submitError.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -491,5 +507,23 @@ async function submitForm() {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 260px;
+}
+
+.campaign-form {
+  display: contents;
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #FECACA;
+  font-size: 13px;
+  line-height: 1.4;
 }
 </style>

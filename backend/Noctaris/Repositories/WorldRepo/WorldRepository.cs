@@ -19,9 +19,12 @@ namespace Noctaris.Repositories.WorldRepo
 
         public async Task<World?> FetchWorldByIdAsync(Guid id)
         {
+            // Campaign players are counted on the world page's campaign cards.
             var world = await _context.Worlds
                 .Include(w => w.Owner)
                 .Include(w => w.Campaigns)
+                    .ThenInclude(c => c.CampaignUserRoles)
+                        .ThenInclude(r => r.User)
                 .SingleOrDefaultAsync(w => w.Id == id);
             if (world == null) return null;
             world.Cover = await _mediaRepository.GetLinkedMediaAsync(world.Id, "World");

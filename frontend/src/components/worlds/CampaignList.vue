@@ -19,7 +19,7 @@
       <q-icon name="map" size="4rem" color="grey-8" />
       <p class="empty-text q-mt-md">
         {{ $t('world.campaignList.emptyText') }}<br />
-        <span v-if="isOwner" style="color: #6b5740">{{ $t('world.campaignList.emptySubOwner') }}</span>
+        <span v-if="isOwner" class="empty-sub-owner">{{ $t('world.campaignList.emptySubOwner') }}</span>
       </p>
     </div>
 
@@ -35,7 +35,10 @@
       <div
         v-if="isOwner"
         class="add-card column items-center justify-center cursor-pointer"
+        role="button"
+        tabindex="0"
         @click="openCreate"
+        @keydown.enter="openCreate"
       >
         <q-icon name="add_circle_outline" size="2.5rem" color="accent" />
         <span class="add-label q-mt-sm">{{ $t('world.campaignList.newCampaignCard') }}</span>
@@ -161,5 +164,9 @@ function openCreate() {
   font-size: 0.82rem;
   color: var(--color-primary);
   font-weight: 600;
+}
+
+.empty-sub-owner {
+  color: var(--color-text-muted);
 }
 </style>

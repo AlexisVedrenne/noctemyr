@@ -109,65 +109,18 @@ export const CampaignStore = defineStore('campaign', {
         }
       }
     },
-    async createCampaign(campaignDto: CampaignDto) {
-      try {
-        const { data } = await api.post(`${baseUrl}`, campaignDto);
-        await this.fetchAll();
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+    /** Creates a campaign and returns its id. Errors are thrown: the form shows them and keeps the input. */
+    async createCampaign(campaignDto: CampaignDto): Promise<string> {
+      const { data } = await api.post(`${baseUrl}`, campaignDto);
+      await this.fetchAll();
+      notify.doneNotify(data.message);
+      return data.id as string;
     },
+    /** Errors are thrown: the form shows them and keeps the input. */
     async updateCampign(campaignDto: CampaignDto) {
-      try {
-        const { data } = await api.put(`${baseUrl}`, campaignDto);
-        await this.fetchAll();
-        notify.doneNotify(data.message ?? t('notify.campaign.updated'));
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-            notify.errorNotify(messages);
-            return;
-          }
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+      const { data } = await api.put(`${baseUrl}`, campaignDto);
+      await this.fetchAll();
+      notify.doneNotify(data.message ?? t('notify.campaign.updated'));
     },
     async deleteCampaign(id: string) {
       try {

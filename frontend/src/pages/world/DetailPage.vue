@@ -7,7 +7,14 @@
       <p class="loading-text q-mt-md">{{ $t('world.detail.loading') }}</p>
     </div>
 
-    <template v-else-if="world">
+    <!-- Unknown world, or no access -->
+    <div v-else-if="!world" class="not-found column items-center justify-center">
+      <q-icon name="mdi-earth-off" size="3rem" class="not-found-icon" />
+      <p class="not-found-text">{{ $t('world.detail.notFound') }}</p>
+      <q-btn unelevated rounded no-caps color="primary" icon="mdi-arrow-left" :label="$t('world.detail.backToWorlds')" :to="{ name: 'world' }" />
+    </div>
+
+    <template v-else>
 
       <!-- Header immersif -->
       <div class="world-header">
@@ -73,9 +80,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
 import { WorldStore } from 'src/stores/world';
 import session from 'src/plugin/localStorage';
@@ -93,10 +100,18 @@ import { mediaUrl } from 'src/utils/mediaUrl';
 const { t } = useI18n();
 const worldStore = WorldStore();
 const route = useRoute();
+const router = useRouter();
 const { isMobile } = useScreen();
 
-// ?tab=campaigns: links that lead to a given tab (home "create a campaign").
-const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'lore');
+// The tab lives in the address (?tab=...): reload, back button and links keep it.
+const TAB_NAMES = ['lore', 'timeline', 'characters', 'campaigns', 'members'];
+const tabFromQuery = () => (typeof route.query.tab === 'string' && TAB_NAMES.includes(route.query.tab) ? route.query.tab : 'lore');
+const tab = ref(tabFromQuery());
+watch(tab, (value) => {
+  if (value === tabFromQuery()) return;
+  void router.replace({ query: { ...route.query, tab: value === 'lore' ? undefined : value } });
+});
+watch(() => route.query.tab, () => { tab.value = tabFromQuery(); });
 const world = ref<WorldDto>();
 const loading = ref(true);
 const isOwner = ref(false);
@@ -114,10 +129,17 @@ onMounted(async () => {
   await refresh();
 });
 
+// Another world on the same page (link, back button): load it.
+watch(() => route.params.id, async (id, prev) => {
+  if (!id || id === prev) return;
+  loading.value = true;
+  world.value = undefined;
+  await refresh();
+});
 async function refresh() {
   try {
     world.value = await worldStore.fetch(route.params.id as string);
-    players.value = await worldStore.fetchAllPlayer(world.value?.id ?? '');
+    players.value = world.value ? await worldStore.fetchAllPlayer(world.value.id ?? '') : [];
     const s = session.getSession();
     isOwner.value = world.value?.owner?.id === s?.user.id;
   } finally {
@@ -294,5 +316,23 @@ function editWorld() {
   @media (max-width: 599px) {
     padding: 16px 16px 20px;
   }
+}
+
+.not-found {
+  min-height: 60vh;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.not-found-icon {
+  color: var(--color-primary);
+  opacity: 0.5;
+}
+
+.not-found-text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
 }
 </style>

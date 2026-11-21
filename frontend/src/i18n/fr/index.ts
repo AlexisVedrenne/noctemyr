@@ -5,6 +5,9 @@
 export default {
   common: {
     close: 'Fermer',
+    discardTitle: 'Abandonner les modifications ?',
+    discardMsg: 'Ce que vous avez écrit sera perdu.',
+    discardBtn: 'Abandonner',
     deleteAlso: 'Seront aussi supprimés :',
     typeToConfirm: 'Pour confirmer, tapez « {name} » :',
     required: 'Champ requis.',
@@ -302,6 +305,7 @@ export default {
       titleEdit: 'Modifier la campagne',
       nameLabel: 'Nom de la campagne *',
       gameSystemLabel: 'Système de jeu',
+      gameSystemHint: 'Ne pourra plus être changé après la création.',
       systemInfoRules: 'Règles',
       systemInfoEmpty: 'Aucune description disponible.',
       submitCreate: 'Créer la campagne',
@@ -359,7 +363,9 @@ export default {
     },
     detail: {
       loading: 'Chargement de l\'univers...',
-      manageBtn: 'Gérer',
+      manageBtn: "Modifier l'univers",
+      notFound: "Cet univers est introuvable, ou vous n'y avez pas accès.",
+      backToWorlds: 'Retour aux univers',
       tabs: {
         lore: 'Lore',
         timeline: 'Chronologie',
@@ -372,7 +378,7 @@ export default {
       title: 'Personnages',
       count: 'personnage | personnages',
       emptyTitle: 'Aucun personnage du lore',
-      emptySub: 'Activez "Fait partie de l\'histoire" dans la fiche d\'un personnage.',
+      emptySub: "Dans une partie, ouvrez la configuration d'un personnage et activez « Fait partie de l'histoire ».",
     },
     campaignList: {
       title: 'Campagnes',
@@ -386,7 +392,7 @@ export default {
       emptySub: 'Aucun membre associé à cet univers.',
       ownerFallback: 'Maître du Jeu',
       ownerSub: 'Créateur de l\'univers',
-      roleMj: 'MJ',
+      roleMj: 'Créateur',
       rolePlayer: 'Joueur',
     },
     card: {
@@ -489,7 +495,11 @@ export default {
     },
     section: {
       title: 'Chronologie',
-      eventCount: 'événement | événements',
+      eventCount: 'Aucun événement | {n} événement | {n} événements',
+      statePublic: 'Visible par les joueurs — cliquer pour le rendre privé',
+      statePrivate: 'Privé, visible par vous seul — cliquer pour le publier',
+      moveEarlier: 'Placer plus tôt',
+      moveLater: 'Placer plus tard',
       addBtn: 'Ajouter un événement',
       emptyTitle: 'Aucun événement',
       emptySubOwner: 'Retracez les grands moments de votre univers.',
@@ -509,8 +519,9 @@ export default {
     editor: {
       titleCreate: 'Nouvel article',
       titleEdit: 'Modifier l\'article',
-      visibilityPublic: 'Public',
-      visibilityPrivate: 'Privé',
+      visibilityPublic: 'Public — visible par les joueurs',
+      visibilityPrivate: 'Privé — visible par vous seul',
+      visibilityToggle: 'Changer la visibilité',
       saveBtn: 'Enregistrer',
       publishBtn: 'Publier',
       titlePlaceholder: 'Titre de l\'article…',
@@ -529,7 +540,10 @@ export default {
     },
     section: {
       title: 'Chroniques & Lore',
-      articleCount: 'article | articles',
+      articleCount: 'Aucun article | {n} article | {n} articles',
+      publicTooltip: 'Public : visible par les joueurs',
+      privateTooltip: 'Privé : visible par vous seul',
+      open: "Lire l'article {title}",
       writeBtn: 'Écrire un article',
       emptyTitle: 'Aucun récit pour l\'instant',
       emptySubOwner: 'Commencez à écrire l\'histoire de votre univers.',

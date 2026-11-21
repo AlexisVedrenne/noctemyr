@@ -1,5 +1,5 @@
 <template>
-  <q-dialog model-value persistent @keyup.esc="$emit('cancel')">
+  <q-dialog model-value persistent>
     <div class="timeline-dialog">
 
       <!-- Accent bar -->
@@ -13,7 +13,7 @@
         <span class="header-title">
           {{ initial ? $t('timeline.editor.titleEdit') : $t('timeline.editor.titleCreate') }}
         </span>
-        <button class="close-btn" type="button" @click="$emit('cancel')">
+        <button class="close-btn" type="button" :aria-label="$t('common.close')" @click="requestCancel">
           <q-icon name="mdi-close" size="18px" />
         </button>
       </div>
@@ -30,14 +30,6 @@
             :placeholder="$t('timeline.editor.fictiveDatePlaceholder')"
             class="dialog-input"
             style="flex: 1"
-          />
-          <q-input
-            v-model.number="form.sortOrder"
-            outlined dense dark color="primary"
-            type="number"
-            :label="$t('timeline.editor.orderLabel')"
-            class="dialog-input"
-            style="width: 80px"
           />
         </div>
 
@@ -117,7 +109,7 @@
 
       <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="$emit('cancel')">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-cancel" @click="requestCancel">{{ $t('common.cancel') }}</button>
         <q-btn
           no-caps unelevated
           :label="initial ? $t('timeline.editor.saveBtn') : $t('timeline.editor.createBtn')"
@@ -133,8 +125,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
+import dialog from 'src/plugin/dialog';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 
@@ -163,6 +158,25 @@ const { editor, toolbarActions } = useRichTextEditor({
   onFocus: () => { editorFocused.value = true; },
   onBlur: () => { editorFocused.value = false; },
 });
+
+// Closing asks first if anything was typed. The order is set with the arrows of the timeline.
+const { t } = useI18n();
+let baselineHtml: string | null = null;
+const baseline = JSON.stringify({ d: form.value.fictiveDate, t: form.value.title, p: form.value.isPublic });
+watch(editor, (e) => { if (e && baselineHtml === null) baselineHtml = e.getHTML(); }, { immediate: true });
+
+function requestCancel() {
+  const now = JSON.stringify({ d: form.value.fictiveDate, t: form.value.title, p: form.value.isPublic });
+  const dirty = now !== baseline || (editor.value?.getHTML() ?? '') !== (baselineHtml ?? '');
+  if (!dirty) { emit('cancel'); return; }
+  confirming = true;
+  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'), () => emit('cancel'),
+    undefined, undefined, () => { confirming = false; });
+}
+
+// Escape asks too (Quasar keeps it from a persistent dialog); not while the confirmation is open.
+let confirming = false;
+useEscapeToCancel(requestCancel, () => confirming);
 
 
 function onSubmit() {

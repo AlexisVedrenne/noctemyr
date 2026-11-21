@@ -38,7 +38,11 @@
         v-for="article in articles"
         :key="article.id"
         class="lore-card"
+        role="button"
+        tabindex="0"
+        :aria-label="$t('lore.section.open', { title: article.title })"
         @click="openReader(article)"
+        @keydown.enter.self="openReader(article)"
       >
         <!-- Header card décoratif -->
         <div class="card-header" :style="cardGradient(article)">
@@ -46,9 +50,12 @@
           <div class="card-header__bottom">
             <q-icon
               :name="article.isPublic ? 'visibility' : 'lock'"
-              :color="article.isPublic ? 'amber-4' : 'grey-6'"
+              :color="article.isPublic ? 'amber-4' : 'grey-5'"
               size="14px"
-            />
+              :aria-label="article.isPublic ? $t('lore.section.publicTooltip') : $t('lore.section.privateTooltip')"
+            >
+              <q-tooltip>{{ article.isPublic ? $t('lore.section.publicTooltip') : $t('lore.section.privateTooltip') }}</q-tooltip>
+            </q-icon>
           </div>
         </div>
 
@@ -60,11 +67,11 @@
             <div class="card-tags">
               <span v-for="tag in article.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
             </div>
-            <div v-if="isOwner" class="card-owner-actions" @click.stop>
-              <q-btn flat round dense size="xs" icon="edit" color="grey-6" @click="openEdit(article)">
+            <div v-if="isOwner" class="card-owner-actions" @click.stop @keydown.stop>
+              <q-btn flat round dense size="sm" icon="edit" color="grey-7" :aria-label="$t('common.tooltipEdit')" @click="openEdit(article)">
                 <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="delete" color="negative" @click="onDelete(article)">
+              <q-btn flat round dense size="sm" icon="delete" color="negative" :aria-label="$t('common.tooltipDelete')" @click="onDelete(article)">
                 <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
             </div>
@@ -73,7 +80,7 @@
       </div>
 
       <!-- Ajouter card -->
-      <div v-if="isOwner" class="lore-card lore-card--add" @click="openCreate">
+      <div v-if="isOwner" class="lore-card lore-card--add" role="button" tabindex="0" @click="openCreate" @keydown.enter="openCreate">
         <q-icon name="add" size="2rem" color="accent" />
         <span class="add-label">{{ $t('lore.section.newArticleLabel') }}</span>
       </div>
@@ -177,15 +184,17 @@ function openEdit(article: LoreArticleDto) {
 }
 
 async function onSave(payload: { title: string; content: string; isPublic: boolean; tags: string[]; order: number }) {
+  // The store returns nothing when saving fails (and says why): the editor stays open with the text.
+  let saved;
   if (editingArticle.value) {
-    await loreStore.updateArticle(props.worldId, editingArticle.value.id, payload);
+    saved = await loreStore.updateArticle(props.worldId, editingArticle.value.id, payload);
   } else {
     const createPayload = props.characterId
       ? { ...payload, characterId: props.characterId }
       : payload;
-    await loreStore.createArticle(props.worldId, createPayload);
+    saved = await loreStore.createArticle(props.worldId, createPayload);
   }
-  dialogOpen.value = false;
+  if (saved) dialogOpen.value = false;
 }
 
 function onDelete(article: LoreArticleDto) {

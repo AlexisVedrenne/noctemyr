@@ -4,6 +4,9 @@
 export default {
   common: {
     close: 'Close',
+    discardTitle: 'Discard your changes?',
+    discardMsg: 'What you wrote will be lost.',
+    discardBtn: 'Discard',
     deleteAlso: 'Also deleted:',
     typeToConfirm: 'To confirm, type “{name}”:',
     required: 'Required field.',
@@ -301,6 +304,7 @@ export default {
       titleEdit: 'Edit campaign',
       nameLabel: 'Campaign name *',
       gameSystemLabel: 'Game system',
+      gameSystemHint: 'Cannot be changed after creation.',
       systemInfoRules: 'Rules',
       systemInfoEmpty: 'No description available.',
       submitCreate: 'Create campaign',
@@ -358,7 +362,9 @@ export default {
     },
     detail: {
       loading: 'Loading world...',
-      manageBtn: 'Manage',
+      manageBtn: 'Edit world',
+      notFound: 'This world cannot be found, or you do not have access to it.',
+      backToWorlds: 'Back to worlds',
       tabs: {
         lore: 'Lore',
         timeline: 'Timeline',
@@ -371,7 +377,7 @@ export default {
       title: 'Characters',
       count: 'character | characters',
       emptyTitle: 'No lore characters',
-      emptySub: 'Enable "Part of the story" on a character sheet.',
+      emptySub: "In a game, open a character's settings and turn on “Part of the story”.",
     },
     campaignList: {
       title: 'Campaigns',
@@ -385,7 +391,7 @@ export default {
       emptySub: 'No members associated with this world.',
       ownerFallback: 'Game Master',
       ownerSub: 'World creator',
-      roleMj: 'GM',
+      roleMj: 'Creator',
       rolePlayer: 'Player',
     },
     card: {
@@ -488,7 +494,11 @@ export default {
     },
     section: {
       title: 'Timeline',
-      eventCount: 'event | events',
+      eventCount: 'No events | {n} event | {n} events',
+      statePublic: 'Visible to players — click to make it private',
+      statePrivate: 'Private, visible to you only — click to publish it',
+      moveEarlier: 'Move earlier',
+      moveLater: 'Move later',
       addBtn: 'Add an event',
       emptyTitle: 'No events',
       emptySubOwner: 'Trace the great moments of your world.',
@@ -508,8 +518,9 @@ export default {
     editor: {
       titleCreate: 'New article',
       titleEdit: 'Edit article',
-      visibilityPublic: 'Public',
-      visibilityPrivate: 'Private',
+      visibilityPublic: 'Public — visible to players',
+      visibilityPrivate: 'Private — visible to you only',
+      visibilityToggle: 'Change visibility',
       saveBtn: 'Save',
       publishBtn: 'Publish',
       titlePlaceholder: 'Article title…',
@@ -528,7 +539,10 @@ export default {
     },
     section: {
       title: 'Chronicles & Lore',
-      articleCount: 'article | articles',
+      articleCount: 'No articles | {n} article | {n} articles',
+      publicTooltip: 'Public: visible to players',
+      privateTooltip: 'Private: visible to you only',
+      open: 'Read the article {title}',
       writeBtn: 'Write an article',
       emptyTitle: 'No stories yet',
       emptySubOwner: 'Start writing the history of your world.',
