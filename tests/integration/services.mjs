@@ -338,6 +338,31 @@ check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, 
     JSON.stringify({ visionMode: tok?.character?.visionMode, lightVisibilityRange: tok?.character?.lightVisibilityRange }));
 }
 
+// ---------- condition definitions (admin) ----------
+{
+  const def = { key: `sv-cond-${run}`, label: 'SvCond', iconMdi: 'mdi-skull', color: '#AA0000', animationType: 'pulse', animationSpeed: 'slow', showAura: true, auraSize: 'small' };
+  check('Conditions: player cannot create (403)', (await st('POST', '/admin/conditions', player.token, def)) === 403);
+  const created = await http('POST', '/admin/conditions', gm.token, def);
+  check('Conditions: Admin role creates, color normalised', created.status === 200 && created.data.color === '#aa0000', JSON.stringify(created.data));
+  check('Conditions: duplicate key (409)', (await st('POST', '/admin/conditions', gm.token, def)) === 409);
+  for (const [name, patch] of [['empty label', { label: ' ' }], ['bad key', { key: 'Avec Espace' }], ['bad colour', { color: 'red' }],
+    ['bad icon', { iconMdi: 'skull' }], ['unknown animation', { animationType: 'dance' }], ['unknown aura', { auraSize: 'huge' }]]) {
+    check(`Conditions: ${name} refused (400)`, (await st('POST', '/admin/conditions', gm.token, { ...def, key: `sv-x-${run}`, ...patch })) === 400);
+  }
+  const id = created.data.id;
+  check('Conditions: key cannot change (400)', (await st('PUT', `/admin/conditions/${id}`, gm.token, { ...def, key: `sv-other-${run}` })) === 400);
+  const updated = await http('PUT', `/admin/conditions/${id}`, gm.token, { ...def, label: 'SvCond2' });
+  check('Conditions: update', updated.status === 200 && updated.data.label === 'SvCond2');
+  const tok = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === goblin.id);
+  await must('POST', `/token/${tok.id}/conditions`, gm.token, { conditionDefinitionId: id });
+  const listed = (await must('GET', '/admin/conditions', gm.token)).find((d) => d.id === id);
+  check('Conditions: usage count', listed?.usageCount === 1, JSON.stringify(listed));
+  check('Conditions: delete (200)', (await st('DELETE', `/admin/conditions/${id}`, gm.token)) === 200);
+  const after = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.id === tok.id);
+  check('Conditions: deleted definition removed from tokens', !after.conditions.some((c) => c.conditionDefinitionId === id || c.conditionDefinition?.id === id));
+  check('Conditions: delete unknown (404)', (await st('DELETE', `/admin/conditions/${missingId}`, gm.token)) === 404);
+}
+
 // ---------- campaign invitation link ----------
 const INV = `/campaign/${camp.id}/invite`;
 const memberOf = async (token) => (await st('GET', `/journal/campaign/${camp.id}`, token)) === 200;

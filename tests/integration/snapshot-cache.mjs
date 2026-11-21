@@ -56,5 +56,25 @@ await snapshot();
 const sheetRes = await fetch(`${BASE}/character/${tok.character.id}/sheet${tok.character.tokensShareSheet === false ? `?tokenId=${tok.id}` : ''}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}` }, body: JSON.stringify({ pvCurrent: 4 }) });
 const sheetOf = (t) => { try { return JSON.parse((t.character?.tokensShareSheet === false ? t.sheetData : t.character?.sheetData) ?? '{}').pvCurrent; } catch { return undefined; } };
 check('Snapshot after sheet edit without X-Client-Id shows new sheet', sheetRes.status === 200 && sheetOf((await snapshot()).find((t) => t.id === tok.id)) === 4);
+// Condition definitions: editing one must refresh the cached snapshot, deleting one must remove it from
+// tokens and tell the stage (ConditionRemoved).
+{
+  const admin = await http('POST', '/auth/login', null, { pseudo: 'admin', password: 'Test-Password-123!' });
+  const def = { key: `snap-cond-${Date.now().toString(36)}`, label: 'SnapCond', iconMdi: 'mdi-skull', color: '#ff0000', animationType: 'none', animationSpeed: 'normal', showAura: false, auraSize: 'small' };
+  const created = await http('POST', '/admin/conditions', admin.token, def);
+  await http('POST', `/token/${tok.id}/conditions`, gm.token, { conditionDefinitionId: created.id });
+  const colourOf = (toks) => toks.find((t) => t.id === tok.id).conditions.find((c) => c.conditionDefinition?.id === created.id)?.conditionDefinition?.color;
+  await snapshot(); await snapshot();
+  await http('PUT', `/admin/conditions/${created.id}`, admin.token, { ...def, color: '#00ff00' });
+  check('Snapshot after condition definition edit shows new colour', colourOf(await snapshot()) === '#00ff00');
+  let removed = 0;
+  const onRemoved = (sid, tid) => { if (tid === tok.id) removed++; };
+  conn.on('ConditionRemoved', onRemoved);
+  await fetch(`${BASE}/admin/conditions/${created.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin.token}` } });
+  await sleep(500);
+  conn.off('ConditionRemoved', onRemoved);
+  check('Condition definition delete sends ConditionRemoved to the stage', removed === 1);
+  check('Snapshot after condition definition delete no longer has it', colourOf(await snapshot()) === undefined);
+}
 await conn.stop();
 process.exit(ok ? 0 : 1);

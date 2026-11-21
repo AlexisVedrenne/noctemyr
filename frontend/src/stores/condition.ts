@@ -26,29 +26,20 @@ export const ConditionStore = defineStore('condition', {
       }
     },
 
-    async createDefinition(dto: Omit<ConditionDefinitionDto, 'id' | 'createdAt' | 'updatedAt'>) {
-      try {
-        const { data } = await api.post('admin/conditions', dto);
-        this.definitions.push(data as ConditionDefinitionDto);
-        notify.doneNotify(t('notify.condition.created'));
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
-      }
+    /** Throws on failure: the condition dialog shows the message and keeps the form. */
+    async createDefinition(dto: Omit<ConditionDefinitionDto, 'id' | 'createdAt' | 'updatedAt' | 'usageCount'>) {
+      const { data } = await api.post('admin/conditions', dto);
+      this.definitions.push(data as ConditionDefinitionDto);
+      this.definitions.sort((a, b) => a.label.localeCompare(b.label));
+      notify.doneNotify(t('notify.condition.created'));
     },
 
+    /** Throws on failure: the condition dialog shows the message and keeps the form. */
     async updateDefinition(id: string, dto: Partial<ConditionDefinitionDto>) {
-      try {
-        const { data } = await api.put(`admin/conditions/${id}`, dto);
-        const idx = this.definitions.findIndex((d) => d.id === id);
-        if (idx !== -1) this.definitions[idx] = data as ConditionDefinitionDto;
-        notify.doneNotify(t('notify.condition.updated'));
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
-      }
+      const { data } = await api.put(`admin/conditions/${id}`, dto);
+      const idx = this.definitions.findIndex((d) => d.id === id);
+      if (idx !== -1) this.definitions[idx] = data as ConditionDefinitionDto;
+      notify.doneNotify(t('notify.condition.updated'));
     },
 
     async deleteDefinition(id: string) {

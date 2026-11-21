@@ -10,4 +10,6 @@ export interface ConditionDefinitionDto {
   auraSize: 'small' | 'medium' | 'large';
   createdAt: string;
   updatedAt: string;
+  /** Tokens currently carrying it (admin list). */
+  usageCount?: number;
 }

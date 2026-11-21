@@ -43,7 +43,8 @@ public class ConditionController : ControllerBase
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        await _conditionService.DeleteDefinition(id);
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _conditionService.DeleteDefinition(id, originClientId);
         return Ok(new { message = "Condition supprimée." });
     }
 }

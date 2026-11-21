@@ -59,6 +59,8 @@ namespace Noctaris.Services.Realtime
         //Condition
         Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
+        /// <summary>Drops cached stage snapshots whose content changed without a per-token event (condition definition edited).</summary>
+        Task InvalidateStageSnapshotsAsync(IEnumerable<string> stageIds);
         //Combat
         Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
         Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId);

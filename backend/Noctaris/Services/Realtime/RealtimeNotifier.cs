@@ -203,6 +203,12 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
         }
 
+        public async Task InvalidateStageSnapshotsAsync(IEnumerable<string> stageIds)
+        {
+            foreach (var stageId in stageIds)
+                await _snapshotCache.InvalidateAsync(stageId);
+        }
+
         public async Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);

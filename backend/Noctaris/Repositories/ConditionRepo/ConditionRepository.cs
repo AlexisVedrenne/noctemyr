@@ -44,6 +44,25 @@ namespace Noctaris.Repositories.ConditionRepo
             await _context.SaveChangesAsync();
         }
 
+        public Task<bool> KeyExistsAsync(string key) =>
+            _context.ConditionDefinitions.AnyAsync(d => d.Key == key);
+
+        public async Task<Dictionary<Guid, int>> GetUsageCountsAsync()
+        {
+            return await _context.TokenConditions
+                .GroupBy(tc => tc.ConditionDefinitionId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+        }
+
+        public async Task<List<ConditionPlacement>> GetPlacementsAsync(Guid definitionId)
+        {
+            return await _context.TokenConditions
+                .Where(tc => tc.ConditionDefinitionId == definitionId)
+                .Select(tc => new ConditionPlacement(tc.Id, tc.TokenId, tc.Token.StageId))
+                .ToListAsync();
+        }
+
         public async Task<TokenCondition?> GetTokenConditionByIdAsync(Guid id)
         {
             return await _context.TokenConditions

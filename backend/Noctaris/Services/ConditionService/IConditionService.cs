@@ -7,7 +7,7 @@ namespace Noctaris.Services.ConditionService
         Task<ICollection<ConditionDefinitionDto>> GetAllDefinitions();
         Task<ConditionDefinitionDto> CreateDefinition(ConditionDefinitionDto dto);
         Task<ConditionDefinitionDto> UpdateDefinition(Guid id, ConditionDefinitionDto dto);
-        Task DeleteDefinition(Guid id);
+        Task DeleteDefinition(Guid id, string originClientId);
 
         Task<TokenConditionDto> AddConditionToToken(Guid tokenId, AddTokenConditionDto dto, string? originClientId);
         Task RemoveConditionFromToken(Guid tokenId, Guid conditionId, string? originClientId);

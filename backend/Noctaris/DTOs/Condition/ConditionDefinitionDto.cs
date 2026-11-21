@@ -26,5 +26,9 @@ namespace Noctaris.DTOs.Condition
         public DateTime CreatedAt { get; set; }
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; }
+
+        /// <summary>Tokens currently carrying it (read only, filled by the list).</summary>
+        [JsonPropertyName("usageCount")]
+        public int UsageCount { get; set; }
     }
 }
