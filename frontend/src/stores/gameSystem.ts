@@ -15,8 +15,9 @@ export const GameSystemStore = defineStore('gameSystem', {
     getLabel: (state) => (key: string) =>
       state.systems.find(s => s.key === key)?.label ?? key,
 
+    /** Offered when creating a campaign (same rule as the server, EnsureOfferableAsync). */
     visibleSystems: (state) =>
-      state.systems.filter(s => s.isVisible && !s.isDeprecated),
+      state.systems.filter(s => s.isVisible && !s.isDeprecated && s.hasImplementation),
   },
 
   actions: {
@@ -30,6 +31,12 @@ export const GameSystemStore = defineStore('gameSystem', {
       const { data } = await api.get<GameSystemDto[]>('/gamesystems/admin')
       this.systems = data
       this.loaded = true
+    },
+
+    /** Full list of ids in the wanted order. Throws on failure. */
+    async reorder(ids: string[]) {
+      const { data } = await api.put<GameSystemDto[]>('/gamesystems/order', { ids })
+      this.systems = data
     },
 
     async update(id: string, dto: UpdateGameSystemDto) {

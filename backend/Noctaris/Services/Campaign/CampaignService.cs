@@ -8,6 +8,7 @@ using Noctaris.Repositories.CampaignRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.GameSystemDefinitions;
 
 namespace Noctaris.Services.CampaignService
 {
@@ -19,9 +20,11 @@ namespace Noctaris.Services.CampaignService
         private readonly IUserRepository _userRepository;
         private readonly ICharacterRepository _characterRepository;
         private readonly IRealtimeNotifier _realtime;
+        private readonly IGameSystemDefinitionService _gameSystems;
 
-        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime)
+        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems)
         {
+            _gameSystems = gameSystems;
             _mapper = mapper;
             _campaignRepository = campaignRepository;
             _worldRepository = worldRepository;
@@ -58,7 +61,8 @@ namespace Noctaris.Services.CampaignService
                 Description = campaignDto.Description,
                 GameSystemKey = !string.IsNullOrEmpty(campaignDto.GameSystemKey) ? campaignDto.GameSystemKey : "simple-jdr",
             };
-
+            // Hidden, deprecated, code-less or unknown systems are not offered: the screen filters, the server decides.
+            await _gameSystems.EnsureOfferableAsync(campaign.GameSystemKey);
             var world = await _worldRepository.FetchWorldByIdAsync(campaignDto.World.Id)
                 ?? throw new AppException("Cet univers n'existe pas.", 404);
 
@@ -96,8 +100,9 @@ namespace Noctaris.Services.CampaignService
             campaign.Tags = campaignDto.Tags ?? string.Empty;
             campaign.IsPublic = campaignDto.IsPublic;
             campaign.CoverId = campaignDto.CoverMediaFileId;
-            if (!string.IsNullOrEmpty(campaignDto.GameSystemKey))
-                campaign.GameSystemKey = campaignDto.GameSystemKey;
+            // The sheets follow the system chosen at creation: it cannot change afterwards.
+            if (!string.IsNullOrEmpty(campaignDto.GameSystemKey) && campaignDto.GameSystemKey != campaign.GameSystemKey)
+                throw new AppException("Le système de jeu d'une campagne ne peut pas être changé.", 400);
             await _campaignRepository.UpdateCampaignAsync(campaign);
         }
 

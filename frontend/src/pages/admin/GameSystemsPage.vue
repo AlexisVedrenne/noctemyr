@@ -1,262 +1,208 @@
 <template>
   <q-page class="gamesystems-page">
     <div class="page-orb page-orb--a" />
-    <div class="page-orb page-orb--b" />
 
-    <!-- Hero -->
-    <section class="hero-section">
-      <div class="hero-orb hero-orb--1" />
-      <div class="hero-orb hero-orb--2" />
-      <div class="hero-orb hero-orb--3" />
-      <div class="hero-content">
-        <div class="hero-nav">
-          <q-btn flat dense round icon="mdi-arrow-left" color="grey-4" :to="{ name: 'admin' }" />
-          <span class="hero-eyebrow">Administration</span>
-        </div>
-        <h1 class="hero-title">Systèmes de jeu</h1>
-        <p class="hero-subtitle">Configurez la visibilité, l'ordre et les métadonnées des systèmes disponibles.</p>
-        <div v-if="!loading" class="hero-stats">
-          <div class="hero-stat">
-            <span class="hero-stat-value">{{ store.systems.length }}</span>
-            <span class="hero-stat-label">systèmes</span>
-          </div>
-          <div class="hero-stat-sep" />
-          <div class="hero-stat">
-            <span class="hero-stat-value">{{ visibleCount }}</span>
-            <span class="hero-stat-label">visibles</span>
-          </div>
-          <div class="hero-stat-sep" />
-          <div class="hero-stat">
-            <span class="hero-stat-value">{{ implementedCount }}</span>
-            <span class="hero-stat-label">implémentés</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Content -->
-    <div class="content-area">
-      <div class="section-header">
-        <q-icon name="mdi-dice-d20-outline" size="20px" color="primary" style="opacity: 0.75" />
-        <span class="section-title">Systèmes enregistrés</span>
-      </div>
-
-      <div v-if="loading" class="loading-state">
-        <q-spinner-dots size="40px" color="primary" />
-      </div>
-
-      <div v-else-if="sortedSystems.length > 0" class="systems-list">
-        <div
-          v-for="sys in sortedSystems"
-          :key="sys.id"
-          class="sys-row"
-          :class="{ 'sys-row--deprecated': sys.isDeprecated }"
-        >
-          <!-- Identité -->
-          <div class="sys-identity">
-            <div class="sys-icon-wrap">
-              <q-icon v-if="!sys.iconUrl" name="mdi-dice-d20-outline" size="22px" />
-              <img v-else :src="sys.iconUrl" class="sys-icon-img" />
-            </div>
-            <div class="sys-info">
-              <div class="sys-label">{{ sys.label }}</div>
-              <div class="sys-key">{{ sys.key }}</div>
-            </div>
-          </div>
-
-          <!-- Badges -->
-          <div class="sys-badges">
-            <span v-if="sys.hasImplementation" class="badge badge--success">
-              <q-icon name="mdi-check-circle" size="12px" />
-              implémenté
-            </span>
-            <span v-else class="badge badge--warning">
-              <q-icon name="mdi-alert-circle-outline" size="12px" />
-              non implémenté
-            </span>
-            <span v-if="sys.isDeprecated" class="badge badge--muted">
-              <q-icon name="mdi-archive-outline" size="12px" />
-              déprécié
-            </span>
-          </div>
-
-          <!-- Contrôles -->
-          <div class="sys-controls">
-            <q-toggle
-              :model-value="sys.isVisible"
-              label="Visible"
-              color="primary"
-              size="sm"
-              :disable="updating === sys.id"
-              @update:model-value="(v) => patchField(sys, 'isVisible', v)"
-            />
-            <q-toggle
-              :model-value="sys.isDeprecated"
-              label="Déprécié"
-              color="warning"
-              size="sm"
-              :disable="updating === sys.id"
-              @update:model-value="(v) => patchField(sys, 'isDeprecated', v)"
-            />
-          </div>
-
-          <!-- Action -->
-          <div class="sys-actions">
-            <q-btn
-              flat round dense
-              icon="mdi-pencil-outline"
-              color="primary"
-              size="sm"
-              :loading="updating === sys.id"
-              @click="openEdit(sys)"
-            >
-              <q-tooltip>Modifier les métadonnées</q-tooltip>
-            </q-btn>
-          </div>
-        </div>
-      </div>
-
-      <div v-else class="empty-state">
-        <div class="empty-icon">
-          <q-icon name="mdi-dice-d20-outline" size="28px" />
-        </div>
-        <p class="empty-text">Aucun système enregistré</p>
-        <p class="empty-sub">Les systèmes sont déclarés dans le code backend.</p>
+    <!-- Back + header (same as the other admin sub-pages) -->
+    <div class="page-header">
+      <q-btn
+        flat dense round
+        icon="mdi-arrow-left"
+        color="primary"
+        :to="{ name: 'admin' }"
+        :aria-label="t('admin.backToAdmin')"
+        class="q-mr-sm"
+      >
+        <q-tooltip>{{ t('admin.backToAdmin') }}</q-tooltip>
+      </q-btn>
+      <div class="page-heading">
+        <div class="page-eyebrow">{{ t('admin.home.title') }}</div>
+        <h1 class="page-title">{{ t('admin.gameSystems.title') }}</h1>
+        <p class="page-subtitle">{{ t('admin.gameSystems.subtitle') }}</p>
       </div>
     </div>
 
-    <!-- Dialog édition -->
-    <q-dialog v-model="dialog" persistent>
-      <div class="gs-dialog">
-        <div class="header-bar" />
-        <div class="dialog-header">
-          <div class="header-icon"><q-icon name="mdi-dice-d20-outline" size="16px" /></div>
-          <div class="header-title">{{ editing?.label }}</div>
-          <q-btn flat round dense icon="mdi-close" size="sm" color="grey-4" v-close-popup />
-        </div>
-        <div class="dialog-body">
-          <q-input
-            v-model="form.description"
-            label="Description"
-            type="textarea"
-            outlined dark color="primary"
-            autogrow
-            class="dialog-input"
-          />
-          <q-input
-            v-model="form.iconUrl"
-            label="URL icône"
-            outlined dense dark color="primary"
-            class="dialog-input"
-          >
-            <template #prepend>
-              <q-icon name="mdi-image-outline" color="primary" size="18px" />
-            </template>
-          </q-input>
-          <!-- TipTap rules editor -->
-          <div class="rules-editor-wrap">
-            <div class="rules-editor-label">Contenu des règles</div>
-            <div v-if="rulesEditor" class="tiptap-toolbar">
-              <button
-                v-for="a in toolbarActions" :key="a.icon"
-                type="button"
-                class="toolbar-btn"
-                :class="{ active: a.active?.() }"
-                :title="a.label"
-                @click="a.command()"
-              >
-                <q-icon :name="a.icon" size="15px" />
-              </button>
-            </div>
-            <editor-content v-if="rulesEditor" :editor="rulesEditor" class="tiptap-editor" />
+    <div v-if="loading" class="loading-state">
+      <q-spinner-dots size="40px" color="primary" />
+    </div>
+
+    <div v-else-if="loadError" class="empty-state" role="alert">
+      <q-icon name="mdi-alert-circle-outline" size="40px" color="negative" />
+      <p>{{ loadError }}</p>
+      <q-btn unelevated no-caps color="primary" icon="mdi-refresh" :label="t('admin.gameSystems.retry')" @click="load" />
+    </div>
+
+    <ol v-else-if="sortedSystems.length > 0" class="systems-list">
+      <li
+        v-for="(sys, index) in sortedSystems"
+        :key="sys.id"
+        class="sys-row"
+        :class="{ 'sys-row--off': !offered(sys) }"
+      >
+        <div class="sys-identity">
+          <div class="sys-icon-wrap" aria-hidden="true">
+            <img v-if="sys.iconUrl" :src="sys.iconUrl" class="sys-icon-img" alt="" />
+            <q-icon v-else name="mdi-dice-d20-outline" size="22px" />
+          </div>
+          <div class="sys-info">
+            <h2 class="sys-label">{{ sys.label }}</h2>
+            <div class="sys-key">{{ sys.key }}</div>
           </div>
         </div>
-        <div class="dialog-footer">
-          <button class="btn-cancel" @click="dialog = false">Annuler</button>
-          <q-btn
-            unelevated no-caps
-            label="Enregistrer"
-            class="btn-submit"
-            :loading="saving"
-            @click="save"
+
+        <p class="sys-status" :class="`sys-status--${status(sys)}`">
+          <q-icon :name="STATUS_ICON[status(sys)]" size="16px" />
+          {{ t(`admin.gameSystems.status.${status(sys)}`) }}
+        </p>
+
+        <div class="sys-controls">
+          <q-toggle
+            :model-value="sys.isVisible"
+            :label="t('admin.gameSystems.offered')"
+            color="primary"
+            :disable="updating === sys.id || (!sys.hasImplementation && !sys.isVisible)"
+            @update:model-value="(v: boolean) => patchField(sys, 'isVisible', v)"
+          />
+          <q-toggle
+            :model-value="sys.isDeprecated"
+            :label="t('admin.gameSystems.deprecated')"
+            color="warning"
+            :disable="updating === sys.id"
+            @update:model-value="(v: boolean) => patchField(sys, 'isDeprecated', v)"
           />
         </div>
-      </div>
-    </q-dialog>
+
+        <div class="sys-actions">
+          <q-btn
+            flat dense round
+            icon="mdi-arrow-up"
+            color="primary"
+            :disable="index === 0 || reordering"
+            :aria-label="t('admin.gameSystems.moveUp', { name: sys.label })"
+            @click="move(index, -1)"
+          >
+            <q-tooltip>{{ t('admin.gameSystems.moveUpShort') }}</q-tooltip>
+          </q-btn>
+          <q-btn
+            flat dense round
+            icon="mdi-arrow-down"
+            color="primary"
+            :disable="index === sortedSystems.length - 1 || reordering"
+            :aria-label="t('admin.gameSystems.moveDown', { name: sys.label })"
+            @click="move(index, 1)"
+          >
+            <q-tooltip>{{ t('admin.gameSystems.moveDownShort') }}</q-tooltip>
+          </q-btn>
+          <q-btn
+            flat dense no-caps
+            color="primary"
+            icon="mdi-pencil-outline"
+            :label="t('common.tooltipEdit')"
+            :aria-label="t('admin.gameSystems.editAria', { name: sys.label })"
+            @click="openEdit(sys)"
+          />
+        </div>
+      </li>
+    </ol>
+
+    <div v-else class="empty-state">
+      <q-icon name="mdi-dice-d20-outline" size="40px" color="grey-6" />
+      <p>{{ t('admin.gameSystems.empty') }}</p>
+    </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { EditorContent } from '@tiptap/vue-3';
-import { useRichTextEditor } from 'src/composables/useRichTextEditor';
-import { markdownToHtml } from 'src/utils/markdownToHtml';
+import { useQuasar } from 'quasar';
+import { useI18n } from 'vue-i18n';
 import { GameSystemStore } from 'src/stores/gameSystem';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import GameSystemDialog from 'src/components/admin/GameSystemDialog.vue';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 
+type Status = 'offered' | 'hidden' | 'deprecated' | 'noCode';
+const STATUS_ICON: Record<Status, string> = {
+  offered: 'mdi-check-circle-outline',
+  hidden: 'mdi-eye-off-outline',
+  deprecated: 'mdi-archive-outline',
+  noCode: 'mdi-code-tags',
+};
+
+const $q = useQuasar();
+const { t } = useI18n();
 const store = GameSystemStore();
 const loading = ref(false);
+const loadError = ref('');
 const updating = ref<string | null>(null);
-const dialog = ref(false);
-const saving = ref(false);
-const editing = ref<GameSystemDto | null>(null);
+const reordering = ref(false);
 
-const form = ref({
-  description: null as string | null,
-  iconUrl: null as string | null,
-});
+const sortedSystems = computed(() => [...store.systems].sort((a, b) => a.sortOrder - b.sortOrder));
 
-const visibleCount = computed(() => store.systems.filter((s) => s.isVisible).length);
-const implementedCount = computed(() => store.systems.filter((s) => s.hasImplementation).length);
-const sortedSystems = computed(() =>
-  [...store.systems].sort((a, b) => a.sortOrder - b.sortOrder)
-);
-
-const { editor: rulesEditor, toolbarActions } = useRichTextEditor({ headings: true, spellcheck: false });
-
+function offered(sys: GameSystemDto): boolean {
+  return sys.isVisible && !sys.isDeprecated && sys.hasImplementation;
+}
+function status(sys: GameSystemDto): Status {
+  if (!sys.hasImplementation) return 'noCode';
+  if (sys.isDeprecated) return 'deprecated';
+  return sys.isVisible ? 'offered' : 'hidden';
+}
 
 async function patchField(sys: GameSystemDto, field: 'isVisible' | 'isDeprecated', value: boolean) {
   updating.value = sys.id;
-  await store.update(sys.id, {
-    description: sys.description,
-    rulesContent: sys.rulesContent,
-    iconUrl: sys.iconUrl,
-    configJson: sys.configJson,
-    isVisible: field === 'isVisible' ? value : sys.isVisible,
-    isDeprecated: field === 'isDeprecated' ? value : sys.isDeprecated,
-    sortOrder: sys.sortOrder,
-  });
-  updating.value = null;
+  try {
+    await store.update(sys.id, {
+      description: sys.description,
+      rulesContent: sys.rulesContent,
+      iconUrl: sys.iconUrl,
+      configJson: sys.configJson,
+      isVisible: field === 'isVisible' ? value : sys.isVisible,
+      isDeprecated: field === 'isDeprecated' ? value : sys.isDeprecated,
+      sortOrder: sys.sortOrder,
+    });
+  } catch (error: unknown) {
+    // The toggle shows the store value, which did not change: it springs back by itself.
+    notify.errorNotify(apiErrorMessage(error));
+  } finally {
+    updating.value = null;
+  }
+}
+
+async function move(index: number, delta: -1 | 1) {
+  const ids = sortedSystems.value.map((s) => s.id);
+  const target = index + delta;
+  const moved = ids[index];
+  const other = ids[target];
+  if (moved === undefined || other === undefined) return;
+  ids[index] = other;
+  ids[target] = moved;
+  reordering.value = true;
+  try {
+    await store.reorder(ids);
+  } catch (error: unknown) {
+    notify.errorNotify(apiErrorMessage(error));
+  } finally {
+    reordering.value = false;
+  }
 }
 
 function openEdit(sys: GameSystemDto) {
-  editing.value = sys;
-  form.value = { description: sys.description, iconUrl: sys.iconUrl };
-  rulesEditor.value?.commands.setContent(markdownToHtml(sys.rulesContent));
-  dialog.value = true;
+  $q.dialog({ component: GameSystemDialog, componentProps: { system: sys } });
 }
 
-async function save() {
-  if (!editing.value) return;
-  saving.value = true;
-  await store.update(editing.value.id, {
-    description: form.value.description,
-    rulesContent: rulesEditor.value?.getHTML() ?? null,
-    iconUrl: form.value.iconUrl,
-    configJson: editing.value.configJson,
-    isVisible: editing.value.isVisible,
-    isDeprecated: editing.value.isDeprecated,
-    sortOrder: editing.value.sortOrder,
-  });
-  saving.value = false;
-  dialog.value = false;
-}
-
-onMounted(async () => {
+async function load() {
   loading.value = true;
-  await store.fetchAllAdmin();
-  loading.value = false;
-});
+  loadError.value = '';
+  try {
+    await store.fetchAllAdmin();
+  } catch (error: unknown) {
+    loadError.value = apiErrorMessage(error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
 </script>
 
 <style scoped>
@@ -265,532 +211,98 @@ onMounted(async () => {
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   overflow: hidden;
 }
 
-/* Orbes page */
 .page-orb {
-  position: fixed;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
+  position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
 }
 .page-orb--a {
-  top: 30%;
-  right: -100px;
-  width: 480px;
-  height: 380px;
-  background: radial-gradient(ellipse, rgba(20, 184, 166, 0.06) 0%, transparent 70%);
-}
-.page-orb--b {
-  bottom: 10%;
-  left: 5%;
-  width: 320px;
-  height: 260px;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
+  top: 20%; right: -100px; width: 400px; height: 320px;
+  background: radial-gradient(ellipse, rgba(20, 184, 166, 0.07) 0%, transparent 70%);
 }
 
-/* Hero */
-.hero-section {
-  position: relative;
-  background: linear-gradient(135deg, #1A1542 0%, #0D2B2A 45%, #1E1B4B 100%);
-  border-radius: 20px;
-  padding: 48px 52px 44px;
-  overflow: hidden;
-  z-index: 1;
+.page-header {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 4px;
 }
-.hero-orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
+.page-heading { flex: 1; min-width: 0; }
+.page-eyebrow {
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.1em; color: #6B7280; line-height: 1;
 }
-.hero-orb--1 {
-  top: -60px; right: -80px;
-  width: 280px; height: 220px;
-  background: radial-gradient(ellipse, rgba(20, 184, 166, 0.30) 0%, transparent 70%);
+.page-title {
+  font-family: 'Gloock', serif; font-size: 1.8rem; font-weight: 400;
+  color: #1E1B4B; margin: 2px 0 0; line-height: 1.2;
 }
-.hero-orb--2 {
-  bottom: -40px; left: 30%;
-  width: 200px; height: 160px;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.22) 0%, transparent 70%);
-}
-.hero-orb--3 {
-  top: 10px; left: -40px;
-  width: 160px; height: 120px;
-  background: radial-gradient(ellipse, rgba(245, 158, 11, 0.07) 0%, transparent 70%);
-}
+.page-subtitle { margin: 4px 0 0; font-family: 'Inter', sans-serif; font-size: 13px; color: #4B5563; }
 
-.hero-content { position: relative; z-index: 1; }
+.loading-state { display: flex; justify-content: center; padding: 48px; }
 
-.hero-nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.hero-eyebrow {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
-}
-.hero-title {
-  font-family: 'Gloock', serif;
-  font-size: 2.6rem;
-  font-weight: 400;
-  background: linear-gradient(135deg, #14B8A6 0%, #6366F1 55%, #A78BFA 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin: 0 0 10px;
-  line-height: 1.2;
-}
-.hero-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  color: rgba(165, 180, 252, 0.65);
-  margin: 0 0 28px;
-}
-.hero-stats {
-  display: flex;
-  align-items: center;
-}
-.hero-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 24px 0 0;
-}
-.hero-stat-value {
-  font-family: 'Inter', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  color: #EEF2FF;
-  line-height: 1;
-}
-.hero-stat-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.60);
-}
-.hero-stat-sep {
-  width: 1px;
-  height: 36px;
-  background: rgba(165, 180, 252, 0.16);
-  margin: 0 24px 0 0;
-  flex-shrink: 0;
-}
-
-/* Content area */
-.content-area {
-  position: relative;
-  z-index: 1;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.70);
-  box-shadow:
-    0 2px 12px rgba(99, 102, 241, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  border-radius: 20px;
-  padding: 24px 28px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.section-title {
-  font-family: 'Gloock', serif;
-  font-size: 19px;
-  color: #1E1B4B;
-}
-
-/* Loading */
-.loading-state {
-  display: flex;
-  justify-content: center;
-  padding: 40px;
-}
-
-/* Systems list */
 .systems-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  position: relative; z-index: 1;
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 10px;
 }
 
 .sys-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(180px, 1.4fr) auto auto;
   align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.60);
-  box-shadow:
-    0 2px 8px rgba(99, 102, 241, 0.04),
-    0 0 0 1px rgba(99, 102, 241, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  border-radius: 14px;
-  transition: all 150ms cubic-bezier(0.25, 0.8, 0.5, 1);
-}
-.sys-row:hover {
-  border-color: rgba(99, 102, 241, 0.18);
-  box-shadow:
-    0 4px 16px rgba(99, 102, 241, 0.08),
-    0 0 0 1px rgba(99, 102, 241, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  transform: translateY(-1px);
-}
-.sys-row--deprecated {
-  opacity: 0.55;
-}
-
-/* Identité */
-.sys-identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 230px;
-}
-.sys-icon-wrap {
-  width: 44px;
-  height: 44px;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(99, 102, 241, 0.10);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.05);
   border-radius: 12px;
-  flex-shrink: 0;
-  background: rgba(20, 184, 166, 0.10);
-  border: 1px solid rgba(20, 184, 166, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #14B8A6;
 }
-.sys-icon-img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-}
-.sys-label {
-  font-family: 'Gloock', serif;
-  font-size: 15px;
-  color: #1E1B4B;
-  line-height: 1.3;
-}
-.sys-key {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: #9CA3AF;
-  margin-top: 3px;
-}
+.sys-row--off { background: rgba(243, 244, 246, 0.9); }
 
-/* Badges */
-.sys-badges {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  min-width: 190px;
+.sys-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sys-icon-wrap {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 184, 166, 0.10); border: 1px solid rgba(20, 184, 166, 0.25); color: #0F766E;
 }
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  border: 1px solid;
-}
-.badge--success {
-  background: rgba(16, 185, 129, 0.10);
-  border-color: rgba(16, 185, 129, 0.25);
-  color: #059669;
-}
-.badge--warning {
-  background: rgba(245, 158, 11, 0.10);
-  border-color: rgba(245, 158, 11, 0.25);
-  color: #D97706;
-}
-.badge--muted {
-  background: rgba(107, 114, 128, 0.08);
-  border-color: rgba(107, 114, 128, 0.18);
-  color: #9CA3AF;
-}
+.sys-icon-img { width: 100%; height: 100%; object-fit: contain; }
+.sys-info { min-width: 0; }
+.sys-label { margin: 0; font-family: 'Gloock', serif; font-size: 16px; font-weight: 400; color: #1E1B4B; line-height: 1.3; }
+.sys-key { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6B7280; }
 
-/* Contrôles */
-.sys-controls {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex: 1;
+.sys-status {
+  margin: 0; display: flex; align-items: flex-start; gap: 6px;
+  font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.4; color: #4B5563;
 }
+.sys-status .q-icon { margin-top: 1px; flex-shrink: 0; }
+.sys-status--offered { color: #047857; }
+.sys-status--deprecated { color: #92400E; }
+.sys-status--noCode { color: #B91C1C; }
 
-/* Toggle labels visibles sur fond blanc */
-.sys-row :deep(.q-toggle__label) {
-  color: #6B7280;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-}
+.sys-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+/* Off state readable on a light card (Quasar draws it in the text colour at low opacity). */
+.sys-controls :deep(.q-toggle__label) { font-family: 'Inter', sans-serif; font-size: 13px; color: #1E1B4B; }
+.sys-controls :deep(.q-toggle__inner--falsy) { color: #6B7280; }
+.sys-controls :deep(.q-toggle__inner--falsy .q-toggle__track) { opacity: 0.45; }
+.sys-controls :deep(.q-toggle__inner--falsy .q-toggle__thumb::after) { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
 
-/* Action */
-.sys-actions {
-  flex-shrink: 0;
-}
+.sys-actions { display: flex; align-items: center; gap: 4px; }
 
-/* Empty */
 .empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 52px 24px;
-}
-.empty-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(99, 102, 241, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9CA3AF;
-  margin-bottom: 4px;
-}
-.empty-text {
-  font-family: 'Gloock', serif;
-  font-size: 16px;
-  color: #6B7280;
-  margin: 0;
-}
-.empty-sub {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #9CA3AF;
-  margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 48px 16px; color: #4B5563; font-family: 'Inter', sans-serif; font-size: 14px; text-align: center;
 }
 
-/* Dialog */
-.gs-dialog {
-  width: 700px;
-  max-width: 96vw;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.88);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
+@media (max-width: 1023px) {
+  .sys-row { grid-template-columns: 1fr auto; }
+  .sys-status { grid-column: 1 / -1; }
+  .sys-controls { grid-column: 1; }
+  .sys-actions { grid-column: 2; grid-row: 3; align-self: end; }
 }
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #14B8A6 0%, #6366F1 55%, #A78BFA 100%);
-  flex-shrink: 0;
-}
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(20, 184, 166, 0.15);
-  border: 1px solid rgba(20, 184, 166, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #14B8A6;
-}
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-}
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.dialog-input :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-}
-.dialog-input :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-}
-.dialog-input :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: rgba(99, 102, 241, 0.55);
-  border-radius: 8px;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-}
-.dialog-input :deep(.q-field__label) {
-  color: rgba(165, 180, 252, 0.55);
-  font-family: 'Inter', sans-serif;
-}
-.dialog-input :deep(.q-field__native),
-.dialog-input :deep(.q-field__input) {
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-}
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-}
-.btn-cancel:hover {
-  color: rgba(165, 180, 252, 0.90);
-  background: rgba(255, 255, 255, 0.05);
-}
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-}
-.btn-submit:hover:not([disabled]) {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
-}
-
-/* TipTap rules editor */
-.rules-editor-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
-}
-.rules-editor-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px 6px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
-.tiptap-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 6px 8px;
-  background: rgba(99, 102, 241, 0.06);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
-.toolbar-btn {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.55);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.toolbar-btn:hover {
-  background: rgba(99, 102, 241, 0.15);
-  color: #A78BFA;
-}
-.toolbar-btn.active {
-  background: rgba(99, 102, 241, 0.20);
-  color: #818CF8;
-}
-.tiptap-editor {
-  min-height: 180px;
-  max-height: 320px;
-  overflow-y: auto;
-  padding: 12px 14px;
-}
-.tiptap-editor :deep(.ProseMirror) {
-  outline: none;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #EEF2FF;
-  min-height: 160px;
-}
-.tiptap-editor :deep(.ProseMirror p) { margin: 0 0 0.8em; }
-.tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
-.tiptap-editor :deep(.ProseMirror h1) {
-  font-family: 'Gloock', serif;
-  font-size: 1.25rem;
-  color: #EEF2FF;
-  margin: 0.8em 0 0.4em;
-}
-.tiptap-editor :deep(.ProseMirror h2) {
-  font-family: 'Gloock', serif;
-  font-size: 1.05rem;
-  color: #C4B5FD;
-  margin: 0.7em 0 0.3em;
-}
-.tiptap-editor :deep(.ProseMirror strong) { color: #EEF2FF; font-weight: 700; }
-.tiptap-editor :deep(.ProseMirror em) { color: #FBBF24; font-style: italic; }
-.tiptap-editor :deep(.ProseMirror ul),
-.tiptap-editor :deep(.ProseMirror ol) { padding-left: 1.5rem; margin: 0.5em 0; }
-.tiptap-editor :deep(.ProseMirror li) { margin: 0.2em 0; }
-.tiptap-editor :deep(.ProseMirror blockquote) {
-  border-left: 3px solid rgba(99, 102, 241, 0.50);
-  padding-left: 12px;
-  color: rgba(165, 180, 252, 0.70);
-  margin: 0.6em 0;
-}
-.tiptap-editor :deep(.ProseMirror hr) {
-  border: none;
-  border-top: 1px solid rgba(167, 139, 250, 0.20);
-  margin: 1em 0;
-}
-.tiptap-editor :deep(.ProseMirror .is-editor-empty:first-child::before) {
-  content: attr(data-placeholder);
-  color: rgba(165, 180, 252, 0.28);
-  pointer-events: none;
-  float: left;
-  height: 0;
+@media (max-width: 599px) {
+  .gamesystems-page { padding: 12px; gap: 14px; }
+  .sys-row { grid-template-columns: 1fr; padding: 14px; }
+  .sys-controls, .sys-actions { grid-column: 1; grid-row: auto; }
+  .sys-actions { justify-content: flex-end; }
 }
 </style>

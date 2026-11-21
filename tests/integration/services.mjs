@@ -392,8 +392,8 @@ check('Campaign invite: joiner added once, as Player', rows.length === 1, JSON.s
 
 // ---------- game systems ----------
 const pub = await must('GET', '/gamesystems', player.token);
-check('Game systems: public list hides invisible/deprecated, sorted',
-  Array.isArray(pub) && pub.length > 0 && pub.every((g) => g.isVisible && !g.isDeprecated)
+check('Game systems: public list sorted, with flags',
+  Array.isArray(pub) && pub.length > 0 && pub.every((g) => typeof g.isVisible === 'boolean' && typeof g.isDeprecated === 'boolean')
   && pub.every((g, i) => i === 0 || pub[i - 1].sortOrder <= g.sortOrder));
 check('Game systems: simple-jdr has an implementation', pub.some((g) => g.key === 'simple-jdr' && g.hasImplementation === true));
 check('Game systems: admin list refused to non-SuperAdmin (403)',
@@ -410,10 +410,30 @@ const hidden = await http('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ 
 check('Game systems: update returns the new values',
   hidden.status === 200 && hidden.data.isVisible === false && hidden.data.description === `sv-${run}` && hidden.data.key === gs.key
   && hidden.data.hasImplementation === gs.hasImplementation, JSON.stringify(hidden.data));
-check('Game systems: hidden one leaves the public list',
-  !(await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id)
-  && (await must('GET', '/gamesystems/admin', admin.token)).some((g) => g.id === gs.id && g.description === `sv-${run}`));
+// Campaigns already using it must still find it: the public list keeps it, flagged.
+check('Game systems: hidden one stays in the public list, flagged',
+  (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.isVisible === false));
+const campBody = (key) => ({ name: `SvSys-${run}`, description: '', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: key });
+check('Game systems: campaign with a hidden system refused (400)', (await st('POST', '/campaign', gm.token, campBody(gs.key))) === 400);
 await must('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({}));
+check('Game systems: campaign with an unknown system refused (400)', (await st('POST', '/campaign', gm.token, campBody('nope-' + run))) === 400);
+const deprecated = await http('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ isDeprecated: true }));
+check('Game systems: campaign with a deprecated system refused (400)',
+  deprecated.status === 200 && (await st('POST', '/campaign', gm.token, campBody(gs.key))) === 400);
+await must('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({}));
+const campDto = await must('GET', `/campaign/${camp.id}`, gm.token);
+const otherKey = all.find((g) => g.key !== campDto.gameSystemKey)?.key;
+check('Game systems: a campaign cannot change system (400)',
+  (await st('PUT', '/campaign', gm.token, { ...campDto, worldId: world.id, world: { id: world.id }, gameSystemKey: otherKey })) === 400);
+check('Game systems: same system on update still accepted (200)',
+  (await st('PUT', '/campaign', gm.token, { ...campDto, worldId: world.id, world: { id: world.id } })) === 200);
+check('Game systems: icon must be an http(s) address (400)', (await st('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ iconUrl: 'javascript:alert(1)' }))) === 400);
+const ids = all.map((g) => g.id);
+const gsOrder = await http('PUT', '/gamesystems/order', admin.token, { ids: [...ids].reverse() });
+check('Game systems: reorder', gsOrder.status === 200 && gsOrder.data.map((g) => g.id).join() === [...ids].reverse().join(), JSON.stringify(gsOrder.data?.map?.((g) => g.key)));
+check('Game systems: reorder needs every id (400)', (await st('PUT', '/gamesystems/order', admin.token, { ids: ids.slice(1) })) === 400);
+check('Game systems: reorder refused to non-SuperAdmin (403)', (await st('PUT', '/gamesystems/order', gm.token, { ids })) === 403);
+await must('PUT', '/gamesystems/order', admin.token, { ids });
 check('Game systems: restored', (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.description === gs.description));
 
 // ---------- combat: turn order ----------

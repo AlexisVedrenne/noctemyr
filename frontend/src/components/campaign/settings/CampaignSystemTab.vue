@@ -28,6 +28,11 @@
           />
         </div>
 
+        <div v-if="currentSystem?.isDeprecated" class="system-deprecated" role="note">
+          <q-icon name="mdi-archive-outline" size="16px" />
+          {{ $t('campaignSettings.system.deprecated') }}
+        </div>
+
         <!-- Description courte -->
         <div v-if="currentSystem?.description" class="system-description">
           {{ currentSystem.description }}
@@ -85,6 +90,19 @@ onMounted(async () => {
 .system-info {
   flex: 1;
 }
+.system-deprecated {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #FDE68A;
+  font-size: 13px;
+}
+
 .system-label {
   font-family: 'Inter', sans-serif;
   font-size: 14px;

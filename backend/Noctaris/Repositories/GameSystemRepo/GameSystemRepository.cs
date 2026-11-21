@@ -31,5 +31,19 @@ namespace Noctaris.Repositories.GameSystemRepo
             _context.GameSystemDefinitions.Update(definition);
             await _context.SaveChangesAsync();
         }
+
+        public Task<GameSystemDefinition?> FetchByKeyAsync(string key) =>
+            _context.GameSystemDefinitions.FirstOrDefaultAsync(g => g.Key == key);
+
+        public async Task UpdateOrderAsync(IReadOnlyList<Guid> orderedIds)
+        {
+            var defs = await _context.GameSystemDefinitions.ToListAsync();
+            foreach (var def in defs)
+            {
+                def.SortOrder = orderedIds.ToList().IndexOf(def.Id);
+                def.UpdatedAt = DateTime.UtcNow;
+            }
+            await _context.SaveChangesAsync();
+        }
     }
 }

@@ -8,5 +8,8 @@ namespace Noctaris.Repositories.GameSystemRepo
         Task<List<GameSystemDefinition>> FetchAllAsync(bool includeHidden);
         Task<GameSystemDefinition?> FetchByIdAsync(Guid id);
         Task UpdateAsync(GameSystemDefinition definition);
+        Task<GameSystemDefinition?> FetchByKeyAsync(string key);
+        /// <summary>Sets SortOrder = position in <paramref name="orderedIds"/> (all ids expected).</summary>
+        Task UpdateOrderAsync(IReadOnlyList<Guid> orderedIds);
     }
 }

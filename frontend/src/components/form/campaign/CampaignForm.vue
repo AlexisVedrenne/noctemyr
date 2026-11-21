@@ -253,6 +253,11 @@ const form = ref<CampaignDto>({
 
 onMounted(async () => {
   if (!gameSystemStore.loaded) await gameSystemStore.fetchAll();
+  // The default may be hidden or obsolete: start on the first system actually offered.
+  const offered = gameSystemStore.visibleSystems;
+  if (!props.campaign && offered.length && !offered.some((s) => s.key === form.value.gameSystemKey)) {
+    form.value.gameSystemKey = offered[0]?.key ?? form.value.gameSystemKey;
+  }
   if (props.campaign) {
     form.value = {
       id: props.campaign.id,

@@ -15,7 +15,8 @@ public class GameSystemController : ControllerBase
     }
 
     /// <summary>
-    /// Liste publique — systèmes visibles et non dépréciés, triés par SortOrder.
+    /// Liste publique — tous les systèmes avec leurs indicateurs, triés par SortOrder
+    /// (les écrans ne proposent que les visibles non dépréciés à la création).
     /// </summary>
     [HttpGet]
     [Authorize]
@@ -37,6 +38,14 @@ public class GameSystemController : ControllerBase
     /// <summary>
     /// Mise à jour des métadonnées d'un système (admin seulement).
     /// </summary>
+    /// <summary>Nouvel ordre d'affichage : la liste complète des ids, dans l'ordre voulu.</summary>
+    [HttpPut("order")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> Reorder([FromBody] GameSystemOrderDto dto)
+    {
+        return Ok(await _gameSystems.ReorderAsync(dto.Ids));
+    }
+
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateGameSystemDefinitionDto dto)
