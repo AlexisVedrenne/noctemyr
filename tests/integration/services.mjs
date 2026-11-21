@@ -148,6 +148,18 @@ check('Admin: delete user (204)', (await st('DELETE', `/admin/users/${invitedUse
   && !(await must('GET', '/admin/users', admin.token)).some((u) => u.id === invitedUser.user.id));
 check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${missingId}`, admin.token)) === 404);
 
+// ---------- lore: a player's article about their own character ----------
+{
+  const own = (await must('POST', '/character', gm.token, { name: 'SvLoreHero', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
+  const art = await http('POST', `/world/${world.id}/lore`, player.token, { title: 'Mon passé', content: '<p>x</p>', isPublic: false, tags: [], order: 0, characterId: own.id });
+  check('Lore: player writes about their character, saved as public', art.status === 200 && art.data?.dto?.isPublic === true, JSON.stringify(art.data).slice(0, 160));
+  const mine = await must('GET', `/world/${world.id}/lore/character/${own.id}`, player.token);
+  check('Lore: the author sees their article', mine.some((a) => a.title === 'Mon passé'));
+  const gmPriv = await http('POST', `/world/${world.id}/lore`, gm.token, { title: 'Secret du MJ', content: '', isPublic: false, tags: [], order: 0, characterId: own.id });
+  check('Lore: the GM can still write a private one, hidden from the player', gmPriv.data?.dto?.isPublic === false
+    && !(await must('GET', `/world/${world.id}/lore/character/${own.id}`, player.token)).some((a) => a.title === 'Secret du MJ'));
+}
+
 // ---------- worlds: members list ----------
 check('World members: a player of the world can read them', (await st('GET', `/world/players/${world.id}`, player.token)) === 200);
 check('World members: an outsider cannot (403)', (await st('GET', `/world/players/${world.id}`, outsider.token)) === 403);

@@ -39,7 +39,7 @@ namespace Noctaris.Services.Lore
 
         public async Task<LoreArticleDto> CreateAsync(CreateLoreArticleDto dto, Guid requestingUserId)
         {
-            await CheckWritePermissionAsync(dto.WorldId, dto.CharacterId, requestingUserId);
+            var isWorldOwner = await CheckWritePermissionAsync(dto.WorldId, dto.CharacterId, requestingUserId);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
@@ -51,7 +51,9 @@ namespace Noctaris.Services.Lore
                 CharacterId = dto.CharacterId,
                 Title = dto.Title.Trim(),
                 Content = dto.Content ?? string.Empty,
-                IsPublic = dto.IsPublic,
+                // A player's article about their character is public: private lore is read by the world owner only,
+                // a private article written by a player would vanish for its own author.
+                IsPublic = isWorldOwner ? dto.IsPublic : true,
                 Tags = dto.Tags != null ? string.Join(",", dto.Tags) : string.Empty,
                 Order = dto.Order,
                 CreatedAt = DateTime.UtcNow,
@@ -70,14 +72,14 @@ namespace Noctaris.Services.Lore
             if (article.WorldId != worldId)
                 throw new AppException("Article non lié à cet univers.", 400);
 
-            await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
+            var isWorldOwner = await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
 
             article.Title = dto.Title.Trim();
             article.Content = dto.Content ?? string.Empty;
-            article.IsPublic = dto.IsPublic;
+            article.IsPublic = isWorldOwner ? dto.IsPublic : true;
             article.Tags = dto.Tags != null ? string.Join(",", dto.Tags) : string.Empty;
             article.Order = dto.Order;
 
@@ -97,7 +99,8 @@ namespace Noctaris.Services.Lore
             await _repo.DeleteAsync(article);
         }
 
-        private async Task CheckWritePermissionAsync(Guid worldId, Guid? characterId, Guid userId)
+        /// <summary>Throws 403 unless the user may write here; returns whether they own the world (only they write private lore).</summary>
+        private async Task<bool> CheckWritePermissionAsync(Guid worldId, Guid? characterId, Guid userId)
         {
             var world = await _worldRepo.FetchWorldByIdAsync(worldId)
                 ?? throw new AppException("Univers introuvable.", 404);
@@ -109,13 +112,14 @@ namespace Noctaris.Services.Lore
                 var character = await _characterRepo.FetchCharacterByIdAsync(characterId.Value)
                     ?? throw new AppException("Personnage introuvable.", 404);
 
-                if (character.Owner?.Id == userId) return;                                  // propriétaire du perso → OK
-                if (isWorldOwner && character.Campaign?.WorldId == worldId) return;    // MJ du monde → OK
+                if (isWorldOwner && character.Campaign?.WorldId == worldId) return true;   // MJ du monde → OK
+                if (character.Owner?.Id == userId) return isWorldOwner;                   // propriétaire du perso → OK
                 throw new AppException("Accès refusé.", 403);
             }
 
             if (!isWorldOwner)
                 throw new AppException("Accès refusé.", 403);
+            return true;
         }
 
         private static LoreArticleDto ToDto(LoreArticle a) => new()

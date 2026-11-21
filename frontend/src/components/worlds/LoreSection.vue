@@ -27,7 +27,7 @@
       </div>
       <div class="empty-text">
         <div class="empty-title">{{ $t('lore.section.emptyTitle') }}</div>
-        <div class="empty-sub" v-if="isOwner">{{ $t('lore.section.emptySubOwner') }}</div>
+        <div class="empty-sub" v-if="isOwner">{{ characterId ? $t('lore.section.emptySubCharacter') : $t('lore.section.emptySubOwner') }}</div>
       </div>
       <q-btn v-if="isOwner" no-caps unelevated icon="edit" :label="$t('lore.section.writeFirstBtn')" class="btn-add" @click="openCreate" />
     </div>
@@ -99,6 +99,7 @@
     <LoreArticleEditor
       v-if="dialogOpen"
       :initial="editingArticle"
+      :allow-private="allowPrivate ?? isOwner"
       @save="onSave"
       @cancel="dialogOpen = false"
     />
@@ -114,11 +115,14 @@ import LoreArticleEditor from './LoreArticleEditor.vue';
 import LoreArticleViewer from './LoreArticleViewer.vue';
 import dialog from 'src/plugin/dialog';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   worldId: string;
+  /** May write here (world owner, or owner of the character). */
   isOwner: boolean;
-  characterId?: string;
-}>();
+  characterId?: string | undefined;
+  /** May write private articles (world owner only; a player's articles are public). Defaults to isOwner. */
+  allowPrivate?: boolean | undefined;
+}>(), { characterId: undefined, allowPrivate: undefined });
 
 const { t } = useI18n();
 const loreStore = LoreStore();

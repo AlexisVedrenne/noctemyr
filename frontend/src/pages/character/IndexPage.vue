@@ -62,7 +62,11 @@
             v-for="character in group.characters"
             :key="character.id"
             class="char-card"
+            role="button"
+            tabindex="0"
+            :aria-label="$t('character.page.open', { name: character.name })"
             @click="openCharacter(character, group.worldId)"
+            @keydown.enter="openCharacter(character, group.worldId)"
           >
             <div class="char-portrait">
               <img
@@ -78,6 +82,7 @@
               <div v-if="character.isLore" class="lore-badge">
                 <q-icon name="mdi-book-open-variant" size="11px" />
                 {{ $t('character.page.loreBadge') }}
+                <q-tooltip>{{ $t('character.page.loreBadgeTooltip') }}</q-tooltip>
               </div>
             </div>
 
@@ -101,8 +106,15 @@
             <q-icon name="mdi-arrow-left" size="18px" />
             {{ $t('common.back') }}
           </button>
-          <div class="topbar-title">{{ activeCharacter?.name }}</div>
-          <div style="width: 80px" />
+          <q-btn
+            v-if="activeCharacter?.campaign?.id"
+            unelevated rounded no-caps dense
+            color="primary"
+            icon="mdi-play"
+            class="topbar-play"
+            :label="$t('character.page.openGame')"
+            :to="{ name: 'gameCampaign', params: { id: activeCharacter.campaign.id } }"
+          />
         </div>
 
         <div class="detail-scroll">
@@ -134,10 +146,12 @@
           </div>
 
           <div class="detail-lore">
+            <!-- Every character here is the user's: they may write about it; private lore stays the world owner's -->
             <LoreSection
               v-if="activeCharacter && activeWorldId"
               :worldId="activeWorldId"
               :isOwner="true"
+              :allowPrivate="ownsWorld(activeWorldId)"
               :characterId="activeCharacter.id"
             />
             <div v-else-if="activeCharacter && !activeWorldId" class="no-world-warn">
@@ -157,6 +171,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
+import { WorldStore } from 'src/stores/world';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
@@ -169,6 +184,8 @@ interface WorldGroup {
 
 const { t } = useI18n();
 const characterStore = CharacterStore();
+const worldStore = WorldStore();
+const ownsWorld = (worldId: string) => worldStore.ownedWorlds.some((w) => w.id === worldId);
 const loading = ref(true);
 const detailOpen = ref(false);
 const activeCharacter = ref<CharacterDto | null>(null);
@@ -183,9 +200,9 @@ onMounted(async () => {
 const groups = computed<WorldGroup[]>(() => {
   const map = new Map<string, WorldGroup>();
   for (const char of characterStore.ownedCharacters) {
+    // A character whose world is unknown is listed under "No world" (it was silently left out).
     const worldId = char.campaign?.worldId ?? char.campaign?.world?.id ?? '';
-    const worldName = char.campaign?.world?.name ?? char.campaign?.name ?? t('character.page.unknownWorld');
-    if (!worldId) continue;
+    const worldName = worldId ? (char.campaign?.world?.name ?? char.campaign?.name ?? t('character.page.unknownWorld')) : t('character.page.noWorldGroup');
     if (!map.has(worldId)) map.set(worldId, { worldId, worldName, characters: [] });
     map.get(worldId)!.characters.push(char);
   }
@@ -283,7 +300,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
   margin: 0 0 12px;
 }
 
@@ -300,7 +317,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
 .hero-subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 15px;
-  color: rgba(165, 180, 252, 0.60);
+  color: #C7D2FE;
   margin: 0 0 32px;
   line-height: 1.5;
 }
@@ -328,7 +345,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
 .hero-stat-label {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
 }
 
 .hero-stat-sep {
@@ -555,7 +572,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
   font-family: 'Inter', sans-serif;
   font-size: 13px;
   font-weight: 500;
-  color: rgba(165, 180, 252, 0.55);
+  color: #A5B4FC;
   background: none;
   border: none;
   cursor: pointer;
@@ -675,7 +692,7 @@ function openCharacter(character: CharacterDto, worldId: string) {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(165, 180, 252, 0.60);
+  color: #C7D2FE;
   font-family: 'Inter', sans-serif;
   font-size: 13px;
   padding: 20px 0;
@@ -788,5 +805,25 @@ function openCharacter(character: CharacterDto, worldId: string) {
   .topbar-back {
     min-height: 44px;
   }
+}
+
+/* The lore section is drawn for a light page: readable on the dark detail view */
+.detail-lore :deep(.section-title),
+.detail-lore :deep(.empty-title) {
+  color: #EEF2FF;
+}
+
+.detail-lore :deep(.section-sub),
+.detail-lore :deep(.empty-sub) {
+  color: #C7D2FE;
+}
+
+.topbar-play {
+  font-size: 13px;
+}
+
+.char-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 </style>

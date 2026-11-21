@@ -14,7 +14,12 @@
 
         <div class="topbar-right">
           <!-- Visibilité -->
+          <span v-if="!allowPrivate" class="visibility-pill visibility-pill--public">
+            <q-icon name="visibility" size="14px" />
+            <span>{{ $t('lore.section.playerPublicNote') }}</span>
+          </span>
           <button
+            v-else
             type="button"
             class="visibility-pill"
             :class="{ 'visibility-pill--public': form.isPublic }"
@@ -101,9 +106,11 @@ import { useScreen } from 'src/composables/useScreen';
 
 const { isMobile } = useScreen();
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   initial?: LoreArticleDto | null;
-}>();
+  /** Only the world owner writes private lore: for a player the article is public (server rule). */
+  allowPrivate?: boolean;
+}>(), { allowPrivate: true });
 
 const emit = defineEmits<{
   save: [payload: { title: string; content: string; isPublic: boolean; tags: string[]; order: number }];
@@ -115,7 +122,7 @@ const tagInput = ref('');
 
 const form = ref({
   title: props.initial?.title ?? '',
-  isPublic: props.initial?.isPublic ?? false,
+  isPublic: props.initial?.isPublic ?? !props.allowPrivate,
   tags: [...(props.initial?.tags ?? [])] as string[],
   order: props.initial?.order ?? 0,
 });
