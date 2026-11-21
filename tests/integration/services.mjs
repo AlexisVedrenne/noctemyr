@@ -136,8 +136,23 @@ let invList = await must('GET', '/admin/invitations', admin.token);
 const inv1Row = invList.find((i) => !i.used && i.createdByPseudo === 'admin' && Math.abs(new Date(i.expiresAt) - Date.now() - 3600e3) < 120e3);
 check('Invitation: listed, unused, expires in ~1h', !!inv1Row);
 const ext = await http('PUT', `/admin/invitations/${inv1Row?.id}/extend`, admin.token);
-check('Invitation: extend to ~7 days', ext.status === 200 && Math.abs(new Date(ext.data.expiresAt) - Date.now() - 7 * 864e5) < 120e3 && ext.data.createdByPseudo === 'admin');
+check('Invitation: extend adds 7 days to the expiry (1 h left -> ~7 d 1 h)', ext.status === 200 && Math.abs(new Date(ext.data.expiresAt) - Date.now() - 7 * 864e5 - 3600e3) < 120e3 && ext.data.createdByPseudo === 'admin');
 check('Invitation: extend unknown (404)', (await st('PUT', `/admin/invitations/${missingId}/extend`, admin.token)) === 404);
+const ext2 = await http('PUT', `/admin/invitations/${inv1Row?.id}/extend`, admin.token);
+check('Invitation: extending an active one adds 7 days to its expiry', ext2.status === 200
+  && Math.abs(new Date(ext2.data.expiresAt) - new Date(ext.data.expiresAt) - 7 * 864e5) < 5e3);
+check('Invitation: list gives the token of an unused one', invList.find((i) => i.id === inv1Row?.id)?.token === inv1);
+check('Invitation: unknown role refused (400)', (await st('POST', '/auth/invitation', admin.token, { assignedRole: 'Foo', expiresInHours: 1 })) === 400);
+check('Invitation: duration out of range refused (400)',
+  (await st('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 0 })) === 400
+  && (await st('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 24 * 31 })) === 400);
+check('Invitation: invalid email refused (400)', (await st('POST', '/auth/invitation', admin.token, { email: 'not-an-email', assignedRole: 'Player', expiresInHours: 1 })) === 400);
+check('Invitation: email of an existing account refused (409)',
+  (await st('POST', '/auth/invitation', admin.token, { email: `${P('gm')}@test.local`, assignedRole: 'Player', expiresInHours: 1 })) === 409);
+// SMTP is absent in tests: the invitation is kept and the response says the mail did not leave.
+const mailed = await http('POST', '/auth/invitation', admin.token, { email: `mailfail-${run}@test.local`, assignedRole: 'Player', expiresInHours: 1 });
+check('Invitation: mail failure keeps the invitation (200, emailSent false)',
+  mailed.status === 200 && mailed.data.emailSent === false && !!mailed.data.token && mailed.data.link.includes('/#/register?token='), JSON.stringify(mailed.data));
 
 const invited = P('invited');
 const reg = { token: inv1, pseudo: invited, password: PWD, firstName: 'I', lastName: 'I' };
@@ -155,6 +170,11 @@ const c1e = await chk(inv1e);
 check('Invitation check: link with email', c1e.valid === true && c1e.hasEmail === true, JSON.stringify(c1e));
 reg.email = `${invited}@test.local`;
 check('Invitation: register', (await st('POST', '/auth/register/invitation', null, reg)) === 200);
+// An invitation whose email got taken by an account in the meantime must not create a second one.
+const invTaken = tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 1 })).link);
+sql(`UPDATE "Invitations" SET "Email" = '${P('gm')}@test.local' WHERE "Token" = '${invTaken}'`);
+check('Invitation: email taken since then (400)',
+  (await st('POST', '/auth/register/invitation', null, { ...reg, token: invTaken, pseudo: invited + 't', email: undefined })) === 400);
 check('Invitation check: used link is invalid', (await chk(inv1)).valid === false);
 check('Invitation: email already used (400)', (await st('POST', '/auth/register/invitation', null, { ...reg, token: inv1e, pseudo: invited + 'e', email: undefined })) === 200
   && (await st('POST', '/auth/register/invitation', null, { ...reg, token: tokenOf((await must('POST', '/auth/invitation', admin.token, { assignedRole: 'Player', expiresInHours: 1 })).link), pseudo: invited + 'f' })) === 400);

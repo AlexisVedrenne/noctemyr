@@ -48,10 +48,9 @@ public class AuthController : ControllerBase
     {
         var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!Guid.TryParse(userIdClaim, out var userId))
-            return Unauthorized();
+            throw new AppException("Utilisateur non identifié.", 403);
 
-        var link = await _authService.CreateInvitation(userId, dto);
-        return Ok(new { link });
+        return Ok(await _authService.CreateInvitation(userId, dto));
     }
 
     /// <summary>Lets the sign-up page say up front that a link is invalid or expired.</summary>

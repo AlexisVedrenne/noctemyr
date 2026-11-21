@@ -25,10 +25,14 @@ namespace Noctaris.Services.Auth
         private readonly IEmailService _emailService;
         private readonly IInvitationRepository _invitationRepository;
         private readonly IPasswordResetRepository _passwordResetRepository;
+        private readonly ILogger<AuthService> _logger;
+
+        private static readonly string[] InvitableRoles = ["SuperAdmin", "Admin", "Player"];
 
         public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IMapper mapper, IEmailService emailService,
-            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository)
+            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger)
         {
+            _logger = logger;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _config = config;
@@ -221,8 +225,7 @@ namespace Noctaris.Services.Auth
             };
             await _passwordResetRepository.ReplaceTokenAsync(token);
 
-            var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:9000";
-            var resetLink = $"{frontendUrl}/reset-password?token={Uri.EscapeDataString(token.Token)}";
+            var resetLink = $"{FrontendUrl()}/reset-password?token={Uri.EscapeDataString(token.Token)}";
 
             await _emailService.SendAsync(user.Email, user.Pseudo, "Réinitialisation de mot de passe", "ResetPassword", new Dictionary<string, string>{{ "{{pseudo}}", user.Pseudo },{ "{{resetLink}}", resetLink }});
         }
@@ -238,33 +241,61 @@ namespace Noctaris.Services.Auth
             await _userRepository.UpdateUserAsync(user);
         }
 
-        public async Task<string> CreateInvitation(Guid createdById, CreateInvitationDto dto)
+        public async Task<InvitationCreatedDto> CreateInvitation(Guid createdById, CreateInvitationDto dto)
         {
+            if (!InvitableRoles.Contains(dto.AssignedRole))
+                throw new AppException("Rôle inconnu.", 400);
+            if (dto.ExpiresInHours < 1 || dto.ExpiresInHours > 24 * 30)
+                throw new AppException("La durée doit être comprise entre 1 heure et 30 jours.", 400);
+
+            string? email = null;
+            if (!string.IsNullOrWhiteSpace(dto.Email))
+            {
+                email = dto.Email.Trim().ToLowerInvariant();
+                if (!System.Net.Mail.MailAddress.TryCreate(email, out var parsed) || parsed.Address != email || !email.Contains('.'))
+                    throw new AppException("Adresse email invalide.", 400);
+                if (await _userRepository.GetByEmailAsync(email) != null)
+                    throw new AppException("Un compte utilise déjà cette adresse email.", 409);
+            }
+
             var token = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
             var invitation = new Invitation
             {
                 Token = token,
-                Email = dto.Email,
+                Email = email,
                 AssignedRole = dto.AssignedRole,
                 CreatedById = createdById,
                 ExpiresAt = DateTime.UtcNow.AddHours(dto.ExpiresInHours),
             };
             await _invitationRepository.CreateAsync(invitation);
 
-            var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:9000";
-            var inviteLink = $"{frontendUrl}/register?token={Uri.EscapeDataString(token)}";
+            var inviteLink = $"{FrontendUrl()}/register?token={Uri.EscapeDataString(token)}";
 
-            if (!string.IsNullOrWhiteSpace(dto.Email))
+            // The invitation exists either way: a mail that cannot leave must not look like a failed creation
+            // (the admin would retry and create duplicates). The admin gets the link to pass on.
+            var emailSent = false;
+            if (email != null)
             {
-                await _emailService.SendAsync(dto.Email, dto.Email, "Invitation Noctaris", "Invitation", new Dictionary<string, string>
-                    {
-                        { "{{inviteLink}}", inviteLink },
-                        { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },
-                    });
+                try
+                {
+                    await _emailService.SendAsync(email, email, "Invitation Noctaris", "Invitation", new Dictionary<string, string>
+                        {
+                            { "{{inviteLink}}", inviteLink },
+                            { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },
+                        });
+                    emailSent = true;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Invitation {InvitationId}: email to the invitee could not be sent", invitation.Id);
+                }
             }
 
-            return inviteLink;
+            return new InvitationCreatedDto { Token = token, Link = inviteLink, EmailSent = emailSent };
         }
+
+        // Hash-mode router: links must go through "/#". The setting carries it (appsettings, docker-compose).
+        private string FrontendUrl() => _config["FrontendUrl"] ?? "http://localhost:9000/#";
 
         public async Task RegisterByInvitation(RegisterByInvitationDto dto)
         {
@@ -278,6 +309,9 @@ namespace Noctaris.Services.Auth
 
             // Without an email the account could never reset its password: ask for one when the invitation has none.
             var email = invitation.Email;
+            // An address taken since the invitation was sent must not give two accounts the same email.
+            if (!string.IsNullOrWhiteSpace(email) && await _userRepository.GetByEmailAsync(email) != null)
+                throw new AppException("Un compte utilise déjà l'adresse email de cette invitation. Demandez une nouvelle invitation.", 400);
             if (string.IsNullOrWhiteSpace(email))
             {
                 email = dto.Email?.Trim();

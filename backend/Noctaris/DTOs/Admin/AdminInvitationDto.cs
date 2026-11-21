@@ -16,6 +16,10 @@ namespace Noctaris.DTOs.Admin
         [JsonPropertyName("used")]
         public bool Used { get; set; }
 
+        /// <summary>Null once used.</summary>
+        [JsonPropertyName("token")]
+        public string? Token { get; set; }
+
         [JsonPropertyName("expiresAt")]
         public DateTime ExpiresAt { get; set; }
 

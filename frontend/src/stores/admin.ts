@@ -3,7 +3,13 @@ import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import axios from 'axios';
-import type { AdminUserDto, AdminUpdateUserDto, AdminInvitationDto } from 'src/interfaces/api/admin/adminDto';
+import type {
+  AdminUserDto,
+  AdminUpdateUserDto,
+  AdminInvitationDto,
+  CreateInvitationDto,
+  InvitationCreatedDto,
+} from 'src/interfaces/api/admin/adminDto';
 
 const baseUrl = 'admin';
 
@@ -66,6 +72,12 @@ export const AdminStore = defineStore('admin', {
       } finally {
         this.loading = false;
       }
+    },
+
+    /** Throws on failure: the creation dialog shows the message and keeps the form. */
+    async createInvitation(dto: CreateInvitationDto) {
+      const { data } = await api.post('auth/invitation', dto);
+      return data as InvitationCreatedDto;
     },
 
     async revokeInvitation(id: string) {

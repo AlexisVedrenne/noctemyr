@@ -22,7 +22,8 @@ namespace Noctaris.Repositories.UserRepo
 
         public async Task<User?> GetByEmailAsync(string email)
         {
-            return await _context.Users.SingleOrDefaultAsync(u => u.Email == email);
+            // First, not Single: older data may hold two accounts with the same email (fixed since).
+            return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
         }
 
         public async Task AddUserAsync(User user)

@@ -26,11 +26,26 @@ export interface AdminUpdateUserDto {
   isEnabled: boolean;
 }
 
+export interface CreateInvitationDto {
+  email: string | null;
+  assignedRole: string;
+  expiresInHours: number;
+}
+
+/** emailSent is false when an email was given but could not leave: the invitation exists anyway. */
+export interface InvitationCreatedDto {
+  token: string;
+  link: string;
+  emailSent: boolean;
+}
+
 export interface AdminInvitationDto {
   id: string;
   email: string | null;
   assignedRole: string;
   used: boolean;
+  /** Sign-up token, null once used. */
+  token: string | null;
   expiresAt: string;
   createdAt: string;
   createdByPseudo: string;

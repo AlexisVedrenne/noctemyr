@@ -132,7 +132,9 @@ namespace Noctaris.Services.Admin
             if (invitation.Used)
                 throw new AppException("Impossible de prolonger une invitation déjà utilisée.", 400);
 
-            invitation.ExpiresAt = DateTime.UtcNow.AddDays(7);
+            // Seven more days from whichever is later: never shortens an active invitation.
+            var from = invitation.ExpiresAt > DateTime.UtcNow ? invitation.ExpiresAt : DateTime.UtcNow;
+            invitation.ExpiresAt = from.AddDays(7);
             await _invitationRepository.UpdateAsync(invitation);
 
             return MapToAdminInvitationDto(invitation);
@@ -155,6 +157,8 @@ namespace Noctaris.Services.Admin
             Email = invitation.Email,
             AssignedRole = invitation.AssignedRole,
             Used = invitation.Used,
+            // Admin only (SuperAdmin endpoint): lets the list copy the link again until it is used.
+            Token = invitation.Used ? null : invitation.Token,
             ExpiresAt = invitation.ExpiresAt,
             CreatedAt = invitation.CreatedAt,
             CreatedByPseudo = invitation.CreatedBy?.Pseudo ?? "inconnu"
