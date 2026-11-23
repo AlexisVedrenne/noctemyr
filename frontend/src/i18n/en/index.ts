@@ -599,6 +599,8 @@ export default {
       loreBadgeTooltip: "Part of the world's story",
       open: 'Open {name}',
       openGame: 'Open the game',
+      sheetTitle: 'Sheet',
+      sheetReadOnly: 'Read only: the sheet is edited during the game.',
       noWorldGroup: 'No world',
       emptyText: 'No characters of yours yet.',
       emptySub: 'Player: your GM gives you a character in their campaign. GM: create yours in the game, Actors panel.',

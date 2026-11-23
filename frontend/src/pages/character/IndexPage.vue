@@ -145,6 +145,27 @@
             </div>
           </div>
 
+          <!-- Read-only sheet: editing happens in the game, where the campaign rules apply -->
+          <section v-if="activeCharacter" class="detail-sheet" :aria-label="$t('character.page.sheetTitle')">
+            <div class="detail-sheet-head">
+              <h3 class="detail-sheet-title">{{ $t('character.page.sheetTitle') }}</h3>
+              <span class="detail-sheet-hint">{{ $t('character.page.sheetReadOnly') }}</span>
+            </div>
+            <div class="detail-sheet-card">
+              <SheetBody
+                :character="activeCharacter"
+                :token="null"
+                :game-system-key="activeCharacter.campaign?.gameSystemKey ?? null"
+                :campaign-id="null"
+                :in-combat="false"
+                :target="null"
+                :can-edit="false"
+                :can-give="false"
+                scroll-class="detail-sheet-scroll"
+              />
+            </div>
+          </section>
+
           <div class="detail-lore">
             <!-- Every character here is the user's: they may write about it; private lore stays the world owner's -->
             <LoreSection
@@ -174,6 +195,7 @@ import { CharacterStore } from 'src/stores/character';
 import { WorldStore } from 'src/stores/world';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
+import SheetBody from 'src/components/game/sheet/SheetBody.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 interface WorldGroup {
@@ -676,6 +698,44 @@ function openCharacter(character: CharacterDto, worldId: string) {
   font-size: 12px;
   color: rgba(165, 180, 252, 0.50);
   margin-top: 2px;
+}
+
+.detail-sheet {
+  padding: 32px 48px 0;
+  max-width: 1100px;
+  margin: 0 auto;
+
+  @media (max-width: 768px) {
+    padding: 24px 16px 0;
+  }
+}
+.detail-sheet-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.detail-sheet-title {
+  margin: 0;
+  font-family: 'Gloock', serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+  color: #EEF2FF;
+}
+.detail-sheet-hint {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #A5B4FC;
+}
+.detail-sheet-card {
+  border-radius: 14px;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  background: rgba(15, 12, 40, 0.65);
+  overflow: hidden;
+}
+.detail-sheet :deep(.detail-sheet-scroll) {
+  height: min(560px, 70vh);
 }
 
 .detail-lore {

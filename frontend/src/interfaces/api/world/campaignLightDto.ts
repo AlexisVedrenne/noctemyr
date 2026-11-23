@@ -6,6 +6,7 @@ export const CampaignLightDtoSchema = z.object({
   id: z.string(),
   name: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
+  gameSystemKey: z.string().nullable().optional(),
   worldId: z.string().nullable().optional(),
   world: z
     .object({

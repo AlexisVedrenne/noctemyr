@@ -600,6 +600,8 @@ export default {
       loreBadgeTooltip: "Fait partie de l'histoire de l'univers",
       open: 'Ouvrir {name}',
       openGame: 'Ouvrir la partie',
+      sheetTitle: 'Fiche',
+      sheetReadOnly: 'Consultation seule : la fiche se modifie en partie.',
       noWorldGroup: 'Sans univers',
       emptyText: 'Aucun personnage à vous pour le moment.',
       emptySub: 'Joueur : votre MJ vous attribue un personnage dans sa campagne. MJ : créez les vôtres dans la partie, panneau Acteurs.',
