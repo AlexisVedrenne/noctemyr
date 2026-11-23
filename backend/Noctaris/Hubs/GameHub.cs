@@ -62,6 +62,9 @@ namespace Noctaris.Hubs
         //Condition
         Task ConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task ConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
+        // Condition definitions are shared by every campaign: sent to all connections.
+        Task ConditionDefinitionSaved(ConditionDefinitionDto definition);
+        Task ConditionDefinitionDeleted(string definitionId);
         //Combat
         Task CombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
         Task CombatEnded(Guid campaignId, Guid sessionId, string originClientId);

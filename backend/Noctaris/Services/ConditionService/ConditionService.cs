@@ -79,7 +79,9 @@ namespace Noctaris.Services.ConditionService
                 UpdatedAt = DateTime.UtcNow
             };
             var created = await _conditionRepository.CreateDefinitionAsync(definition);
-            return _mapper.Map<ConditionDefinitionDto>(created);
+            var result = _mapper.Map<ConditionDefinitionDto>(created);
+            await _realtime.BroadcastConditionDefinitionSaved(result);
+            return result;
         }
 
         public async Task<ConditionDefinitionDto> UpdateDefinition(Guid id, ConditionDefinitionDto dto)
@@ -109,6 +111,7 @@ namespace Noctaris.Services.ConditionService
 
             var result = _mapper.Map<ConditionDefinitionDto>(definition);
             result.UsageCount = placements.Count;
+            await _realtime.BroadcastConditionDefinitionSaved(result);
             return result;
         }
 
@@ -123,6 +126,7 @@ namespace Noctaris.Services.ConditionService
 
             foreach (var p in placements)
                 await _realtime.BroadcastConditionRemoved(p.StageId.ToString(), p.TokenId.ToString(), p.TokenConditionId.ToString(), originClientId);
+            await _realtime.BroadcastConditionDefinitionDeleted(id);
         }
 
         public async Task<TokenConditionDto> AddConditionToToken(Guid tokenId, AddTokenConditionDto dto, string? originClientId)

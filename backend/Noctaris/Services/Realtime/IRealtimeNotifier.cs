@@ -59,6 +59,9 @@ namespace Noctaris.Services.Realtime
         //Condition
         Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
+        /// <summary>A condition definition was created or edited: games in progress update its look and their menus.</summary>
+        Task BroadcastConditionDefinitionSaved(ConditionDefinitionDto definition);
+        Task BroadcastConditionDefinitionDeleted(Guid definitionId);
         /// <summary>Drops cached stage snapshots whose content changed without a per-token event (condition definition edited).</summary>
         Task InvalidateStageSnapshotsAsync(IEnumerable<string> stageIds);
         /// <summary>Tells the user's open tabs to sign out, then closes their realtime connections.</summary>

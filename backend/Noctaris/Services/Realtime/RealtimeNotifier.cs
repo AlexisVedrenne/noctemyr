@@ -223,6 +223,13 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("stage", stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
         }
 
+        // Definitions are global (not secret, no campaign): every open connection gets them.
+        public Task BroadcastConditionDefinitionSaved(ConditionDefinitionDto definition)
+            => _hub.Clients.All.ConditionDefinitionSaved(definition);
+
+        public Task BroadcastConditionDefinitionDeleted(Guid definitionId)
+            => _hub.Clients.All.ConditionDefinitionDeleted(definitionId.ToString());
+
         //Combat
         public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatStarted(campaignId, session, originClientId);

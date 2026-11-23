@@ -5,6 +5,7 @@ import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
 import { InventoryStore } from 'src/stores/inventory';
 import { CampaignStore } from 'src/stores/campaign';
+import { ConditionStore } from 'src/stores/condition';
 import session from 'src/plugin/localStorage';
 import clientId from 'src/plugin/clientId';
 import notify from 'src/plugin/notify';
@@ -23,6 +24,7 @@ export function useGameRealtimeHandlers(
   const pinStore = MapPinStore();
   const inventoryStore = InventoryStore();
   const campaign = CampaignStore();
+  const conditionStore = ConditionStore();
 
   // Registered right away, during the page setup: before any join can make the server answer
   // (ConnectedUsersSnapshot arrives as soon as JoinCampaign runs on an open connection), and
@@ -55,6 +57,14 @@ export function useGameRealtimeHandlers(
     onConditionRemoved: (stageId, tokenId, conditionId, originClientId) => {
       if (originClientId === clientId) return;
       tokenStore.removeTokenCondition(stageId, tokenId, conditionId);
+    },
+    // An administrator edited a condition: new look on the tokens and in the radial menu.
+    onConditionDefinitionSaved: (definition) => {
+      conditionStore.upsertDefinitionLocal(definition);
+      tokenStore.refreshConditionDefinition(definition);
+    },
+    onConditionDefinitionDeleted: (definitionId) => {
+      conditionStore.removeDefinitionLocal(definitionId);
     },
     onPingReceived: (stageId, x, y, senderName, senderId) => {
       if (map.currentStage?.id !== stageId) return;

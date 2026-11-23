@@ -35,6 +35,8 @@ namespace Noctaris.Services.Access
         /// Players also need the campaign to be Active (map action), and for a move
         /// (<paramref name="isMove"/>) the campaign setting "players can move tokens".</summary>
         Task EnsureCanControlTokenAsync(Guid tokenId, Guid userId, bool isMove = false);
+        /// <summary>GM of the token's campaign (deleting a token), else 403.</summary>
+        Task EnsureTokenGameMasterAsync(Guid tokenId, Guid userId);
 
         /// <summary>Throws 403 unless the user is GM of the character's campaign or owns the character. Returns the campaign id.
         /// Players are also checked against the campaign status for <paramref name="scope"/>.</summary>
@@ -140,7 +142,7 @@ namespace Noctaris.Services.Access
                 .Where(t => t.Id == tokenId)
                 .Select(t => new { CampaignId = t.Stage.Map.Campaign.Id, OwnerId = (Guid?)t.Character.Owner!.Id })
                 .SingleOrDefaultAsync()
-                ?? throw new AppException("Token introuvable.", 404);
+                ?? throw new AppException("Jeton introuvable.", 404);
 
             if (await IsGameMasterAsync(token.CampaignId, userId)) return;
             if (token.OwnerId == userId && await IsMemberAsync(token.CampaignId, userId))
@@ -149,7 +151,18 @@ namespace Noctaris.Services.Access
                 if (isMove) await EnsurePlayersCanMoveTokensAsync(token.CampaignId);
                 return;
             }
-            throw new AppException("Vous ne contrôlez pas ce token.", 403);
+            throw new AppException("Vous ne contrôlez pas ce jeton.", 403);
+        }
+
+        public async Task EnsureTokenGameMasterAsync(Guid tokenId, Guid userId)
+        {
+            var campaignId = await _context.Tokens
+                .Where(t => t.Id == tokenId)
+                .Select(t => (Guid?)t.Stage.Map.Campaign.Id)
+                .SingleOrDefaultAsync()
+                ?? throw new AppException("Jeton introuvable.", 404);
+            if (!await IsGameMasterAsync(campaignId, userId))
+                throw new AppException("Seul le MJ peut retirer un jeton de la carte.", 403);
         }
 
         public async Task<Guid> EnsureCanControlCharacterAsync(Guid characterId, Guid userId, PlayerActionScope scope = PlayerActionScope.Character)

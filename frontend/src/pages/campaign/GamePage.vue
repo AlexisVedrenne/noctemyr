@@ -262,7 +262,7 @@
       <!-- Zoom controls -->
       <div class="overlay-bottom-right column items-center q-gutter-xs">
         <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
-        <q-badge color="grey-8">{{ Math.round(zoom * 100) }}%</q-badge>
+        <q-badge color="grey-8">{{ Math.round(scale * 100) }}%</q-badge>
         <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />
       </div>
     </div>
@@ -308,6 +308,7 @@
       @addCondition="onAddCondition"
       @removeCondition="onRemoveCondition"
       @deleteToken="onRadialDeleteToken"
+      @openSheet="onRadialOpenSheet"
       @openWardrobe="onOpenWardrobe"
     />
 
@@ -549,7 +550,7 @@ const loadScreen = computed<'error' | 'forbidden' | 'noMap' | null>(() => {
 });
 
 // Pan & zoom
-const { zoom, scale, pan, stageStyle, onWheel, onPointerDown, onPointerMove, onPointerUp, zoomIn, zoomOut, fitView, centerOn, smoothCenterOn } =
+const { scale, pan, stageStyle, onWheel, onPointerDown, onPointerMove, onPointerUp, zoomIn, zoomOut, fitView, centerOn, smoothCenterOn } =
   usePanZoom(() => MAP_WIDTH.value, () => MAP_HEIGHT.value);
 
 // Grid snap
@@ -832,11 +833,15 @@ async function onRemoveCondition(tokenId: string, conditionId: string) {
   const updated = tokenStore.tokensByStage[stageId]?.find((t) => t.id === tokenId);
   if (updated) radialMenu.value.token = updated;
 }
+// Radial menu: delete (with confirmation, GM) and open the token's sheet.
 async function onRadialDeleteToken(tokenId: string) {
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
   radialMenu.value.token = null;
-  await tokenStore.deleteToken(stageId, tokenId);
+  await handleDelete(tokenId);
+}
+function onRadialOpenSheet(tokenId: string) {
+  radialMenu.value.token = null;
+  handleSelect(tokenId);
+  sheetPanelOpen.value = true;
 }
 
 // Wardrobe

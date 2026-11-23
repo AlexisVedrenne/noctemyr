@@ -5,6 +5,8 @@ import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 export const TokenStore = defineStore('token', {
   state: () => ({
@@ -163,35 +165,26 @@ export const TokenStore = defineStore('token', {
         }
       }
     },
-    async updateTokenNow(stageId: string, tokenId: string) {
+    /**
+     * Saves a token's position. On a refusal or a failure the stage's tokens are reloaded, so
+     * the token goes back to where the server (and everyone else) has it; returns false.
+     */
+    async updateTokenNow(stageId: string, tokenId: string): Promise<boolean> {
+      const arr = this.tokensByStage[stageId] || [];
+      const t = arr.find((k) => k.id === tokenId);
+      if (!t) return true;
       try {
-        const arr = this.tokensByStage[stageId] || [];
-        const t = arr.find((k) => k.id === tokenId);
-        if (!t) return;
-        const body = {
+        await api.put('token', {
           id: t.id,
           positionX: t.positionX,
           positionY: t.positionY,
           rotation: t.rotation ?? 0,
-        };
-        await api.put('token', body);
+        });
+        return true;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-            notify.errorNotify(messages);
-            return;
-          }
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
+        await this.fetchAllByStage(stageId);
+        return false;
       }
     },
     scheduleUpdate(stageId: string, tokenId: string, delay = 800) {
@@ -205,7 +198,18 @@ export const TokenStore = defineStore('token', {
       const updates = Object.values(this._pendingUpdates);
       this._pendingUpdates = {};
       this._flushTimer = null;
+      // updateTokenNow handles its own failures (message + reload).
       await Promise.all(updates.map((u) => this.updateTokenNow(u.stageId, u.tokenId)));
+    },
+    /** A condition definition changed (admin): tokens carrying it take its new look. */
+    refreshConditionDefinition(definition: ConditionDefinitionDto) {
+      for (const tokens of Object.values(this.tokensByStage)) {
+        for (const tk of tokens) {
+          for (const c of tk.conditions ?? []) {
+            if (c.conditionDefinitionId === definition.id) c.conditionDefinition = { ...definition };
+          }
+        }
+      }
     },
     async addConditionToToken(
       stageId: string,

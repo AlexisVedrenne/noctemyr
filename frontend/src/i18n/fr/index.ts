@@ -1144,6 +1144,20 @@ export default {
       mediasTab: 'Médias',
       resourcesTab: 'Ressources',
     },
+    radial: {
+      sheet: 'Fiche',
+      conditions: 'Conditions',
+      noConditions: "Aucune condition définie. Un administrateur les crée dans Administration › Conditions.",
+      wardrobe: 'Garde-robe',
+      delete: 'Retirer de la carte',
+    },
+    token: {
+      movesDisabled: 'Le MJ a désactivé le déplacement des jetons.',
+      deleteTitle: 'Retirer le jeton',
+      deleteMsg: 'Retirer « {name} » de la carte ? Le personnage reste dans les Acteurs : vous pourrez le reposer.',
+      deleteBtn: 'Retirer de la carte',
+      deleteConditions: 'Les conditions posées sur ce jeton',
+    },
     stageLoading: {
       label: 'Chargement de la scène…',
     },

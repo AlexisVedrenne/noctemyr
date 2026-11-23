@@ -17,6 +17,7 @@ import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
+import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
@@ -73,6 +74,8 @@ type Handlers = {
   // Condition events
   onConditionAdded?: (stageId: string, tokenId: string, condition: TokenConditionDto, originClientId: string) => void;
   onConditionRemoved?: (stageId: string, tokenId: string, conditionId: string, originClientId: string) => void;
+  onConditionDefinitionSaved?: (definition: ConditionDefinitionDto) => void;
+  onConditionDefinitionDeleted?: (definitionId: string) => void;
   // Ping events
   onPingReceived?: (stageId: string, x: number, y: number, senderName: string, senderId: string) => void;
   // Inventory events
@@ -430,6 +433,12 @@ class RealtimeClient {
         this.emit('onConditionRemoved', stageId, tokenId, conditionId, originClientId);
       },
     );
+    this.connection.on('ConditionDefinitionSaved', (definition: ConditionDefinitionDto) => {
+      this.emit('onConditionDefinitionSaved', definition);
+    });
+    this.connection.on('ConditionDefinitionDeleted', (definitionId: string) => {
+      this.emit('onConditionDefinitionDeleted', definitionId);
+    });
     this.connection.on(
       'PingReceived',
       (stageId: string, x: number, y: number, senderName: string, senderId: string) => {

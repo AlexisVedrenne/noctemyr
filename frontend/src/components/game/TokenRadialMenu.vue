@@ -11,23 +11,28 @@
         class="radial-item"
         :class="{ disabled: item.disabled }"
         :style="itemStyle(i, menuItems.length)"
-        :title="item.label"
+        type="button"
+        :aria-label="item.label"
         @click.stop="onItemClick(item)"
       >
         <q-icon :name="item.icon" :color="item.color ?? 'white'" size="18px" />
+        <q-tooltip anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ item.label }}</q-tooltip>
       </button>
     </div>
 
     <!-- Conditions sub-panel -->
     <div v-if="showConditions" class="conditions-panel" :style="conditionsPanelStyle">
       <div class="conditions-accent-bar" />
-      <div class="conditions-header">Conditions</div>
+      <div class="conditions-header">{{ t('game.radial.conditions') }}</div>
       <div class="conditions-list">
+        <div v-if="!definitions.length" class="conditions-empty">{{ t('game.radial.noConditions') }}</div>
         <button
           v-for="def in definitions"
           :key="def.id"
+          type="button"
           class="condition-row"
           :class="{ active: isActive(def.id) }"
+          :aria-pressed="isActive(def.id)"
           @click.stop="toggleCondition(def.id)"
         >
           <q-icon :name="def.iconMdi" :style="{ color: def.color }" size="16px" />
@@ -40,7 +45,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
@@ -58,7 +64,21 @@ const emit = defineEmits<{
   (e: 'removeCondition', tokenId: string, conditionId: string): void;
   (e: 'deleteToken', tokenId: string): void;
   (e: 'openWardrobe', tokenId: string, position: { x: number; y: number }): void;
+  (e: 'openSheet', tokenId: string): void;
 }>();
+
+const { t } = useI18n();
+
+// Escape closes the conditions list first, then the menu.
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (showConditions.value) showConditions.value = false;
+  else emit('close');
+}
+onMounted(() => window.addEventListener('keydown', onKeydown, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true));
 
 const RADIUS = 52;
 const showConditions = ref(false);
@@ -82,8 +102,14 @@ const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
   if (canManage.value) {
     items.push({
+      key: 'sheet',
+      label: t('game.radial.sheet'),
+      icon: 'mdi-card-account-details-outline',
+      action: () => { emit('openSheet', props.token.id); emit('close'); },
+    });
+    items.push({
       key: 'conditions',
-      label: 'Conditions',
+      label: t('game.radial.conditions'),
       icon: 'mdi-shield-star',
       color: showConditions.value ? 'accent' : 'white',
       action: () => { showConditions.value = !showConditions.value; },
@@ -91,7 +117,7 @@ const menuItems = computed<MenuItem[]>(() => {
     if (hasWardrobe.value) {
       items.push({
         key: 'wardrobe',
-        label: 'Garde-robe',
+        label: t('game.radial.wardrobe'),
         icon: 'mdi-tshirt-crew',
         action: () => {
           emit('openWardrobe', props.token.id, props.position);
@@ -103,7 +129,7 @@ const menuItems = computed<MenuItem[]>(() => {
   if (props.isMJ) {
     items.push({
       key: 'delete',
-      label: 'Supprimer',
+      label: t('game.radial.delete'),
       icon: 'mdi-delete',
       color: 'negative',
       action: () => { emit('deleteToken', props.token.id); emit('close'); },
@@ -133,10 +159,11 @@ function itemStyle(index: number, total: number): Record<string, string> {
   };
 }
 
+// Kept inside the window (a token near the right or bottom edge).
 const conditionsPanelStyle = computed(() => ({
   position: 'fixed' as const,
-  left: (props.position.x + RADIUS + 12) + 'px',
-  top: (props.position.y - 80) + 'px',
+  left: Math.max(8, Math.min(props.position.x + RADIUS + 12, window.innerWidth - 228)) + 'px',
+  top: Math.max(56, Math.min(props.position.y - 80, window.innerHeight - 380)) + 'px',
   zIndex: '9999',
 }));
 
@@ -199,6 +226,12 @@ function onItemClick(item: MenuItem) {
     0 6px 20px rgba(99, 102, 241, 0.35),
     0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.conditions-empty {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #C7D2FE;
 }
 
 .radial-item.disabled {

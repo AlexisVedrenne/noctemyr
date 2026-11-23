@@ -26,6 +26,16 @@ export const ConditionStore = defineStore('condition', {
       }
     },
 
+    /** Live update from the server (ConditionDefinitionSaved): add or replace, keep the order. */
+    upsertDefinitionLocal(definition: ConditionDefinitionDto) {
+      const idx = this.definitions.findIndex((d) => d.id === definition.id);
+      if (idx === -1) this.definitions.push(definition);
+      else this.definitions[idx] = { ...this.definitions[idx], ...definition };
+      this.definitions.sort((a, b) => a.label.localeCompare(b.label));
+    },
+    removeDefinitionLocal(id: string) {
+      this.definitions = this.definitions.filter((d) => d.id !== id);
+    },
     /** Throws on failure: the condition dialog shows the message and keeps the form. */
     async createDefinition(dto: Omit<ConditionDefinitionDto, 'id' | 'createdAt' | 'updatedAt' | 'usageCount'>) {
       const { data } = await api.post('admin/conditions', dto);

@@ -1143,6 +1143,20 @@ export default {
       mediasTab: 'Media',
       resourcesTab: 'Resources',
     },
+    radial: {
+      sheet: 'Sheet',
+      conditions: 'Conditions',
+      noConditions: 'No conditions defined. An administrator creates them in Administration › Conditions.',
+      wardrobe: 'Wardrobe',
+      delete: 'Take off the map',
+    },
+    token: {
+      movesDisabled: 'The GM turned off token movement.',
+      deleteTitle: 'Take the token off',
+      deleteMsg: 'Take “{name}” off the map? The character stays in the Actors: you can place it again.',
+      deleteBtn: 'Take off the map',
+      deleteConditions: 'The conditions on this token',
+    },
     stageLoading: {
       label: 'Loading scene…',
     },

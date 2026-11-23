@@ -65,15 +65,26 @@ check('Snapshot after sheet edit without X-Client-Id shows new sheet', sheetRes.
   await http('POST', `/token/${tok.id}/conditions`, gm.token, { conditionDefinitionId: created.id });
   const colourOf = (toks) => toks.find((t) => t.id === tok.id).conditions.find((c) => c.conditionDefinition?.id === created.id)?.conditionDefinition?.color;
   await snapshot(); await snapshot();
+  let saved = null;
+  const onSaved = (d) => { if (d?.id === created.id) saved = d; };
+  conn.on('ConditionDefinitionSaved', onSaved);
   await http('PUT', `/admin/conditions/${created.id}`, admin.token, { ...def, color: '#00ff00' });
+  await sleep(500);
+  conn.off('ConditionDefinitionSaved', onSaved);
+  check('Condition definition edit sent live (ConditionDefinitionSaved)', saved?.color === '#00ff00');
   check('Snapshot after condition definition edit shows new colour', colourOf(await snapshot()) === '#00ff00');
   let removed = 0;
   const onRemoved = (sid, tid) => { if (tid === tok.id) removed++; };
+  let deletedId = null;
+  const onDeleted = (id) => { deletedId = id; };
   conn.on('ConditionRemoved', onRemoved);
+  conn.on('ConditionDefinitionDeleted', onDeleted);
   await fetch(`${BASE}/admin/conditions/${created.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin.token}` } });
   await sleep(500);
   conn.off('ConditionRemoved', onRemoved);
+  conn.off('ConditionDefinitionDeleted', onDeleted);
   check('Condition definition delete sends ConditionRemoved to the stage', removed === 1);
+  check('Condition definition delete sent live (ConditionDefinitionDeleted)', deletedId === created.id);
   check('Snapshot after condition definition delete no longer has it', colourOf(await snapshot()) === undefined);
 }
 // Disabling an account closes its open realtime connections (the JWT is only checked at connect time).

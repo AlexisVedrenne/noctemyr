@@ -7,6 +7,11 @@ import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { CampaignStore } from 'src/stores/campaign';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import dialog from 'src/plugin/dialog';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import { tokenLabel } from 'src/utils/tokenLabel';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
@@ -57,6 +62,18 @@ export function useTokenInteraction(
   const tokenDrag = reactive({ active: false, tokenId: '', dx: 0, dy: 0 });
   let keyboardMoveTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  // Players are told (once in a while) why their token does not move.
+  let lastMovesOffNotice = 0;
+  function playerMovesOff(): boolean {
+    if (getIsMJ() || canMoveTokens()) return false;
+    const now = Date.now();
+    if (now - lastMovesOffNotice > 4000) {
+      lastMovesOffNotice = now;
+      notify.infoNotify(t('game.token.movesDisabled'));
+    }
+    return true;
+  }
+
   function isOwnerOf(t: TokenDto): boolean {
     return getIsMJ() || t.character?.owner?.id === getCurrentUserId();
   }
@@ -81,8 +98,8 @@ export function useTokenInteraction(
 
   function startTokenDrag(t: TokenDto, e: MouseEvent, worldX: number, worldY: number) {
     if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
-    if (!getIsMJ() && !canMoveTokens()) return;
     if (!isOwnerOf(t)) return;
+    if (playerMovesOff()) return;
     tokenDrag.active = true;
     tokenDrag.tokenId = t.id;
     tokenDrag.dx = worldX - t.positionX;
@@ -192,21 +209,44 @@ export function useTokenInteraction(
     tokenStore.scheduleUpdate(stageId, payload.tokenId);
   }
 
-  async function handleDelete(tokenId: string) {
-    if (!map.currentStage?.id) return;
-    const token = getTokens().find((t) => t.id === tokenId);
-    const characterId = token?.character?.id;
-    await tokenStore.deleteToken(map.currentStage.id, tokenId);
-    if (characterId) {
-      pixiStageRef.value?.clearCharacterExploration(characterId);
-      await explorationHistoryStore.deleteExploration(characterId, map.currentStage.id);
-    }
+  /**
+   * Takes a token off the map (GM only, the server refuses players), after a confirmation.
+   * The character's exploration of this stage is forgotten only when it has no token left here.
+   */
+  function handleDelete(tokenId: string): Promise<void> {
+    const stageId = map.currentStage?.id;
+    const token = getTokens().find((tk) => tk.id === tokenId);
+    if (!stageId || !token || !getIsMJ()) return Promise.resolve();
+    const name = tokenLabel(token, getTokens());
+    return new Promise((resolve) => {
+      Dialog.create({
+        component: ConfirmDeleteDialog,
+        componentProps: {
+          title: t('game.token.deleteTitle'),
+          message: t('game.token.deleteMsg', { name }),
+          confirmLabel: t('game.token.deleteBtn'),
+          consequences: [t('game.token.deleteConditions')],
+        },
+      }).onOk(() => {
+        void (async () => {
+          const characterId = token.character?.id;
+          await tokenStore.deleteToken(stageId, tokenId);
+          const stillHere = getTokens().some((tk) => tk.id !== tokenId && tk.character?.id === characterId);
+          if (characterId && !stillHere) {
+            pixiStageRef.value?.clearCharacterExploration(characterId);
+            await explorationHistoryStore.forgetExploration(characterId, stageId);
+          }
+          resolve();
+        })();
+      }).onCancel(() => resolve());
+    });
   }
 
   async function handleMoveFinal(payload: { tokenId: string; x: number; y: number }) {
     if (!map.currentStage?.id) return;
     tokenStore.updateTokenPosition(map.currentStage.id, payload.tokenId, payload.x, payload.y);
-    await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId);
+    // Refused: the store put the token back where the server has it.
+    if (!(await tokenStore.updateTokenNow(map.currentStage.id, payload.tokenId))) return;
     await pixiStageRef.value?.saveExplorationManual();
     if (!getIsMJ()) {
       const token = getTokens().find((t) => t.id === payload.tokenId);
@@ -244,11 +284,11 @@ export function useTokenInteraction(
 
   function moveSelectedTokenBy(dxCells: number, dyCells: number) {
     if (!getIsMJ() && getCampaignStatus() !== 'Active') return;
-    if (!getIsMJ() && !canMoveTokens()) return;
     const id = tokenStore.selected.tokenId;
     if (!id) return;
     const t = getTokens().find((tk) => tk.id === id);
     if (!t || !isOwnerOf(t)) return;
+    if (playerMovesOff()) return;
     const wCells = t.character.tokenWidthCells ?? 1;
     const hCells = t.character.tokenHeightCells ?? 1;
     const g = getGridSize();

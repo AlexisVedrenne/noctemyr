@@ -263,6 +263,7 @@ check('Tokens read: outsider refused', is403(await st('GET', `/token/all/stage/$
 check('Move NPC token: player refused', is403(await st('PUT', '/token', player.token, { ...npcToken, positionX: 500 })));
 check('Move own token: player allowed', (await st('PUT', '/token', player.token, { ...pcToken, positionX: 100 })) === 200);
 check('Delete NPC token: player refused', is403(await st('DELETE', `/token/${npcToken.id}`, player.token)));
+check('Delete own token: player refused (only the GM takes tokens off the map)', is403(await st('DELETE', `/token/${pcToken.id}`, player.token)));
 check('Create NPC token: player refused', is403(await st('POST', `/token/${npc.id}/${stageId}`, player.token, { positionX: 0, positionY: 0, rotation: 0 })));
 check('Token on foreign stage: GM refused (400)', (await st('POST', `/token/${npc.id}/${fStageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 })) === 400);
 check('NPC condition: player refused', is403(await st('POST', `/token/${npcToken.id}/conditions`, player.token, { conditionDefinitionId: '00000000-0000-0000-0000-000000000000' })));

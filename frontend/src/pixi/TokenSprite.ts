@@ -296,6 +296,15 @@ export class TokenSprite extends Container {
     if (displayName) {
       const fs = Math.max(20, Math.min(50, w * 0.25));
       this.nameText.style.fontSize = fs;
+      // Long names are cut so neighbouring tokens' names do not overlap; the token number
+      // ("Gobelin 2" -> "Gobe… 2") is always kept, it is what tells the tokens apart.
+      const maxWidth = Math.max(w * 1.3, fs * 3.5);
+      const suffix = / \d+$/.exec(displayName)?.[0] ?? '';
+      let base = displayName.slice(0, displayName.length - suffix.length);
+      while (this.nameText.width > maxWidth && base.length > 1) {
+        base = base.slice(0, -1);
+        this.nameText.text = base.trimEnd() + '…' + suffix;
+      }
       this.nameText.position.set(PAD + w / 2, PAD + h + 2);
       this.nameText.visible = true;
     } else {

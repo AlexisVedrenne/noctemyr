@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { TokenSprite } from './TokenSprite';
+import { tokenLabels } from 'src/utils/tokenLabel';
 
 export class PixiTokenLayer {
   readonly container: Container;
@@ -32,6 +33,8 @@ export class PixiTokenLayer {
     speakingTokenIds?: Map<string, string>,
   ): void {
     const seen = new Set<string>();
+    // Same character several times on the stage: "Gobelin 1", "Gobelin 2" (same order for everyone).
+    const labels = tokenLabels(tokens);
 
     for (const token of tokens) {
       if (!visibleIds.has(token.id)) {
@@ -52,10 +55,10 @@ export class PixiTokenLayer {
       sprite.visible = true;
 
       const displayName = isMJ
-        ? token.character.name
+        ? labels.get(token.id) ?? token.character.name
         : token.character.hideNameForPlayers
           ? ''
-          : token.character.name;
+          : labels.get(token.id) ?? token.character.name;
 
       sprite.update(token, gridSize, token.id === selectedId, displayName);
 

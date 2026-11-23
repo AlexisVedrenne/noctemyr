@@ -92,6 +92,15 @@ export const ExplorationHistoryStore = defineStore('explorationHistory', {
       }
     },
 
+    /** Silent cleanup after a token is removed: nothing explored yet (404) is not an error. */
+    async forgetExploration(characterId: string, mapStageId: string) {
+      try {
+        await api.delete(`exploration-history/${characterId}/${mapStageId}`);
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) return;
+        console.warn('[Exploration] cleanup failed', error);
+      }
+    },
     async deleteExploration(characterId: string, mapStageId: string) {
       try {
         await api.delete(`exploration-history/${characterId}/${mapStageId}`);

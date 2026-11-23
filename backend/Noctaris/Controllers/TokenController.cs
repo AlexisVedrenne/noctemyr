@@ -60,7 +60,7 @@ public class TokenController : ControllerBase
         if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
             throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
         await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
-        return Ok(new {message = "Token créé." });
+        return Ok(new { message = "Jeton créé." });
     }
 
     [HttpPut]
@@ -70,7 +70,7 @@ public class TokenController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlTokenAsync(tokenDto.Id, GetUserId(), isMove: true);
         await _tokenService.UpdateToken(tokenDto, originClientId);
-        return Ok(new { message = "Token mis à jour." });
+        return Ok(new { message = "Jeton mis à jour." });
     }
     [HttpDelete("{id}")]
     [Authorize]
@@ -78,9 +78,10 @@ public class TokenController : ControllerBase
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var userId = GetUserId();
-        await _access.EnsureCanControlTokenAsync(id, userId);
+        // Only the GM takes a token off the map: a player could not put their character back.
+        await _access.EnsureTokenGameMasterAsync(id, userId);
         await _tokenService.DeleteToken(id, originClientId, userId);
-        return Ok(new { message = "Token supprimé." });
+        return Ok(new { message = "Jeton supprimé." });
     }
 
     [HttpPost("{id}/conditions")]
