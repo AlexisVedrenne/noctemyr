@@ -87,7 +87,8 @@ export default {
       previewPending: 'Preview — not saved yet',
       pdfPending: 'PDF — not saved yet',
       openPdf: 'Open PDF',
-      chooseFile: 'Choose a media of type: {type}',
+      chooseImage: 'Choose an image (JPG, PNG, WebP, GIF)',
+      choosePdf: 'Choose a PDF file',
     },
     explorer: {
       search: 'Search…',

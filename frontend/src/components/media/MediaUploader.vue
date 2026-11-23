@@ -91,7 +91,7 @@
     <q-file
       v-if="!currentMediaId"
       v-model="pendingFile"
-      :label="$t('media.uploader.chooseFile', { type: typeMedia })"
+      :label="isPdf ? $t('media.uploader.choosePdf') : $t('media.uploader.chooseImage')"
       :accept="typeMedia"
       outlined
       dense
