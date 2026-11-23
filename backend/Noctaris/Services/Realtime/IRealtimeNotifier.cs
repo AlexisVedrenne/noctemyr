@@ -61,6 +61,8 @@ namespace Noctaris.Services.Realtime
         Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
         /// <summary>Drops cached stage snapshots whose content changed without a per-token event (condition definition edited).</summary>
         Task InvalidateStageSnapshotsAsync(IEnumerable<string> stageIds);
+        /// <summary>Tells the user's open tabs to sign out, then closes their realtime connections.</summary>
+        Task DisconnectUserAsync(string userId);
         //Combat
         Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
         Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId);

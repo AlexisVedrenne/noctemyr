@@ -1594,6 +1594,7 @@ export default {
     },
     api: {
       sessionExpired: 'Votre session a expiré. Reconnectez-vous.',
+      accountDisabled: "Votre compte a été désactivé par l'administrateur.",
     },
     journal: {
       nowPublic: 'Journal : « {title} » est maintenant visible par les joueurs.',

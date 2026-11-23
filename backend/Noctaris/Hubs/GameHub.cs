@@ -96,6 +96,8 @@ namespace Noctaris.Hubs
         //Presence
         Task UserConnected(string campaignId, string userId);
         Task UserDisconnected(string campaignId, string userId);
+        /// <summary>The account was disabled or deleted: the client signs out (its connections are then closed).</summary>
+        Task AccountDisabled();
         Task ConnectedUsersSnapshot(string campaignId, IEnumerable<string> userIds);
         //Speaking
         Task PlayerSpeaking(string stageId, string userId, string tokenId);
@@ -128,6 +130,15 @@ namespace Noctaris.Hubs
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, HashSet<string>>> _campaignActiveUsers = new();
         // connectionId -> (stageId -> isGameMaster). Cache of stages this connection is authorized on.
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, bool>> _connectionStages = new();
+        // connectionId -> context, so a disabled account's open connections can be closed from outside the hub.
+        private static readonly ConcurrentDictionary<string, HubCallerContext> _contexts = new();
+
+        /// <summary>Closes every open connection of the user (JWT is only checked at connect time).</summary>
+        public static void AbortUserConnections(string userId)
+        {
+            foreach (var ctx in _contexts.Values.Where(c => c.UserIdentifier == userId))
+                ctx.Abort();
+        }
 
         private readonly ITokenService _tokenService;
         private readonly IWallService _wallService;
@@ -149,6 +160,7 @@ namespace Noctaris.Hubs
             var userId = Context.UserIdentifier;
             if (!string.IsNullOrEmpty(userId))
                 await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.User(userId));
+            _contexts[Context.ConnectionId] = Context;
             await base.OnConnectedAsync();
         }
 
@@ -156,6 +168,7 @@ namespace Noctaris.Hubs
         {
             _lastRulerTick.TryRemove(Context.ConnectionId, out _);
             _connectionStages.TryRemove(Context.ConnectionId, out _);
+            _contexts.TryRemove(Context.ConnectionId, out _);
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
             {
                 var userId = Context.UserIdentifier ?? "";

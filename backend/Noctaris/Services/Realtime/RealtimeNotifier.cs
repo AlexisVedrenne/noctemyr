@@ -203,6 +203,14 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
         }
 
+        public async Task DisconnectUserAsync(string userId)
+        {
+            await _hub.Clients.Group(HubGroups.User(userId)).AccountDisabled();
+            // Let the message leave before the sockets close; the client signs out on it.
+            await Task.Delay(300);
+            GameHub.AbortUserConnections(userId);
+        }
+
         public async Task InvalidateStageSnapshotsAsync(IEnumerable<string> stageIds)
         {
             foreach (var stageId in stageIds)

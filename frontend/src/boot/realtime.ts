@@ -5,6 +5,8 @@ import type { HubConnection } from '@microsoft/signalr';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import clientId from 'src/plugin/clientId';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
@@ -136,6 +138,16 @@ class RealtimeClient {
     });
     this.connection.onclose((err) => {
       console.warn('[Realtime] closed', err);
+    });
+
+    // Account disabled or deleted by an administrator: sign out now (the server closes the socket next).
+    this.connection.on('AccountDisabled', () => {
+      const conn = this.connection;
+      this.connection = null;
+      void conn?.stop();
+      session.destroySession();
+      notify.warningNotify(t('notify.api.accountDisabled'));
+      window.location.hash = '#/login';
     });
 
     this.connection.on(

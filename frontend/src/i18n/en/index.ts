@@ -1593,6 +1593,7 @@ export default {
     },
     api: {
       sessionExpired: 'Your session has expired. Please sign in again.',
+      accountDisabled: 'Your account has been disabled by the administrator.',
     },
     journal: {
       nowPublic: 'Journal: "{title}" is now visible to players.',

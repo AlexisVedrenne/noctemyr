@@ -76,5 +76,21 @@ check('Snapshot after sheet edit without X-Client-Id shows new sheet', sheetRes.
   check('Condition definition delete sends ConditionRemoved to the stage', removed === 1);
   check('Snapshot after condition definition delete no longer has it', colourOf(await snapshot()) === undefined);
 }
+// Disabling an account closes its open realtime connections (the JWT is only checked at connect time).
+{
+  const admin = await http('POST', '/auth/login', null, { pseudo: 'admin', password: 'Test-Password-123!' });
+  const users = await http('GET', '/admin/users', admin.token);
+  const me = users.find((u) => u.pseudo === 'ts-gm');
+  const live = new signalR.HubConnectionBuilder().withUrl(`${BASE}/hubs/game`, { accessTokenFactory: () => gm.token }).configureLogging(signalR.LogLevel.None).build();
+  let told = false;
+  live.on('AccountDisabled', () => { told = true; });
+  await live.start();
+  const body = (enabled) => ({ pseudo: me.pseudo, firstName: me.firstName, lastName: me.lastName, email: me.email, roleIds: [me.roles[0].id], isEnabled: enabled });
+  await http('PUT', `/admin/users/${me.id}`, admin.token, body(false));
+  await sleep(1500);
+  check('Disabled account is told to sign out (AccountDisabled)', told);
+  check('Disabled account realtime connection closed', live.state === signalR.HubConnectionState.Disconnected);
+  await http('PUT', `/admin/users/${me.id}`, admin.token, body(true));
+}
 await conn.stop();
 process.exit(ok ? 0 : 1);

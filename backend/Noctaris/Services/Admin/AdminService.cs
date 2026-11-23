@@ -9,6 +9,7 @@ using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Auth;
+using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.Admin
 {
@@ -20,9 +21,11 @@ namespace Noctaris.Services.Admin
         private readonly IMapper _mapper;
         private readonly IAuthService _authService;
         private readonly IUserStatusCache _userStatus;
+        private readonly IRealtimeNotifier _realtime;
 
-        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService, IUserStatusCache userStatus)
+        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService, IUserStatusCache userStatus, IRealtimeNotifier realtime)
         {
+            _realtime = realtime;
             _userStatus = userStatus;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
@@ -90,7 +93,8 @@ namespace Noctaris.Services.Admin
 
             await _userRepository.UpdateUserAsync(user);
             _userStatus.Invalidate(user.Id);
-
+            if (!user.IsEnabled)
+                await _realtime.DisconnectUserAsync(user.Id.ToString());
             var counts = await _userRepository.GetOwnershipCountsAsync(user.Id);
             return MapToAdminUserDto(user, counts.GetValueOrDefault(user.Id));
         }
@@ -105,6 +109,7 @@ namespace Noctaris.Services.Admin
 
             await _userRepository.DeleteUserAsync(user);
             _userStatus.Invalidate(userId);
+            await _realtime.DisconnectUserAsync(userId.ToString());
         }
 
         public async Task<ICollection<AdminInvitationDto>> GetAllInvitations()
