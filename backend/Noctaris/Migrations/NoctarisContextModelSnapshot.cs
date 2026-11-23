@@ -1045,6 +1045,9 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AuthorId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CharacterId")
                         .HasColumnType("uuid");
 
@@ -1076,6 +1079,8 @@ namespace Noctaris.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
 
                     b.HasIndex("CharacterId");
 
@@ -1826,6 +1831,10 @@ namespace Noctaris.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" <> ''");
+
                     b.HasIndex("PictureId");
 
                     b.ToTable("Users");
@@ -2215,6 +2224,11 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.LoreArticle", b =>
                 {
+                    b.HasOne("Noctaris.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Noctaris.Entities.Character", "Character")
                         .WithMany()
                         .HasForeignKey("CharacterId")
@@ -2225,6 +2239,8 @@ namespace Noctaris.Migrations
                         .HasForeignKey("WorldId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Author");
 
                     b.Navigation("Character");
 

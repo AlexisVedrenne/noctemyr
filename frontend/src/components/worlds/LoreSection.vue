@@ -52,9 +52,9 @@
               :name="article.isPublic ? 'visibility' : 'lock'"
               :color="article.isPublic ? 'amber-4' : 'grey-5'"
               size="14px"
-              :aria-label="article.isPublic ? $t('lore.section.publicTooltip') : $t('lore.section.privateTooltip')"
+              :aria-label="visibilityLabel(article)"
             >
-              <q-tooltip>{{ article.isPublic ? $t('lore.section.publicTooltip') : $t('lore.section.privateTooltip') }}</q-tooltip>
+              <q-tooltip>{{ visibilityLabel(article) }}</q-tooltip>
             </q-icon>
           </div>
         </div>
@@ -67,7 +67,7 @@
             <div class="card-tags">
               <span v-for="tag in article.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
             </div>
-            <div v-if="isOwner" class="card-owner-actions" @click.stop @keydown.stop>
+            <div v-if="isOwner && article.canEdit !== false" class="card-owner-actions" @click.stop @keydown.stop>
               <q-btn flat round dense size="sm" icon="edit" color="grey-7" :aria-label="$t('common.tooltipEdit')" @click="openEdit(article)">
                 <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </q-btn>
@@ -90,7 +90,7 @@
     <LoreArticleViewer
       v-if="viewerArticle"
       :article="viewerArticle"
-      :isOwner="isOwner"
+      :isOwner="isOwner && viewerArticle.canEdit !== false"
       @close="viewerArticle = null"
       @edit="openEdit(viewerArticle!); viewerArticle = null"
     />
@@ -114,13 +114,14 @@ import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
 import LoreArticleEditor from './LoreArticleEditor.vue';
 import LoreArticleViewer from './LoreArticleViewer.vue';
 import dialog from 'src/plugin/dialog';
+import session from 'src/plugin/localStorage';
 
 const props = withDefaults(defineProps<{
   worldId: string;
   /** May write here (world owner, or owner of the character). */
   isOwner: boolean;
   characterId?: string | undefined;
-  /** May write private articles (world owner only; a player's articles are public). Defaults to isOwner. */
+  /** World owner (private = theirs alone); otherwise private = a draft for its author and the world owner. Defaults to isOwner. */
   allowPrivate?: boolean | undefined;
 }>(), { characterId: undefined, allowPrivate: undefined });
 
@@ -129,6 +130,14 @@ const loreStore = LoreStore();
 const dialogOpen = ref(false);
 const editingArticle = ref<LoreArticleDto | null>(null);
 const viewerArticle = ref<LoreArticleDto | null>(null);
+const currentUserId = session.getUser()?.id ?? '';
+
+/** Who can read it, in words: public, the owner's private note, or a player's draft. */
+function visibilityLabel(article: LoreArticleDto): string {
+  if (article.isPublic) return t('lore.section.publicTooltip');
+  if (article.authorId && article.authorId !== currentUserId) return t('lore.section.playerDraftTooltip');
+  return (props.allowPrivate ?? props.isOwner) ? t('lore.section.privateTooltip') : t('lore.section.draftTooltip');
+}
 
 const articles = computed(() =>
   props.characterId ? loreStore.characterArticles : loreStore.articles,

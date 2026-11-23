@@ -13,36 +13,41 @@ namespace Noctaris.Repositories.LoreRepo
             _context = context;
         }
 
-        public async Task<ICollection<LoreArticle>> FetchByWorldAsync(Guid worldId, bool publicOnly = false)
+        public async Task<ICollection<LoreArticle>> FetchByWorldAsync(Guid worldId, Guid? visibleTo = null)
         {
             var query = _context.LoreArticles
-                .Include(a => a.Character)
+                .Include(a => a.Character).ThenInclude(c => c!.Owner)
                 .Where(a => a.WorldId == worldId && a.CharacterId == null);
-            if (publicOnly)
-                query = query.Where(a => a.IsPublic);
+            // Not the world owner: public articles, plus the private drafts they wrote.
+            if (visibleTo.HasValue)
+                query = query.Where(a => a.IsPublic || a.AuthorId == visibleTo);
             return await query.OrderBy(a => a.Order).ThenBy(a => a.CreatedAt).ToListAsync();
         }
 
-        public async Task<ICollection<LoreArticle>> FetchByCharacterAsync(Guid characterId, bool publicOnly = false)
+        public async Task<ICollection<LoreArticle>> FetchByCharacterAsync(Guid characterId, Guid? visibleTo = null)
         {
             var query = _context.LoreArticles
-                .Include(a => a.Character)
+                .Include(a => a.Character).ThenInclude(c => c!.Owner)
                 .Where(a => a.CharacterId == characterId);
-            if (publicOnly)
-                query = query.Where(a => a.IsPublic);
+            if (visibleTo.HasValue)
+                query = query.Where(a => a.IsPublic || a.AuthorId == visibleTo);
             return await query.OrderBy(a => a.Order).ThenBy(a => a.CreatedAt).ToListAsync();
         }
 
         public async Task<LoreArticle?> FetchByIdAsync(Guid id)
         {
-            return await _context.LoreArticles.SingleOrDefaultAsync(a => a.Id == id);
+            return await _context.LoreArticles
+                .Include(a => a.Character).ThenInclude(c => c!.Owner)
+                .SingleOrDefaultAsync(a => a.Id == id);
         }
 
         public async Task<LoreArticle> CreateAsync(LoreArticle article)
         {
             _context.LoreArticles.Add(article);
             await _context.SaveChangesAsync();
-            return await _context.LoreArticles.SingleAsync(a => a.Id == article.Id);
+            return await _context.LoreArticles
+                .Include(a => a.Character).ThenInclude(c => c!.Owner)
+                .SingleAsync(a => a.Id == article.Id);
         }
 
         public async Task<LoreArticle> UpdateAsync(LoreArticle article)
@@ -50,7 +55,9 @@ namespace Noctaris.Repositories.LoreRepo
             article.UpdatedAt = DateTime.UtcNow;
             _context.LoreArticles.Update(article);
             await _context.SaveChangesAsync();
-            return await _context.LoreArticles.SingleAsync(a => a.Id == article.Id);
+            return await _context.LoreArticles
+                .Include(a => a.Character).ThenInclude(c => c!.Owner)
+                .SingleAsync(a => a.Id == article.Id);
         }
 
         public async Task DeleteAsync(LoreArticle article)

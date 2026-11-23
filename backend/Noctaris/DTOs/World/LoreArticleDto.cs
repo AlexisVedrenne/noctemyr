@@ -14,6 +14,13 @@ namespace Noctaris.DTOs.World
         public string? CharacterName { get; set; }
         [JsonPropertyName("characterMediaFileId")]
         public Guid? CharacterMediaFileId { get; set; }
+
+        [JsonPropertyName("authorId")]
+        public Guid? AuthorId { get; set; }
+
+        /// <summary>Whether the requesting user may edit or delete it.</summary>
+        [JsonPropertyName("canEdit")]
+        public bool CanEdit { get; set; }
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
         [JsonPropertyName("content")]

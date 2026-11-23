@@ -44,7 +44,7 @@ Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
 Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir sa traduction dans `Localization/MessageTranslator.cs`** (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
-Migrations/      → 48 migrations nommées (dernière : AddTokenSheetData)
+Migrations/      → 49 migrations nommées (dernière : AddLoreAuthorAndUniqueEmail)
 ```
 
 **Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène. **Règle : tout événement qui modifie le contenu du snapshot (tokens + leur perso + conditions, murs, lumières) doit invalider le snapshot de la scène** — fait dans `RealtimeNotifier` (perso = toutes les scènes de la campagne). Sérialisation en `IgnoreCycles` (avant nov. 2026 chaque SET échouait en silence sur `Owner.Characters`, le cache ne servait jamais).
@@ -358,6 +358,7 @@ dotnet ef database update
 46. `AddCampaignInvitation`
 47. `AddLesCendresGameSystem`
 48. `AddTokenSheetData`
+49. `AddLoreAuthorAndUniqueEmail` — `LoreArticle.AuthorId` (brouillons privés des joueurs : visibles par l'auteur et le propriétaire du monde) + index unique filtré sur `User.Email` (emails stockés en minuscules)
 
 ---
 

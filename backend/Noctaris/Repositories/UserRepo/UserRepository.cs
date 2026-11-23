@@ -22,8 +22,10 @@ namespace Noctaris.Repositories.UserRepo
 
         public async Task<User?> GetByEmailAsync(string email)
         {
-            // First, not Single: older data may hold two accounts with the same email (fixed since).
-            return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            // Emails are stored lowercase; compare the same way (older rows may still have capitals).
+            var normalized = (email ?? string.Empty).Trim().ToLowerInvariant();
+            if (normalized.Length == 0) return null;
+            return await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalized);
         }
 
         public async Task AddUserAsync(User user)

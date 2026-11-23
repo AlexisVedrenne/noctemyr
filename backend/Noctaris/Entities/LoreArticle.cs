@@ -7,6 +7,9 @@ namespace Noctaris.Entities
         public World World { get; set; } = null!;
         public Guid? CharacterId { get; set; }
         public Character? Character { get; set; }
+        /// <summary>Writer of the article; null for articles written before it was recorded.</summary>
+        public Guid? AuthorId { get; set; }
+        public User? Author { get; set; }
         public string Title { get; set; } = string.Empty;
         public string Content { get; set; } = string.Empty;
         public bool IsPublic { get; set; } = false;

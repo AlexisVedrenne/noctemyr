@@ -14,12 +14,7 @@
 
         <div class="topbar-right">
           <!-- Visibilité -->
-          <span v-if="!allowPrivate" class="visibility-pill visibility-pill--public">
-            <q-icon name="visibility" size="14px" />
-            <span>{{ $t('lore.section.playerPublicNote') }}</span>
-          </span>
           <button
-            v-else
             type="button"
             class="visibility-pill"
             :class="{ 'visibility-pill--public': form.isPublic }"
@@ -28,7 +23,7 @@
             @click="form.isPublic = !form.isPublic"
           >
             <q-icon :name="form.isPublic ? 'visibility' : 'lock'" size="14px" />
-            <span>{{ form.isPublic ? $t('lore.editor.visibilityPublic') : $t('lore.editor.visibilityPrivate') }}</span>
+            <span>{{ form.isPublic ? $t('lore.editor.visibilityPublic') : (allowPrivate ? $t('lore.editor.visibilityPrivate') : $t('lore.editor.visibilityDraft')) }}</span>
           </button>
 
           <q-btn
@@ -108,7 +103,10 @@ const { isMobile } = useScreen();
 
 const props = withDefaults(defineProps<{
   initial?: LoreArticleDto | null;
-  /** Only the world owner writes private lore: for a player the article is public (server rule). */
+  /**
+   * World owner: private = visible to them only. Anyone else (a player about their character):
+   * private = a draft visible to them and the world owner.
+   */
   allowPrivate?: boolean;
 }>(), { allowPrivate: true });
 

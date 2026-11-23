@@ -68,7 +68,7 @@ namespace Noctaris.Services.Auth
             var user = new User
             {
                 Pseudo = dto.Pseudo,
-                Email = dto.Email,
+                Email = dto.Email.Trim().ToLowerInvariant(),
                 FirstName = dto.FirstName,
                 LastName = dto.LastName,
             };
@@ -182,7 +182,7 @@ namespace Noctaris.Services.Auth
 
             if (dto.Email != null)
             {
-                var email = dto.Email.Trim();
+                var email = dto.Email.Trim().ToLowerInvariant();
                 if (email.Length == 0)
                     throw new AppException("Email requis.", 400);
                 if (!string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase)
@@ -318,7 +318,7 @@ namespace Noctaris.Services.Auth
                 throw new AppException("Un compte utilise déjà l'adresse email de cette invitation. Demandez une nouvelle invitation.", 400);
             if (string.IsNullOrWhiteSpace(email))
             {
-                email = dto.Email?.Trim();
+                email = dto.Email?.Trim().ToLowerInvariant();
                 if (string.IsNullOrWhiteSpace(email))
                     throw new AppException("Email requis.", 400);
                 if (await _userRepository.GetByEmailAsync(email) != null)
@@ -366,7 +366,7 @@ namespace Noctaris.Services.Auth
                 Pseudo = dto.Pseudo,
                 FirstName = dto.FirstName,
                 LastName = dto.LastName,
-                Email = dto.Email?.Trim() ?? "",
+                Email = dto.Email?.Trim().ToLowerInvariant() ?? "",
                 Roles = new List<Role> { role },
             };
             var hasher = new PasswordHasher<User>();

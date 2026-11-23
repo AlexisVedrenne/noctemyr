@@ -28,7 +28,7 @@ public class LoreController : ControllerBase
         var isOwner = world != null && world.Owner.Id == userId;
         if (!await _worldRepo.IsWorldAccessibleAsync(worldId, userId))
             throw new AppException("Accès refusé.", 403);
-        var result = await _loreService.FetchByWorldAsync(worldId, isOwner);
+        var result = await _loreService.FetchByWorldAsync(worldId, userId, isOwner);
         return Ok(result);
     }
 
@@ -41,7 +41,7 @@ public class LoreController : ControllerBase
         var isOwner = world != null && world.Owner.Id == userId;
         if (!await _worldRepo.IsWorldAccessibleAsync(worldId, userId))
             throw new AppException("Accès refusé.", 403);
-        var result = await _loreService.FetchByCharacterAsync(worldId, characterId, isOwner);
+        var result = await _loreService.FetchByCharacterAsync(worldId, characterId, userId, isOwner);
         return Ok(result);
     }
 

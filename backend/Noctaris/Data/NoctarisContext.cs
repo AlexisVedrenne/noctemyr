@@ -232,6 +232,20 @@ namespace Noctaris.Data
                 .HasForeignKey(a => a.CharacterId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // Who wrote the article: a player's private article is a draft visible to them and the world owner.
+            modelBuilder.Entity<LoreArticle>()
+                .HasOne(a => a.Author)
+                .WithMany()
+                .HasForeignKey(a => a.AuthorId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // One account per email address (emails are stored trimmed and lowercase). Accounts without an
+            // email (old bootstrap) keep "" and are not concerned.
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.Email)
+                .IsUnique()
+                .HasFilter("\"Email\" <> ''");
+
             modelBuilder.Entity<EncounterTemplate>()
                 .HasOne(t => t.Campaign)
                 .WithMany()

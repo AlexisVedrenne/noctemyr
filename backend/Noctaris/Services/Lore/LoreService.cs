@@ -23,19 +23,28 @@ namespace Noctaris.Services.Lore
             _mapper = mapper;
         }
 
-        public async Task<ICollection<LoreArticleDto>> FetchByWorldAsync(Guid worldId, bool isOwner)
+        public async Task<ICollection<LoreArticleDto>> FetchByWorldAsync(Guid worldId, Guid userId, bool isOwner)
         {
-            var articles = await _repo.FetchByWorldAsync(worldId, publicOnly: !isOwner);
-            return articles.Select(ToDto).ToList();
+            var articles = await _repo.FetchByWorldAsync(worldId, isOwner ? null : userId);
+            return articles.Select(a => ToDto(a, userId, isOwner)).ToList();
         }
 
-        public async Task<ICollection<LoreArticleDto>> FetchByCharacterAsync(Guid worldId, Guid characterId, bool isOwner)
+        public async Task<ICollection<LoreArticleDto>> FetchByCharacterAsync(Guid worldId, Guid characterId, Guid userId, bool isOwner)
         {
-            var articles = await _repo.FetchByCharacterAsync(characterId, publicOnly: !isOwner);
+            var articles = await _repo.FetchByCharacterAsync(characterId, isOwner ? null : userId);
             // isOwner is about worldId: never return articles from another world.
             articles = articles.Where(a => a.WorldId == worldId).ToList();
-            return articles.Select(ToDto).ToList();
+            return articles.Select(a => ToDto(a, userId, isOwner)).ToList();
         }
+
+        /// <summary>
+        /// The world owner edits everything. Anyone else edits what they wrote; an article from before
+        /// authors were recorded stays editable by the character's owner, as it was.
+        /// </summary>
+        private static bool CanEdit(LoreArticle a, Guid userId, bool isWorldOwner) =>
+            isWorldOwner
+            || a.AuthorId == userId
+            || (a.AuthorId == null && a.CharacterId != null && a.Character?.Owner?.Id == userId);
 
         public async Task<LoreArticleDto> CreateAsync(CreateLoreArticleDto dto, Guid requestingUserId)
         {
@@ -51,9 +60,9 @@ namespace Noctaris.Services.Lore
                 CharacterId = dto.CharacterId,
                 Title = dto.Title.Trim(),
                 Content = dto.Content ?? string.Empty,
-                // A player's article about their character is public: private lore is read by the world owner only,
-                // a private article written by a player would vanish for its own author.
-                IsPublic = isWorldOwner ? dto.IsPublic : true,
+                // Private = world owner only, or for a player a draft visible to them and the world owner.
+                IsPublic = dto.IsPublic,
+                AuthorId = requestingUserId,
                 Tags = dto.Tags != null ? string.Join(",", dto.Tags) : string.Empty,
                 Order = dto.Order,
                 CreatedAt = DateTime.UtcNow,
@@ -61,7 +70,7 @@ namespace Noctaris.Services.Lore
             };
 
             var created = await _repo.CreateAsync(article);
-            return ToDto(created);
+            return ToDto(created, requestingUserId, isWorldOwner);
         }
 
         public async Task<LoreArticleDto> UpdateAsync(Guid worldId, UpdateLoreArticleDto dto, Guid requestingUserId)
@@ -73,18 +82,20 @@ namespace Noctaris.Services.Lore
                 throw new AppException("Article non lié à cet univers.", 400);
 
             var isWorldOwner = await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
+            if (!CanEdit(article, requestingUserId, isWorldOwner))
+                throw new AppException("Accès refusé.", 403);
 
             if (string.IsNullOrWhiteSpace(dto.Title))
                 throw new AppException("Le titre ne peut pas être vide.", 400);
 
             article.Title = dto.Title.Trim();
             article.Content = dto.Content ?? string.Empty;
-            article.IsPublic = isWorldOwner ? dto.IsPublic : true;
+            article.IsPublic = dto.IsPublic;
             article.Tags = dto.Tags != null ? string.Join(",", dto.Tags) : string.Empty;
             article.Order = dto.Order;
 
             var updated = await _repo.UpdateAsync(article);
-            return ToDto(updated);
+            return ToDto(updated, requestingUserId, isWorldOwner);
         }
 
         public async Task DeleteAsync(Guid worldId, Guid articleId, Guid requestingUserId)
@@ -95,7 +106,9 @@ namespace Noctaris.Services.Lore
             if (article.WorldId != worldId)
                 throw new AppException("Article non lié à cet univers.", 400);
 
-            await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
+            var isWorldOwner = await CheckWritePermissionAsync(worldId, article.CharacterId, requestingUserId);
+            if (!CanEdit(article, requestingUserId, isWorldOwner))
+                throw new AppException("Accès refusé.", 403);
             await _repo.DeleteAsync(article);
         }
 
@@ -122,8 +135,10 @@ namespace Noctaris.Services.Lore
             return true;
         }
 
-        private static LoreArticleDto ToDto(LoreArticle a) => new()
+        private static LoreArticleDto ToDto(LoreArticle a, Guid userId, bool isWorldOwner) => new()
         {
+            AuthorId = a.AuthorId,
+            CanEdit = CanEdit(a, userId, isWorldOwner),
             Id = a.Id,
             WorldId = a.WorldId,
             CharacterId = a.CharacterId,

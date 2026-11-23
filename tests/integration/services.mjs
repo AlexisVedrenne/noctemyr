@@ -104,6 +104,8 @@ const selfBody = { pseudo: 'admin', firstName: 'A', lastName: 'A', email: '', ro
 const outsiderBody = { pseudo: P('outsider'), firstName: 'Renamed', lastName: 'L', email: `${P('outsider')}@test.local`, roleIds: [PLAYER_ROLE[0].id], isEnabled: true };
 check('Admin: two roles refused (400)',
   (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, roleIds: [PLAYER_ROLE[0].id, ADMIN_ROLE[0].id] })) === 400);
+check('Admin: email taken in another case refused (409)',
+  (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, email: `${P('gm')}@TEST.local`.toUpperCase() })) === 409);
 check('Admin: blank pseudo refused (400)',
   (await st('PUT', `/admin/users/${outsider.user.id}`, admin.token, { ...outsiderBody, pseudo: '  ' })) === 400);
 check('Admin: cannot disable own account (400)',
@@ -201,9 +203,17 @@ check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${mi
 {
   const own = (await must('POST', '/character', gm.token, { name: 'SvLoreHero', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
   const art = await http('POST', `/world/${world.id}/lore`, player.token, { title: 'Mon passé', content: '<p>x</p>', isPublic: false, tags: [], order: 0, characterId: own.id });
-  check('Lore: player writes about their character, saved as public', art.status === 200 && art.data?.dto?.isPublic === true, JSON.stringify(art.data).slice(0, 160));
+  check('Lore: a player can keep a private draft about their character', art.status === 200 && art.data?.dto?.isPublic === false
+    && art.data?.dto?.authorId === player.user.id && art.data?.dto?.canEdit === true, JSON.stringify(art.data).slice(0, 200));
   const mine = await must('GET', `/world/${world.id}/lore/character/${own.id}`, player.token);
-  check('Lore: the author sees their article', mine.some((a) => a.title === 'Mon passé'));
+  check('Lore: the author sees their draft', mine.some((a) => a.title === 'Mon passé'));
+  check('Lore: the world owner sees the player draft',
+    (await must('GET', `/world/${world.id}/lore/character/${own.id}`, gm.token)).some((a) => a.title === 'Mon passé'));
+  const gmPub = (await must('POST', `/world/${world.id}/lore`, gm.token, { title: 'Version du MJ', content: '', isPublic: true, tags: [], order: 0, characterId: own.id })).dto;
+  const seenPub = (await must('GET', `/world/${world.id}/lore/character/${own.id}`, player.token)).find((a) => a.id === gmPub.id);
+  check('Lore: the player reads the GM article but may not edit it', seenPub?.canEdit === false
+    && (await st('PUT', `/world/${world.id}/lore/${gmPub.id}`, player.token, { ...gmPub, title: 'Pirate' })) === 403
+    && (await st('DELETE', `/world/${world.id}/lore/${gmPub.id}`, player.token)) === 403);
   const gmPriv = await http('POST', `/world/${world.id}/lore`, gm.token, { title: 'Secret du MJ', content: '', isPublic: false, tags: [], order: 0, characterId: own.id });
   check('Lore: the GM can still write a private one, hidden from the player', gmPriv.data?.dto?.isPublic === false
     && !(await must('GET', `/world/${world.id}/lore/character/${own.id}`, player.token)).some((a) => a.title === 'Secret du MJ'));
