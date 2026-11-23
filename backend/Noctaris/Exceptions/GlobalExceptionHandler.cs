@@ -43,6 +43,7 @@ namespace Noctaris.Exceptions
             }
 
             context.Response.StatusCode = status;
+            message = Noctaris.Localization.MessageTranslator.Translate(message, context.Request);
             await context.Response.WriteAsJsonAsync(new { message }, cancellationToken);
             return true;
         }

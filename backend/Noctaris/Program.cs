@@ -96,7 +96,7 @@ builder.Services.AddExceptionHandler<Noctaris.Exceptions.GlobalExceptionHandler>
 builder.Services.AddProblemDetails();
 
 // --- Controllers + JSON ---
-builder.Services.AddControllers()
+builder.Services.AddControllers(opt => opt.Filters.Add<Noctaris.Localization.LocalizedMessageFilter>())
     .AddJsonOptions(opt =>
     {
         opt.JsonSerializerOptions.ReferenceHandler =

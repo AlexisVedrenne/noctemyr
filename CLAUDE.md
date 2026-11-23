@@ -43,7 +43,7 @@ DTOs/            → DTOs + AutoMapper profiles dans Mappers/
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide).
+Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir sa traduction dans `Localization/MessageTranslator.cs`** (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
 Migrations/      → 48 migrations nommées (dernière : AddTokenSheetData)
 ```
 

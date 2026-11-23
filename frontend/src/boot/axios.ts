@@ -26,6 +26,8 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${s.accessToken}`;
     }
     config.headers['X-Client-Id'] = clientId;
+    // Server messages (errors, confirmations) come back in the user's language (set on <html lang>).
+    config.headers['Accept-Language'] = document.documentElement.lang || 'fr';
     return config;
   },
   (error) => Promise.reject(new Error(error.message)),

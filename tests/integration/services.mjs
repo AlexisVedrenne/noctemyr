@@ -455,6 +455,25 @@ check('Game systems: restored', (await must('GET', '/gamesystems', player.token)
   check('Character types: delete unknown (404)', (await st('DELETE', `/characterType/${missingId}`, admin.token)) === 404);
 }
 
+// ---------- server messages in the user's language (Accept-Language) ----------
+{
+  const call = async (method, path, lang, body) => {
+    const res = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}`, ...(lang ? { 'Accept-Language': lang } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+  const fr = await call('POST', '/characterType', null, { name: ' ' });
+  const en = await call('POST', '/characterType', 'en', { name: ' ' });
+  check('Messages: French by default', fr.status === 400 && fr.data?.message === 'Le nom du type est obligatoire (50 caractères au plus).', JSON.stringify(fr.data));
+  check('Messages: error translated for English', en.status === 400 && en.data?.message === 'The type name is required (50 characters at most).', JSON.stringify(en.data));
+  const used = await call('DELETE', `/characterType/${typeId}`, 'en-GB,en;q=0.9');
+  check('Messages: message with a value translated', used.status === 409 && /^This type is used by \d+ character\(s\)/.test(used.data?.message ?? ''), JSON.stringify(used.data));
+  const tmp = (await must('POST', '/characterType', admin.token, { name: `SvLang-${run}` })).id;
+  const del = await call('DELETE', `/characterType/${tmp}`, 'en');
+  check('Messages: success message translated', del.status === 200 && del.data?.message === 'Type deleted.', JSON.stringify(del.data));
+  const dto = await call('GET', '/characterType/all', 'en');
+  check('Messages: DTO responses untouched', Array.isArray(dto.data) && dto.data.length > 0);
+}
+
 // ---------- combat: turn order ----------
 const CB = `/campaign/${camp.id}/combat`;
 const fight = await must('POST', CB, gm.token, {});
