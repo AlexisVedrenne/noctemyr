@@ -9,5 +9,8 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("name")]
         public string? Name { get; set; }
 
+        /// <summary>Characters using it (read only).</summary>
+        [JsonPropertyName("characterCount")]
+        public int CharacterCount { get; set; }
     }
 }

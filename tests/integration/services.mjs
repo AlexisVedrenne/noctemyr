@@ -436,6 +436,25 @@ check('Game systems: reorder refused to non-SuperAdmin (403)', (await st('PUT', 
 await must('PUT', '/gamesystems/order', admin.token, { ids });
 check('Game systems: restored', (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.description === gs.description));
 
+// ---------- character types ----------
+{
+  const types = await must('GET', '/characterType/all', player.token);
+  check('Character types: bootstrap created a default type', types.some((x) => x.name === 'Personnage'), JSON.stringify(types.map((x) => x.name)));
+  check('Character types: count of characters using it', types.find((x) => x.id === typeId)?.characterCount >= 1);
+  check('Character types: player cannot create (403)', (await st('POST', '/characterType', player.token, { name: `x-${run}` })) === 403);
+  check('Character types: empty name refused (400)', (await st('POST', '/characterType', admin.token, { name: '  ' })) === 400);
+  check('Character types: duplicate name, any case (409)', (await st('POST', '/characterType', admin.token, { name: `svtype-${run}`.toUpperCase() })) === 409);
+  const extra = (await must('POST', '/characterType', admin.token, { name: `SvExtra-${run}` })).id;
+  check('Character types: rename to a taken name (409)', (await st('PUT', '/characterType', admin.token, { id: extra, name: `SvType-${run}` })) === 409);
+  check('Character types: rename unknown (404)', (await st('PUT', '/characterType', admin.token, { id: missingId, name: 'x' })) === 404);
+  const renamed = await http('PUT', '/characterType', admin.token, { id: extra, name: ` SvRenamed-${run} ` });
+  check('Character types: rename (trimmed)', renamed.status === 200 && (await must('GET', `/characterType/${extra}`, admin.token)).name === `SvRenamed-${run}`);
+  check('Character types: a used type cannot be deleted (409)', (await st('DELETE', `/characterType/${typeId}`, admin.token)) === 409
+    && !!(await must('GET', `/character/${goblin.id}`, gm.token)));
+  check('Character types: delete unused (200)', (await st('DELETE', `/characterType/${extra}`, admin.token)) === 200);
+  check('Character types: delete unknown (404)', (await st('DELETE', `/characterType/${missingId}`, admin.token)) === 404);
+}
+
 // ---------- combat: turn order ----------
 const CB = `/campaign/${camp.id}/combat`;
 const fight = await must('POST', CB, gm.token, {});

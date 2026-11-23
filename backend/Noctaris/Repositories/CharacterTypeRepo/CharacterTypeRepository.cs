@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Entities;
-using Noctaris.Exceptions;
 
 namespace Noctaris.Repositories.CharacterTypeRepo
 {
@@ -17,70 +16,49 @@ namespace Noctaris.Repositories.CharacterTypeRepo
         public async Task<CharacterType?> FetchCharacterTypeByIdAsync(Guid id)
         {
             return await _context.CharacterTypes.SingleOrDefaultAsync(c => c.Id == id);
-
         }
+
+        // Case-insensitive: "Humanoïde" and "humanoïde" are the same type for a user.
         public async Task<CharacterType?> FetchCharacterTypeByNameAsync(string name)
         {
-            return await _context.CharacterTypes.SingleOrDefaultAsync(c => c.Name == name);
-
+            var lower = name.ToLower();
+            return await _context.CharacterTypes.FirstOrDefaultAsync(c => c.Name.ToLower() == lower);
         }
 
         public async Task<Guid> CreateCharacterTypeAsync(CharacterType characterType)
         {
-            try
-            {
-                if (characterType == null)
-                    throw new ArgumentNullException(nameof(characterType), "L'objet CharacterType ne peut pas être nul.");
-
-                _context.CharacterTypes.Add(characterType);
-                await _context.SaveChangesAsync();
-
-                return characterType.Id;
-            }
-            catch (Exception ex)
-            {
-                // Erreur inattendue
-                throw new Exception($"Une erreur est survenue : {ex.Message}", ex);
-            }
+            _context.CharacterTypes.Add(characterType);
+            await _context.SaveChangesAsync();
+            return characterType.Id;
         }
 
         public async Task<ICollection<CharacterType>> FetchAllAsync()
         {
-            return await _context.CharacterTypes.ToListAsync();
+            return await _context.CharacterTypes.OrderBy(c => c.Name).ToListAsync();
         }
+
+        public async Task<Dictionary<Guid, int>> GetCharacterCountsAsync()
+        {
+            return await _context.Characters
+                .Where(c => c.Type != null)
+                .GroupBy(c => c.Type.Id)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+        }
+
+        public Task<int> CountCharactersAsync(Guid typeId) =>
+            _context.Characters.CountAsync(c => c.Type.Id == typeId);
 
         public async Task UpdateCharacterTypeAsync(CharacterType characterType)
         {
-            if (characterType == null)
-                throw new ArgumentNullException(nameof(characterType), "L'objet CharacterType ne peut pas être nul.");
-
-            var existingCharacterType = await this.FetchCharacterTypeByIdAsync(characterType.Id);
-
-            if (existingCharacterType == null)
-                throw new AppException("L'univers spécifié est introuvable.", 404);
-
-            existingCharacterType.Name = characterType.Name;
-            existingCharacterType.UpdatedAt = DateTime.UtcNow;
-
-            _context.CharacterTypes.Update(existingCharacterType);
+            characterType.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
-        public async Task DeleteCharacterTypeAsync(Guid id)
+
+        public async Task DeleteCharacterTypeAsync(CharacterType characterType)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id), "L'id ne peut pas être nul.");
-            }
-
-            var existingCharacterType = await this.FetchCharacterTypeByIdAsync(id);
-
-            if (existingCharacterType == null)
-                throw new AppException("Type de personnage spécifié est introuvable.", 404);
-
-
-            _context.CharacterTypes.Remove(existingCharacterType);
+            _context.CharacterTypes.Remove(characterType);
             await _context.SaveChangesAsync();
         }
-
     }
 }

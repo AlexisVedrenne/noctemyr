@@ -6,6 +6,7 @@ using Noctaris.DTOs.User;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.InvitationRepo;
+using Noctaris.Repositories.CharacterTypeRepo;
 using Noctaris.Repositories.PasswordResetRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
@@ -26,12 +27,15 @@ namespace Noctaris.Services.Auth
         private readonly IInvitationRepository _invitationRepository;
         private readonly IPasswordResetRepository _passwordResetRepository;
         private readonly ILogger<AuthService> _logger;
+        private readonly ICharacterTypeRepository _characterTypeRepository;
 
         private static readonly string[] InvitableRoles = ["SuperAdmin", "Admin", "Player"];
 
         public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IMapper mapper, IEmailService emailService,
-            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger)
+            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger,
+            ICharacterTypeRepository characterTypeRepository)
         {
+            _characterTypeRepository = characterTypeRepository;
             _logger = logger;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
@@ -371,6 +375,10 @@ namespace Noctaris.Services.Auth
             // Re-checked inside a serializable transaction: a concurrent bootstrap loses here.
             if (!await _userRepository.CreateFirstUserAsync(user))
                 throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+
+            // A character needs a type and a new instance has none: give it a default one.
+            if ((await _characterTypeRepository.FetchAllAsync()).Count == 0)
+                await _characterTypeRepository.CreateCharacterTypeAsync(new CharacterType { Name = "Personnage" });
         }
     }
 }

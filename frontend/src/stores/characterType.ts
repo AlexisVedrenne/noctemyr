@@ -87,106 +87,27 @@ export const CharacterTypeStore = defineStore('characterType', {
         }
       }
     },
-    async createCharacterType(characterTypeDto: CharacterTypeDto) {
-      try {
-        const { data } = await api.post(`${baseUrl}`, characterTypeDto);
-        await this.fetchAll();
-
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+    /** Loads the list; throws on failure (the caller shows it). */
+    async load() {
+      const { data } = await api.get(`${baseUrl}/all`);
+      this.characterTypes = data as CharacterTypeDto[];
     },
-    async updateCharacterType(characterTypeDto: CharacterTypeDto) {
-      try {
-        const { data } = await api.put(`${baseUrl}`, characterTypeDto);
 
-        await this.fetchAll();
-
-        notify.doneNotify(data.message ?? t('notify.characterType.updated'));
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-            notify.errorNotify(messages);
-            return;
-          }
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+    /** Throws on failure (name taken, empty...): the admin page keeps the input and shows why. */
+    async createType(name: string) {
+      await api.post(`${baseUrl}`, { name });
+      await this.load();
     },
-    async deleteCharacterType(id: string) {
-      try {
-        const { data } = await api.delete(`${baseUrl}/${id}`);
 
-        await this.fetchAll();
+    async renameType(id: string, name: string) {
+      await api.put(`${baseUrl}`, { id, name });
+      await this.load();
+    },
 
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+    /** Refused by the server (409) while characters use the type. */
+    async removeType(id: string) {
+      await api.delete(`${baseUrl}/${id}`);
+      await this.load();
     },
   },
 });
