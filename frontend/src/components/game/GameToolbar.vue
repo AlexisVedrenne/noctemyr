@@ -3,26 +3,31 @@
 
     <!-- Left: navigation + info -->
     <div class="toolbar-left">
-      <button class="toolbar-back" type="button" @click="emit('back')">
+      <button class="toolbar-back" type="button" :aria-label="$t('game.toolbar.back')" @click="emit('back')">
         <q-icon name="mdi-arrow-left" size="18px" />
+        <q-tooltip>{{ $t('game.toolbar.back') }}</q-tooltip>
       </button>
 
       <div class="toolbar-sep" />
 
       <span class="toolbar-brand">NOCTARIS</span>
 
-      <div class="toolbar-sep" />
+      <template v-if="ready">
+        <div class="toolbar-sep" />
 
-      <span class="campaign-name">{{ campaignName }}</span>
+        <span class="campaign-name">{{ campaignName }}</span>
 
-      <div class="toolbar-sep" />
+        <div class="toolbar-sep" />
+      </template>
 
       <!-- Status dropdown (MJ only) -->
       <q-btn-dropdown
+        v-if="ready"
         flat dense no-caps
         size="sm"
         class="status-btn"
         :disable="!isMJ"
+        :aria-label="$t('game.toolbar.status', { status: statusLabel })"
       >
         <template #label>
           <span class="status-dot" :style="{ background: statusDotColor }" />
@@ -53,13 +58,13 @@
     <div class="toolbar-spacer" />
 
     <!-- Right: panel buttons -->
-    <div class="toolbar-right">
+    <div v-if="ready" class="toolbar-right">
       <button
         v-if="isMJ"
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'scenes' }"
         type="button"
-        :title="$t('game.panel.scenes')"
+        :aria-label="$t('game.panel.scenes')"
         @click="emit('openPanel', 'scenes')"
       >
         <q-icon name="mdi-layers-outline" size="18px" />
@@ -71,6 +76,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'actors' }"
         type="button"
+        :aria-label="$t('game.panel.actors')"
         @click="emit('openPanel', 'actors')"
       >
         <q-icon name="mdi-account-group-outline" size="18px" />
@@ -82,6 +88,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'pins' }"
         type="button"
+        :aria-label="$t('game.panel.pins')"
         @click="emit('openPanel', 'pins')"
       >
         <q-icon name="mdi-map-marker-outline" size="18px" />
@@ -92,6 +99,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'journal' }"
         type="button"
+        :aria-label="$t('game.panel.journal')"
         @click="emit('openPanel', 'journal')"
       >
         <q-icon name="mdi-book-open-outline" size="18px" />
@@ -102,6 +110,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'combat' }"
         type="button"
+        :aria-label="$t('game.panel.combat')"
         @click="emit('openPanel', 'combat')"
       >
         <q-icon name="mdi-sword" size="18px" />
@@ -113,6 +122,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'encounter' }"
         type="button"
+        :aria-label="$t('game.panel.encounter')"
         @click="emit('openPanel', 'encounter')"
       >
         <q-icon name="mdi-shield-sword" size="18px" />
@@ -123,6 +133,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'playlist' }"
         type="button"
+        :aria-label="$t('game.panel.playlist')"
         @click="emit('openPanel', 'playlist')"
       >
         <q-icon name="mdi-playlist-music" size="18px" />
@@ -133,6 +144,7 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': chatOpen }"
         type="button"
+        :aria-label="$t('game.toolbar.chat')"
         @click="emit('openPanel', 'chat')"
       >
         <q-icon name="mdi-chat-outline" size="18px" />
@@ -145,15 +157,21 @@
         v-if="isMJ"
         class="panel-btn panel-btn--accent"
         type="button"
+        :aria-label="$t('game.toolbar.settings')"
         @click="emit('openSettings')"
       >
         <q-icon name="mdi-cog-outline" size="18px" />
         <q-tooltip>{{ $t('game.toolbar.settings') }}</q-tooltip>
       </button>
 
-      <button class="panel-btn" type="button" @click="emit('toggleFullscreen')">
-        <q-icon name="mdi-fullscreen" size="18px" />
-        <q-tooltip>{{ $t('game.toolbar.fullscreen') }}</q-tooltip>
+      <button
+        class="panel-btn"
+        type="button"
+        :aria-label="isFullscreen ? $t('game.toolbar.exitFullscreen') : $t('game.toolbar.fullscreen')"
+        @click="emit('toggleFullscreen')"
+      >
+        <q-icon :name="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" size="18px" />
+        <q-tooltip>{{ isFullscreen ? $t('game.toolbar.exitFullscreen') : $t('game.toolbar.fullscreen') }}</q-tooltip>
       </button>
     </div>
   </div>
@@ -162,7 +180,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
 const props = defineProps<{
   campaignName: string;
@@ -172,6 +190,9 @@ const props = defineProps<{
   statusLabel: string;
   activePanel: Panel;
   chatOpen: boolean;
+  /** False while the game is loading or could not be loaded: no status menu, no panels. */
+  ready: boolean;
+  isFullscreen: boolean;
 }>();
 
 const emit = defineEmits<{

@@ -50,7 +50,7 @@ import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 
 const { t } = useI18n();
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
 const props = defineProps<{
   modelValue: boolean;

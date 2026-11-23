@@ -1,5 +1,5 @@
 ﻿import { boot } from 'quasar/wrappers';
-import { getCurrentScope, onScopeDispose } from 'vue';
+import { getCurrentScope, onScopeDispose, ref } from 'vue';
 import * as signalR from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
 import { api } from 'src/boot/axios';
@@ -107,6 +107,10 @@ type Handlers = {
   onPlayerStoppedSpeaking?: (stageId: string, userId: string) => void;
 };
 
+export type RealtimeStatus = 'idle' | 'connected' | 'reconnecting' | 'disconnected';
+/** Automatic reconnection delays; past the last one, a try every 15 s. */
+const RETRY_DELAYS = [0, 2000, 5000, 10000];
+
 // Internal storage type: handlers are typed through Handlers at the API boundary (setHandlers / emit).
 type AnyHandler = (...args: unknown[]) => void;
 
@@ -117,8 +121,25 @@ class RealtimeClient {
   private desiredStages = new Set<string>();
   private desiredCampaigns = new Set<string>();
 
+  /**
+   * Connection state shown by the game page: 'idle' before the first start, then
+   * 'connected', 'reconnecting' (automatic retries) or 'disconnected' (waiting for the next try).
+   */
+  readonly status = ref<RealtimeStatus>('idle');
+  /**
+   * Incremented each time the connection comes back after a loss (or after a failed first start):
+   * events sent meanwhile are lost, so pages reload what they show.
+   */
+  readonly resyncs = ref(0);
+  private needsResync = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+
   async start() {
-    if (this.connection) return;
+    if (this.connection) {
+      // A failed or closed connection is started again (never left dead until a reload).
+      await this.connect();
+      return;
+    }
     const token = session.getToken();
     const base = api.defaults.baseURL?.replace(/\/?$/, '') || '';
     // console.debug('[Realtime] init', { base });
@@ -126,24 +147,33 @@ class RealtimeClient {
       .withUrl(
         `${base}/hubs/game?access_token=${encodeURIComponent(token || '')}&clientId=${encodeURIComponent(clientId)}`,
       )
-      .withAutomaticReconnect()
+      // Never give up: after the first quick tries, keep trying every 15 s.
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => RETRY_DELAYS[ctx.previousRetryCount] ?? 15000 })
       .build();
 
     this.connection.onreconnecting((err) => {
       console.warn('[Realtime] reconnecting', err);
+      this.needsResync = true;
+      this.status.value = 'reconnecting';
     });
-    this.connection.onreconnected( (connectionId) => {
+    this.connection.onreconnected((connectionId) => {
       console.info('[Realtime] reconnected', connectionId);
-      void this.flushJoins();
+      void this.afterConnected();
     });
     this.connection.onclose((err) => {
       console.warn('[Realtime] closed', err);
+      if (!this.connection) return; // stopped on purpose (account disabled)
+      this.needsResync = true;
+      this.status.value = 'disconnected';
+      this.scheduleRetry();
     });
 
     // Account disabled or deleted by an administrator: sign out now (the server closes the socket next).
     this.connection.on('AccountDisabled', () => {
       const conn = this.connection;
       this.connection = null;
+      if (this.retryTimer) clearTimeout(this.retryTimer);
+      this.status.value = 'idle';
       void conn?.stop();
       session.destroySession();
       notify.warningNotify(t('notify.api.accountDisabled'));
@@ -522,11 +552,47 @@ class RealtimeClient {
       this.emit('onPlayerStoppedSpeaking', stageId, userId);
     });
 
-    // console.debug('[Realtime] starting connection...');
-    await this.connection.start();
+    await this.connect();
+  }
+
+  /** Starts the connection if it is down. Throws when the server cannot be reached (a retry is scheduled). */
+  private async connect() {
+    const conn = this.connection;
+    if (!conn || conn.state !== signalR.HubConnectionState.Disconnected) return;
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    try {
+      await conn.start();
+    } catch (e) {
+      this.needsResync = true;
+      this.status.value = 'disconnected';
+      this.scheduleRetry();
+      throw e;
+    }
     console.info('[Realtime] started');
-    // After start, (re)join desired groups
+    await this.afterConnected();
+  }
+
+  /** Rejoins the groups, then asks pages to reload what they may have missed. */
+  private async afterConnected() {
+    this.status.value = 'connected';
     await this.flushJoins();
+    if (this.needsResync) {
+      this.needsResync = false;
+      this.resyncs.value++;
+    }
+  }
+
+  private scheduleRetry() {
+    if (this.retryTimer || !this.connection) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.connect().catch(() => { /* next try already scheduled */ });
+    }, 15000);
+  }
+
+  /** "Retry now" from the connection banner. */
+  retryNow() {
+    this.connect().catch(() => { /* next try already scheduled */ });
   }
 
   /**

@@ -21,7 +21,15 @@
   </div>
 
   <!-- Pause overlay (joueurs uniquement) — bloque les interactions sans fond noir -->
-  <div v-if="campaignStatus === 'Paused' && !isMJ" class="status-overlay status-overlay--pause" />
+  <div v-if="campaignStatus === 'Paused' && !isMJ" class="status-overlay status-overlay--pause">
+    <div class="pause-banner" role="status">
+      <q-icon name="mdi-pause-circle-outline" size="24px" class="pause-banner__icon" />
+      <div>
+        <div class="pause-banner__title">{{ $t('game.overlay.pausedTitle') }}</div>
+        <div class="pause-banner__sub">{{ $t('game.overlay.pausedSub') }}</div>
+      </div>
+    </div>
+  </div>
 
   <!-- Ended overlay (joueurs uniquement) -->
   <div v-if="campaignStatus === 'Ended' && !isMJ" class="status-overlay">
@@ -62,8 +70,25 @@ const emit = defineEmits<{
   pointer-events: all;
 
   &--pause {
+    justify-content: flex-start;
+    padding-top: 64px;
     background: transparent;
   }
+}
+
+.pause-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.6);
+  background: rgba(20, 18, 40, 0.94);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+
+  &__icon { color: #fbbf24; }
+  &__title { font-weight: 600; color: #fde68a; }
+  &__sub { font-size: 0.85rem; color: #e5e7eb; }
 }
 
 .spawn-overlay {

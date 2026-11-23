@@ -204,6 +204,8 @@ import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import { ChatStore } from 'src/stores/chat';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 const route = useRoute();
 const router = useRouter();
@@ -322,7 +324,12 @@ function onChatMessage(campaignId: string, msg: ChatMessageDto) {
 
 onMounted(async () => {
   const id = route.params.id as string;
-  await game.init(id);
+  try {
+    await game.init(id);
+  } catch (error) {
+    notify.errorNotify(apiErrorMessage(error));
+    return;
+  }
   if (campaign.currentCampaignId) {
     await campaign.fetchMyRole(campaign.currentCampaignId);
     await combatStore.fetchActive(campaign.currentCampaignId);

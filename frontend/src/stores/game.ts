@@ -1,68 +1,59 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { CampaignStore } from './campaign';
-import notify from 'src/plugin/notify';
-import { t } from 'src/plugin/i18n';
-import axios from 'axios';
 import { CharacterStore } from './character';
 import { MapStore } from './map';
 import { JournalStore } from './journal';
 import { CombatStore } from './combat';
+import { ChatStore } from './chat';
 
-// GameStore now orchestrates other stores; it holds no domain data
-
+// GameStore orchestrates the other stores; it holds no domain data
 export const GameStore = defineStore('game', {
-  state: () => ({
-    // no domain state here
-  }),
-
+  state: () => ({}),
   getters: {},
-
   actions: {
-    async init(campaingId: string) {
-      try {
-        const campaignStore = CampaignStore();
-        const mapStore = MapStore();
-        const characterStore = CharacterStore();
-        const journalStore = JournalStore();
-        const combatStore = CombatStore();
-        const campaign = await campaignStore.fetch(campaingId);
-        await mapStore.fetchAll(campaign.id);
-        await characterStore.fetchAllByCampaign(campaign.id);
-        await campaignStore.fetchAllPlayerInCampaign();
-        await journalStore.fetchByCampaign(campaign.id);
-        await combatStore.fetchActive(campaign.id);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+    /**
+     * Loads a game. Throws when the campaign cannot be read (refused, unknown, server error):
+     * the page shows that instead of an empty map. The previous game's maps, role and players are
+     * forgotten first, so they never show under this campaign's name.
+     */
+    async init(campaignId: string) {
+      const campaignStore = CampaignStore();
+      const mapStore = MapStore();
+      mapStore.reset();
+      campaignStore.$patch({ currentCampaign: null, currentCampaignId: null, myRole: null, currentPlayers: [] });
+      await campaignStore.load(campaignId);
+      await mapStore.fetchAll(campaignId);
+      await CharacterStore().fetchAllByCampaign(campaignId);
+      await campaignStore.fetchAllPlayerInCampaign();
+      await JournalStore().fetchByCampaign(campaignId);
+      await CombatStore().fetchActive(campaignId);
     },
-    // no-op
+
+    /**
+     * Reloads what realtime events would have changed while the connection was down.
+     * The GM keeps the map / stage they were looking at; a player follows the active stage.
+     */
+    async resync(campaignId: string, keepCurrentStage: boolean) {
+      const campaignStore = CampaignStore();
+      const mapStore = MapStore();
+      const keptMapId = mapStore.currentMapId;
+      const keptLevel = mapStore.currentStageLevel;
+      try {
+        await campaignStore.load(campaignId);
+      } catch {
+        return; // still unreachable: the next reconnection tries again
+      }
+      await campaignStore.fetchMyRole(campaignId);
+      await mapStore.fetchAll(campaignId);
+      if (keepCurrentStage && mapStore.maps.some((m) => m.id === keptMapId)) {
+        mapStore.$patch({ currentMapId: keptMapId, currentStageLevel: keptLevel });
+      }
+      await CharacterStore().fetchAllByCampaign(campaignId);
+      await campaignStore.fetchAllPlayerInCampaign();
+      await JournalStore().fetchByCampaign(campaignId);
+      await CombatStore().fetchActive(campaignId);
+      await ChatStore().fetchByCampaign(campaignId);
+    },
   },
 });
 

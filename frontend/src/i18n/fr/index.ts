@@ -734,6 +734,8 @@ export default {
       preparationTitle: 'Campagne en préparation',
       preparationSub: 'La partie n\'a pas encore commencé. Merci de patienter.',
       endedTitle: 'La session est terminée',
+      pausedTitle: 'Partie en pause',
+      pausedSub: 'Le MJ reprendra bientôt. Le chat et le journal restent ouverts.',
       spawnMarkerTooltip: 'Point d\'apparition joueurs (glisser pour déplacer)',
     },
     door: {
@@ -793,6 +795,7 @@ export default {
       micDisable: 'Désactiver le micro',
       micEnable: 'Activer le micro',
       micFallback: 'Micro {n}',
+      micDevice: 'Micro utilisé',
       empty: 'Aucun joueur',
     },
     actorsPanel: {
@@ -892,6 +895,9 @@ export default {
       chat: 'Chat',
       settings: 'Paramètres de la campagne',
       fullscreen: 'Plein écran',
+      exitFullscreen: 'Quitter le plein écran',
+      back: 'Retour aux campagnes',
+      status: 'Statut de la partie : {status}',
     },
     mapPinViewer: {
       noTitle: 'Sans titre',
@@ -991,7 +997,6 @@ export default {
         cell: 'Cellule',
       },
     },
-    sceneBadge: 'Scène :',
     panel: {
       scenes: 'Scènes',
       actors: 'Acteurs',
@@ -1148,6 +1153,40 @@ export default {
     },
     stageLoading: {
       label: 'Chargement de la scène…',
+    },
+    loadState: {
+      errorTitle: 'Impossible de charger la partie',
+      errorText: '{message} Vérifiez votre connexion, puis réessayez.',
+      forbiddenTitle: 'Vous n\'avez pas accès à cette partie',
+      forbiddenText: 'Elle n\'existe plus, ou vous ne faites pas partie de cette campagne. Demandez au MJ de vous inviter.',
+      noMapTitleGm: 'Aucune carte dans cette campagne',
+      noMapTextGm: 'Créez une carte dans le panneau Scènes : elle s\'affichera ici, prête à recevoir les jetons.',
+      noMapTitlePlayer: 'Pas encore de carte',
+      noMapTextPlayer: 'Le MJ n\'a pas encore préparé de carte pour cette partie. Le chat et le journal sont déjà ouverts.',
+      retry: 'Réessayer',
+      back: 'Retour aux campagnes',
+      openScenes: 'Ouvrir le panneau Scènes',
+    },
+    connection: {
+      reconnecting: 'Connexion perdue — reconnexion… Les actions des autres ne s\'affichent plus.',
+      lost: 'Connexion perdue. Nouvel essai automatique dans quelques secondes.',
+      retry: 'Réessayer maintenant',
+      restored: 'Connexion rétablie : la partie est à jour.',
+    },
+    status: {
+      pausedToast: 'Le MJ a mis la partie en pause.',
+      resumedToast: 'La partie reprend.',
+      startedToast: 'La partie commence.',
+    },
+    scene: {
+      level: 'niv. {n}',
+      levelSelect: 'Niveau affiché (votre vue seulement)',
+      playersHere: 'Scène des joueurs',
+      playersElsewhere: 'Joueurs sur : {name}',
+    },
+    zoom: {
+      in: 'Zoom avant',
+      out: 'Zoom arrière',
     },
     portal: {
       tooltipUse: 'Emprunter ce portail',
@@ -1526,7 +1565,6 @@ export default {
     },
     campaign: {
       updated: 'Campagne mise à jour',
-      statusUpdated: 'Statut mis à jour',
       statusError: 'Erreur lors de la mise à jour du statut',
       playerAdded: 'Joueur ajouté.',
       addPlayerError: "Erreur lors de l'ajout.",

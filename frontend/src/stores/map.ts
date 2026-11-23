@@ -319,6 +319,13 @@ export const MapStore = defineStore('map', {
         }
       }
     },
+    /** Forgets the previous campaign's maps (opening another game must not show them). */
+    reset() {
+      this.maps = [];
+      this.currentMapId = null;
+      this.currentStageLevel = 0;
+      this.activatedStageId = null;
+    },
     setCurrentMap(mapId: string) {
       this.currentMapId = mapId;
       const firstStage = this.sortedStages[0];

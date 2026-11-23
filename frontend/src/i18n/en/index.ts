@@ -733,6 +733,8 @@ export default {
       preparationTitle: 'Campaign in preparation',
       preparationSub: 'The session has not started yet. Please wait.',
       endedTitle: 'Session ended',
+      pausedTitle: 'Game paused',
+      pausedSub: 'The GM will resume soon. Chat and journal stay open.',
       spawnMarkerTooltip: 'Player spawn point (drag to move)',
     },
     door: {
@@ -792,6 +794,7 @@ export default {
       micDisable: 'Disable microphone',
       micEnable: 'Enable microphone',
       micFallback: 'Mic {n}',
+      micDevice: 'Microphone in use',
       empty: 'No players',
     },
     actorsPanel: {
@@ -891,6 +894,9 @@ export default {
       chat: 'Chat',
       settings: 'Campaign settings',
       fullscreen: 'Full screen',
+      exitFullscreen: 'Exit full screen',
+      back: 'Back to campaigns',
+      status: 'Game status: {status}',
     },
     mapPinViewer: {
       noTitle: 'Untitled',
@@ -990,7 +996,6 @@ export default {
         cell: 'Cell',
       },
     },
-    sceneBadge: 'Scene:',
     panel: {
       scenes: 'Scenes',
       actors: 'Actors',
@@ -1147,6 +1152,40 @@ export default {
     },
     stageLoading: {
       label: 'Loading scene…',
+    },
+    loadState: {
+      errorTitle: 'The game could not be loaded',
+      errorText: '{message} Check your connection, then try again.',
+      forbiddenTitle: 'You do not have access to this game',
+      forbiddenText: 'It no longer exists, or you are not part of this campaign. Ask the GM to invite you.',
+      noMapTitleGm: 'No map in this campaign',
+      noMapTextGm: 'Create a map in the Scenes panel: it will show here, ready for tokens.',
+      noMapTitlePlayer: 'No map yet',
+      noMapTextPlayer: 'The GM has not prepared a map for this game yet. Chat and journal are already open.',
+      retry: 'Try again',
+      back: 'Back to campaigns',
+      openScenes: 'Open the Scenes panel',
+    },
+    connection: {
+      reconnecting: 'Connection lost — reconnecting… Other people\'s actions no longer show.',
+      lost: 'Connection lost. Trying again automatically in a few seconds.',
+      retry: 'Try now',
+      restored: 'Connection back: the game is up to date.',
+    },
+    status: {
+      pausedToast: 'The GM paused the game.',
+      resumedToast: 'The game resumes.',
+      startedToast: 'The game starts.',
+    },
+    scene: {
+      level: 'lvl {n}',
+      levelSelect: 'Level shown (your view only)',
+      playersHere: 'Players\' scene',
+      playersElsewhere: 'Players on: {name}',
+    },
+    zoom: {
+      in: 'Zoom in',
+      out: 'Zoom out',
     },
     portal: {
       tooltipUse: 'Use this portal',
@@ -1525,7 +1564,6 @@ export default {
     },
     campaign: {
       updated: 'Campaign updated',
-      statusUpdated: 'Status updated',
       statusError: 'Error updating status',
       playerAdded: 'Player added.',
       addPlayerError: 'Error while adding.',

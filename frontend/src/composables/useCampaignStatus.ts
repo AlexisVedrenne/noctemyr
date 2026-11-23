@@ -1,9 +1,14 @@
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
+import notify from 'src/plugin/notify';
 
-/** Current campaign status (Preparation / Active / Paused / Ended), its toolbar color and label. */
-export function useCampaignStatus() {
+/**
+ * Current campaign status (Preparation / Active / Paused / Ended), its toolbar color and label.
+ * With `announce`, players get a toast when the GM pauses or resumes the game (preparation and
+ * end have their own full screen).
+ */
+export function useCampaignStatus(announce?: { isMJ: () => boolean; isReady: () => boolean }) {
   const campaign = CampaignStore();
   const { t } = useI18n();
 
@@ -25,6 +30,14 @@ export function useCampaignStatus() {
       default: return campaignStatus.value;
     }
   });
+  if (announce) {
+    watch(campaignStatus, (status, previous) => {
+      if (announce.isMJ() || !announce.isReady() || status === previous) return;
+      if (status === 'Paused') notify.infoNotify(t('game.status.pausedToast'));
+      else if (status === 'Active') notify.infoNotify(t(previous === 'Paused' ? 'game.status.resumedToast' : 'game.status.startedToast'));
+    });
+  }
+
   async function changeStatus(status: string) {
     if (!campaign.currentCampaignId) return;
     await campaign.updateStatus(campaign.currentCampaignId, status);

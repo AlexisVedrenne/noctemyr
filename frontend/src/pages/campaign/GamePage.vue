@@ -8,6 +8,8 @@
       :statusLabel="campaignStatusLabel"
       :activePanel="activePanel"
       :chatOpen="chatOpen"
+      :ready="loadState === 'ready'"
+      :isFullscreen="isFullscreen"
       @back="router.push({ name: 'campaign' })"
       @changeStatus="changeStatus"
       @openPanel="openPanel"
@@ -53,6 +55,7 @@
       />
 
       <GameStatusOverlays
+        v-if="loadState === 'ready'"
         :campaignStatus="campaignStatus"
         :isMJ="isMJ"
         :spawning="!!spawningTemplateId"
@@ -115,6 +118,18 @@
       />
 
       <StageLoadingOverlay :visible="stageLoading" />
+
+      <GameLoadState
+        v-if="loadScreen"
+        :state="loadScreen"
+        :isMJ="isMJ"
+        :message="loadError"
+        :retrying="loadState === 'loading'"
+        @retry="retryLoad"
+        @back="router.push({ name: 'campaign' })"
+        @openScenes="activePanel = 'scenes'"
+      />
+      <GameConnectionBanner v-if="loadState === 'ready'" />
 
       <GameMapStage
         :stageStyle="mapStageStyle"
@@ -218,27 +233,31 @@
         @wallDblClick="onWallDblClick"
       />
 
-      <!-- Scene name + stage selector -->
-      <div class="overlay-top-center text-grey-3">
-        <div class="row justify-center">
-          <q-badge outline color="grey-7">{{ $t('game.sceneBadge') }} {{ mapData.name }}</q-badge>
-        </div>
-        <div v-if="isMJ" class="row justify-center q-mt-xs">
+      <!-- Map › stage shown; GM: level selector (own view) + where the players are -->
+      <div v-if="map.currentStage" class="overlay-top-center scene-header">
+        <div class="scene-title">{{ sceneTitle }}</div>
+        <div v-if="isMJ && (map.sortedStages.length > 1 || playersStageLabel)" class="row justify-center items-center no-wrap q-mt-xs q-gutter-x-sm">
           <q-select
-            dense outlined options-dense
+            v-if="map.sortedStages.length > 1"
+            dense outlined options-dense dark
             v-model="map.currentStageLevel"
             :options="stageOptions"
             emit-value map-options
-            style="min-width: 220px"
+            :aria-label="t('game.scene.levelSelect')"
+            style="min-width: 200px"
           />
+          <span class="players-stage" :class="{ 'players-stage--here': playersHere }">
+            <q-icon name="mdi-account-group" size="14px" />
+            {{ playersStageLabel }}
+          </span>
         </div>
       </div>
 
       <!-- Zoom controls -->
       <div class="overlay-bottom-right column items-center q-gutter-xs">
-        <q-btn dense round outline icon="remove" color="accent" @click="zoomOut" />
+        <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
         <q-badge color="grey-8">{{ Math.round(zoom * 100) }}%</q-badge>
-        <q-btn dense round outline icon="add" color="accent" @click="zoomIn" />
+        <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />
       </div>
     </div>
 
@@ -339,6 +358,7 @@
     />
 
     <GameConnectedPlayersPanel
+      v-if="loadState === 'ready'"
       :speakingUserIds="speakingUserIds"
       :micEnabled="micEnabled"
       :availableDevices="availableDevices"
@@ -354,7 +374,10 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useScreen } from 'src/composables/useScreen';
+import axios from 'axios';
 import { api } from 'src/boot/axios';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import { GameStore } from 'src/stores/game';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
@@ -424,12 +447,14 @@ import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
 import WallSoundDialog from 'src/components/game/WallSoundDialog.vue';
 import PixiStage from 'src/components/game/PixiStage.vue';
 import StageLoadingOverlay from 'src/components/game/StageLoadingOverlay.vue';
+import GameLoadState from 'src/components/game/GameLoadState.vue';
+import GameConnectionBanner from 'src/components/game/GameConnectionBanner.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'packs' | 'inspector' | 'chat' | 'playlist' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
@@ -469,7 +494,15 @@ const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === '
 const currentUserId = computed(() => session.getUser()?.id ?? null);
 
 // Campaign status
-const { campaignStatus, statusColor, campaignStatusLabel, changeStatus } = useCampaignStatus();
+// Loading: 'ready' once the campaign and the user's role are known; otherwise a full screen says why.
+const loadState = ref<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
+const loadError = ref('');
+
+// Campaign status (players get a toast on pause / resume)
+const { campaignStatus, statusColor, campaignStatusLabel, changeStatus } = useCampaignStatus({
+  isMJ: () => isMJ.value,
+  isReady: () => loadState.value === 'ready',
+});
 
 // Map dimensions
 const MAP_WIDTH = computed(() => map.mapWidth);
@@ -477,10 +510,36 @@ const MAP_HEIGHT = computed(() => map.mapHeight);
 const GRID_SIZE = computed(() => map.gridSize);
 const SHOW_GRID = computed(() => map.showGrid);
 const mapUrl = computed(() => map.mapUrl);
-const mapData = computed(() => ({ name: map.currentMap?.name ?? t('map.defaultSceneName'), gridSize: map.gridSize }));
 const stageOptions = computed(() =>
-  map.sortedStages.map((s) => ({ label: `${s.name} (niv. ${s.level})`, value: s.level })),
+  map.sortedStages.map((s) => ({ label: `${s.name} · ${t('game.scene.level', { n: s.level })}`, value: s.level })),
 );
+function stageTitle(mapName: string, stageName: string | null | undefined) {
+  return stageName && stageName !== mapName ? `${mapName} › ${stageName}` : mapName;
+}
+const sceneTitle = computed(() => stageTitle(map.currentMap?.name ?? t('map.defaultSceneName'), map.currentStage?.name));
+// Stage activated for the players (the GM's selector only changes the GM's own view).
+const activatedStage = computed(() => {
+  const id = map.activatedStageId;
+  if (!id) return null;
+  for (const m of map.maps) {
+    const stage = m.stages?.find((s) => s.id === id);
+    if (stage) return { stage, mapName: m.name ?? '' };
+  }
+  return null;
+});
+const playersHere = computed(() => activatedStage.value?.stage.id === map.currentStage?.id);
+const playersStageLabel = computed(() => {
+  const a = activatedStage.value;
+  if (!a) return '';
+  return playersHere.value
+    ? t('game.scene.playersHere')
+    : t('game.scene.playersElsewhere', { name: stageTitle(a.mapName, a.stage.name) });
+});
+const loadScreen = computed<'error' | 'forbidden' | 'noMap' | null>(() => {
+  if (loadState.value === 'error' || loadState.value === 'forbidden') return loadState.value;
+  if (loadState.value === 'ready' && !map.currentStage) return 'noMap';
+  return null;
+});
 
 // Pan & zoom
 const { zoom, scale, pan, stageStyle, onWheel, onPointerDown, onPointerMove, onPointerUp, zoomIn, zoomOut, fitView, centerOn, smoothCenterOn } =
@@ -799,6 +858,8 @@ const mapStageStyle = computed(() => ({
         : '',
 }));
 
+const isFullscreen = ref(!!document.fullscreenElement);
+function onFullscreenChange() { isFullscreen.value = !!document.fullscreenElement; }
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
     void document.documentElement.requestFullscreen();
@@ -863,6 +924,20 @@ const {
   radialMenu, pixiStageRef,
 });
 
+// Back from a connection loss (or a late first connection): reload what realtime events may have
+// changed meanwhile. The GM keeps the stage they were looking at.
+watch(realtime.resyncs, async () => {
+  const id = campaign.currentCampaignId;
+  if (!id || loadState.value !== 'ready') return;
+  await game.resync(id, isMJ.value);
+  const stageId = map.currentStage?.id;
+  if (stageId) {
+    void realtime.requestStageSnapshot(stageId);
+    await pinStore.fetchByStage(stageId);
+  }
+  notify.infoNotify(t('game.connection.restored'));
+});
+
 // Player only: open the stage of their own token (DB is the source of truth, localStorage
 // is the fallback when the backend cannot answer). The GM keeps the active stage.
 async function restorePlayerStage(id: string) {
@@ -903,11 +978,23 @@ function rememberPlayerStage(id: string) {
   );
 }
 
-onMounted(async () => {
-  const id = (route.params.id as string) || 'campaign-1';
+/** Loads the campaign; on failure the page shows why (with "Retry" when it can help). */
+async function loadCampaign(id: string): Promise<boolean> {
+  loadState.value = 'loading';
+  try {
+    await game.init(id);
+    return true;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    loadState.value = status === 403 || status === 404 ? 'forbidden' : 'error';
+    loadError.value = apiErrorMessage(error);
+    return false;
+  }
+}
 
+async function enterGame(id: string) {
   // 1. Campaign data (maps, stages, characters…), then the audio of the stage shown.
-  await game.init(id);
+  if (!(await loadCampaign(id))) return;
   const initialStage = map.currentStage;
   if (initialStage) startStageAudio(initialStage);
 
@@ -919,6 +1006,7 @@ onMounted(async () => {
     if (isMJ.value) await encounterStore.fetchByCampaign(campaign.currentCampaignId);
   }
   if (!conditionStore.loaded) await conditionStore.fetchDefinitions();
+  loadState.value = 'ready';
 
   // 3. Player: restore the stage of their token, then start remembering it (order matters).
   await restorePlayerStage(id);
@@ -937,11 +1025,18 @@ onMounted(async () => {
     void realtime.requestStageSnapshot(stageId);
     await pinStore.fetchByStage(stageId);
   }
+}
 
-  // 6. Keyboard.
+function retryLoad() {
+  void enterGame(route.params.id as string);
+}
+
+onMounted(async () => {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('keyup', onCtrlRelease);
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  await enterGame(route.params.id as string);
 });
 
 onBeforeUnmount(() => {
@@ -949,6 +1044,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('keyup', onKeyUp);
   window.removeEventListener('keyup', onCtrlRelease);
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
   campaign.clearConnectedUsers();
   combatStore.reset();
   encounterStore.reset();
@@ -958,6 +1054,41 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+.scene-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.scene-title {
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  background: rgba(12, 11, 22, 0.8);
+  color: #c7d2fe;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.players-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.6);
+  background: rgba(28, 22, 10, 0.9);
+  color: #fde68a;
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  &--here {
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(6, 28, 22, 0.9);
+    color: #a7f3d0;
+  }
+}
+
 .spawn-point-marker {
   position: absolute;
   transform: translate(-50%, -100%);

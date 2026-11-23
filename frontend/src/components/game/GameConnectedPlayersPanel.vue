@@ -8,6 +8,8 @@
         class="mic-btn"
         :class="{ 'mic-btn--active': micEnabled }"
         type="button"
+        :aria-label="micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable')"
+        :aria-pressed="micEnabled"
         @click.stop="emit('toggleMic')"
       >
         <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="14px" />
@@ -24,6 +26,7 @@
           <q-icon name="mdi-microphone-settings" size="12px" class="device-row__icon" />
           <select
             class="device-select"
+            :aria-label="$t('game.connectedPlayers.micDevice')"
             :value="selectedDeviceId"
             @change="emit('deviceChange', ($event.target as HTMLSelectElement).value)"
           >
@@ -157,7 +160,7 @@ function characterNameFor(userId: string | null | undefined): string {
 }
 
 .connected-players-panel__count {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.65);
   font-weight: 400;
 }
 
@@ -241,8 +244,8 @@ function characterNameFor(userId: string | null | undefined): string {
   }
 
   &__token {
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.45);
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

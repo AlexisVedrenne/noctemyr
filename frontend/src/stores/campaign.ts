@@ -36,6 +36,13 @@ export const CampaignStore = defineStore('campaign', {
   },
 
   actions: {
+    /** Loads the game's campaign. Throws on failure (the game page says why). */
+    async load(id: string) {
+      const { data } = await api.get<CampaignDto>(`${baseUrl}/${id}`);
+      this.currentCampaignId = data.id ?? id;
+      this.currentCampaign = data;
+      return data;
+    },
     async fetch(id: string) {
       try {
         const { data } = await api.get(`${baseUrl}/${id}`);
@@ -162,11 +169,11 @@ export const CampaignStore = defineStore('campaign', {
     },
     async updateStatus(id: string, status: string) {
       try {
-        const { data } = await api.put(`${baseUrl}/${id}/status`, { status });
+        // No success toast: the status badge changes right where the GM clicked.
+        await api.put(`${baseUrl}/${id}/status`, { status });
         if (this.currentCampaign?.id === id) {
           this.currentCampaign = { ...this.currentCampaign, status };
         }
-        notify.doneNotify(data.message ?? t('notify.campaign.statusUpdated'));
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
           const response = error.response?.data;
