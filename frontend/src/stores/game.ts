@@ -36,18 +36,13 @@ export const GameStore = defineStore('game', {
     async resync(campaignId: string, keepCurrentStage: boolean) {
       const campaignStore = CampaignStore();
       const mapStore = MapStore();
-      const keptMapId = mapStore.currentMapId;
-      const keptLevel = mapStore.currentStageLevel;
       try {
         await campaignStore.load(campaignId);
       } catch {
         return; // still unreachable: the next reconnection tries again
       }
       await campaignStore.fetchMyRole(campaignId);
-      await mapStore.fetchAll(campaignId);
-      if (keepCurrentStage && mapStore.maps.some((m) => m.id === keptMapId)) {
-        mapStore.$patch({ currentMapId: keptMapId, currentStageLevel: keptLevel });
-      }
+      await mapStore.fetchAll(campaignId, { followActive: !keepCurrentStage });
       await CharacterStore().fetchAllByCampaign(campaignId);
       await campaignStore.fetchAllPlayerInCampaign();
       await JournalStore().fetchByCampaign(campaignId);

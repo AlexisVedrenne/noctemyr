@@ -3,6 +3,8 @@ import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { TokenStore } from 'src/stores/token';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 export function useSpawnSystem(
   getPan: () => { x: number; y: number },
@@ -73,10 +75,10 @@ export function useSpawnSystem(
       }
       const campaignId = campaign.currentCampaignId;
       if (campaignId) {
-        void map.saveStageConfig(
+        map.saveStageConfig(
           { ...stage, spawnPointX: tempSpawnX.value, spawnPointY: tempSpawnY.value },
           campaignId,
-        );
+        ).catch((e: unknown) => notify.errorNotify(apiErrorMessage(e)));
       }
       tempSpawnX.value = tempSpawnY.value = null;
     };

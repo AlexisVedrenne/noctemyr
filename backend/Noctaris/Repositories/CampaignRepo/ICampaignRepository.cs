@@ -25,7 +25,8 @@ namespace Noctaris.Repositories.CampaignRepo
         Task UpdateSettingsAsync(Guid id, string settingsJson);
         /// <summary>Settings JSON only (no includes); null for an unknown campaign or unset settings.</summary>
         Task<string?> GetSettingsJsonAsync(Guid id);
-        Task SetActiveStageAsync(Guid campaignId, Guid stageId);
+        /// <summary>Stage shown to the players; null when the campaign has none left.</summary>
+        Task SetActiveStageAsync(Guid campaignId, Guid? stageId);
         Task<bool> IsCampaignAccessibleAsync(Guid campaignId, Guid userId);
         Task<User?> GetWorldOwnerAsync(Guid campaignId);
     }

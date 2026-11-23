@@ -602,6 +602,43 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `${CB}/${fightHp.id}`, gm.token);
 }
 
+// ---------- maps and levels: validation, default size, players' stage on deletion ----------
+{
+  const mapBody = (extra) => ({ name: 'SvMap', description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, ...extra });
+  check('Map: empty name refused (400)', (await st('POST', '/map', gm.token, mapBody({ name: '  ' }))) === 400);
+  check('Map: grid below 10 refused (400)', (await st('POST', '/map', gm.token, mapBody({ gridSize: -5 }))) === 400);
+  check('Map: grid above 500 refused (400)', (await st('POST', '/map', gm.token, mapBody({ gridSize: 501 }))) === 400);
+  const created = await http('POST', '/map', gm.token, mapBody({ name: 'SvDonjon ' + run }));
+  check('Map: create returns the id', created.status === 200 && typeof created.data?.id === 'string' && created.data.message === 'Carte créée.', JSON.stringify(created.data));
+  const allMaps = () => must('GET', `/map/${camp.id}/all`, gm.token);
+  const donjon = (await allMaps()).find((m) => m.id === created.data.id);
+  const lvl0 = donjon.stages[0];
+  check('Map: level 0 gets a default size (30 x 20 cells)', lvl0.width === 1500 && lvl0.height === 1000, `${lvl0.width}x${lvl0.height}`);
+  const stageBody = (extra) => ({ name: 'Cave', width: 800, height: 600, level: 1, ...extra });
+  check('Level: empty name refused (400)', (await st('POST', `/map/stage/${donjon.id}`, gm.token, stageBody({ name: '' }))) === 400);
+  check('Level: negative size refused (400)', (await st('POST', `/map/stage/${donjon.id}`, gm.token, stageBody({ width: -10 }))) === 400);
+  check('Level: duplicate number refused (409)', (await st('POST', `/map/stage/${donjon.id}`, gm.token, stageBody({ level: 0 }))) === 409);
+  check('Level: created without image gets the default size', (await st('POST', `/map/stage/${donjon.id}`, gm.token, stageBody({ width: 0, height: 0 }))) === 200
+    && (await allMaps()).find((m) => m.id === donjon.id).stages.find((s) => s.level === 1).width === 1500);
+  const cave = (await allMaps()).find((m) => m.id === donjon.id).stages.find((s) => s.level === 1);
+  check('Level: renumbered onto a taken number refused (409)', (await st('PUT', '/map/stage/save/config', gm.token, { ...cave, level: 0 })) === 409);
+  check('Level: saved with an empty name refused (400)', (await st('PUT', '/map/stage/save/config', gm.token, { ...cave, name: ' ' })) === 400);
+  check('Level: saved with a zero size refused (400)', (await st('PUT', '/map/stage/save/config', gm.token, { ...cave, width: 0 })) === 400);
+  check('Level: save keeps its own number', (await st('PUT', '/map/stage/save/config', gm.token, { ...cave, name: 'Cave 2' })) === 200);
+  check('Map config: empty name refused (400)', (await st('PUT', '/map/save/config', gm.token, { ...donjon, name: '' })) === 400);
+  const en = await fetch(BASE + `/map/stage/${donjon.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' }, body: JSON.stringify(stageBody({ level: 0 })) });
+  check('Level: duplicate message translated', (await en.json()).message === 'Level 0 already exists on this map (SvDonjon ' + run + ').');
+  // The players' stage is deleted: they are sent to another level of the same map.
+  await must('POST', `/map/stage/${cave.id}/activate`, gm.token);
+  await must('DELETE', `/map/stage/${cave.id}`, gm.token);
+  const activeAfterLevel = (await allMaps()).flatMap((m) => m.stages).filter((s) => s.isActive).map((s) => s.id);
+  check('Level delete: players moved to another level of the map', activeAfterLevel.length === 1 && activeAfterLevel[0] === lvl0.id, JSON.stringify(activeAfterLevel));
+  // The map holding the players' stage is deleted: they are sent to another map.
+  await must('DELETE', `/map/${donjon.id}`, gm.token);
+  const activeAfterMap = (await allMaps()).flatMap((m) => m.stages).filter((s) => s.isActive).map((s) => s.id);
+  check('Map delete: players moved to another map', activeAfterMap.length === 1 && activeAfterMap[0] !== lvl0.id, JSON.stringify(activeAfterMap));
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);

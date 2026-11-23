@@ -1,5 +1,7 @@
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 type Preset = 'night' | 'sunrise' | 'day' | 'sunset';
 
@@ -66,7 +68,11 @@ export function useLightPresets() {
       ambientSaturation: stage.ambientSaturation ?? 1,
       ambientVolume: stage.ambientVolume ?? 1,
     };
-    await map.saveStageConfig({ ...base, ...PRESETS[mode] }, campaignId);
+    try {
+      await map.saveStageConfig({ ...base, ...PRESETS[mode] }, campaignId);
+    } catch (e) {
+      notify.errorNotify(apiErrorMessage(e));
+    }
   }
 
   return { applyPreset };

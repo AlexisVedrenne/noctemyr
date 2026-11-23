@@ -8,7 +8,7 @@
           <q-icon name="mdi-layers-plus" size="16px" />
         </div>
         <div class="header-title">{{ t('map.stageForm.title') }}</div>
-        <button class="header-close" @click="onDialogCancel">
+        <button type="button" class="header-close" :aria-label="t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
       </div>
@@ -21,7 +21,9 @@
             :label="t('map.stageForm.nameInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || t('map.stageForm.nameRequired')]"
+            maxlength="100"
+            autofocus
+            :rules="[(val) => !!val?.trim() || t('map.stageForm.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-map-marker-radius-outline" color="primary" size="18px" />
@@ -34,7 +36,8 @@
             :label="t('map.stageForm.levelInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => val !== null && val !== '' || t('map.stageForm.levelRequired')]"
+            :hint="t('map.stageForm.levelHint')"
+            :rules="[(val) => levelRule(val, takenLevels, t)]"
           >
             <template #prepend>
               <q-icon name="mdi-stairs-up" color="primary" size="18px" />
@@ -48,7 +51,7 @@
               :label="t('map.stageForm.widthInput')"
               outlined dense dark color="primary"
               class="dialog-input"
-              :rules="[(val) => !!val || t('map.stageForm.dimRequired')]"
+              :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
             >
               <template #prepend>
                 <q-icon name="mdi-arrow-expand-horizontal" color="primary" size="18px" />
@@ -61,13 +64,15 @@
               :label="t('map.stageForm.heightInput')"
               outlined dense dark color="primary"
               class="dialog-input"
-              :rules="[(val) => !!val || t('map.stageForm.dimRequired')]"
+              :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
             >
               <template #prepend>
                 <q-icon name="mdi-arrow-expand-vertical" color="primary" size="18px" />
               </template>
             </q-input>
           </div>
+
+          <div v-if="!form.mediaFileId" class="form-note">{{ t('map.stageForm.sizeNote') }}</div>
 
           <!-- Image de fond -->
           <div class="media-section">
@@ -96,6 +101,11 @@
               {{ form.mediaFileId ? t('map.stageForm.changeImage') : t('map.stageForm.chooseImage') }}
             </button>
           </div>
+        </div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
 
         <div class="dialog-footer">
@@ -128,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
@@ -137,6 +147,9 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { levelRule, stageSideRule } from 'src/components/map/mapRules';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const props = defineProps<{ idMap: string }>();
@@ -149,7 +162,16 @@ const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
 const loading = ref(false);
+const error = ref('');
 const openMediaExplorer = ref(false);
+
+// Escape closes the form, or only the media explorer when it is open on top.
+useEscapeToCancel(() => { if (!loading.value) onDialogCancel(); }, () => openMediaExplorer.value);
+
+// Levels already used on this map: a level number must be unique (the server checks it too).
+const takenLevels = computed(() =>
+  (mapStore.maps.find((m) => m.id === props.idMap)?.stages ?? []).map((s) => s.level ?? 0),
+);
 
 const folders = ref([]);
 const creatingFolder = ref({
@@ -177,7 +199,7 @@ const form = ref({
   name: '',
   width: 0,
   height: 0,
-  level: 0,
+  level: takenLevels.value.length ? Math.max(...takenLevels.value) + 1 : 0,
   mediaFileId: null as string | null,
 });
 
@@ -193,10 +215,11 @@ function selectFile(mediaFileId: string) {
 }
 
 async function submitForm() {
+  error.value = '';
   try {
     loading.value = true;
     const payload = {
-      name: form.value.name,
+      name: form.value.name.trim(),
       width: Number(form.value.width) || 0,
       height: Number(form.value.height) || 0,
       level: Number(form.value.level) || 0,
@@ -204,6 +227,8 @@ async function submitForm() {
     } as unknown as MapStageDto;
     await mapStore.CreateMapStage(payload, props.idMap, campaignStore.currentCampaignId as string);
     onDialogOK();
+  } catch (e) {
+    error.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -448,5 +473,24 @@ async function submitForm() {
   :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
   :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
   :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+}
+
+.form-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #A5B4FC;
 }
 </style>

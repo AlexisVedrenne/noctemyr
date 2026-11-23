@@ -54,8 +54,8 @@ public class MapController : ControllerBase
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureGameMasterAsync(mapDto.Campaign?.Id ?? Guid.Empty, UserId);
-        await _mapService.CreateMapAsync(mapDto, originClientId);
-        return Ok(new {message = "Scéne créer."});
+        var id = await _mapService.CreateMapAsync(mapDto, originClientId);
+        return Ok(new { message = "Carte créée.", id });
     }
     [HttpDelete("{id}")]
     [Authorize]
@@ -64,7 +64,7 @@ public class MapController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureMapGameMasterAsync(id, UserId);
         await _mapService.DeleteMap(id, originClientId);
-        return Ok(new { message = "Scéne supprimée." });
+        return Ok(new { message = "Carte supprimée." });
     }
     [HttpPost("stage/{idMap}")]
     [Authorize]
@@ -73,7 +73,7 @@ public class MapController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureMapGameMasterAsync(idMap, UserId);
         await _mapService.CreateMapStage(mapStageDto,idMap, originClientId);
-        return Ok(new { message = "Carte créer." });
+        return Ok(new { message = "Niveau créé." });
     }
     [HttpDelete("stage/{idMapStage}")]
     [Authorize]
@@ -82,7 +82,7 @@ public class MapController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureStageGameMasterAsync(idMapStage, UserId);
         await _mapService.DeleteMapStage(idMapStage, originClientId);
-        return Ok(new { message = "Carte supprimer." });
+        return Ok(new { message = "Niveau supprimé." });
     }
     [HttpPost("stage/{stageId}/activate")]
     [Authorize]
@@ -101,7 +101,7 @@ public class MapController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureMapGameMasterAsync(mapDto.Id, UserId);
         await _mapService.SaveMapConfig(mapDto, originClientId);
-        return Ok(new { message = "Scéne mise à jour." });
+        return Ok(new { message = "Carte mise à jour." });
     }
     [HttpPut("stage/save/config")]
     [Authorize]
@@ -110,7 +110,7 @@ public class MapController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureStageGameMasterAsync(mpaStageDto.Id, UserId);
         await _mapService.SaveMapStageConfig(mpaStageDto, originClientId);
-        return Ok(new { message = "Carte mise à jour." });
+        return Ok(new { message = "Niveau mis à jour." });
     }
 
     [HttpPost("stage/{stageId}/portals")]

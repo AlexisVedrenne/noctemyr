@@ -6,7 +6,8 @@ namespace Noctaris.Services.MapService
     public interface IMapService
     {
         Task<ICollection<MapDto>> FetchAllMapFromCampaign(Guid idCampaign);
-        Task CreateMapAsync(MapDto map,string originClientId);
+        /// <summary>Creates the map with its level 0; returns the new map id.</summary>
+        Task<Guid> CreateMapAsync(MapDto map,string originClientId);
         Task DeleteMap(Guid id,string originClientId);
         Task CreateMapStage(MapStageDto stageDto, Guid idMap,string originClientId);
         Task DeleteMapStage(Guid idMapStage,string originClientId);

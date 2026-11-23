@@ -251,6 +251,12 @@
             {{ playersStageLabel }}
           </span>
         </div>
+        <!-- GM: a level without an image is a blank grid; say how to give it one -->
+        <div v-if="isMJ && !map.currentStage.mediaFileId" class="no-image-notice" role="status">
+          <q-icon name="mdi-image-off-outline" size="16px" />
+          <span>{{ t('game.scene.noImage') }}</span>
+          <q-btn dense flat no-caps text-color="amber-2" class="no-image-notice__btn" :label="t('game.scene.chooseImage')" @click="openCurrentStageConfig" />
+        </div>
       </div>
 
       <!-- Zoom controls -->
@@ -450,6 +456,7 @@ import StageLoadingOverlay from 'src/components/game/StageLoadingOverlay.vue';
 import GameLoadState from 'src/components/game/GameLoadState.vue';
 import GameConnectionBanner from 'src/components/game/GameConnectionBanner.vue';
 import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
+import MapStageConfigDialog from 'src/components/map/MapStageConfigDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
@@ -868,6 +875,12 @@ function toggleFullscreen() {
   }
 }
 
+// Configuration of the level being looked at (from the "no image" notice).
+function openCurrentStageConfig() {
+  if (!map.currentStage) return;
+  dialog.showDialogComponent(MapStageConfigDialog, () => {}, { stage: map.currentStage, idMap: map.currentMapId ?? undefined });
+}
+
 // Campaign settings
 function openCampaignSettings() {
   dialog.showDialogComponent(CampaignSettingsDialog, () => {}, {
@@ -1068,6 +1081,23 @@ onBeforeUnmount(() => {
   color: #c7d2fe;
   font-size: 0.8rem;
   white-space: nowrap;
+}
+
+.no-image-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  background: rgba(12, 11, 22, 0.85);
+  color: #C7D2FE;
+  font-size: 0.75rem;
+
+  &__btn {
+    font-size: 0.75rem;
+  }
 }
 
 .players-stage {

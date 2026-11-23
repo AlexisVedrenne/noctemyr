@@ -7,6 +7,8 @@ import { InventoryStore } from 'src/stores/inventory';
 import { CampaignStore } from 'src/stores/campaign';
 import session from 'src/plugin/localStorage';
 import clientId from 'src/plugin/clientId';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
 export function useGameRealtimeHandlers(
@@ -71,6 +73,12 @@ export function useGameRealtimeHandlers(
     onStageActivated: (_campaignId, stage) => {
       const targetMap = map.maps.find((m) => m.stages?.some((s) => s.id === stage.id));
       if (!targetMap) return;
+      // Players are told why their map changed (the GM chose it).
+      const isGm = campaign.myRole === 'Owner' || campaign.myRole === 'GameMaster';
+      if (!isGm && stage.id !== map.activatedStageId) {
+        const where = stage.name && stage.name !== targetMap.name ? `${targetMap.name} › ${stage.name}` : (targetMap.name ?? '');
+        notify.infoNotify(t('game.status.movedTo', { name: where }));
+      }
       // $patch batches all three changes into one reactive update so the
       // currentStage?.id watcher fires exactly once with the correct stage
       map.$patch({

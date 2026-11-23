@@ -11,7 +11,7 @@
           <div class="header-title">{{ $t('map.stageConfig.title') }}</div>
           <div class="header-subtitle">{{ form.name }}</div>
         </div>
-        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="onDialogCancel" :disable="loading" />
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" :aria-label="$t('common.close')" @click="onDialogCancel" :disable="loading" />
       </div>
 
       <div class="dialog-tabs">
@@ -27,7 +27,7 @@
       <div class="panels-wrapper">
         <q-tab-panels v-model="tab" animated>
           <q-tab-panel name="general">
-            <StageGeneralTab v-model:form="form" @pick-image="openImagePicker = true" />
+            <StageGeneralTab v-model:form="form" :takenLevels="takenLevels" @pick-image="openImagePicker = true" />
           </q-tab-panel>
           <q-tab-panel name="lights">
             <StageLightsTab v-model:form="form" />
@@ -42,6 +42,11 @@
             <StageWeatherTab v-model:form="form" />
           </q-tab-panel>
         </q-tab-panels>
+      </div>
+
+      <div v-if="error" class="dialog-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="16px" />
+        <span>{{ error }}</span>
       </div>
 
       <div class="dialog-footer">
@@ -70,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
@@ -86,6 +91,8 @@ import StageLightsTab from './stage-config/StageLightsTab.vue';
 import StageAmbianceTab from './stage-config/StageAmbianceTab.vue';
 import StageFogTab from './stage-config/StageFogTab.vue';
 import StageWeatherTab from './stage-config/StageWeatherTab.vue';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 
 const props = defineProps<{ stage: Partial<MapStageDto>; idMap?: string; initialTab?: string }>();
 defineEmits([...useDialogPluginComponent.emits]);
@@ -97,15 +104,24 @@ const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
 
 const tab = ref<StageConfigTab>((props.initialTab as StageConfigTab) ?? 'general');
-const form = ref(formFromStage(props.stage || {}));
+// Always start from the complete level held by the store: a partial copy would reset the
+// settings this dialog does not show (day / night, spawn point, wind direction).
+const ownerMap = mapStore.maps.find((m) => m.stages?.some((s) => s.id === props.stage?.id));
+const baseStage: Partial<MapStageDto> = ownerMap?.stages?.find((s) => s.id === props.stage?.id) ?? props.stage ?? {};
+const form = ref(formFromStage(baseStage));
 const loading = ref(false);
+const error = ref('');
+// Numbers used by the map's other levels (a level number must be unique).
+const takenLevels = computed(() =>
+  (ownerMap?.stages ?? []).filter((s) => s.id !== baseStage.id).map((s) => s.level ?? 0),
+);
 
 // ── Media pickers (image of the map, ambience audio file) ──
 const openImagePicker = ref(false);
 const openAudioPicker = ref(false);
 const folders = ref<MediaFolder[]>([]);
 const creatingFolder = ref<CreatingFolder>({
-  entityId: props.idMap || '',
+  entityId: props.idMap || ownerMap?.id || '',
   entityType: 'Map',
   name: null,
   parentId: null,
@@ -114,7 +130,8 @@ const creatingFolder = ref<CreatingFolder>({
 onMounted(refresh);
 
 async function refresh() {
-  if (props.idMap) folders.value = await mediaStore.fetchAllFolder('Map', props.idMap);
+  const mapId = props.idMap || ownerMap?.id;
+  if (mapId) folders.value = await mediaStore.fetchAllFolder('Map', mapId);
 }
 
 /** New background image: the stage takes the image size. */
@@ -128,11 +145,17 @@ function selectImage(mediaFileId: string) {
   img.src = mediaUrl(mediaFileId);
 }
 
+// Escape closes the dialog, or only a media picker open on top of it.
+useEscapeToCancel(() => { if (!loading.value) onDialogCancel(); }, () => openImagePicker.value || openAudioPicker.value);
+
 async function submit() {
+  error.value = '';
   try {
     loading.value = true;
-    await mapStore.saveStageConfig(payloadFromForm(props.stage || {}, form.value), campaignStore.currentCampaignId as string);
+    await mapStore.saveStageConfig(payloadFromForm(baseStage, form.value), campaignStore.currentCampaignId as string);
     onDialogOK();
+  } catch (e) {
+    error.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -225,6 +248,20 @@ async function submit() {
 }
 
 /* Footer */
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
 .dialog-footer {
   display: flex;
   align-items: center;

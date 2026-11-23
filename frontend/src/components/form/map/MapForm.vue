@@ -8,7 +8,7 @@
           <q-icon name="mdi-map-plus" size="16px" />
         </div>
         <div class="header-title">{{ t('map.form.title') }}</div>
-        <button class="header-close" @click="onDialogCancel">
+        <button type="button" class="header-close" :aria-label="t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
       </div>
@@ -20,7 +20,9 @@
             :label="t('map.form.nameInput')"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || t('map.form.nameRequired')]"
+            maxlength="100"
+            autofocus
+            :rules="[(val) => !!val?.trim() || t('map.form.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-map-outline" color="primary" size="18px" />
@@ -46,12 +48,20 @@
             type="number"
             outlined dense dark color="primary"
             class="dialog-input"
-            :rules="[(val) => !!val || t('map.form.gridSizeRequired')]"
+            :hint="t('map.form.gridSizeHint')"
+            :rules="[(val) => gridSizeRule(val, t)]"
           >
             <template #prepend>
               <q-icon name="mdi-grid" color="primary" size="18px" />
             </template>
           </q-input>
+
+          <div class="form-note">{{ t('map.form.levelNote') }}</div>
+        </div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
 
         <div class="dialog-footer">
@@ -78,6 +88,9 @@ import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { gridSizeRule } from 'src/components/map/mapRules';
 
 defineEmits([...useDialogPluginComponent.emits]);
 
@@ -88,25 +101,32 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const loading = ref(false);
+const error = ref('');
+
+useEscapeToCancel(() => { if (!loading.value) onDialogCancel(); });
 
 const form = ref({
   name: '',
   description: '',
-  gridSize: 256,
+  gridSize: 70,
 });
 
+// The new map's id goes back to the caller (the GM is taken to it).
 async function submitForm() {
+  error.value = '';
   try {
     loading.value = true;
     const payload = {
-      name: form.value.name,
+      name: form.value.name.trim(),
       description: form.value.description,
       gridSize: Number(form.value.gridSize) || 0,
       stages: [],
       campaign: { id: campaignStore.currentCampaignId as string },
     } as unknown as MapDto;
-    await mapStore.createMap(payload, campaignStore.currentCampaignId as string);
-    onDialogOK();
+    const id = await mapStore.createMap(payload, campaignStore.currentCampaignId as string);
+    onDialogOK(id);
+  } catch (e) {
+    error.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -253,5 +273,24 @@ async function submitForm() {
   :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
   :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
   :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+}
+
+.form-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #A5B4FC;
 }
 </style>

@@ -11,11 +11,11 @@
           <div class="header-title">{{ $t('map.exportDialog.title') }}</div>
           <div class="header-subtitle">{{ campaign.currentCampaign?.name }}</div>
         </div>
-        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" class="close-btn" @click="onDialogCancel" />
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" class="close-btn" :aria-label="$t('common.close')" @click="close" />
       </div>
 
       <div class="dialog-tabs">
-        <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
+        <q-tabs v-model="tab" dense @update:model-value="error = ''" align="left" active-color="primary" indicator-color="primary" no-caps>
           <q-tab name="export" icon="mdi-export" :label="$t('map.exportDialog.tabExport')" />
           <q-tab name="import" icon="mdi-import" :label="$t('map.exportDialog.tabImport')" />
         </q-tabs>
@@ -67,6 +67,11 @@
               <span class="count">{{ selectedMapIds.length }} / {{ mapStore.maps.length }}</span>
             </div>
 
+            <div v-if="error" class="dialog-error" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="16px" />
+              <span>{{ error }}</span>
+            </div>
+
             <div class="actions">
               <button class="btn-cancel" @click="onDialogCancel">{{ $t('map.exportDialog.cancel') }}</button>
               <button
@@ -110,8 +115,13 @@
               </div>
             </div>
 
+            <div v-if="error" class="dialog-error" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="16px" />
+              <span>{{ error }}</span>
+            </div>
+
             <div class="actions">
-              <button class="btn-cancel" @click="onDialogCancel">{{ importResult ? $t('map.exportDialog.close') : $t('map.exportDialog.cancel') }}</button>
+              <button class="btn-cancel" @click="close">{{ importResult ? $t('map.exportDialog.close') : $t('map.exportDialog.cancel') }}</button>
               <button
                 v-if="!importResult"
                 class="btn-submit"
@@ -133,20 +143,31 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
-import { exportMaps, importMaps } from 'src/api/mapExportApi';
+import { exportMaps, importMaps, mapExportErrorMessage } from 'src/api/mapExportApi';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
+const { t } = useI18n();
 const mapStore = MapStore();
 const campaign = CampaignStore();
 
 const tab = ref<'export' | 'import'>('export');
+const error = ref('');
+
+/** After an import the maps changed: OK so the caller refreshes; otherwise a plain cancel. */
+function close() {
+  if (importResult.value) onDialogOK();
+  else onDialogCancel();
+}
+useEscapeToCancel(() => { if (!exportLoading.value && !importLoading.value) close(); });
 
 // Export
 const selectedMapIds = ref<string[]>(mapStore.maps.map((m) => m.id));
@@ -163,8 +184,11 @@ function selectNone() { selectedMapIds.value = []; }
 async function doExport() {
   if (!campaign.currentCampaignId) return;
   exportLoading.value = true;
+  error.value = '';
   try {
     await exportMaps(campaign.currentCampaignId, selectedMapIds.value);
+  } catch (e) {
+    error.value = await mapExportErrorMessage(e);
   } finally {
     exportLoading.value = false;
   }
@@ -177,25 +201,34 @@ const importLoading = ref(false);
 const importResult = ref<MapImportResultDto | null>(null);
 const dragOver = ref(false);
 
+function pickFile(file: File | undefined) {
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.zip')) {
+    error.value = t('map.exportDialog.notZip');
+    return;
+  }
+  error.value = '';
+  importResult.value = null;
+  importFile.value = file;
+}
 function onFileChange(e: Event) {
-  const input = e.target as HTMLInputElement;
-  if (input.files?.[0]) importFile.value = input.files[0];
+  pickFile((e.target as HTMLInputElement).files?.[0]);
 }
 function onDrop(e: DragEvent) {
   dragOver.value = false;
-  const file = e.dataTransfer?.files?.[0];
-  if (file && file.name.endsWith('.zip')) importFile.value = file;
+  pickFile(e.dataTransfer?.files?.[0]);
 }
 
 async function doImport() {
   if (!campaign.currentCampaignId || !importFile.value) return;
   importLoading.value = true;
+  error.value = '';
   try {
+    // The result (counts, warnings such as skipped portals) stays on screen until "Close".
     importResult.value = await importMaps(campaign.currentCampaignId, importFile.value);
     await mapStore.fetchAll(campaign.currentCampaignId);
-    onDialogOK();
-  } catch {
-    // error handled by axios interceptor
+  } catch (e) {
+    error.value = await mapExportErrorMessage(e);
   } finally {
     importLoading.value = false;
   }
@@ -203,6 +236,19 @@ async function doImport() {
 </script>
 
 <style scoped>
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+}
+
 .export-dialog {
   position: relative;
   width: 520px;

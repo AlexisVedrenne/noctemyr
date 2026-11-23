@@ -1,4 +1,17 @@
+import axios from 'axios';
 import { api } from 'src/boot/axios';
+import { apiErrorMessage } from 'src/plugin/apiError';
+
+/** The export asks for a file (blob): a refusal's JSON message is inside that blob. */
+export async function mapExportErrorMessage(error: unknown): Promise<string> {
+  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      const body = JSON.parse(await error.response.data.text()) as { message?: unknown };
+      if (typeof body.message === 'string' && body.message) return body.message;
+    } catch { /* not JSON: generic message below */ }
+  }
+  return apiErrorMessage(error);
+}
 import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 
 export async function exportMaps(campaignId: string, mapIds?: string[]): Promise<void> {

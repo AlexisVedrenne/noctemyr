@@ -11,7 +11,7 @@
       <div class="panel-accent-bar" />
       <q-card-section class="panel-header">
         <div class="panel-title">{{ panelTitle }}</div>
-        <button class="panel-close" @click="emit('close')">
+        <button type="button" class="panel-close" :aria-label="t('common.close')" @click="emit('close')">
           <q-icon name="mdi-close" size="16px" />
         </button>
       </q-card-section>

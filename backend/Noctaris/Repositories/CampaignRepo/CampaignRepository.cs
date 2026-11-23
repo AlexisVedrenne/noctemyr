@@ -95,7 +95,7 @@ namespace Noctaris.Repositories.CampaignRepo
             await _context.SaveChangesAsync();
         }
 
-        public async Task SetActiveStageAsync(Guid campaignId, Guid stageId)
+        public async Task SetActiveStageAsync(Guid campaignId, Guid? stageId)
         {
             var campaign = await _context.Campaigns.FindAsync(campaignId)
                 ?? throw new AppException("Campagne introuvable.", 404);

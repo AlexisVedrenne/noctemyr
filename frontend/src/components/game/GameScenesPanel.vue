@@ -9,17 +9,18 @@
           v-model="search"
           class="search-input"
           :placeholder="$t('game.scenesPanel.searchPlaceholder')"
+          :aria-label="$t('game.scenesPanel.searchPlaceholder')"
         />
-        <button v-if="search" class="search-clear" @click="search = ''">
+        <button v-if="search" type="button" class="search-clear" :aria-label="$t('game.scenesPanel.clearSearch')" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
         </button>
       </div>
-      <button class="btn-create" @click="onCreateMap">
+      <button type="button" class="btn-create" :aria-label="$t('game.scenesPanel.tooltipNewMap')" @click="onCreateMap">
         <q-icon name="mdi-plus" size="16px" />
         <span>{{ $t('game.scenesPanel.btnNewMap') }}</span>
         <q-tooltip>{{ $t('game.scenesPanel.tooltipNewMap') }}</q-tooltip>
       </button>
-      <button class="btn-icon" @click="onExportImport">
+      <button type="button" class="btn-icon" :aria-label="$t('game.scenesPanel.tooltipExportImport')" @click="onExportImport">
         <q-icon name="mdi-swap-vertical" size="16px" />
         <q-tooltip>{{ $t('game.scenesPanel.tooltipExportImport') }}</q-tooltip>
       </button>
@@ -32,11 +33,13 @@
         <div class="section-label">
           <q-icon name="mdi-weather-sunset" size="14px" class="label-icon" />
           {{ $t('game.scenesPanel.dayNightLabel') }}
+          <span class="section-level">{{ mapStore.currentStage.name }}</span>
         </div>
         <q-toggle
           :model-value="mapStore.currentStage.dayNightEnabled ?? false"
           color="accent"
           dense
+          :aria-label="$t('game.scenesPanel.dayNightAria', { name: mapStore.currentStage.name })"
           @update:model-value="onToggleDayNight"
         />
       </div>
@@ -56,11 +59,13 @@
       <q-expansion-item
         v-for="m in filteredMaps"
         :key="m.id"
-        :default-opened="m.id === mapStore.currentMapId"
+        :model-value="!!expanded[m.id]"
+        @update:model-value="(open: boolean) => (expanded[m.id] = open)"
         dark
         dense
         expand-icon="mdi-chevron-down"
         expanded-icon="mdi-chevron-up"
+        :toggle-aria-label="$t('game.scenesPanel.toggleLevels', { name: m.name })"
         class="map-expansion"
         :class="{ 'map-expansion--has-active': m.stages?.some(s => s.id === mapStore.activatedStageId) }"
       >
@@ -88,17 +93,17 @@
           </div>
 
           <div class="map-actions" @click.stop>
-            <button class="action-btn" @click="onAddStage(m.id)">
+            <button type="button" class="action-btn" :aria-label="$t('game.scenesPanel.tooltipAddStage')" @click="onAddStage(m.id)">
               <q-icon name="mdi-plus" size="15px" />
               <q-tooltip>{{ $t('game.scenesPanel.tooltipAddStage') }}</q-tooltip>
             </button>
-            <button class="action-btn" @click="onConfigureMap(m)">
+            <button type="button" class="action-btn" :aria-label="$t('game.scenesPanel.tooltipConfigureMap')" @click="onConfigureMap(m)">
               <q-icon name="mdi-cog-outline" size="15px" />
-              <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigure') }}</q-tooltip>
+              <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigureMap') }}</q-tooltip>
             </button>
-            <button class="action-btn action-btn--danger" @click="onDeleteMap(m)">
+            <button type="button" class="action-btn action-btn--danger" :aria-label="$t('game.scenesPanel.tooltipDeleteMap')" @click="onDeleteMap(m)">
               <q-icon name="mdi-delete-outline" size="15px" />
-              <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
+              <q-tooltip>{{ $t('game.scenesPanel.tooltipDeleteMap') }}</q-tooltip>
             </button>
           </div>
         </template>
@@ -110,12 +115,18 @@
             :key="s.id"
             class="stage-item"
             :class="{
-              'stage-item--current': m.id === mapStore.currentMapId && s.level === mapStore.currentStageLevel,
+              'stage-item--current': isViewed(m.id, s),
               'stage-item--activated': s.id === mapStore.activatedStageId,
             }"
-            @click="activateStage(m.id, s.level ?? 0)"
+            role="button"
+            tabindex="0"
+            :aria-current="isViewed(m.id, s) ? 'true' : undefined"
+            :aria-label="$t('game.scenesPanel.viewLevel', { name: s.name })"
+            @click="viewStage(m.id, s.level ?? 0)"
+            @keydown.enter.self="viewStage(m.id, s.level ?? 0)"
           >
-            <q-icon name="mdi-layers-outline" size="14px" class="stage-icon" />
+            <q-icon :name="isViewed(m.id, s) ? 'mdi-eye-outline' : 'mdi-layers-outline'" size="14px" class="stage-icon" />
+            <q-tooltip :delay="500">{{ $t('game.scenesPanel.viewLevel', { name: s.name }) }}</q-tooltip>
             <div class="stage-info">
               <div class="stage-name">{{ s.name }}</div>
               <div class="stage-meta">{{ $t('game.scenesPanel.stageLevelMeta', { level: s.level, w: s.width, h: s.height }) }}</div>
@@ -129,30 +140,36 @@
             </div>
 
             <div class="stage-actions" @click.stop>
-              <button class="action-btn action-btn--primary" @click="onActivateStage(s)">
-                <q-icon name="mdi-broadcast" size="14px" />
-                <q-tooltip>{{ $t('game.scenesPanel.tooltipActivate') }}</q-tooltip>
+              <button
+                v-if="s.id !== mapStore.activatedStageId"
+                type="button"
+                class="action-btn action-btn--primary"
+                :aria-label="$t('game.scenesPanel.tooltipActivate', { name: s.name })"
+                @click="onActivateStage(s)"
+              >
+                <q-icon name="mdi-account-arrow-right-outline" size="14px" />
+                <q-tooltip>{{ $t('game.scenesPanel.tooltipActivate', { name: s.name }) }}</q-tooltip>
               </button>
-              <button class="action-btn" @click="onConfigureStage(m, s)">
+              <button type="button" class="action-btn" :aria-label="$t('game.scenesPanel.tooltipConfigureLevel')" @click="onConfigureStage(m, s)">
                 <q-icon name="mdi-cog-outline" size="14px" />
-                <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigure') }}</q-tooltip>
+                <q-tooltip>{{ $t('game.scenesPanel.tooltipConfigureLevel') }}</q-tooltip>
               </button>
-              <button class="action-btn action-btn--danger" @click="onDeleteStage(s)">
+              <button type="button" class="action-btn action-btn--danger" :aria-label="$t('game.scenesPanel.tooltipDeleteLevel')" @click="onDeleteStage(m, s)">
                 <q-icon name="mdi-delete-outline" size="14px" />
-                <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
+                <q-tooltip>{{ $t('game.scenesPanel.tooltipDeleteLevel') }}</q-tooltip>
               </button>
             </div>
 
             <q-menu context-menu>
               <div class="ctx-menu">
-                <button class="ctx-item" @click="onConfigureStage(m, s)">
+                <button type="button" class="ctx-item" @click="onConfigureStage(m, s)">
                   <q-icon name="mdi-cog-outline" size="14px" />
-                  {{ $t('game.scenesPanel.tooltipConfigure') }}
+                  {{ $t('game.scenesPanel.tooltipConfigureLevel') }}
                 </button>
                 <div class="ctx-divider" />
-                <button class="ctx-item ctx-item--danger" @click="onDeleteStage(s)">
+                <button type="button" class="ctx-item ctx-item--danger" @click="onDeleteStage(m, s)">
                   <q-icon name="mdi-delete-outline" size="14px" />
-                  {{ $t('common.tooltipDelete') }}
+                  {{ $t('game.scenesPanel.tooltipDeleteLevel') }}
                 </button>
               </div>
             </q-menu>
@@ -168,8 +185,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
@@ -179,17 +197,29 @@ import MapStageForm from '../form/map/MapStageForm.vue';
 import MapConfigDialog from '../map/MapConfigDialog.vue';
 import MapExportDialog from '../map/MapExportDialog.vue';
 import MapStageConfigDialog from '../map/MapStageConfigDialog.vue';
+import ConfirmDeleteDialog from '../form/ConfirmDeleteDialog.vue';
 import dialog from 'src/plugin/dialog';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const { t } = useI18n();
+const $q = useQuasar();
 const campaign = CampaignStore();
 const mapStore = MapStore();
 const search = ref('');
+
+// Open maps in the list; the map being looked at is always opened (a new map included).
+const expanded = ref<Record<string, boolean>>({});
+watch(() => mapStore.currentMapId, (id) => { if (id) expanded.value[id] = true; }, { immediate: true });
 async function onToggleDayNight(val: boolean) {
   const stage = mapStore.currentStage;
   if (!stage || !campaign.currentCampaignId) return;
-  await mapStore.saveStageConfig({ ...stage, dayNightEnabled: val }, campaign.currentCampaignId);
+  try {
+    await mapStore.saveStageConfig({ ...stage, dayNightEnabled: val }, campaign.currentCampaignId);
+  } catch (e) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
 }
 
 const filteredMaps = computed(() => {
@@ -202,7 +232,12 @@ function sortedStages(m: MapDto): MapStageDto[] {
   return [...(m.stages ?? [])].sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
 }
 
-function activateStage(mapId: string, level: number) {
+function isViewed(mapId: string, s: MapStageDto) {
+  return mapId === mapStore.currentMapId && s.level === mapStore.currentStageLevel;
+}
+
+/** Shows a level to the GM only; the players stay where they are. */
+function viewStage(mapId: string, level: number) {
   if (mapStore.currentMapId !== mapId) mapStore.setCurrentMap(mapId);
   mapStore.currentStageLevel = level;
 }
@@ -211,16 +246,15 @@ async function onActivateStage(s: MapStageDto) {
   await mapStore.activateStageForAll(s.id);
 }
 
+/** The new map opens for the GM, so they can give its level an image right away. */
 function onCreateMap() {
-  dialog.showDialogComponent(MapForm, async () => {
-    if (campaign.currentCampaignId) await mapStore.fetchAll(campaign.currentCampaignId);
+  $q.dialog({ component: MapForm }).onOk((id: string) => {
+    if (id) mapStore.setCurrentMap(id);
   });
 }
-
 function onAddStage(mapId: string) {
-  dialog.showDialogComponent(MapStageForm, async () => {
-    if (campaign.currentCampaignId) await mapStore.fetchAll(campaign.currentCampaignId);
-  }, { idMap: mapId } as unknown as Record<string, unknown>);
+  // The store reloads the maps itself after creating the level.
+  dialog.showDialogComponent(MapStageForm, () => {}, { idMap: mapId } as unknown as Record<string, unknown>);
 }
 
 function onConfigureMap(m: MapDto) {
@@ -228,21 +262,40 @@ function onConfigureMap(m: MapDto) {
 }
 
 function onConfigureStage(m: MapDto, s: MapStageDto) {
-  dialog.showDialogComponent(MapStageConfigDialog, async () => {
-    if (campaign.currentCampaignId) await mapStore.fetchAll(campaign.currentCampaignId);
-  }, { stage: s, idMap: m.id } as unknown as Record<string, unknown>);
+  dialog.showDialogComponent(MapStageConfigDialog, () => {}, { stage: s, idMap: m.id } as unknown as Record<string, unknown>);
 }
 
+/** Runs a deletion; a refusal is shown (the store throws). */
+async function runDelete(action: () => Promise<void>) {
+  try {
+    await action();
+  } catch (e) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
+}
+
+/** A map takes all its levels with it: say what goes, and that the players move; type its name. */
 function onDeleteMap(m: MapDto) {
-  dialog.showDialog(
-    t('game.scenesPanel.deleteMapTitle'),
-    t('game.scenesPanel.deleteMapMsg', { name: m.name }),
-    t('game.scenesPanel.deleteMapBtn'),
-    async () => {
-      if (campaign.currentCampaignId) await mapStore.deleteMap(m.id, campaign.currentCampaignId);
+  const name = m.name ?? '';
+  const playersThere = !!m.stages?.some((s) => s.id === mapStore.activatedStageId);
+  const consequences = [
+    t('game.scenesPanel.deleteMapLevels', m.stages?.length ?? 0),
+    t('game.scenesPanel.deleteMapMedia'),
+  ];
+  if (playersThere) consequences.push(t('game.scenesPanel.deletePlayersMoved'));
+  $q.dialog({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.scenesPanel.deleteMapTitle'),
+      message: t('game.scenesPanel.deleteMapMsg', { name }),
+      confirmLabel: t('game.scenesPanel.deleteMapBtn'),
+      consequences,
+      confirmName: name,
     },
-    t('game.scenesPanel.deletingMapMsg', { name: m.name }),
-  );
+  }).onOk(() => {
+    const campaignId = campaign.currentCampaignId;
+    if (campaignId) void runDelete(() => mapStore.deleteMap(m.id, campaignId));
+  });
 }
 
 function onExportImport() {
@@ -251,16 +304,22 @@ function onExportImport() {
   });
 }
 
-function onDeleteStage(s: MapStageDto) {
-  dialog.showDialog(
-    t('game.scenesPanel.deleteStageTitle'),
-    t('game.scenesPanel.deleteStageMsg', { name: s.name }),
-    t('game.scenesPanel.deleteStageBtn'),
-    async () => {
-      if (campaign.currentCampaignId) await mapStore.deleteStage(s.id, campaign.currentCampaignId);
+function onDeleteStage(m: MapDto, s: MapStageDto) {
+  const consequences = [t('game.scenesPanel.deleteLevelContent'), t('game.scenesPanel.deleteLevelFog')];
+  if (s.id === mapStore.activatedStageId) consequences.push(t('game.scenesPanel.deletePlayersMoved'));
+  if ((m.stages?.length ?? 0) <= 1) consequences.push(t('game.scenesPanel.deleteLastLevel'));
+  $q.dialog({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.scenesPanel.deleteStageTitle'),
+      message: t('game.scenesPanel.deleteStageMsg', { name: s.name, map: m.name }),
+      confirmLabel: t('game.scenesPanel.deleteStageBtn'),
+      consequences,
     },
-    t('game.scenesPanel.deletingStageMsg', { name: s.name }),
-  );
+  }).onOk(() => {
+    const campaignId = campaign.currentCampaignId;
+    if (campaignId) void runDelete(() => mapStore.deleteStage(s.id, campaignId));
+  });
 }
 </script>
 
@@ -489,7 +548,7 @@ function onDeleteStage(s: MapStageDto) {
 .map-meta {
   font-family: 'Inter', sans-serif;
   font-size: 11px;
-  color: rgba(165, 180, 252, 0.45);
+  color: #A5B4FC;
   margin-top: 1px;
 }
 
@@ -514,13 +573,6 @@ function onDeleteStage(s: MapStageDto) {
   display: flex;
   align-items: center;
   gap: 2px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
-}
-.map-expansion :deep(.q-item:hover) .map-actions {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 /* ─── Action buttons ─────────────────────────────────── */
@@ -533,7 +585,7 @@ function onDeleteStage(s: MapStageDto) {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(165, 180, 252, 0.50);
+  color: #A5B4FC;
   cursor: pointer;
   transition: background 120ms, color 120ms;
 }
@@ -541,12 +593,12 @@ function onDeleteStage(s: MapStageDto) {
   background: rgba(99, 102, 241, 0.15);
   color: #A5B4FC;
 }
-.action-btn--primary { color: rgba(99, 102, 241, 0.70); }
+.action-btn--primary { color: #A5B4FC; }
 .action-btn--primary:hover {
   background: rgba(99, 102, 241, 0.20);
   color: #818CF8;
 }
-.action-btn--danger { color: rgba(248, 113, 113, 0.50); }
+.action-btn--danger { color: #FCA5A5; }
 .action-btn--danger:hover {
   background: rgba(239, 68, 68, 0.15);
   color: #F87171;
@@ -569,6 +621,14 @@ function onDeleteStage(s: MapStageDto) {
   position: relative;
 }
 .stage-item:hover { background: rgba(99, 102, 241, 0.08); }
+.stage-item:focus-visible { outline: 2px solid #A5B4FC; outline-offset: -2px; }
+.section-level {
+  margin-left: 6px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #C7D2FE;
+}
 
 .stage-item--current {
   background: rgba(99, 102, 241, 0.12);
@@ -600,8 +660,8 @@ function onDeleteStage(s: MapStageDto) {
 }
 .stage-meta {
   font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  color: rgba(165, 180, 252, 0.35);
+  font-size: 11px;
+  color: #A5B4FC;
   margin-top: 1px;
 }
 
@@ -626,13 +686,6 @@ function onDeleteStage(s: MapStageDto) {
   display: flex;
   align-items: center;
   gap: 1px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
-}
-.stage-item:hover .stage-actions {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .stage-empty {

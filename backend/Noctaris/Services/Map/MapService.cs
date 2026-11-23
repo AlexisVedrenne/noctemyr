@@ -27,6 +27,63 @@ namespace Noctaris.Services.MapService
             _realtime = realtime;
         }
 
+        // Limits shared by creation and configuration.
+        private const int MaxNameLength = 100;
+        private const int MinGridSize = 10;
+        private const int MaxGridSize = 500;
+        private const int MaxStageSide = 20000;
+        // A level without an image gets 30 x 20 cells: the grid shows and tokens can be placed.
+        private const int DefaultCellsWide = 30;
+        private const int DefaultCellsHigh = 20;
+
+        private static string ValidName(string? name, string emptyMessage)
+        {
+            var trimmed = (name ?? string.Empty).Trim();
+            if (trimmed.Length == 0) throw new AppException(emptyMessage, 400);
+            if (trimmed.Length > MaxNameLength) throw new AppException("Le nom ne doit pas dépasser 100 caractères.", 400);
+            return trimmed;
+        }
+
+        private static void ValidateGridSize(int gridSize)
+        {
+            if (gridSize < MinGridSize || gridSize > MaxGridSize)
+                throw new AppException("La taille de grille doit être comprise entre 10 et 500 px.", 400);
+        }
+
+        private static void ValidateStageSize(int width, int height)
+        {
+            if (width < 1 || height < 1 || width > MaxStageSide || height > MaxStageSide)
+                throw new AppException("Les dimensions d'un niveau doivent être comprises entre 1 et 20 000 px.", 400);
+        }
+
+        // Levels are picked by number: two levels with the same number would hide one of them.
+        private static void EnsureLevelFree(Map map, int level, Guid? exceptStageId)
+        {
+            var taken = map.Stages.FirstOrDefault(s => s.Level == level && s.Id != exceptStageId);
+            if (taken != null)
+                throw new AppException($"Le niveau {level} existe déjà sur cette carte ({taken.Name}).", 409);
+        }
+
+        /// <summary>
+        /// The players' stage was just deleted: show them another one (same map first, then the
+        /// oldest map), so nobody is left on a stage that no longer exists.
+        /// </summary>
+        private async Task ReassignActiveStageAsync(Guid campaignId, ICollection<Guid> deletedStageIds, Guid? sameMapId, string originClientId)
+        {
+            var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignId);
+            if (campaign?.ActiveStageId is not Guid active || !deletedStageIds.Contains(active)) return;
+            var maps = await _mapRepository.FetchAllMapFromCampaignAsync(campaignId);
+            var next = maps
+                .OrderBy(m => m.Id == sameMapId ? 0 : 1).ThenBy(m => m.CreatedAt)
+                .SelectMany(m => m.Stages.OrderBy(s => s.Level))
+                .FirstOrDefault(s => !deletedStageIds.Contains(s.Id));
+            await _campaignRepository.SetActiveStageAsync(campaignId, next?.Id);
+            if (next == null) return;
+            var dto = _mapper.Map<MapStageDto>(next);
+            dto.IsActive = true;
+            await _realtime.BroadcastStageActivated(campaignId.ToString(), dto, originClientId);
+        }
+
         public async Task<ICollection<MapDto>> FetchAllMapFromCampaign(Guid idCampaign)
         {
             var maps = await _mapRepository.FetchAllMapFromCampaignAsync(idCampaign);
@@ -41,24 +98,30 @@ namespace Noctaris.Services.MapService
             }
             return dtos;
         }
-        public async Task CreateMapAsync(MapDto mapDto, string originClientId)
+        public async Task<Guid> CreateMapAsync(MapDto mapDto, string originClientId)
         {
              if (mapDto.Campaign == null || mapDto.Campaign.Id == Guid.Empty)
                  throw new AppException("L'id de la campagne doit être fourni.");
+
+             var name = ValidName(mapDto.Name, "Le nom de la carte est obligatoire.");
+             ValidateGridSize(mapDto.GridSize);
 
              var campaign = await _campaignRepository.FetchCampaignByIdAsync(mapDto.Campaign.Id);
              if (campaign == null)
                  throw new AppException("La campagne n'existe pas.", 404);
 
+             // Level 0 has no image yet: default size, so the map is not an invisible 0 x 0 area.
              var mapStage = new MapStage
              {
                  Level = 0,
-                 Name = mapDto.Name,
+                 Name = name,
+                 Width = mapDto.GridSize * DefaultCellsWide,
+                 Height = mapDto.GridSize * DefaultCellsHigh,
              };
 
              var map = new Map
              {
-                 Name = mapDto.Name,
+                 Name = name,
                  Description = mapDto.Description,
                  GridSize = mapDto.GridSize,
                  ShowGrid = mapDto.ShowGrid,
@@ -72,6 +135,7 @@ namespace Noctaris.Services.MapService
                  var dto = _mapper.Map<MapDto>(createdMap);
                  await _realtime.BroadcastMapCreated(createdMap.Campaign.Id.ToString(), dto, originClientId);
              }
+             return createdMap.Id;
         }
 
         public async Task DeleteMap(Guid id,string originClientId)
@@ -81,6 +145,8 @@ namespace Noctaris.Services.MapService
             {
                 throw new AppException("La map n'existe pas.", 404);
             }
+            var campaignId = map.Campaign.Id;
+            var stageIds = map.Stages.Select(s => s.Id).ToList();
             var folders = await _mediaService.FetchAllFolderByEntity(map.Id, "Map");
             foreach (var folder in folders)
             {
@@ -93,6 +159,7 @@ namespace Noctaris.Services.MapService
             {
                 await _realtime.BroadcastMapDeleted(map.Campaign.Id.ToString(), id.ToString(),originClientId);
             }
+            await ReassignActiveStageAsync(campaignId, stageIds, null, originClientId);
         }
         public async Task CreateMapStage(MapStageDto stageDto,Guid idMap,string originClientId)
         {
@@ -101,18 +168,21 @@ namespace Noctaris.Services.MapService
             {
                 throw new AppException("La map n'existe pas", 404);
             }
-            foreach(MapStage mapStage in map.Stages)
+            var name = ValidName(stageDto.Name, "Le nom du niveau est obligatoire.");
+            EnsureLevelFree(map, stageDto.Level, null);
+            var width = stageDto.Width;
+            var height = stageDto.Height;
+            if (width == 0 && height == 0 && stageDto.MediaFileId == null)
             {
-                if(mapStage.Level == stageDto.Level)
-                {
-                    throw new AppException($"Une carte avec le level {stageDto.Level} existe déjà. ({mapStage.Name})");
-                }
+                width = map.GridSize * DefaultCellsWide;
+                height = map.GridSize * DefaultCellsHigh;
             }
+            ValidateStageSize(width, height);
             MapStage stage = new MapStage
             {
-                Name = stageDto.Name,
-                Width = stageDto.Width,
-                Height = stageDto.Height,
+                Name = name,
+                Width = width,
+                Height = height,
                 Level = stageDto.Level,
                 Map = map,
                 MediaFileId = stageDto.MediaFileId
@@ -131,11 +201,14 @@ namespace Noctaris.Services.MapService
             {
                 throw new AppException("Carte introuvable",404);
             }
+            var campaignId = stage.Map.Campaign.Id;
+            var mapId = stage.Map.Id;
             await _mapRepository.DeleteMapStageAsync(stage);
             if (originClientId != null)
             {
-                await _realtime.BroadcastStageDeleted(stage.Map.Campaign.Id.ToString(), stage.Map.Id.ToString(),stage.Id.ToString(), originClientId);
+                await _realtime.BroadcastStageDeleted(campaignId.ToString(), mapId.ToString(), idMapStage.ToString(), originClientId);
             }
+            await ReassignActiveStageAsync(campaignId, [idMapStage], mapId, originClientId);
         }
         public async Task SaveMapConfig(MapDto mapDto,string originClientId)
         {
@@ -144,26 +217,13 @@ namespace Noctaris.Services.MapService
 
             var map = await _mapRepository.FetchMapByIdAsync(mapDto.Id);
             if (map == null)
-                throw new AppException("La scène n'existe pas.", 404);
+                throw new AppException("La carte n'existe pas.", 404);
 
-            if (mapDto.Stages != null)
-            {
-                foreach (var stageDto in mapDto.Stages)
-                {
-                    var stage = await _mapRepository.FetchMapStageAsync(stageDto.Id);
-                    if (stage == null) continue;
-                    stage.Name = stageDto.Name;
-                    stage.Width = stageDto.Width;
-                    stage.Height = stageDto.Height;
-                    stage.Level = stageDto.Level;
-                    stage.MediaFileId = stageDto.MediaFileId;
-                    stage.UpdatedAt = DateTime.UtcNow;
+            var name = ValidName(mapDto.Name, "Le nom de la carte est obligatoire.");
+            ValidateGridSize(mapDto.GridSize);
 
-                    await _mapRepository.UpdateMapStageAsync(stage);
-                }
-            }
-
-            map.Name = mapDto.Name;
+            // Levels are edited through their own configuration (SaveMapStageConfig), not here.
+            map.Name = name;
             map.Description = mapDto.Description;
             map.GridSize = mapDto.GridSize;
             map.ShowGrid = mapDto.ShowGrid;
@@ -186,7 +246,10 @@ namespace Noctaris.Services.MapService
                 throw new AppException("Carte introuvable.", 404);
 
             // --- Données principales ---
-            mapStage.Name = mapStageDto.Name ?? string.Empty;
+            var stageMap = await _mapRepository.FetchMapByIdAsync(mapStage.Map.Id);
+            mapStage.Name = ValidName(mapStageDto.Name, "Le nom du niveau est obligatoire.");
+            ValidateStageSize(mapStageDto.Width, mapStageDto.Height);
+            EnsureLevelFree(stageMap, mapStageDto.Level, mapStage.Id);
             mapStage.Width = mapStageDto.Width;
             mapStage.Height = mapStageDto.Height;
             mapStage.Level = mapStageDto.Level;
