@@ -104,6 +104,14 @@ World
 
 ---
 
+### Cartes, murs et jetons (demandes déc. 2026)
+
+- [ ] **Météo et jour / nuit communs aux niveaux d'une carte** — dans la configuration de la carte (pas celle d'un niveau), deux options activables : « Synchroniser la météo entre les niveaux » et « Synchroniser le cycle jour / nuit entre les niveaux ». Activées, changer la météo ou l'heure d'un niveau l'applique à tous les niveaux de la carte (et diffuse à chacun). Champs à ajouter sur `Map` (migration).
+- [ ] **Bug : jeton coincé dans un mur** — un jeton peut se retrouver dans / contre un mur et ne plus pouvoir en sortir (glisser et clavier bloqués). À reproduire puis corriger dans `wallCollision.ts` (`clampMovementToWall`, `wallsInteriorIntersectAABB`, `tokenMovementBlocked`) : autoriser au moins un déplacement qui éloigne le jeton du mur.
+- [ ] **Mur invisible = bloque seulement les déplacements** — aujourd'hui un mur invisible bloque aussi la vision et la lumière (`blocksVision()` dans `visionRaycasting.ts`). Le changer pour qu'il n'arrête que les jetons : laissé passer par le calcul de vision, de brouillard et des halos de lumière, toujours bloquant dans `wallCollision.ts`. Mettre à jour les règles murs de `CLAUDE.md`.
+
+---
+
 ### Futur
 
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
