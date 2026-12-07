@@ -12,11 +12,13 @@
         :key="opt.value"
         class="weather-btn"
         :class="{ 'weather-btn--active': localType === opt.value }"
-        :title="opt.label"
+        :aria-label="opt.label"
+        :aria-pressed="localType === opt.value"
         type="button"
         @click="setType(opt.value)"
       >
         <q-icon :name="opt.icon" size="14px" />
+        <q-tooltip :delay="300">{{ opt.label }}</q-tooltip>
       </button>
     </div>
 
@@ -45,11 +47,12 @@
             'compass-btn--active': dir.angle !== null && localWindAngle === dir.angle,
             'compass-btn--reset':  dir.angle === null && localWindAngle === null,
           }"
-          :title="dir.label"
+          :aria-label="dir.label"
           type="button"
           @click="dir.angle !== null ? setWindAngle(dir.angle) : resetWindAngle()"
         >
           <q-icon :name="dir.icon" size="11px" />
+          <q-tooltip :delay="300">{{ dir.label }}</q-tooltip>
         </button>
       </div>
     </template>
@@ -60,7 +63,10 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
+import { CampaignStore } from 'src/stores/campaign';
 import { api } from 'src/boot/axios';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import type { WeatherType } from 'src/pixi/WeatherLayer';
 
 const { t } = useI18n();
@@ -82,18 +88,19 @@ const OPTIONS = computed<{ value: WeatherType; label: string; icon: string }[]>(
 
 // 3×3 compass grid — null = reset to type default
 const DIRECTIONS = computed<{ angle: number | null; icon: string; label: string }[]>(() => [
-  { angle: -135, icon: 'mdi-arrow-top-left',     label: '↖' },
-  { angle:  180, icon: 'mdi-arrow-up',           label: '↑' },
-  { angle:  135, icon: 'mdi-arrow-top-right',    label: '↗' },
-  { angle:  -90, icon: 'mdi-arrow-left',         label: '←' },
+  { angle: -135, icon: 'mdi-arrow-top-left',     label: t('game.weather.dirNW') },
+  { angle:  180, icon: 'mdi-arrow-up',           label: t('game.weather.dirN') },
+  { angle:  135, icon: 'mdi-arrow-top-right',    label: t('game.weather.dirNE') },
+  { angle:  -90, icon: 'mdi-arrow-left',         label: t('game.weather.dirW') },
   { angle: null, icon: 'mdi-restore',            label: t('game.weather.dirDefault') },
-  { angle:   90, icon: 'mdi-arrow-right',        label: '→' },
-  { angle:  -45, icon: 'mdi-arrow-bottom-left',  label: '↙' },
-  { angle:    0, icon: 'mdi-arrow-down',         label: '↓' },
-  { angle:   45, icon: 'mdi-arrow-bottom-right', label: '↘' },
+  { angle:   90, icon: 'mdi-arrow-right',        label: t('game.weather.dirE') },
+  { angle:  -45, icon: 'mdi-arrow-bottom-left',  label: t('game.weather.dirSW') },
+  { angle:    0, icon: 'mdi-arrow-down',         label: t('game.weather.dirS') },
+  { angle:   45, icon: 'mdi-arrow-bottom-right', label: t('game.weather.dirSE') },
 ]);
 
 const mapStore = MapStore();
+const campaignStore = CampaignStore();
 
 const localType      = ref<WeatherType>((mapStore.currentStage?.weatherType as WeatherType) ?? 'none');
 const localIntensity = ref(mapStore.currentStage?.weatherIntensity ?? 0.5);
@@ -115,13 +122,19 @@ function pushToServer() {
   mapStore.patchStageWeather(stage.id, localType.value, localIntensity.value, localWindAngle.value);
   if (debounce) clearTimeout(debounce);
   debounce = setTimeout(() => {
-    void api.put('map/stage/save/config', {
-      ...stage,
+    debounce = null;
+    // The level as it is now (not when the first change started), with the new weather.
+    const latest = mapStore.currentStage ?? stage;
+    api.put('map/stage/save/config', {
+      ...latest,
       weatherType: localType.value,
       weatherIntensity: localIntensity.value,
       weatherWindAngle: localWindAngle.value,
+    }).catch(async (e: unknown) => {
+      // Not saved: say so and show the weather the players really have.
+      notify.errorNotify(apiErrorMessage(e));
+      if (campaignStore.currentCampaignId) await mapStore.fetchAll(campaignStore.currentCampaignId);
     });
-    debounce = null;
   }, 300);
 }
 

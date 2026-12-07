@@ -13,17 +13,24 @@
       top: (pan.y + (draggingLight?.id === light.id ? draggingLight.currentY : light.positionY) * scale) + 'px',
       '--light-color': light.colorHex,
     }"
+    role="button"
+    tabindex="0"
+    :aria-label="markerLabel(light)"
     @pointerdown.stop="onLightPointerDown($event, light)"
     @dblclick.stop="emit('edit', light)"
+    @keydown.enter.prevent="emit('edit', light)"
     @contextmenu.stop.prevent="onLightRightClick(light)"
   >
     <q-icon name="mdi-lightbulb" size="16px" />
-    <q-tooltip v-if="light.label">{{ light.label }}</q-tooltip>
+    <q-tooltip :delay="300">{{ markerLabel(light) }}<br>{{ t('game.lightMarker.hint') }}</q-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import { MapStore } from 'src/stores/map';
 import { LightSourceStore } from 'src/stores/lightSource';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
@@ -40,6 +47,21 @@ const emit = defineEmits<{ edit: [light: LightSourceDto] }>();
 
 const map = MapStore();
 const lightSourceStore = LightSourceStore();
+const { t } = useI18n();
+
+function markerLabel(light: LightSourceDto): string {
+  const state = light.isActive ? t('game.lightMarker.on') : t('game.lightMarker.off');
+  return light.label ? t('game.lightMarker.named', { name: light.label, state }) : t('game.lightMarker.unnamed', { state });
+}
+
+/** Store actions change nothing when they fail: the marker stays as the server has it; say why. */
+async function safely(action: () => Promise<void>) {
+  try {
+    await action();
+  } catch (e) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
+}
 
 const draggingLight = ref<{
   id: string;
@@ -55,7 +77,7 @@ const draggingLight = ref<{
 async function onLightRightClick(light: LightSourceDto) {
   const stageId = map.currentStage?.id;
   if (!stageId) return;
-  await lightSourceStore.updateLight(stageId, light.id, { isActive: !light.isActive });
+  await safely(() => lightSourceStore.updateLight(stageId, light.id, { isActive: !light.isActive }));
 }
 
 function onLightPointerDown(e: PointerEvent, light: LightSourceDto) {
@@ -90,7 +112,7 @@ function onLightPointerDown(e: PointerEvent, light: LightSourceDto) {
     if (!state?.didDrag) return;
     const stageId = map.currentStage?.id;
     if (!stageId) return;
-    await lightSourceStore.updateLight(stageId, state.id, { positionX: state.currentX, positionY: state.currentY });
+    await safely(() => lightSourceStore.updateLight(stageId, state.id, { positionX: state.currentX, positionY: state.currentY }));
   };
 
   window.addEventListener('mousemove', onMove);

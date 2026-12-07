@@ -10,7 +10,7 @@
         <div class="header-title">
           {{ isEdit ? $t('game.lightDialog.titleEdit') : $t('game.lightDialog.titleCreate') }}
         </div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="onCancel" />
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="$t('common.close')" @click="onCancel" />
       </div>
 
       <div class="dialog-body">
@@ -69,6 +69,11 @@
         </div>
       </div>
 
+      <div v-if="error" class="dialog-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="16px" />
+        <span>{{ error }}</span>
+      </div>
+
       <div class="dialog-footer">
         <q-btn
           v-if="isEdit"
@@ -93,10 +98,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { LightSourceStore } from 'src/stores/lightSource';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 const { t } = useI18n();
 
@@ -137,6 +145,22 @@ const emit = defineEmits<{
 }>();
 
 const lightStore = LightSourceStore();
+const error = ref('');
+let confirming = false;
+
+// `persistent` swallows Escape: close by hand (not while a confirmation is open on top).
+function onEscapeKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !open.value || confirming || saving.value) return;
+  e.preventDefault();
+  e.stopPropagation();
+  onCancel();
+}
+watch(open, (isOpen) => {
+  error.value = '';
+  if (isOpen) window.addEventListener('keydown', onEscapeKey, true);
+  else window.removeEventListener('keydown', onEscapeKey, true);
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onEscapeKey, true));
 const saving = ref(false);
 const isEdit = computed(() => !!props.light);
 
@@ -174,6 +198,7 @@ function resetForm() {
 
 async function onSubmit() {
   saving.value = true;
+  error.value = '';
   try {
     if (isEdit.value && props.light) {
       await lightStore.updateLight(props.stageId, props.light.id, {
@@ -202,21 +227,39 @@ async function onSubmit() {
       emit('created', created);
     }
     open.value = false;
+  } catch (e) {
+    error.value = apiErrorMessage(e);
   } finally {
     saving.value = false;
   }
 }
 
-async function onDelete() {
-  if (!props.light) return;
-  saving.value = true;
-  try {
-    await lightStore.deleteLight(props.stageId, props.light.id);
-    emit('deleted', props.light.id);
-    open.value = false;
-  } finally {
-    saving.value = false;
-  }
+function onDelete() {
+  const light = props.light;
+  if (!light) return;
+  confirming = true;
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.lightDialog.deleteTitle'),
+      message: light.label ? t('game.lightDialog.deleteMsgNamed', { name: light.label }) : t('game.lightDialog.deleteMsg'),
+      confirmLabel: t('game.lightDialog.deleteBtn'),
+    },
+  }).onOk(() => {
+    void (async () => {
+      saving.value = true;
+      error.value = '';
+      try {
+        await lightStore.deleteLight(props.stageId, light.id);
+        emit('deleted', light.id);
+        open.value = false;
+      } catch (e) {
+        error.value = apiErrorMessage(e);
+      } finally {
+        saving.value = false;
+      }
+    })();
+  }).onDismiss(() => { confirming = false; });
 }
 
 function onCancel() {
@@ -287,6 +330,19 @@ function onCancel() {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
 }
 
 .dialog-footer {

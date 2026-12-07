@@ -19,8 +19,8 @@
 
     <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode }">
       <div class="left-dock-group">
-        <GameDayNightPanel :isMJ="isMJ" v-if="dayNightEnabled" />
-        <GameWeatherPanel :isMJ="isMJ" v-if="campaignStatus !== 'Preparation'" />
+        <GameDayNightPanel :isMJ="isMJ" :enabled="dayNightEnabled" />
+        <GameWeatherPanel :isMJ="isMJ" />
         <GameToolDock
           :isMJ="isMJ"
           :isPreparation="campaignStatus === 'Preparation'"
@@ -32,7 +32,6 @@
           :rulerMode="rulerMode"
           :drawingMode="drawingMode"
           :selectedWall="selectedWall"
-          @applyPreset="applyPreset"
           @togglePortal="addingPortal = !addingPortal"
           @setWallMode="setWallMode"
           @toggleWallSnap="toggleWallSnap"
@@ -347,7 +346,7 @@
       :light="editingLight"
       :gridSize="GRID_SIZE"
       v-bind="pendingLightPos ? { initialPos: pendingLightPos } : {}"
-      @created="lightEditorOpen = false"
+      @created="lightEditorOpen = false; placingLight = false"
       @updated="lightEditorOpen = false"
       @deleted="lightEditorOpen = false"
     />
@@ -404,7 +403,6 @@ import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
 import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
 import { useRealtimeJournal } from 'src/composables/useRealtimeJournal';
-import { useLightPresets } from 'src/composables/useLightPresets';
 import { usePingSystem } from 'src/composables/usePingSystem';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
@@ -628,7 +626,6 @@ let suppressNextClick = false;
 function setSuppressNextClick(v: boolean) { suppressNextClick = v; }
 
 // Composables
-const { applyPreset } = useLightPresets();
 
 const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePingSystem(
   () => map.currentStage?.id,

@@ -1,12 +1,47 @@
 <template>
-  <div v-if="isMJ" class="daynight-panel">
+  <!-- Cycle off: a compact switch to turn it on, where the clock would be -->
+  <button
+    v-if="isMJ && !enabled"
+    type="button"
+    class="daynight-enable"
+    :aria-label="$t('game.dayNight.enable')"
+    @click="setEnabled(true)"
+  >
+    <q-icon name="mdi-weather-sunset" size="14px" />
+    <span>{{ $t('game.dayNight.enableShort') }}</span>
+    <q-tooltip :delay="300">{{ $t('game.dayNight.enable') }}</q-tooltip>
+  </button>
+  <div v-else-if="isMJ" class="daynight-panel">
     <div class="panel-header">
       <q-icon :name="timeIcon" size="13px" class="time-icon" />
       <span class="time-label">{{ formatTime(localTime) }}</span>
+      <button
+        type="button"
+        class="daynight-off"
+        :aria-label="$t('game.dayNight.disable')"
+        @click="setEnabled(false)"
+      >
+        <q-icon name="mdi-power" size="13px" />
+        <q-tooltip :delay="300">{{ $t('game.dayNight.disable') }}</q-tooltip>
+      </button>
     </div>
 
     <!-- Clock dial — drag to set time, wraps midnight naturally -->
-    <div ref="clockRef" class="clock-wrap" @mousedown="startDrag" @touchstart.prevent="startDrag">
+    <div
+      ref="clockRef"
+      class="clock-wrap"
+      role="slider"
+      tabindex="0"
+      :aria-label="$t('game.dayNight.clockLabel')"
+      aria-valuemin="0"
+      aria-valuemax="24"
+      :aria-valuenow="localTime"
+      :aria-valuetext="formatTime(localTime)"
+      @mousedown="startDrag"
+      @touchstart.prevent="startDrag"
+      @keydown="onClockKey"
+    >
+      <q-tooltip :delay="600">{{ $t('game.dayNight.clockHint') }}</q-tooltip>
       <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <!-- Night arc (20h → 6h) -->
         <path :d="nightArcPath" fill="none" stroke="rgba(99,102,241,0.28)" stroke-width="3.5" />
@@ -57,11 +92,40 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { MapStore } from 'src/stores/map';
+import { CampaignStore } from 'src/stores/campaign';
 import { api } from 'src/boot/axios';
-
-defineProps<{ isMJ: boolean }>();
-
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
+// `enabled`: day / night cycle on for this level (off: only a switch to turn it on).
+defineProps<{ isMJ: boolean; enabled: boolean }>();
 const mapStore = MapStore();
+const campaignStore = CampaignStore();
+
+/** Reloads the levels: after a failed save, show what the server (and the players) have. */
+async function reloadFromServer() {
+  if (campaignStore.currentCampaignId) await mapStore.fetchAll(campaignStore.currentCampaignId);
+}
+
+async function setEnabled(on: boolean) {
+  const stage = mapStore.currentStage;
+  const campaignId = campaignStore.currentCampaignId;
+  if (!stage || !campaignId) return;
+  try {
+    await mapStore.saveStageConfig({ ...stage, dayNightEnabled: on }, campaignId);
+  } catch (e) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
+}
+
+// Keyboard: arrows = 15 min, Page up / down = 1 h.
+function onClockKey(e: KeyboardEvent) {
+  const steps: Record<string, number> = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25, PageUp: 1, PageDown: -1 };
+  const delta = steps[e.key];
+  if (delta === undefined) return;
+  e.preventDefault();
+  e.stopPropagation();
+  adjustTime(delta);
+}
 const localTime = ref(mapStore.currentStage?.timeOfDay ?? 12);
 const clockRef  = ref<HTMLElement | null>(null);
 
@@ -123,8 +187,11 @@ function setTime(v: number) {
   mapStore.patchStageTimeOfDay(stageId, v);
   if (timeDebounce) clearTimeout(timeDebounce);
   timeDebounce = setTimeout(() => {
-    void api.put(`map/stage/${stageId}/time`, { timeOfDay: v });
     timeDebounce = null;
+    api.put(`map/stage/${stageId}/time`, { timeOfDay: v }).catch(async (e: unknown) => {
+      notify.errorNotify(apiErrorMessage(e));
+      await reloadFromServer();
+    });
   }, 400);
 }
 
@@ -204,6 +271,43 @@ function formatTime(h: number): string {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+
+.daynight-off {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #C7D2FE;
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.08); color: #EEF2FF; }
+}
+
+.daynight-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(20, 17, 56, 0.88);
+  color: #FDE68A;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover { border-color: rgba(245, 158, 11, 0.7); }
+}
+
+.clock-wrap:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 2px;
+  border-radius: 50%;
 }
 
 .time-icon { color: #F59E0B; }
