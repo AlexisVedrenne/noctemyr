@@ -27,7 +27,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 123 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches et inventaires par token + initiative serveur + spawn de rencontre + export/import (41 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne, définitions de systèmes de jeu ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 123 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches et inventaires par token + initiative serveur + spawn de rencontre + export/import (42 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne, définitions de systèmes de jeu ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
@@ -172,7 +172,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - MapPins — épingles carte (texte + image MediaFile), UI thème chaud, remplace MjNote
 - GameActorsPanel — complet
 - GameScenesPanel — complet
-- Templates de rencontres — ✅ complet : CRUD + spawn avec count, formation auto (taille perso), SignalR realtime, overlay crosshair
+- Templates de rencontres — ✅ complet : CRUD + spawn avec count (1 à 20), jetons placés par le serveur sur la grille, SignalR realtime, bandeau d'invocation
 - Chat — ✅ complet : texte + dés `/r` + jet secret `/sr` (SignalR `user:{id}`) + chuchotements + delete MJ + filtres
 - Pings carte — ✅ complet : hold 1s → cercle animé + nom expéditeur, SignalR éphémère
 - Nom token masquable — ✅ complet : `Character.HideNameForPlayers`, toggle CharacterConfigDialog, masqué côté joueurs dans TokenLayer
@@ -291,7 +291,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
 
-Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F11** (commits `cc728f2` → `882c3ef`). **En cours : F12 (Rencontres)** — analysé (section F12 de `documents/audit/audit-ux-game.md`), 6 correctifs proposés, en attente d'accord de l'utilisateur. Règles et briques nées de l'audit, à réutiliser :
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F12** (commits `cc728f2` → `c021970`). **Suivant : F13 (Outils)**, puis F14 (paramètres de campagne et médias). Règles et briques nées de l'audit, à réutiliser :
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
 - **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
@@ -302,6 +302,7 @@ Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parall�
 - **Initiative** : toujours tirée par le serveur (`IGameSystem.InitiativeDie` / `GetInitiativeBonus`, miroir des adapters front) ; jamais une valeur envoyée par un client. Réglage `combat.initiativeMode` : `auto` = les jetons des joueurs du niveau entrent au démarrage, `manual` = bouton « Lancer l'initiative ». Jet au chat : public pour un PJ, MJ seul pour un PNJ. Participant nommé comme sur la carte (« Gobelin 2 »).
 - **Musique en cours** : retenue en mémoire du serveur (`IPlaybackStateStore`, singleton, perdue au redémarrage) ; une page ouverte en cours de session reprend via `GET playlist/campaign/{id}/now` (`resumePlaylist` dans `useGameAudio`) ; boucles changées en lecture via `PUT .../loops` → `PlaylistLoopsChanged`.
 - **Jets secrets (`/sr`)** : résultat (type 2) pour l'auteur et les MJ ; notification « résultat masqué » (type 3, enregistrée) pour les autres joueurs seulement (sous-groupe `:players`).
+- **Rencontres** : le serveur place les jetons invoqués (`EncounterFormation` : case cliquée, bloc compact de cases entières, sans chevauchement, dans le niveau) ; 1 à 20 jetons par entrée (`EncounterService.MaxTokensPerEntry`, même limite dans la fenêtre). Colonnes `OffsetX/OffsetY` de `EncounterTemplateEntry` inutilisées (retirées des DTO).
 - **Fiche jamais enregistrée** : `SheetData` null = valeurs par défaut du système (`IGameSystem.DefaultSheet()` côté serveur, `parseSheet('')` côté front), jamais 0/0.
 - **Identité d'un joueur diffusée** : toujours `OwnerDto` (id, pseudo, prénom, nom, image), jamais `UserDto` (email, rôles) dans un DTO envoyé aux membres (`CharacterDto.Owner`, `CharacterTokenDto.Owner`).
 - **SignalR omet les `null`** (`WhenWritingNull`) : une mise à jour fusionnée côté client doit remettre à `null` les champs absents qui peuvent être vidés (`mergeCharacter` dans `useRealtimeCampaign`).
@@ -481,10 +482,10 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 **Fichier clé wall editor :** `src/composables/useWallEditor.ts` — `wallSnapEnabled`, `snapTargetPos`, `snapPoint()`, `toggleWallSnap()`
 **Piège earcut PixiJS 8 :** earcut échoue silencieusement au-delà de ~196 vertices → polygone invisible. Fix actuel : filtrage spatial (murs hors portée exclus) + STEP dynamique → total garanti < 140 vertices.
 **Templates de rencontres — architecture clé :**
-- `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, offsetX, offsetY, count)
-- Spawn : formation principale step = `max(tokenWidthCells, tokenHeightCells) * CELL` par entrée ; sub-formation = `tokenWidthCells/HeightCells * gridSize` pour count > 1
+- `EncounterTemplate` (campaignId, name) + `EncounterTemplateEntry` (characterId, count 1..20 ; offsetX/offsetY inutilisés)
+- Spawn : le client envoie le point cliqué, le serveur (`EncounterFormation.Pack` / `Place`) range tous les jetons sur des cases entières (emprise arrondie à la case supérieure), bloc presque carré centré sur la case cliquée, gardé dans le niveau
 - Tokens spawned ajoutés directement au tokenStore côté MJ (SignalR filtre les événements propres)
-- `GameEncounterPanel.vue` émet `startSpawning(templateId)` → overlay crosshair dans GamePage
+- `GameEncounterPanel.vue` émet `startSpawning(templateId)` → bandeau `GameStatusOverlays` (même modèle que le mode don), Échap annule, échec = mode gardé
 - Coordonnées spawn : `(clientX - rect.left - pan.x) / zoom` (pan exposé depuis usePanZoom)
 
 ---
