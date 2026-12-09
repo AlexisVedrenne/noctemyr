@@ -77,6 +77,14 @@ World
 
 ---
 
+### Priorités validées (9 déc. 2026, après l'audit UX de la partie)
+
+Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'image de jeton → 3. personnages partagés entre les campagnes d'un univers. Chacun : analyse, accord, correction, tests, commit.
+
+- **1. Synchro niveaux** — quand la synchro est cochée, le modèle est le niveau que le MJ regarde s'il est sur cette carte, sinon le niveau 0.
+- **2. Générateur de jeton** — jetons non carrés : cadre ovale au ratio du jeton ; PNG rangé dans un sous-dossier « Jetons » des médias du personnage, ajouté aussi à la garde-robe si elle est réglée.
+- **3. Personnages partagés** (remplace « réimporter / copier ») — **pas de copie** : un seul personnage (fiche, inventaire, images, lore, propriétaire) présent dans plusieurs campagnes du même univers, pour que le lore et ce qu'écrit un joueur ne soient jamais en double. Modèle : `Character.Campaign` = campagne d'origine + table de participation `CampaignCharacter` (campagne, personnage, dossier du panneau Acteurs) ; une seule migration, données existantes inchangées. Même système de jeu obligatoire (fiche partagée). Ajout par le MJ de la campagne cible, parmi les campagnes de l'univers qu'il gère aussi. Propre à chaque campagne : jetons, dossier, combat, exploration, chat. Temps réel diffusé à toutes ses campagnes (snapshots invalidés partout). « Retirer de cette campagne » ≠ « Supprimer partout » ; supprimer la campagne d'origine fait passer le personnage dans une autre de ses campagnes. Gros chantier (~75 usages de `Character.Campaign`, 24 fichiers) : analyse complète avant de coder, étapes commitées une à une.
+
 ### Feature i18n ⏸ EN PAUSE (depuis nov. 2026)
 
 - [x] Infra vue-i18n FR/EN, détection locale, toggle langue (`guide-i18n.md`)
