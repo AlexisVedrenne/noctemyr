@@ -30,24 +30,18 @@ export const JournalStore = defineStore('journal', {
       }
     },
 
+    /** Creates an entry; a refusal or a failure is thrown (the dialog shows it, the text is kept). */
     async createEntry(payload: { title: string; content: string; sessionDate?: string | null; campaignId: string; isPublic?: boolean }) {
-      try {
-        const { data } = await api.post(`${baseUrl}`, payload);
-        if (data?.dto) this.addEntry(data.dto as JournalEntryDto);
-        return data?.dto as JournalEntryDto;
-      } catch (error: unknown) {
-        handleApiError(error);
-      }
+      const { data } = await api.post(`${baseUrl}`, payload);
+      if (data?.dto) this.addEntry(data.dto as JournalEntryDto);
+      return data?.dto as JournalEntryDto;
     },
 
+    /** Saves an entry; a refusal or a failure is thrown (the caller shows it). */
     async updateEntry(payload: { id: string; title: string; content: string; sessionDate?: string | null; isPublic?: boolean }) {
-      try {
-        const { data } = await api.put(`${baseUrl}`, payload);
-        if (data?.dto) this.replaceEntry(data.dto as JournalEntryDto);
-        return data?.dto as JournalEntryDto;
-      } catch (error: unknown) {
-        handleApiError(error);
-      }
+      const { data } = await api.put(`${baseUrl}`, payload);
+      if (data?.dto) this.replaceEntry(data.dto as JournalEntryDto);
+      return data?.dto as JournalEntryDto;
     },
 
     async deleteEntry(id: string) {

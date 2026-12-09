@@ -181,6 +181,8 @@ namespace Noctaris.Localization
             ["Le système de jeu d'une campagne ne peut pas être changé."] = "A campaign's game system cannot be changed.",
             ["Le titre ne peut pas être vide."] = "The title cannot be empty.",
             ["Lecture arrêtée."] = "Playback stopped.",
+            ["Aucune lecture en cours."] = "Nothing is playing.",
+            ["Boucles mises à jour."] = "Loops updated.",
             ["Lecture diffusée."] = "Playback started for everyone.",
             ["Les jets de dés sont désactivés pour les joueurs."] = "Dice rolls are turned off for players.",
             ["Lien d'invitation invalide ou expiré."] = "Invalid or expired invitation link.",

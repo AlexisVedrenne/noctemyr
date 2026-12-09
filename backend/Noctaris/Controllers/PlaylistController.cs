@@ -131,6 +131,27 @@ public class PlaylistController : ControllerBase
         await _service.BroadcastStopAsync(campaignId, originClientId);
         return Ok(new { message = "Lecture arrêtée." });
     }
+
+    // What the campaign is playing, for a page opened or reloaded during the session (204: nothing).
+    [HttpGet("campaign/{campaignId}/now")]
+    [Authorize]
+    public async Task<IActionResult> NowPlaying([FromRoute] Guid campaignId)
+    {
+        await _access.EnsureMemberAsync(campaignId, UserId);
+        var now = _service.GetNowPlaying(campaignId);
+        return now == null ? NoContent() : Ok(now);
+    }
+
+    // GM: loop the track / the playlist while it plays (sent to everyone).
+    [HttpPut("campaign/{campaignId}/loops")]
+    [Authorize]
+    public async Task<IActionResult> SetLoops([FromRoute] Guid campaignId, [FromBody] PlaylistLoopsDto dto)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        await _service.SetLoopsAsync(campaignId, dto.LoopTrack, dto.LoopPlaylist, originClientId);
+        return Ok(new { message = "Boucles mises à jour." });
+    }
 }
 
 public record CreatePlaylistDto(string Name);

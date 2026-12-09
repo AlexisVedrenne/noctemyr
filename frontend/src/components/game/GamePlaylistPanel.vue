@@ -1,17 +1,13 @@
 <template>
   <div class="playlist-panel">
-    <!-- Header -->
-    <div class="panel-header">
-      <q-icon name="mdi-playlist-music" color="primary" size="18px" />
-      <div class="panel-title">{{ $t('game.panel.playlist') }}</div>
+    <!-- GM: new playlist (the panel title already says "Playlist") -->
+    <div v-if="isMJ" class="panel-header">
       <q-btn
-        v-if="isMJ"
-        dense flat round size="sm"
+        dense flat no-caps size="sm"
         icon="mdi-plus" color="primary"
+        :label="$t('game.playlistPanel.tooltipNew')"
         @click="openNameDialog(null)"
-      >
-        <q-tooltip>{{ $t('game.playlistPanel.tooltipNew') }}</q-tooltip>
-      </q-btn>
+      />
     </div>
 
     <!-- Lecture en cours + volume local (tout le monde) -->
@@ -31,6 +27,7 @@
           v-for="pl in playlistStore.playlists"
           :key="pl.id"
           class="playlist-item"
+          hide-expand-icon
           :model-value="expandedPlaylists.has(pl.id)"
           @update:model-value="(v) => v ? expandedPlaylists.add(pl.id) : expandedPlaylists.delete(pl.id)"
         >
@@ -41,13 +38,13 @@
             />
             <span class="playlist-name">{{ pl.name }}</span>
             <div class="playlist-actions" @click.stop>
-              <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openNameDialog(pl)">
+              <q-btn flat round dense size="sm" icon="mdi-pencil-outline" color="blue-grey-3" :aria-label="$t('game.playlistPanel.renameName', { name: pl.name })" @click="openNameDialog(pl)">
                 <q-tooltip>{{ $t('game.playlistPanel.tooltipRename') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDeletePlaylist(pl)">
+              <q-btn flat round dense size="sm" icon="mdi-delete-outline" color="red-4" :aria-label="$t('game.playlistPanel.deleteName', { name: pl.name })" @click="onDeletePlaylist(pl)">
                 <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="mdi-plus" color="primary" @click="openAddTrack(pl.id)">
+              <q-btn flat round dense size="sm" icon="mdi-plus" color="primary" :aria-label="$t('game.playlistPanel.addTrackName', { name: pl.name })" @click="openAddTrack(pl.id)">
                 <q-tooltip>{{ $t('game.playlistPanel.tooltipAddTrack') }}</q-tooltip>
               </q-btn>
             </div>
@@ -69,13 +66,13 @@
                 size="14px"
                 class="track-icon"
               />
-              <span class="track-title">{{ track.title || $t('game.playlistPanel.noTrackTitle') }}</span>
+              <span class="track-title">{{ trackTitle(track) }}</span>
 
               <div class="track-actions">
-                <q-btn flat round dense size="xs" icon="mdi-play" color="green-4" @click="onPlay(track)">
+                <q-btn flat round dense size="sm" icon="mdi-play" color="green-4" :aria-label="$t('game.playlistPanel.playName', { name: trackTitle(track) })" @click="onPlay(track)">
                   <q-tooltip>{{ $t('game.playlistPanel.tooltipPlay') }}</q-tooltip>
                 </q-btn>
-                <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="playlistStore.deleteTrack(pl.id, track.id)">
+                <q-btn flat round dense size="sm" icon="mdi-delete-outline" color="red-4" :aria-label="$t('game.playlistPanel.deleteTrackName', { name: trackTitle(track) })" @click="onDeleteTrack(pl, track)">
                   <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
                 </q-btn>
               </div>
@@ -102,12 +99,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { useI18n } from 'vue-i18n';
 import { PlaylistStore } from 'src/stores/playlist';
 import { CampaignStore } from 'src/stores/campaign';
 import type { PlaylistDto, PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
-import dialog from 'src/plugin/dialog';
 import PlaylistNowPlaying from './playlist/PlaylistNowPlaying.vue';
 import PlaylistVolumeMixer from './playlist/PlaylistVolumeMixer.vue';
 import PlaylistNameDialog from './playlist/PlaylistNameDialog.vue';
@@ -122,8 +120,24 @@ const playlistStore = PlaylistStore();
 const campaignStore = CampaignStore();
 
 const expandedPlaylists = ref<Set<string>>(new Set());
-const loopTrack = ref(false);
-const loopPlaylist = ref(false);
+// Loops live with the playback (store): kept between panel openings; changed while a track
+// plays, they reach everyone at once.
+const loopTrack = computed({
+  get: () => playlistStore.loopTrack,
+  set: (v: boolean) => { void setLoops(v, playlistStore.loopPlaylist); },
+});
+const loopPlaylist = computed({
+  get: () => playlistStore.loopPlaylist,
+  set: (v: boolean) => { void setLoops(playlistStore.loopTrack, v); },
+});
+async function setLoops(track: boolean, list: boolean) {
+  const cid = campaignStore.currentCampaignId;
+  if (cid) await playlistStore.setLoops(cid, track, list);
+}
+
+function trackTitle(track: PlaylistTrackDto): string {
+  return track.title || t('game.playlistPanel.noTrackTitle');
+}
 
 const nameDialogOpen = ref(false);
 const editingPlaylist = ref<PlaylistDto | null>(null);
@@ -151,20 +165,32 @@ function openAddTrack(playlistId: string) {
 }
 
 function onDeletePlaylist(pl: PlaylistDto) {
-  dialog.showDialog(
-    t('game.playlistPanel.deleteConfirmTitle'),
-    t('game.playlistPanel.deleteConfirmMsg', { name: pl.name, count: pl.tracks.length }),
-    t('game.playlistPanel.deleteConfirmBtn'),
-    async () => {
-      await playlistStore.deletePlaylist(pl.id);
-      expandedPlaylists.value.delete(pl.id);
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.playlistPanel.deleteConfirmTitle'),
+      message: t('game.playlistPanel.deleteConfirmMsg', { name: pl.name, count: pl.tracks.length }),
+      confirmLabel: t('game.playlistPanel.deleteConfirmBtn'),
     },
-  );
+  }).onOk(() => {
+    void playlistStore.deletePlaylist(pl.id).then(() => { expandedPlaylists.value.delete(pl.id); });
+  });
+}
+
+function onDeleteTrack(pl: PlaylistDto, track: PlaylistTrackDto) {
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.playlistPanel.deleteTrackDialog.title'),
+      message: t('game.playlistPanel.deleteTrackDialog.msg', { name: trackTitle(track), playlist: pl.name }),
+      confirmLabel: t('game.playlistPanel.deleteTrackDialog.confirmBtn'),
+    },
+  }).onOk(() => { void playlistStore.deleteTrack(pl.id, track.id); });
 }
 
 async function onPlay(track: PlaylistTrackDto) {
   const cid = campaignStore.currentCampaignId;
-  if (cid) await playlistStore.broadcastPlay(cid, track.id, loopTrack.value, loopPlaylist.value);
+  if (cid) await playlistStore.broadcastPlay(cid, track.id, playlistStore.loopTrack, playlistStore.loopPlaylist);
 }
 </script>
 

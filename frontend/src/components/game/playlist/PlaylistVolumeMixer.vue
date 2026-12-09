@@ -5,6 +5,7 @@
       <span class="volume-label">{{ ch.label }}</span>
       <q-slider
         v-model="ch.model.value"
+        :aria-label="ch.label"
         :min="0" :max="1" :step="0.05"
         :color="`${ch.color}-5`" class="volume-slider"
       />

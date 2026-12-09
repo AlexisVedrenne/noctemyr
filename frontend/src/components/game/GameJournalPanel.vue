@@ -8,6 +8,7 @@
         v-if="isMJ"
         dense flat round size="sm"
         icon="mdi-plus" color="primary"
+        :aria-label="$t('game.journalPanel.newEntry')"
         :loading="journalStore.loading"
         @click="openCreate"
       >
@@ -43,7 +44,15 @@
           :class="{ 'entry-card--expanded': expandedIds.has(entry.id) }"
         >
           <!-- Header row -->
-          <div class="entry-row" @click="toggleExpand(entry.id)">
+          <div
+            class="entry-row"
+            role="button"
+            tabindex="0"
+            :aria-expanded="expandedIds.has(entry.id)"
+            @click="toggleExpand(entry.id)"
+            @keydown.enter.self.prevent="toggleExpand(entry.id)"
+            @keydown.space.self.prevent="toggleExpand(entry.id)"
+          >
             <q-icon
               :name="entry.isPublic ? 'mdi-eye' : 'mdi-lock'"
               :color="entry.isPublic ? 'amber-4' : 'blue-grey-6'"
@@ -66,14 +75,15 @@
                 flat round dense size="xs"
                 :icon="entry.isPublic ? 'mdi-eye-off' : 'mdi-eye'"
                 :color="entry.isPublic ? 'amber-4' : 'blue-grey-5'"
+                :aria-label="entry.isPublic ? $t('game.journalPanel.makePrivateName', { title: entry.title }) : $t('game.journalPanel.publishName', { title: entry.title })"
                 @click="onTogglePublic(entry)"
               >
                 <q-tooltip>{{ entry.isPublic ? $t('game.journalPanel.tooltipMakePrivate') : $t('game.journalPanel.tooltipPublish') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEdit(entry)">
+              <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" :aria-label="$t('game.journalPanel.editName', { title: entry.title })" @click="openEdit(entry)">
                 <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(entry)">
+              <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" :aria-label="$t('game.journalPanel.deleteName', { title: entry.title })" @click="onDelete(entry)">
                 <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </q-btn>
             </div>
@@ -107,7 +117,10 @@ import { useI18n } from 'vue-i18n';
 import { JournalStore } from 'src/stores/journal';
 import { CampaignStore } from 'src/stores/campaign';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
-import dialog from 'src/plugin/dialog';
+import { Dialog } from 'quasar';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import JournalEntryDialog from './journal/JournalEntryDialog.vue';
 import { groupByMonth, formatSessionDate, renderJournalContent } from './journal/journalFormat';
 
@@ -138,13 +151,17 @@ function toggleExpand(id: string) {
 
 // Toggle public inline
 async function onTogglePublic(entry: JournalEntryDto) {
-  await journalStore.updateEntry({
-    id: entry.id,
-    title: entry.title,
-    content: entry.content,
-    sessionDate: entry.sessionDate ?? null,
-    isPublic: !entry.isPublic,
-  });
+  try {
+    await journalStore.updateEntry({
+      id: entry.id,
+      title: entry.title,
+      content: entry.content,
+      sessionDate: entry.sessionDate ?? null,
+      isPublic: !entry.isPublic,
+    });
+  } catch (e: unknown) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
 }
 
 // Create / edit dialog
@@ -162,13 +179,14 @@ function openEdit(entry: JournalEntryDto) {
 }
 
 function onDelete(entry: JournalEntryDto) {
-  dialog.showDialog(
-    t('game.journalPanel.deleteTitle'),
-    t('game.journalPanel.deleteMsg', { title: entry.title }),
-    t('game.journalPanel.deleteBtn'),
-    async () => { await journalStore.deleteEntry(entry.id); },
-    t('game.journalPanel.deletingMsg', { title: entry.title }),
-  );
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.journalPanel.deleteTitle'),
+      message: t('game.journalPanel.deleteMsg', { title: entry.title }),
+      confirmLabel: t('game.journalPanel.deleteBtn'),
+    },
+  }).onOk(() => { void journalStore.deleteEntry(entry.id); });
 }
 </script>
 

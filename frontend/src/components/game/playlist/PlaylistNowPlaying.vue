@@ -11,7 +11,7 @@
         <q-badge v-if="playlistStore.loopTrack" color="indigo-6" :label="t('game.playlistPanel.loopTrackBadge')" />
         <q-badge v-if="playlistStore.loopPlaylist" color="purple-6" :label="t('game.playlistPanel.loopPlaylistBadge')" />
       </div>
-      <q-btn v-if="isMJ" flat round dense size="xs" icon="mdi-stop" color="red-4" @click="onStop">
+      <q-btn v-if="isMJ" flat round dense size="sm" icon="mdi-stop" color="red-4" :aria-label="t('game.playlistPanel.tooltipStop')" @click="onStop">
         <q-tooltip>{{ t('game.playlistPanel.tooltipStop') }}</q-tooltip>
       </q-btn>
     </div>

@@ -725,7 +725,7 @@ const dayNightEnabled = computed(() => map.currentStage?.dayNightEnabled ?? fals
 const staticLights = computed(() => lightSourceStore.getByStage(map.currentStage?.id ?? ''));
 
 // Audio: ambience, weather, playlist (watchers + PlaylistPlay/Stop handlers registered here)
-const { onThunder, startStageAudio, stopAllAudio } = useGameAudio(() => isMJ.value);
+const { onThunder, startStageAudio, resumePlaylist, stopAllAudio } = useGameAudio(() => isMJ.value);
 
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
@@ -1030,6 +1030,7 @@ async function enterGame(id: string) {
   if (!(await loadCampaign(id))) return;
   const initialStage = map.currentStage;
   if (initialStage) startStageAudio(initialStage);
+  void resumePlaylist(id);
 
   // 2. Role, combat, encounters, condition definitions.
   if (campaign.currentCampaignId) {

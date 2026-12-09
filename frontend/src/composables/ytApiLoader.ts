@@ -18,6 +18,7 @@ export interface YTPlayer {
   setVolume(v: number): void;
   playVideo(): void;
   stopVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   destroy(): void;
 }
 

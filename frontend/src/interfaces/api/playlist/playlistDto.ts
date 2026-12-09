@@ -22,6 +22,15 @@ export const PlaylistDtoSchema = z.object({
 export type PlaylistTrackDto = z.infer<typeof PlaylistTrackDtoSchema>;
 export type PlaylistDto = z.infer<typeof PlaylistDtoSchema>;
 
+/** What the campaign is playing (GET playlist/campaign/{id}/now). */
+export interface NowPlayingDto {
+  track: PlaylistTrackDto;
+  loopTrack: boolean;
+  loopPlaylist: boolean;
+  /** Seconds since the track started: the client resumes there. */
+  elapsedSeconds: number;
+}
+
 export interface PlaylistPlayEvent {
   track: PlaylistTrackDto;
   loopTrack: boolean;

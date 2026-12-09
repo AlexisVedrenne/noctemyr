@@ -95,6 +95,7 @@ type Handlers = {
   // Playlist events
   onPlaylistPlay?: (campaignId: string, track: PlaylistTrackDto, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => void;
   onPlaylistStop?: (campaignId: string, originClientId: string) => void;
+  onPlaylistLoopsChanged?: (campaignId: string, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => void;
   // Ruler (ephemeral)
   onRulerUpdated?: (stageId: string, senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void;
   // Drawing (ephemeral)
@@ -524,6 +525,12 @@ class RealtimeClient {
       'PlaylistStop',
       (campaignId: string, originClientId: string) => {
         this.emit('onPlaylistStop', campaignId, originClientId);
+      },
+    );
+    this.connection.on(
+      'PlaylistLoopsChanged',
+      (campaignId: string, loopTrack: boolean, loopPlaylist: boolean, originClientId: string) => {
+        this.emit('onPlaylistLoopsChanged', campaignId, loopTrack, loopPlaylist, originClientId);
       },
     );
 

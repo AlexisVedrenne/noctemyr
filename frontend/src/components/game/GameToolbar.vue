@@ -133,11 +133,11 @@
         class="panel-btn"
         :class="{ 'panel-btn--active': activePanel === 'playlist' }"
         type="button"
-        :aria-label="$t('game.panel.playlist')"
+        :aria-label="isMJ ? $t('game.panel.playlist') : $t('game.panel.sound')"
         @click="emit('openPanel', 'playlist')"
       >
-        <q-icon name="mdi-playlist-music" size="18px" />
-        <q-tooltip>{{ $t('game.panel.playlist') }}</q-tooltip>
+        <q-icon :name="isMJ ? 'mdi-playlist-music' : 'mdi-volume-high'" size="18px" />
+        <q-tooltip>{{ isMJ ? $t('game.panel.playlist') : $t('game.panel.sound') }}</q-tooltip>
       </button>
 
       <button

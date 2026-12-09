@@ -14,5 +14,7 @@ namespace Noctaris.Services.Playlist
         Task ReorderTracksAsync(Guid playlistId, IEnumerable<(Guid trackId, int order)> orders);
         Task BroadcastPlayAsync(Guid campaignId, Guid trackId, bool loopTrack, bool loopPlaylist, string originClientId);
         Task BroadcastStopAsync(Guid campaignId, string originClientId);
+        NowPlayingDto? GetNowPlaying(Guid campaignId);
+        Task SetLoopsAsync(Guid campaignId, bool loopTrack, bool loopPlaylist, string originClientId);
     }
 }

@@ -10,7 +10,7 @@
         <div class="header-title">
           {{ entry ? t('game.journalPanel.dialogTitleEdit') : t('game.journalPanel.dialogTitleCreate') }}
         </div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="open = false" />
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="t('common.close')" @click="requestClose" />
       </div>
 
       <div class="dialog-body">
@@ -64,7 +64,7 @@
           </q-input>
 
           <div class="visibility-toggle" :class="{ 'visibility-toggle--public': form.isPublic }">
-            <q-toggle v-model="form.isPublic" color="primary" dense />
+            <q-toggle v-model="form.isPublic" color="primary" dense :aria-label="t('game.journalPanel.visibilityLabel')" />
             <span class="visibility-label">
               {{ form.isPublic ? t('game.journalPanel.visibilityPublic') : t('game.journalPanel.visibilityPrivate') }}
             </span>
@@ -93,8 +93,13 @@
         </div>
       </div>
 
+      <div v-if="error" class="dialog-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="16px" />
+        <span>{{ error }}</span>
+      </div>
+
       <div class="dialog-footer">
-        <button class="btn-cancel" :disabled="saving" @click="open = false">{{ t('common.cancel') }}</button>
+        <button class="btn-cancel" :disabled="saving" @click="requestClose">{{ t('common.cancel') }}</button>
         <q-btn
           :label="entry ? t('game.journalPanel.saveBtn') : t('game.journalPanel.createBtn')"
           :icon="entry ? 'mdi-content-save-outline' : 'mdi-plus'"
@@ -116,6 +121,9 @@ import { JournalStore } from 'src/stores/journal';
 import { CampaignStore } from 'src/stores/campaign';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import dialog from 'src/plugin/dialog';
 
 /** Create a journal entry, or edit `entry` when given. */
 const props = defineProps<{ entry: JournalEntryDto | null }>();
@@ -127,21 +135,43 @@ const campaignStore = CampaignStore();
 const { editor, toolbarActions } = useRichTextEditor();
 
 const saving = ref(false);
+const error = ref('');
 const form = ref({ title: '', sessionDate: '', isPublic: false });
+// What the dialog opened with: closing after a change asks before dropping it.
+let initial = '';
+const snapshot = () => JSON.stringify([form.value, editor.value?.getHTML() ?? '']);
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   const e = props.entry;
+  error.value = '';
   form.value = {
     title: e?.title ?? '',
     sessionDate: e?.sessionDate ? e.sessionDate.substring(0, 10) : '',
     isPublic: e?.isPublic ?? false,
   };
   editor.value?.commands.setContent(e?.content ?? '');
+  initial = snapshot();
 });
 
+const confirming = ref(false);
+/** Cancel, the cross or Escape: asks first when something was written. */
+function requestClose() {
+  if (saving.value) return;
+  if (snapshot() === initial) { open.value = false; return; }
+  confirming.value = true;
+  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'),
+    () => { confirming.value = false; open.value = false; }, undefined, t('common.cancel'),
+    () => { confirming.value = false; });
+}
+
+// Escape (the dialog is persistent): not while the date picker or the discard question is open.
+useEscapeToCancel(() => { if (open.value) requestClose(); }, () => !open.value || confirming.value || !!document.querySelector('.q-menu'));
+
+/** Saves; a refusal or a failure stays in the dialog, with what was written. */
 async function onSubmit() {
   if (!form.value.title.trim()) return;
+  error.value = '';
   saving.value = true;
   try {
     const content = editor.value?.getHTML() ?? '';
@@ -160,6 +190,8 @@ async function onSubmit() {
       await journalStore.createEntry({ title: form.value.title, content, sessionDate, campaignId, isPublic: form.value.isPublic });
     }
     open.value = false;
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
   } finally {
     saving.value = false;
   }
@@ -411,5 +443,17 @@ async function onSubmit() {
   float: left;
   height: 0;
   pointer-events: none;
+}
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
 }
 </style>

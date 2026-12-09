@@ -169,6 +169,7 @@ builder.Services.AddScoped<IGameSystemDefinitionService, GameSystemDefinitionSer
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IPlaylistRepository, PlaylistRepository>();
 builder.Services.AddScoped<IPlaylistService, PlaylistService>();
+builder.Services.AddSingleton<IPlaybackStateStore, PlaybackStateStore>();
 builder.Services.AddSingleton<IDiceService, DiceService>();
 builder.Services.AddScoped<IRealtimeNotifier, RealtimeNotifier>();
 

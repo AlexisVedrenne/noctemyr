@@ -67,7 +67,8 @@ const panelTitle = computed(() => {
     case 'journal': return t('game.panel.journal');
     case 'combat': return t('game.panel.combat');
     case 'encounter': return t('game.panel.encounter');
-    case 'playlist': return t('game.panel.playlist');
+    // Players only set their volumes there: "Sound"; the GM manages the music: "Playlist".
+    case 'playlist': return props.isMJ ? t('game.panel.playlist') : t('game.panel.sound');
     default: return '';
   }
 });

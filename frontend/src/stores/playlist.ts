@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import type { PlaylistDto, PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
+import type { NowPlayingDto, PlaylistDto, PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
 import notify from 'src/plugin/notify';
@@ -114,6 +114,32 @@ export const PlaylistStore = defineStore('playlist', {
       } catch (e) { handleApiError(e); }
     },
 
+    /** What the campaign plays now (page opened or reloaded during the session); null when nothing. */
+    async fetchNowPlaying(campaignId: string): Promise<NowPlayingDto | null> {
+      try {
+        const res = await api.get<NowPlayingDto>(`${baseUrl}/campaign/${campaignId}/now`, { validateStatus: (s) => s < 500 });
+        if (res.status !== 200 || !res.data?.track) return null;
+        this.setPlaying(res.data.track, res.data.loopTrack, res.data.loopPlaylist);
+        return res.data;
+      } catch {
+        return null;
+      }
+    },
+    /**
+     * GM: loops for the next plays; while a track plays they are sent to everyone at once.
+     * A refusal is shown and the server's state reloaded.
+     */
+    async setLoops(campaignId: string, loopTrack: boolean, loopPlaylist: boolean) {
+      this.loopTrack = loopTrack;
+      this.loopPlaylist = loopPlaylist;
+      if (!this.isPlaying) return;
+      try {
+        await api.put(`${baseUrl}/campaign/${campaignId}/loops`, { loopTrack, loopPlaylist });
+      } catch (e) {
+        handleApiError(e);
+        await this.fetchNowPlaying(campaignId);
+      }
+    },
     async broadcastStop(campaignId: string) {
       try {
         await api.post(`${baseUrl}/campaign/${campaignId}/stop`);
@@ -131,6 +157,10 @@ export const PlaylistStore = defineStore('playlist', {
     setStopped() {
       this.currentTrack = null;
       this.isPlaying = false;
+    },
+    setLoopFlags(loopTrack: boolean, loopPlaylist: boolean) {
+      this.loopTrack = loopTrack;
+      this.loopPlaylist = loopPlaylist;
     },
 
     replacePlaylist(pl: PlaylistDto) {

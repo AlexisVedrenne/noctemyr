@@ -26,7 +26,7 @@ export function useGameAudio(isMJ: () => boolean) {
 
   // Ambient audio
   const { playStage: playAmbientStage, stopAll: stopAmbientAudio, setVolume: setAmbientVolume } = useAmbientAudio();
-  const { play: playPlaylistTrack, stop: stopPlaylistAudio, setVolume: setPlaylistVolume } = usePlaylistAudio();
+  const { play: playPlaylistTrack, stop: stopPlaylistAudio, setLoop: setPlaylistLoop, setVolume: setPlaylistVolume } = usePlaylistAudio();
   const { play: playWeather, stopAll: stopWeatherAudio, setVolume: setWeatherVolume, playThunder } = useWeatherAudio();
   const { musicVolume, ambientVolume: localAmbientVolume, weatherVolume: localWeatherVolume } = useLocalAudioMix();
 
@@ -92,9 +92,11 @@ export function useGameAudio(isMJ: () => boolean) {
   }
 
   // Playlist auto-advance (MJ only): when track ends with loopPlaylist, broadcast next
-  function onPlaylistTrackEnded() {
+  async function onPlaylistTrackEnded() {
     if (!isMJ() || !playlistStore.loopPlaylist || !playlistStore.currentTrack) return;
     const track = playlistStore.currentTrack;
+    // After a reload the GM's playlists are not loaded until the panel opens.
+    if (playlistStore.playlists.length === 0 && campaign.currentCampaignId) await playlistStore.fetchByCampaign(campaign.currentCampaignId);
     const pl = playlistStore.playlists
       .find((p) => p.tracks.some((t) => t.id === track.id));
     if (!pl) return;
@@ -115,7 +117,11 @@ export function useGameAudio(isMJ: () => boolean) {
   realtime.setHandlers({
     onPlaylistPlay: (_cid, track, loopTrack, loopPlaylist) => {
       playlistStore.setPlaying(track, loopTrack, loopPlaylist);
-      playPlaylistTrack(track, musicVolume.value, loopTrack, onPlaylistTrackEnded);
+      playPlaylistTrack(track, musicVolume.value, loopTrack, () => { void onPlaylistTrackEnded(); });
+    },
+    onPlaylistLoopsChanged: (_cid, loopTrack, loopPlaylist) => {
+      playlistStore.setLoopFlags(loopTrack, loopPlaylist);
+      setPlaylistLoop(loopTrack);
     },
     onPlaylistStop: () => {
       playlistStore.setStopped();
@@ -134,6 +140,12 @@ export function useGameAudio(isMJ: () => boolean) {
     );
   }
 
+  /** Music already playing when the page opens (or reloads): resume it where the others are. */
+  async function resumePlaylist(campaignId: string) {
+    const now = await playlistStore.fetchNowPlaying(campaignId);
+    if (now) playPlaylistTrack(now.track, musicVolume.value, now.loopTrack, () => { void onPlaylistTrackEnded(); }, now.elapsedSeconds);
+  }
+
   /** Stop every audio layer of the game page (on unmount). */
   function stopAllAudio() {
     stopAmbientAudio();
@@ -141,5 +153,5 @@ export function useGameAudio(isMJ: () => boolean) {
     stopWeatherAudio();
   }
 
-  return { onThunder, startStageAudio, stopAllAudio };
+  return { onThunder, startStageAudio, resumePlaylist, stopAllAudio };
 }

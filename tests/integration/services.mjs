@@ -630,6 +630,27 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `${CB}/${fightHp.id}`, gm.token);
 }
 
+// ---------- playlist: what is playing survives a reload, loops, stop on deletion ----------
+{
+  const PL = `/playlist/campaign/${camp.id}`;
+  const list = (await must('POST', PL, gm.token, { name: 'SvMusique' })).dto;
+  const t1 = (await must('POST', `/playlist/${list.id}/tracks`, gm.token, { title: 'SvPiste 1', sourceType: 'youtube', youtubeUrl: 'https://youtu.be/abc' })).dto;
+  await must('POST', `/playlist/${list.id}/tracks`, gm.token, { title: 'SvPiste 2', sourceType: 'youtube', youtubeUrl: 'https://youtu.be/def' });
+  check('Playlist now: nothing playing (204)', (await st('GET', `${PL}/now`, player.token)) === 204);
+  await must('POST', `${PL}/play`, gm.token, { trackId: t1.id, loopTrack: false, loopPlaylist: true });
+  const now = await must('GET', `${PL}/now`, player.token);
+  check('Playlist now: a member gets the track and its loops', now.track?.id === t1.id && now.loopPlaylist === true && now.loopTrack === false && now.elapsedSeconds >= 0, JSON.stringify(now));
+  check('Playlist now: outsider refused (403)', (await st('GET', `${PL}/now`, outsider.token)) === 403);
+  check('Playlist loops: player refused (403)', (await st('PUT', `${PL}/loops`, player.token, { loopTrack: true, loopPlaylist: false })) === 403);
+  await must('PUT', `${PL}/loops`, gm.token, { loopTrack: true, loopPlaylist: false });
+  const looped = await must('GET', `${PL}/now`, player.token);
+  check('Playlist loops: changed while playing', looped.loopTrack === true && looped.loopPlaylist === false);
+  await must('DELETE', `/playlist/${list.id}/tracks/${t1.id}`, gm.token);
+  check('Playlist: deleting the track playing stops it', (await st('GET', `${PL}/now`, player.token)) === 204);
+  check('Playlist loops: nothing playing (409)', (await st('PUT', `${PL}/loops`, gm.token, { loopTrack: true, loopPlaylist: true })) === 409);
+  await must('DELETE', `/playlist/${list.id}`, gm.token);
+}
+
 // ---------- maps and levels: validation, default size, players' stage on deletion ----------
 {
   const mapBody = (extra) => ({ name: 'SvMap', description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, ...extra });
