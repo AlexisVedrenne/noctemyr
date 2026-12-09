@@ -123,8 +123,16 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group($"user:{senderId}").MessageCreated(campaignId, message, originClientId);
             await _hub.Clients.Group($"user:{targetUserId}").MessageCreated(campaignId, message, originClientId);
         }
-        public Task BroadcastSecretRoll(string userId, string campaignId, ChatMessageDto message, string originClientId)
-            => _hub.Clients.Group($"user:{userId}").MessageCreated(campaignId, message, originClientId);
+        // Secret roll result: its author and the GMs (a GM author gets it twice; clients drop the copy by id).
+        public async Task BroadcastSecretRoll(string userId, string campaignId, ChatMessageDto message, string originClientId)
+        {
+            await _hub.Clients.Group(HubGroups.User(userId)).MessageCreated(campaignId, message, originClientId);
+            await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).MessageCreated(campaignId, message, originClientId);
+        }
+
+        // "Secret roll, result hidden": the players (the GMs see the result itself).
+        public Task BroadcastSecretRollNotice(string campaignId, ChatMessageDto message, string originClientId)
+            => _hub.Clients.Group(HubGroups.CampaignPlayers(campaignId)).MessageCreated(campaignId, message, originClientId);
 
         public async Task BroadcastGameMasterMessage(string campaignId, string authorId, bool authorIsGm, ChatMessageDto message, string originClientId)
         {

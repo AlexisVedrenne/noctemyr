@@ -270,8 +270,13 @@ const roll = await say(player.token, '/r 1d20 [Force]');
 check('Chat: player dice roll', roll.status === 200 && roll.data.dto.messageType === 1 && roll.data.dto.diceTotal >= 1 && roll.data.dto.diceTotal <= 20 && roll.data.dto.diceLabel === 'Force');
 const secret = await say(player.token, '/sr 1d6');
 check('Chat: player secret roll', secret.status === 200 && secret.data.dto.messageType === 2);
-check('Chat: secret roll hidden from others', !(await msgs(gm.token)).some((m) => m.id === secret.data.dto.id));
+check('Chat: secret roll result seen by the GM', (await msgs(gm.token)).some((m) => m.id === secret.data.dto.id && m.diceTotal >= 1));
+check('Chat: secret roll result hidden from other players', !(await msgs(player2.token)).some((m) => m.id === secret.data.dto.id));
 check('Chat: secret roll visible to its author', (await msgs(player.token)).some((m) => m.id === secret.data.dto.id));
+check('Chat: secret roll notice kept for other players, no result in it',
+  (await msgs(player2.token)).some((m) => m.messageType === 3 && m.diceFormula === '1d6' && m.diceTotal == null && m.diceDetails == null));
+check('Chat: no notice for the author nor the GM (they see the result)',
+  !(await msgs(player.token)).some((m) => m.messageType === 3) && !(await msgs(gm.token)).some((m) => m.messageType === 3));
 check('Chat: secret roll without formula (400)', (await say(player.token, '/sr')).status === 400);
 
 const settings = (canRoll) => ({ permissions: { playersCanMoveTokens: true, playersCanRollDice: canRoll, playersCanEditCharacters: false }, combat: {}, gameplay: {} });

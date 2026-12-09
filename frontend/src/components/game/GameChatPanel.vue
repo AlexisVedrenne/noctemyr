@@ -49,7 +49,8 @@
             color="red-4"
             size="10px"
             class="chat-delete-btn"
-            @click.stop="chatStore.deleteMessage(msg.id)"
+            :aria-label="$t('game.chatPanel.deleteBtn')"
+            @click.stop="confirmDelete(msg)"
           />
 
           <!-- Dice roll / secret roll display -->
@@ -101,9 +102,9 @@
             </div>
           </template>
           <div v-else-if="msg.messageType === 4 || msg.messageType === 5" class="chat-content chat-combat-log">
-            <q-icon name="mdi-heart-pulse" size="12px" /> {{ msg.content }}
+            <q-icon name="mdi-sword-cross" size="12px" /> {{ msg.content }}
           </div>
-          <div v-else class="chat-content" v-html="renderMarkdown(msg.content)"></div>
+          <div v-else class="chat-content" v-html="renderChatMarkdown(msg.content)"></div>
         </div>
       </div>
     </q-scroll-area>
@@ -141,6 +142,7 @@
         dense dark borderless
         clearable
         :placeholder="$t('game.chatPanel.whisperPlaceholder')"
+        :aria-label="$t('game.chatPanel.whisperLabel')"
         class="whisper-select col"
       >
         <template #option="scope">
@@ -165,6 +167,7 @@
         v-model="message"
         dense dark borderless
         class="chat-input col"
+        :aria-label="$t('game.chatPanel.inputLabel')"
         :placeholder="whisperTarget ? $t('game.chatPanel.whisperInputPlaceholder', { name: whisperTarget.pseudo }) : $t('game.chatPanel.inputPlaceholder')"
         autogrow
         :max-height="80"
@@ -175,6 +178,7 @@
         icon="mdi-send"
         :color="whisperTarget ? 'amber-4' : 'primary'"
         :disable="!canSend"
+        :aria-label="$t('game.chatPanel.sendBtn')"
         class="chat-send-btn"
         @click="sendMessage"
       />
@@ -192,10 +196,13 @@ import { realtime } from 'src/boot/realtime';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import session from 'src/plugin/localStorage';
 import type { QScrollArea } from 'quasar';
-import { useSanitize } from 'src/composables/useSanitize';
+import { Dialog } from 'quasar';
+import notify from 'src/plugin/notify';
+import { renderChatMarkdown } from 'src/utils/chatMarkdown';
+import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
-const { sanitize } = useSanitize();
-const { t: $t } = useI18n();
+const { t: $t, locale } = useI18n();
 
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
@@ -208,6 +215,7 @@ const tokenStore = TokenStore();
 const { canRollDice } = useCampaignPermissions();
 
 const message = ref('');
+const sending = ref(false);
 const scrollAreaRef = ref<InstanceType<typeof QScrollArea> | null>(null);
 const rollFilter = ref<'all' | 'rolls' | 'messages'>('all');
 const whisperTarget = ref<OwnerDto | null>(null);
@@ -220,7 +228,8 @@ const players = computed<OwnerDto[]>(() => {
 });
 
 const filteredMessages = computed(() => {
-  if (rollFilter.value === 'rolls') return chatStore.messages.filter((m) => m.messageType === 1 || m.messageType === 2 || m.messageType === 3);
+  // Rolls and combat lines (initiative, damage) together.
+  if (rollFilter.value === 'rolls') return chatStore.messages.filter((m) => m.messageType >= 1 && m.messageType <= 5);
   if (rollFilter.value === 'messages') return chatStore.messages.filter((m) => m.messageType === 0);
   return chatStore.messages;
 });
@@ -285,18 +294,12 @@ function extractResistance(label: string | null | undefined): number {
   return match ? parseInt(match[1]!) : 0;
 }
 
-function renderMarkdown(text: string): string {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = escaped
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>');
-  return sanitize(html);
-}
-
 function formatTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' });
 }
+
+const isDiceCommand = (content: string) => /^\/s?r(\s|$)/i.test(content);
 
 function scrollToBottom() {
   void nextTick(() => {
@@ -305,12 +308,32 @@ function scrollToBottom() {
   });
 }
 
+/** Sends; the text stays in the field until the server accepted it (refused formula, failure). */
 async function sendMessage() {
-  if (!canSend.value || !campaignStore.currentCampaignId) return;
+  if (!canSend.value || sending.value || !campaignStore.currentCampaignId) return;
   const content = message.value.trim();
-  if (!isMJ && (content.startsWith('/r ') || content.startsWith('/sr ')) && !canRollDice()) return;
-  message.value = '';
-  await chatStore.sendMessage(content, campaignStore.currentCampaignId, selectedCharacterId.value, whisperTarget.value?.id ?? null);
+  if (!isMJ && isDiceCommand(content) && !canRollDice()) {
+    notify.warningNotify($t('game.chatPanel.diceOff'));
+    return;
+  }
+  sending.value = true;
+  try {
+    const sent = await chatStore.sendMessage(content, campaignStore.currentCampaignId, selectedCharacterId.value, whisperTarget.value?.id ?? null);
+    if (sent && message.value.trim() === content) message.value = '';
+  } finally {
+    sending.value = false;
+  }
+}
+
+function confirmDelete(msg: ChatMessageDto) {
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: $t('game.chatPanel.deleteDialog.title'),
+      message: $t('game.chatPanel.deleteDialog.msg', { name: msg.author?.name ?? msg.senderPseudo ?? '?' }),
+      confirmLabel: $t('game.chatPanel.deleteDialog.confirmBtn'),
+    },
+  }).onOk(() => { void chatStore.deleteMessage(msg.id); });
 }
 
 function onEnter(e: KeyboardEvent) {
@@ -343,7 +366,10 @@ onBeforeUnmount(() => {
 
 async function quickRoll(formula: string, secret = false) {
   if (!campaignStore.currentCampaignId) return;
-  if (!isMJ && !canRollDice()) return;
+  if (!isMJ && !canRollDice()) {
+    notify.warningNotify($t('game.chatPanel.diceOff'));
+    return;
+  }
   const prefix = secret ? '/sr' : '/r';
   await chatStore.sendMessage(`${prefix} ${formula}`, campaignStore.currentCampaignId, selectedCharacterId.value, null);
 }
@@ -417,8 +443,6 @@ defineExpose({ quickRoll });
 
 .chat-delete-btn {
   margin-left: auto;
-  opacity: 0;
-  transition: opacity 150ms ease;
 }
 
 /* ── Message meta ───────────────────────────────────────── */

@@ -269,7 +269,7 @@
       </div>
 
       <!-- Zoom controls -->
-      <div class="overlay-bottom-right column items-center q-gutter-xs">
+      <div class="overlay-bottom-right column items-center q-gutter-xs" :class="{ 'overlay-bottom-right--chat': chatPanelOpen }">
         <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
         <q-badge color="grey-8">{{ Math.round(scale * 100) }}%</q-badge>
         <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />

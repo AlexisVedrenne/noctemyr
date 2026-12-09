@@ -40,10 +40,11 @@ namespace Noctaris.Services.ChatService
 
             var messages = await _chatRepository.FetchByCampaignAsync(campaignId);
             var isGm = await _access.IsGameMasterAsync(campaignId, userId);
-            // Secret rolls: author only. Whispers: sender and recipient only (GM included in that rule).
-            // GM combat logs: GMs and author.
+            // Secret rolls: author and GMs; their "result hidden" notice: the other players.
+            // Whispers: sender and recipient only (GM included in that rule). GM combat logs: GMs and author.
             var filtered = messages
-                .Where(m => m.MessageType != 2 || m.UserId == userId)
+                .Where(m => m.MessageType != ChatMessageTypes.SecretRoll || m.UserId == userId || isGm)
+                .Where(m => m.MessageType != ChatMessageTypes.SecretRollNotice || (!isGm && m.UserId != userId))
                 .Where(m => m.MessageType != ChatMessageTypes.CombatLogGm || isGm || m.UserId == userId)
                 .Where(m => m.TargetUserId == null || m.UserId == userId || m.TargetUserId == userId)
                 .ToList();
@@ -129,20 +130,23 @@ namespace Noctaris.Services.ChatService
                     var secret = _mapper.Map<ChatMessageDto>(savedSecret);
                     await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
 
-                    // Notification publique (type 3) : tous voient qu'un jet secret a été lancé, résultat masqué
-                    var notif = new ChatMessageDto
+                    // Notice (type 3) for the other players: a secret roll was made, result hidden. Saved, so a
+                    // player opening the chat later still sees it (the GMs see the result itself).
+                    var notice = await _chatRepository.CreateAsync(new ChatMessage
                     {
                         Id = Guid.NewGuid(),
                         Content = roll.Formula,
+                        AuthorId = dto.AuthorId,
+                        UserId = userId,
                         SenderPseudo = userPseudo,
-                        SenderUserId = userId,
-                        MessageType = 3,
+                        CampaignId = dto.CampaignId,
+                        MessageType = ChatMessageTypes.SecretRollNotice,
                         DiceFormula = roll.Formula,
                         IsShow = true,
                         CreatedAt = secretMsg.CreatedAt,
                         UpdatedAt = secretMsg.UpdatedAt,
-                    };
-                    await _realtime.BroadcastMessageCreated(dto.CampaignId.ToString(), notif, originClientId ?? string.Empty);
+                    });
+                    await _realtime.BroadcastSecretRollNotice(dto.CampaignId.ToString(), _mapper.Map<ChatMessageDto>(notice), originClientId ?? string.Empty);
 
                     return secret;
                 }

@@ -71,7 +71,7 @@
           </template>
 
           <!-- Text message -->
-          <div v-else class="toast-content">{{ truncate(toast.content) }}</div>
+          <div v-else class="toast-content" v-html="renderChatMarkdown(truncate(toast.content))"></div>
         </div>
         <q-btn flat round dense size="xs" icon="close" class="toast-dismiss"
           @click.stop="$emit('dismiss', toast.id)" />
@@ -84,6 +84,7 @@
 
 <script setup lang="ts">
 import { avatarColor } from 'src/utils/avatarColor'
+import { renderChatMarkdown } from 'src/utils/chatMarkdown'
 import { useI18n } from 'vue-i18n';
 
 const { t: $t } = useI18n();
@@ -137,7 +138,8 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
 .chat-toasts-container {
   position: fixed;
   bottom: 20px;
-  right: 20px;
+  /* left of the map zoom buttons (bottom right) */
+  right: 64px;
   z-index: 99999;
   display: flex;
   flex-direction: column;

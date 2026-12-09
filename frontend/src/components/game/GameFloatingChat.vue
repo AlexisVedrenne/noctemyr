@@ -5,20 +5,20 @@
       <div class="floating-chat__header">
         <div class="row items-center q-gutter-sm">
           <q-icon name="chat" size="16px" />
-          <span class="text-subtitle2">Chat</span>
+          <span class="text-subtitle2">{{ $t('game.chat.title') }}</span>
         </div>
         <div class="row items-center q-gutter-xs">
-          <q-btn dense flat round icon="mdi-dice-d20" color="accent" @click="chatPanelRef?.quickRoll('1d20', false)">
-            <q-tooltip>{{ $t('game.chat.roll1d20') }}</q-tooltip>
+          <q-btn dense flat round icon="mdi-dice-d20" color="accent" :disable="diceOff" :aria-label="$t('game.chat.roll1d20')" @click="chatPanelRef?.quickRoll('1d20', false)">
+            <q-tooltip>{{ diceOff ? $t('game.chatPanel.diceOff') : $t('game.chat.roll1d20') }}</q-tooltip>
           </q-btn>
-          <q-btn dense flat round icon="mdi-dice-6" color="accent" @click="chatPanelRef?.quickRoll('1d6', false)">
-            <q-tooltip>{{ $t('game.chat.roll1d6') }}</q-tooltip>
+          <q-btn dense flat round icon="mdi-dice-6" color="accent" :disable="diceOff" :aria-label="$t('game.chat.roll1d6')" @click="chatPanelRef?.quickRoll('1d6', false)">
+            <q-tooltip>{{ diceOff ? $t('game.chatPanel.diceOff') : $t('game.chat.roll1d6') }}</q-tooltip>
           </q-btn>
-          <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" @click="chatPanelRef?.quickRoll('1d20', true)">
-            <q-tooltip>{{ $t('game.chat.secretRoll1d20') }}</q-tooltip>
+          <q-btn dense flat round icon="mdi-eye-off" color="deep-purple-3" :disable="diceOff" :aria-label="$t('game.chat.secretRoll1d20')" @click="chatPanelRef?.quickRoll('1d20', true)">
+            <q-tooltip>{{ diceOff ? $t('game.chatPanel.diceOff') : $t('game.chat.secretRoll1d20') }}</q-tooltip>
           </q-btn>
-          <q-btn dense flat round icon="mdi-dice-multiple" color="primary">
-            <q-tooltip>{{ $t('game.chat.customFormula') }}</q-tooltip>
+          <q-btn dense flat round icon="mdi-dice-multiple" color="primary" :disable="diceOff" :aria-label="$t('game.chat.customFormula')">
+            <q-tooltip>{{ diceOff ? $t('game.chatPanel.diceOff') : $t('game.chat.customFormula') }}</q-tooltip>
             <q-menu anchor="bottom right" self="top right" :offset="[0, 4]" @hide="resetCustomDice">
               <div class="custom-dice-popup">
                 <div class="cdp-bar" />
@@ -75,7 +75,7 @@
             </q-menu>
           </q-btn>
           <q-separator vertical spaced color="white" style="opacity: 0.15" />
-          <q-btn dense flat round icon="close" color="grey-5" @click="emit('close')" />
+          <q-btn dense flat round icon="close" color="grey-5" :aria-label="$t('game.chat.close')" @click="emit('close')" />
         </div>
       </div>
       <q-separator color="white" style="opacity: 0.08" />
@@ -85,14 +85,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useCustomDice } from 'src/composables/useCustomDice';
+import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   isMJ: boolean;
 }>();
+
+// Dice turned off by the GM: the buttons say so instead of doing nothing.
+const { canRollDice } = useCampaignPermissions();
+const diceOff = computed(() => !props.isMJ && !canRollDice());
+
+// Escape closes the chat, unless a list, the dice popup or a dialog has it.
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !props.open) return;
+  if (document.querySelector('.q-menu, .q-dialog--modal')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  emit('close');
+}
+onMounted(() => window.addEventListener('keydown', onKeydown, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true));
 
 const emit = defineEmits<{ close: [] }>();
 
