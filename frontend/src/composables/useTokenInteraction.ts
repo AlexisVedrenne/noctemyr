@@ -15,7 +15,7 @@ import { tokenLabel } from 'src/utils/tokenLabel';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
-import { tokenMovementBlocked, clampMovementToWall, wallsInteriorIntersectAABB } from 'src/pixi/wallCollision';
+import { tokenMovementBlocked, clampMovementToWall, wallsInteriorIntersectAABB, wallsInsideAABB, movesDeeperIntoAnyWall } from 'src/pixi/wallCollision';
 
 // Returns the first grid position strictly in the given direction from pos.
 // dir > 0 → next cell boundary to the right/down; dir < 0 → to the left/up.
@@ -154,6 +154,8 @@ export function useTokenInteraction(
       // ghost cannot route around wall endpoints across multiple frames.
       const originX = t.positionX;
       const originY = t.positionY;
+      // Walls the token already straddles (a door closed on it): it may move along them or leave.
+      const straddled = new Set(wallsInsideAABB(originX, originY, wCells, hCells, getGridSize(), getWalls()));
       const onMove = (me: MouseEvent) => {
         if (!tokenDrag.active) return;
         didDrag = true;
@@ -163,7 +165,7 @@ export function useTokenInteraction(
         const g = getGridSize();
         const walls = getWalls();
         const moved = clampMovementToWall(originX, originY, clamped.x, clamped.y, wCells, hCells, g, walls);
-        if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls)) {
+        if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls, g / 8, straddled)) {
           ghostX = moved.x;
           ghostY = moved.y;
           pixiStageRef.value?.showTokenGhost(ghostX, ghostY, wCells, hCells, getGridSize());
@@ -320,16 +322,20 @@ export function useTokenInteraction(
     }
 
     const target = clampToStage(rawX, rawY, wCells, hCells);
+    // A wall already through the token (door closed on it): never deeper, from its real position.
+    if (movesDeeperIntoAnyWall(t.positionX, t.positionY, target.x, target.y, wCells, hCells, g, getWalls())) return;
     // Also block if the destination cell itself contains a wall (catches inter-cell walls
-    // not detected by the path check when base==target).
-    const destHasWall = wallsInteriorIntersectAABB(target.x, target.y, wCells, hCells, g, getWalls());
+    // not detected by the path check when base==target). Walls the token already straddles do
+    // not count: it may move along them or leave them (the path check stops it going through).
+    const straddled = new Set(wallsInsideAABB(t.positionX, t.positionY, wCells, hCells, g, getWalls()));
+    const destHasWall = wallsInteriorIntersectAABB(target.x, target.y, wCells, hCells, g, getWalls(), g / 8, straddled);
     if (tokenMovementBlocked(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls()) || destHasWall) {
       // Slide flush against the wall when starting from a grid-aligned position.
       // isOnGrid guard prevents re-sliding when token is already at a sub-grid wall position.
       if (isOnGrid) {
         const slideTo = clampMovementToWall(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls());
         const movedEnough = Math.abs(slideTo.x - baseX) > 2 || Math.abs(slideTo.y - baseY) > 2;
-        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls());
+        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls(), g / 8, straddled);
         if (movedEnough && noWallInside) {
           handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
           if (!getIsMJ()) onPlayerDropped?.(slideTo.x, slideTo.y, wCells, hCells);
