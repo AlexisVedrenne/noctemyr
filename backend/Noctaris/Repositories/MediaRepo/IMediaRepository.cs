@@ -26,6 +26,10 @@ namespace Noctaris.Repositories.MediaRepo
         Task<bool> IsFolderCreatorAsync(Guid folderId, Guid userId);
         Task<bool> IsFileUploaderAsync(Guid fileId, Guid userId);
         Task<bool> CanAccessEntityAsync(string entityType, Guid entityId, Guid userId);
+        /// <summary>May the user add media to this item (GM of its campaign, world owner, owner of a character)?</summary>
+        Task<bool> CanEditEntityAsync(string entityType, Guid entityId, Guid userId);
+        /// <summary>May the user add files or subfolders to this folder (rights on the item its root folder belongs to)?</summary>
+        Task<bool> CanEditFolderAsync(Guid folderId, Guid userId);
     }
     
 }

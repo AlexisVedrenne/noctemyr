@@ -260,6 +260,8 @@ namespace Noctaris.Localization
             ["Statut ressource mis à jour."] = "Resource status updated.",
             ["Système de jeu introuvable."] = "Game system not found.",
             ["Template introuvable."] = "Template not found.",
+            ["Vous ne pouvez pas modifier les médias de cet élément."] = "You cannot change this item's media.",
+            ["Le nom du dossier est obligatoire."] = "The folder name is required.",
             ["Le nom de la campagne est obligatoire."] = "The campaign name is required.",
             ["Indiquez le pseudo du joueur."] = "Enter the player's username.",
             ["Aucun utilisateur avec ce pseudo."] = "No user with this username.",

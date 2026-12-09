@@ -42,7 +42,9 @@ namespace Noctaris.Services.MediaService
 
             var folder = await _mediaRepository.FetchFolderByIdAsync(folderId);
             if (folder == null)
-                throw new AppException("Dossier introuvable.");
+                throw new AppException("Dossier introuvable.", 404);
+            if (!await _mediaRepository.CanEditFolderAsync(folder.Id, userId))
+                throw new AppException("Vous ne pouvez pas modifier les médias de cet élément.", 403);
 
             // --- Répertoires de stockage ---
             var uploadsDir = Path.Combine(_env.ContentRootPath, "uploads");
@@ -94,6 +96,14 @@ namespace Noctaris.Services.MediaService
 
 
 
+        private static string ValidFolderName(string? name)
+        {
+            var trimmed = (name ?? string.Empty).Trim();
+            if (trimmed.Length == 0) throw new AppException("Le nom du dossier est obligatoire.", 400);
+            if (trimmed.Length > 100) throw new AppException("Le nom ne doit pas dépasser 100 caractères.", 400);
+            return trimmed;
+        }
+
         public async Task<MediaFileDto> UploadAndLinkFile(IFormFile file, Guid entityId, string entityType, Guid userId)
             {
                 if (file == null || file.Length == 0)
@@ -101,6 +111,8 @@ namespace Noctaris.Services.MediaService
 
                 if (!AllowedMimeTypes.Contains(file.ContentType))
                     throw new AppException("Type de fichier non autorisé.", 400);
+                if (!await _mediaRepository.CanEditEntityAsync(entityType, entityId, userId))
+                    throw new AppException("Vous ne pouvez pas modifier les médias de cet élément.", 403);
 
                 // --- Répertoire de destination ---
                 var uploadsDir = Path.Combine(_env.ContentRootPath, "uploads", "links", entityType.ToLower(), entityId.ToString());
@@ -110,9 +122,17 @@ namespace Noctaris.Services.MediaService
                 var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
                 var filePath = Path.Combine(uploadsDir, fileName);
 
-                // --- Sauvegarde du fichier ---
-                await using (var stream = new FileStream(filePath, FileMode.Create))
+                // --- Sauvegarde du fichier (images ré-encodées : EXIF / GPS retirés, comme UploadMedia) ---
+                if (file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                {
+                    await using var input = file.OpenReadStream();
+                    await ImageProcessing.SaveUploadAsync(input, file.ContentType, filePath);
+                }
+                else
+                {
+                    await using var stream = new FileStream(filePath, FileMode.Create);
                     await file.CopyToAsync(stream);
+                }
 
                 // --- Si c’est une image : créer un thumbnail automatiquement ---
                 if (file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
@@ -189,6 +209,8 @@ namespace Noctaris.Services.MediaService
         }
         public async Task<MediaFolderDto> CreateFolder(Guid entityId, string entityType, string name, Guid userId, Guid? parentId)
         {
+            name = ValidFolderName(name);
+
             // --- Création du dossier ---
             var folder = new MediaFolder
             {
@@ -203,7 +225,9 @@ namespace Noctaris.Services.MediaService
             {
                 var parentFolder = await _mediaRepository.FetchFolderByIdAsync(parentId);
                 if (parentFolder == null)
-                    throw new AppException("Dossier parent introuvable.");
+                    throw new AppException("Dossier parent introuvable.", 404);
+                if (!await _mediaRepository.CanEditFolderAsync(parentFolder.Id, userId))
+                    throw new AppException("Vous ne pouvez pas modifier les médias de cet élément.", 403);
 
                 folder.ParentId = parentFolder.Id;
                 // Pas de MediaLink ici, car c’est un sous-dossier
@@ -211,7 +235,9 @@ namespace Noctaris.Services.MediaService
                 return _mapper.Map<MediaFolderDto>(createdSubFolder);
             }
 
-            // Sinon dossier racine → lié à une entité
+            // Sinon dossier racine → lié à une entité, que l'utilisateur doit pouvoir modifier
+            if (!await _mediaRepository.CanEditEntityAsync(entityType, entityId, userId))
+                throw new AppException("Vous ne pouvez pas modifier les médias de cet élément.", 403);
             var link = new MediaLink
             {
                 TargetType = entityType,
@@ -247,7 +273,7 @@ namespace Noctaris.Services.MediaService
             {
                 throw new AppException("Aucun fichier trouvé", 404);
             }
-            folderToRename.Name = folder.Name;
+            folderToRename.Name = ValidFolderName(folder.Name);
             await _mediaRepository.RenameFolder(folderToRename);
         }
        public async Task DeleteFolderRecursiveAsync(Guid folderId, Guid userId)

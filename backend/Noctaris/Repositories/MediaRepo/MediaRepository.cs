@@ -257,6 +257,52 @@ namespace Noctaris.Repositories.MediaRepo
         public Task<bool> CanAccessEntityAsync(string entityType, Guid entityId, Guid userId)
             => IsEntityAccessibleAsync(entityType, entityId, userId);
 
+        private Task<bool> IsCampaignGameMasterAsync(Guid campaignId, Guid userId)
+            => _context.Campaigns.AnyAsync(c => c.Id == campaignId && (
+                c.World.Owner.Id == userId ||
+                c.CampaignUserRoles.Any(r => r.UserId == userId && r.Name == CampaignRole.GameMaster)));
+
+        public async Task<bool> CanEditEntityAsync(string entityType, Guid entityId, Guid userId)
+        {
+            switch (entityType)
+            {
+                case "World":
+                    return await _context.Worlds.AnyAsync(w => w.Id == entityId && w.Owner.Id == userId);
+                case "Campaign":
+                    return await IsCampaignGameMasterAsync(entityId, userId);
+                case "Map":
+                {
+                    var campaignId = await _context.Maps.Where(m => m.Id == entityId).Select(m => (Guid?)m.Campaign.Id).FirstOrDefaultAsync();
+                    return campaignId is Guid id && await IsCampaignGameMasterAsync(id, userId);
+                }
+                case "MapPin":
+                {
+                    var campaignId = await _context.MapPins.Where(p => p.Id == entityId).Select(p => (Guid?)p.MapStage.Map.Campaign.Id).FirstOrDefaultAsync();
+                    return campaignId is Guid id && await IsCampaignGameMasterAsync(id, userId);
+                }
+                case "Character":
+                {
+                    // The player who owns the character may add its images too (token, portrait, wardrobe).
+                    var character = await _context.Characters.Where(c => c.Id == entityId)
+                        .Select(c => new { CampaignId = c.Campaign.Id, OwnerId = c.Owner == null ? (Guid?)null : c.Owner.Id })
+                        .FirstOrDefaultAsync();
+                    return character != null && (character.OwnerId == userId || await IsCampaignGameMasterAsync(character.CampaignId, userId));
+                }
+                default:
+                    return false;
+            }
+        }
+
+        public async Task<bool> CanEditFolderAsync(Guid folderId, Guid userId)
+        {
+            var rootId = await GetRootFolderIdAsync(folderId);
+            var link = await _context.MediaLinks.FirstOrDefaultAsync(l => l.FolderId == rootId);
+            // A folder linked to no item: only its creator.
+            if (link == null)
+                return await _context.MediaFolders.AnyAsync(f => f.Id == rootId && f.CreatedById == userId);
+            return await CanEditEntityAsync(link.TargetType, link.TargetId, userId);
+        }
+
         private async Task<bool> IsEntityAccessibleAsync(string targetType, Guid targetId, Guid userId)
         {
             return targetType switch

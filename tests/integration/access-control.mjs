@@ -318,6 +318,31 @@ check('Media folder delete: player refused', is403(await st('DELETE', `/media/fo
 check('Media folder rename: player refused', is403(await st('POST', '/media/folder/rename', player.token, { ...folder, name: 'pwned' })));
 check('Media folder delete: creator allowed', (await st('DELETE', `/media/folder/${folder.id}`, gm.token)) === 200);
 
+// Writing media (folders, files, linked images) needs the right to change the item they belong to.
+const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+const postForm = async (path, token, fields) => {
+  const f = new FormData();
+  f.append('file', new Blob([PNG], { type: 'image/png' }), 'x.png');
+  for (const [k, v] of Object.entries(fields)) f.append(k, v);
+  return (await fetch(`${BASE}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: f })).status;
+};
+const uploadTo = (token, folderId) => postForm('/media/upload', token, { folderId });
+const linkTo = (token, entityId, entityType) => postForm('/media/upload/file', token, { entityId, entityType });
+const assets = (await must('POST', '/media/folder', gm.token, { entityId: camp.id, entityType: 'Campaign', name: 'Assets' })).folder;
+check('Media upload: GM into a campaign folder', (await uploadTo(gm.token, assets.id)) === 200);
+check('Media upload: player refused in a GM folder (403)', is403(await uploadTo(player.token, assets.id)));
+check('Media upload: outsider refused (403)', is403(await uploadTo(outsider.token, assets.id)));
+check('Media folder: player cannot create one on the campaign (403)', is403(await st('POST', '/media/folder', player.token, { entityId: camp.id, entityType: 'Campaign', name: 'x' })));
+check('Media folder: outsider cannot add a subfolder (403)', is403(await st('POST', '/media/folder', outsider.token, { entityId: camp.id, entityType: 'Campaign', name: 'x', parentId: assets.id })));
+check('Media folder: empty name refused (400)', (await st('POST', '/media/folder', gm.token, { entityId: camp.id, entityType: 'Campaign', name: '  ' })) === 400);
+const pcFolder = await http('POST', '/media/folder', player.token, { entityId: pc.id, entityType: 'Character', name: 'Jetons' });
+check('Media folder: player creates one on their own character', pcFolder.status === 200);
+check('Media upload: player into their own character\'s folder', (await uploadTo(player.token, pcFolder.data?.folder?.id)) === 200);
+check('Media folder: player refused on an NPC (403)', is403(await st('POST', '/media/folder', player.token, { entityId: npc.id, entityType: 'Character', name: 'x' })));
+check('Media link upload: player cannot replace the campaign cover (403)', is403(await linkTo(player.token, camp.id, 'Campaign')));
+check('Media link upload: outsider refused (403)', is403(await linkTo(outsider.token, camp.id, 'Campaign')));
+check('Media link upload: GM sets the cover', (await linkTo(gm.token, camp.id, 'Campaign')) === 200);
+
 // --- worlds ---
 check('World update: outsider refused even when spoofing owner', is403(await st('PUT', '/world', outsider.token, { id: world.id, name: 'pwned', description: 'd', owner: { id: outsider.user.id } })));
 check('World name unchanged', (await must('GET', `/world/${world.id}`, gm.token)).name === 'W');
