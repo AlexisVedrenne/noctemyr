@@ -47,6 +47,8 @@ namespace Noctaris.Services.Realtime
         Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId);
         Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
         Task BroadcastCampaignPlayersChanged(string campaignId);
+        /// <summary>A level changed by the weather / day-night sync of its map: its viewers and the campaign GMs.</summary>
+        Task BroadcastLevelSynced(string campaignId, string stageId, MapStageDto payload, string originClientId);
         /// <summary>Tells the removed user, then closes their connections to the campaign.</summary>
         Task RevokeCampaignAccessAsync(string campaignId, string userId);
         /// <summary>Tells the user, then closes their connections to the campaign so they rejoin with their new role.</summary>

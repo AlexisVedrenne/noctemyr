@@ -188,6 +188,10 @@ export default {
       showGridLabel: 'Grid display',
       showGridHint: 'Show or hide the grid lines on the map.',
       showGridToggle: 'Show grid',
+      syncLabel: 'Levels',
+      syncHint: 'Same weather or same time on every level of the map: a change on one level applies to the others. When turned on, the levels take the settings of the level shown.',
+      syncWeatherToggle: 'Weather shared by all levels',
+      syncDayNightToggle: 'Day / night shared by all levels',
       save: 'Save',
     },
     exportDialog: {
@@ -998,6 +1002,8 @@ export default {
       clockLabel: 'Game time',
       clockHint: 'Drag the hand or use the arrows (15 min) and Page up / down (1 h).',
       enable: 'Turn the day / night cycle on for this level',
+      enableAll: 'Turn the day / night cycle on for every level of the map',
+      synced: 'Shared by the whole map',
       enableShort: 'Day / night',
       disable: 'Turn the day / night cycle off for this level',
     },
@@ -1030,6 +1036,7 @@ export default {
       createBtn: 'Create',
     },
     weather: {
+      synced: 'Shared by the whole map',
       intensityLabel: 'Intensity',
       directionLabel: 'Direction',
       dirDefault: 'Default',

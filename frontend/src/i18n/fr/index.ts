@@ -189,6 +189,10 @@ export default {
       showGridLabel: 'Affichage de la grille',
       showGridHint: 'Afficher ou masquer les lignes de la grille sur la carte.',
       showGridToggle: 'Afficher la grille',
+      syncLabel: 'Niveaux',
+      syncHint: "Même météo ou même heure sur tous les niveaux de la carte : un changement sur un niveau s'applique aux autres. À l'activation, les niveaux prennent les réglages du niveau affiché.",
+      syncWeatherToggle: 'Météo commune à tous les niveaux',
+      syncDayNightToggle: 'Jour / nuit commun à tous les niveaux',
       save: 'Enregistrer',
     },
     exportDialog: {
@@ -999,6 +1003,8 @@ export default {
       clockLabel: 'Heure du jeu',
       clockHint: 'Glissez l\'aiguille ou utilisez les flèches (15 min) et Page haut / bas (1 h).',
       enable: 'Activer le cycle jour / nuit sur ce niveau',
+      enableAll: 'Activer le cycle jour / nuit sur tous les niveaux de la carte',
+      synced: 'Commun à toute la carte',
       enableShort: 'Jour / nuit',
       disable: 'Couper le cycle jour / nuit sur ce niveau',
     },
@@ -1031,6 +1037,7 @@ export default {
       createBtn: 'Créer',
     },
     weather: {
+      synced: 'Commune à toute la carte',
       intensityLabel: 'Intensité',
       directionLabel: 'Direction',
       dirDefault: 'Défaut',

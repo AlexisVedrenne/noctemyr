@@ -83,6 +83,22 @@
                 class="q-mt-xs"
               />
             </div>
+
+            <div class="form-section">
+              <div class="field-label">{{ $t('map.config.syncLabel') }}</div>
+              <div class="field-hint">{{ $t('map.config.syncHint') }}</div>
+              <q-toggle
+                v-model="form.syncWeather"
+                :label="$t('map.config.syncWeatherToggle')"
+                color="primary"
+                class="q-mt-xs"
+              />
+              <q-toggle
+                v-model="form.syncDayNight"
+                :label="$t('map.config.syncDayNightToggle')"
+                color="primary"
+              />
+            </div>
           </div>
         </div>
 
@@ -134,6 +150,8 @@ const form = ref({
   description: props.map.description ?? '',
   gridSize: props.map.gridSize ?? 70,
   showGrid: (props.map as unknown as { showGrid?: boolean }).showGrid ?? true,
+  syncWeather: props.map.syncWeather ?? false,
+  syncDayNight: props.map.syncDayNight ?? false,
 });
 const gridRule = (val: unknown) => gridSizeRule(val, t);
 
@@ -152,6 +170,10 @@ async function submit() {
       description: form.value.description,
       gridSize: Number(form.value.gridSize),
       showGrid: form.value.showGrid,
+      syncWeather: form.value.syncWeather,
+      syncDayNight: form.value.syncDayNight,
+      // A sync turned on: the other levels take the settings of the level shown, if it is on this map.
+      syncFromStageId: props.map.stages?.some((s) => s.id === mapStore.currentStage?.id) ? mapStore.currentStage?.id : null,
       campaign: { id: campaignId },
     } as unknown as MapDto, campaignId);
     onDialogOK();

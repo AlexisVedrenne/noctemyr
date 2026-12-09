@@ -9,6 +9,9 @@ export const MapDtoSchema = z.object({
   description: z.string().nullable(),
   gridSize: z.number(),
   showGrid: z.boolean().optional().default(true),
+  // Weather / day-night shared by every level of the map.
+  syncWeather: z.boolean().optional().default(false),
+  syncDayNight: z.boolean().optional().default(false),
   stages: z.array(z.lazy(() => MapStageDtoSchema)).nullable(),
   campaign: CampaignLightDtoSchema.nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO

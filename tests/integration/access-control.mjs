@@ -54,7 +54,7 @@ async function connect(token, label) {
     .build();
   const events = [];
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
-    'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot',
+    'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
@@ -382,6 +382,20 @@ await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { pl
 check('Setting off: player cannot move own token', is403(await movePc(player.token)));
 check('Setting off: GM can move it', (await movePc(gm.token)) === 200);
 await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: true } });
+
+// ---------- weather shared by a map's levels reaches viewers and GMs ----------
+{
+  await must('POST', `/map/stage/${mapId}`, gm.token, { name: 'Up', width: 0, height: 0, level: 1 });
+  const upper = (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.id === mapId).stages.find((s) => s.level === 1);
+  const mapRow = (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.id === mapId);
+  await must('PUT', '/map/save/config', gm.token, { id: mapId, name: mapRow.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, syncWeather: true, syncFromStageId: stageId });
+  await must('PUT', `/map/stage/${upper.id}/weather`, gm.token, { weatherType: 'rain_light', weatherIntensity: 0.6, windAngle: null });
+  await sleep(500);
+  check('Level sync: player on the other level gets its new weather', received(cPl2, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').length >= 1);
+  check('Level sync: GM gets it without being on that level', received(cGm, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').length >= 1);
+  await must('PUT', '/map/save/config', gm.token, { id: mapId, name: mapRow.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, syncWeather: false });
+  await must('DELETE', `/map/stage/${upper.id}`, gm.token);
+}
 
 // ---------- membership changes reach open games ----------
 await must('PUT', '/campaign/player/profile', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, color: '#112233', pronouns: 'iel' });

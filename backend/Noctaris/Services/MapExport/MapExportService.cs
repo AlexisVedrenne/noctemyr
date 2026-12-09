@@ -80,7 +80,7 @@ namespace Noctaris.Services.MapExport
 
                 // data/maps.json
                 await WriteJson(zip, "data/maps.json", maps.Select(m => new ExportMap(
-                    m.Id, m.Name, m.Description, m.GridSize, m.ShowGrid
+                    m.Id, m.Name, m.Description, m.GridSize, m.ShowGrid, m.SyncWeather, m.SyncDayNight
                 )).ToList());
 
                 // data/stages.json
@@ -284,6 +284,8 @@ namespace Noctaris.Services.MapExport
                         Description = rawMap.Description ?? string.Empty,
                         GridSize = rawMap.GridSize,
                         ShowGrid = rawMap.ShowGrid,
+                        SyncWeather = rawMap.SyncWeather,
+                        SyncDayNight = rawMap.SyncDayNight,
                         Campaign = campaign,
                     };
                     _context.Maps.Add(newMap);
@@ -452,8 +454,10 @@ namespace Noctaris.Services.MapExport
 
         private sealed record ExportManifest(string Version, DateTime ExportedAt, List<Guid> Maps);
 
+        // Sync flags default to false for archives exported before they existed.
         private sealed record ExportMap(
-            Guid Id, string Name, string Description, int GridSize, bool ShowGrid);
+            Guid Id, string Name, string Description, int GridSize, bool ShowGrid,
+            bool SyncWeather = false, bool SyncDayNight = false);
 
         private sealed record ExportStage(
             Guid Id, Guid MapId, string Name, int Width, int Height, int Level,

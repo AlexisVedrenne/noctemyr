@@ -227,6 +227,11 @@ namespace Noctaris.Services.MapService
             map.Description = mapDto.Description;
             map.GridSize = mapDto.GridSize;
             map.ShowGrid = mapDto.ShowGrid;
+            // Turning a sync on lines every level up on the reference one.
+            var weatherTurnedOn = mapDto.SyncWeather == true && !map.SyncWeather;
+            var dayNightTurnedOn = mapDto.SyncDayNight == true && !map.SyncDayNight;
+            if (mapDto.SyncWeather is bool syncWeather) map.SyncWeather = syncWeather;
+            if (mapDto.SyncDayNight is bool syncDayNight) map.SyncDayNight = syncDayNight;
             map.UpdatedAt = DateTime.UtcNow;
             await _mapRepository.UpdateMapAsync(map);
             if (originClientId != null)
@@ -234,6 +239,68 @@ namespace Noctaris.Services.MapService
                 var updatedMap = _mapper.Map<MapDto>(map);
                 await _realtime.BroadcastMapUpdated(map.Campaign.Id.ToString(), updatedMap, originClientId);
             }
+
+            if (weatherTurnedOn || dayNightTurnedOn)
+            {
+                // The level the GM is looking at when it is on this map, else the lowest level.
+                var source = map.Stages.FirstOrDefault(s => s.Id == mapDto.SyncFromStageId)
+                    ?? map.Stages.OrderBy(s => s.Level).FirstOrDefault();
+                if (source != null)
+                    await SyncLevelsAsync(map, source, weatherTurnedOn, dayNightTurnedOn, originClientId);
+            }
+        }
+
+        private static bool CopyWeather(MapStage from, MapStage to)
+        {
+            var changed = to.WeatherType != from.WeatherType || to.WeatherIntensity != from.WeatherIntensity
+                || to.WeatherWindAngle != from.WeatherWindAngle || to.WeatherSoundEnabled != from.WeatherSoundEnabled
+                || to.WeatherSoundVolume != from.WeatherSoundVolume;
+            to.WeatherType = from.WeatherType;
+            to.WeatherIntensity = from.WeatherIntensity;
+            to.WeatherWindAngle = from.WeatherWindAngle;
+            to.WeatherSoundEnabled = from.WeatherSoundEnabled;
+            to.WeatherSoundVolume = from.WeatherSoundVolume;
+            return changed;
+        }
+
+        private static bool CopyDayNight(MapStage from, MapStage to)
+        {
+            var changed = to.DayNightEnabled != from.DayNightEnabled || to.TimeOfDay != from.TimeOfDay
+                || to.DayNightSpeed != from.DayNightSpeed || to.DayNightAffectsVision != from.DayNightAffectsVision
+                || to.NightVisionMultiplier != from.NightVisionMultiplier;
+            to.DayNightEnabled = from.DayNightEnabled;
+            to.TimeOfDay = from.TimeOfDay;
+            to.DayNightSpeed = from.DayNightSpeed;
+            to.DayNightAffectsVision = from.DayNightAffectsVision;
+            to.NightVisionMultiplier = from.NightVisionMultiplier;
+            return changed;
+        }
+
+        /// <summary>
+        /// Gives the other levels of the map the source level's weather and / or day-night; saves and
+        /// broadcasts only the levels that changed.
+        /// </summary>
+        private async Task SyncLevelsAsync(Map map, MapStage source, bool weather, bool dayNight, string? originClientId)
+        {
+            if (!weather && !dayNight) return;
+            foreach (var level in map.Stages.Where(s => s.Id != source.Id))
+            {
+                // Non-short-circuit "|": both parts are copied.
+                var changed = (weather && CopyWeather(source, level)) | (dayNight && CopyDayNight(source, level));
+                if (!changed) continue;
+                level.UpdatedAt = DateTime.UtcNow;
+                await _mapRepository.UpdateMapStageAsync(level);
+                await _realtime.BroadcastLevelSynced(map.Campaign.Id.ToString(), level.Id.ToString(),
+                    _mapper.Map<MapStageDto>(level), originClientId ?? string.Empty);
+            }
+        }
+
+        /// <summary>Applies the map's syncs from this level (after it was changed).</summary>
+        private async Task SyncFromLevelAsync(Guid mapId, MapStage source, string? originClientId)
+        {
+            var map = await _mapRepository.FetchMapByIdAsync(mapId);
+            if (map is null || (!map.SyncWeather && !map.SyncDayNight)) return;
+            await SyncLevelsAsync(map, source, map.SyncWeather, map.SyncDayNight, originClientId);
         }
 
         public async Task SaveMapStageConfig(MapStageDto mapStageDto, string originClientId)
@@ -308,6 +375,10 @@ namespace Noctaris.Services.MapService
                 var updatedStage = _mapper.Map<MapStageDto>(mapStage);
                 await _realtime.BroadcastStageUpdated(mapStage.Id.ToString(), updatedStage, originClientId);
             }
+
+            // Weather / day-night shared by the map's levels: the others follow.
+            if (stageMap.SyncWeather || stageMap.SyncDayNight)
+                await SyncLevelsAsync(stageMap, mapStage, stageMap.SyncWeather, stageMap.SyncDayNight, originClientId);
         }
 
         public async Task<MapStageDto> ActivateStage(Guid stageId, string? originClientId)
@@ -327,7 +398,7 @@ namespace Noctaris.Services.MapService
 
         public async Task UpdateTimeOfDay(Guid stageId, float timeOfDay, string? originClientId)
         {
-            var stage = await _mapRepository.FetchMapStageByIdAsync(stageId)
+            var stage = await _mapRepository.FetchMapStageAsync(stageId)
                 ?? throw new AppException("Stage introuvable.", 404);
 
             stage.TimeOfDay = Math.Clamp(timeOfDay, 0f, 24f);
@@ -336,11 +407,13 @@ namespace Noctaris.Services.MapService
 
             if (originClientId != null)
                 await _realtime.BroadcastTimeOfDayChanged(stageId.ToString(), stage.TimeOfDay, originClientId);
+            if (stage.Map.SyncDayNight)
+                await SyncFromLevelAsync(stage.Map.Id, stage, originClientId);
         }
 
         public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId)
         {
-            var stage = await _mapRepository.FetchMapStageByIdAsync(stageId)
+            var stage = await _mapRepository.FetchMapStageAsync(stageId)
                 ?? throw new AppException("Stage introuvable.", 404);
 
             stage.WeatherType = string.IsNullOrWhiteSpace(weatherType) ? "none" : weatherType;
@@ -351,6 +424,8 @@ namespace Noctaris.Services.MapService
 
             if (originClientId != null)
                 await _realtime.BroadcastWeatherChanged(stageId.ToString(), stage.WeatherType, stage.WeatherIntensity, stage.WeatherSoundEnabled, stage.WeatherSoundVolume, originClientId);
+            if (stage.Map.SyncWeather)
+                await SyncFromLevelAsync(stage.Map.Id, stage, originClientId);
         }
     }
 }

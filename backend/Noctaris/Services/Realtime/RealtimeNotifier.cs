@@ -150,6 +150,12 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCampaignPlayersChanged(string campaignId)
             => _hub.Clients.Group(HubGroups.Campaign(campaignId)).CampaignPlayersChanged(campaignId);
 
+        // The GMs keep every level of the map up to date even when they look at another one.
+        public Task BroadcastLevelSynced(string campaignId, string stageId, MapStageDto payload, string originClientId)
+            => Task.WhenAll(
+                _hub.Clients.Group(HubGroups.Stage(stageId)).StageUpdated(stageId, payload, originClientId),
+                _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).StageUpdated(stageId, payload, originClientId));
+
         public async Task RevokeCampaignAccessAsync(string campaignId, string userId)
         {
             await _hub.Clients.Group(HubGroups.User(userId)).CampaignAccessRevoked(campaignId);

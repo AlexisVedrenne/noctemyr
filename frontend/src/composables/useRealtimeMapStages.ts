@@ -26,9 +26,8 @@ export function useRealtimeStageUpdates(getStageId: () => string | null, mapStor
   }
 
   realtime.setHandlers({
+    // Any level of the list: a map's weather / day-night sync also updates the levels not shown.
     onStageUpdated: (stageId, stage /*, originClientId */) => {
-      const current = getStageId();
-      if (current !== stageId) return;
       patchStage(stageId, stage);
     },
   });

@@ -755,6 +755,49 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Map delete: players moved to another map', activeAfterMap.length === 1 && activeAfterMap[0] !== lvl0.id, JSON.stringify(activeAfterMap));
 }
 
+// ---------- weather / day-night shared by the levels of a map ----------
+{
+  const made = await must('POST', '/map', gm.token, { name: 'SvTour ' + run, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
+  const mapOf = async () => (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.id === made.id);
+  for (const level of [1, 2]) await must('POST', `/map/stage/${made.id}`, gm.token, { name: 'N' + level, width: 0, height: 0, level });
+  const levels = async () => (await mapOf()).stages.sort((a, b) => a.level - b.level);
+  let [l0, l1, l2] = await levels();
+  const tour = await mapOf();
+  check('Sync: off by default', tour.syncWeather === false && tour.syncDayNight === false);
+  await must('PUT', '/map/stage/save/config', gm.token, { ...l0, weatherType: 'rain_heavy', weatherIntensity: 0.9 });
+  [l0, l1, l2] = await levels();
+  check('Sync off: levels keep their own weather', l0.weatherType === 'rain_heavy' && l1.weatherType === 'none' && l2.weatherType === 'none');
+  await must('PUT', '/map/stage/save/config', gm.token, { ...l1, weatherType: 'fog', weatherIntensity: 0.3, weatherWindAngle: 90 });
+  const mapCfg = (extra) => ({ id: tour.id, name: tour.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, ...extra });
+  check('Sync: player cannot change it (403)', (await st('PUT', '/map/save/config', player.token, mapCfg({ syncWeather: true }))) === 403);
+  await must('PUT', '/map/save/config', gm.token, mapCfg({ syncWeather: true, syncFromStageId: l1.id }));
+  [l0, l1, l2] = await levels();
+  check('Sync on: every level takes the reference level\'s weather', [l0, l1, l2].every((l) => l.weatherType === 'fog' && l.weatherIntensity === 0.3 && l.weatherWindAngle === 90), JSON.stringify([l0, l1, l2].map((l) => l.weatherType)));
+  check('Sync on: day / night left alone', !l0.dayNightEnabled && !l1.dayNightEnabled);
+  await must('PUT', '/map/stage/save/config', gm.token, { ...l2, weatherType: 'storm', weatherIntensity: 1 });
+  [l0, l1, l2] = await levels();
+  check('Sync: level config change applies to all levels', [l0, l1, l2].every((l) => l.weatherType === 'storm' && l.weatherIntensity === 1));
+  await must('PUT', `/map/stage/${l0.id}/weather`, gm.token, { weatherType: 'snow', weatherIntensity: 0.4, windAngle: null });
+  [l0, l1, l2] = await levels();
+  check('Sync: weather route applies to all levels', [l0, l1, l2].every((l) => l.weatherType === 'snow' && l.weatherIntensity === 0.4));
+  await must('PUT', '/map/stage/save/config', gm.token, { ...l0, dayNightEnabled: true, timeOfDay: 21 });
+  await must('PUT', '/map/save/config', gm.token, mapCfg({ syncWeather: true, syncDayNight: true }));
+  [l0, l1, l2] = await levels();
+  check('Day / night sync on: lowest level is the reference by default', [l0, l1, l2].every((l) => l.dayNightEnabled && l.timeOfDay === 21));
+  await must('PUT', `/map/stage/${l2.id}/time`, gm.token, { timeOfDay: 6.5 });
+  [l0, l1, l2] = await levels();
+  check('Day / night sync: time route applies to all levels', [l0, l1, l2].every((l) => l.timeOfDay === 6.5));
+  await must('PUT', '/map/save/config', gm.token, { id: tour.id, name: tour.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
+  const kept = await mapOf();
+  check('Sync: a save without the flags keeps them', kept.syncWeather === true && kept.syncDayNight === true);
+  await must('PUT', '/map/save/config', gm.token, mapCfg({ syncWeather: false, syncDayNight: false }));
+  await must('PUT', `/map/stage/${l0.id}/weather`, gm.token, { weatherType: 'ash', weatherIntensity: 0.5, windAngle: null });
+  await must('PUT', `/map/stage/${l0.id}/time`, gm.token, { timeOfDay: 12 });
+  [l0, l1, l2] = await levels();
+  check('Sync off again: levels independent', l0.weatherType === 'ash' && l1.weatherType === 'snow' && l0.timeOfDay === 12 && l1.timeOfDay === 6.5);
+  await must('DELETE', `/map/${made.id}`, gm.token);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);

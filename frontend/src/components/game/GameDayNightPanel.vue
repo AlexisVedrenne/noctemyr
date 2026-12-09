@@ -4,17 +4,21 @@
     v-if="isMJ && !enabled"
     type="button"
     class="daynight-enable"
-    :aria-label="$t('game.dayNight.enable')"
+    :aria-label="synced ? $t('game.dayNight.enableAll') : $t('game.dayNight.enable')"
     @click="setEnabled(true)"
   >
     <q-icon name="mdi-weather-sunset" size="14px" />
     <span>{{ $t('game.dayNight.enableShort') }}</span>
-    <q-tooltip :delay="300">{{ $t('game.dayNight.enable') }}</q-tooltip>
+    <q-tooltip :delay="300">{{ synced ? $t('game.dayNight.enableAll') : $t('game.dayNight.enable') }}</q-tooltip>
   </button>
   <div v-else-if="isMJ" class="daynight-panel">
     <div class="panel-header">
       <q-icon :name="timeIcon" size="13px" class="time-icon" />
       <span class="time-label">{{ formatTime(localTime) }}</span>
+      <span v-if="synced" class="sync-badge" role="note" :aria-label="$t('game.dayNight.synced')">
+        <q-icon name="mdi-link-variant" size="12px" />
+        <q-tooltip :delay="300">{{ $t('game.dayNight.synced') }}</q-tooltip>
+      </span>
       <button
         type="button"
         class="daynight-off"
@@ -100,6 +104,8 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 defineProps<{ isMJ: boolean; enabled: boolean }>();
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
+/** Day / night shared by every level of the map. */
+const synced = computed(() => !!mapStore.currentMap?.syncDayNight);
 
 /** Reloads the levels: after a failed save, show what the server (and the players) have. */
 async function reloadFromServer() {

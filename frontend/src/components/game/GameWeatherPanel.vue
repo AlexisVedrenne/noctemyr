@@ -3,6 +3,10 @@
     <div class="panel-header">
       <q-icon :name="currentOption.icon" size="13px" class="weather-icon" />
       <span class="weather-label">{{ currentOption.label }}</span>
+      <span v-if="synced" class="sync-badge" role="note" :aria-label="$t('game.weather.synced')">
+        <q-icon name="mdi-link-variant" size="12px" />
+        <q-tooltip :delay="300">{{ $t('game.weather.synced') }}</q-tooltip>
+      </span>
     </div>
 
     <!-- Type pills grid -->
@@ -101,6 +105,8 @@ const DIRECTIONS = computed<{ angle: number | null; icon: string; label: string 
 
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
+/** Weather shared by every level of the map. */
+const synced = computed(() => !!mapStore.currentMap?.syncWeather);
 
 const localType      = ref<WeatherType>((mapStore.currentStage?.weatherType as WeatherType) ?? 'none');
 const localIntensity = ref(mapStore.currentStage?.weatherIntensity ?? 0.5);
@@ -184,6 +190,12 @@ function resetWindAngle() {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: #A5B4FC;
 }
 
 .weather-icon { color: #A78BFA; }

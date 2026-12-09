@@ -1125,6 +1125,12 @@ namespace Noctaris.Migrations
                     b.Property<bool>("ShowGrid")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("SyncDayNight")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SyncWeather")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
