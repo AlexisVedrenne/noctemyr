@@ -1,9 +1,35 @@
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
+/**
+ * Walls that stop sight, fog clearing and light. Windows and invisible walls never do
+ * (an invisible wall only stops tokens: see wallCollision.ts); a door only when closed.
+ */
 export function blocksVision(wall: WallDto): boolean {
-  if (wall.type === 'window') return false; // always transparent to vision
+  if (wall.type === 'window' || wall.type === 'invisible') return false;
   if (wall.type === 'door') return !wall.isDoorOpen;
-  return true; // solid, invisible
+  return true; // solid
+}
+
+/**
+ * Whether a point is seen by at least one of the viewer tokens (vision range, walls in between).
+ * No viewer with a vision set up = no restriction (everything counts as seen).
+ */
+export function isPointSeenBy(
+  x: number, y: number,
+  viewerTokens: TokenDto[],
+  walls: WallDto[],
+  gridSize: number,
+): boolean {
+  const viewers = viewerTokens.filter((t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0);
+  if (viewers.length === 0) return true;
+  const half = gridSize / 2;
+  return viewers.some((v) => {
+    const vx = v.positionX + half;
+    const vy = v.positionY + half;
+    const range = (v.character?.visionRangeMeters ?? 0) * 50;
+    return Math.hypot(x - vx, y - vy) <= range && !isVisionOccluded(vx, vy, x, y, walls);
+  });
 }
 
 // Ray (px,py)+t*(dx,dy) vs segment (ax,ay)→(bx,by). Returns t or null.

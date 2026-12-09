@@ -39,7 +39,7 @@
         @click="toggleTool('walls')"
       >
         <q-icon name="mdi-home-city-outline" size="17px" />
-        <q-tooltip anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipWalls') }}</q-tooltip>
+        <q-tooltip v-if="expandedTool !== 'walls'" anchor="center right" self="center left" :delay="300">{{ $t('game.toolDock.tooltipWalls') }}</q-tooltip>
       </button>
 
       <Transition name="subtool">
@@ -59,7 +59,10 @@
 
           <div class="subtool-sep" />
 
+          <p class="subtool-hint">{{ $t('game.toolDock.selectHint') }}</p>
+          <div class="subtool-sep" />
           <p class="subtool-heading">{{ $t('game.toolDock.headingDraw') }}</p>
+          <p class="subtool-hint">{{ $t('game.toolDock.drawHint') }}</p>
 
           <button
             class="subtool-item"
@@ -119,6 +122,7 @@
 
           <div class="subtool-sep" />
 
+          <p class="subtool-heading">{{ $t('game.toolDock.headingPortals') }}</p>
           <button
             class="subtool-item"
             :class="{ 'subtool-item--active': addingPortal }"
@@ -330,8 +334,19 @@ $btn-color-hover: rgba(238, 242, 255, 0.90);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(165, 180, 252, 0.30);
+  color: rgba(165, 180, 252, 0.75);
   margin: 2px 6px 4px;
+}
+
+/* How to use the tools just above / below (Ctrl to draw, Delete...) */
+.subtool-hint {
+  max-width: 190px;
+  margin: 0 6px 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #A5B4FC;
+  white-space: normal;
 }
 
 .subtool-sep {

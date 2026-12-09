@@ -247,6 +247,8 @@ check('Door: player only changed open state (no move, no retype)', doorAfter.isD
 check('Solid wall: player refused', is403(await st('PUT', `/map/stage/${stageId}/walls/${solid.id}`, player.token, { ...solid, isDoorOpen: true })));
 await must('PUT', `/map/stage/${stageId}/walls/${door.id}`, gm.token, { ...doorAfter, isDoorLocked: true });
 check('Locked door: player refused', is403(await st('PUT', `/map/stage/${stageId}/walls/${door.id}`, player.token, { ...doorAfter, isDoorOpen: false })));
+const win = await must('POST', `/map/stage/${stageId}/walls`, gm.token, { ...wallBase, type: 'window', isDoorLocked: true });
+check('Locked window: player refused', is403(await st('PUT', `/map/stage/${stageId}/walls/${win.id}`, player.token, { ...win, isDoorOpen: true })));
 check('Wall delete: player refused', is403(await st('DELETE', `/map/stage/${stageId}/walls/${solid.id}`, player.token)));
 check('Light create: player refused', is403(await st('POST', `/map/stage/${stageId}/lights`, player.token, { mapStageId: stageId, positionX: 0, positionY: 0, colorHex: '#fff', rangeMeters: 5, attenuationMeters: 1, intensity: 1, animation: 'none', isActive: true })));
 

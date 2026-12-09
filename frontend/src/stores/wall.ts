@@ -3,6 +3,8 @@ import { ref } from 'vue';
 import { api } from 'src/boot/axios';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { WallType } from 'src/interfaces/api/map/wallDto';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 export const WallStore = defineStore('wall', () => {
   const wallsByStage = ref<Record<string, WallDto[]>>({});
@@ -10,55 +12,73 @@ export const WallStore = defineStore('wall', () => {
   // expensive exploration-mask rebuild when only isOpen/isDoorLocked flipped.
   const doorStateVersion = ref(0);
 
+  /** A change was refused: say why, then reload the stage's walls (undoes optimistic changes). */
+  async function failed(stageId: string, error: unknown): Promise<void> {
+    notify.errorNotify(apiErrorMessage(error));
+    try {
+      await fetchByStage(stageId);
+    } catch { /* still unreachable: the next snapshot will fix it */ }
+  }
+
+  async function save(stageId: string, wallId: string, body: WallDto): Promise<boolean> {
+    try {
+      await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, body);
+      return true;
+    } catch (error) {
+      await failed(stageId, error);
+      return false;
+    }
+  }
+
   async function fetchByStage(stageId: string): Promise<void> {
     const { data } = await api.get<WallDto[]>(`/map/stage/${stageId}/walls`);
     wallsByStage.value[stageId] = data;
   }
 
+  /** Returns the new wall, or null when the server refused (message shown). */
   async function createWall(
     stageId: string,
-    dto: { x1: number; y1: number; x2: number; y2: number; type: WallType; isDoorOpen: boolean; soundPreset?: string | null },
-  ): Promise<WallDto> {
-    const { data } = await api.post<WallDto>(`/map/stage/${stageId}/walls`, dto);
-    const existing = wallsByStage.value[stageId] ?? [];
-    if (!existing.find((w) => w.id === data.id)) {
-      wallsByStage.value[stageId] = [...existing, data];
+    dto: { x1: number; y1: number; x2: number; y2: number; type: WallType; isDoorOpen: boolean; isDoorLocked?: boolean; soundPreset?: string | null },
+  ): Promise<WallDto | null> {
+    try {
+      const { data } = await api.post<WallDto>(`/map/stage/${stageId}/walls`, dto);
+      const existing = wallsByStage.value[stageId] ?? [];
+      if (!existing.find((w) => w.id === data.id)) {
+        wallsByStage.value[stageId] = [...existing, data];
+      }
+      return data;
+    } catch (error) {
+      await failed(stageId, error);
+      return null;
     }
-    return data;
   }
 
   async function updateWall(
     stageId: string,
     wallId: string,
     dto: { x1: number; y1: number; x2: number; y2: number; type?: WallType; isDoorOpen?: boolean },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const existing = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
-    if (!existing) return;
-    const payload = { ...existing, ...dto };
-    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, payload);
-    // Store already reflects local update; backend confirms
+    if (!existing) return false;
+    return save(stageId, wallId, { ...existing, ...dto });
   }
 
-  async function toggleDoor(stageId: string, wallId: string): Promise<void> {
+  async function toggleDoor(stageId: string, wallId: string): Promise<boolean> {
     const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
-    if (!wall) return;
+    if (!wall) return false;
     const updated = { ...wall, isDoorOpen: !wall.isDoorOpen };
-    wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
-      wallsByStage.value[stageId] ?? []
-    ).map((w) => (w.id === wallId ? updated : w));
+    wallsByStage.value[stageId] = (wallsByStage.value[stageId] ?? []).map((w) => (w.id === wallId ? updated : w));
     doorStateVersion.value++;
-    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+    return save(stageId, wallId, updated);
   }
 
-  async function toggleLock(stageId: string, wallId: string): Promise<void> {
+  async function toggleLock(stageId: string, wallId: string): Promise<boolean> {
     const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
-    if (!wall) return;
+    if (!wall) return false;
     const updated = { ...wall, isDoorLocked: !wall.isDoorLocked };
-    wallsByStage.value[stageId] = wallsByStage.value[stageId] = (
-      wallsByStage.value[stageId] ?? []
-    ).map((w) => (w.id === wallId ? updated : w));
+    wallsByStage.value[stageId] = (wallsByStage.value[stageId] ?? []).map((w) => (w.id === wallId ? updated : w));
     doorStateVersion.value++;
-    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+    return save(stageId, wallId, updated);
   }
 
   function updateWallLocal(
@@ -72,21 +92,26 @@ export const WallStore = defineStore('wall', () => {
     );
   }
 
-  async function updateWallSound(stageId: string, wallId: string, soundPreset: string | null): Promise<void> {
+  async function updateWallSound(stageId: string, wallId: string, soundPreset: string | null): Promise<boolean> {
     const wall = wallsByStage.value[stageId]?.find((w) => w.id === wallId);
-    if (!wall) return;
+    if (!wall) return false;
     const updated = { ...wall, soundPreset: soundPreset ?? null };
-    wallsByStage.value[stageId] = (wallsByStage.value[stageId] ?? []).map((w) =>
-      w.id === wallId ? updated : w,
-    );
-    await api.put<WallDto>(`/map/stage/${stageId}/walls/${wallId}`, updated);
+    wallsByStage.value[stageId] = (wallsByStage.value[stageId] ?? []).map((w) => (w.id === wallId ? updated : w));
+    return save(stageId, wallId, updated);
   }
 
-  async function deleteWall(stageId: string, wallId: string): Promise<void> {
-    await api.delete(`/map/stage/${stageId}/walls/${wallId}`);
+  /** Returns false when the server refused (message shown, wall kept). */
+  async function deleteWall(stageId: string, wallId: string): Promise<boolean> {
+    try {
+      await api.delete(`/map/stage/${stageId}/walls/${wallId}`);
+    } catch (error) {
+      await failed(stageId, error);
+      return false;
+    }
     if (wallsByStage.value[stageId]) {
       wallsByStage.value[stageId] = wallsByStage.value[stageId].filter((w) => w.id !== wallId);
     }
+    return true;
   }
 
   function onWallCreated(stageId: string, wall: WallDto): void {

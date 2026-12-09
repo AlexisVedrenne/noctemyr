@@ -1,5 +1,7 @@
 import { ref } from 'vue';
+import { Notify } from 'quasar';
 import { WallStore } from 'src/stores/wall';
+import { t } from 'src/plugin/i18n';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 
 const HIT_THRESHOLD = 12;
@@ -123,15 +125,15 @@ export function useWallEditor(
     const a = drawingAnchor.value;
     if (Math.hypot(p.x - a.x, p.y - a.y) < 2) return true;
 
-    await wallStore.createWall(stageId, {
+    const created = await wallStore.createWall(stageId, {
       x1: a.x, y1: a.y,
       x2: p.x, y2: p.y,
       type: wallMode.value,
       isDoorOpen: false,
       soundPreset: wallMode.value === 'door' ? 'wood' : null,
     });
-
-    drawingAnchor.value = { x: p.x, y: p.y };
+    // Not created (the store said why): the segment can be tried again from the same point.
+    if (created) drawingAnchor.value = { x: p.x, y: p.y };
     return true;
   }
 
@@ -196,8 +198,26 @@ export function useWallEditor(
     const stageId = getStageId();
     if (!stageId) return false;
     const id = selectedWallId.value;
+    const wall = wallStore.getByStage(stageId).find((w) => w.id === id);
     selectedWallId.value = null;
-    await wallStore.deleteWall(stageId, id);
+    if (!(await wallStore.deleteWall(stageId, id)) || !wall) return true;
+    // No confirmation (it would slow drawing down): an "Undo" puts the same wall back.
+    Notify.create({
+      type: 'info',
+      message: t('game.wall.deleted'),
+      timeout: 6000,
+      actions: [{
+        label: t('game.wall.undo'),
+        color: 'white',
+        handler: () => {
+          void wallStore.createWall(stageId, {
+            x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2,
+            type: wall.type, isDoorOpen: wall.isDoorOpen,
+            isDoorLocked: wall.isDoorLocked, soundPreset: wall.soundPreset ?? null,
+          });
+        },
+      }],
+    });
     return true;
   }
 

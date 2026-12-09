@@ -129,6 +129,11 @@
         @openScenes="activePanel = 'scenes'"
       />
       <GameConnectionBanner v-if="loadState === 'ready'" />
+      <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
+      <div v-if="isMJ && wallMode && wallMode !== 'select'" class="mode-banner" role="status">
+        <q-icon name="mdi-keyboard-outline" size="16px" />
+        {{ t('game.toolDock.drawBanner') }}
+      </div>
 
       <GameMapStage
         :stageStyle="mapStageStyle"
@@ -428,6 +433,7 @@ import { useStageLifecycle } from 'src/composables/useStageLifecycle';
 import { useMapInputRouter } from 'src/composables/useMapInputRouter';
 import { useDoorSound } from 'src/composables/useDoorSound';
 import { realtime } from 'src/boot/realtime';
+import { isPointSeenBy } from 'src/pixi/visionRaycasting';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
 import GameStatusOverlays from 'src/components/game/GameStatusOverlays.vue';
@@ -657,8 +663,14 @@ const {
 
 const { playDoorSound } = useDoorSound();
 
+// Someone else opened / closed a door: the GM always hears it, a player only when the door is
+// within the vision of their tokens (like the door buttons they can see).
 useRealtimeWalls(() => map.currentStage?.id ?? null, {
-  onDoorToggled: (wall, isOpening) => playDoorSound(wall.soundPreset, isOpening),
+  onDoorToggled: (wall, isOpening) => {
+    const heard = isMJ.value
+      || isPointSeenBy((wall.x1 + wall.x2) / 2, (wall.y1 + wall.y2) / 2, viewerTokens.value, walls.value, GRID_SIZE.value);
+    if (heard) playDoorSound(wall.soundPreset, isOpening);
+  },
 });
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
@@ -1082,6 +1094,25 @@ onBeforeUnmount(() => {
   background: rgba(12, 11, 22, 0.8);
   color: #c7d2fe;
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.mode-banner {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(165, 180, 252, 0.45);
+  background: rgba(12, 11, 22, 0.9);
+  color: #C7D2FE;
+  font-size: 0.8rem;
+  pointer-events: none;
   white-space: nowrap;
 }
 

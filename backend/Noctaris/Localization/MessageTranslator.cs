@@ -256,6 +256,7 @@ namespace Noctaris.Localization
             ["Template introuvable."] = "Template not found.",
             ["Token créé."] = "Token created.",
             ["Jeton créé."] = "Token created.",
+            ["Cette fenêtre est verrouillée."] = "This window is locked.",
             ["Jeton mis à jour."] = "Token updated.",
             ["Jeton supprimé."] = "Token deleted.",
             ["Jeton introuvable."] = "Token not found.",

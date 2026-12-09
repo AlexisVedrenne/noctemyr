@@ -54,6 +54,8 @@ namespace Noctaris.Services.MapService
                 Y2 = dto.Y2,
                 Type = string.IsNullOrWhiteSpace(dto.Type) ? "solid" : dto.Type,
                 IsDoorOpen = dto.IsDoorOpen,
+                // Kept on creation too: "Undo" after a deletion puts back a locked door as it was.
+                IsDoorLocked = dto.IsDoorLocked,
                 SoundPreset = dto.SoundPreset,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
@@ -98,8 +100,8 @@ namespace Noctaris.Services.MapService
                 ?? throw new AppException("Mur introuvable.", 404);
             if (wall.Type != "door" && wall.Type != "window")
                 throw new AppException("Seul le MJ peut modifier ce mur.", 403);
-            if (wall.Type == "door" && wall.IsDoorLocked)
-                throw new AppException("Cette porte est verrouillée.", 403);
+            if (wall.IsDoorLocked)
+                throw new AppException(wall.Type == "window" ? "Cette fenêtre est verrouillée." : "Cette porte est verrouillée.", 403);
 
             wall.IsDoorOpen = isOpen;
             wall.UpdatedAt = DateTime.UtcNow;

@@ -11,6 +11,10 @@
         left: (pan.x + (draggingPortalId === portal.id && draggingPortalPos ? draggingPortalPos.posX : portal.posX) * scale) + 'px',
         top: (pan.y + (draggingPortalId === portal.id && draggingPortalPos ? draggingPortalPos.posY : portal.posY) * scale) + 'px',
       }"
+      role="button"
+      tabindex="0"
+      :aria-label="portalName(portal)"
+      @keydown.enter.prevent="emit('portalClick', portal)"
       @click.stop="emit('portalClick', portal)"
       @pointerdown.stop="isMJ && isPreparation ? emit('portalPointerDown', $event, portal) : undefined"
       @contextmenu.stop.prevent="isMJ ? emit('editPortal', portal) : undefined"
@@ -21,9 +25,10 @@
         class="portal-delete-btn"
         flat round dense size="xs"
         icon="delete" color="negative"
+        :aria-label="$t('game.portal.deleteBtn')"
         @click.stop="emit('deletePortal', portal)"
       />
-      <q-tooltip v-if="!isMJ">{{ $t('game.portal.tooltipUse') }}</q-tooltip>
+      <q-tooltip>{{ portalName(portal) }}<br>{{ isMJ ? $t('game.portal.gmHint') : $t('game.portal.tooltipUse') }}</q-tooltip>
     </div>
   </template>
 
@@ -133,7 +138,25 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
+import { MapStore } from 'src/stores/map';
+
+const { t } = useI18n();
+const map = MapStore();
+
+/** "Portal “Stairs” to Dungeon › Cave": what it is called and where it leads. */
+function portalName(portal: StagePortalDto): string {
+  let target = '';
+  for (const m of map.maps) {
+    const stage = m.stages?.find((s) => s.id === portal.targetStageId);
+    if (stage) {
+      target = stage.name && stage.name !== m.name ? `${m.name} › ${stage.name}` : (m.name ?? '');
+      break;
+    }
+  }
+  return t('game.portal.named', { name: portal.label || t('game.portal.unnamed'), target });
+}
 
 defineProps<{
   portals: StagePortalDto[];

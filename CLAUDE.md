@@ -452,8 +452,8 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 - ✅ **Collision flush murs (juin 2026)** : marge 1px supprimée dans `clampMovementToWall` — token flush contre mur au drag.
 - ✅ **Vision porte temps réel (juin 2026)** : `PixiStage.vue` walls watcher appelle `updateCurrentVision` → fog recalculé immédiatement à l'ouverture/fermeture porte.
 
-**Règles vision murs :** solid + invisible + door-fermée → bloquent. door-ouverte + window (toujours) → laissent passer.
-**Règles collision murs :** solid + invisible + door-fermée + window-fermée → bloquent. door-ouverte + window-ouverte → laissent passer.
+**Règles vision murs (déc. 2026) :** solid + door-fermée → bloquent la vision, le brouillard et la lumière. door-ouverte, window (toujours) et invisible (toujours) → laissent passer. Un mur invisible n'arrête que les jetons.
+**Règles collision murs :** solid + invisible + door-fermée + window-fermée → bloquent. door-ouverte + window-ouverte → laissent passer. Une porte ou une fenêtre verrouillée par le MJ (clic droit) ne s'ouvre pas pour un joueur (refus serveur 403).
 **Fichier clé vision :** `src/pixi/visionRaycasting.ts` — `blocksVision()`, `computeVisionPolygon()`, `isVisionOccluded()`, `wallIntersectsCircle()`
 **Fichier clé collision :** `src/pixi/wallCollision.ts` — `tokenMovementBlocked()` (clavier), `clampMovementToWall()` (drag)
 **Fichier clé wall editor :** `src/composables/useWallEditor.ts` — `wallSnapEnabled`, `snapTargetPos`, `snapPoint()`, `toggleWallSnap()`

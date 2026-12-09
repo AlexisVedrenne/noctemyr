@@ -7,6 +7,10 @@
       class="door-btn"
       :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
       :style="{ left: door.sx + 'px', top: door.sy + 'px' }"
+      role="button"
+      tabindex="0"
+      :aria-label="buttonLabel('door', door.isDoorOpen, door.isDoorLocked)"
+      @keydown.enter.prevent="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
       @click.stop="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
       @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? emit('wallDblClick', door.id) : undefined"
       @contextmenu.stop.prevent="isMJ ? onDoorRightClick(door.id) : undefined"
@@ -17,26 +21,30 @@
         :color="door.isDoorLocked ? 'red-4' : 'yellow-6'"
       />
       <q-icon v-if="door.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
-      <q-tooltip>
-        {{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : door.isDoorLocked ? $t('game.door.tooltipLocked') : door.isDoorOpen ? $t('game.door.tooltipClose') : $t('game.door.tooltipOpen') }}
-      </q-tooltip>
+      <q-tooltip>{{ buttonTooltip('door', door.isDoorOpen, door.isDoorLocked) }}</q-tooltip>
     </div>
 
     <div
       v-for="win in windowButtonList"
       :key="'window-' + win.id"
       class="door-btn door-btn--window"
-      :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
+      :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--locked': win.isDoorLocked, 'door-btn--prep': campaignStatus === 'Preparation' }"
       :style="{ left: win.sx + 'px', top: win.sy + 'px' }"
-      @click.stop="campaignStatus !== 'Preparation' ? onWindowClick(win.id) : undefined"
+      role="button"
+      tabindex="0"
+      :aria-label="buttonLabel('window', win.isDoorOpen, win.isDoorLocked)"
+      @keydown.enter.prevent="campaignStatus !== 'Preparation' ? onWindowClick(win.id, win.isDoorLocked) : undefined"
+      @click.stop="campaignStatus !== 'Preparation' ? onWindowClick(win.id, win.isDoorLocked) : undefined"
       @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? emit('wallDblClick', win.id) : undefined"
+      @contextmenu.stop.prevent="isMJ ? onDoorRightClick(win.id) : undefined"
     >
       <q-icon
         :name="win.isDoorOpen ? 'mdi-window-open-variant' : 'mdi-window-closed-variant'"
         size="18px"
-        color="blue-3"
+        :color="win.isDoorLocked ? 'red-4' : 'blue-3'"
       />
-      <q-tooltip>{{ campaignStatus === 'Preparation' ? $t('game.door.tooltipPrep') : win.isDoorOpen ? $t('game.door.tooltipWindowClose') : $t('game.door.tooltipWindowOpen') }}</q-tooltip>
+      <q-icon v-if="win.isDoorLocked" name="mdi-lock" size="10px" color="red-4" class="door-lock-badge" />
+      <q-tooltip>{{ buttonTooltip('window', win.isDoorOpen, win.isDoorLocked) }}</q-tooltip>
     </div>
   </template>
 </template>
@@ -46,7 +54,9 @@ import { computed } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { WallStore } from 'src/stores/wall';
 import { useDoorSound } from 'src/composables/useDoorSound';
-import { isVisionOccluded } from 'src/pixi/visionRaycasting';
+import { isPointSeenBy } from 'src/pixi/visionRaycasting';
+import { useI18n } from 'vue-i18n';
+import notify from 'src/plugin/notify';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
@@ -70,24 +80,25 @@ const { playDoorSound } = useDoorSound();
 
 // Door / window buttons — visible hors mode préparation
 // Pour les joueurs : filtrés par vision (midpoint dans le cône du token actif)
-const _isDoorVisible = (mx: number, my: number): boolean => {
-  if (props.isMJ) return true;
-  const half = props.gridSize / 2;
-  const activeWalls = props.walls;
-  const visionViewers = props.viewerTokens.filter(
-    (t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0,
-  );
-  // Si aucun token viewer avec vision configurée → pas de restriction
-  if (visionViewers.length === 0) return true;
-  for (const viewer of visionViewers) {
-    const vx = viewer.positionX + half;
-    const vy = viewer.positionY + half;
-    const range = (viewer.character?.visionRangeMeters ?? 0) * 50;
-    const dist = Math.sqrt((mx - vx) ** 2 + (my - vy) ** 2);
-    if (dist <= range && !isVisionOccluded(vx, vy, mx, my, activeWalls)) return true;
-  }
-  return false;
-};
+const _isDoorVisible = (mx: number, my: number): boolean =>
+  props.isMJ || isPointSeenBy(mx, my, props.viewerTokens, props.walls, props.gridSize);
+
+const { t } = useI18n();
+
+function buttonLabel(kind: 'door' | 'window', open: boolean, locked: boolean): string {
+  const state = t(open ? 'game.door.stateOpen' : 'game.door.stateClosed');
+  const lock = locked ? t('game.door.stateLocked') : '';
+  return t(kind === 'door' ? 'game.door.ariaDoor' : 'game.door.ariaWindow', { state, lock });
+}
+
+function buttonTooltip(kind: 'door' | 'window', open: boolean, locked: boolean): string {
+  if (props.campaignStatus === 'Preparation') return t(props.isMJ ? 'game.door.tooltipPrepGm' : 'game.door.tooltipPrep');
+  if (locked) return t(kind === 'door' ? 'game.door.tooltipLocked' : 'game.door.tooltipWindowLocked') + (props.isMJ ? ' — ' + t('game.door.rightClickUnlock') : '');
+  const action = kind === 'door'
+    ? t(open ? 'game.door.tooltipClose' : 'game.door.tooltipOpen')
+    : t(open ? 'game.door.tooltipWindowClose' : 'game.door.tooltipWindowOpen');
+  return props.isMJ ? `${action} — ${t('game.door.rightClickLock')}` : action;
+}
 
 const doorButtonList = computed(() => {
   // Players see no buttons in preparation; the GM sees them dashed (double-click → sound, right-click → lock).
@@ -113,6 +124,7 @@ const windowButtonList = computed(() => {
     .map((w) => ({
       id: w.id,
       isDoorOpen: w.isDoorOpen,
+      isDoorLocked: w.isDoorLocked,
       sx: props.pan.x + ((w.x1 + w.x2) / 2) * props.scale,
       sy: props.pan.y + ((w.y1 + w.y2) / 2) * props.scale,
     }));
@@ -120,7 +132,10 @@ const windowButtonList = computed(() => {
 
 function onDoorClick(wallId: string, isDoorOpen: boolean, isDoorLocked: boolean): void {
   if (!props.isMJ && props.campaignStatus !== 'Active') return;
-  if (isDoorLocked && !props.isMJ) return;
+  if (isDoorLocked && !props.isMJ) {
+    notify.infoNotify(t('game.door.lockedNotice'));
+    return;
+  }
   const stageId = map.currentStage?.id;
   if (!stageId) return;
   const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);
@@ -134,8 +149,12 @@ function onDoorRightClick(wallId: string): void {
   void wallStore.toggleLock(stageId, wallId);
 }
 
-function onWindowClick(wallId: string): void {
+function onWindowClick(wallId: string, isLocked = false): void {
   if (!props.isMJ && props.campaignStatus !== 'Active') return;
+  if (isLocked && !props.isMJ) {
+    notify.infoNotify(t('game.door.windowLockedNotice'));
+    return;
+  }
   const stageId = map.currentStage?.id;
   if (!stageId) return;
   const wall = wallStore.getByStage(stageId).find((w) => w.id === wallId);

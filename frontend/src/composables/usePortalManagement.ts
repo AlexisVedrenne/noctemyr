@@ -1,6 +1,9 @@
 import { ref, computed } from 'vue';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { t } from 'src/plugin/i18n';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
@@ -94,8 +97,8 @@ export function usePortalManagement(
         await api.post(`map/stage/${stageId}/portals`, sanitizePortalPayload(portalForm.value));
       }
       if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
-    } catch {
-      notify.errorNotify(editingPortal.value ? t('notify.portal.updateError') : t('notify.portal.createError'));
+    } catch (e) {
+      notify.errorNotify(apiErrorMessage(e));
     }
     editingPortal.value = null;
     portalDialog.value = false;
@@ -117,15 +120,26 @@ export function usePortalManagement(
     portalDialog.value = true;
   }
 
-  async function onDeletePortal(portal: StagePortalDto) {
+  function onDeletePortal(portal: StagePortalDto) {
     const stageId = map.currentStage?.id;
     if (!stageId) return;
-    try {
-      await api.delete(`map/stage/${stageId}/portals/${portal.id}`);
-      if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
-    } catch {
-      notify.errorNotify(t('notify.portal.deleteError'));
-    }
+    Dialog.create({
+      component: ConfirmDeleteDialog,
+      componentProps: {
+        title: t('game.portal.deleteTitle'),
+        message: t('game.portal.deleteMsg', { name: portal.label || t('game.portal.unnamed') }),
+        confirmLabel: t('game.portal.deleteBtn'),
+      },
+    }).onOk(() => {
+      void (async () => {
+        try {
+          await api.delete(`map/stage/${stageId}/portals/${portal.id}`);
+          if (campaign.currentCampaignId) await map.fetchAll(campaign.currentCampaignId);
+        } catch (e) {
+          notify.errorNotify(apiErrorMessage(e));
+        }
+      })();
+    });
   }
 
   function onPortalPointerDown(e: PointerEvent, portal: StagePortalDto) {
@@ -158,7 +172,7 @@ export function usePortalManagement(
           .then(() => {
             if (campaign.currentCampaignId) void map.fetchAll(campaign.currentCampaignId);
           })
-          .catch(() => notify.errorNotify(t('notify.portal.moveError')));
+          .catch((e: unknown) => notify.errorNotify(apiErrorMessage(e)));
       }
     };
 
@@ -177,7 +191,7 @@ export function usePortalManagement(
     if (!stageId) return;
     void api
       .post(`map/stage/${stageId}/portals/${portal.id}/traverse`, { tokenId })
-      .catch(() => notify.errorNotify(t('notify.portal.travelError')));
+      .catch((e: unknown) => notify.errorNotify(apiErrorMessage(e)));
   }
 
   return {
