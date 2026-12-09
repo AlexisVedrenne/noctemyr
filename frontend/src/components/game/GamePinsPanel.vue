@@ -10,11 +10,11 @@
           class="search-input"
           :placeholder="$t('game.pinsPanel.searchPlaceholder')"
         />
-        <button v-if="search" class="search-clear" @click="search = ''">
+        <button v-if="search" type="button" class="search-clear" :aria-label="$t('game.scenesPanel.clearSearch')" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
         </button>
       </div>
-      <button v-if="isMJ" class="btn-create" @click="startPlacingPin">
+      <button v-if="isMJ" type="button" class="btn-create" :aria-label="$t('game.pinsPanel.tooltipPlace')" @click="startPlacingPin">
         <q-icon name="mdi-map-marker-plus" size="16px" />
         <q-tooltip>{{ $t('game.pinsPanel.tooltipPlace') }}</q-tooltip>
       </button>
@@ -104,18 +104,20 @@
 
             <div v-if="isMJ" class="pin-actions" @click.stop>
               <button
+                type="button"
                 class="action-btn"
                 :class="pin.isVisibleToPlayers ? 'action-btn--visible' : 'action-btn--hidden'"
+                :aria-label="pin.isVisibleToPlayers ? $t('game.pinsPanel.tooltipHide') : $t('game.pinsPanel.tooltipShow')"
                 @click="onToggleVisibility(pin)"
               >
                 <q-icon :name="pin.isVisibleToPlayers ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="14px" />
                 <q-tooltip>{{ pin.isVisibleToPlayers ? $t('game.pinsPanel.tooltipHide') : $t('game.pinsPanel.tooltipShow') }}</q-tooltip>
               </button>
-              <button class="action-btn" @click="onEdit(pin)">
+              <button type="button" class="action-btn" :aria-label="$t('common.tooltipEdit')" @click="onEdit(pin)">
                 <q-icon name="mdi-pencil-outline" size="14px" />
                 <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
               </button>
-              <button class="action-btn action-btn--danger" @click="onDelete(pin)">
+              <button type="button" class="action-btn action-btn--danger" :aria-label="$t('common.tooltipDelete')" @click="onDelete(pin)">
                 <q-icon name="mdi-delete-outline" size="14px" />
                 <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
               </button>
@@ -146,7 +148,8 @@ import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
 import MapPinViewer from './MapPinViewer.vue';
 import MapPinEditor from './MapPinEditor.vue';
-import dialog from 'src/plugin/dialog';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
 const { t } = useI18n();
 
@@ -247,13 +250,14 @@ async function onToggleVisibility(pin: MapPinDto) {
 }
 
 function onDelete(pin: MapPinDto) {
-  dialog.showDialog(
-    t('game.pinsPanel.deleteTitle'),
-    t('game.pinsPanel.deleteMsg', { title: pin.title || t('game.pinsPanel.noTitle') }),
-    t('game.pinsPanel.deleteBtn'),
-    async () => { await pinStore.deletePin(pin.id, props.stageId); },
-    t('game.pinsPanel.deletingMsg'),
-  );
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.pinsPanel.deleteTitle'),
+      message: t('game.pinsPanel.deleteMsg', { title: pin.title || t('game.pinsPanel.noTitle') }),
+      confirmLabel: t('game.pinsPanel.deleteBtn'),
+    },
+  }).onOk(() => { void pinStore.deletePin(pin.id, props.stageId); });
 }
 </script>
 
@@ -467,7 +471,7 @@ function onDelete(pin: MapPinDto) {
 }
 .pin-row--indented { padding-left: 8px; }
 .pin-row:hover { background: rgba(99, 102, 241, 0.07); }
-.pin-row:hover .pin-actions { opacity: 1; pointer-events: auto; }
+
 
 /* Accent bar gauche — couleur par type */
 .pin-accent-bar {
@@ -546,9 +550,6 @@ function onDelete(pin: MapPinDto) {
 .pin-actions {
   display: flex;
   gap: 1px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms;
   flex-shrink: 0;
 }
 

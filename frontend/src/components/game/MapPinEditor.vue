@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onBeforeUnmount } from 'vue';
 import { EditorContent } from '@tiptap/vue-3';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
@@ -209,6 +209,19 @@ const emit = defineEmits<{
 
 const pinStore = MapPinStore();
 const saving = ref(false);
+
+// `persistent` swallows Escape: close by hand while the editor is open.
+function onEscapeKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !open.value || saving.value) return;
+  e.preventDefault();
+  e.stopPropagation();
+  onCancel();
+}
+watch(open, (isOpen) => {
+  if (isOpen) window.addEventListener('keydown', onEscapeKey, true);
+  else window.removeEventListener('keydown', onEscapeKey, true);
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onEscapeKey, true));
 const isEdit = computed(() => !!props.pin);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
 

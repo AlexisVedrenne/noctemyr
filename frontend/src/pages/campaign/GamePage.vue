@@ -129,6 +129,11 @@
         @openScenes="activePanel = 'scenes'"
       />
       <GameConnectionBanner v-if="loadState === 'ready'" />
+      <!-- Placing a pin: the panel closed, say what to do -->
+      <div v-if="isMJ && placingPin" class="mode-banner" role="status">
+        <q-icon name="mdi-map-marker-plus" size="16px" />
+        {{ t('game.pinsPanel.placingBanner') }}
+      </div>
       <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
       <div v-if="isMJ && wallMode && wallMode !== 'select'" class="mode-banner" role="status">
         <q-icon name="mdi-keyboard-outline" size="16px" />
@@ -725,12 +730,12 @@ const { onThunder, startStageAudio, stopAllAudio } = useGameAudio(() => isMJ.val
 const {
   visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
   pendingPinPos, pinDrag, hoveredPinId, hitTestPin, startPinDrag, checkPinProximity,
-  onPinClick, onPinEdit, onPinCreated, onPinUpdated,
+  onPinClick, onPinEdit, onPinCreated, onPinUpdated, cancelPlacingPin,
 } = usePinInteraction(
   () => GRID_SIZE.value,
   () => isMJ.value,
   () => currentUserId.value,
-  () => visionShapes.value,
+  (x, y) => isPointSeenBy(x, y, viewerTokens.value, walls.value, GRID_SIZE.value),
   screenToWorld,
   () => map.currentStage?.id,
   setSuppressNextClick,
@@ -777,6 +782,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   isOwnerOf,
   () => {
     if (giveModeState.value) { cancelGive(); return; }
+    if (placingPin.value) { cancelPlacingPin(); return; }
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) handleSmartDeselect();
   },

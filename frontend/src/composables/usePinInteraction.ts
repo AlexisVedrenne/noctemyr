@@ -2,7 +2,8 @@ import { ref, computed, reactive } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { MapPinStore } from 'src/stores/mapPin';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
-import type { VisionShape } from 'src/composables/useVision';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 
 const PIN_HIT_RADIUS = 22;
 const PIN_DRAG_THRESHOLD = 5;
@@ -11,7 +12,8 @@ export function usePinInteraction(
   getGridSize: () => number,
   getIsMJ: () => boolean,
   getCurrentUserId: () => string | null,
-  getVisionShapes: () => VisionShape[],
+  /** Whether the player's tokens see this point (no vision set up = everything is seen). */
+  isSeenByPlayer: (x: number, y: number) => boolean,
   screenToWorld: (clientX: number, clientY: number) => { x: number; y: number },
   getStageId: () => string | null | undefined,
   setSuppressNextClick: (v: boolean) => void,
@@ -38,13 +40,12 @@ export function usePinInteraction(
   });
 
   function isPinInPlayerVision(pin: MapPinDto): boolean {
-    const playerShapes = getVisionShapes().filter(
-      (s) => s.token.character?.owner?.id === getCurrentUserId(),
-    );
-    return playerShapes.some((shape) => {
-      const dist = Math.hypot(pin.posX - shape.cx, pin.posY - shape.cy);
-      return dist <= shape.radius;
-    });
+    return isSeenByPlayer(pin.posX, pin.posY);
+  }
+
+  /** Leaves pin placement (Escape, or the panel reopened). */
+  function cancelPlacingPin() {
+    placingPin.value = false;
   }
 
   function hitTestPin(worldX: number, worldY: number): MapPinDto | null {
@@ -108,7 +109,11 @@ export function usePinInteraction(
   }
 
   function onPinClick(pin: MapPinDto) {
-    if (!getIsMJ() && !isPinInPlayerVision(pin)) return;
+    if (!getIsMJ() && !isPinInPlayerVision(pin)) {
+      // A hidden pin stays a secret: only a pin the player can see says it is too far.
+      if (pin.isVisibleToPlayers) notify.infoNotify(t('game.pinsPanel.tooFar'));
+      return;
+    }
     viewingPin.value = pin;
     pinViewerOpen.value = true;
   }
@@ -147,5 +152,6 @@ export function usePinInteraction(
     onPinCreated,
     onPinUpdated,
     isPinInPlayerVision,
+    cancelPlacingPin,
   };
 }
