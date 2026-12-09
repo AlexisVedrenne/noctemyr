@@ -3,14 +3,14 @@
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.light.enabledLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.enabledDesc') }}</div>
-      <q-toggle v-model="form.lightEnabled" dark color="primary" class="q-mt-sm" />
+      <q-toggle v-model="form.lightEnabled" :aria-label="t('character.configDialog.light.enabledLabel')" dark color="primary" class="q-mt-sm" />
     </div>
 
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.light.rangeLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.rangeDesc') }}</div>
       <q-input
-        v-model.number="form.lightRangeMeters"
+        v-model.number="form.lightRangeMeters" :aria-label="t('character.configDialog.light.rangeLabel')"
         type="number" outlined dense dark color="primary"
         class="dialog-input q-mt-sm"
         :rules="[(v) => v >= 0 || '≥ 0']"
@@ -21,7 +21,7 @@
       <div class="field-label">{{ t('character.configDialog.light.attenuationLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.attenuationDesc') }}</div>
       <q-input
-        v-model.number="form.lightAttenuationMeters"
+        v-model.number="form.lightAttenuationMeters" :aria-label="t('character.configDialog.light.attenuationLabel')"
         type="number" outlined dense dark color="primary"
         class="dialog-input q-mt-sm"
         :rules="[(v) => v >= 0 || '≥ 0']"
@@ -32,7 +32,7 @@
       <div class="field-label">{{ t('character.configDialog.light.angleLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.angleDesc') }}</div>
       <q-input
-        v-model.number="form.lightAngleDeg"
+        v-model.number="form.lightAngleDeg" :aria-label="t('character.configDialog.light.angleLabel')"
         type="number" outlined dense dark color="primary"
         class="dialog-input q-mt-sm"
         :rules="[(v) => (v >= 0 && v <= 360) || '0–360']"
@@ -65,14 +65,14 @@
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.light.intensityLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.intensityDesc') }}</div>
-      <q-slider v-model.number="form.lightIntensity" :min="0" :max="1" :step="0.05" color="primary" dark class="q-mt-sm" />
+      <q-slider v-model.number="form.lightIntensity" :aria-label="t('character.configDialog.light.intensityLabel')" :min="0" :max="1" :step="0.05" color="primary" dark class="q-mt-sm" />
     </div>
 
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.light.animationLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.animationDesc') }}</div>
       <q-select
-        v-model="form.lightAnimation"
+        v-model="form.lightAnimation" :aria-label="t('character.configDialog.light.animationLabel')"
         :options="animationOptions"
         emit-value map-options
         outlined dense dark color="primary"
@@ -84,7 +84,7 @@
       <div class="field-label">{{ t('character.configDialog.light.visibilityLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.light.visibilityDesc') }}</div>
       <q-input
-        v-model.number="form.lightVisibilityRange"
+        v-model.number="form.lightVisibilityRange" :aria-label="t('character.configDialog.light.visibilityLabel')"
         type="number" outlined dense dark color="primary"
         class="dialog-input q-mt-sm"
         :min="0" :step="1"

@@ -45,6 +45,15 @@ namespace Noctaris.Services.CharacterService
             _gameSystemRegistry = gameSystemRegistry;
         }
 
+        /// <summary>A character's name: required, trimmed, at most 100 characters.</summary>
+        private static string ValidName(string? name)
+        {
+            var trimmed = name?.Trim() ?? string.Empty;
+            if (trimmed.Length == 0 || trimmed.Length > 100)
+                throw new AppException("Le nom du personnage est requis (100 caractères au plus).", 400);
+            return trimmed;
+        }
+
         public async Task<CharacterDto> FetchCharacterById(Guid id)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(id);
@@ -63,10 +72,12 @@ namespace Noctaris.Services.CharacterService
         {
             var character = new Character
             {
-                Name = characterDto.Name
+                Name = ValidName(characterDto.Name)
             };
 
             // --- Vérifie le type ---
+            if (characterDto.Type == null || characterDto.Type.Id == Guid.Empty)
+                throw new AppException("Type de personnage manquant ou invalide.", 400);
             var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(characterDto.Type.Id);
             if (characterType == null)
                 throw new AppException("Ce type n'existe pas.", 404);
@@ -148,7 +159,7 @@ namespace Noctaris.Services.CharacterService
             character.Type = characterType;
 
             // --- Assignation des champs simples ---
-            character.Name = characterDto.Name;
+            character.Name = ValidName(characterDto.Name);
             character.IsLore = characterDto.IsLore;
             character.HideNameForPlayers = characterDto.HideNameForPlayers;
             var sheetLinkChanged = characterDto.TokensShareSheet.HasValue

@@ -1,4 +1,5 @@
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
 export type CharacterConfigTab = 'general' | 'apparence' | 'vision' | 'lumiere';
 export type VisionMode = 'basic' | 'darkvision' | 'blindsight' | 'truesight';
@@ -101,6 +102,22 @@ export function payloadFromForm(character: CharacterDto, f: CharacterConfigForm,
     inventory: character.inventory,
     tokens: character.tokens,
   } as unknown as CharacterDto;
+}
+
+/** Owner select value meaning "no player": the character belongs to the GM. */
+export const NO_OWNER = 'none';
+
+/** Owner options: "no player" first, then the campaign's members. */
+export function ownerOptionsOf(
+  players: OwnerDto[],
+  noOwnerLabel: string,
+): { label: string; value: string }[] {
+  return [
+    { label: noOwnerLabel, value: NO_OWNER },
+    ...players.flatMap((o) => (o.id
+      ? [{ label: o.pseudo || `${o.firstName || ''} ${o.lastName || ''}`.trim(), value: o.id }]
+      : [])),
+  ];
 }
 
 /** Folder options shown as "Parent / Child". */

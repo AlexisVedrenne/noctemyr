@@ -3,26 +3,26 @@
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.vision.enabledLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.vision.enabledDesc') }}</div>
-      <q-toggle v-model="form.visionEnabled" dark color="primary" class="q-mt-sm" />
+      <q-toggle v-model="form.visionEnabled" :aria-label="t('character.configDialog.vision.enabledLabel')" dark color="primary" class="q-mt-sm" />
     </div>
 
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.vision.rangeLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.vision.rangeDesc') }}</div>
-      <q-input v-model.number="form.visionRangeMeters" type="number" outlined dense dark color="primary" class="dialog-input q-mt-sm" />
+      <q-input v-model.number="form.visionRangeMeters" :aria-label="t('character.configDialog.vision.rangeLabel')" type="number" outlined dense dark color="primary" class="dialog-input q-mt-sm" />
     </div>
 
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.vision.angleLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.vision.angleDesc') }}</div>
-      <q-input v-model.number="form.visionAngleDeg" type="number" outlined dense dark color="primary" class="dialog-input q-mt-sm" />
+      <q-input v-model.number="form.visionAngleDeg" :aria-label="t('character.configDialog.vision.angleLabel')" type="number" outlined dense dark color="primary" class="dialog-input q-mt-sm" />
     </div>
 
     <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.vision.modeLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.vision.modeDesc') }}</div>
       <q-select
-        v-model="form.visionMode"
+        v-model="form.visionMode" :aria-label="t('character.configDialog.vision.modeLabel')"
         :options="modeOptions"
         emit-value map-options
         outlined dense dark color="primary"

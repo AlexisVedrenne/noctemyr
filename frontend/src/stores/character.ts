@@ -4,6 +4,7 @@ import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolde
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import axios from 'axios';
 import { WorldStore } from './world';
 
@@ -214,72 +215,42 @@ export const CharacterStore = defineStore('character', {
       }
     },
 
-    async createCharacter(characterDto: CharacterDto, campaignId?: string) {
-      try {
-        const { data } = await api.post(`${baseUrl}`, characterDto);
-        if (campaignId) {
-          await this.fetchAllByCampaign(campaignId);
-        } else {
-          await this.fetchAll();
-        }
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
+    /**
+     * Creates a character; a refusal or a failure is thrown (the dialog shows it and stays open).
+     * Returns the new character.
+     */
+    async createCharacter(characterDto: CharacterDto, campaignId?: string): Promise<CharacterDto> {
+      const { data } = await api.post<{ dto: CharacterDto; message?: string }>(`${baseUrl}`, characterDto);
+      if (campaignId) {
+        await this.fetchAllByCampaign(campaignId);
+      } else {
+        await this.fetchAll();
       }
+      if (data.message) notify.doneNotify(data.message);
+      return data.dto;
     },
+    /** Saves a character; a refusal or a failure is thrown (the caller shows it). */
     async updateCharacter(characterDto: CharacterDto, campaignId?: string) {
+      const { data } = await api.put<{ message?: string }>(`${baseUrl}`, characterDto);
+      if (campaignId) {
+        await this.fetchAllByCampaign(campaignId);
+      } else {
+        await this.fetchAll();
+      }
+      if (data.message) notify.doneNotify(data.message);
+    },
+    /**
+     * Moves a character into a folder (null = out of any folder). A failure is shown and the list
+     * reloaded; returns false.
+     */
+    async moveToFolder(character: CharacterDto, folderId: string | null, campaignId: string): Promise<boolean> {
       try {
-        const { data } = await api.put(`${baseUrl}`, characterDto);
-        if (campaignId) {
-          await this.fetchAllByCampaign(campaignId);
-        } else {
-          await this.fetchAll();
-        }
-        notify.doneNotify(data.message ?? t('notify.campaign.updated'));
+        await this.updateCharacter({ ...character, folderId } as CharacterDto, campaignId);
+        return true;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-            notify.errorNotify(messages);
-            return;
-          }
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
+        await this.fetchAllByCampaign(campaignId);
+        return false;
       }
     },
     async deleteCharacter(id: string, campaignId?: string) {

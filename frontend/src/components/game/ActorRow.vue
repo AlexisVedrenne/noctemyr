@@ -6,11 +6,14 @@
     @dragstart="onDragStart"
     @dblclick="onConfigure"
   >
+    <q-tooltip :delay="900" anchor="top middle" self="bottom middle">{{ t('game.actorRow.rowHint') }}</q-tooltip>
+
     <!-- Avatar -->
     <div class="actor-avatar">
       <img
         v-if="character.mediaFileId"
         :src="mediaUrl(character.mediaFileId, true)"
+        alt=""
         class="avatar-img"
       />
       <q-icon v-else name="mdi-account" size="18px" class="avatar-icon" />
@@ -33,45 +36,48 @@
       </span>
     </div>
 
-    <!-- Actions hover -->
-    <div class="actor-actions" @click.stop>
+    <!-- Actions (always visible, named) -->
+    <div class="actor-actions" @click.stop @dblclick.stop>
       <button
-        v-if="!isOnStage && currentStage"
+        v-if="canSpawn"
+        type="button"
         class="action-btn action-btn--primary"
+        :aria-label="spawnLabel"
         @click="spawnOnStage"
       >
         <q-icon name="mdi-map-marker-plus" size="14px" />
-        <q-tooltip>{{ t('game.actorRow.actionSpawn') }}</q-tooltip>
+        <q-tooltip>{{ spawnLabel }}</q-tooltip>
       </button>
-      <button class="action-btn" @click="onConfigure">
+      <button type="button" class="action-btn" :aria-label="t('character.item.configure')" @click="onConfigure">
         <q-icon name="mdi-cog-outline" size="14px" />
         <q-tooltip>{{ t('character.item.configure') }}</q-tooltip>
       </button>
-      <button class="action-btn action-btn--danger" @click="onDelete">
+      <button type="button" class="action-btn action-btn--danger" :aria-label="t('character.item.delete')" @click="onDelete">
         <q-icon name="mdi-delete-outline" size="14px" />
         <q-tooltip>{{ t('character.item.delete') }}</q-tooltip>
       </button>
     </div>
 
-    <!-- Drag hint -->
-    <q-icon name="mdi-drag-vertical" size="14px" class="drag-handle" />
-
     <q-menu context-menu>
       <div class="ctx-menu">
         <button
-          v-if="!isOnStage && currentStage"
+          v-if="canSpawn"
+          v-close-popup
+          type="button"
           class="ctx-item"
           @click="spawnOnStage"
         >
           <q-icon name="mdi-map-marker-plus" size="14px" />
-          {{ t('game.actorRow.actionSpawn') }}
+          {{ spawnLabel }}
         </button>
-        <button class="ctx-item" @click="onConfigure">
+        <button v-close-popup type="button" class="ctx-item" @click="onConfigure">
           <q-icon name="mdi-cog-outline" size="14px" />
           {{ t('character.item.configure') }}
         </button>
         <button
           v-if="character.folderId"
+          v-close-popup
+          type="button"
           class="ctx-item"
           @click="removeFromFolder"
         >
@@ -79,7 +85,7 @@
           {{ t('game.actorRow.actionRemoveFolder') }}
         </button>
         <div class="ctx-divider" />
-        <button class="ctx-item ctx-item--danger" @click="onDelete">
+        <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onDelete">
           <q-icon name="mdi-delete-outline" size="14px" />
           {{ t('character.item.delete') }}
         </button>
@@ -91,6 +97,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Dialog } from 'quasar';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
@@ -98,6 +105,7 @@ import { TokenStore } from 'src/stores/token';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import dialog from 'src/plugin/dialog';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const { t } = useI18n();
@@ -111,17 +119,26 @@ const tokenStore = TokenStore();
 
 const currentStage = computed(() => mapStore.currentStage);
 
-const isOnStage = computed(() => {
-  if (!currentStage.value?.id) return false;
-  const tokens = tokenStore.getTokensByStage(currentStage.value.id);
-  return tokens.some((t) => t.character?.id === props.character.id);
+const tokensOnStage = computed(() => {
+  if (!currentStage.value?.id) return 0;
+  return tokenStore.getTokensByStage(currentStage.value.id).filter((tk) => tk.character?.id === props.character.id).length;
 });
+const isOnStage = computed(() => tokensOnStage.value > 0);
+// A character whose tokens each have their own sheet (goblins) can be placed again and again.
+const ownSheets = computed(() => props.character.tokensShareSheet === false);
+const canSpawn = computed(() => !!currentStage.value && (!isOnStage.value || ownSheets.value));
+const spawnLabel = computed(() =>
+  isOnStage.value ? t('game.actorRow.actionSpawnAnother') : t('game.actorRow.actionSpawn'),
+);
 
 async function spawnOnStage() {
-  if (!currentStage.value?.id) return;
-  const cx = Math.floor((currentStage.value.width ?? 500) / 2);
-  const cy = Math.floor((currentStage.value.height ?? 500) / 2);
-  await tokenStore.createToken(props.character.id, currentStage.value.id, {
+  const stage = currentStage.value;
+  if (!stage?.id) return;
+  // Centre of the level; another token of the same character goes one cell further right.
+  const grid = mapStore.gridSize;
+  const cx = Math.floor((stage.width ?? 500) / 2) + tokensOnStage.value * grid;
+  const cy = Math.floor((stage.height ?? 500) / 2);
+  await tokenStore.createToken(props.character.id, stage.id, {
     positionX: cx,
     positionY: cy,
     rotation: 0,
@@ -139,22 +156,27 @@ function onConfigure() {
 }
 
 async function removeFromFolder() {
-  await characterStore.updateCharacter(
-    { ...props.character, folderId: null } as CharacterDto,
-    campaignStore.currentCampaignId as string,
-  );
+  const campaignId = campaignStore.currentCampaignId;
+  if (campaignId) await characterStore.moveToFolder(props.character, null, campaignId);
 }
 
 function onDelete() {
-  dialog.showDialog(
-    t('character.item.deleteConfirmTitle'),
-    t('character.item.deleteConfirmMsg', { name: props.character.name }),
-    t('character.item.deleteConfirmBtn'),
-    async () => {
-      await characterStore.deleteCharacter(props.character.id, campaignStore.currentCampaignId as string);
+  const player = props.character.owner?.pseudo;
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('character.item.deleteTitle'),
+      message: player
+        ? t('character.item.deleteMsgPlayer', { name: props.character.name, player })
+        : t('character.item.deleteMsg', { name: props.character.name }),
+      confirmLabel: t('character.item.deleteBtn'),
+      consequences: [t('character.item.deleteTokens'), t('character.item.deleteSheet'), t('character.item.deleteImages')],
+      // A player's character: the name is typed to confirm.
+      confirmName: player ? props.character.name : '',
     },
-    t('character.item.deletingMsg'),
-  );
+  }).onOk(() => {
+    void characterStore.deleteCharacter(props.character.id, campaignStore.currentCampaignId as string);
+  });
 }
 </script>
 
@@ -199,7 +221,7 @@ function onDelete() {
 .actor-owner {
   font-family: 'Inter', sans-serif;
   font-size: 11px;
-  color: rgba(165, 180, 252, 0.45);
+  color: rgba(199, 210, 254, 0.75);
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
@@ -234,33 +256,18 @@ function onDelete() {
   font-family: 'Inter', sans-serif;
   font-size: 10px;
   font-weight: 500;
-  color: rgba(165, 180, 252, 0.55);
+  color: #C7D2FE;
   background: rgba(99, 102, 241, 0.08);
   border: 1px solid rgba(167, 139, 250, 0.15);
   border-radius: 6px;
   padding: 1px 5px;
 }
 
-.drag-handle {
-  color: rgba(165, 180, 252, 0.18);
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.actor-item:hover .drag-handle { opacity: 1; }
-
 .actor-actions {
   display: flex;
   align-items: center;
   gap: 1px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
   flex-shrink: 0;
-}
-.actor-item:hover .actor-actions {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .action-btn {
@@ -272,14 +279,14 @@ function onDelete() {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(165, 180, 252, 0.50);
+  color: #A5B4FC;
   cursor: pointer;
   transition: background 120ms, color 120ms;
 }
-.action-btn:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
-.action-btn--primary { color: rgba(99, 102, 241, 0.70); }
-.action-btn--primary:hover { background: rgba(99, 102, 241, 0.20); color: #818CF8; }
-.action-btn--danger { color: rgba(248, 113, 113, 0.50); }
+.action-btn:hover { background: rgba(99, 102, 241, 0.15); color: #C7D2FE; }
+.action-btn--primary { color: #A5B4FC; }
+.action-btn--primary:hover { background: rgba(99, 102, 241, 0.20); color: #C7D2FE; }
+.action-btn--danger { color: #FCA5A5; }
 .action-btn--danger:hover { background: rgba(239, 68, 68, 0.15); color: #F87171; }
 
 .ctx-menu {
@@ -308,4 +315,10 @@ function onDelete() {
 .ctx-item--danger { color: rgba(248, 113, 113, 0.70); }
 .ctx-item--danger:hover { background: rgba(239, 68, 68, 0.12); color: #F87171; }
 .ctx-divider { height: 1px; background: rgba(167, 139, 250, 0.10); margin: 4px 6px; }
+
+.actor-actions .action-btn:focus-visible,
+.ctx-item:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 1px;
+}
 </style>

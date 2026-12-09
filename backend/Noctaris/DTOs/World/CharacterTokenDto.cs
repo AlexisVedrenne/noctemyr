@@ -21,7 +21,8 @@ namespace Noctaris.DTOs.World
 
         // Relations
         [JsonPropertyName("owner")]
-        public UserDto? Owner { get; set; }
+        // Public identity only (id, pseudo, names): tokens reach every member of the campaign.
+        public OwnerDto? Owner { get; set; }
 
         // Médias
         [JsonPropertyName("mediaFileId")]

@@ -1,42 +1,55 @@
 <template>
   <teleport to="body">
     <div class="wardrobe-backdrop" @click.stop="emit('close')" @contextmenu.prevent />
-    <div class="wardrobe-panel" :style="panelStyle">
+    <div class="wardrobe-panel" role="dialog" :aria-label="t('game.wardrobe.title')" :style="panelStyle">
       <div class="wardrobe-accent-bar" />
       <div class="wardrobe-header">
         <q-icon name="mdi-tshirt-crew" color="accent" size="14px" />
-        <span>Garde-robe</span>
+        <span>{{ t('game.wardrobe.title') }}</span>
       </div>
 
       <div v-if="loading" class="wardrobe-empty">
         <q-spinner color="primary" size="18px" />
       </div>
-      <div v-else-if="images.length === 0" class="wardrobe-empty">Aucune image dans ce dossier.</div>
-      <div v-else class="wardrobe-grid">
+      <div v-else-if="images.length === 0 && !error" class="wardrobe-empty">{{ t('game.wardrobe.empty') }}</div>
+      <div v-else-if="images.length" class="wardrobe-grid">
         <button
-          v-for="img in images"
+          v-for="(img, i) in images"
           :key="img.id"
+          :ref="(el) => { if (i === 0) firstThumb = el as HTMLButtonElement | null; }"
+          type="button"
           class="wardrobe-thumb"
           :class="{ active: img.id === currentSkinId }"
-          :title="img.name"
+          :aria-label="img.id === currentSkinId ? t('game.wardrobe.skinActive', { name: img.name }) : t('game.wardrobe.skin', { name: img.name })"
+          :aria-pressed="img.id === currentSkinId"
+          :disabled="saving"
           @click.stop="setSkin(img.id)"
         >
-          <img :src="mediaUrl(img.id, true)" :alt="img.name" />
+          <img :src="mediaUrl(img.id, true)" alt="" />
           <div v-if="img.id === currentSkinId" class="active-check">
             <q-icon name="check" color="white" size="12px" />
           </div>
+          <q-tooltip>{{ img.name }}</q-tooltip>
         </button>
       </div>
+
+      <div v-if="error" class="wardrobe-error" role="alert">{{ error }}</div>
     </div>
   </teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { api } from 'src/boot/axios';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 interface WardrobeImage { id: string; name: string; mimeType: string }
+
+const PANEL_WIDTH = 220;
+const PANEL_MAX_HEIGHT = 300;
+const MARGIN = 8;
 
 const props = defineProps<{
   characterId: string;
@@ -49,28 +62,55 @@ const emit = defineEmits<{
   (e: 'skinSet', characterId: string): void;
 }>();
 
+const { t } = useI18n();
 const loading = ref(true);
+const saving = ref(false);
+const error = ref('');
 const images = ref<WardrobeImage[]>([]);
+const firstThumb = ref<HTMLButtonElement | null>(null);
 
-onMounted(async () => {
-  try {
-    const { data } = await api.get<WardrobeImage[]>(`character/${props.characterId}/wardrobe`);
-    images.value = data;
-  } finally {
-    loading.value = false;
-  }
-});
-
-async function setSkin(mediaFileId: string) {
-  await api.put(`character/${props.characterId}/wardrobe/skin`, { mediaFileId });
-  emit('skinSet', props.characterId);
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
   emit('close');
 }
 
+onMounted(async () => {
+  window.addEventListener('keydown', onKeydown, true);
+  try {
+    const { data } = await api.get<WardrobeImage[]>(`character/${props.characterId}/wardrobe`);
+    images.value = data;
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
+  } finally {
+    loading.value = false;
+  }
+  await nextTick();
+  firstThumb.value?.focus();
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true));
+
+/** Wears an outfit; a refusal or a failure is shown in the panel, which stays open. */
+async function setSkin(mediaFileId: string) {
+  error.value = '';
+  saving.value = true;
+  try {
+    await api.put(`character/${props.characterId}/wardrobe/skin`, { mediaFileId });
+    emit('skinSet', props.characterId);
+    emit('close');
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
+  } finally {
+    saving.value = false;
+  }
+}
+
+// Kept inside the window, whatever the token's place on screen.
 const panelStyle = computed(() => ({
   position: 'fixed' as const,
-  left: props.position.x + 'px',
-  top: props.position.y + 'px',
+  left: Math.max(MARGIN, Math.min(props.position.x, window.innerWidth - PANEL_WIDTH - MARGIN)) + 'px',
+  top: Math.max(MARGIN, Math.min(props.position.y, window.innerHeight - PANEL_MAX_HEIGHT - MARGIN)) + 'px',
   zIndex: '9999',
 }));
 </script>
@@ -178,4 +218,19 @@ const panelStyle = computed(() => ({
   align-items: center;
   justify-content: center;
 }
+
+.wardrobe-error {
+  margin: 0 10px 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 12px;
+}
+.wardrobe-thumb:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 1px;
+}
+.wardrobe-thumb:disabled { cursor: wait; }
 </style>

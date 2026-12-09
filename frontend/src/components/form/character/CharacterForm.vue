@@ -2,13 +2,12 @@
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
     <div class="char-dialog">
       <div class="header-bar" />
-
       <div class="dialog-header">
         <div class="header-icon">
           <q-icon name="mdi-account-plus" size="16px" />
         </div>
         <div class="header-title">{{ t('character.form.title') }}</div>
-        <button class="header-close" @click="onDialogCancel">
+        <button type="button" class="header-close" :aria-label="t('common.close')" @click="onDialogCancel">
           <q-icon name="mdi-close" size="16px" />
         </button>
       </div>
@@ -19,8 +18,10 @@
             v-model="form.name"
             :label="t('character.form.nameInput')"
             outlined dense dark color="primary"
+            autofocus
+            maxlength="100"
             class="dialog-input"
-            :rules="[(val) => !!val || t('character.form.nameRequired')]"
+            :rules="[(val) => !!val?.trim() || t('character.form.nameRequired')]"
           >
             <template #prepend>
               <q-icon name="mdi-account-outline" color="primary" size="18px" />
@@ -40,6 +41,24 @@
               <q-icon name="mdi-shape-outline" color="primary" size="18px" />
             </template>
           </q-select>
+
+          <q-select
+            v-model="form.ownerId"
+            :options="ownerOptions"
+            :label="t('character.form.ownerInput')"
+            outlined dense dark color="primary"
+            emit-value map-options
+            class="dialog-input"
+          >
+            <template #prepend>
+              <q-icon name="mdi-account-key-outline" color="primary" size="18px" />
+            </template>
+          </q-select>
+        </div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
 
         <div class="dialog-footer">
@@ -67,6 +86,10 @@ import { CharacterTypeStore } from 'src/stores/characterType';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { NO_OWNER, ownerOptionsOf } from './config/characterConfigForm';
 
 const { t } = useI18n();
 
@@ -76,27 +99,50 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const characterTypeStore = CharacterTypeStore();
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
-const loading = ref(false);
 
-const form = ref({ name: '', typeId: '' as string | null, mediaFileId: null as string | null });
+const loading = ref(false);
+const error = ref('');
 
 const typeOptions = computed(() =>
   characterTypeStore.getCharacterTypes.map((ct) => ({ label: ct.name, value: ct.id })),
 );
+const ownerOptions = computed(() =>
+  ownerOptionsOf((campaignStore.currentPlayers as OwnerDto[]) ?? [], t('character.noOwner')),
+);
+
+// A single type is picked for the GM; the player is optional (none = the GM's character).
+const types = characterTypeStore.getCharacterTypes;
+const form = ref({
+  name: '',
+  typeId: types.length === 1 ? types[0]!.id : null,
+  ownerId: NO_OWNER as string,
+});
+
+// Escape closes, unless a list of the form is open (it closes that list first).
+useEscapeToCancel(
+  () => { if (!loading.value) onDialogCancel(); },
+  () => !!document.querySelector('.q-menu'),
+);
 
 async function submitForm() {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  error.value = '';
+  loading.value = true;
   try {
-    loading.value = true;
     const payload = {
-      name: form.value.name,
+      name: form.value.name.trim(),
       type: { id: form.value.typeId },
+      owner: form.value.ownerId !== NO_OWNER ? { id: form.value.ownerId } : undefined,
       mediaFileId: null,
-      campaign: { id: campaignStore.currentCampaignId as string },
+      campaign: { id: campaignId },
       inventory: '',
       tokens: [],
     } as unknown as CharacterDto;
-    await characterStore.createCharacter(payload, campaignStore.currentCampaignId as string);
+    await characterStore.createCharacter(payload, campaignId);
     onDialogOK();
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -243,5 +289,19 @@ async function submitForm() {
   :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
   :deep(.q-select__dropdown-icon) { color: rgba(165, 180, 252, 0.45); }
   :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
+}
+
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+  flex-shrink: 0;
 }
 </style>

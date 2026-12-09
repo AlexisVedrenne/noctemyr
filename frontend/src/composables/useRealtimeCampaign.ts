@@ -4,6 +4,18 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+
+// SignalR payloads leave out null fields: a field the GM cleared (player, images, wardrobe, folder)
+// is absent from CharacterUpdated and must be cleared here, not kept from the old copy.
+const CLEARABLE_FIELDS = ['owner', 'mediaFileId', 'tokenMediaFileId', 'wardrobeFolderId', 'folderId'] as const;
+function mergeCharacter<T extends object>(old: T, incoming: CharacterDto): T {
+  const next: Record<string, unknown> = { ...old, ...incoming };
+  for (const key of CLEARABLE_FIELDS) {
+    if (!(key in incoming)) next[key] = null;
+  }
+  return next as T;
+}
 
 // function getClientId(): string {
 //   const key = 'noctaris-client-id';
@@ -47,7 +59,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       const idx = arr.findIndex((c) => c.id === character.id);
       if (idx >= 0) {
         const next = arr.slice();
-        next[idx] = { ...arr[idx], ...character };
+        next[idx] = mergeCharacter(arr[idx]!, character);
         characterStore.currentCharacters = next;
       } else {
         characterStore.currentCharacters = [...arr, character];
@@ -59,7 +71,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
           const list = tokenStore.tokensByStage[sid] || [];
           for (const t of list) {
             if (t.character?.id === character.id) {
-              t.character = { ...t.character, ...character };
+              t.character = mergeCharacter(t.character, character);
             }
           }
         }

@@ -348,6 +348,26 @@ check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, 
     JSON.stringify({ visionMode: tok?.character?.visionMode, lightVisibilityRange: tok?.character?.lightVisibilityRange }));
 }
 
+// ---------- character name, type and owner ----------
+{
+  const base = { type: { id: typeId }, campaign: { id: camp.id } };
+  check('Character: create with an empty name refused (400)', (await st('POST', '/character', gm.token, { ...base, name: '   ' })) === 400);
+  check('Character: create without a type refused (400, not 500)', (await st('POST', '/character', gm.token, { name: 'SvNoType', campaign: { id: camp.id } })) === 400);
+  const made = (await must('POST', '/character', gm.token, { ...base, name: '  SvName  ', owner: { id: player.user.id } })).dto;
+  check('Character: name trimmed on create', made.name === 'SvName', made.name);
+  const seen = (await must('GET', `/character/all/campaign/${camp.id}`, player.token)).find((c) => c.id === made.id);
+  check('Character: owner sent to members without private data (no email)', seen?.owner?.id === player.user.id && !('email' in seen.owner) && !('roles' in seen.owner),
+    JSON.stringify(Object.keys(seen?.owner ?? {})));
+  const toks = await must('GET', `/token/all/stage/${stageId}`, player.token);
+  check('Token: character owner without private data (no email)', toks.every((t) => !t.character?.owner || !('email' in t.character.owner)));
+  const body = { ...made, ...base };
+  check('Character: rename to an empty name refused (400)', (await st('PUT', '/character', gm.token, { ...body, name: '' })) === 400);
+  check('Character: name kept after a refused rename', ((x) => (x.dto ?? x).name === 'SvName')(await must('GET', `/character/${made.id}`, gm.token)));
+  delete body.owner;
+  await must('PUT', '/character', gm.token, body);
+  check('Character: owner removed when none is sent (back to the GM)', ((x) => !(x.dto ?? x).owner?.id)(await must('GET', `/character/${made.id}`, gm.token)));
+}
+
 // ---------- condition definitions (admin) ----------
 {
   const def = { key: `sv-cond-${run}`, label: 'SvCond', iconMdi: 'mdi-skull', color: '#AA0000', animationType: 'pulse', animationSpeed: 'slow', showAura: true, auraSize: 'small' };

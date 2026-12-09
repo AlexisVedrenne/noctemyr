@@ -24,6 +24,33 @@
         />
         <span class="folder-name">{{ folder.name }}</span>
         <span class="folder-count">{{ countOf(folder.id) }}</span>
+        <button
+          type="button"
+          class="folder-more"
+          :aria-label="t('game.actorFolderTree.actions', { name: folder.name })"
+          @click.stop
+          @keydown.enter.stop
+          @keydown.space.stop
+        >
+          <q-icon name="mdi-dots-horizontal" size="15px" />
+          <q-menu>
+            <div class="ctx-menu">
+              <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
+                <q-icon name="mdi-folder-plus-outline" size="14px" />
+                {{ t('game.actorFolderTree.newSubfolder') }}
+              </button>
+              <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(folder, null)">
+                <q-icon name="mdi-pencil-outline" size="14px" />
+                {{ t('game.actorFolderTree.rename') }}
+              </button>
+              <div class="ctx-divider" />
+              <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
+                <q-icon name="mdi-delete-outline" size="14px" />
+                {{ t('game.actorFolderTree.deleteFolder') }}
+              </button>
+            </div>
+          </q-menu>
+        </button>
         <q-icon
           name="mdi-chevron-down"
           size="14px"
@@ -32,16 +59,16 @@
         />
         <q-menu context-menu>
           <div class="ctx-menu">
-            <button class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
+            <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
               <q-icon name="mdi-folder-plus-outline" size="14px" />
               {{ t('game.actorFolderTree.newSubfolder') }}
             </button>
-            <button class="ctx-item" @click="actions.openFolderForm(folder, null)">
+            <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(folder, null)">
               <q-icon name="mdi-pencil-outline" size="14px" />
               {{ t('game.actorFolderTree.rename') }}
             </button>
             <div class="ctx-divider" />
-            <button class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
+            <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
               <q-icon name="mdi-delete-outline" size="14px" />
               {{ t('game.actorFolderTree.deleteFolder') }}
             </button>
@@ -129,11 +156,9 @@ function onDropToFolder(e: DragEvent, folderId: string) {
     return;
   }
   const character = characterStore.getCharacters.find((c) => c.id === id);
-  if (!character || (character.folderId ?? null) === folderId) return;
-  void characterStore.updateCharacter(
-    { ...character, folderId } as CharacterDto,
-    campaignStore.currentCampaignId as string,
-  );
+  const campaignId = campaignStore.currentCampaignId;
+  if (!character || !campaignId || (character.folderId ?? null) === folderId) return;
+  void characterStore.moveToFolder(character, folderId, campaignId);
 }
 </script>
 
@@ -176,6 +201,21 @@ function onDropToFolder(e: DragEvent, folderId: string) {
   padding: 0 6px;
   flex-shrink: 0;
 }
+.folder-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #A5B4FC;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.folder-more:hover { background: rgba(99, 102, 241, 0.18); color: #C7D2FE; }
+.folder-more:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
 .folder-chevron {
   color: rgba(165, 180, 252, 0.40);
   flex-shrink: 0;

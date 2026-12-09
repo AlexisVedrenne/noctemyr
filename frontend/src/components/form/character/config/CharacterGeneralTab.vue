@@ -32,8 +32,9 @@
           v-model="form.name"
           :label="t('character.configDialog.general.nameInput')"
           outlined dense dark color="primary"
+          maxlength="100"
           class="dialog-input"
-          :rules="[(val) => !!val || t('character.configDialog.general.nameRequired')]"
+          :rules="[(val) => !!val?.trim() || t('character.configDialog.general.nameRequired')]"
         >
           <template #prepend>
             <q-icon name="mdi-account-outline" color="primary" size="18px" />
@@ -100,7 +101,7 @@
       <div class="field-label">{{ t('character.configDialog.general.ownerLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.general.ownerDesc') }}</div>
       <q-select
-        v-model="form.ownerId"
+        v-model="ownerValue"
         :options="ownerOptions"
         :label="t('character.configDialog.general.ownerInput')"
         outlined dense dark color="primary"
@@ -124,7 +125,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { flattenTree, type CharacterConfigForm } from './characterConfigForm';
+import { flattenTree, NO_OWNER, ownerOptionsOf, type CharacterConfigForm } from './characterConfigForm';
 
 const form = defineModel<CharacterConfigForm>('form', { required: true });
 const emit = defineEmits<{ 'pick-portrait': [] }>();
@@ -139,11 +140,13 @@ const typeOptions = computed(() =>
 );
 
 const ownerOptions = computed(() =>
-  ((campaignStore.currentPlayers as OwnerDto[]) ?? []).map((o) => ({
-    label: o.pseudo || `${o.firstName || ''} ${o.lastName || ''}`.trim(),
-    value: o.id,
-  })),
+  ownerOptionsOf((campaignStore.currentPlayers as OwnerDto[]) ?? [], t('character.noOwner')),
 );
+// The form keeps null for "no player"; the select shows it as an option of its own.
+const ownerValue = computed({
+  get: () => form.value.ownerId ?? NO_OWNER,
+  set: (v: string) => { form.value.ownerId = v === NO_OWNER ? null : v; },
+});
 
 // Character folders of the campaign, "Parent / Child", sorted by name.
 const characterFolderOptions = computed(() => {

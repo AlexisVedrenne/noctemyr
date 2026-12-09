@@ -47,8 +47,8 @@
       <div class="field-label">{{ t('character.configDialog.appearance.scaleLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.appearance.scaleDesc') }}</div>
       <div class="slider-row q-mt-sm">
-        <q-slider v-model.number="form.tokenScaleRatio" :min="0.1" :max="2" :step="0.05" color="primary" dark class="slider-track" />
-        <q-input v-model.number="form.tokenScaleRatio" dense outlined dark color="primary" type="number" class="dialog-input slider-input" />
+        <q-slider v-model.number="form.tokenScaleRatio" :aria-label="t('character.configDialog.appearance.scaleLabel')" :min="0.1" :max="2" :step="0.05" color="primary" dark class="slider-track" />
+        <q-input v-model.number="form.tokenScaleRatio" :aria-label="t('character.configDialog.appearance.scaleLabel')" dense outlined dark color="primary" type="number" class="dialog-input slider-input" />
       </div>
     </div>
 
@@ -56,8 +56,8 @@
       <div class="field-label">{{ t('character.configDialog.appearance.opacityLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.appearance.opacityDesc') }}</div>
       <div class="slider-row q-mt-sm">
-        <q-slider v-model.number="form.tokenOpacity" :min="0" :max="1" :step="0.05" color="primary" dark class="slider-track" />
-        <q-input v-model.number="form.tokenOpacity" dense outlined dark color="primary" type="number" class="dialog-input slider-input" />
+        <q-slider v-model.number="form.tokenOpacity" :aria-label="t('character.configDialog.appearance.opacityLabel')" :min="0" :max="1" :step="0.05" color="primary" dark class="slider-track" />
+        <q-input v-model.number="form.tokenOpacity" :aria-label="t('character.configDialog.appearance.opacityLabel')" dense outlined dark color="primary" type="number" class="dialog-input slider-input" />
       </div>
     </div>
 

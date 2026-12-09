@@ -20,8 +20,9 @@ namespace Noctaris.DTOs.World
         public string? Inventory { get; set; } = string.Empty;
 
         // Relations
+        // Public identity only (id, pseudo, names): this DTO reaches every member of the campaign.
         [JsonPropertyName("owner")]
-        public UserDto? Owner { get; set; }
+        public OwnerDto? Owner { get; set; }
 
         [JsonPropertyName("campaign")]
         public CampaignDto? Campaign { get; set; }

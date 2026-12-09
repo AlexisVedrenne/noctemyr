@@ -13,11 +13,12 @@
           icon="mdi-book-open-page-variant-outline"
           color="primary"
           size="sm"
+          :aria-label="t('character.configDialog.tooltipOpenSheet')"
           @click="sheetOpen = true"
         >
           <q-tooltip>{{ t('character.configDialog.tooltipOpenSheet') }}</q-tooltip>
         </q-btn>
-        <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" @click="onDialogCancel" />
+        <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" :aria-label="t('common.close')" @click="onDialogCancel" />
       </div>
 
       <div class="dialog-body">
@@ -51,6 +52,11 @@
             <CharacterLightTab v-model:form="form" />
           </q-tab-panel>
         </q-tab-panels>
+      </div>
+
+      <div v-if="error" class="dialog-error" role="alert">
+        <q-icon name="mdi-alert-circle-outline" size="16px" />
+        <span>{{ error }}</span>
       </div>
 
       <div class="dialog-footer">
@@ -101,6 +107,8 @@ import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaType
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { formFromCharacter, payloadFromForm, type CharacterConfigTab } from './config/characterConfigForm';
 import CharacterGeneralTab from './config/CharacterGeneralTab.vue';
 import CharacterAppearanceTab from './config/CharacterAppearanceTab.vue';
@@ -120,8 +128,11 @@ const mediaStore = MediaStore();
 const tab = ref<CharacterConfigTab>('general');
 const form = ref(formFromCharacter(props.character));
 const loading = ref(false);
+const error = ref('');
 
 const sheetOpen = ref(false);
+// True while the "sync the sheets" confirmation is open (it keeps Escape for itself).
+const confirming = ref(false);
 const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster');
 const currentUserId = computed(() => session.getUser()?.id ?? null);
 
@@ -152,29 +163,49 @@ function selectFile(mediaFileId: string) {
   else form.value.mediaFileId = mediaFileId;
 }
 
+// Escape closes the dialog, unless something opened from it has the key (list, colour picker,
+// sheet, media picker, confirmation).
+useEscapeToCancel(
+  () => { if (!loading.value) onDialogCancel(); },
+  () => confirming.value || sheetOpen.value || pickerOpen.value || !!document.querySelector('.q-menu'),
+);
+
 async function submit() {
+  error.value = '';
+  if (!form.value.name.trim()) {
+    tab.value = 'general';
+    error.value = t('character.configDialog.general.nameRequired');
+    return;
+  }
   // Non lié → lié : les fiches propres des tokens vont être écrasées par celle du perso.
   const relinking = form.value.tokensShareSheet && props.character.tokensShareSheet === false;
   if (relinking) {
+    confirming.value = true;
     dialog.showDialog(
       t('character.configDialog.general.shareSheetConfirmTitle'),
       t('character.configDialog.general.shareSheetConfirmMsg'),
       t('character.configDialog.general.shareSheetConfirmOk'),
-      () => save(),
+      () => { confirming.value = false; return save(); },
       undefined,
       t('common.cancel'),
+      () => { confirming.value = false; },
     );
     return;
   }
   await save();
 }
 
+/** Saves; a refusal or a failure is shown in the dialog, which stays open with what was typed. */
 async function save() {
+  error.value = '';
+  loading.value = true;
   try {
-    loading.value = true;
     const campaignId = campaignStore.currentCampaignId as string;
-    await characterStore.updateCharacter(payloadFromForm(props.character, form.value, campaignId), campaignId);
+    const payload = payloadFromForm(props.character, { ...form.value, name: form.value.name.trim() }, campaignId);
+    await characterStore.updateCharacter(payload, campaignId);
     onDialogOK();
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -323,5 +354,18 @@ async function save() {
     box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
     transform: translateY(-1px);
   }
+}
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+  flex-shrink: 0;
 }
 </style>
