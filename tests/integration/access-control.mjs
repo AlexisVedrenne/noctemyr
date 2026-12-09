@@ -54,7 +54,7 @@ async function connect(token, label) {
     .build();
   const events = [];
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
-    'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'StageSnapshot',
+    'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
@@ -178,6 +178,15 @@ await sleep(400);
 const pings = received(cGm, 'PingReceived');
 check('Ping: sender identity comes from the server', pings.some((p) => p.args[3] === 'player' && p.args[4] === player.user.id) && !pings.some((p) => p.args[3] === 'FAKE-NAME'));
 check('Ping: outsider ping is dropped', !pings.some((p) => p.args[3] === 'outsider' || p.args[3] === 'OUTSIDER'));
+
+// ---------- shared ruler: throttled while measuring, the clear always goes through ----------
+await tryInvoke(cPl, 'SendRuler', stageId, 0, 0, 100, 0, 'x', '#ff0000');
+await tryInvoke(cPl, 'SendRuler', stageId, 0, 0, 150, 0, 'x', '#ff0000');
+await tryInvoke(cPl, 'SendRuler', stageId, null, null, null, null, 'x', '#ff0000');
+await sleep(400);
+const rulers = received(cGm, 'RulerUpdated', (a) => a[1] === player.user.id);
+check('Ruler: updates sent faster than 12 Hz are dropped', rulers.filter((r) => r.args[4] !== null).length === 1);
+check('Ruler: clear right after a move still reaches the others', rulers.length >= 1 && rulers[rulers.length - 1].args[4] === null);
 
 // ---------- reconnect ----------
 await cPl.conn.stop();

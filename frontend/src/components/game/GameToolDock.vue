@@ -2,8 +2,10 @@
   <div class="tool-dock">
     <button
       class="tool-btn"
-      :class="{ 'tool-btn--active': !rulerMode && !drawingMode && !wallMode && !placingLight }"
+      :class="{ 'tool-btn--active': handActive }"
       type="button"
+      :aria-label="t('game.toolDock.handName')"
+      :aria-pressed="handActive"
       @click="emit('selectHand')"
     >
       <q-icon name="mdi-hand-back-left-outline" size="17px" />
@@ -13,6 +15,8 @@
       class="tool-btn"
       :class="{ 'tool-btn--active': rulerMode }"
       type="button"
+      :aria-label="t('game.toolDock.rulerName')"
+      :aria-pressed="!!rulerMode"
       @click="emit('toggleRuler')"
     >
       <q-icon name="mdi-ruler" size="17px" />
@@ -22,6 +26,8 @@
       class="tool-btn"
       :class="{ 'tool-btn--active': drawingMode }"
       type="button"
+      :aria-label="t('game.toolDock.drawName')"
+      :aria-pressed="!!drawingMode"
       @click="emit('toggleDrawing')"
     >
       <q-icon name="mdi-brush-outline" size="17px" />
@@ -36,6 +42,8 @@
         class="tool-btn"
         :class="{ 'tool-btn--active': expandedTool === 'walls' }"
         type="button"
+        :aria-label="t('game.toolDock.tooltipWalls')"
+        :aria-expanded="expandedTool === 'walls'"
         @click="toggleTool('walls')"
       >
         <q-icon name="mdi-home-city-outline" size="17px" />
@@ -163,6 +171,8 @@
         class="tool-btn"
         :class="{ 'tool-btn--active': expandedTool === 'lights' || placingLight }"
         type="button"
+        :aria-label="t('game.toolDock.tooltipLights')"
+        :aria-expanded="expandedTool === 'lights'"
         @click="toggleTool('lights')"
       >
         <q-icon name="mdi-lamp-outline" size="17px" />
@@ -203,7 +213,7 @@ import type { WallEditorMode, WallDto } from 'src/interfaces/api/map/wallDto';
 
 const { t } = useI18n();
 
-defineProps<{
+const props = defineProps<{
   isMJ: boolean;
   isPreparation: boolean;
   addingPortal: boolean;
@@ -238,6 +248,7 @@ const SOUND_PRESETS = computed(() => [
 ]);
 
 const expandedTool = ref<'walls' | 'lights' | null>(null);
+const handActive = computed(() => !props.rulerMode && !props.drawingMode && !props.wallMode && !props.placingLight);
 
 function toggleTool(tool: 'walls' | 'lights') {
   expandedTool.value = expandedTool.value === tool ? null : tool;

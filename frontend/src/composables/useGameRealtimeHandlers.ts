@@ -67,6 +67,8 @@ export function useGameRealtimeHandlers(
       conditionStore.removeDefinitionLocal(definitionId);
     },
     onPingReceived: (stageId, x, y, senderName, senderId) => {
+      // Our own ping is already shown (spawned locally when sent).
+      if (senderId === session.getUser()?.id) return;
       if (map.currentStage?.id !== stageId) return;
       spawnPing(x, y, senderName, senderId);
     },

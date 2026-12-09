@@ -16,6 +16,7 @@ export function useMicDetection() {
   let speaking = false;
   let savedOnSpeaking: (() => void) | null = null;
   let savedOnSilence: (() => void) | null = null;
+  let savedOnError: (() => void) | undefined;
 
   async function loadDevices(): Promise<void> {
     try {
@@ -24,9 +25,11 @@ export function useMicDetection() {
     } catch { /* no-op */ }
   }
 
-  async function enable(onSpeaking: () => void, onSilence: () => void): Promise<void> {
+  /** `onError`: microphone refused or missing (the toggle stays off). */
+  async function enable(onSpeaking: () => void, onSilence: () => void, onError?: () => void): Promise<void> {
     savedOnSpeaking = onSpeaking;
     savedOnSilence = onSilence;
+    savedOnError = onError;
     try {
       const audioConstraint: MediaTrackConstraints | boolean = selectedDeviceId.value
         ? { deviceId: { ideal: selectedDeviceId.value } }
@@ -49,7 +52,6 @@ export function useMicDetection() {
         if (rms > RMS_THRESHOLD) {
           if (!speaking) {
             speaking = true;
-            console.log('[Mic] speaking started, rms=', rms.toFixed(1));
             onSpeaking();
           }
           if (silenceTimer !== null) { clearTimeout(silenceTimer); silenceTimer = null; }
@@ -70,6 +72,7 @@ export function useMicDetection() {
       await loadDevices();
     } catch {
       micEnabled.value = false;
+      onError?.();
     }
   }
 
@@ -85,17 +88,17 @@ export function useMicDetection() {
     micEnabled.value = false;
   }
 
-  function toggle(onSpeaking: () => void, onSilence: () => void): void {
+  function toggle(onSpeaking: () => void, onSilence: () => void, onError?: () => void): void {
     if (micEnabled.value) disable(onSilence);
-    else void enable(onSpeaking, onSilence);
+    else void enable(onSpeaking, onSilence, onError);
   }
 
   async function setDevice(deviceId: string): Promise<void> {
     selectedDeviceId.value = deviceId;
     localStorage.setItem(LS_DEVICE_KEY, deviceId);
     if (micEnabled.value && savedOnSpeaking && savedOnSilence) {
-      disable();
-      await enable(savedOnSpeaking, savedOnSilence);
+      disable(savedOnSilence);
+      await enable(savedOnSpeaking, savedOnSilence, savedOnError);
     }
   }
 

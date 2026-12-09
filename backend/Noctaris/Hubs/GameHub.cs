@@ -284,9 +284,12 @@ namespace Noctaris.Hubs
 
         public async Task SendRuler(string stageId, float? fromX, float? fromY, float? toX, float? toY, string senderName, string senderColor)
         {
+            // ~12 Hz max while measuring; the clear (null coordinates) always goes through,
+            // otherwise the ruler would linger on the other screens.
+            var isClear = fromX is null || fromY is null || toX is null || toY is null;
             var now = Environment.TickCount64;
             var last = _lastRulerTick.GetOrAdd(Context.ConnectionId, 0L);
-            if (now - last < 80) return; // ~12 Hz max
+            if (!isClear && now - last < 80) return;
             _lastRulerTick[Context.ConnectionId] = now;
             if (await AuthorizeStageAsync(stageId) is null) return;
             var senderId = Context.UserIdentifier ?? "";

@@ -690,14 +690,13 @@ const { giveModeState, cancelGive } = useGiveMode();
 // Ruler + drawing tools (mutual exclusion watchers registered here)
 const {
   rulerMode, rulerColor, rulerSvgData, remoteRulerSvgData, setRemoteRuler,
-  startRuler, moveRuler, endRuler,
+  startRuler, moveRuler, endRuler, exitTool,
   drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
   spawnRemoteStroke, strokesSvgData, currentStrokeSvgPoints,
 } = useRuler(() => pan, () => scale.value, () => GRID_SIZE.value, () => currentUserId.value);
 
 function onSelectHand() {
-  rulerMode.value = false;
-  drawingMode.value = false;
+  exitTool();
   wallMode.value = null;
   placingLight.value = false;
 }
@@ -786,6 +785,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
     if (spawningTemplateId.value) { cancelSpawning(); return; }
     if (giveModeState.value) { cancelGive(); return; }
     if (placingPin.value) { cancelPlacingPin(); return; }
+    if (exitTool()) return;
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) handleSmartDeselect();
   },

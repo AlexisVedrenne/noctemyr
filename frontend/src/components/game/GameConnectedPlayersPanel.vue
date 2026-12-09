@@ -17,7 +17,15 @@
           {{ micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable') }}
         </q-tooltip>
       </button>
-      <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" class="q-ml-xs" />
+      <button
+        type="button"
+        class="collapse-btn"
+        :aria-label="$t('game.connectedPlayers.title')"
+        :aria-expanded="!collapsed"
+        @click.stop="collapsed = !collapsed"
+      >
+        <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" />
+      </button>
     </div>
 
     <transition name="panel-slide">
@@ -65,6 +73,9 @@
           <span
             class="connected-player__dot"
             :class="isConnected(player.id) ? 'connected-player__dot--on' : 'connected-player__dot--off'"
+            role="img"
+            :aria-label="isConnected(player.id) ? $t('game.connectedPlayers.online') : $t('game.connectedPlayers.offline')"
+            :title="isConnected(player.id) ? $t('game.connectedPlayers.online') : $t('game.connectedPlayers.offline')"
           />
         </div>
         <div v-if="players.length === 0" class="connected-player__empty">{{ $t('game.connectedPlayers.empty') }}</div>
@@ -159,6 +170,23 @@ function characterNameFor(userId: string | null | undefined): string {
   }
 }
 
+.collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover { background: rgba(255, 255, 255, 0.08); }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
+}
+
 .connected-players-panel__count {
   color: rgba(255, 255, 255, 0.65);
   font-weight: 400;
@@ -173,7 +201,7 @@ function characterNameFor(userId: string | null | undefined): string {
   border: none;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(165, 180, 252, 0.45);
+  color: #A5B4FC;
   cursor: pointer;
   transition: background 140ms, color 140ms;
   flex-shrink: 0;

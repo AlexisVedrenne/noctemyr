@@ -24,7 +24,7 @@
         font-family="Inter, sans-serif" font-size="14" font-weight="700"
         :fill="rulerColor"
         paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
-      >{{ rulerSvgData.cells.toFixed(1) }} c</text>
+      >{{ distanceLabel(rulerSvgData.cells) }}</text>
     </template>
 
     <!-- Remote rulers -->
@@ -46,9 +46,9 @@
         font-family="Inter, sans-serif" font-size="14" font-weight="700"
         :fill="r.senderColor"
         paint-order="stroke" stroke="#080814" stroke-width="3" stroke-linejoin="round"
-      >{{ r.cells.toFixed(1) }} c</text>
+      >{{ distanceLabel(r.cells) }}</text>
       <text
-        :x="r.midX" :y="r.midY + 6"
+        :x="r.midX" :y="r.midY - 28"
         text-anchor="middle"
         font-family="Inter, sans-serif" font-size="11" font-weight="600"
         :fill="r.senderColor"
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { RemoteRulerSvgData } from 'src/composables/useSharedRuler';
 
 export type LocalRulerSvgData = Omit<RemoteRulerSvgData, 'senderId' | 'senderName' | 'senderColor'>;
@@ -91,6 +92,16 @@ defineProps<{
   currentStrokeSvgPoints: string | null;
   strokesSvgData: { id: string; color: string; points: string }[];
 }>();
+
+const { t, locale } = useI18n();
+
+/** "5 cases", "4,5 cases", "1 case" in the page language (one decimal at most). */
+function distanceLabel(cells: number): string {
+  const rounded = Math.round(cells * 10) / 10;
+  const n = new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(rounded);
+  const one = locale.value === 'fr' ? rounded < 2 : rounded === 1;
+  return t(one ? 'game.ruler.cellsOne' : 'game.ruler.cellsMany', { n });
+}
 </script>
 
 <style scoped lang="scss">

@@ -138,7 +138,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
     }
 
     if (rulerMode.value && e.button === 0) {
-      startRuler(wx, wy);
+      startRuler(wx, wy, e.shiftKey);
       return;
     }
 
@@ -187,7 +187,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
       continueDrawing(wx, wy);
     }
 
-    moveRuler(wx, wy);
+    moveRuler(wx, wy, e.shiftKey);
 
     // Always update snap/preview on mouse move — Ctrl is only required for clicking/placing
     onWallMouseMove(wx, wy);

@@ -6,10 +6,14 @@ import session from 'src/plugin/localStorage';
 import { useSharedRuler } from 'src/composables/useSharedRuler';
 import { useDrawingTool } from 'src/composables/useDrawingTool';
 
+/** Interval between two ruler broadcasts: the hub drops anything sent less than 80 ms apart. */
+const RULER_SEND_MS = 90;
+
 /**
  * Measuring tools of the game page: local ruler (rendered + broadcast throttled), remote
  * rulers, and the ephemeral drawing tool. Ruler and drawing modes are mutually exclusive.
  * The page's pointer handlers call startRuler / moveRuler / endRuler.
+ * Ruler ends snap to the centre of a cell; Shift held = free measure.
  */
 export function useRuler(
   getPan: () => { x: number; y: number },
@@ -50,7 +54,12 @@ export function useRuler(
     if (v && drawingMode.value) drawingMode.value = false;
   });
 
-  let _lastRulerSend = 0;
+  /** Centre of the cell holding the point, or the point itself when `free`. */
+  function snap(wx: number, wy: number, free: boolean) {
+    if (free) return { x: wx, y: wy };
+    const g = getGridSize();
+    return { x: Math.floor(wx / g) * g + g / 2, y: Math.floor(wy / g) * g + g / 2 };
+  }
 
   const rulerSvgData = computed(() => {
     const s = rulerStart.value, e = rulerEnd.value;
@@ -72,46 +81,65 @@ export function useRuler(
     return { sx1, sy1, sx2, sy2, cells, stepDots, midX: (sx1 + sx2) / 2, midY: (sy1 + sy2) / 2 };
   });
 
-  function startRuler(wx: number, wy: number) {
-    rulerStart.value = { x: wx, y: wy };
+  // Broadcast: at most one send per RULER_SEND_MS, and the latest position always goes out.
+  let lastSend = 0;
+  let pendingSend: ReturnType<typeof setTimeout> | null = null;
+
+  function senderName() {
+    const user = session.getUser();
+    return user?.pseudo ?? user?.email ?? 'Anonyme';
   }
 
-  // Called on every pointer move: extends the ruler and broadcasts it (~25 Hz).
-  function moveRuler(wx: number, wy: number) {
-    if (rulerMode.value && rulerStart.value) {
-      rulerEnd.value = { x: wx, y: wy };
-      // Throttled broadcast (~25Hz)
-      const now = Date.now();
-      if (now - _lastRulerSend > 40) {
-        _lastRulerSend = now;
-        const stageId = map.currentStage?.id;
-        if (stageId) {
-          const user = session.getUser();
-          const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
-          void realtime.sendRuler(stageId, rulerStart.value.x, rulerStart.value.y, rulerEnd.value.x, rulerEnd.value.y, senderName, rulerColor.value);
-        }
-      }
-    }
+  function sendNow() {
+    pendingSend = null;
+    const stageId = map.currentStage?.id;
+    const s = rulerStart.value, e = rulerEnd.value;
+    if (!stageId || !s || !e) return;
+    lastSend = Date.now();
+    void realtime.sendRuler(stageId, s.x, s.y, e.x, e.y, senderName(), rulerColor.value);
   }
 
-  // Called on pointer up: broadcast a clear, then reset the local ruler.
+  function scheduleSend() {
+    const wait = RULER_SEND_MS - (Date.now() - lastSend);
+    if (wait <= 0) { sendNow(); return; }
+    if (pendingSend === null) pendingSend = setTimeout(sendNow, wait);
+  }
+
+  function startRuler(wx: number, wy: number, free = false) {
+    rulerStart.value = snap(wx, wy, free);
+  }
+
+  // Called on every pointer move: extends the ruler and broadcasts it.
+  function moveRuler(wx: number, wy: number, free = false) {
+    if (!rulerMode.value || !rulerStart.value) return;
+    const end = snap(wx, wy, free);
+    if (rulerEnd.value && rulerEnd.value.x === end.x && rulerEnd.value.y === end.y) return;
+    rulerEnd.value = end;
+    scheduleSend();
+  }
+
+  // Called on pointer up (and when leaving the tool): broadcast a clear, then reset the local ruler.
   function endRuler() {
-    if (rulerMode.value) {
-      // Broadcast clear before wiping local state
-      const stageId = map.currentStage?.id;
-      if (stageId) {
-        const user = session.getUser();
-        const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
-        void realtime.sendRuler(stageId, null, null, null, null, senderName, rulerColor.value);
-      }
-      rulerStart.value = null;
-      rulerEnd.value = null;
-    }
+    if (pendingSend !== null) { clearTimeout(pendingSend); pendingSend = null; }
+    if (!rulerStart.value) return;
+    const stageId = map.currentStage?.id;
+    if (stageId) void realtime.sendRuler(stageId, null, null, null, null, senderName(), rulerColor.value);
+    rulerStart.value = null;
+    rulerEnd.value = null;
+  }
+
+  /** Escape: leaves the ruler or the drawing tool (back to the hand). False when neither is on. */
+  function exitTool(): boolean {
+    if (!rulerMode.value && !drawingMode.value) return false;
+    endRuler();
+    rulerMode.value = false;
+    drawingMode.value = false;
+    return true;
   }
 
   return {
     rulerMode, rulerColor, rulerSvgData, remoteRulerSvgData, setRemoteRuler,
-    startRuler, moveRuler, endRuler,
+    startRuler, moveRuler, endRuler, exitTool,
     drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
     spawnRemoteStroke, strokesSvgData, currentStrokeSvgPoints,
   };
