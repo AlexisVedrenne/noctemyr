@@ -112,6 +112,14 @@ World
 
 ---
 
+### Personnages (demandes déc. 2026, après les correctifs F7)
+
+- [ ] **Réimporter un personnage d'une autre campagne du même univers** — tout personnage créé dans une campagne d'un univers peut être ajouté aux autres campagnes de cet univers (panneau Acteurs : « Importer depuis l'univers », liste des personnages des autres campagnes, filtrable). À trancher : copie indépendante (fiche, inventaire, images copiés) ou personnage partagé entre campagnes ; propriétaire gardé si le joueur est membre de la campagne cible ; dossier d'arrivée.
+
+- [ ] **Refonte du module des types de personnage** — aujourd'hui les types sont communs à toute l'instance et seul le super-admin les gère (un MJ sans type ne peut créer aucun personnage, cf. F7-3 de `documents/audit/audit-ux-game.md`). Cible : une **liste de types de base** (toujours présente, commune) + des **types propres à chaque compte**, que chaque utilisateur peut créer, modifier et supprimer. Le sélecteur de type d'un personnage propose la base + les types du MJ de la campagne. Implique : propriétaire sur `CharacterType` (migration), contrôle d'accès, écran de gestion côté compte, filtres du panneau Acteurs. Points à trancher avant de coder : qui gère la liste de base (super-admin ?), types d'un MJ visibles par ses co-MJ, sort des personnages quand un type personnel est supprimé.
+
+---
+
 ### Futur
 
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
