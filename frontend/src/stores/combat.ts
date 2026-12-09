@@ -3,7 +3,7 @@ import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDt
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { AddCombatParticipantDto } from 'src/interfaces/api/combat/addCombatParticipantDto';
 import type { UpdateCombatParticipantDto } from 'src/interfaces/api/combat/updateCombatParticipantDto';
-import type { JoinCombatDto } from 'src/interfaces/api/combat/joinCombatDto';
+import type { JoinCombatDto, JoinCombatResultDto, InitiativeRollDto } from 'src/interfaces/api/combat/joinCombatDto';
 import type { ApplyCombatHpDto } from 'src/interfaces/api/combat/applyCombatHpDto';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
@@ -116,16 +116,17 @@ export const CombatStore = defineStore('combat', {
       }
     },
 
-    async joinWithToken(campaignId: string, sessionId: string, dto: JoinCombatDto) {
-      try {
-        const { data } = await api.post(
-          `campaign/${campaignId}/combat/${sessionId}/join`,
-          dto,
-        );
-        this.session = data as CombatSessionDto;
-      } catch (error: unknown) {
-        handleApiError(error);
-      }
+    /**
+     * A token enters the fight; the server rolls its initiative and logs it to the chat. A refusal or
+     * a failure is thrown (the dialog shows it). Returns the roll.
+     */
+    async joinWithToken(campaignId: string, sessionId: string, dto: JoinCombatDto): Promise<InitiativeRollDto> {
+      const { data } = await api.post<JoinCombatResultDto>(
+        `campaign/${campaignId}/combat/${sessionId}/join`,
+        dto,
+      );
+      this.session = data.session;
+      return data.roll;
     },
 
     /** GM: new turn order (initiative untouched). Applied locally first, the server answer wins. */

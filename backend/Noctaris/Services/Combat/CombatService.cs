@@ -67,7 +67,7 @@ namespace Noctaris.Services.Combat
             return session is null ? null : _mapper.Map<CombatSessionDto>(session);
         }
 
-        public async Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, CreateCombatSessionDto dto, string clientId)
+        public async Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, string userPseudo, CreateCombatSessionDto dto, string clientId)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
 
@@ -77,6 +77,9 @@ namespace Noctaris.Services.Combat
             var existing = await _repo.FetchActiveByCampaignIdAsync(campaignId);
             if (existing != null)
                 throw new AppException("Un combat est déjà en cours pour cette campagne.", 409);
+
+            var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
+                ?? throw new AppException("Campagne introuvable.", 404);
 
             var session = new CombatSession
             {
@@ -91,6 +94,20 @@ namespace Noctaris.Services.Combat
             };
 
             var created = await _repo.CreateAsync(session);
+
+            // Automatic initiative: the players' tokens on the fight's level join at once, the server
+            // rolling for each. Manual: each player clicks "Roll initiative" (the server rolls too).
+            var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
+            if (settings.Combat.InitiativeMode == "auto" && dto.MapStageId is Guid fightStage)
+            {
+                var loaded = await _repo.FetchByIdAsync(created.Id) ?? created;
+                var gameSystem = _gameSystems.Get(campaign.GameSystemKey);
+                var playerTokens = (await _tokens.FetchAllTokenInStageAsync(fightStage)).Where(t => t.Character?.Owner != null);
+                foreach (var token in playerTokens)
+                    await AddTokenAsync(loaded, token, gameSystem, requestingUserId, userPseudo, clientId);
+                created = loaded;
+            }
+
             var result = _mapper.Map<CombatSessionDto>(created);
             await _realtime.BroadcastCombatStarted(campaignId, result, clientId);
             return result;
@@ -193,7 +210,11 @@ namespace Noctaris.Services.Combat
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, _mapper.Map<CombatSessionDto>(session), clientId);
         }
 
-        public async Task<CombatSessionDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, JoinCombatDto dto, string clientId)
+        /// <summary>
+        /// A token joins the fight. The server rolls its initiative (die + sheet bonus of the game system):
+        /// a client never chooses it. Returns the session and the roll, which is also logged to the chat.
+        /// </summary>
+        public async Task<JoinCombatResultDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, JoinCombatDto dto, string clientId)
         {
             var session = await _repo.FetchByIdAsync(sessionId);
             if (session is null || session.CampaignId != campaignId)
@@ -209,13 +230,37 @@ namespace Noctaris.Services.Combat
             // GM, or member owning the token while the campaign is Active.
             await _access.EnsureCanControlTokenAsync(token.Id, requestingUserId);
 
-            if (session.Participants.Any(p => p.TokenId == dto.TokenId))
+            var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
+                ?? throw new AppException("Campagne introuvable.", 404);
+            var roll = await AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), requestingUserId, userPseudo, clientId);
+
+            var updatedSession = _mapper.Map<CombatSessionDto>(session);
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);
+            return new JoinCombatResultDto { Session = updatedSession, Roll = roll };
+        }
+
+        /// <summary>
+        /// Adds a token to a loaded session with a server-rolled initiative, inserted in the turn order,
+        /// HP mirrored from its sheet (the game system's defaults for a sheet never saved). Players'
+        /// rolls are logged to everyone, other tokens' (NPCs, maybe unseen) to the GMs only.
+        /// </summary>
+        private async Task<InitiativeRollDto> AddTokenAsync(CombatSession session, Token token, IGameSystem gameSystem, Guid userId, string userPseudo, string clientId)
+        {
+            if (session.Participants.Any(p => p.TokenId == token.Id))
                 throw new AppException("Ce token participe déjà au combat.", 409);
+
+            var sheet = SheetOf(token, token.Character);
+            if (token.Character != null && string.IsNullOrWhiteSpace(sheet)) sheet = gameSystem.DefaultSheet();
+
+            var die = Math.Max(2, gameSystem.InitiativeDie);
+            var rolled = Random.Shared.Next(1, die + 1);
+            var bonus = gameSystem.GetInitiativeBonus(sheet);
+            var roll = new InitiativeRollDto { Die = die, Roll = rolled, Bonus = bonus, Total = rolled + bonus };
 
             // Before the first one (in the current order, which the GM may have rearranged) with a lower
             // initiative; ties go after. Orders are rewritten 0..n-1 around the new slot.
             var ordered = session.Participants.OrderBy(p => p.Order).ToList();
-            var insertPos = ordered.FindIndex(p => p.Initiative < dto.Initiative);
+            var insertPos = ordered.FindIndex(p => p.Initiative < roll.Total);
             if (insertPos < 0) insertPos = ordered.Count;
 
             // Shift the tracked entities (not raw SQL): the returned / broadcast session must carry
@@ -227,19 +272,17 @@ namespace Noctaris.Services.Combat
                 session.CurrentTurnIndex++;
 
             // HP mirror filled from the sheet: what clients that do not have the token loaded show.
-            var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
-                ?? throw new AppException("Campagne introuvable.", 404);
-            var sheet = SheetOf(token, token.Character);
-            var (currentHp, maxHp) = string.IsNullOrWhiteSpace(sheet) ? (0, 0) : _gameSystems.Get(campaign.GameSystemKey).GetHp(sheet);
+            var (currentHp, maxHp) = string.IsNullOrWhiteSpace(sheet) ? (0, 0) : gameSystem.GetHp(sheet);
+            var name = await ParticipantNameAsync(token);
 
             await _repo.JoinAsync(session, new CombatParticipant
             {
                 Id = Guid.NewGuid(),
-                CombatSessionId = sessionId,
-                TokenId = dto.TokenId,
+                CombatSessionId = session.Id,
+                TokenId = token.Id,
                 CharacterId = token.Character?.Id,
-                Name = token.Character?.Name ?? "Inconnu",
-                Initiative = dto.Initiative,
+                Name = name,
+                Initiative = roll.Total,
                 CurrentHp = currentHp,
                 MaxHp = maxHp,
                 HpVisible = true,
@@ -248,9 +291,28 @@ namespace Noctaris.Services.Combat
                 UpdatedAt = DateTime.UtcNow,
             });
 
-            var updatedSession = _mapper.Map<CombatSessionDto>(session);
-            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);
-            return updatedSession;
+            var detail = roll.Bonus == 0
+                ? $"d{roll.Die} : {roll.Roll}"
+                : $"d{roll.Die} : {roll.Roll} {(roll.Bonus > 0 ? "+" : "−")} {Math.Abs(roll.Bonus)}";
+            var gmOnly = token.Character?.Owner == null;
+            await _chat.PostCombatLogAsync(session.CampaignId, userId, userPseudo, $"Initiative de {name} : {roll.Total} ({detail})", gmOnly, clientId);
+            return roll;
+        }
+
+        /// <summary>
+        /// "Gobelin 2" when the character has several tokens on the level: same numbering as the map
+        /// (token ids in order, utils/tokenLabel.ts), so the list and the chat say which one.
+        /// </summary>
+        private async Task<string> ParticipantNameAsync(Token token)
+        {
+            var name = token.Character?.Name ?? "Inconnu";
+            if (token.Character == null) return name;
+            var ids = (await _tokens.FetchAllTokenInStageAsync(token.StageId))
+                .Where(t => t.Character?.Id == token.Character.Id)
+                .Select(t => t.Id.ToString())
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToList();
+            return ids.Count > 1 ? $"{name} {ids.IndexOf(token.Id.ToString()) + 1}" : name;
         }
 
         public async Task<CombatSessionDto> ReorderParticipantsAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, ReorderCombatParticipantsDto dto, string clientId)
@@ -326,6 +388,8 @@ namespace Noctaris.Services.Combat
                 Token? token = p.TokenId is Guid tokenId ? await _tokens.FetchTokenByIdAsync(tokenId) : null;
                 Character? character = token?.Character != null ? await _characters.FetchCharacterByIdAsync(token.Character.Id) : null;
                 var sheet = character == null ? null : SheetOf(token!, character);
+                // A sheet never saved still has the game system's HP (what the sheet shows).
+                if (character != null && string.IsNullOrWhiteSpace(sheet)) sheet = gameSystem.DefaultSheet();
 
                 if (character != null && !string.IsNullOrWhiteSpace(sheet))
                 {

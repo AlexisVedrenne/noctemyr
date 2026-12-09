@@ -50,7 +50,7 @@ const { t } = useI18n();
 const $t = t;
 
 const initiativeOptions = computed(() => [
-  { label: 'Auto', value: 'auto' },
+  { label: t('campaignSettings.combat.initiativeAuto'), value: 'auto' },
   { label: t('campaignSettings.combat.initiativeManual'), value: 'manual' },
 ]);
 </script>

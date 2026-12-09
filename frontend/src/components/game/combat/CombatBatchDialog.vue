@@ -2,13 +2,12 @@
   <q-dialog v-model="open" persistent>
     <div class="combat-dialog combat-dialog--batch">
       <div class="header-bar" />
-
       <div class="dialog-header">
         <div class="header-icon">
           <q-icon name="mdi-account-multiple-plus-outline" size="15px" />
         </div>
         <div class="header-title">{{ $t('game.combatPanel.batch.title') }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="open = false" />
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="$t('common.close')" @click="open = false" />
       </div>
 
       <div class="dialog-body">
@@ -16,6 +15,7 @@
           {{ $t('game.combatPanel.batch.allJoined') }}
         </div>
         <template v-else>
+          <div class="batch-hint">{{ $t('game.combatPanel.batch.hint') }}</div>
           <div class="batch-select-all">
             <q-checkbox
               dense dark
@@ -28,7 +28,6 @@
             />
           </div>
           <q-separator dark style="border-color: rgba(167,139,250,0.12); margin-bottom:6px" />
-
           <div class="batch-list">
             <div
               v-for="item in batchItems"
@@ -37,40 +36,34 @@
               :class="{ 'batch-row--selected': item.selected }"
               @click="item.selected = !item.selected"
             >
-              <q-checkbox dense dark v-model="item.selected" color="primary" @click.stop />
-
+              <q-checkbox dense dark v-model="item.selected" color="primary" :aria-label="item.label" @click.stop />
               <q-avatar size="30px" :color="avatarColor(item.token.character.name)">
                 <img
                   v-if="item.token.character.mediaFileId"
                   :src="mediaUrl(item.token.character.mediaFileId, true)"
+                  alt=""
                 />
                 <span v-else class="avatar-letter-sm">{{ item.token.character.name.charAt(0).toUpperCase() }}</span>
               </q-avatar>
-
-              <span class="col batch-name ellipsis">{{ item.token.character.name }}</span>
-
-              <div class="init-badge" :class="{ 'init-badge--active': item.selected }">
-                <q-icon name="mdi-dice-d20" size="10px" />
-                <span class="init-val">{{ item.initiative }}</span>
-              </div>
-              <q-btn
-                flat round dense size="xs"
-                icon="mdi-dice-multiple-outline" color="blue-grey-5"
-                @click.stop="rerollInitiative(item)"
-              >
-                <q-tooltip>{{ $t('game.combatPanel.batch.tooltipReroll') }}</q-tooltip>
-              </q-btn>
+              <span class="col batch-name ellipsis">{{ item.label }}</span>
             </div>
           </div>
         </template>
+
+        <div v-if="failures.length" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <div>
+            <div v-for="f in failures" :key="f">{{ f }}</div>
+          </div>
+        </div>
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" @click="open = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-cancel" @click="open = false">{{ $t('common.cancel') }}</button>
         <q-btn
           v-if="batchItems.length > 0"
           :label="$t('game.combatPanel.batch.addBtn', { count: batchSelectedCount })"
-          icon="mdi-plus"
+          icon="mdi-dice-d20"
           no-caps
           class="btn-submit"
           :disable="batchSelectedCount === 0 || batchLoading"
@@ -91,22 +84,24 @@ import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { avatarColor } from 'src/utils/avatarColor';
-import { useCombatRules } from 'src/composables/useCombatRules';
+import { tokenLabels } from 'src/utils/tokenLabel';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 
 const { t: $t } = useI18n();
 
-/** GM: add the stage's tokens not yet in the fight, each with a rolled initiative. */
+/** GM: bring the level's tokens not yet in the fight; the server rolls each one's initiative. */
 const props = defineProps<{ stageId: string | null }>();
 const open = defineModel<boolean>({ required: true });
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const tokenStore = TokenStore();
-const { rollInitiativeForToken } = useCombatRules();
 
-interface BatchItem { token: TokenDto; selected: boolean; initiative: number }
+interface BatchItem { token: TokenDto; label: string; selected: boolean }
 const batchItems = ref<BatchItem[]>([]);
 const batchLoading = ref(false);
+const failures = ref<string[]>([]);
 
 const batchSelectedCount = computed(() => batchItems.value.filter((i) => i.selected).length);
 const batchAllSelected = computed(() => batchItems.value.length > 0 && batchItems.value.every((i) => i.selected));
@@ -114,38 +109,42 @@ const batchSomeSelected = computed(() => batchItems.value.some((i) => i.selected
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
+  failures.value = [];
   const joinedTokenIds = new Set(
     (combatStore.session?.participants ?? []).map((p) => p.tokenId).filter(Boolean),
   );
-  batchItems.value = tokenStore.getTokensByStage(props.stageId)
+  const stageTokens = tokenStore.getTokensByStage(props.stageId);
+  const labels = tokenLabels(stageTokens);
+  batchItems.value = stageTokens
     .filter((t) => !joinedTokenIds.has(t.id))
-    .map((t) => ({ token: t, selected: true, initiative: rollInitiativeForToken(t) }));
+    .map((t) => ({ token: t, label: labels.get(t.id) ?? t.character.name, selected: true }));
 });
 
-function rerollInitiative(item: BatchItem) {
-  item.initiative = rollInitiativeForToken(item.token);
-}
+useEscapeToCancel(() => { if (open.value && !batchLoading.value) open.value = false; }, () => !!document.querySelector('.q-menu'));
 
 function toggleBatchAll(val: boolean) {
   batchItems.value.forEach((i) => { i.selected = val; });
 }
 
+/** One join per token (the server rolls and places each); refused ones stay listed with the reason. */
 async function onBatchJoin() {
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
   const selected = batchItems.value.filter((i) => i.selected);
   if (selected.length === 0) return;
   batchLoading.value = true;
+  failures.value = [];
+  const done = new Set<string>();
   try {
-    // Same path as a player joining: links the token (HP read from its sheet) and
-    // inserts by initiative; the server refuses a token already in the fight.
     for (const item of selected) {
-      await combatStore.joinWithToken(
-        campaignStore.currentCampaignId,
-        combatStore.session.id,
-        { tokenId: item.token.id, initiative: item.initiative },
-      );
+      try {
+        await combatStore.joinWithToken(campaignStore.currentCampaignId, combatStore.session.id, { tokenId: item.token.id });
+        done.add(item.token.id);
+      } catch (e: unknown) {
+        failures.value.push($t('game.combatPanel.batch.failed', { name: item.label, reason: apiErrorMessage(e) }));
+      }
     }
-    open.value = false;
+    batchItems.value = batchItems.value.filter((i) => !done.has(i.token.id));
+    if (failures.value.length === 0) open.value = false;
   } finally {
     batchLoading.value = false;
   }

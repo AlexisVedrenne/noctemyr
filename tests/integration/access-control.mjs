@@ -335,9 +335,11 @@ check('Combat start: player refused', is403(await st('POST', `/campaign/${camp.i
 check('Combat join with a foreign campaign token: GM refused', (await join(gm.token, camp.id, fight.id, fToken.id)) === 404);
 check('Combat join with NPC token: player refused', is403(await join(player.token, camp.id, fight.id, npcToken.id)));
 check('Combat join with own token: player allowed', (await join(player.token, camp.id, fight.id, pcToken.id)) === 200);
-const afterJoin = await must('POST', `/campaign/${camp.id}/combat/${fight.id}/join`, gm.token, { tokenId: npcToken.id, initiative: 20 });
-const orderOf = (tokenId) => afterJoin.participants.find((p) => p.tokenId === tokenId)?.order;
-check('Combat join response: orders shifted (higher initiative first, no duplicate)', orderOf(npcToken.id) === 0 && orderOf(pcToken.id) === 1);
+// The server rolls the initiative (a value sent is ignored): check the placement rule, not the values.
+const afterJoin = (await must('POST', `/campaign/${camp.id}/combat/${fight.id}/join`, gm.token, { tokenId: npcToken.id, initiative: 20 })).session;
+const byOrder = [...afterJoin.participants].sort((a, b) => a.order - b.order);
+check('Combat join response: orders 0..n-1, higher initiative first, no duplicate',
+  byOrder.map((p) => p.order).join('') === '01' && byOrder[0].initiative >= byOrder[1].initiative, JSON.stringify(byOrder.map((p) => [p.name, p.initiative, p.order])));
 check('Combat join twice with the same token: refused', (await join(player.token, camp.id, fight.id, pcToken.id)) === 409);
 check('Combat join through another campaign route: refused', [403, 404].includes(await join(player.token, fCamp.id, fight.id, pcToken.id)));
 check('Combat session of another campaign via own route: GM refused', (await st('POST', `/campaign/${camp.id}/combat/${fFight.id}/next-turn`, gm.token)) === 404);

@@ -17,6 +17,7 @@ namespace Noctaris.Repositories.TokenRepo
         {
             return await _context.Tokens
                 .Include(t => t.Character)
+                    .ThenInclude(c => c.Owner)
                 .SingleOrDefaultAsync(t => t.Id == tokenId && t.Stage.Map.Campaign.Id == campaignId);
         }
 

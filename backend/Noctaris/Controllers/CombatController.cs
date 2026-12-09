@@ -38,7 +38,8 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.StartSessionAsync(campaignId, userId, dto, clientId);
+            var pseudo = User.FindFirstValue(ClaimTypes.Name) ?? "Inconnu";
+            var result = await _combatService.StartSessionAsync(campaignId, userId, pseudo, dto, clientId);
             return StatusCode(201, result);
         }
 
@@ -83,7 +84,8 @@ namespace Noctaris.Controllers
         {
             var userId = GetUserId();
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.JoinWithTokenAsync(campaignId, sessionId, userId, dto, clientId);
+            var pseudo = User.FindFirstValue(ClaimTypes.Name) ?? "Inconnu";
+            var result = await _combatService.JoinWithTokenAsync(campaignId, sessionId, userId, pseudo, dto, clientId);
             return Ok(result);
         }
 

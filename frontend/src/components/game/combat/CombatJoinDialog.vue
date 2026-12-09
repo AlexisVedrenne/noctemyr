@@ -2,13 +2,12 @@
   <q-dialog v-model="open" persistent>
     <div class="combat-dialog combat-dialog--join">
       <div class="header-bar" />
-
       <div class="dialog-header">
         <div class="header-icon">
           <q-icon name="mdi-sword-cross" size="14px" />
         </div>
         <div class="header-title">{{ $t('game.combatPanel.join.title') }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="open = false" />
+        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="$t('common.close')" @click="open = false" />
       </div>
 
       <div class="dialog-body dialog-body--centered">
@@ -17,35 +16,50 @@
             <img
               v-if="token?.character.mediaFileId"
               :src="mediaUrl(token.character.mediaFileId, true)"
+              alt=""
             />
             <span v-else class="avatar-letter">{{ token?.character.name.charAt(0).toUpperCase() ?? '?' }}</span>
           </q-avatar>
-          <span class="join-token-name">{{ token?.character.name }}</span>
+          <span class="join-token-name">{{ name }}</span>
         </div>
 
-        <div class="dice-display">
-          <span class="die-type">d{{ joinRoll?.die ?? 20 }}</span>
-          <div v-if="joinRoll && joinRoll.bonus !== 0" class="dice-breakdown">
-            <span class="dice-part">{{ joinRoll.roll }}</span>
-            <span class="dice-op">{{ joinRoll.bonus > 0 ? '+' : '−' }}</span>
-            <span class="dice-part">{{ Math.abs(joinRoll.bonus) }}</span>
+        <div class="dice-display" role="status">
+          <span class="die-type">d{{ roll?.die ?? die }}</span>
+          <div v-if="roll && roll.bonus !== 0" class="dice-breakdown">
+            <span class="dice-part">{{ roll.roll }}</span>
+            <span class="dice-op">{{ roll.bonus > 0 ? '+' : '−' }}</span>
+            <span class="dice-part">{{ Math.abs(roll.bonus) }}</span>
             <span class="dice-op">=</span>
-            <span class="dice-result">{{ joinRoll.total }}</span>
+            <span class="dice-result">{{ roll.total }}</span>
           </div>
-          <span v-else class="dice-result">{{ joinRoll?.total ?? '—' }}</span>
+          <span v-else class="dice-result">{{ roll?.total ?? '?' }}</span>
           <span class="dice-label">{{ $t('game.combatPanel.join.initiativeLabel') }}</span>
+        </div>
+        <div v-if="!roll" class="join-hint">{{ $t('game.combatPanel.join.hint') }}</div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
       </div>
 
       <div class="dialog-footer">
-        <button class="btn-cancel" @click="open = false">{{ $t('common.cancel') }}</button>
+        <template v-if="!roll">
+          <button type="button" class="btn-cancel" @click="open = false">{{ $t('common.cancel') }}</button>
+          <q-btn
+            :label="$t('game.combatPanel.joinBtn')" icon="mdi-dice-d20"
+            no-caps
+            class="btn-submit"
+            :loading="joining"
+            @click="onJoinCombat"
+          />
+        </template>
         <q-btn
-          :label="$t('game.combatPanel.joinBtn')" icon="mdi-sword"
-          no-caps
+          v-else
+          :label="$t('game.combatPanel.join.close')"
+          no-caps autofocus
           class="btn-submit"
-          :disable="joiningCombat"
-          :loading="joiningCombat"
-          @click="onJoinCombat"
+          @click="open = false"
         />
       </div>
     </div>
@@ -54,45 +68,55 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
+import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { InitiativeRollDto } from 'src/interfaces/api/combat/joinCombatDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { avatarColor } from 'src/utils/avatarColor';
-import { tokenSheet } from 'src/game-systems/core/sheetAccess';
-import { useCombatRules, type InitiativeRoll } from 'src/composables/useCombatRules';
+import { tokenLabel } from 'src/utils/tokenLabel';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 
 const { t: $t } = useI18n();
 
-/** Join the fight with the selected token: the initiative is rolled when the dialog opens. */
+/** The selected token enters the fight: the server rolls its initiative, shown here once rolled. */
 const props = defineProps<{ token: TokenDto | null }>();
 const open = defineModel<boolean>({ required: true });
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
-const { rollInitiative } = useCombatRules();
+const tokenStore = TokenStore();
 
-const joinRoll = ref<InitiativeRoll | null>(null);
-const joiningCombat = ref(false);
+const roll = ref<InitiativeRollDto | null>(null);
+const error = ref('');
+const joining = ref(false);
+
+const name = computed(() => (props.token ? tokenLabel(props.token, tokenStore.getTokensByStage(props.token.stageId)) : ''));
+const die = computed(() => gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter?.getInitiativeDie?.() ?? 20);
 
 watch(open, (isOpen) => {
-  if (isOpen) joinRoll.value = rollInitiative(tokenSheet(props.token) ?? '');
+  if (!isOpen) return;
+  roll.value = null;
+  error.value = '';
 });
 
+useEscapeToCancel(() => { if (open.value && !joining.value) open.value = false; });
+
+/** Asks the server to roll; a refusal or a failure stays in the dialog. */
 async function onJoinCombat() {
-  if (!joinRoll.value || !props.token) return;
-  if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  joiningCombat.value = true;
+  if (!props.token || !campaignStore.currentCampaignId || !combatStore.session) return;
+  error.value = '';
+  joining.value = true;
   try {
-    await combatStore.joinWithToken(
-      campaignStore.currentCampaignId,
-      combatStore.session.id,
-      { tokenId: props.token.id, initiative: joinRoll.value.total },
-    );
-    open.value = false;
+    roll.value = await combatStore.joinWithToken(campaignStore.currentCampaignId, combatStore.session.id, { tokenId: props.token.id });
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
   } finally {
-    joiningCombat.value = false;
+    joining.value = false;
   }
 }
 </script>

@@ -33,6 +33,8 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 // Screen-space frames drawn over combat participants' tokens (active turn crown, target).
 const props = defineProps<{
   tokens: TokenDto[];
+  /** Tokens this user sees: a frame on a hidden token would give its place away. */
+  visibleTokenIds: Set<string>;
   pan: { x: number; y: number };
   scale: number;
   gridSize: number;
@@ -46,7 +48,7 @@ const combatTokenOverlays = computed(() => {
     .map((p, idx) => {
       if (!p.tokenId) return null;
       const token = props.tokens.find((t) => t.id === p.tokenId);
-      if (!token) return null;
+      if (!token || !props.visibleTokenIds.has(token.id)) return null;
       const wCells = token.character.tokenWidthCells ?? 1;
       const hCells = token.character.tokenHeightCells ?? 1;
       return {

@@ -52,6 +52,13 @@ namespace Noctaris.GameSystems
             return sheet?.Defense ?? 10;
         }
 
+        // d20 + Agilité, +2 with the "agile" talent (same rule as the front adapter).
+        public int GetInitiativeBonus(string? sheetData)
+        {
+            var sheet = string.IsNullOrWhiteSpace(sheetData) ? DefaultSheet() : JsonSerializer.Deserialize<SimpleJdrSheet>(sheetData, _jsonOptions) ?? DefaultSheet();
+            return sheet.Agilite + (sheet.Talent == "agile" ? 2 : 0);
+        }
+
         private static void ApplyPatch(SimpleJdrSheet target, SimpleJdrSheet patch, string patchJson)
         {
             var node = JsonNode.Parse(patchJson);

@@ -49,6 +49,15 @@ namespace Noctaris.GameSystems
             return sheet?.Defense ?? 8;
         }
 
+        // 1d6 + Instinct (same rule as the front adapter).
+        public int InitiativeDie => 6;
+
+        public int GetInitiativeBonus(string? sheetData)
+        {
+            if (string.IsNullOrWhiteSpace(sheetData)) return 0;
+            return JsonSerializer.Deserialize<LesCendresSheet>(sheetData, _readOpts)?.Instinct ?? 0;
+        }
+
         private static void ApplyPatch(LesCendresSheet target, string patchJson)
         {
             var node = JsonNode.Parse(patchJson);

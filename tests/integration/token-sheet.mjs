@@ -171,6 +171,30 @@ badForm.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'applicatio
 const badRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: badForm });
 check('Import: corrupt archive refused (400) without creating maps', badRes.status === 400 && (await must('GET', `/map/${camp.id}/all`, gm.token)).length === mapsAfter.length, `status ${badRes.status}`);
 
+// ---------- combat: server-rolled initiative, automatic mode, numbered names, default HP ----------
+{
+  const C = `/campaign/${camp.id}/combat`;
+  // initiativeMode "auto" (default): the players' tokens on the fight's level join at start.
+  const fight = await must('POST', C, gm.token, { mapStageId: stageId });
+  const pcPart = fight.participants.find((p) => p.tokenId === pcToken.id);
+  check('Combat auto: player token joined at start, NPC tokens did not', !!pcPart && !fight.participants.some((p) => p.characterId === goblin.id));
+  check('Combat: never-saved sheet read with the system defaults (20/20)', pcPart?.currentHp === 20 && pcPart?.maxHp === 20, JSON.stringify(pcPart));
+  check('Combat: player initiative rolled by the server (d20 + 0)', pcPart?.initiative >= 1 && pcPart?.initiative <= 20, String(pcPart?.initiative));
+  const gobs = await goblinTokens();
+  const target = gobs[gobs.length - 1];
+  const res = await must('POST', `${C}/${fight.id}/join`, gm.token, { tokenId: target.id, initiative: 999 });
+  const gp = res.session.participants.find((p) => p.tokenId === target.id);
+  check('Combat join: initiative sent by the client ignored, roll returned', gp.initiative !== 999 && res.roll.total === gp.initiative && res.roll.die === 20, JSON.stringify(res.roll));
+  const n = gobs.map((t) => t.id).sort().indexOf(target.id) + 1;
+  check('Combat join: name numbered like the map', gobs.length > 1 && gp.name === `Gobelin ${n}`, gp.name);
+  const hit = await must('POST', `${C}/${fight.id}/hp`, gm.token, { participantIds: [pcPart.id], amount: 3, kind: 'damage' });
+  check('Combat damage on a never-saved sheet: 20 -> 17', hit.participants.find((p) => p.id === pcPart.id)?.currentHp === 17);
+  const logs = (await must('GET', `/chat/campaign/${camp.id}`, player.token)).map((m) => m.content ?? '');
+  check('Initiative log: player roll public, NPC roll kept from players',
+    logs.some((c) => c.startsWith('Initiative de PC : ')) && !logs.some((c) => c.startsWith(`Initiative de ${gp.name} `)), JSON.stringify(logs.filter((c) => c.startsWith('Initiative'))));
+  await must('DELETE', `${C}/${fight.id}`, gm.token);
+}
+
 // ---------- per-token inventory (Character.TokensShareInventory / InventoryItem.TokenId) ----------
 {
   const bandit = (await must('POST', '/character', gm.token, { name: 'Bandit', type: { id: typeId }, campaign: { id: camp.id } }, GM_CLIENT)).dto;

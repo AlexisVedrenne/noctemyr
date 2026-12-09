@@ -9,17 +9,11 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { saveSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 
-export interface InitiativeRoll {
-  roll: number;
-  bonus: number;
-  total: number;
-  die: number;
-}
-
 /**
- * Game-system rules used by the combat tracker: initiative rolls and participant HP.
+ * Game-system rules used by the combat tracker: participant HP (initiative is rolled by the server).
  * HP of a participant with a token come from the sheet (the token's own sheet when the
- * character is not linked); the participant's HP only back entries without token.
+ * character is not linked, the system's defaults for a sheet never saved); the participant's HP
+ * only back entries without token.
  */
 export function useCombatRules() {
   const combatStore = CombatStore();
@@ -31,18 +25,6 @@ export function useCombatRules() {
     return gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
   }
 
-  function rollInitiative(sheetData = ''): InitiativeRoll {
-    const adapter = getAdapter();
-    const die = adapter?.getInitiativeDie?.() ?? 20;
-    const roll = Math.floor(Math.random() * die) + 1;
-    const bonus = adapter?.getInitiativeBonus(sheetData) ?? 0;
-    return { roll, bonus, total: roll + bonus, die };
-  }
-
-  function rollInitiativeForToken(token: TokenDto): number {
-    return rollInitiative(tokenSheet(token) ?? '').total;
-  }
-
   function participantToken(p: CombatParticipantDto): TokenDto | null {
     if (!p.tokenId) return null;
     return tokenStore.allTokens.find((t) => t.id === p.tokenId) ?? null;
@@ -51,7 +33,7 @@ export function useCombatRules() {
   /** HP read from the sheet (max derived by the game system, not editable here). */
   function isSheetBacked(p: CombatParticipantDto): boolean {
     const token = participantToken(p);
-    return !!(token?.character && tokenSheet(token) && getAdapter());
+    return !!(token?.character && getAdapter());
   }
 
   function participantHp(p: CombatParticipantDto): { current: number; max: number } {
@@ -97,5 +79,5 @@ export function useCombatRules() {
     return combatStore.applyHp(campaignStore.currentCampaignId, combatStore.session.id, { participantIds, amount, kind });
   }
 
-  return { rollInitiative, rollInitiativeForToken, isSheetBacked, participantHp, setParticipantHp, canEditHp, applyHp };
+  return { isSheetBacked, participantHp, setParticipantHp, canEditHp, applyHp };
 }

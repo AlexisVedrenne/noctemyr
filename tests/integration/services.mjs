@@ -556,8 +556,11 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('PUT', `/character/${joiner.id}/sheet`, gm.token, { pvCurrent: 7 });
   await must('POST', `/token/${joiner.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
   const joinTok = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === joiner.id);
-  s = await must('POST', `${CB}/${fr.id}/join`, gm.token, { tokenId: joinTok.id, initiative: 15 });
-  check('Combat join: placed before the first lower initiative, orders 0..n-1', namesInOrder(s) === 'SvJoinerXQ' && orders(s) === '012' && turnOf(s) === 'X', `${namesInOrder(s)} ${orders(s)} ${turnOf(s)}`);
+  // The server rolls (1..20 here): before X (10) when higher, else after Q (the order is X, Q).
+  const joinedRes = await must('POST', `${CB}/${fr.id}/join`, gm.token, { tokenId: joinTok.id, initiative: 15 });
+  s = joinedRes.session;
+  const expectedOrder = joinedRes.roll.total > 10 ? 'SvJoinerXQ' : 'XQSvJoiner';
+  check('Combat join: placed before the first lower initiative, orders 0..n-1', namesInOrder(s) === expectedOrder && orders(s) === '012' && turnOf(s) === 'X', `${joinedRes.roll.total} ${namesInOrder(s)} ${orders(s)} ${turnOf(s)}`);
   const jp = s.participants.find((p) => p.characterId === joiner.id);
   check('Combat join: HP mirror filled from the sheet', jp.currentHp === 7 && jp.maxHp > 0, `${jp.currentHp}/${jp.maxHp}`);
   await must('DELETE', `${CB}/${fr.id}`, gm.token);

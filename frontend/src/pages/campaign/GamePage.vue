@@ -178,7 +178,7 @@
         </div>
       </GameMapStage>
 
-      <GameCombatOverlays :tokens="tokens" :pan="pan" :scale="scale" :gridSize="GRID_SIZE" />
+      <GameCombatOverlays :tokens="tokens" :visibleTokenIds="visibleTokenIds" :pan="pan" :scale="scale" :gridSize="GRID_SIZE" />
 
       <!-- Spawn point marker — preparation only -->
       <div

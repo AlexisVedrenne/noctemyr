@@ -19,6 +19,7 @@
     <q-checkbox
       v-if="canEdit"
       :model-value="selected"
+      :aria-label="$t('game.combatPanel.selectName', { name: p.name })"
       dense size="xs" color="primary" class="select-col"
       @update:model-value="emit('toggle-select', p.id)"
       @click.stop
@@ -54,12 +55,28 @@
         class="hp-text row items-center justify-center q-gutter-xs no-wrap"
       >
         <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" color="red-4"
+          :aria-label="$t('game.combatPanel.hpLess', { name: p.name })"
           @click="applyHp([p.id], 1, 'damage')" :disable="participantHp(p).current <= 0" />
-        <span class="hp-val" :class="canEdit ? 'cursor-pointer' : ''" @click="canEdit && emit('edit-hp', p)">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
+        <button
+          v-if="canEdit"
+          type="button"
+          class="hp-val hp-val-btn"
+          :aria-label="$t('game.combatPanel.hpOf', { name: p.name, current: participantHp(p).current, max: participantHp(p).max })"
+          @click="emit('edit-hp', p)"
+        >{{ participantHp(p).current }}/{{ participantHp(p).max }}</button>
+        <span v-else class="hp-val">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
         <q-btn v-if="canEdit" flat round dense size="xs" icon="add" color="green-4"
+          :aria-label="$t('game.combatPanel.hpMore', { name: p.name })"
           @click="applyHp([p.id], 1, 'heal')" :disable="participantHp(p).current >= participantHp(p).max" />
       </div>
-      <div v-else class="hp-text text-center hp-val" :class="canEdit ? 'cursor-pointer' : ''" @click="canEdit && emit('edit-hp', p)">—</div>
+      <button
+        v-else-if="canEdit"
+        type="button"
+        class="hp-text text-center hp-val hp-val-btn"
+        :aria-label="$t('game.combatPanel.hp.title', { name: p.name })"
+        @click="emit('edit-hp', p)"
+      >—</button>
+      <div v-else class="hp-text text-center hp-val">—</div>
     </div>
 
     <!-- Target button -->
@@ -67,6 +84,7 @@
       flat round dense size="xs"
       :icon="combatStore.targetParticipantId === p.id ? 'mdi-target' : 'mdi-target-variant'"
       :color="combatStore.targetParticipantId === p.id ? 'red-4' : 'blue-grey-6'"
+      :aria-label="combatStore.targetParticipantId === p.id ? $t('game.combatPanel.untargetName', { name: p.name }) : $t('game.combatPanel.targetName', { name: p.name })"
       @click.stop="combatStore.setTarget(combatStore.targetParticipantId === p.id ? null : p.id)"
     >
       <q-tooltip>{{ combatStore.targetParticipantId === p.id ? $t('game.combatPanel.tooltipUntarget') : $t('game.combatPanel.tooltipTarget') }}</q-tooltip>
@@ -74,7 +92,7 @@
 
     <!-- MJ controls -->
     <div v-if="isMJ" class="mj-col">
-      <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" @click.stop="onRemove">
+      <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" :aria-label="$t('game.combatPanel.removeName', { name: p.name })" @click.stop="onRemove">
         <q-tooltip>{{ $t('game.combatPanel.tooltipRemove') }}</q-tooltip>
       </q-btn>
     </div>
@@ -91,6 +109,8 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { avatarColor } from 'src/utils/avatarColor';
 import { useCombatRules } from 'src/composables/useCombatRules';
+import { Dialog } from 'quasar';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
 const { t: $t } = useI18n();
 
@@ -130,9 +150,19 @@ function hpBarStyle(participant: CombatParticipantDto) {
   return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
 }
 
-async function onRemove() {
-  if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  await combatStore.removeParticipant(campaignStore.currentCampaignId, combatStore.session.id, p.value.id);
+// Confirmed first: the participant's initiative is lost (it would have to roll again).
+function onRemove() {
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: $t('game.combatPanel.removeDialog.title'),
+      message: $t('game.combatPanel.removeDialog.msg', { name: p.value.name }),
+      confirmLabel: $t('game.combatPanel.removeDialog.confirmBtn'),
+    },
+  }).onOk(() => {
+    if (!campaignStore.currentCampaignId || !combatStore.session) return;
+    void combatStore.removeParticipant(campaignStore.currentCampaignId, combatStore.session.id, p.value.id);
+  });
 }
 </script>
 
@@ -229,5 +259,17 @@ async function onRemove() {
   font-size: 0.82rem;
   font-weight: 700;
   color: #f0e4d2;
+}
+.hp-val-btn {
+  border: none;
+  background: transparent;
+  font: inherit;
+  padding: 0 2px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.hp-val-btn:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 1px;
 }
 </style>

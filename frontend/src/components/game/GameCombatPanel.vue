@@ -14,6 +14,7 @@
           v-if="stageId"
           dense flat round size="sm"
           icon="group_add" color="primary"
+          :aria-label="$t('game.combatPanel.tooltipAddParticipants')"
           @click="batchDialogOpen = true"
         >
           <q-tooltip>{{ $t('game.combatPanel.tooltipAddParticipants') }}</q-tooltip>
@@ -21,6 +22,7 @@
         <q-btn
           dense flat round size="sm"
           icon="skip_next" color="amber-4"
+          :aria-label="$t('game.combatPanel.tooltipNextTurn')"
           :loading="combatStore.loading"
           @click="onNextTurn"
         >
@@ -29,6 +31,7 @@
         <q-btn
           dense flat round size="sm"
           icon="stop_circle" color="red-4"
+          :aria-label="$t('game.combatPanel.tooltipEndCombat')"
           :loading="combatStore.loading"
           @click="onEndCombat"
         >
@@ -71,7 +74,7 @@
           />
           <span v-else class="avatar-letter-sm">{{ selectedToken.character.name.charAt(0).toUpperCase() }}</span>
         </q-avatar>
-        <span class="col join-strip-name ellipsis">{{ selectedToken.character.name }}</span>
+        <span class="col join-strip-name ellipsis">{{ selectedTokenName }}</span>
         <q-btn
           dense no-caps unelevated size="sm"
           icon="mdi-dice-d20" :label="$t('game.combatPanel.joinBtn')"
@@ -83,7 +86,7 @@
       <!-- Already joined badge -->
       <div v-else-if="selectedToken && tokenAlreadyJoined" class="joined-badge">
         <q-icon name="mdi-check-circle-outline" color="green-4" size="14px" />
-        <span class="joined-text">{{ $t('game.combatPanel.alreadyJoined', { name: selectedToken.character.name }) }}</span>
+        <span class="joined-text">{{ $t('game.combatPanel.alreadyJoined', { name: selectedTokenName }) }}</span>
       </div>
 
       <!-- Grouped damage / heal on the ticked participants -->
@@ -94,7 +97,7 @@
           :label="$t('game.combatPanel.hp.groupBtn')"
           @click="openHpDialogForSelection"
         />
-        <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-4" @click="selectedIds = []">
+        <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-4" :aria-label="$t('game.combatPanel.hp.clearSelection')" @click="selectedIds = []">
           <q-tooltip>{{ $t('game.combatPanel.hp.clearSelection') }}</q-tooltip>
         </q-btn>
       </div>
@@ -153,6 +156,7 @@ import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParti
 import dialog from 'src/plugin/dialog';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { avatarColor } from 'src/utils/avatarColor';
+import { tokenLabel } from 'src/utils/tokenLabel';
 import CombatParticipantRow from './combat/CombatParticipantRow.vue';
 import CombatBatchDialog from './combat/CombatBatchDialog.vue';
 import CombatJoinDialog from './combat/CombatJoinDialog.vue';
@@ -178,6 +182,11 @@ const selectedToken = computed(() => {
   if (!stageId || !tokenId) return null;
   return tokenStore.getTokensByStage(stageId).find((t) => t.id === tokenId) ?? null;
 });
+
+// "Gobelin 2": same name as on the map and in the participants list.
+const selectedTokenName = computed(() => (selectedToken.value
+  ? tokenLabel(selectedToken.value, tokenStore.getTokensByStage(selectedToken.value.stageId))
+  : ''));
 
 const tokenAlreadyJoined = computed(() => {
   if (!selectedToken.value || !combatStore.session) return false;
@@ -268,9 +277,10 @@ function onDragEnd() {
 }
 
 // Combat actions (MJ)
+// The fight takes place on the GM's level: in automatic initiative, the players' tokens there join at once.
 async function onStartCombat() {
   if (!campaignStore.currentCampaignId) return;
-  await combatStore.startSession(campaignStore.currentCampaignId);
+  await combatStore.startSession(campaignStore.currentCampaignId, props.stageId ?? undefined);
 }
 
 function onEndCombat() {

@@ -32,6 +32,15 @@ namespace Noctaris.GameSystems
             return (Read("pvCurrent"), Read("pvMax"));
         }
 
+        /// <summary>Sheet of a character never saved: the system's defaults (what the sheet shows).</summary>
+        string DefaultSheet() => ComputeSheet(null, "{}");
+
+        /// <summary>Initiative die (d20 unless the system says otherwise). Front mirror: adapter getInitiativeDie.</summary>
+        int InitiativeDie => 20;
+
+        /// <summary>Initiative bonus read from a sheet. Front mirror: adapter getInitiativeBonus.</summary>
+        int GetInitiativeBonus(string? sheetData) => 0;
+
         /// <summary>Sheet patch setting the current HP (ComputeSheet clamps it). Front mirror: adapter getHpPatch.</summary>
         string GetHpPatch(int current) => JsonSerializer.Serialize(new Dictionary<string, int> { ["pvCurrent"] = current });
     }
