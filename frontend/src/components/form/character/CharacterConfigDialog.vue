@@ -102,6 +102,7 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
+import { InventoryStore } from 'src/stores/inventory';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -124,6 +125,7 @@ const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginC
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
+const inventoryStore = InventoryStore();
 
 const tab = ref<CharacterConfigTab>('general');
 const form = ref(formFromCharacter(props.character));
@@ -166,8 +168,12 @@ function selectFile(mediaFileId: string) {
 // Escape closes the dialog, unless something opened from it has the key (list, colour picker,
 // sheet, media picker, confirmation).
 useEscapeToCancel(
-  () => { if (!loading.value) onDialogCancel(); },
-  () => confirming.value || sheetOpen.value || pickerOpen.value || !!document.querySelector('.q-menu'),
+  () => {
+    // The sheet opened from here closes first.
+    if (sheetOpen.value) { sheetOpen.value = false; return; }
+    if (!loading.value) onDialogCancel();
+  },
+  () => confirming.value || pickerOpen.value || !!document.querySelector('.q-menu'),
 );
 
 async function submit() {
@@ -177,21 +183,30 @@ async function submit() {
     error.value = t('character.configDialog.general.nameRequired');
     return;
   }
-  // Non lié → lié : les fiches propres des tokens vont être écrasées par celle du perso.
-  const relinking = form.value.tokensShareSheet && props.character.tokensShareSheet === false;
-  if (relinking) {
+  // Non lié → lié : les fiches propres des tokens vont être écrasées par celle du perso ;
+  // les inventaires propres des tokens rejoignent celui du perso.
+  const relinkingSheet = form.value.tokensShareSheet && props.character.tokensShareSheet === false;
+  const relinkingInventory = form.value.tokensShareInventory && props.character.tokensShareInventory === false;
+  const steps = [
+    ...(relinkingSheet ? [['shareSheetConfirmTitle', 'shareSheetConfirmMsg', 'shareSheetConfirmOk']] : []),
+    ...(relinkingInventory ? [['shareInventoryConfirmTitle', 'shareInventoryConfirmMsg', 'shareInventoryConfirmOk']] : []),
+  ];
+  const ask = (i: number) => {
+    const step = steps[i];
+    if (!step) { confirming.value = false; void save(); return; }
+    const [title, msg, ok] = step as [string, string, string];
     confirming.value = true;
     dialog.showDialog(
-      t('character.configDialog.general.shareSheetConfirmTitle'),
-      t('character.configDialog.general.shareSheetConfirmMsg'),
-      t('character.configDialog.general.shareSheetConfirmOk'),
-      () => { confirming.value = false; return save(); },
+      t(`character.configDialog.general.${title}`),
+      t(`character.configDialog.general.${msg}`),
+      t(`character.configDialog.general.${ok}`),
+      () => ask(i + 1),
       undefined,
       t('common.cancel'),
       () => { confirming.value = false; },
     );
-    return;
-  }
+  };
+  if (steps.length) { ask(0); return; }
   await save();
 }
 
@@ -203,6 +218,10 @@ async function save() {
     const campaignId = campaignStore.currentCampaignId as string;
     const payload = payloadFromForm(props.character, { ...form.value, name: form.value.name.trim() }, campaignId);
     await characterStore.updateCharacter(payload, campaignId);
+    // Inventories of this character now live elsewhere (tokens / character): reload when shown.
+    if (form.value.tokensShareInventory !== (props.character.tokensShareInventory ?? true)) {
+      inventoryStore.forgetCharacter(props.character.id);
+    }
     onDialogOK();
   } catch (e: unknown) {
     error.value = apiErrorMessage(e);

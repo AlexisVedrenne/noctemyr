@@ -98,6 +98,12 @@
     </div>
 
     <div class="field-group">
+      <div class="field-label">{{ t('character.configDialog.general.shareInventoryLabel') }}</div>
+      <div class="field-desc">{{ t('character.configDialog.general.shareInventoryDesc') }}</div>
+      <q-toggle v-model="form.tokensShareInventory" dark color="primary" :label="t('character.configDialog.general.shareInventoryToggle')" class="q-mt-sm" />
+    </div>
+
+    <div class="field-group">
       <div class="field-label">{{ t('character.configDialog.general.ownerLabel') }}</div>
       <div class="field-desc">{{ t('character.configDialog.general.ownerDesc') }}</div>
       <q-select

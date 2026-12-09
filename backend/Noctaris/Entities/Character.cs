@@ -61,6 +61,11 @@ namespace Noctaris.Entities
         // false = chaque token reçoit sa propre copie à la création (Token.SheetData) — ex. 5 gobelins, 5 fiches.
         public bool TokensShareSheet { get; set; } = true;
 
+        // true  = tous les tokens utilisent l'inventaire du personnage (InventoryItem.TokenId null).
+        // false = chaque token a son propre inventaire, copié à la création depuis celui du personnage
+        //         (qui sert alors de modèle) — ex. 5 gobelins, 5 sacs.
+        public bool TokensShareInventory { get; set; } = true;
+
         // Métadonnées
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

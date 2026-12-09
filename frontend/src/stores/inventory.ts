@@ -5,139 +5,151 @@ import type {
   GiveInventoryItemDto,
 } from 'src/interfaces/api/inventory/inventoryItemDto';
 import { api } from 'src/boot/axios';
-import axios from 'axios';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
+import { apiErrorMessage } from 'src/plugin/apiError';
+
+/**
+ * Which inventory: a character's, or one token's own (`tokenId`) when the character's tokens do not
+ * share one (`tokensShareInventory: false`). Build it with `inventoryRef`.
+ */
+export interface InventoryRef {
+  characterId: string;
+  tokenId?: string | null;
+}
+
+/** Inventory used by a token (or by the character when there is no token). */
+export function inventoryRef(
+  character: { id: string; tokensShareInventory?: boolean | null | undefined },
+  token?: { id: string } | null,
+): InventoryRef {
+  return { characterId: character.id, tokenId: token && character.tokensShareInventory === false ? token.id : null };
+}
+
+/** Store key of an inventory. */
+export function inventoryKey(ref: InventoryRef): string {
+  return ref.tokenId ? `t:${ref.tokenId}` : ref.characterId;
+}
+
+const keyOfItem = (item: InventoryItemDto) => (item.tokenId ? `t:${item.tokenId}` : item.characterId);
+const params = (ref: InventoryRef) => (ref.tokenId ? { tokenId: ref.tokenId } : undefined);
 
 export const InventoryStore = defineStore('inventory', {
   state: () => ({
-    // characterId → items
+    // inventoryKey → items
     items: {} as Record<string, InventoryItemDto[]>,
   }),
 
   actions: {
-    async fetchInventory(characterId: string) {
+    async fetchInventory(ref: InventoryRef) {
       try {
-        const { data } = await api.get(`character/${characterId}/inventory`);
-        this.items[characterId] = data as InventoryItemDto[];
+        const { data } = await api.get<InventoryItemDto[]>(`character/${ref.characterId}/inventory`, { params: params(ref) });
+        this.items[inventoryKey(ref)] = data;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('notify.inventory.loadError'));
-        }
+        notify.errorNotify(apiErrorMessage(error) || t('notify.inventory.loadError'));
       }
     },
 
-    async addItem(characterId: string, dto: CreateInventoryItemDto): Promise<InventoryItemDto | null> {
-      try {
-        const { data } = await api.post(`character/${characterId}/inventory`, dto);
-        const item = data.item as InventoryItemDto;
-        if (!this.items[characterId]) this.items[characterId] = [];
-        this.items[characterId].push(item);
-        notify.doneNotify(t('notify.inventory.added'));
-        return item;
-      } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
-        return null;
+    /** Drops every loaded inventory of a character (its sharing mode changed): reloaded on next view. */
+    forgetCharacter(characterId: string) {
+      for (const [key, list] of Object.entries(this.items)) {
+        if (key === characterId || list.some((i) => i.characterId === characterId)) delete this.items[key];
       }
     },
 
-    async updateItem(
-      characterId: string,
-      itemId: string,
-      dto: CreateInventoryItemDto,
-    ): Promise<void> {
+    /** Adds an item; a refusal or a failure is thrown (the dialog shows it and keeps the input). */
+    async addItem(ref: InventoryRef, dto: CreateInventoryItemDto): Promise<InventoryItemDto> {
+      const { data } = await api.post<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory`, dto, { params: params(ref) });
+      this.upsert(data.item);
+      notify.doneNotify(t('notify.inventory.added'));
+      return data.item;
+    },
+
+    /** Saves an item; a failure is shown and the inventory reloaded. */
+    async updateItem(ref: InventoryRef, itemId: string, dto: CreateInventoryItemDto): Promise<boolean> {
       try {
-        const { data } = await api.put(`character/${characterId}/inventory/${itemId}`, dto);
-        const updated = data.item as InventoryItemDto;
-        const idx = (this.items[characterId] ?? []).findIndex((i) => i.id === itemId);
-        if (idx !== -1) this.items[characterId]![idx] = updated;
-        notify.doneNotify(t('notify.inventory.updated'));
+        const { data } = await api.put<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory/${itemId}`, dto);
+        this.upsert(data.item);
+        return true;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
+        await this.fetchInventory(ref);
+        return false;
       }
     },
 
-    async deleteItem(characterId: string, itemId: string): Promise<void> {
+    async deleteItem(ref: InventoryRef, itemId: string): Promise<boolean> {
       try {
-        await api.delete(`character/${characterId}/inventory/${itemId}`);
-        this.items[characterId] = (this.items[characterId] ?? []).filter((i) => i.id !== itemId);
+        await api.delete(`character/${ref.characterId}/inventory/${itemId}`);
+        this.removeEverywhere(itemId);
         notify.doneNotify(t('notify.inventory.deleted'));
+        return true;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
+        await this.fetchInventory(ref);
+        return false;
       }
     },
 
-    async pickupPin(characterId: string, pinId: string): Promise<InventoryItemDto | null> {
+    async pickupPin(ref: InventoryRef, pinId: string): Promise<InventoryItemDto | null> {
       try {
-        const { data } = await api.post(`character/${characterId}/inventory/pickup/${pinId}`);
-        const item = data.item as InventoryItemDto;
-        if (!this.items[characterId]) this.items[characterId] = [];
-        if (!this.items[characterId].find((i) => i.id === item.id)) {
-          this.items[characterId].push(item);
-        }
+        const { data } = await api.post<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory/pickup/${pinId}`, undefined, { params: params(ref) });
+        this.upsert(data.item);
         notify.doneNotify(t('notify.inventory.pickedUp'));
-        return item;
+        return data.item;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
         return null;
       }
     },
 
-    async giveItem(characterId: string, itemId: string, dto: GiveInventoryItemDto): Promise<void> {
+    /**
+     * Gives all or part of a stack to another inventory. The server may join an identical item
+     * there, so both inventories are reloaded if they are on screen. Returns false on failure.
+     */
+    async giveItem(ref: InventoryRef, itemId: string, dto: GiveInventoryItemDto, target: InventoryRef): Promise<boolean> {
       try {
-        const { data } = await api.post(
-          `character/${characterId}/inventory/${itemId}/give`,
-          dto,
-        );
-        const given = data.item as InventoryItemDto;
-        // Remove from source character
-        this.items[characterId] = (this.items[characterId] ?? []).filter((i) => i.id !== itemId);
-        // Add to target character if already loaded
-        const targetId = dto.targetCharacterId;
-        if (this.items[targetId]) {
-          this.items[targetId].push(given);
-        }
+        await api.post(`character/${ref.characterId}/inventory/${itemId}/give`, dto);
         notify.doneNotify(t('notify.inventory.given'));
+        return true;
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-          notify.errorNotify(error.response?.data?.message ?? t('errors.generic'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
+        return false;
+      } finally {
+        await this.fetchInventory(ref);
+        if (this.items[inventoryKey(target)]) await this.fetchInventory(target);
       }
     },
 
-    // Called by SignalR handlers
-    realtimeItemAdded(characterId: string, item: InventoryItemDto) {
-      if (!this.items[characterId]) this.items[characterId] = [];
-      if (!this.items[characterId].find((i) => i.id === item.id)) {
-        this.items[characterId].push(item);
+    upsert(item: InventoryItemDto) {
+      const key = keyOfItem(item);
+      const list = this.items[key];
+      if (!list) return;
+      const idx = list.findIndex((i) => i.id === item.id);
+      if (idx === -1) list.push(item);
+      else list[idx] = item;
+    },
+
+    removeEverywhere(itemId: string) {
+      for (const key of Object.keys(this.items)) {
+        const list = this.items[key]!;
+        if (list.some((i) => i.id === itemId)) this.items[key] = list.filter((i) => i.id !== itemId);
       }
     },
-    realtimeItemUpdated(characterId: string, item: InventoryItemDto) {
-      if (!this.items[characterId]) return;
-      const idx = this.items[characterId].findIndex((i) => i.id === item.id);
-      if (idx !== -1) this.items[characterId][idx] = item;
+
+    // Called by SignalR handlers (an item given is sent as removed + added / updated).
+    realtimeItemAdded(item: InventoryItemDto) {
+      this.upsert(item);
     },
-    realtimeItemRemoved(characterId: string, itemId: string) {
-      if (!this.items[characterId]) return;
-      this.items[characterId] = this.items[characterId].filter((i) => i.id !== itemId);
+    realtimeItemUpdated(item: InventoryItemDto) {
+      this.upsert(item);
     },
-    realtimeItemGiven(fromCharacterId: string, toCharacterId: string, item: InventoryItemDto) {
-      if (this.items[fromCharacterId]) {
-        this.items[fromCharacterId] = this.items[fromCharacterId].filter((i) => i.id !== item.id);
-      }
-      if (this.items[toCharacterId]) {
-        if (!this.items[toCharacterId].find((i) => i.id === item.id)) {
-          this.items[toCharacterId].push(item);
-        }
-      }
+    realtimeItemRemoved(itemId: string) {
+      this.removeEverywhere(itemId);
+    },
+    realtimeItemGiven(item: InventoryItemDto) {
+      this.removeEverywhere(item.id);
+      this.upsert(item);
     },
   },
 });

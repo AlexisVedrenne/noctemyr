@@ -171,6 +171,36 @@ badForm.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'applicatio
 const badRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: badForm });
 check('Import: corrupt archive refused (400) without creating maps', badRes.status === 400 && (await must('GET', `/map/${camp.id}/all`, gm.token)).length === mapsAfter.length, `status ${badRes.status}`);
 
+// ---------- per-token inventory (Character.TokensShareInventory / InventoryItem.TokenId) ----------
+{
+  const bandit = (await must('POST', '/character', gm.token, { name: 'Bandit', type: { id: typeId }, campaign: { id: camp.id } }, GM_CLIENT)).dto;
+  const INV = `/character/${bandit.id}/inventory`;
+  const inv = async (tokenId) => (await must('GET', `${INV}${tokenId ? `?tokenId=${tokenId}` : ''}`, gm.token)).map((i) => `${i.name}x${i.quantity}`).join(',');
+  await must('POST', INV, gm.token, { name: 'Dague', quantity: 2 });
+  await must('PUT', '/character', gm.token, { ...bandit, type: { id: typeId }, tokensShareInventory: false });
+  check('Inventory: character carries tokensShareInventory', ((x) => (x.dto ?? x).tokensShareInventory === false)(await must('GET', `/character/${bandit.id}`, gm.token)));
+  await must('POST', `/token/${bandit.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  await must('POST', `/token/${bandit.id}/${stageId}`, gm.token, { positionX: 50, positionY: 0, rotation: 0 });
+  const [b1, b2] = (await stageTokens()).filter((t) => t.character?.id === bandit.id);
+  check('Inventory: each new token gets a copy of the character’s', (await inv(b1.id)) === 'Daguex2' && (await inv(b2.id)) === 'Daguex2');
+  await must('POST', `${INV}?tokenId=${b1.id}`, gm.token, { name: 'Corde', quantity: 1 });
+  check('Inventory: an item added to one token stays there', (await inv(b1.id)) === 'Daguex2,Cordex1' && (await inv(b2.id)) === 'Daguex2' && (await inv(null)) === 'Daguex2');
+  check('Inventory: token of another character refused (400)', (await http('GET', `${INV}?tokenId=${pcToken.id}`, gm.token)).status === 400);
+  const dague1 = (await must('GET', `${INV}?tokenId=${b1.id}`, gm.token)).find((i) => i.name === 'Dague');
+  check('Give: more than held refused (400)', (await http('POST', `${INV}/${dague1.id}/give`, gm.token, { targetCharacterId: bandit.id, targetTokenId: b2.id, quantity: 3 })).status === 400);
+  check('Give: to the same inventory refused (400)', (await http('POST', `${INV}/${dague1.id}/give`, gm.token, { targetCharacterId: bandit.id, targetTokenId: b1.id })).status === 400);
+  await must('POST', `${INV}/${dague1.id}/give`, gm.token, { targetCharacterId: bandit.id, targetTokenId: b2.id, quantity: 1 });
+  check('Give: part of a stack, token to token, joins the identical item', (await inv(b1.id)) === 'Daguex1,Cordex1' && (await inv(b2.id)) === 'Daguex3');
+  const corde = (await must('GET', `${INV}?tokenId=${b1.id}`, gm.token)).find((i) => i.name === 'Corde');
+  await must('POST', `${INV}/${corde.id}/give`, gm.token, { targetCharacterId: pc.id, targetTokenId: pcToken.id });
+  check('Give: to a token of a shared inventory lands in its character’s',
+    (await must('GET', `/character/${pc.id}/inventory`, player.token)).some((i) => i.name === 'Corde' && i.tokenId == null) && (await inv(b1.id)) === 'Daguex1');
+  await must('PUT', '/character', gm.token, { ...bandit, type: { id: typeId }, tokensShareInventory: true });
+  check('Shared again: token items merged into the character’s (quantities added)', (await inv(null)) === 'Daguex6' && (await inv(b1.id)) === 'Daguex6');
+  await must('PUT', '/character', gm.token, { ...bandit, type: { id: typeId }, tokensShareInventory: false });
+  check('Separate again: placed tokens get a copy', (await inv(b1.id)) === 'Daguex6' && (await inv(b2.id)) === 'Daguex6');
+}
+
 await conn.stop();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

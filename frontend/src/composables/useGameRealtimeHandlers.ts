@@ -108,21 +108,22 @@ export function useGameRealtimeHandlers(
         }
       }
     },
-    onInventoryItemAdded: (_campaignId, characterId, item, originClientId) => {
+    // Items carry their character and token: the store files them in the right inventory.
+    onInventoryItemAdded: (_campaignId, _characterId, item, originClientId) => {
       if (originClientId === clientId) return;
-      inventoryStore.realtimeItemAdded(characterId, item);
+      inventoryStore.realtimeItemAdded(item);
     },
-    onInventoryItemUpdated: (_campaignId, characterId, item, originClientId) => {
+    onInventoryItemUpdated: (_campaignId, _characterId, item, originClientId) => {
       if (originClientId === clientId) return;
-      inventoryStore.realtimeItemUpdated(characterId, item);
+      inventoryStore.realtimeItemUpdated(item);
     },
-    onInventoryItemRemoved: (_campaignId, characterId, itemId, originClientId) => {
+    onInventoryItemRemoved: (_campaignId, _characterId, itemId, originClientId) => {
       if (originClientId === clientId) return;
-      inventoryStore.realtimeItemRemoved(characterId, itemId);
+      inventoryStore.realtimeItemRemoved(itemId);
     },
-    onInventoryItemGiven: (_campaignId, fromCharacterId, toCharacterId, item, originClientId) => {
+    onInventoryItemGiven: (_campaignId, _fromCharacterId, _toCharacterId, item, originClientId) => {
       if (originClientId === clientId) return;
-      inventoryStore.realtimeItemGiven(fromCharacterId, toCharacterId, item);
+      inventoryStore.realtimeItemGiven(item);
     },
     onFogReset: (stageId: string) => {
       if (stageId === map.currentStage?.id) {

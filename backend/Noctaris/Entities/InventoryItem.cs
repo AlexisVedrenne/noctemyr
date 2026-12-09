@@ -5,6 +5,10 @@ namespace Noctaris.Entities
         public Guid Id { get; set; }
         public Guid CharacterId { get; set; }
         public Character Character { get; set; } = null!;
+        // Null = inventaire du personnage. Renseigné = inventaire propre à ce token
+        // (seulement quand Character.TokensShareInventory = false).
+        public Guid? TokenId { get; set; }
+        public Token? Token { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
         public int Quantity { get; set; } = 1;

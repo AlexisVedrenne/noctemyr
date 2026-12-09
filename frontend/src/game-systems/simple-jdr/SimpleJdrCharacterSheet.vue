@@ -5,15 +5,15 @@
       <div class="res-compact q-mb-sm">
         <div class="res-compact-item">
           <q-icon name="favorite" color="negative" size="12px" />
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: 'PV' })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
           <span class="res-compact-val">{{ sheet.pvCurrent }}/{{ sheet.pvMax }}</span>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: 'PV' })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </div>
         <div v-if="sheet.talent" class="res-compact-item">
           <q-icon :name="resourceStyle.icon" size="12px" :style="{ color: resourceStyle.main }" />
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: 'Mana' })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
           <span class="res-compact-val" :style="{ color: resourceStyle.text }">{{ sheet.manaCurrent }}/{{ sheet.manaMax }}</span>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: 'Mana' })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
         </div>
       </div>
     </template>
@@ -24,7 +24,7 @@
       <div class="q-mb-sm">
         <div class="resource-row q-mb-xs">
           <div class="resource-label"><q-icon name="favorite" color="negative" size="13px" /><span>PV</span></div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: 'PV' })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
           <div class="resource-track"><div class="resource-fill hp-fill" :style="{ width: `${hpPercent}%` }" /></div>
           <div class="resource-nums">
             <span class="res-current">{{ sheet.pvCurrent }}</span><span class="res-sep">/</span>
@@ -36,14 +36,14 @@
               </q-popup-edit>
             </span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: 'PV' })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </div>
         <div v-if="sheet.talent" class="resource-row">
           <div class="resource-label" :style="{ color: resourceStyle.main + 'b3' }">
             <q-icon :name="resourceStyle.icon" size="13px" :style="{ color: resourceStyle.main }" />
             <span>{{ resourceStyle.label }}</span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: 'Mana' })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
           <div class="resource-track">
             <div class="resource-fill" :style="{ width: `${manaPercent}%`, background: `linear-gradient(90deg,${resourceStyle.dark},${resourceStyle.main})`, boxShadow: `0 0 8px ${resourceStyle.main}59` }" />
           </div>
@@ -51,7 +51,7 @@
             <span class="res-current">{{ sheet.manaCurrent }}</span><span class="res-sep">/</span>
             <span class="res-max">{{ sheet.manaMax }}</span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: 'Mana' })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
         </div>
       </div>
     </template>
@@ -81,9 +81,11 @@
           <div v-if="canEdit" class="stat-adj-row" @click.stop>
             <q-btn flat round dense size="xs" icon="remove" class="stat-adj-btn"
               :disable="sheet[stat.key] <= 0"
+              :aria-label="tr('game.characterSheet.resLess', { res: stat.label })"
               @click="adjustStat(stat.key, -1)" />
             <q-btn flat round dense size="xs" icon="add" class="stat-adj-btn"
               :disable="sheet[stat.key] >= STAT_MAX_PER || statPointsRemaining <= 0"
+              :aria-label="tr('game.characterSheet.resMore', { res: stat.label })"
               @click="adjustStat(stat.key, +1)" />
           </div>
         </div>
@@ -263,6 +265,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
+import notify from 'src/plugin/notify'
+import { t as tr } from 'src/plugin/i18n'
+import { apiErrorMessage } from 'src/plugin/apiError'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { TokenStore } from 'src/stores/token'
@@ -673,7 +678,7 @@ async function patch(data: Record<string, unknown>) {
   try {
     const sheetData = await saveSheet({ characterId: props.characterId, tokenId: props.tokenId }, data)
     if (sheetData) { sheet.value = parseSheet(sheetData); emit('updated', sheetData) }
-  } catch (e) { console.error('Erreur mise à jour fiche', e) }
+  } catch (e) { notify.errorNotify(tr('game.characterSheet.saveFailed', { reason: apiErrorMessage(e) })) }
 }
 </script>
 

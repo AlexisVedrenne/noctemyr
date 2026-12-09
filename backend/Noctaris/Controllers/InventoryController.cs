@@ -28,19 +28,19 @@ public class InventoryController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetInventory([FromRoute] Guid characterId)
+    public async Task<IActionResult> GetInventory([FromRoute] Guid characterId, [FromQuery] Guid? tokenId)
     {
         await _access.EnsureCharacterMemberAsync(characterId, GetUserId());
-        var items = await _inventoryService.GetInventoryAsync(characterId);
+        var items = await _inventoryService.GetInventoryAsync(characterId, tokenId);
         return Ok(items);
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddItem([FromRoute] Guid characterId, [FromBody] CreateInventoryItemDto dto)
+    public async Task<IActionResult> AddItem([FromRoute] Guid characterId, [FromQuery] Guid? tokenId, [FromBody] CreateInventoryItemDto dto)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCanControlCharacterAsync(characterId, GetUserId());
-        var item = await _inventoryService.AddItemAsync(characterId, GetUserId(), dto, clientId);
+        var item = await _inventoryService.AddItemAsync(characterId, tokenId, GetUserId(), dto, clientId);
         return Ok(new { item, message = "Objet ajouté." });
     }
 
@@ -70,18 +70,18 @@ public class InventoryController : ControllerBase
         var (targetCampaignId, _) = await _access.EnsureCharacterMemberAsync(dto.TargetCharacterId, GetUserId());
         if (targetCampaignId != sourceCampaignId)
             throw new AppException("Le destinataire doit être dans la même campagne.", 400);
-        var item = await _inventoryService.GiveItemAsync(characterId, itemId, dto.TargetCharacterId, GetUserId(), clientId);
+        var item = await _inventoryService.GiveItemAsync(characterId, itemId, dto, GetUserId(), clientId);
         return Ok(new { item, message = "Objet donné." });
     }
 
     [HttpPost("pickup/{pinId}")]
-    public async Task<IActionResult> PickupPin([FromRoute] Guid characterId, [FromRoute] Guid pinId)
+    public async Task<IActionResult> PickupPin([FromRoute] Guid characterId, [FromRoute] Guid pinId, [FromQuery] Guid? tokenId)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
         if (await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPinAsync(pinId)) != characterCampaignId)
             throw new AppException("Épingle introuvable.", 404);
-        var item = await _inventoryService.PickupPinAsync(characterId, pinId, GetUserId(), clientId);
+        var item = await _inventoryService.PickupPinAsync(characterId, tokenId, pinId, GetUserId(), clientId);
         return Ok(new { item, message = "Objet ramassé." });
     }
 }

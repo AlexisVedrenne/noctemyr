@@ -58,7 +58,7 @@
         :campaignStatus="campaignStatus"
         :isMJ="isMJ"
         :spawning="!!spawningTemplateId"
-        :giveItemName="giveModeState?.itemName ?? null"
+        :giveItemName="giveModeState ? (giveModeState.quantity > 1 ? `${giveModeState.quantity} × ${giveModeState.itemName}` : giveModeState.itemName) : null"
         @spawnClick="onSpawnClick"
         @cancelSpawn="spawningTemplateId = null"
         @giveClick="onGiveClick"

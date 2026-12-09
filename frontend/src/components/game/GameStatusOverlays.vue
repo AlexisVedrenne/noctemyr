@@ -6,11 +6,12 @@
     <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelSpawn')" />
   </div>
 
-  <!-- Give mode overlay -->
-  <div v-if="giveItemName !== null" class="spawn-overlay" @click="emit('giveClick', $event)">
-    <q-icon name="mdi-account-arrow-right" size="48px" color="accent" class="q-mb-sm" />
-    <div class="text-body2 text-cream">{{ $t('game.giveMode.prefix') }}<strong>« {{ giveItemName }} »</strong></div>
-    <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelGive')" />
+  <!-- Give mode: the map stays visible, clicks go to the receiving token; a banner says what to do -->
+  <div v-if="giveItemName !== null" class="give-catcher" @click="emit('giveClick', $event)" />
+  <div v-if="giveItemName !== null" class="give-banner" role="status">
+    <q-icon name="mdi-account-arrow-right" size="16px" />
+    <span>{{ $t('game.giveMode.banner', { item: giveItemName }) }}</span>
+    <button type="button" class="give-cancel" @click.stop="emit('cancelGive')">{{ $t('common.cancel') }}</button>
   </div>
 
   <!-- Preparation overlay (joueurs uniquement) -->
@@ -45,7 +46,7 @@ defineProps<{
   campaignStatus: string;
   isMJ: boolean;
   spawning: boolean;
-  /** Name of the item being given, or null when give mode is off. */
+  /** Item being given ("2 × Corde"), or null when give mode is off. */
   giveItemName: string | null;
 }>();
 
@@ -103,5 +104,42 @@ const emit = defineEmits<{
   cursor: crosshair;
 
   .text-cream { color: #f0e4d2; }
+}
+
+.give-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  cursor: crosshair;
+}
+
+.give-banner {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(165, 180, 252, 0.45);
+  background: rgba(12, 11, 22, 0.92);
+  color: #C7D2FE;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.give-cancel {
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #EEF2FF;
+  font: inherit;
+  padding: 2px 10px;
+  cursor: pointer;
+  &:hover { background: rgba(99, 102, 241, 0.2); }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
 }
 </style>

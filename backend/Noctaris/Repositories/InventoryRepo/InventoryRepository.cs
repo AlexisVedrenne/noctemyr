@@ -13,10 +13,18 @@ namespace Noctaris.Repositories.InventoryRepo
             _context = context;
         }
 
-        public async Task<ICollection<InventoryItem>> GetByCharacterAsync(Guid characterId)
+        public async Task<ICollection<InventoryItem>> GetByScopeAsync(Guid characterId, Guid? tokenId)
         {
             return await _context.InventoryItems
-                .Where(i => i.CharacterId == characterId)
+                .Where(i => i.CharacterId == characterId && i.TokenId == tokenId)
+                .OrderBy(i => i.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<ICollection<InventoryItem>> GetTokenItemsByCharacterAsync(Guid characterId)
+        {
+            return await _context.InventoryItems
+                .Where(i => i.CharacterId == characterId && i.TokenId != null)
                 .OrderBy(i => i.CreatedAt)
                 .ToListAsync();
         }
@@ -41,6 +49,13 @@ namespace Noctaris.Repositories.InventoryRepo
             _context.InventoryItems.Add(item);
             await _context.SaveChangesAsync();
             return item;
+        }
+
+        public async Task CreateRangeAsync(ICollection<InventoryItem> items)
+        {
+            if (items.Count == 0) return;
+            _context.InventoryItems.AddRange(items);
+            await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(InventoryItem item)

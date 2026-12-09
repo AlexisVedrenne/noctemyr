@@ -4,7 +4,6 @@
     @update:model-value="emit('update:modelValue', $event)"
     position="right"
     seamless
-    class="game-side-dialog"
     transition-show="slide-left"
     transition-hide="slide-right"
   >
@@ -144,12 +143,3 @@ const emit = defineEmits<{
 }
 </style>
 
-<style>
-/* Quasar (2.35, CSS anchor positioning in Chromium) mounts the menus of a seamless dialog in
-   <body>, and Chromium refuses an anchor inside the dialog's fixed inner box: every menu opened
-   from a panel (right-click on an actor, folder actions...) landed below the screen. Absolute
-   gives the same box (the q-dialog parent already covers the screen) and a valid anchor. */
-.game-side-dialog .q-dialog__inner {
-  position: absolute;
-}
-</style>

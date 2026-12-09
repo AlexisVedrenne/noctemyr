@@ -2,7 +2,7 @@
   <!-- ═══ MODE PAGE (mobile inline, pas de q-dialog) ═══ -->
   <div v-if="props.page" style="height:100%;display:flex;flex-direction:column;">
     <div class="sheet-page">
-      <SheetCompactHeader :name="character.name" :portrait-url="portraitUrl" />
+      <SheetCompactHeader :name="displayName" :portrait-url="portraitUrl" />
       <SheetCombatStrip :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
       <SheetBody v-bind="bodyProps" scroll-class="panel-scroll" />
     </div>
@@ -23,7 +23,7 @@
 
       <!-- MODE LEFT (panneau combat) : header compact -->
       <template v-if="isPanel">
-        <SheetCompactHeader :name="character.name" :portrait-url="portraitUrl" closable @close="close" />
+        <SheetCompactHeader :name="displayName" :portrait-url="portraitUrl" closable @close="close" />
         <SheetCombatStrip :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
       </template>
 
@@ -36,14 +36,14 @@
             <q-icon v-else name="mdi-account" size="16px" color="primary" />
           </div>
           <div class="header-info">
-            <div class="header-title">{{ character.name }}</div>
+            <div class="header-title">{{ displayName }}</div>
             <div v-if="character.type?.name" class="header-subtitle">{{ character.type.name }}</div>
           </div>
           <div v-if="character.owner" class="owner-badge">
             <q-icon name="mdi-account-outline" size="11px" />
             {{ character.owner.pseudo || character.owner.firstName || t('game.characterSheet.ownerFallback') }}
           </div>
-          <q-btn flat round dense icon="close" color="grey-5" size="sm" @click="close" />
+          <q-btn flat round dense icon="close" color="grey-5" size="sm" :aria-label="t('common.close')" @mousedown.stop @click="close" />
         </div>
       </template>
 
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto, TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -61,6 +61,8 @@ import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import { useDraggableCard } from 'src/composables/useDraggableCard';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { tokenLabel } from 'src/utils/tokenLabel';
+import { TokenStore } from 'src/stores/token';
 import SheetCompactHeader from './sheet/SheetCompactHeader.vue';
 import SheetCombatStrip from './sheet/SheetCombatStrip.vue';
 import SheetBody from './sheet/SheetBody.vue';
@@ -93,17 +95,41 @@ const { canEditCharacters } = useCampaignPermissions();
 const { style: dragStyle, startDrag } = useDraggableCard('noctaris:sheet-dialog-pos');
 
 const isPanel = computed(() => props.position === 'left');
+const tokenStore = TokenStore();
+
+// "Gobelin 2" when the character has several tokens on the level: which sheet is shown.
+const displayName = computed(() => {
+  const tk = props.token;
+  if (!tk) return props.character.name;
+  return tokenLabel(tk, tokenStore.getTokensByStage(tk.stageId)) || props.character.name;
+});
+
+// Escape closes the sheet (a seamless dialog: Quasar leaves the key alone), unless a list or a
+// dialog opened from it has it.
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || props.page || !props.modelValue) return;
+  if (document.querySelector('.q-menu, .q-dialog--modal')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  close();
+}
+onMounted(() => window.addEventListener('keydown', onKeydown, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true));
 
 const portraitUrl = computed(() => {
   const id = props.character.mediaFileId;
   return id ? mediaUrl(id, true) : null;
 });
 
+const isOwner = computed(() => props.character.owner?.id === props.currentUserId);
 const canEdit = computed(() => {
   if (props.isMJ) return true;
-  if (props.character.owner?.id !== props.currentUserId) return false;
+  if (!isOwner.value) return false;
   return canEditCharacters();
 });
+// The inventory is not covered by the "players edit their sheets" setting: the owner keeps it.
+const canEditInventory = computed(() => props.isMJ || isOwner.value);
+const sheetLocked = computed(() => !props.isMJ && isOwner.value && !canEditCharacters());
 
 const bodyProps = computed(() => ({
   character: props.character,
@@ -113,6 +139,8 @@ const bodyProps = computed(() => ({
   inCombat: !!props.inCombat,
   target: props.target ?? null,
   canEdit: canEdit.value,
+  canEditInventory: canEditInventory.value,
+  sheetLocked: sheetLocked.value,
   canGive: props.campaignCharacters.length > 1,
 }));
 

@@ -8,6 +8,9 @@ import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
 import { CampaignStore } from 'src/stores/campaign'
 import { readSheet, saveSheet } from '../core/sheetAccess'
+import notify from 'src/plugin/notify'
+import { t as tr } from 'src/plugin/i18n'
+import { apiErrorMessage } from 'src/plugin/apiError'
 
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
@@ -37,7 +40,7 @@ async function patch(fields: Partial<VestigiaSheet>) {
   try {
     const sheetData = await saveSheet({ characterId: String(props.characterId), tokenId: props.tokenId }, fields)
     if (sheetData) emit('updated', sheetData)
-  } catch (e) { console.error('Erreur mise à jour fiche Vestigia', e) }
+  } catch (e) { notify.errorNotify(tr('game.characterSheet.saveFailed', { reason: apiErrorMessage(e) })) }
 }
 
 async function adjustPv(delta: number) {

@@ -15,6 +15,7 @@ using Noctaris.Repositories.CharacterTypeRepo;
 using Noctaris.Services.Realtime;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Repositories.MediaRepo;
+using Noctaris.Services.InventoryService;
 
 namespace Noctaris.Services.CharacterService
 {
@@ -30,9 +31,11 @@ namespace Noctaris.Services.CharacterService
         private readonly IMediaRepository _mediaRepository;
         private readonly IRealtimeNotifier _realtime;
         private readonly GameSystemRegistry _gameSystemRegistry;
+        private readonly IInventoryService _inventoryService;
 
-        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry)
+        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, IInventoryService inventoryService)
         {
+            _inventoryService = inventoryService;
             _mapper = mapper;
             _characterRepository = characterRepository;
             _userRepository = userRepository;
@@ -166,6 +169,10 @@ namespace Noctaris.Services.CharacterService
                 && characterDto.TokensShareSheet.Value != character.TokensShareSheet;
             if (sheetLinkChanged)
                 character.TokensShareSheet = characterDto.TokensShareSheet!.Value;
+            var inventoryLinkChanged = characterDto.TokensShareInventory.HasValue
+                && characterDto.TokensShareInventory.Value != character.TokensShareInventory;
+            if (inventoryLinkChanged)
+                character.TokensShareInventory = characterDto.TokensShareInventory!.Value;
 
             // --- Dossier d'organisation ---
             if (characterDto.FolderId.HasValue)
@@ -208,6 +215,8 @@ namespace Noctaris.Services.CharacterService
             await _characterRepository.UpdateCharacterAsync(character);
             if (sheetLinkChanged)
                 await ApplySheetLinkToTokens(character);
+            if (inventoryLinkChanged)
+                await _inventoryService.ApplyShareModeAsync(character);
             if(originClientId != null)
             {
                 CharacterDto updatedCharacter = _mapper.Map<CharacterDto>(character);

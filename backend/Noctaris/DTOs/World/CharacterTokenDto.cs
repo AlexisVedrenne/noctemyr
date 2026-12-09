@@ -98,6 +98,9 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("tokensShareSheet")]
         public bool? TokensShareSheet { get; set; }
 
+        [JsonPropertyName("tokensShareInventory")]
+        public bool? TokensShareInventory { get; set; }
+
         // Métadonnées
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

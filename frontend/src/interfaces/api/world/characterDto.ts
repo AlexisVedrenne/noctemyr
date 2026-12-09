@@ -46,6 +46,8 @@ export const CharacterDtoSchema = z.object({
   sheetData: z.string().nullable().optional(),
   // true (défaut) = tous les tokens partagent la fiche ; false = une copie par token.
   tokensShareSheet: z.boolean().nullable().optional(),
+  // false = each token has its own inventory (the character's is the template).
+  tokensShareInventory: z.boolean().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

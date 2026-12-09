@@ -31,9 +31,11 @@ namespace Noctaris.Mappers
 
             CreateMap<CharacterDto, Character>()
                 .ForMember(c => c.TokensShareSheet, o => o.MapFrom(d => d.TokensShareSheet ?? true))
+                .ForMember(c => c.TokensShareInventory, o => o.MapFrom(d => d.TokensShareInventory ?? true))
                 .ReverseMap();
             CreateMap<CharacterTokenDto, Character>()
                 .ForMember(c => c.TokensShareSheet, o => o.MapFrom(d => d.TokensShareSheet ?? true))
+                .ForMember(c => c.TokensShareInventory, o => o.MapFrom(d => d.TokensShareInventory ?? true))
                 .ReverseMap();
             CreateMap<CharacterVisionConfigDto, Character>().ReverseMap();
             CreateMap<CharacterTypeDto, CharacterType>().ReverseMap();

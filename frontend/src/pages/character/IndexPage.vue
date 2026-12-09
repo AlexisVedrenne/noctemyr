@@ -160,6 +160,8 @@
                 :in-combat="false"
                 :target="null"
                 :can-edit="false"
+                :can-edit-inventory="false"
+                :sheet-locked="false"
                 :can-give="false"
                 scroll-class="detail-sheet-scroll"
               />

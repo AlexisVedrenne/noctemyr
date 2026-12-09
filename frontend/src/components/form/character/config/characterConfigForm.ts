@@ -32,6 +32,7 @@ export interface CharacterConfigForm {
   isLore: boolean;
   hideNameForPlayers: boolean;
   tokensShareSheet: boolean;
+  tokensShareInventory: boolean;
   wardrobeFolderId: string | null;
   folderId: string | null;
 }
@@ -63,6 +64,7 @@ export function formFromCharacter(c: CharacterDto): CharacterConfigForm {
     isLore: c.isLore ?? false,
     hideNameForPlayers: c.hideNameForPlayers ?? false,
     tokensShareSheet: c.tokensShareSheet ?? true,
+    tokensShareInventory: c.tokensShareInventory ?? true,
     wardrobeFolderId: c.wardrobeFolderId || null,
     folderId: c.folderId || null,
   };
@@ -96,6 +98,7 @@ export function payloadFromForm(character: CharacterDto, f: CharacterConfigForm,
     isLore: f.isLore,
     hideNameForPlayers: f.hideNameForPlayers,
     tokensShareSheet: f.tokensShareSheet,
+    tokensShareInventory: f.tokensShareInventory,
     wardrobeFolderId: f.wardrobeFolderId || undefined,
     folderId: f.folderId || null,
     campaign: { id: campaignId },

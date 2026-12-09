@@ -80,6 +80,12 @@ namespace Noctaris.Data
                 .HasDefaultValue(true)
                 .HasSentinel(true);
 
+            modelBuilder.Entity<Character>()
+                .Property(c => c.TokensShareInventory)
+                // Same as TokensShareSheet: true for existing rows, an explicit false is written.
+                .HasDefaultValue(true)
+                .HasSentinel(true);
+
             modelBuilder.Entity<Token>()
                 .Property(t => t.SheetData)
                 .HasColumnType("jsonb");
@@ -315,6 +321,14 @@ namespace Noctaris.Data
                 .HasOne(i => i.Character)
                 .WithMany(c => c.InventoryItems)
                 .HasForeignKey(i => i.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // A token's own items go with it.
+            modelBuilder.Entity<InventoryItem>()
+                .HasOne(i => i.Token)
+                .WithMany()
+                .HasForeignKey(i => i.TokenId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<InventoryItem>()

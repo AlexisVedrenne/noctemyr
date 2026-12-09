@@ -47,6 +47,7 @@ export const CharacterLightDtoSchema = z.object({
   lightVisibilityRange: z.number().optional(),
   sheetData: z.string().nullable().optional(),
   tokensShareSheet: z.boolean().nullable().optional(),
+  tokensShareInventory: z.boolean().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });

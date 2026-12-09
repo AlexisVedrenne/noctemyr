@@ -1,7 +1,9 @@
 import { nextTick, type ComputedRef, type Ref } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { WallStore } from 'src/stores/wall';
-import { InventoryStore } from 'src/stores/inventory';
+import { InventoryStore, inventoryKey, inventoryRef } from 'src/stores/inventory';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 import type { usePanZoom } from 'src/composables/usePanZoom';
@@ -204,16 +206,30 @@ export function useMapInputRouter(ctx: MapInputContext) {
     onPointerUp(e);
   }
 
+  /**
+   * Give mode: a click on a token gives the item to the inventory that token uses. A click beside any
+   * token, or on the token the item comes from, keeps the mode on and says what to do.
+   */
   async function onGiveClick(e: MouseEvent) {
-    if (!giveModeState.value) return;
+    const state = giveModeState.value;
+    if (!state) return;
     const { x, y } = screenToWorld(e.clientX, e.clientY);
     const hit = hitTestToken(x, y);
-    if (hit && hit.character.id !== giveModeState.value.sourceCharacterId) {
-      await inventoryStore.giveItem(giveModeState.value.sourceCharacterId, giveModeState.value.itemId, {
-        targetCharacterId: hit.character.id,
-      });
+    if (!hit) {
+      notify.warningNotify(t('game.giveMode.clickToken'));
+      return;
+    }
+    const target = inventoryRef(hit.character, hit);
+    if (inventoryKey(target) === inventoryKey(state.source)) {
+      notify.warningNotify(t('game.giveMode.otherToken'));
+      return;
     }
     cancelGive();
+    await inventoryStore.giveItem(state.source, state.itemId, {
+      targetCharacterId: hit.character.id,
+      targetTokenId: hit.id,
+      quantity: state.quantity,
+    }, target);
   }
 
   // Map click handlers

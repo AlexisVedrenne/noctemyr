@@ -8,6 +8,7 @@ using Noctaris.Repositories.MapRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Entities;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.InventoryService;
 
 namespace Noctaris.Services.TokenService
 {
@@ -19,9 +20,11 @@ namespace Noctaris.Services.TokenService
         private readonly ICampaignRepository _campaignRepository;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
+        private readonly IInventoryService _inventoryService;
 
-        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime)
+        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService)
         {
+            _inventoryService = inventoryService;
             _tokenRepository = tokenRepository;
             _characterRepository = characterRepository;
             _mapRepository = mapRepository;
@@ -56,6 +59,8 @@ namespace Noctaris.Services.TokenService
              };
 
             var tokenCreated =  await _tokenRepository.CreateTokenAsync(token);
+            // Tokens with their own inventory start from a copy of the character's.
+            await _inventoryService.CopyTemplateToTokensAsync(character, [tokenCreated.Id]);
              if (originClientId != null)
              {
                  TokenDto payload = _mapper.Map<TokenDto>(tokenCreated);

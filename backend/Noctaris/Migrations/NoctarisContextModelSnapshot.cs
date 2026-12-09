@@ -233,6 +233,11 @@ namespace Noctaris.Migrations
                     b.Property<double>("TokenWidthCells")
                         .HasColumnType("double precision");
 
+                    b.Property<bool>("TokensShareInventory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<bool>("TokensShareSheet")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -900,6 +905,9 @@ namespace Noctaris.Migrations
                     b.Property<string>("SourcePinType")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("TokenId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CharacterId");
@@ -907,6 +915,8 @@ namespace Noctaris.Migrations
                     b.HasIndex("ImageMediaFileId");
 
                     b.HasIndex("SourcePinId");
+
+                    b.HasIndex("TokenId");
 
                     b.ToTable("InventoryItems");
                 });
@@ -2175,11 +2185,18 @@ namespace Noctaris.Migrations
                         .HasForeignKey("SourcePinId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Noctaris.Entities.Token", "Token")
+                        .WithMany()
+                        .HasForeignKey("TokenId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Character");
 
                     b.Navigation("ImageMediaFile");
 
                     b.Navigation("SourcePin");
+
+                    b.Navigation("Token");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.Invitation", b =>

@@ -143,3 +143,10 @@
   background: transparent;
 }
 
+/* Quasar (2.35, CSS anchor positioning in Chromium) mounts the menus of a seamless dialog in
+   <body>, and Chromium refuses an anchor inside the dialog's fixed inner box: every menu or list
+   opened from a side panel or a character sheet landed below the screen. Absolute gives the same
+   box (the q-dialog parent already covers the screen) and a valid anchor. */
+.q-dialog--seamless .q-dialog__inner {
+  position: absolute;
+}

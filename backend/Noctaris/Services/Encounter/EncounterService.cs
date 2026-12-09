@@ -9,6 +9,7 @@ using Noctaris.Repositories.MapRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.InventoryService;
 
 namespace Noctaris.Services.Encounter
 {
@@ -21,10 +22,13 @@ namespace Noctaris.Services.Encounter
         private readonly IMapRepository _maps;
         private readonly ICharacterRepository _characters;
         private readonly ITokenRepository _tokens;
+        private readonly IInventoryService _inventory;
 
         public EncounterService(IEncounterRepository repo, IMapper mapper, IRealtimeNotifier realtime,
-            ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens)
+            ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens,
+            IInventoryService inventory)
         {
+            _inventory = inventory;
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
@@ -179,6 +183,9 @@ namespace Noctaris.Services.Encounter
             }
 
             var loaded = await _tokens.CreateTokensAsync(newTokens);
+            // Tokens with their own inventory start from a copy of their character's.
+            foreach (var group in loaded.GroupBy(t => t.Character.Id))
+                await _inventory.CopyTemplateToTokensAsync(group.First().Character, group.Select(t => t.Id));
 
             var spawnedTokens = new List<TokenDto>();
             foreach (var token in loaded)

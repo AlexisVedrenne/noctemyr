@@ -22,6 +22,10 @@ namespace Noctaris.DTOs.Inventory
         [JsonPropertyName("imageMediaFileId")]
         public Guid? ImageMediaFileId { get; set; }
 
+        // Null = the character's inventory; set = this token's own inventory.
+        [JsonPropertyName("tokenId")]
+        public Guid? TokenId { get; set; }
+
         [JsonPropertyName("sourcePinId")]
         public Guid? SourcePinId { get; set; }
 

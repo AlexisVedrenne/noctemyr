@@ -108,7 +108,8 @@ import { useI18n } from 'vue-i18n';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { InventoryStore } from 'src/stores/inventory';
+import { InventoryStore, inventoryRef } from 'src/stores/inventory';
+import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
 import { useSanitize } from 'src/composables/useSanitize';
 
@@ -127,6 +128,7 @@ const props = defineProps<{
 
 const inventoryStore = InventoryStore();
 const pinStore = MapPinStore();
+const tokenStore = TokenStore();
 
 const lootTargets = computed<CharacterDto[]>(() => {
   if (!props.campaignCharacters?.length) return [];
@@ -163,7 +165,11 @@ async function doPickup(characterId: string) {
   if (!props.pin || looting.value) return;
   looting.value = true;
   try {
-    await inventoryStore.pickupPin(characterId, props.pin.id);
+    // Into the picker's token (the selected one, else one on this level) when tokens keep their own bag.
+    const stageTokens = tokenStore.getTokensByStage(props.pin.mapStageId).filter((tk) => tk.character?.id === characterId);
+    const token = stageTokens.find((tk) => tk.id === tokenStore.selected.tokenId) ?? stageTokens[0] ?? null;
+    const character = token?.character ?? props.campaignCharacters?.find((c) => c.id === characterId) ?? { id: characterId };
+    await inventoryStore.pickupPin(inventoryRef(character, token), props.pin.id);
     pinStore.removePin(props.pin.mapStageId, props.pin.id);
     open.value = false;
   } finally {

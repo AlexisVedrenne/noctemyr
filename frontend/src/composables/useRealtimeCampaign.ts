@@ -4,6 +4,7 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import { InventoryStore } from 'src/stores/inventory';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 
 // SignalR payloads leave out null fields: a field the GM cleared (player, images, wardrobe, folder)
@@ -39,6 +40,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
   const tokenStore = TokenStore();
   const mapStore = MapStore();
   const campaignStore = CampaignStore();
+  const inventoryStore = InventoryStore();
 
   // Handlers
   realtime.setHandlers({
@@ -58,6 +60,10 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       const arr = characterStore.currentCharacters || [];
       const idx = arr.findIndex((c) => c.id === character.id);
       if (idx >= 0) {
+        // Its tokens now use other inventories (own / shared): reload them when shown.
+        if ((arr[idx]!.tokensShareInventory ?? true) !== (character.tokensShareInventory ?? true)) {
+          inventoryStore.forgetCharacter(character.id);
+        }
         const next = arr.slice();
         next[idx] = mergeCharacter(arr[idx]!, character);
         characterStore.currentCharacters = next;
