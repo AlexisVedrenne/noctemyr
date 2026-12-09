@@ -57,10 +57,10 @@
         v-if="loadState === 'ready'"
         :campaignStatus="campaignStatus"
         :isMJ="isMJ"
-        :spawning="!!spawningTemplateId"
+        :spawnTemplateName="spawningTemplateId ? (spawningTemplateName ?? '') : null"
         :giveItemName="giveModeState ? (giveModeState.quantity > 1 ? `${giveModeState.quantity} × ${giveModeState.itemName}` : giveModeState.itemName) : null"
         @spawnClick="onSpawnClick"
-        @cancelSpawn="spawningTemplateId = null"
+        @cancelSpawn="cancelSpawning"
         @giveClick="onGiveClick"
         @cancelGive="cancelGive"
       />
@@ -644,8 +644,10 @@ const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePi
   () => scale.value,
 );
 
-const { spawningTemplateId, draggingSpawn, tempSpawnX, tempSpawnY, onStartSpawning, onSpawnClick, onSpawnPointerDown } =
-  useSpawnSystem(() => pan, () => scale.value, () => canvasContainerRef.value);
+const {
+  spawningTemplateId, spawningTemplateName, cancelSpawning,
+  draggingSpawn, tempSpawnX, tempSpawnY, onStartSpawning, onSpawnClick, onSpawnPointerDown,
+} = useSpawnSystem(() => pan, () => scale.value, () => canvasContainerRef.value);
 
 const {
   addingPortal, portalDialog, editingPortal, draggingPortalId, draggingPortalPos, portalForm,
@@ -781,6 +783,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
   () => tokens.value,
   isOwnerOf,
   () => {
+    if (spawningTemplateId.value) { cancelSpawning(); return; }
     if (giveModeState.value) { cancelGive(); return; }
     if (placingPin.value) { cancelPlacingPin(); return; }
     if (wallMode.value) { onWallEscape(); return; }

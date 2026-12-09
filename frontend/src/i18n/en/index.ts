@@ -717,7 +717,7 @@ export default {
   },
   game: {
     spawn: {
-      overlayText: 'Click on the map to spawn the encounter',
+      banner: 'Click the map to spawn “{name}” · Escape to cancel',
     },
     giveMode: {
       banner: 'Click the token that receives “{item}” · Escape to cancel',
@@ -851,6 +851,9 @@ export default {
       createFirstBtn: 'Create an encounter',
       tokenCount: '{count} token | {count} tokens',
       tooltipSpawn: 'Spawn on the map',
+      spawnName: 'Spawn “{name}”',
+      editName: 'Edit “{name}”',
+      deleteName: 'Delete “{name}”',
       dialog: {
         titleCreate: 'New encounter',
         titleEdit: 'Edit encounter',
@@ -859,13 +862,15 @@ export default {
         charactersLabel: 'Characters ({count})',
         addCharacterLabel: 'Add a character',
         tooltipTokenCount: 'Number of tokens',
+        countName: 'Number of “{name}” tokens',
+        countRange: 'From 1 to {max} tokens per character.',
+        removeName: 'Remove “{name}”',
         noEntries: 'No characters added.',
         createBtn: 'Create',
       },
       deleteDialog: {
         title: 'Delete encounter',
-        msg: 'Delete "{name}"?',
-        loadingMsg: 'Deleting...',
+        msg: 'Delete the template “{name}”? Tokens already on the map stay there.',
       },
     },
     combatPanel: {

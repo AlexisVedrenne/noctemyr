@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { EncounterStore } from 'src/stores/encounterTemplate';
@@ -21,12 +21,22 @@ export function useSpawnSystem(
   const tempSpawnX = ref<number | null>(null);
   const tempSpawnY = ref<number | null>(null);
 
+  /** Name shown in the banner while a template waits for its click on the map. */
+  const spawningTemplateName = computed(() =>
+    encounterStore.templates.find((t) => t.id === spawningTemplateId.value)?.name ?? null,
+  );
+
   function onStartSpawning(templateId: string) {
     spawningTemplateId.value = templateId;
   }
 
+  function cancelSpawning() {
+    spawningTemplateId.value = null;
+  }
+
+  /** The server snaps the point to the grid and lays the tokens out; a failure keeps the mode on. */
   async function onSpawnClick(e: MouseEvent) {
-    if (!spawningTemplateId.value) return;
+    if (!spawningTemplateId.value || encounterStore.spawning) return;
     const el = e.currentTarget as HTMLElement;
     const rect = el.getBoundingClientRect();
     const pan = getPan();
@@ -37,12 +47,18 @@ export function useSpawnSystem(
     const campaignId = campaign.currentCampaignId;
     if (!stageId || !campaignId) return;
     const templateId = spawningTemplateId.value;
-    spawningTemplateId.value = null;
-    const spawnedTokens = await encounterStore.spawn(campaignId, templateId, {
-      stageId,
-      originX: x,
-      originY: y,
-    });
+    let spawnedTokens;
+    try {
+      spawnedTokens = await encounterStore.spawn(campaignId, templateId, {
+        stageId,
+        originX: x,
+        originY: y,
+      });
+    } catch (err: unknown) {
+      notify.errorNotify(apiErrorMessage(err));
+      return;
+    }
+    if (spawningTemplateId.value === templateId) spawningTemplateId.value = null;
     for (const token of spawnedTokens) {
       const existing = tokenStore.tokensByStage[stageId] ?? [];
       if (!existing.find((t) => t.id === token.id)) tokenStore.addToken(stageId, token);
@@ -89,6 +105,8 @@ export function useSpawnSystem(
 
   return {
     spawningTemplateId,
+    spawningTemplateName,
+    cancelSpawning,
     draggingSpawn,
     tempSpawnX,
     tempSpawnY,

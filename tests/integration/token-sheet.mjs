@@ -144,6 +144,8 @@ const spawned = await must('POST', `/campaign/${camp.id}/encounter-templates/${t
 const spawnedList = Array.isArray(spawned) ? spawned : (spawned.dto ?? spawned.tokens ?? []);
 check('Spawn: 3 tokens created', spawnedList.length === 3 && (await goblinTokens()).length === before + 3);
 check('Spawn: each spawned token has its own sheet copy', spawnedList.every((t) => pv(t.sheetData) === 20));
+check('Spawn: tokens laid out on whole cells around the clicked one',
+  spawnedList.map((t) => `${t.positionX},${t.positionY}`).sort().join(' ') === '500,500 500,550 550,500');
 await updateCharacter(goblin, { tokensShareSheet: true });
 
 // ---------- snapshot carries token sheets ----------

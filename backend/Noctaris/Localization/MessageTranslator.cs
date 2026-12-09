@@ -260,6 +260,8 @@ namespace Noctaris.Localization
             ["Statut ressource mis à jour."] = "Resource status updated.",
             ["Système de jeu introuvable."] = "Game system not found.",
             ["Template introuvable."] = "Template not found.",
+            ["Le nom du modèle est obligatoire."] = "The template name is required.",
+            ["Le nombre de jetons par personnage doit être compris entre 1 et 20."] = "The number of tokens per character must be between 1 and 20.",
             ["Token créé."] = "Token created.",
             ["Jeton créé."] = "Token created.",
             ["Cette fenêtre est verrouillée."] = "This window is locked.",

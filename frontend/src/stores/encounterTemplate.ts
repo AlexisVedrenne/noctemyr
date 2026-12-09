@@ -27,43 +27,32 @@ export const EncounterStore = defineStore('encounter', {
       }
     },
 
+    // create / update / delete / spawn throw on failure: the caller shows the error
+    // (in the dialog, or as a toast) and keeps what was entered.
     async create(campaignId: string, dto: CreateEncounterTemplateDto) {
-      try {
-        const { data } = await api.post(`campaign/${campaignId}/encounter-templates`, dto);
-        const created = data as EncounterTemplateDto;
-        this.templates.push(created);
-        return created;
-      } catch (error: unknown) {
-        handleApiError(error);
-        return null;
-      }
+      const { data } = await api.post(`campaign/${campaignId}/encounter-templates`, dto);
+      const created = data as EncounterTemplateDto;
+      this.templates.push(created);
+      return created;
     },
 
     async update(campaignId: string, templateId: string, dto: CreateEncounterTemplateDto) {
-      try {
-        const { data } = await api.put(
-          `campaign/${campaignId}/encounter-templates/${templateId}`,
-          dto,
-        );
-        const updated = data as EncounterTemplateDto;
-        const idx = this.templates.findIndex((t) => t.id === templateId);
-        if (idx !== -1) this.templates[idx] = updated;
-        return updated;
-      } catch (error: unknown) {
-        handleApiError(error);
-        return null;
-      }
+      const { data } = await api.put(
+        `campaign/${campaignId}/encounter-templates/${templateId}`,
+        dto,
+      );
+      const updated = data as EncounterTemplateDto;
+      const idx = this.templates.findIndex((t) => t.id === templateId);
+      if (idx !== -1) this.templates[idx] = updated;
+      return updated;
     },
 
     async delete(campaignId: string, templateId: string) {
-      try {
-        await api.delete(`campaign/${campaignId}/encounter-templates/${templateId}`);
-        this.templates = this.templates.filter((t) => t.id !== templateId);
-      } catch (error: unknown) {
-        handleApiError(error);
-      }
+      await api.delete(`campaign/${campaignId}/encounter-templates/${templateId}`);
+      this.templates = this.templates.filter((t) => t.id !== templateId);
     },
 
+    /** The server lays the tokens out on whole cells around the clicked point. */
     async spawn(
       campaignId: string,
       templateId: string,
@@ -77,9 +66,6 @@ export const EncounterStore = defineStore('encounter', {
         );
         notify.doneNotify(t('notify.encounter.spawned'));
         return data as TokenDto[];
-      } catch (error: unknown) {
-        handleApiError(error);
-        return [];
       } finally {
         this.spawning = false;
       }

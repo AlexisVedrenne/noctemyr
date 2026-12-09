@@ -1,9 +1,10 @@
 <template>
-  <!-- Spawn overlay -->
-  <div v-if="spawning" class="spawn-overlay" @click="emit('spawnClick', $event)">
-    <q-icon name="mdi-shield-sword" size="48px" color="accent" class="q-mb-sm" />
-    <div class="text-body2 text-cream">{{ $t('game.spawn.overlayText') }}</div>
-    <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelSpawn')" />
+  <!-- Spawn mode: the map stays visible, the click places the encounter; a banner says what to do -->
+  <div v-if="spawnTemplateName !== null" class="give-catcher" @click="emit('spawnClick', $event)" />
+  <div v-if="spawnTemplateName !== null" class="give-banner" role="status">
+    <q-icon name="mdi-shield-sword" size="16px" />
+    <span>{{ $t('game.spawn.banner', { name: spawnTemplateName }) }}</span>
+    <button type="button" class="give-cancel" @click.stop="emit('cancelSpawn')">{{ $t('common.cancel') }}</button>
   </div>
 
   <!-- Give mode: the map stays visible, clicks go to the receiving token; a banner says what to do -->
@@ -45,7 +46,8 @@
 defineProps<{
   campaignStatus: string;
   isMJ: boolean;
-  spawning: boolean;
+  /** Encounter waiting for its click on the map, or null when spawn mode is off. */
+  spawnTemplateName: string | null;
   /** Item being given ("2 × Corde"), or null when give mode is off. */
   giveItemName: string | null;
 }>();
@@ -92,19 +94,6 @@ const emit = defineEmits<{
   &__sub { font-size: 0.85rem; color: #e5e7eb; }
 }
 
-.spawn-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  cursor: crosshair;
-
-  .text-cream { color: #f0e4d2; }
-}
 
 .give-catcher {
   position: absolute;

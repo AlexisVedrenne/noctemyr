@@ -7,6 +7,7 @@
       <q-btn
         dense flat round size="sm"
         icon="mdi-plus" color="primary"
+        :aria-label="$t('game.encounterPanel.tooltipNew')"
         @click="openCreateDialog"
       >
         <q-tooltip>{{ $t('game.encounterPanel.tooltipNew') }}</q-tooltip>
@@ -40,7 +41,7 @@
         <div class="template-info col">
           <div class="template-name">{{ template.name }}</div>
           <div class="template-meta">
-            {{ $t('game.encounterPanel.tokenCount', { count: template.entries.reduce((s, e) => s + (e.count ?? 1), 0) }) }}
+            {{ $t('game.encounterPanel.tokenCount', tokenTotal(template)) }}
             <span
               v-for="entry in template.entries.slice(0, 3)"
               :key="entry.id"
@@ -51,20 +52,29 @@
             </span>
           </div>
         </div>
-
         <div class="template-actions">
           <q-btn
             flat round dense size="xs"
             icon="mdi-play-circle-outline" color="green-4"
-            :loading="encounterStore.spawning"
+            :disable="!stageId"
+            :loading="encounterStore.spawning && spawningId === template.id"
+            :aria-label="$t('game.encounterPanel.spawnName', { name: template.name })"
             @click="onSpawn(template.id)"
           >
             <q-tooltip>{{ $t('game.encounterPanel.tooltipSpawn') }}</q-tooltip>
           </q-btn>
-          <q-btn flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4" @click="openEditDialog(template)">
+          <q-btn
+            flat round dense size="xs" icon="mdi-pencil-outline" color="blue-grey-4"
+            :aria-label="$t('game.encounterPanel.editName', { name: template.name })"
+            @click="openEditDialog(template)"
+          >
             <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
           </q-btn>
-          <q-btn flat round dense size="xs" icon="mdi-delete-outline" color="red-4" @click="onDelete(template)">
+          <q-btn
+            flat round dense size="xs" icon="mdi-delete-outline" color="red-4"
+            :aria-label="$t('game.encounterPanel.deleteName', { name: template.name })"
+            @click="onDelete(template)"
+          >
             <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
           </q-btn>
         </div>
@@ -75,7 +85,6 @@
     <q-dialog v-model="editorOpen" persistent>
       <div class="encounter-dialog">
         <div class="header-bar" />
-
         <div class="dialog-header">
           <div class="header-icon">
             <q-icon name="mdi-shield-sword" size="15px" />
@@ -83,7 +92,11 @@
           <div class="header-title">
             {{ $t(editingTemplate ? 'game.encounterPanel.dialog.titleEdit' : 'game.encounterPanel.dialog.titleCreate') }}
           </div>
-          <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="editorOpen = false" />
+          <q-btn
+            flat round dense icon="mdi-close" color="white" size="sm"
+            :aria-label="$t('common.close')"
+            @click="requestClose"
+          />
         </div>
 
         <div class="dialog-body">
@@ -93,6 +106,7 @@
             :label="$t('game.encounterPanel.dialog.nameLabel')"
             outlined dense dark color="primary"
             class="dialog-input"
+            maxlength="100"
             :placeholder="$t('game.encounterPanel.dialog.namePlaceholder')"
           >
             <template #prepend>
@@ -131,6 +145,7 @@
                 <img
                   v-if="getCharacterImage(entry.characterId)"
                   :src="getCharacterImage(entry.characterId) ?? undefined"
+                  alt=""
                 />
                 <span v-else class="avatar-letter-xs">{{ entry.characterName.charAt(0).toUpperCase() }}</span>
               </q-avatar>
@@ -139,21 +154,36 @@
                 v-model.number="entry.count"
                 type="number"
                 dense outlined dark color="primary"
-                :min="1" :max="20"
+                :min="1" :max="MAX_TOKENS"
+                :error="!countValid(entry.count)"
+                hide-bottom-space
+                :aria-label="$t('game.encounterPanel.dialog.countName', { name: entry.characterName })"
                 class="entry-count-input dialog-input"
               >
                 <q-tooltip>{{ $t('game.encounterPanel.dialog.tooltipTokenCount') }}</q-tooltip>
               </q-input>
-              <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" @click="removeEntry(idx)" />
+              <q-btn
+                flat round dense size="xs" icon="mdi-close" color="blue-grey-4"
+                :aria-label="$t('game.encounterPanel.dialog.removeName', { name: entry.characterName })"
+                @click="removeEntry(idx)"
+              />
             </div>
           </div>
           <div v-else class="no-entries">
             {{ $t('game.encounterPanel.dialog.noEntries') }}
           </div>
+          <div v-if="!countsValid" class="count-hint">
+            {{ $t('game.encounterPanel.dialog.countRange', { max: MAX_TOKENS }) }}
+          </div>
+        </div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
 
         <div class="dialog-footer">
-          <button class="btn-cancel" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn-cancel" @click="requestClose">{{ $t('common.cancel') }}</button>
           <q-btn
             :label="editingTemplate ? $t('common.save') : $t('game.encounterPanel.dialog.createBtn')"
             :icon="editingTemplate ? 'mdi-content-save-outline' : 'mdi-plus'"
@@ -172,16 +202,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Dialog } from 'quasar';
 import { EncounterStore } from 'src/stores/encounterTemplate';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { EncounterTemplateDto } from 'src/interfaces/api/encounter/encounterTemplateDto';
 import type { CreateEncounterTemplateEntryDto } from 'src/interfaces/api/encounter/createEncounterTemplateDto';
 import dialog from 'src/plugin/dialog';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
 const props = defineProps<{ stageId: string | null }>();
-
 const { t: $t } = useI18n();
 const emit = defineEmits<{ (e: 'startSpawning', templateId: string): void }>();
 
@@ -189,52 +223,37 @@ const encounterStore = EncounterStore();
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
 
+/** Same limit as the server (EncounterService.MaxTokensPerEntry). */
+const MAX_TOKENS = 20;
+
 onMounted(() => {
   if (campaignStore.currentCampaignId) {
     void encounterStore.fetchByCampaign(campaignStore.currentCampaignId);
   }
 });
 
-const CELL = 80;
-const FORMATION: [number, number][] = [
-  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
-  [1, 1], [-1, 1], [1, -1], [-1, -1],
-  [2, 0], [-2, 0], [0, 2], [0, -2],
-];
-
-function getFormationStep(includeCharId?: string): number {
-  const ids = [...form.value.entries.map((e) => e.characterId)];
-  if (includeCharId) ids.push(includeCharId);
-  const maxCells = ids.reduce((max, id) => {
-    const c = characterStore.getCharacters.find((ch) => ch.id === id);
-    return Math.max(max, c?.tokenWidthCells ?? 1, c?.tokenHeightCells ?? 1);
-  }, 1);
-  return Math.max(maxCells, 1) * CELL;
-}
-
-function recomputeEntryOffsets(includeCharId?: string) {
-  const step = getFormationStep(includeCharId);
-  form.value.entries.forEach((e, i) => {
-    const [ox, oy] = FORMATION[i % FORMATION.length] ?? [0, 0];
-    e.offsetX = ox * step;
-    e.offsetY = oy * step;
-  });
+function tokenTotal(template: EncounterTemplateDto) {
+  return template.entries.reduce((s, e) => s + (e.count ?? 1), 0);
 }
 
 // Editor state
 const editorOpen = ref(false);
 const editingTemplate = ref<EncounterTemplateDto | null>(null);
 const saving = ref(false);
+const error = ref('');
 
 interface FormEntry extends CreateEncounterTemplateEntryDto {
   characterName: string;
-  count: number;
 }
 
 const form = ref<{ name: string; entries: FormEntry[] }>({ name: '', entries: [] });
 const pickerValue = ref<string | null>(null);
 
-const formValid = computed(() => form.value.name.trim().length > 0 && form.value.entries.length > 0);
+const countValid = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_TOKENS;
+const countsValid = computed(() => form.value.entries.every((e) => countValid(e.count)));
+const formValid = computed(() =>
+  form.value.name.trim().length > 0 && form.value.entries.length > 0 && countsValid.value,
+);
 
 const characterOptions = computed(() =>
   characterStore.getCharacters
@@ -258,84 +277,101 @@ function onAddCharacter(characterId: string) {
   pickerValue.value = null;
   const character = characterStore.getCharacters.find((c) => c.id === characterId);
   if (!character) return;
-  const idx = form.value.entries.length;
-  const step = getFormationStep(character.id);
-  const [ox, oy] = FORMATION[idx % FORMATION.length] ?? [0, 0];
-  form.value.entries.push({
-    characterId: character.id,
-    characterName: character.name,
-    offsetX: ox * step,
-    offsetY: oy * step,
-    count: 1,
-  });
-  recomputeEntryOffsets();
+  form.value.entries.push({ characterId: character.id, characterName: character.name, count: 1 });
 }
 
 function removeEntry(idx: number) {
   form.value.entries.splice(idx, 1);
-  recomputeEntryOffsets();
 }
 
-function openCreateDialog() {
-  editingTemplate.value = null;
-  form.value = { name: '', entries: [] };
-  editorOpen.value = true;
-}
+// What the dialog opened with: closing after a change asks before dropping it.
+let initial = '';
+const snapshot = () => JSON.stringify(form.value);
 
-function openEditDialog(template: EncounterTemplateDto) {
+function openEditor(template: EncounterTemplateDto | null) {
   editingTemplate.value = template;
   form.value = {
-    name: template.name,
-    entries: template.entries.map((e) => ({
+    name: template?.name ?? '',
+    entries: (template?.entries ?? []).map((e) => ({
       characterId: e.characterId,
       characterName: e.characterName,
-      offsetX: e.offsetX,
-      offsetY: e.offsetY,
       count: e.count ?? 1,
     })),
   };
+  error.value = '';
+  initial = snapshot();
   editorOpen.value = true;
 }
 
+function openCreateDialog() {
+  openEditor(null);
+}
+
+function openEditDialog(template: EncounterTemplateDto) {
+  openEditor(template);
+}
+
+const confirming = ref(false);
+/** Cancel, the cross or Escape: asks first when something was changed. */
+function requestClose() {
+  if (saving.value) return;
+  if (snapshot() === initial) { editorOpen.value = false; return; }
+  confirming.value = true;
+  dialog.showDialog($t('common.discardTitle'), $t('common.discardMsg'), $t('common.discardBtn'),
+    () => { confirming.value = false; editorOpen.value = false; }, undefined, $t('common.cancel'),
+    () => { confirming.value = false; });
+}
+
+// Escape (the dialog is persistent): not while the character list or the discard question is open.
+useEscapeToCancel(
+  () => requestClose(),
+  () => !editorOpen.value || confirming.value || !!document.querySelector('.q-menu'),
+);
+
+/** Saves; a refusal or a failure stays in the dialog, with what was entered. */
 async function onSave() {
-  if (!campaignStore.currentCampaignId) return;
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId || !formValid.value) return;
+  error.value = '';
   saving.value = true;
   try {
     const dto = {
-      name: form.value.name,
-      entries: form.value.entries.map((e) => ({
-        characterId: e.characterId,
-        offsetX: e.offsetX,
-        offsetY: e.offsetY,
-        count: e.count,
-      })),
+      name: form.value.name.trim(),
+      entries: form.value.entries.map((e) => ({ characterId: e.characterId, count: e.count })),
     };
     if (editingTemplate.value) {
-      await encounterStore.update(campaignStore.currentCampaignId, editingTemplate.value.id, dto);
+      await encounterStore.update(campaignId, editingTemplate.value.id, dto);
     } else {
-      await encounterStore.create(campaignStore.currentCampaignId, dto);
+      await encounterStore.create(campaignId, dto);
     }
     editorOpen.value = false;
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
   } finally {
     saving.value = false;
   }
 }
 
 function onDelete(template: EncounterTemplateDto) {
-  if (!campaignStore.currentCampaignId) return;
-  dialog.showDialog(
-    $t('game.encounterPanel.deleteDialog.title'),
-    $t('game.encounterPanel.deleteDialog.msg', { name: template.name }),
-    $t('common.tooltipDelete'),
-    async () => {
-      await encounterStore.delete(campaignStore.currentCampaignId!, template.id);
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: $t('game.encounterPanel.deleteDialog.title'),
+      message: $t('game.encounterPanel.deleteDialog.msg', { name: template.name }),
+      confirmLabel: $t('common.tooltipDelete'),
     },
-    $t('game.encounterPanel.deleteDialog.loadingMsg'),
-  );
+  }).onOk(() => {
+    void encounterStore.delete(campaignId, template.id)
+      .catch((e: unknown) => notify.errorNotify(apiErrorMessage(e)));
+  });
 }
 
+const spawningId = ref<string | null>(null);
 function onSpawn(templateId: string) {
   if (!props.stageId) return;
+  spawningId.value = templateId;
   emit('startSpawning', templateId);
 }
 </script>
@@ -382,7 +418,7 @@ function onSpawn(templateId: string) {
 
 .empty-text {
   font-size: 13px;
-  color: rgba(165, 180, 252, 0.40);
+  color: #A5B4FC;
 }
 
 .btn-create-first {
@@ -416,7 +452,6 @@ function onSpawn(templateId: string) {
 
   &:hover {
     background: rgba(99, 102, 241, 0.04);
-    .template-actions { opacity: 1; }
   }
 }
 
@@ -433,7 +468,7 @@ function onSpawn(templateId: string) {
 
 .template-meta {
   font-size: 10px;
-  color: rgba(165, 180, 252, 0.45);
+  color: #A5B4FC;
   margin-top: 2px;
   display: flex;
   align-items: center;
@@ -451,7 +486,7 @@ function onSpawn(templateId: string) {
 }
 
 .meta-more {
-  color: rgba(165, 180, 252, 0.35);
+  color: #A5B4FC;
   font-size: 9px;
 }
 
@@ -459,8 +494,6 @@ function onSpawn(templateId: string) {
   display: flex;
   gap: 2px;
   flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 150ms ease;
 }
 
 /* ── Dialog ─────────────────────────────────────────────── */
@@ -581,13 +614,13 @@ function onSpawn(templateId: string) {
 }
 
 .entry-count-input {
-  width: 52px !important;
+  width: 60px !important;
   flex-shrink: 0;
 }
 
 .no-entries {
   font-size: 12px;
-  color: rgba(165, 180, 252, 0.35);
+  color: #A5B4FC;
   text-align: center;
   padding: 12px;
   border: 1px dashed rgba(99, 102, 241, 0.15);
@@ -656,5 +689,24 @@ function onSpawn(templateId: string) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ── Count range and save error ─────────────────────────── */
+.count-hint {
+  font-size: 12px;
+  color: #FECACA;
+}
+
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
 }
 </style>

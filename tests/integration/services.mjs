@@ -325,6 +325,40 @@ const listed = await must('GET', ENC, gm.token);
 check('Encounter: GM lists it', listed.some((t) => t.id === tplId && t.entries[0].count === 3));
 const spawned = await http('POST', `${ENC}/${tplId}/spawn`, gm.token, { stageId, originX: 100, originY: 100 });
 check('Encounter: spawn creates count tokens', spawned.status === 200 && spawned.data.length === 3);
+
+// Layout chosen by the server: whole cells (grid 50), compact block, no overlap, inside the level.
+const cellSet = (list) => list.map((t) => `${t.positionX},${t.positionY}`).sort().join(' ');
+const onGrid = (list) => list.every((t) => t.positionX % 50 === 0 && t.positionY % 50 === 0);
+const noOverlap = (list) => new Set(list.map((t) => `${t.positionX},${t.positionY}`)).size === list.length;
+const extraTokens = [];
+const spawnAt = async (id, x, y) => {
+  const r = await http('POST', `${ENC}/${id}/spawn`, gm.token, { stageId, originX: x, originY: y });
+  if (Array.isArray(r.data)) extraTokens.push(...r.data);
+  return r.data ?? [];
+};
+check('Encounter: 3 tokens in a 2 x 2 block from the clicked cell', cellSet(spawned.data ?? []) === '100,100 100,150 150,100');
+const offGrid = await spawnAt(tplId, 612, 437);
+check('Encounter: point off the grid snapped to its cell', cellSet(offGrid) === '600,400 600,450 650,400');
+const atEdge = await spawnAt(tplId, 1490, 990);
+check('Encounter: block kept inside the level (30 x 20 cells)', cellSet(atEdge) === '1400,900 1400,950 1450,900');
+const negative = await spawnAt(tplId, -500, -500);
+check('Encounter: no token before the first cell', cellSet(negative) === '0,0 0,50 50,0');
+const big = await http('POST', ENC, gm.token, tplBody('Horde', 20));
+check('Encounter: 20 tokens per entry accepted', big.status === 201 && big.data.entries[0].count === 20);
+const horde = await spawnAt(big.data?.id, 612, 437);
+const hx = horde.map((t) => t.positionX), hy = horde.map((t) => t.positionY);
+check('Encounter: 20 tokens on whole cells, none stacked', horde.length === 20 && onGrid(horde) && noOverlap(horde));
+check('Encounter: 20 tokens in a 5 x 4 block around the clicked cell',
+  Math.min(...hx) === 500 && Math.max(...hx) === 700 && Math.min(...hy) === 350 && Math.max(...hy) === 500);
+for (const tk of extraTokens) await st('DELETE', `/token/${tk.id}`, gm.token);
+await st('DELETE', `${ENC}/${big.data?.id}`, gm.token);
+check('Encounter: 0 token refused (400)', (await st('POST', ENC, gm.token, tplBody('x', 0))) === 400);
+check('Encounter: 21 tokens refused (400)', (await st('POST', ENC, gm.token, tplBody('x', 21))) === 400);
+check('Encounter: 21 tokens refused on update (400)', (await st('PUT', `${ENC}/${tplId}`, gm.token, tplBody('x', 21))) === 400);
+check('Encounter: empty name refused (400)', (await st('POST', ENC, gm.token, tplBody('   ', 1))) === 400);
+const countEn = await fetch(BASE + ENC, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' }, body: JSON.stringify(tplBody('x', 0)) });
+check('Encounter: count message translated', countEn.status === 400 && (await countEn.json()).message === 'The number of tokens per character must be between 1 and 20.');
+check('Encounter: refused saves leave the template unchanged', (await must('GET', ENC, gm.token)).find((t) => t.id === tplId)?.entries[0].count === 3);
 check('Encounter: spawn on another campaign’s stage refused (400)',
   (await st('POST', `${ENC}/${tplId}/spawn`, gm.token, { stageId: fStageId, originX: 0, originY: 0 })) === 400
   && !(await must('GET', `/token/all/stage/${fStageId}`, admin.token)).length);

@@ -15,6 +15,10 @@ namespace Noctaris.Services.Encounter
 {
     public class EncounterService : IEncounterService
     {
+        /// <summary>Tokens per entry, checked on save and applied again on spawn (older templates).</summary>
+        public const int MaxTokensPerEntry = 20;
+        private const int MaxNameLength = 100;
+
         private readonly IEncounterRepository _repo;
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
@@ -59,6 +63,17 @@ namespace Noctaris.Services.Encounter
                 throw new AppException("Personnage introuvable dans cette campagne.", 400);
         }
 
+        /// <summary>Name required, 1 to <see cref="MaxTokensPerEntry"/> tokens per entry. Returns the trimmed name.</summary>
+        private static string Validate(CreateEncounterTemplateDto dto)
+        {
+            var name = (dto.Name ?? string.Empty).Trim();
+            if (name.Length == 0) throw new AppException("Le nom du modèle est obligatoire.", 400);
+            if (name.Length > MaxNameLength) throw new AppException("Le nom ne doit pas dépasser 100 caractères.", 400);
+            if (dto.Entries.Any(e => e.Count < 1 || e.Count > MaxTokensPerEntry))
+                throw new AppException("Le nombre de jetons par personnage doit être compris entre 1 et 20.", 400);
+            return name;
+        }
+
         public async Task<IEnumerable<EncounterTemplateDto>> GetByCampaignAsync(Guid campaignId, Guid requestingUserId)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
@@ -69,20 +84,20 @@ namespace Noctaris.Services.Encounter
         public async Task<EncounterTemplateDto> CreateAsync(Guid campaignId, Guid requestingUserId, CreateEncounterTemplateDto dto)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
+            var name = Validate(dto);
             await EnsureEntriesInCampaignAsync(campaignId, dto.Entries);
 
             var template = new EncounterTemplate
             {
                 Id = Guid.NewGuid(),
                 CampaignId = campaignId,
-                Name = dto.Name,
+                Name = name,
+                // Offsets are no longer used: the server lays out the tokens on spawn.
                 Entries = dto.Entries.Select(e => new EncounterTemplateEntry
                 {
                     Id = Guid.NewGuid(),
                     CharacterId = e.CharacterId,
-                    OffsetX = e.OffsetX,
-                    OffsetY = e.OffsetY,
-                    Count = Math.Max(1, e.Count),
+                    Count = e.Count,
                 }).ToList(),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
@@ -98,18 +113,17 @@ namespace Noctaris.Services.Encounter
         public async Task<EncounterTemplateDto> UpdateAsync(Guid campaignId, Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto)
         {
             var template = await LoadTemplateAsGmAsync(campaignId, templateId, requestingUserId);
+            var name = Validate(dto);
             await EnsureEntriesInCampaignAsync(campaignId, dto.Entries);
 
-            template.Name = dto.Name;
+            template.Name = name;
 
             var newEntries = dto.Entries.Select(e => new EncounterTemplateEntry
             {
                 Id = Guid.NewGuid(),
                 TemplateId = templateId,
                 CharacterId = e.CharacterId,
-                OffsetX = e.OffsetX,
-                OffsetY = e.OffsetY,
-                Count = Math.Max(1, e.Count),
+                Count = e.Count,
             }).ToList();
 
             var updated = await _repo.UpdateAsync(template, newEntries);
@@ -138,48 +152,47 @@ namespace Noctaris.Services.Encounter
             if (!await _characters.AllInCampaignAsync(template.Entries.Select(e => e.CharacterId), campaignId))
                 throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
-            var gridSize = stage.Map?.GridSize ?? 80;
+            var gridSize = stage.Map?.GridSize is > 0 ? stage.Map.GridSize : 80;
 
             var characters = await _characters.FetchByIdsAsync(template.Entries.Select(e => e.CharacterId));
 
-            // All tokens are saved in one SaveChanges (all-or-nothing), then broadcast.
-            var newTokens = new List<Token>();
-
+            // One footprint per token, in entry order.
+            var placed = new List<(Character Character, int W, int H)>();
             foreach (var entry in template.Entries)
             {
                 if (!characters.TryGetValue(entry.CharacterId, out var character))
-                    throw new AppException($"Personnage {entry.CharacterId} introuvable.", 404);
+                    throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
-                var count = Math.Max(1, entry.Count);
-                var cellW = (float)(character.TokenWidthCells * gridSize);
-                var cellH = (float)(character.TokenHeightCells * gridSize);
-                (float x, float y)[] subFormation =
-                [
-                    (0, 0), (cellW, 0), (-cellW, 0), (0, cellH), (0, -cellH),
-                    (cellW, cellH), (-cellW, cellH), (cellW, -cellH), (-cellW, -cellH),
-                ];
+                var footprint = (character, EncounterFormation.CellsOf(character.TokenWidthCells),
+                    EncounterFormation.CellsOf(character.TokenHeightCells));
+                for (int i = 0; i < Math.Clamp(entry.Count, 1, MaxTokensPerEntry); i++)
+                    placed.Add(footprint);
+            }
 
-                for (int i = 0; i < count; i++)
+            // Compact block on whole cells, centred on the clicked cell, inside the level.
+            var (cells, blockW, blockH) = EncounterFormation.Pack(placed.Select(p => (p.W, p.H)).ToList());
+            var left = EncounterFormation.Place((int)Math.Floor(dto.OriginX / gridSize), blockW, stage.Width / gridSize);
+            var top = EncounterFormation.Place((int)Math.Floor(dto.OriginY / gridSize), blockH, stage.Height / gridSize);
+
+            // All tokens are saved in one SaveChanges (all-or-nothing), then broadcast.
+            var newTokens = new List<Token>();
+            for (int i = 0; i < placed.Count; i++)
+            {
+                var character = placed[i].Character;
+                newTokens.Add(new Token
                 {
-                    var (subX, subY) = subFormation[i % subFormation.Length];
-
-                    var token = new Token
-                    {
-                        Id = Guid.NewGuid(),
-                        Character = character,
-                        Stage = stage,
-                        StageId = dto.StageId,
-                        PositionX = dto.OriginX + entry.OffsetX + subX,
-                        PositionY = dto.OriginY + entry.OffsetY + subY,
-                        Rotation = 0,
-                        // Perso non lié : chaque token spawné a sa propre copie de la fiche.
-                        SheetData = character.TokensShareSheet ? null : character.SheetData,
-                        CreatedAt = DateTime.UtcNow,
-                        UpdatedAt = DateTime.UtcNow,
-                    };
-
-                    newTokens.Add(token);
-                }
+                    Id = Guid.NewGuid(),
+                    Character = character,
+                    Stage = stage,
+                    StageId = dto.StageId,
+                    PositionX = (left + cells[i].X) * gridSize,
+                    PositionY = (top + cells[i].Y) * gridSize,
+                    Rotation = 0,
+                    // Unlinked character: each spawned token gets its own copy of the sheet.
+                    SheetData = character.TokensShareSheet ? null : character.SheetData,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                });
             }
 
             var loaded = await _tokens.CreateTokensAsync(newTokens);

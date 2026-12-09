@@ -718,7 +718,7 @@ export default {
   },
   game: {
     spawn: {
-      overlayText: 'Cliquez sur la carte pour invoquer la rencontre',
+      banner: 'Cliquez sur la carte pour invoquer « {name} » · Échap pour annuler',
     },
     giveMode: {
       banner: 'Cliquez sur le jeton qui reçoit « {item} » · Échap pour annuler',
@@ -848,10 +848,13 @@ export default {
     encounterPanel: {
       title: 'Rencontres',
       tooltipNew: 'Nouvelle rencontre',
-      emptyText: 'Aucun template de rencontre.',
+      emptyText: 'Aucun modèle de rencontre.',
       createFirstBtn: 'Créer une rencontre',
-      tokenCount: '{count} token | {count} tokens',
+      tokenCount: '{count} jeton | {count} jetons',
       tooltipSpawn: 'Invoquer sur la carte',
+      spawnName: 'Invoquer « {name} »',
+      editName: 'Modifier « {name} »',
+      deleteName: 'Supprimer « {name} »',
       dialog: {
         titleCreate: 'Nouvelle rencontre',
         titleEdit: 'Modifier la rencontre',
@@ -859,14 +862,16 @@ export default {
         namePlaceholder: 'Ex: Patrouille gobelin',
         charactersLabel: 'Personnages ({count})',
         addCharacterLabel: 'Ajouter un personnage',
-        tooltipTokenCount: 'Nombre de tokens',
+        tooltipTokenCount: 'Nombre de jetons',
+        countName: 'Nombre de jetons de « {name} »',
+        countRange: 'De 1 à {max} jetons par personnage.',
+        removeName: 'Retirer « {name} »',
         noEntries: 'Aucun personnage ajouté.',
         createBtn: 'Créer',
       },
       deleteDialog: {
         title: 'Supprimer la rencontre',
-        msg: 'Supprimer "{name}" ?',
-        loadingMsg: 'Suppression...',
+        msg: 'Supprimer le modèle « {name} » ? Les jetons déjà posés restent sur la carte.',
       },
     },
     combatPanel: {

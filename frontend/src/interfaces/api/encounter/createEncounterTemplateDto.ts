@@ -1,7 +1,5 @@
 export interface CreateEncounterTemplateEntryDto {
   characterId: string;
-  offsetX: number;
-  offsetY: number;
   count: number;
 }
 
