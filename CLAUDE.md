@@ -289,7 +289,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
 
-Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F6** (commits `cc728f2` → `4ac4d59`). **Suivant : F7 (Acteurs).** Règles et briques nées de l'audit, à réutiliser :
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F7** (commits `cc728f2` → `1bb0760`). **Suivant : F8 (Fiche et inventaire).** Règles et briques nées de l'audit, à réutiliser :
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
 - **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
@@ -297,6 +297,9 @@ Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parall�
 - **Vision** : `isPointSeenBy(x, y, viewerTokens, walls, gridSize)` (`visionRaycasting.ts`) = règle unique pour les boutons de porte, le son des portes entendu par un joueur et le clic sur une épingle (pas de vision réglée = tout est vu). Mur invisible = bloque les jetons seulement.
 - **Jetons** : numérotés par personnage (`utils/tokenLabel.ts`, « Gobelin 2 ») ; menu radial nommé (Fiche, Conditions, Garde-robe, Retirer). Fenêtres verrouillables comme les portes.
 - **Fenêtres `persistent`** : Échap géré à la main (`useEscapeToCancel` ou écouteur `keydown` en capture) ; erreur affichée dans la fenêtre, saisie gardée.
+- **Identité d'un joueur diffusée** : toujours `OwnerDto` (id, pseudo, prénom, nom, image), jamais `UserDto` (email, rôles) dans un DTO envoyé aux membres (`CharacterDto.Owner`, `CharacterTokenDto.Owner`).
+- **SignalR omet les `null`** (`WhenWritingNull`) : une mise à jour fusionnée côté client doit remettre à `null` les champs absents qui peuvent être vidés (`mergeCharacter` dans `useRealtimeCampaign`).
+- **Menus dans le panneau latéral** : Quasar 2.35 ancre ses menus en CSS natif (Chromium) ; un dialog `seamless` monte les siens dans `<body>` et l'ancre est refusée dans une boîte `fixed`. `GameSidePanel` (`.game-side-dialog`) met `q-dialog__inner` en `absolute` : à refaire pour tout autre dialog `seamless` qui contient des menus.
 
 ---
 
