@@ -291,7 +291,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
 
-Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F9** (commits `cc728f2` → `ce822a2`). **Suivant : F10 (Chat et dés).** Règles et briques nées de l'audit, à réutiliser :
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F10** (commits `cc728f2` → `b7aa3e5`). **Suivant : F11 (Journal, playlist, ambiance, mixage).** Règles et briques nées de l'audit, à réutiliser :
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
 - **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
@@ -300,6 +300,7 @@ Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parall�
 - **Jetons** : numérotés par personnage (`utils/tokenLabel.ts`, « Gobelin 2 ») ; menu radial nommé (Fiche, Conditions, Garde-robe, Retirer). Fenêtres verrouillables comme les portes.
 - **Fenêtres `persistent`** : Échap géré à la main (`useEscapeToCancel` ou écouteur `keydown` en capture) ; erreur affichée dans la fenêtre, saisie gardée.
 - **Initiative** : toujours tirée par le serveur (`IGameSystem.InitiativeDie` / `GetInitiativeBonus`, miroir des adapters front) ; jamais une valeur envoyée par un client. Réglage `combat.initiativeMode` : `auto` = les jetons des joueurs du niveau entrent au démarrage, `manual` = bouton « Lancer l'initiative ». Jet au chat : public pour un PJ, MJ seul pour un PNJ. Participant nommé comme sur la carte (« Gobelin 2 »).
+- **Jets secrets (`/sr`)** : résultat (type 2) pour l'auteur et les MJ ; notification « résultat masqué » (type 3, enregistrée) pour les autres joueurs seulement (sous-groupe `:players`).
 - **Fiche jamais enregistrée** : `SheetData` null = valeurs par défaut du système (`IGameSystem.DefaultSheet()` côté serveur, `parseSheet('')` côté front), jamais 0/0.
 - **Identité d'un joueur diffusée** : toujours `OwnerDto` (id, pseudo, prénom, nom, image), jamais `UserDto` (email, rôles) dans un DTO envoyé aux membres (`CharacterDto.Owner`, `CharacterTokenDto.Owner`).
 - **SignalR omet les `null`** (`WhenWritingNull`) : une mise à jour fusionnée côté client doit remettre à `null` les champs absents qui peuvent être vidés (`mergeCharacter` dans `useRealtimeCampaign`).
