@@ -291,7 +291,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
 
-Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F11** (commits `cc728f2` → `882c3ef`). **Suivant : F12 (Rencontres).** Règles et briques nées de l'audit, à réutiliser :
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F11** (commits `cc728f2` → `882c3ef`). **En cours : F12 (Rencontres)** — analysé (section F12 de `documents/audit/audit-ux-game.md`), 6 correctifs proposés, en attente d'accord de l'utilisateur. Règles et briques nées de l'audit, à réutiliser :
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
 - **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
