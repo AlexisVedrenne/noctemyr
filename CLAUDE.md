@@ -99,6 +99,7 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 - `StageCreated/Updated/Deleted(..., MapStageDto, originClientId)`
 - `StageTokensSnapshot(stageId, IEnumerable<TokenDto>)`
 - `StageActivated(campaignId, MapStageDto, originClientId)`
+- `ConditionDefinitionSaved(ConditionDefinitionDto)` / `ConditionDefinitionDeleted(definitionId)` — à **toutes** les connexions (définitions communes à l'instance), déc. 2026
 
 `originClientId` = header `X-Client-Id` pour éviter l'écho. Header absent → `string.Empty` dans les contrôleurs : **toujours diffuser** (la diffusion invalide aussi le cache snapshot).
 
@@ -285,6 +286,17 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 - **Bugs corrigés** — handlers journal en triple (seul `useRealtimeJournal` reste), portes invisibles pour le MJ en préparation, templates de rencontre chargés pour les joueurs, refus en 401 qui déconnectaient l'utilisateur.
 - **Chrome & Gène** — nouveau système de jeu en conception (règles uniquement).
 - **i18n** — mis en pause (65/92).
+
+### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
+
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F6** (commits `cc728f2` → `4ac4d59`). **Suivant : F7 (Acteurs).** Règles et briques nées de l'audit, à réutiliser :
+- **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
+- **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
+- **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
+- **Suppressions** : `ConfirmDeleteDialog` partout en partie (jeton, lumière, portail, épingle, carte avec nom à retaper) ; mur = toast « Annuler ». Seul le MJ retire un jeton de la carte (403 serveur).
+- **Vision** : `isPointSeenBy(x, y, viewerTokens, walls, gridSize)` (`visionRaycasting.ts`) = règle unique pour les boutons de porte, le son des portes entendu par un joueur et le clic sur une épingle (pas de vision réglée = tout est vu). Mur invisible = bloque les jetons seulement.
+- **Jetons** : numérotés par personnage (`utils/tokenLabel.ts`, « Gobelin 2 ») ; menu radial nommé (Fiche, Conditions, Garde-robe, Retirer). Fenêtres verrouillables comme les portes.
+- **Fenêtres `persistent`** : Échap géré à la main (`useEscapeToCancel` ou écouteur `keydown` en capture) ; erreur affichée dans la fenêtre, saisie gardée.
 
 ---
 
