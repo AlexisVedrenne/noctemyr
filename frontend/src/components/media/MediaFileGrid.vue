@@ -23,7 +23,12 @@
         v-for="f in filteredFiles"
         :key="f.id"
         class="file-card"
+        role="button"
+        tabindex="0"
+        :aria-label="$t('media.explorer.pickFile', { name: f.name })"
         @click="emit('select', f.id)"
+        @keydown.enter.self.prevent="emit('select', f.id)"
+        @keydown.space.self.prevent="emit('select', f.id)"
       >
         <div class="file-thumb">
           <div v-if="isAudio(f)" class="file-thumb-audio">
@@ -41,14 +46,26 @@
         </div>
 
         <button
+          type="button"
           class="file-resource-btn"
           :class="{ 'file-resource-btn--active': f.isResource }"
+          :aria-label="f.isResource ? $t('media.explorer.unpinName', { name: f.name }) : $t('media.explorer.pinName', { name: f.name })"
+          :aria-pressed="!!f.isResource"
           @click.stop="emit('toggle-resource', f)"
         >
           <q-icon :name="f.isResource ? 'mdi-star' : 'mdi-star-outline'" size="14px" />
           <q-tooltip :delay="400">{{ f.isResource ? $t('media.explorer.unpin') : $t('media.explorer.pin') }}</q-tooltip>
         </button>
 
+        <button
+          type="button"
+          class="file-delete-btn"
+          :aria-label="$t('media.explorer.deleteFileName', { name: f.name })"
+          @click.stop="emit('delete', f)"
+        >
+          <q-icon name="mdi-delete-outline" size="14px" />
+          <q-tooltip :delay="400">{{ $t('media.explorer.deleteFileName', { name: f.name }) }}</q-tooltip>
+        </button>
         <q-menu context-menu>
           <div class="ctx-menu">
             <button v-close-popup class="ctx-item ctx-item--danger" @click="emit('delete', f)">
@@ -145,12 +162,28 @@ const filteredFiles = computed(() => {
   border: none;
   border-radius: 5px;
   background: rgba(14, 12, 28, 0.65);
-  color: rgba(165, 180, 252, 0.35);
+  color: #A5B4FC;
   cursor: pointer;
-  opacity: 0;
   transition: opacity 120ms, color 120ms, background 120ms;
 }
-.file-card:hover .file-resource-btn { opacity: 1; }
+.file-delete-btn {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(14, 12, 28, 0.65);
+  color: #FCA5A5;
+  cursor: pointer;
+  transition: color 120ms, background 120ms;
+}
+.file-delete-btn:hover { background: rgba(127, 29, 29, 0.85); color: #FECACA; }
+.file-card:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 2px; }
 .file-resource-btn:hover { background: rgba(30, 27, 75, 0.90); color: #FBBF24; }
 .file-resource-btn--active {
   opacity: 1;

@@ -124,8 +124,13 @@ export const CampaignStore = defineStore('campaign', {
       return data.id as string;
     },
     /** Errors are thrown: the form shows them and keeps the input. */
+    /** Throws on failure (the settings dialog shows it). */
     async updateCampign(campaignDto: CampaignDto) {
       const { data } = await api.put(`${baseUrl}`, campaignDto);
+      if (this.currentCampaign?.id === campaignDto.id) {
+        const { name, description, tags, isPublic } = campaignDto;
+        this.currentCampaign = { ...this.currentCampaign, name, description, tags, isPublic };
+      }
       await this.fetchAll();
       notify.doneNotify(data.message ?? t('notify.campaign.updated'));
     },
@@ -200,9 +205,10 @@ export const CampaignStore = defineStore('campaign', {
         this.myRole = 'Player';
       }
     },
-    async addPlayer(campaignId: string, playerId: string, role: string) {
+    /** Adds the user with this username. */
+    async addPlayer(campaignId: string, pseudo: string, role: string) {
       try {
-        const { data } = await api.post(`${baseUrl}/player`, { idCampaign: campaignId, idPlayer: playerId, role });
+        const { data } = await api.post(`${baseUrl}/player`, { idCampaign: campaignId, pseudo, role });
         await this.fetchAllPlayerInCampaign();
         notify.doneNotify(data.message ?? t('notify.campaign.playerAdded'));
       } catch (error: unknown) {

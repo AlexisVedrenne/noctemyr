@@ -1,8 +1,7 @@
 <template>
   <q-dialog ref="dialogRef" persistent maximized-mobile>
-    <div class="campaign-settings-dialog">
+    <div ref="rootRef" class="campaign-settings-dialog">
       <div class="header-bar" />
-
       <div class="dialog-header">
         <div class="header-icon">
           <q-icon name="mdi-cog-outline" size="16px" />
@@ -11,7 +10,11 @@
           <div class="header-title">{{ $t('campaignSettings.title') }}</div>
           <div class="header-subtitle">{{ name || $t('campaignSettings.defaultName') }}</div>
         </div>
-        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="dialogRef?.hide()" />
+        <q-btn
+          flat round dense icon="mdi-close" color="purple-3" size="sm"
+          :aria-label="$t('common.close')"
+          @click="requestClose"
+        />
       </div>
 
       <div class="dialog-tabs">
@@ -26,7 +29,7 @@
       <div class="panels-wrapper">
         <q-tab-panels v-model="tab" animated keep-alive>
           <q-tab-panel name="general">
-            <CampaignGeneralTab v-model:name="name" :campaign-id="campaignId" />
+            <CampaignGeneralTab v-model:name="name" v-model:dirty="generalDirty" :campaign-id="campaignId" />
           </q-tab-panel>
           <q-tab-panel name="players">
             <CampaignPlayersTab
@@ -53,11 +56,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { parseCampaignSettings } from 'src/interfaces/api/world/campaignSettings';
+import dialog from 'src/plugin/dialog';
+import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import CampaignGeneralTab from './settings/CampaignGeneralTab.vue';
 import CampaignPlayersTab from './settings/CampaignPlayersTab.vue';
 import CampaignSystemTab from './settings/CampaignSystemTab.vue';
@@ -67,15 +72,18 @@ import CampaignCombatTab from './settings/CampaignCombatTab.vue';
 const props = defineProps<{ campaignId: string | null }>();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef } = useDialogPluginComponent();
-
 const { t: $t } = useI18n();
 const campaignStore = CampaignStore();
 
 const tab = ref<'general' | 'players' | 'system' | 'combat'>('general');
 const name = ref(campaignStore.currentCampaign?.name ?? '');
+const generalDirty = ref(false);
+const rootRef = ref<HTMLElement | null>(null);
 
 // Permissions (players tab) and combat options (combat tab) are one settings document.
 const settings = ref(parseCampaignSettings(campaignStore.currentCampaign?.settingsJson));
+const savedSettings = computed(() => JSON.stringify(parseCampaignSettings(campaignStore.currentCampaign?.settingsJson)));
+const settingsDirty = computed(() => JSON.stringify(settings.value) !== savedSettings.value);
 const savingSettings = ref(false);
 
 async function saveSettings() {
@@ -87,6 +95,25 @@ async function saveSettings() {
     savingSettings.value = false;
   }
 }
+
+const confirming = ref(false);
+/** The cross or Escape: asks first when a tab holds changes that were not saved. */
+function requestClose() {
+  if (!generalDirty.value && !settingsDirty.value) { dialogRef.value?.hide(); return; }
+  confirming.value = true;
+  dialog.showDialog($t('common.discardTitle'), $t('common.discardMsg'), $t('common.discardBtn'),
+    () => { confirming.value = false; dialogRef.value?.hide(); }, undefined, $t('common.cancel'),
+    () => { confirming.value = false; });
+}
+
+// Escape (the dialog is persistent): only when this dialog is the top one (no list, confirmation
+// or rules sheet open above it).
+useEscapeToCancel(requestClose, () => {
+  if (confirming.value || document.querySelector('.q-menu')) return true;
+  const dialogs = document.querySelectorAll('.q-dialog');
+  const top = dialogs[dialogs.length - 1];
+  return !rootRef.value || !top || !top.contains(rootRef.value);
+});
 </script>
 
 <style scoped lang="scss">

@@ -8,7 +8,6 @@ export interface CampaignSettings {
   combat: {
     initiativeMode: 'auto' | 'manual';
     showHpToPlayers: boolean;
-    statusEffectsEnabled: boolean;
   };
   gameplay: {
     tokenSnapEnabled: boolean;
@@ -18,7 +17,7 @@ export interface CampaignSettings {
 export function defaultCampaignSettings(): CampaignSettings {
   return {
     permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: false },
-    combat: { initiativeMode: 'auto', showHpToPlayers: true, statusEffectsEnabled: true },
+    combat: { initiativeMode: 'auto', showHpToPlayers: true },
     gameplay: { tokenSnapEnabled: true },
   };
 }

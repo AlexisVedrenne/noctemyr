@@ -7,7 +7,7 @@
           <q-icon :name="icon" size="14px" />
         </div>
         <div class="header-title">{{ title }}</div>
-        <button class="header-close" @click="open = false">
+        <button type="button" class="header-close" :aria-label="$t('common.close')" @click="open = false">
           <q-icon name="mdi-close" size="14px" />
         </button>
       </div>
@@ -18,14 +18,19 @@
             :label="label"
             outlined dense dark color="primary"
             class="dialog-input"
+            maxlength="100"
             autofocus
           />
+          <div v-if="error" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="16px" />
+            <span>{{ error }}</span>
+          </div>
         </div>
         <div class="dialog-footer">
           <button type="button" class="btn-cancel" :disabled="loading" @click="open = false">
             {{ $t('media.explorer.cancel') }}
           </button>
-          <q-btn type="submit" :label="submitLabel" no-caps :loading="loading" class="btn-submit" />
+          <q-btn type="submit" :label="submitLabel" no-caps :loading="loading" :disable="!name.trim()" class="btn-submit" />
         </div>
       </q-form>
     </div>
@@ -42,6 +47,8 @@ defineProps<{
   label: string;
   submitLabel: string;
   loading: boolean;
+  /** Failure of the last submit, shown in the dialog (the name is kept). */
+  error?: string;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 const name = defineModel<string>('name', { required: true });
@@ -117,6 +124,17 @@ const { t: $t } = useI18n();
 }
 .header-close:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
 .dialog-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.dialog-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #FECACA;
+  font-size: 13px;
+}
 .dialog-footer {
   display: flex;
   align-items: center;

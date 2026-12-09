@@ -35,27 +35,10 @@ export const MediaStore = defineStore('media', {
         }
       }
     },
+    /** Throws on failure: the name dialog shows the error and keeps the name. */
     async renameFolder(folder: object) {
-      try {
-        const { data } = await api.post(`${baseUrl}/folder/rename`, folder);
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+      const { data } = await api.post(`${baseUrl}/folder/rename`, folder);
+      notify.doneNotify(data.message);
     },
     async deleteFolder(id: string | null) {
       try {
@@ -79,27 +62,10 @@ export const MediaStore = defineStore('media', {
         }
       }
     },
+    /** Throws on failure: the name dialog shows the error and keeps the name. */
     async createFolder(folder: object | null) {
-      try {
-        const { data } = await api.post(`${baseUrl}/folder`, folder);
-        notify.doneNotify(data.message);
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
+      const { data } = await api.post(`${baseUrl}/folder`, folder);
+      notify.doneNotify(data.message);
     },
     async deleteFile(id: string) {
       try {

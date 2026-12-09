@@ -20,10 +20,6 @@
 
         <div class="toggle-items q-mt-sm">
           <div class="toggle-item">
-            <q-toggle v-model="settings.combat.statusEffectsEnabled" color="primary" :label="$t('campaignSettings.combat.statusEffects')" />
-            <div class="field-hint">{{ $t('campaignSettings.combat.statusEffectsHint') }}</div>
-          </div>
-          <div class="toggle-item">
             <q-toggle v-model="settings.combat.showHpToPlayers" color="primary" :label="$t('campaignSettings.combat.showHp')" />
             <div class="field-hint">{{ $t('campaignSettings.combat.showHpHint') }}</div>
           </div>

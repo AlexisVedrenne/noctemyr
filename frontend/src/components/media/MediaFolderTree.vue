@@ -12,11 +12,11 @@
           <q-icon name="mdi-magnify" size="15px" color="primary" />
         </template>
       </q-input>
-      <button class="action-btn" @click="emit('refresh')">
+      <button type="button" class="action-btn" :aria-label="$t('media.explorer.refresh')" @click="emit('refresh')">
         <q-icon name="mdi-refresh" size="16px" />
         <q-tooltip>{{ $t('media.explorer.refresh') }}</q-tooltip>
       </button>
-      <button class="action-btn action-btn--primary" @click="emit('create-root')">
+      <button type="button" class="action-btn action-btn--primary" :aria-label="$t('media.explorer.newFolder')" @click="emit('create-root')">
         <q-icon name="mdi-folder-plus-outline" size="16px" />
         <q-tooltip>{{ $t('media.explorer.newFolder') }}</q-tooltip>
       </button>
@@ -42,6 +42,32 @@
             class="tree-node-icon"
           />
           <span class="tree-node-label">{{ node.label }}</span>
+          <!-- Same actions as the right-click menu, reachable without it -->
+          <button
+            type="button"
+            class="tree-node-actions"
+            :aria-label="$t('media.explorer.folderActions', { name: node.label })"
+            @click.stop
+          >
+            <q-icon name="mdi-dots-horizontal" size="14px" />
+            <q-menu @before-show="selected = node.id">
+              <div class="ctx-menu">
+                <button v-close-popup type="button" class="ctx-item" @click="onAddSubfolder(node.id)">
+                  <q-icon name="mdi-folder-plus-outline" size="14px" />
+                  {{ $t('media.explorer.subFolder') }}
+                </button>
+                <button v-close-popup type="button" class="ctx-item" @click="emit('rename', { id: node.id, name: node.label })">
+                  <q-icon name="mdi-pencil-outline" size="14px" />
+                  {{ $t('media.explorer.rename') }}
+                </button>
+                <div class="ctx-divider" />
+                <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="emit('delete', { id: node.id, name: node.label })">
+                  <q-icon name="mdi-delete-outline" size="14px" />
+                  {{ $t('media.explorer.delete') }}
+                </button>
+              </div>
+            </q-menu>
+          </button>
           <q-menu context-menu @before-show="selected = node.id">
             <div class="ctx-menu">
               <button v-close-popup class="ctx-item" @click="onAddSubfolder(node.id)">
@@ -66,6 +92,7 @@
     <div v-else class="empty-tree">
       <q-icon name="mdi-folder-outline" size="24px" class="empty-tree-icon" />
       <span>{{ $t('media.explorer.noFolder') }}</span>
+      <span class="empty-tree-hint">{{ $t('media.explorer.noFolderHint') }}</span>
     </div>
   </div>
 </template>
@@ -181,7 +208,24 @@ function onAddSubfolder(parentId: string) {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
 }
+.tree-node-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #A5B4FC;
+  cursor: pointer;
+}
+.tree-node-actions:hover { background: rgba(99, 102, 241, 0.18); }
+.tree-node-actions:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
+.empty-tree-hint { font-size: 12px; color: #A5B4FC; text-align: center; }
 .tree-node-icon { color: #FBBF24; flex-shrink: 0; }
 .tree-node-label {
   font-family: 'Inter', sans-serif;

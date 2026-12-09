@@ -55,7 +55,7 @@ async function connect(token, label) {
   const events = [];
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot',
-    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected']) {
+    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -382,6 +382,30 @@ await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { pl
 check('Setting off: player cannot move own token', is403(await movePc(player.token)));
 check('Setting off: GM can move it', (await movePc(gm.token)) === 200);
 await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: true } });
+
+// ---------- membership changes reach open games ----------
+await must('PUT', '/campaign/player/profile', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, color: '#112233', pronouns: 'iel' });
+await sleep(500);
+check('Members: profile change broadcast to the campaign',
+  received(cGm, 'CampaignPlayersChanged', (a) => a[0] === camp.id).length >= 1 && received(cPl2, 'CampaignPlayersChanged', (a) => a[0] === camp.id).length >= 1);
+await must('PUT', '/campaign/player/role', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Observer' });
+await sleep(800);
+check('Members: new role closes the player\'s campaign connection (rejoins with it)', cPl2.conn.state !== 'Connected');
+check('Members: the player is told their role changed', received(cPl2, 'CampaignRoleChanged', (a) => a[0] === camp.id).length === 1);
+check('Members: the GM connection stays open', cGm.conn.state === 'Connected');
+await must('PUT', '/campaign/player/role', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Player' });
+const cPl3 = await connect(player.token, 'player-3');
+await tryInvoke(cPl3, 'JoinCampaign', camp.id);
+await tryInvoke(cPl3, 'JoinStage', stageId);
+await must('DELETE', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player.user.id });
+await sleep(900);
+check('Removed: the open game is told', received(cPl3, 'CampaignAccessRevoked', (a) => a[0] === camp.id).length === 1);
+check('Removed: its connection to the campaign is closed', cPl3.conn.state !== 'Connected');
+const cPl4 = await connect(player.token, 'player-4');
+check('Removed: cannot rejoin the campaign or its level',
+  (await tryInvoke(cPl4, 'JoinCampaign', camp.id)) !== null && (await tryInvoke(cPl4, 'JoinStage', stageId)) !== null);
+await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Player' });
+await cPl4.conn.stop();
 
 // ---------- removed debug endpoint ----------
 const dbg = await http('POST', `/debugRealtime/delete?stageId=${stageId}&tokenId=x`, null);

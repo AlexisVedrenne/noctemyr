@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using AutoMapper;
+using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using System.Text.Json;
@@ -32,6 +34,22 @@ namespace Noctaris.Services.CampaignService
             _characterRepository = characterRepository;
             _realtime = realtime;
         }
+
+        private const int MaxPronounsLength = 40;
+        private static readonly Regex HexColor = new(@"^#[0-9A-Fa-f]{6}$");
+
+        /// <summary>A role name of the enum ("Player", "GameMaster", "Observer"); numbers and unknown names are refused.</summary>
+        private static CampaignRole ParseRole(string? role)
+        {
+            if (string.IsNullOrWhiteSpace(role)) return CampaignRole.Player;
+            if (int.TryParse(role, out _) || !Enum.TryParse<CampaignRole>(role, out var parsed) || !Enum.IsDefined(parsed))
+                throw new AppException($"Rôle invalide : {role}.", 400);
+            return parsed;
+        }
+
+        /// <summary>The world owner is GM of every campaign of the world: never removed nor given another role.</summary>
+        private async Task<bool> IsWorldOwnerAsync(Guid campaignId, Guid userId)
+            => (await _campaignRepository.GetWorldOwnerAsync(campaignId))?.Id == userId;
 
         private async Task<bool> IsAuthorizedToManage(Guid campaignId, Guid userId)
         {
@@ -95,7 +113,12 @@ namespace Noctaris.Services.CampaignService
             var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignDto.Id)
                 ?? throw new AppException("Campagne introuvable.", 404);
 
-            campaign.Name = campaignDto.Name ?? campaign.Name;
+            if (campaignDto.Name is not null)
+            {
+                var name = campaignDto.Name.Trim();
+                if (name.Length == 0) throw new AppException("Le nom de la campagne est obligatoire.", 400);
+                campaign.Name = name;
+            }
             campaign.Description = campaignDto.Description;
             campaign.Tags = campaignDto.Tags ?? string.Empty;
             campaign.IsPublic = campaignDto.IsPublic;
@@ -132,17 +155,43 @@ namespace Noctaris.Services.CampaignService
             var player = await _userRepository.GetByIdAsync(playerId)
                 ?? throw new AppException("Ce joueur n'existe pas.");
 
-            CampaignRole campaignRole = CampaignRole.Player;
-            if (!string.IsNullOrEmpty(role))
-                Enum.TryParse<CampaignRole>(role, out campaignRole);
+            await AddMemberAsync(campaign, player, role);
+        }
+
+        public async Task AddPlayerByPseudo(Guid campaignId, string pseudo, Guid currentUserId, string? role)
+        {
+            if (!await IsAuthorizedToManage(campaignId, currentUserId))
+                throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 403);
+
+            var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignId)
+                ?? throw new AppException("La campagne n'existe pas.", 404);
+
+            var trimmed = pseudo.Trim();
+            if (trimmed.Length == 0) throw new AppException("Indiquez le pseudo du joueur.", 400);
+            var player = await _userRepository.GetByPseudoAsync(trimmed)
+                ?? throw new AppException("Aucun utilisateur avec ce pseudo.", 404);
+
+            await AddMemberAsync(campaign, player, role);
+        }
+
+        private async Task AddMemberAsync(Campaign campaign, User player, string? role)
+        {
+            var campaignRole = ParseRole(role);
+            if (await IsWorldOwnerAsync(campaign.Id, player.Id) || await _campaignRepository.GetUserRoleAsync(campaign.Id, player.Id) is not null)
+                throw new AppException("Ce joueur est déjà dans la campagne.", 409);
 
             await _campaignRepository.AddPlayerAsync(campaign, player, campaignRole);
+            await _realtime.BroadcastCampaignPlayersChanged(campaign.Id.ToString());
         }
 
         public async Task RemovePlayer(Guid campaignId, Guid playerId, Guid currentUserId)
         {
             if (!await IsAuthorizedToManage(campaignId, currentUserId))
                 throw new AppException("Vous n'êtes pas autorisé à gérer les joueurs de cette campagne.", 403);
+            if (await IsWorldOwnerAsync(campaignId, playerId))
+                throw new AppException("Le propriétaire du monde reste MJ de ses campagnes.", 400);
+            if (await _campaignRepository.GetUserRoleAsync(campaignId, playerId) is null)
+                throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
 
             var characters = await _characterRepository.FetchAllByCampaignIdAsync(campaignId);
             var ownedCharacters = characters.Where(c => c?.Owner?.Id == playerId).ToList();
@@ -154,17 +203,30 @@ namespace Noctaris.Services.CampaignService
             }
 
             await _campaignRepository.RemovePlayerAsync(campaignId, playerId);
+
+            // Their characters lose their owner on every open page (and in the stage snapshots).
+            foreach (var character in ownedCharacters)
+                await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), _mapper.Map<CharacterDto>(character), string.Empty);
+            // The open game of the removed player stops receiving anything from this campaign
+            // (cut first, so it does not get the player list change it may no longer read).
+            await _realtime.RevokeCampaignAccessAsync(campaignId.ToString(), playerId.ToString());
+            await _realtime.BroadcastCampaignPlayersChanged(campaignId.ToString());
         }
 
         public async Task UpdatePlayerRole(Guid campaignId, Guid playerId, Guid currentUserId, string role)
         {
             if (!await IsAuthorizedToManage(campaignId, currentUserId))
                 throw new AppException("Vous n'êtes pas autorisé à modifier les rôles de cette campagne.", 403);
+            if (await IsWorldOwnerAsync(campaignId, playerId))
+                throw new AppException("Le propriétaire du monde reste MJ de ses campagnes.", 400);
 
-            if (!Enum.TryParse<CampaignRole>(role, out var campaignRole))
-                throw new AppException($"Rôle invalide : {role}.", 400);
-
+            var campaignRole = ParseRole(role);
+            var previous = (await _campaignRepository.GetUserRoleAsync(campaignId, playerId))?.Name;
             await _campaignRepository.UpdatePlayerRoleAsync(campaignId, playerId, campaignRole);
+            await _realtime.BroadcastCampaignPlayersChanged(campaignId.ToString());
+            // New role: their open game rejoins with it (GM / player sub-groups).
+            if (previous != campaignRole)
+                await _realtime.RefreshCampaignConnectionsAsync(campaignId.ToString(), playerId.ToString());
         }
 
         public async Task UpdatePlayerProfile(Guid campaignId, Guid playerId, Guid currentUserId, string? color, string? pronouns)
@@ -172,7 +234,25 @@ namespace Noctaris.Services.CampaignService
             if (!await IsAuthorizedToManage(campaignId, currentUserId))
                 throw new AppException("Vous n'êtes pas autorisé à modifier ce joueur.", 403);
 
+            color = string.IsNullOrWhiteSpace(color) ? null : color.Trim();
+            if (color is not null && !HexColor.IsMatch(color))
+                throw new AppException("La couleur doit être au format #RRGGBB.", 400);
+            pronouns = string.IsNullOrWhiteSpace(pronouns) ? null : pronouns.Trim();
+            if (pronouns is not null && pronouns.Length > MaxPronounsLength)
+                throw new AppException("Les pronoms ne doivent pas dépasser 40 caractères.", 400);
+
+            // The world owner has no member row until they set a colour or pronouns: create it (GM).
+            if (await _campaignRepository.GetUserRoleAsync(campaignId, playerId) is null && await IsWorldOwnerAsync(campaignId, playerId))
+            {
+                var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignId)
+                    ?? throw new AppException("Campagne introuvable.", 404);
+                var owner = await _userRepository.GetByIdAsync(playerId)
+                    ?? throw new AppException("Ce joueur n'existe pas.", 404);
+                await _campaignRepository.AddPlayerAsync(campaign, owner, CampaignRole.GameMaster);
+            }
+
             await _campaignRepository.UpdatePlayerProfileAsync(campaignId, playerId, color, pronouns);
+            await _realtime.BroadcastCampaignPlayersChanged(campaignId.ToString());
         }
 
         public async Task<string> GetMyRole(Guid campaignId, Guid userId)
@@ -204,16 +284,19 @@ namespace Noctaris.Services.CampaignService
                 Pronouns = r.Pronouns,
             }).ToList();
 
+            // The world owner is listed once, as "Owner" (GM of the campaign whatever their member row says).
             var worldOwner = await _campaignRepository.GetWorldOwnerAsync(campaignId);
-            if (worldOwner != null && !result.Any(p => p.Id == worldOwner.Id))
+            if (worldOwner != null)
             {
-                result.Add(new CampaignPlayerDto
+                var ownerRow = result.FirstOrDefault(p => p.Id == worldOwner.Id);
+                if (ownerRow != null) ownerRow.CampaignRole = "Owner";
+                else result.Add(new CampaignPlayerDto
                 {
                     Id = worldOwner.Id,
                     Pseudo = worldOwner.Pseudo,
                     FirstName = worldOwner.FirstName,
                     LastName = worldOwner.LastName,
-                    CampaignRole = "MJ",
+                    CampaignRole = "Owner",
                 });
             }
             return result;
@@ -223,6 +306,8 @@ namespace Noctaris.Services.CampaignService
         {
             if (!await IsAuthorizedToManage(id, userId))
                 throw new AppException("Vous n'êtes pas autorisé à modifier cette campagne.", 403);
+            if (dto.Combat.InitiativeMode is not ("auto" or "manual"))
+                throw new AppException("Mode d'initiative invalide.", 400);
 
             var json = JsonSerializer.Serialize(dto);
             await _campaignRepository.UpdateSettingsAsync(id, json);

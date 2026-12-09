@@ -8,6 +8,9 @@ namespace Noctaris.DTOs.World
         public Guid IdCampaign { get; set; }
         [JsonPropertyName("idPlayer")]
         public Guid IdPlayer { get; set; }
+        /// <summary>Adds the user with this username (used instead of idPlayer when given).</summary>
+        [JsonPropertyName("pseudo")]
+        public string? Pseudo { get; set; }
         [JsonPropertyName("role")]
         public string? Role { get; set; }
     }

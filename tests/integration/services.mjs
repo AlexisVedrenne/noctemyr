@@ -459,6 +459,39 @@ const players = await must('GET', `/campaign/player/all/${camp.id}`, gm.token);
 const rows = (Array.isArray(players) ? players : []).filter((p) => (p.user?.id ?? p.id ?? p.userId) === joiner.user.id);
 check('Campaign invite: joiner added once, as Player', rows.length === 1, JSON.stringify(rows));
 
+// ---------- campaign members and settings: checked values ----------
+{
+  const PL = '/campaign/player';
+  const owner = (await must('GET', `/campaign/player/all/${camp.id}`, gm.token)).find((p) => p.id === gm.user.id);
+  check('Members: world owner listed as "Owner"', owner?.campaignRole === 'Owner');
+  check('Members: unknown role refused on add (400)', (await st('POST', PL, gm.token, { idCampaign: camp.id, pseudo: P('outsider'), role: 'Roi' })) === 400);
+  check('Members: numeric role refused (400)', (await st('PUT', `${PL}/role`, gm.token, { idCampaign: camp.id, idPlayer: player2.user.id, role: '7' })) === 400);
+  check('Members: unknown pseudo (404)', (await st('POST', PL, gm.token, { idCampaign: camp.id, pseudo: 'nobody-' + run, role: 'Player' })) === 404);
+  check('Members: add by pseudo', (await st('POST', PL, gm.token, { idCampaign: camp.id, pseudo: P('outsider'), role: 'Observer' })) === 200
+    && (await must('GET', `/campaign/player/all/${camp.id}`, gm.token)).some((p) => p.id === outsider.user.id && p.campaignRole === 'Observer'));
+  check('Members: already a member (409)', (await st('POST', PL, gm.token, { idCampaign: camp.id, pseudo: P('outsider'), role: 'Player' })) === 409);
+  check('Members: owner already GM (409)', (await st('POST', PL, gm.token, { idCampaign: camp.id, idPlayer: gm.user.id, role: 'Player' })) === 409);
+  check('Members: player cannot add (403)', (await st('POST', PL, player.token, { idCampaign: camp.id, pseudo: P('joiner'), role: 'Player' })) === 403);
+  check('Members: owner cannot be removed (400)', (await st('DELETE', PL, gm.token, { idCampaign: camp.id, idPlayer: gm.user.id })) === 400);
+  check('Members: owner role cannot change (400)', (await st('PUT', `${PL}/role`, gm.token, { idCampaign: camp.id, idPlayer: gm.user.id, role: 'Player' })) === 400);
+  check('Members: removed', (await st('DELETE', PL, gm.token, { idCampaign: camp.id, idPlayer: outsider.user.id })) === 200);
+  check('Members: removing a non-member (404)', (await st('DELETE', PL, gm.token, { idCampaign: camp.id, idPlayer: outsider.user.id })) === 404);
+  const profile = (body) => st('PUT', `${PL}/profile`, gm.token, { idCampaign: camp.id, idPlayer: player2.user.id, ...body });
+  check('Members: colour must be #RRGGBB (400)', (await profile({ color: 'red; background:url(x)', pronouns: null })) === 400);
+  check('Members: pronouns over 40 characters (400)', (await profile({ color: null, pronouns: 'x'.repeat(41) })) === 400);
+  check('Members: valid colour and pronouns', (await profile({ color: '#1A2b3C', pronouns: ' iel ' })) === 200
+    && (await must('GET', `/campaign/player/all/${camp.id}`, gm.token)).some((p) => p.id === player2.user.id && p.color === '#1A2b3C' && p.pronouns === 'iel'));
+  check('Members: owner can set their own colour', (await st('PUT', `${PL}/profile`, gm.token, { idCampaign: camp.id, idPlayer: gm.user.id, color: '#FF8800', pronouns: 'il' })) === 200);
+  const ownerAfter = (await must('GET', `/campaign/player/all/${camp.id}`, gm.token)).filter((p) => p.id === gm.user.id);
+  check('Members: owner listed once, still "Owner", with the colour', ownerAfter.length === 1 && ownerAfter[0].campaignRole === 'Owner' && ownerAfter[0].color === '#FF8800');
+  const colourEn = await fetch(BASE + `${PL}/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' }, body: JSON.stringify({ idCampaign: camp.id, idPlayer: player2.user.id, color: 'blue' }) });
+  check('Members: colour message translated', colourEn.status === 400 && (await colourEn.json()).message === 'The colour must be in the #RRGGBB format.');
+  const campaign = await must('GET', `/campaign/${camp.id}`, gm.token);
+  check('Campaign: empty name refused (400)', (await st('PUT', '/campaign', gm.token, { ...campaign, id: camp.id, name: '   ' })) === 400);
+  check('Campaign: name kept', (await must('GET', `/campaign/${camp.id}`, gm.token)).name === campaign.name);
+  check('Settings: unknown initiative mode refused (400)', (await st('PUT', `/campaign/${camp.id}/settings`, gm.token, { combat: { initiativeMode: 'chaos', showHpToPlayers: true } })) === 400);
+}
+
 // ---------- game systems ----------
 const pub = await must('GET', '/gamesystems', player.token);
 check('Game systems: public list sorted, with flags',

@@ -46,6 +46,13 @@ namespace Noctaris.Hubs
         //Campaign
         Task CampaignStatusChanged(string campaignId, string status, string originClientId);
         Task CampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
+        // Members, roles, colours or pronouns changed: clients reload the player list.
+        Task CampaignPlayersChanged(string campaignId);
+        // Sent to a user removed from the campaign, just before their connections to it are closed.
+        Task CampaignAccessRevoked(string campaignId);
+        // Sent to a member whose role changed, just before their connections to the campaign are closed:
+        // the client reconnects at once and rejoins with the new role.
+        Task CampaignRoleChanged(string campaignId);
         //Journal
         Task JournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
@@ -136,6 +143,19 @@ namespace Noctaris.Hubs
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, bool>> _connectionStages = new();
         // connectionId -> context, so a disabled account's open connections can be closed from outside the hub.
         private static readonly ConcurrentDictionary<string, HubCallerContext> _contexts = new();
+
+        /// <summary>
+        /// Closes the user's connections joined to the campaign: they leave every group (campaign, levels, GM
+        /// sub-groups). On reconnection the hub checks membership and role again.
+        /// </summary>
+        public static void AbortCampaignConnections(string campaignId, string userId)
+        {
+            foreach (var (connectionId, joined) in _connectionCampaign)
+            {
+                if (joined == campaignId && _contexts.TryGetValue(connectionId, out var ctx) && ctx.UserIdentifier == userId)
+                    ctx.Abort();
+            }
+        }
 
         /// <summary>Closes every open connection of the user (JWT is only checked at connect time).</summary>
         public static void AbortUserConnections(string userId)

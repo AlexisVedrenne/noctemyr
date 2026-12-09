@@ -46,6 +46,11 @@ namespace Noctaris.Services.Realtime
         //Campaign
         Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId);
         Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
+        Task BroadcastCampaignPlayersChanged(string campaignId);
+        /// <summary>Tells the removed user, then closes their connections to the campaign.</summary>
+        Task RevokeCampaignAccessAsync(string campaignId, string userId);
+        /// <summary>Tells the user, then closes their connections to the campaign so they rejoin with their new role.</summary>
+        Task RefreshCampaignConnectionsAsync(string campaignId, string userId);
         //Journal
         Task BroadcastJournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task BroadcastJournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);

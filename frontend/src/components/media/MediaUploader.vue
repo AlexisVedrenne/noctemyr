@@ -177,7 +177,8 @@ async function upload(entityId: string): Promise<string | undefined> {
   return undefined;
 }
 
-defineExpose({ upload });
+// currentMediaId: the file shown (undefined once removed); pendingFile: picked, not sent yet.
+defineExpose({ upload, currentMediaId, pendingFile });
 </script>
 
 <style scoped>

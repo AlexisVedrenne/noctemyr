@@ -11,8 +11,13 @@
             :model-value="inviteLink"
             readonly outlined dense dark color="primary"
             class="dialog-input invite-link-input"
+            :aria-label="$t('campaignSettings.players.inviteLinkLabel')"
           />
-          <q-btn flat round dense icon="mdi-content-copy" color="purple-3" size="sm" @click="copyInviteLink" :title="$t('campaignSettings.players.copyTooltip')">
+          <q-btn
+            flat round dense icon="mdi-content-copy" color="purple-3" size="sm"
+            :aria-label="$t('campaignSettings.players.copyTooltip')"
+            @click="copyInviteLink"
+          >
             <q-tooltip>{{ $t('campaignSettings.players.copyTooltip') }}</q-tooltip>
           </q-btn>
         </div>
@@ -34,12 +39,18 @@
       <div class="section-block-body">
         <q-form @submit="addPlayer" class="row q-gutter-sm items-end">
           <div class="col">
-            <q-input v-model="searchUserId" :label="$t('campaignSettings.players.userIdLabel')" outlined dense dark color="primary" class="dialog-input" />
+            <q-input v-model="newPseudo" :label="$t('campaignSettings.players.pseudoLabel')" outlined dense dark color="primary" class="dialog-input" maxlength="100" />
           </div>
           <div style="min-width: 150px">
             <q-select v-model="newPlayerRole" :options="roleOptions" outlined dense dark color="primary" emit-value map-options :label="$t('campaignSettings.players.roleLabel')" class="dialog-input" />
           </div>
-          <q-btn icon="mdi-account-plus" no-caps class="btn-add-player" :loading="addingPlayer" type="submit" />
+          <q-btn
+            icon="mdi-account-plus" no-caps class="btn-add-player" type="submit"
+            :loading="addingPlayer" :disable="!newPseudo.trim()"
+            :aria-label="$t('campaignSettings.players.addBtn')"
+          >
+            <q-tooltip>{{ $t('campaignSettings.players.addBtn') }}</q-tooltip>
+          </q-btn>
         </q-form>
       </div>
     </div>
@@ -69,8 +80,10 @@
               <q-input
                 :model-value="p.pronouns ?? ''"
                 :placeholder="$t('campaignSettings.players.pronounsPlaceholder')"
+                :aria-label="$t('campaignSettings.players.pronounsName', { name: playerName(p) })"
                 outlined dense dark color="primary"
                 debounce="700"
+                maxlength="40"
                 class="dialog-input pronouns-input"
                 @update:model-value="(v) => savePlayerProfile(p.id!, p.color ?? null, v as string)"
               />
@@ -79,24 +92,35 @@
                   type="color"
                   :value="p.color ?? '#818cf8'"
                   class="native-color-picker"
-                  :title="$t('campaignSettings.players.colorTitle')"
+                  :aria-label="$t('campaignSettings.players.colorName', { name: playerName(p) })"
+                  :title="$t('campaignSettings.players.colorName', { name: playerName(p) })"
                   @change="(e) => savePlayerProfile(p.id!, (e.target as HTMLInputElement).value, p.pronouns ?? null)"
                 />
                 <q-icon name="mdi-palette" size="16px" class="color-picker-icon" :style="p.color ? { color: p.color } : {}" />
               </div>
-              <q-select
-                :model-value="p.campaignRole"
-                :options="roleOptions"
-                outlined dense dark color="primary"
-                emit-value map-options
-                class="dialog-input role-select"
-                @update:model-value="(r) => updateRole(p.id!, r)"
-              />
-              <q-btn flat round dense icon="mdi-delete-outline" class="btn-icon-danger" @click="removePlayer(p.id!)" />
+              <!-- The world owner is GM of the campaign: no role to pick, cannot be removed. -->
+              <span v-if="isOwner(p)" class="owner-role">{{ $t('campaignSettings.players.ownerRole') }}</span>
+              <template v-else>
+                <q-select
+                  :model-value="p.campaignRole"
+                  :options="roleOptions"
+                  outlined dense dark color="primary"
+                  emit-value map-options
+                  :aria-label="$t('campaignSettings.players.roleName', { name: playerName(p) })"
+                  class="dialog-input role-select"
+                  @update:model-value="(r) => updateRole(p.id!, r)"
+                />
+                <q-btn
+                  flat round dense icon="mdi-delete-outline" class="btn-icon-danger"
+                  :aria-label="$t('campaignSettings.players.removeName', { name: playerName(p) })"
+                  @click="removePlayer(p)"
+                >
+                  <q-tooltip>{{ $t('campaignSettings.players.removeName', { name: playerName(p) }) }}</q-tooltip>
+                </q-btn>
+              </template>
             </div>
           </q-item-section>
         </q-item>
-
         <q-item v-if="players.length === 0">
           <q-item-section class="empty-state">
             <q-icon name="mdi-account-group-outline" size="28px" class="empty-icon" />
@@ -125,6 +149,20 @@
             <q-toggle v-model="settings.permissions.playersCanEditCharacters" color="primary" :label="$t('campaignSettings.players.permEditChars')" />
             <div class="field-hint">{{ $t('campaignSettings.players.permEditCharsHint') }}</div>
           </div>
+        </div>
+        <div class="row justify-end q-mt-sm">
+          <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" :label="$t('campaignSettings.saveBtn')" :loading="savingSettings" @click="emit('save-settings')" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-block-header">
+        <div class="section-block-title">{{ $t('campaignSettings.players.boardSection') }}</div>
+        <div class="section-block-hint">{{ $t('campaignSettings.players.boardHint') }}</div>
+      </div>
+      <div class="section-block-body">
+        <div class="toggle-items">
           <div class="toggle-item">
             <q-toggle v-model="settings.gameplay.tokenSnapEnabled" color="primary" :label="$t('campaignSettings.players.permGridSnap')" />
             <div class="field-hint">{{ $t('campaignSettings.players.permGridSnapHint') }}</div>
@@ -141,13 +179,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useQuasar } from 'quasar';
+import { Dialog, useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
 import dialog from 'src/plugin/dialog';
 import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
-/** Invite link, add / edit / remove players, player permissions. */
+/** Invite link, add / edit / remove players, player permissions, board options. */
 const props = defineProps<{ campaignId: string | null; savingSettings: boolean }>();
 const settings = defineModel<CampaignSettings>('settings', { required: true });
 const emit = defineEmits<{ 'save-settings': [] }>();
@@ -165,9 +204,13 @@ const roleOptions = computed(() => [
   { label: t('campaignSettings.players.roleObserver'), value: 'Observer' },
 ]);
 
+const isOwner = (p: CampaignPlayerDto) => p.campaignRole === 'Owner';
+const playerName = (p: CampaignPlayerDto) => p.pseudo || t('campaignSettings.players.unknownPlayer');
+
 // ── Invite link ────────────────────────────────────────────
 const inviteLink = ref<string | null>(null);
 const generatingInvite = ref(false);
+
 const joinUrl = (token: string) => `${window.location.origin}/#/campaign/join/${token}`;
 
 onMounted(async () => {
@@ -196,21 +239,22 @@ function copyInviteLink() {
 }
 
 // ── Players ────────────────────────────────────────────────
-const searchUserId = ref('');
+const newPseudo = ref('');
 const newPlayerRole = ref('Player');
 const addingPlayer = ref(false);
 
 function addPlayer() {
+  if (!props.campaignId || !newPseudo.value.trim()) return;
   dialog.showDialog(
     t('campaignSettings.players.addConfirmTitle'),
     t('campaignSettings.players.addConfirmMsg'),
     t('campaignSettings.players.addConfirmBtn'),
     async () => {
-      if (!props.campaignId || !searchUserId.value.trim()) return;
+      if (!props.campaignId) return;
       addingPlayer.value = true;
       try {
-        await campaignStore.addPlayer(props.campaignId, searchUserId.value.trim(), newPlayerRole.value);
-        searchUserId.value = '';
+        await campaignStore.addPlayer(props.campaignId, newPseudo.value.trim(), newPlayerRole.value);
+        if (players.value.some((p) => p.pseudo === newPseudo.value.trim())) newPseudo.value = '';
       } finally {
         addingPlayer.value = false;
       }
@@ -218,16 +262,20 @@ function addPlayer() {
   );
 }
 
-function removePlayer(playerId: string) {
-  dialog.showDialog(
-    t('campaignSettings.players.removeConfirmTitle'),
-    t('campaignSettings.players.removeConfirmMsg'),
-    t('campaignSettings.players.removeConfirmBtn'),
-    async () => {
-      if (!props.campaignId) return;
-      await campaignStore.removePlayer(props.campaignId, playerId);
+function removePlayer(player: CampaignPlayerDto) {
+  const campaignId = props.campaignId;
+  if (!campaignId || !player.id) return;
+  const playerId = player.id;
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('campaignSettings.players.removeConfirmTitle'),
+      message: t('campaignSettings.players.removeConfirmMsg', { name: playerName(player) }),
+      confirmLabel: t('campaignSettings.players.removeConfirmBtn'),
     },
-  );
+  }).onOk(() => {
+    void campaignStore.removePlayer(campaignId, playerId);
+  });
 }
 
 async function updateRole(playerId: string, role: string) {

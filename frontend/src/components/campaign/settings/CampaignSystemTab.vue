@@ -24,6 +24,7 @@
             icon="mdi-information-outline"
             color="purple-3"
             size="sm"
+            :aria-label="$t('campaignSettings.system.infoName', { name: currentSystemLabel })"
             @click="systemInfoOpen = true"
           />
         </div>

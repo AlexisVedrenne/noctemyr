@@ -42,13 +42,15 @@
             </div>
 
             <button
+              type="button"
               class="btn-upload"
               :disabled="!selectedFolderId"
+              :title="selectedFolderId ? undefined : $t('media.explorer.importNoFolder')"
               @click="pickFiles"
             >
               <q-icon name="mdi-upload" size="15px" />
               {{ $t('media.explorer.importBtn') }}
-              <q-tooltip :delay="400">
+              <q-tooltip v-if="selectedFolderId" :delay="400">
                 {{ $t('media.explorer.importInto', { name: currentFolder?.name }) }}
               </q-tooltip>
             </button>
@@ -116,6 +118,7 @@
       :label="t('media.explorer.newName')"
       :submit-label="t('media.explorer.rename')"
       :loading="busy"
+      :error="renameDialog.error"
       @submit="confirmRename"
     />
 
@@ -127,6 +130,7 @@
       :label="t('media.explorer.folderName')"
       :submit-label="t('media.explorer.create')"
       :loading="busy"
+      :error="createDialog.error"
       @submit="confirmCreate"
     />
 
@@ -137,8 +141,10 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MediaStore } from 'src/stores/media';
-import dialog from 'src/plugin/dialog';
+import { Dialog } from 'quasar';
 import loading from 'src/plugin/loading';
+import { apiErrorMessage } from 'src/plugin/apiError';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { useMediaUpload } from 'src/composables/useMediaUpload';
 import type { CreatingFolder, MediaFile, MediaFolder } from './mediaTypes';
 import MediaFolderTree from './MediaFolderTree.vue';
@@ -230,28 +236,34 @@ watch(
 // ── Create / rename folder ─────────────────────────────────
 
 const busy = ref(false);
-const createDialog = ref({ open: false, name: '', parentId: null as string | null });
-const renameDialog = ref({ open: false, name: '', folderId: null as string | null });
+const createDialog = ref({ open: false, name: '', parentId: null as string | null, error: '' });
+const renameDialog = ref({ open: false, name: '', folderId: null as string | null, error: '' });
 
 function openCreateDialog(parentId: string | null) {
-  createDialog.value = { open: true, name: '', parentId };
+  createDialog.value = { open: true, name: '', parentId, error: '' };
 }
 
 function openRenameDialog(folder: { id: string; name: string }) {
-  renameDialog.value = { open: true, name: folder.name, folderId: folder.id };
+  renameDialog.value = { open: true, name: folder.name, folderId: folder.id, error: '' };
 }
 
+// A failure stays in the name dialog, with the name typed.
 async function confirmCreate() {
+  const name = createDialog.value.name.trim();
+  if (!name) return;
+  createDialog.value.error = '';
   try {
     busy.value = true;
     await mediaStore.createFolder({
       entityId: props.creatFolder.entityId,
       entityType: props.creatFolder.entityType,
-      name: createDialog.value.name,
+      name,
       parentId: createDialog.value.parentId,
     });
     emit('refresh');
     createDialog.value.open = false;
+  } catch (e: unknown) {
+    createDialog.value.error = apiErrorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -259,12 +271,16 @@ async function confirmCreate() {
 
 async function confirmRename() {
   // The folder the menu was opened on, not the current selection.
-  if (!renameDialog.value.folderId) return;
+  const name = renameDialog.value.name.trim();
+  if (!renameDialog.value.folderId || !name) return;
+  renameDialog.value.error = '';
   try {
     busy.value = true;
-    await mediaStore.renameFolder({ id: renameDialog.value.folderId, name: renameDialog.value.name });
+    await mediaStore.renameFolder({ id: renameDialog.value.folderId, name });
     emit('refresh');
     renameDialog.value.open = false;
+  } catch (e: unknown) {
+    renameDialog.value.error = apiErrorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -297,25 +313,21 @@ async function onFileSelected(e: Event) {
 
 // ── Delete / resource ──────────────────────────────────────
 
-function confirmDelete(message: string, loadingMessage: string, action: () => Promise<unknown>) {
-  dialog.showDialog(
-    t('media.explorer.warning'),
-    message,
-    t('media.explorer.confirmDelete'),
-    async () => {
-      try {
-        loading.showLoading(loadingMessage);
-        await action();
-        emit('refresh');
-      } finally {
-        loading.hideLoading();
-      }
-    },
-  );
+function confirmDelete(title: string, message: string, loadingMessage: string, action: () => Promise<unknown>) {
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: { title, message, confirmLabel: t('media.explorer.delete') },
+  }).onOk(() => {
+    loading.showLoading(loadingMessage);
+    void action()
+      .then(() => emit('refresh'))
+      .finally(() => loading.hideLoading());
+  });
 }
 
 function onDeleteFolder(folder: { id: string; name: string }) {
   confirmDelete(
+    t('media.explorer.deleteFolderTitle'),
     t('media.explorer.deleteFolderMsg', { name: folder.name }),
     t('media.explorer.deletingFolder'),
     () => mediaStore.deleteFolder(folder.id),
@@ -324,6 +336,7 @@ function onDeleteFolder(folder: { id: string; name: string }) {
 
 function onDeleteFile(file: MediaFile) {
   confirmDelete(
+    t('media.explorer.deleteFileTitle'),
     t('media.explorer.deleteFileMsg', { name: file.name }),
     t('media.explorer.deletingFile'),
     () => mediaStore.deleteFile(file.id),

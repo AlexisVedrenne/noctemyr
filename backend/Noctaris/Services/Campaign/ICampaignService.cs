@@ -11,6 +11,7 @@ namespace Noctaris.Services.CampaignService
         Task<Object> FetchAllByIdUser(Guid id);
         Task UpdateCampaign(CampaignDto worldDto, Guid userId);
         Task DeleteCampaign(Guid id, Guid userId);
+        Task AddPlayerByPseudo(Guid campaignId, string pseudo, Guid currentUserId, string? role);
         Task AddPlayer(Guid campaignId, Guid playerId, Guid currentUserId, string? role);
         Task RemovePlayer(Guid campaignId, Guid playerId, Guid currentUserId);
         Task UpdatePlayerRole(Guid campaignId, Guid playerId, Guid currentUserId, string role);

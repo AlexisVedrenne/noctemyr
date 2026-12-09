@@ -53,6 +53,12 @@ type Handlers = {
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
   onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
   onCampaignSettingsChanged?: (campaignId: string, settingsJson: string, originClientId: string) => void;
+  /** Members, roles, colours or pronouns changed: reload the player list. */
+  onCampaignPlayersChanged?: (campaignId: string) => void;
+  /** This user was removed from the campaign (the server closes the connection next). */
+  onCampaignAccessRevoked?: (campaignId: string) => void;
+  /** This user's role changed (the server closes the connection next; we reconnect at once). */
+  onCampaignRoleChanged?: (campaignId: string) => void;
   onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
@@ -135,6 +141,7 @@ class RealtimeClient {
    * events sent meanwhile are lost, so pages reload what they show.
    */
   readonly resyncs = ref(0);
+  private reconnectAtOnce = false;
   private needsResync = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -169,6 +176,12 @@ class RealtimeClient {
       if (!this.connection) return; // stopped on purpose (account disabled)
       this.needsResync = true;
       this.status.value = 'disconnected';
+      // Closed by the server after a role change: rejoin now with the new role.
+      if (this.reconnectAtOnce) {
+        this.reconnectAtOnce = false;
+        setTimeout(() => { this.connect().catch(() => { /* next try already scheduled */ }); }, 500);
+        return;
+      }
       this.scheduleRetry();
     });
 
@@ -314,6 +327,21 @@ class RealtimeClient {
         this.emit('onCampaignSettingsChanged', campaignId, settingsJson, originClientId);
       },
     );
+
+    this.connection.on('CampaignPlayersChanged', (campaignId: string) => {
+      this.emit('onCampaignPlayersChanged', campaignId);
+    });
+
+    this.connection.on('CampaignRoleChanged', (campaignId: string) => {
+      this.reconnectAtOnce = true;
+      this.emit('onCampaignRoleChanged', campaignId);
+    });
+
+    this.connection.on('CampaignAccessRevoked', (campaignId: string) => {
+      // Do not rejoin this campaign on reconnection.
+      this.desiredCampaigns.delete(campaignId);
+      this.emit('onCampaignAccessRevoked', campaignId);
+    });
 
     this.connection.on(
       'JournalEntryCreated',

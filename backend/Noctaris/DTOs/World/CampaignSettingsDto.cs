@@ -33,9 +33,6 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("showHpToPlayers")]
         public bool ShowHpToPlayers { get; set; } = true;
-
-        [JsonPropertyName("statusEffectsEnabled")]
-        public bool StatusEffectsEnabled { get; set; } = true;
     }
 
     public class CampaignGameplaySettings

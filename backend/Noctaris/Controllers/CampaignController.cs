@@ -78,7 +78,10 @@ public class CampaignController : ControllerBase
     public async Task<IActionResult> AddPlayerCampaign([FromBody] AddPlayerDto dto)
     {
         var userId = GetUserId();
-        await _campaignService.AddPlayer(dto.IdCampaign, dto.IdPlayer, userId, dto.Role);
+        if (!string.IsNullOrWhiteSpace(dto.Pseudo))
+            await _campaignService.AddPlayerByPseudo(dto.IdCampaign, dto.Pseudo, userId, dto.Role);
+        else
+            await _campaignService.AddPlayer(dto.IdCampaign, dto.IdPlayer, userId, dto.Role);
         return Ok(new { message = "Joueur ajouté." });
     }
 

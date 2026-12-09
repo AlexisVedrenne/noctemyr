@@ -4,6 +4,8 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import notify from 'src/plugin/notify';
+import { t } from 'src/plugin/i18n';
 import { InventoryStore } from 'src/stores/inventory';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 
@@ -195,6 +197,20 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       if (campaignStore.currentCampaign) {
         campaignStore.currentCampaign = { ...campaignStore.currentCampaign, settingsJson };
       }
+    },
+    onCampaignPlayersChanged: (campaignId) => {
+      if (getCampaignId() !== campaignId) return;
+      void campaignStore.fetchAllPlayerInCampaign();
+    },
+    // Removed by the GM: leave the game (the server has already cut this campaign's events).
+    onCampaignRoleChanged: (campaignId) => {
+      if (getCampaignId() !== campaignId) return;
+      notify.infoNotify(t('notify.campaign.roleChanged'));
+    },
+    onCampaignAccessRevoked: (campaignId) => {
+      if (getCampaignId() !== campaignId) return;
+      notify.warningNotify(t('notify.campaign.accessRevoked'));
+      void campaignStore.fetchAll().finally(() => { window.location.hash = '#/campaign'; });
     },
   });
 

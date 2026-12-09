@@ -10,7 +10,7 @@
         />
         <q-icon v-else name="mdi-dice-d20" size="28px" color="primary" />
         <span class="system-info-title">{{ system?.label }}</span>
-        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" @click="open = false" />
+        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" :aria-label="$t('common.close')" @click="open = false" />
       </div>
       <div v-if="system?.description" class="system-info-description">
         {{ system.description }}
