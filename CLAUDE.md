@@ -27,7 +27,7 @@ Logiciel de JDR (jeu de rôle) homemade. Interface de table virtuelle avec gesti
 
 **Infra** : Docker + Traefik (Let's Encrypt) + PostgreSQL + Redis optionnel (cache snapshots de scène). Voir `documents/docker/`, `docker-compose.yml`, `docker-compose.local.yml`.
 
-**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 123 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches par token + spawn de rencontre + export/import (24 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne, définitions de systèmes de jeu ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
+**Tests** : `tests/integration/access-control.mjs` — test d'intégration API + SignalR (contrôle d'accès + statut de campagne + combat, 123 vérifications). Nécessite un backend sur une **base vide** (il crée lui-même le SuperAdmin) ; mode d'emploi en tête du fichier. `tests/integration/token-sheet.mjs` — fiches et inventaires par token + spawn de rencontre + export/import (34 vérifications), même backend, peut tourner juste après. `tests/integration/snapshot-cache.mjs` — snapshot de scène à jour après déplacement / édition perso / fiche sans `X-Client-Id` (utile avec Redis, à lancer après token-sheet). `tests/integration/services.mjs` — admin (users, invitations), auth (invitation, reset mdp via token écrit en base par `psql`/`docker exec`), chat (dés, jet secret, réglage dés), templates de rencontre, lien d'invitation de campagne, définitions de systèmes de jeu ; tourne après les autres. **CI** : `.github/workflows/ci.yml` (build .NET, vue-tsc, lint, les 4 tests sur Postgres + Redis de service). Pas encore de tests unitaires.
 
 ---
 
@@ -44,7 +44,7 @@ Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
 Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir sa traduction dans `Localization/MessageTranslator.cs`** (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
-Migrations/      → 49 migrations nommées (dernière : AddLoreAuthorAndUniqueEmail)
+Migrations/      → 50 migrations nommées (dernière : AddTokenInventory)
 ```
 
 **Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène. **Règle : tout événement qui modifie le contenu du snapshot (tokens + leur perso + conditions, murs, lumières) doit invalider le snapshot de la scène** — fait dans `RealtimeNotifier` (perso = toutes les scènes de la campagne). Sérialisation en `IgnoreCycles` (avant nov. 2026 chaque SET échouait en silence sur `Owner.Characters`, le cache ne servait jamais).
@@ -82,6 +82,8 @@ CampaignUserRole (jointure joueurs/rôles par campagne)
 - `Token` : positionX, positionY, rotation, sheetData? — lié à Character + MapStage
 
 **Fiche par token (nov. 2026)** : `Character.TokensShareSheet` (défaut `true`, toggle dans `CharacterConfigDialog`). `true` = tous les tokens lisent/écrivent `Character.SheetData` (PJ). `false` = chaque token créé (pose ou rencontre) reçoit une copie dans `Token.SheetData` (5 gobelins = 5 fiches). Bascule lié→non lié : copie dans les tokens existants ; non lié→lié : fiches tokens effacées (confirmation). `PUT /api/character/{id}/sheet?tokenId=` — le serveur écrit dans le token seulement si le perso est non lié ; renvoie `SheetUpdateResultDto { characterId, tokenId?, sheetData }`. SignalR `TokenSheetUpdated(stageId, tokenId, sheetData?)`. **Front : toujours passer par `game-systems/core/sheetAccess.ts`** (`tokenSheet(token)`, `readSheet`, `saveSheet`) — ne jamais lire `token.character.sheetData` directement. Combat : les PV d'un participant avec token viennent de la fiche (adapter `getHp`/`getHpPatch`) ; `CombatParticipant.CurrentHp/MaxHp` = miroir + participants sans token.
+
+**Inventaire par token (déc. 2026)** : même principe, interrupteur à part `Character.TokensShareInventory` (défaut `true`). `false` = `InventoryItem.TokenId` renseigné : chaque token a son sac, copié à la pose (main ou rencontre) depuis l'inventaire du perso (TokenId null = modèle). Bascule partagé→séparé : copie dans les tokens sans objet ; séparé→partagé : objets fusionnés dans celui du perso (même nom/description/image = quantités additionnées). Routes `api/character/{id}/inventory?tokenId=` (le serveur résout l'inventaire réellement utilisé), don `{ targetCharacterId, targetTokenId?, quantity? }`. **Front : `inventoryRef(character, token)` / `inventoryKey` (`stores/inventory.ts`)** ; le joueur gère l'inventaire de son perso même si la modification des fiches est coupée.
 
 ---
 
@@ -289,7 +291,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
 
-Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F7** (commits `cc728f2` → `1bb0760`). **Suivant : F8 (Fiche et inventaire).** Règles et briques nées de l'audit, à réutiliser :
+Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parallèle (Playwright). **Faits : F1 à F8** (commits `cc728f2` → `4dfaae9`). **Suivant : F9 (Combat).** Règles et briques nées de l'audit, à réutiliser :
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
 - **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
@@ -299,7 +301,7 @@ Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parall�
 - **Fenêtres `persistent`** : Échap géré à la main (`useEscapeToCancel` ou écouteur `keydown` en capture) ; erreur affichée dans la fenêtre, saisie gardée.
 - **Identité d'un joueur diffusée** : toujours `OwnerDto` (id, pseudo, prénom, nom, image), jamais `UserDto` (email, rôles) dans un DTO envoyé aux membres (`CharacterDto.Owner`, `CharacterTokenDto.Owner`).
 - **SignalR omet les `null`** (`WhenWritingNull`) : une mise à jour fusionnée côté client doit remettre à `null` les champs absents qui peuvent être vidés (`mergeCharacter` dans `useRealtimeCampaign`).
-- **Menus dans le panneau latéral** : Quasar 2.35 ancre ses menus en CSS natif (Chromium) ; un dialog `seamless` monte les siens dans `<body>` et l'ancre est refusée dans une boîte `fixed`. `GameSidePanel` (`.game-side-dialog`) met `q-dialog__inner` en `absolute` : à refaire pour tout autre dialog `seamless` qui contient des menus.
+- **Menus dans un dialog `seamless`** (panneau latéral, fiche) : Quasar 2.35 ancre ses menus en CSS natif (Chromium) et monte ceux d'un dialog `seamless` dans `<body>` ; l'ancre est refusée dans une boîte `fixed`. Règle globale `game.css` : `.q-dialog--seamless .q-dialog__inner { position: absolute }` (même boîte).
 
 ---
 
@@ -374,6 +376,7 @@ dotnet ef database update
 47. `AddLesCendresGameSystem`
 48. `AddTokenSheetData`
 49. `AddLoreAuthorAndUniqueEmail` — `LoreArticle.AuthorId` (brouillons privés des joueurs : visibles par l'auteur et le propriétaire du monde) + index unique filtré sur `User.Email` (emails stockés en minuscules)
+50. `AddTokenInventory` — `Character.TokensShareInventory` (défaut true) + `InventoryItem.TokenId` (FK Token, cascade) : inventaire propre à chaque token
 
 ---
 
