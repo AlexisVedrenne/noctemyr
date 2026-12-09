@@ -21,6 +21,15 @@
           class="q-mt-xs"
           @click="emit('pick-token')"
         />
+        <q-btn
+          no-caps outline
+          color="primary"
+          icon="mdi-stamper"
+          :label="t('character.configDialog.appearance.stampBtn')"
+          size="sm"
+          class="q-mt-xs"
+          @click="emit('stamp-token')"
+        />
       </div>
     </div>
 
@@ -96,7 +105,7 @@ import { flattenTree, type CharacterConfigForm } from './characterConfigForm';
 /** Token image, size, scale, opacity and wardrobe folder (one of the character's media folders). */
 const props = defineProps<{ mediaFolders: MediaFolder[] }>();
 const form = defineModel<CharacterConfigForm>('form', { required: true });
-const emit = defineEmits<{ 'pick-token': [] }>();
+const emit = defineEmits<{ 'pick-token': []; 'stamp-token': [] }>();
 const { t } = useI18n();
 
 const wardrobeOptions = computed(() => flattenTree<MediaFolder>(props.mediaFolders ?? [], (f) => f.subFolders ?? []));

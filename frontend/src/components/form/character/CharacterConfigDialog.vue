@@ -43,7 +43,7 @@
             <CharacterGeneralTab v-model:form="form" @pick-portrait="openPicker('portrait')" />
           </q-tab-panel>
           <q-tab-panel name="apparence" class="panel-content">
-            <CharacterAppearanceTab v-model:form="form" :media-folders="folders" @pick-token="openPicker('token')" />
+            <CharacterAppearanceTab v-model:form="form" :media-folders="folders" @pick-token="openPicker('token')" @stamp-token="stampOpen = true" />
           </q-tab-panel>
           <q-tab-panel name="vision" class="panel-content">
             <CharacterVisionTab v-model:form="form" />
@@ -92,6 +92,21 @@
     @refresh="refresh"
     @select="selectFile"
   />
+
+  <TokenStampDialog
+    v-if="stampOpen"
+    v-model="stampOpen"
+    :character-id="form.id"
+    :character-name="form.name"
+    :portrait-id="form.mediaFileId"
+    :token-id="form.tokenMediaFileId"
+    :width-cells="Number(form.tokenWidthCells) || 1"
+    :height-cells="Number(form.tokenHeightCells) || 1"
+    :wardrobe-folder-id="form.wardrobeFolderId"
+    :folders="folders"
+    @refresh="refresh"
+    @created="(id) => { form.tokenMediaFileId = id; }"
+  />
 </template>
 
 <script setup lang="ts">
@@ -104,6 +119,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import { MediaStore } from 'src/stores/media';
 import { InventoryStore } from 'src/stores/inventory';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
+import TokenStampDialog from './config/TokenStampDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import session from 'src/plugin/localStorage';
@@ -143,6 +159,8 @@ const folders = ref<MediaFolder[]>([]);
 const creatingFolder = ref<CreatingFolder>({ entityId: props.character.id, entityType: 'Character', name: null, parentId: null });
 const pickerOpen = ref(false);
 const pickerTarget = ref<'portrait' | 'token'>('portrait');
+// Token image generator, opened from the appearance tab.
+const stampOpen = ref(false);
 
 onMounted(async () => {
   if (characterStore.getFolders.length === 0 && campaignStore.currentCampaignId) {
@@ -173,7 +191,7 @@ useEscapeToCancel(
     if (sheetOpen.value) { sheetOpen.value = false; return; }
     if (!loading.value) onDialogCancel();
   },
-  () => confirming.value || pickerOpen.value || !!document.querySelector('.q-menu'),
+  () => confirming.value || pickerOpen.value || stampOpen.value || !!document.querySelector('.q-menu'),
 );
 
 async function submit() {
