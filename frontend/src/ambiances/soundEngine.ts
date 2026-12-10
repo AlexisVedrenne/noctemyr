@@ -324,8 +324,39 @@ export class SoundEngine {
         });
       } else if (spot === 'chimes') {
         every(6000, 11000, () => this.bell([523.3, 587.3, 659.3, 740, 830.6][Math.floor(Math.random() * 5)]!, 0.045, ambient));
-      } else {
+      } else if (spot === 'birds') {
         every(4000, 9000, () => this.chirp(ambient));
+      } else if (spot === 'drips') {
+        // A drop falling in a cave: a short sine that drops in pitch, the reverb does the rest.
+        every(1800, 5500, () => {
+          const t0 = this.now, f = 900 + Math.random() * 700;
+          const o = this.osc('sine', f), g = this.gain(0);
+          o.connect(g).connect(ambient);
+          o.frequency.setValueAtTime(f, t0);
+          o.frequency.exponentialRampToValueAtTime(f * 0.45, t0 + 0.08);
+          this.envelope(g, 0.05 + Math.random() * 0.03, 0.002, 0.09, t0);
+          o.start(t0);
+          o.stop(t0 + 0.15);
+        });
+      } else if (spot === 'creak') {
+        // Distant metal groan: a low sawtooth through a narrow band, sliding and trembling.
+        every(8000, 15000, () => {
+          const t0 = this.now, f = 70 + Math.random() * 30, dur = 1 + Math.random() * 0.6;
+          const o = this.osc('sawtooth', f), bp = this.filter('bandpass', 420, 6), g = this.gain(0);
+          o.connect(bp).connect(g).connect(ambient);
+          o.frequency.setValueAtTime(f, t0);
+          o.frequency.linearRampToValueAtTime(f * 1.6, t0 + dur);
+          const trem = this.lfo(9, 0.012, g.gain);
+          g.gain.setValueAtTime(0, t0);
+          g.gain.linearRampToValueAtTime(0.03, t0 + 0.2);
+          g.gain.linearRampToValueAtTime(0, t0 + dur);
+          o.start(t0);
+          o.stop(t0 + dur + 0.05);
+          trem.stop(t0 + dur + 0.05);
+        });
+      } else {
+        // Bells: a far-off belfry, low and rare.
+        every(14000, 24000, () => this.bell([196, 220, 174.6][Math.floor(Math.random() * 3)]!, 0.05, ambient));
       }
     }
 

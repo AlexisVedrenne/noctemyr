@@ -134,6 +134,15 @@ export const CampaignStore = defineStore('campaign', {
       await this.fetchAll();
       notify.doneNotify(data.message ?? t('notify.campaign.updated'));
     },
+    /** Ambiance of the campaign (null = its game system's). Throws: the caller shows the error. */
+    async updateAmbiance(campaignId: string, ambianceKey: string | null) {
+      await api.put(`${baseUrl}/${campaignId}/ambiance`, { ambianceKey });
+      if (this.currentCampaign?.id === campaignId) this.currentCampaign = { ...this.currentCampaign, ambianceKey };
+      for (const list of [this.ownedCampaigns, this.sharedCampaigns]) {
+        const c = list.find((x) => x.id === campaignId);
+        if (c) c.ambianceKey = ambianceKey;
+      }
+    },
     async deleteCampaign(id: string) {
       try {
         const { data } = await api.delete(`${baseUrl}/${id}`);

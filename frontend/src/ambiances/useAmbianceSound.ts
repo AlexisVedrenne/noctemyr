@@ -67,7 +67,28 @@ function setEnabled(on: boolean): void {
 /** The ambiance of the page on screen (null = none). Cross-fades when it changes. */
 function setAmbiance(key: MoodKey | null): void {
   wanted.value = key;
-  if (enabled.value && engine.started) engine.playMood(key);
+  if (enabled.value && engine.started && !previewing.value) engine.playMood(key);
+}
+
+const previewing = ref<MoodKey | null>(null);
+
+/**
+ * Listens to an ambiance (an "Écouter" button): plays it even when the sound is off,
+ * since the click is the user's consent; null stops and puts things back as they were.
+ */
+function preview(key: MoodKey | null): void {
+  previewing.value = key;
+  if (key) {
+    engine.start();
+    engine.setAudible(!document.hidden);
+    engine.playMood(key);
+    return;
+  }
+  if (enabled.value && engine.started) engine.playMood(wanted.value);
+  else {
+    engine.playMood(null);
+    engine.setAudible(false);
+  }
 }
 
 /** An interface sound, if the sound is on. */
@@ -77,5 +98,5 @@ function play(name: SfxName): void {
 
 export function useAmbianceSound() {
   wire();
-  return { enabled, setEnabled, setAmbiance, play };
+  return { enabled, setEnabled, setAmbiance, play, preview, previewing };
 }

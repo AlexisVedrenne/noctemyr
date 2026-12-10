@@ -53,6 +53,11 @@
           </div>
           <q-toggle v-model="isPublic" color="primary" :aria-label="$t('campaignSettings.general.publicLabel')" />
         </div>
+        <div class="form-section">
+          <div class="field-label">{{ $t('ambiances.picker.label') }}</div>
+          <div class="field-hint q-mb-sm">{{ $t('ambiances.picker.hint') }}</div>
+          <AmbiancePicker v-model="ambiance" :preselected="preselected" />
+        </div>
         <div v-if="error" class="dialog-error" role="alert">
           <q-icon name="mdi-alert-circle-outline" size="16px" />
           <span>{{ error }}</span>
@@ -76,6 +81,8 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
+import AmbiancePicker from 'src/components/ambiance/AmbiancePicker.vue';
+import { ambianceOf, defaultAmbianceFor, type AmbianceKey } from 'src/ambiances/catalog';
 
 /** Cover, name, description, tags, visibility of the current campaign. */
 const props = defineProps<{ campaignId: string | null }>();
@@ -92,17 +99,21 @@ const description = ref(c?.description ?? '');
 const tags = ref<string[]>(c?.tags ? c.tags.split(',').map((tag) => tag.trim()).filter(Boolean) : []);
 const isPublic = ref(c?.isPublic ?? false);
 const coverMediaFileId = ref<string | null>(c?.cover?.id ?? null);
+/** Ambiance shown: the campaign's own, otherwise its game system's. */
+const ambiance = ref<AmbianceKey>(ambianceOf(c));
+const preselected = defaultAmbianceFor(c?.gameSystemKey);
 const saving = ref(false);
 const error = ref('');
 
 // Cover as the uploader shows it: a file waiting to be sent, or the current one (removed = null).
 const coverPending = computed(() => !!mediaUploaderRef.value?.pendingFile);
 const coverShown = computed(() => mediaUploaderRef.value?.currentMediaId ?? null);
-const snapshot = () => JSON.stringify([name.value.trim(), description.value, tags.value, isPublic.value]);
+const snapshot = () => JSON.stringify([name.value.trim(), description.value, tags.value, isPublic.value, ambiance.value]);
 let initial = snapshot();
 let initialCover = coverMediaFileId.value;
 
-watch([name, description, tags, isPublic, coverPending, coverShown], () => {
+let initialAmbiance = ambiance.value;
+watch([name, description, tags, isPublic, ambiance, coverPending, coverShown], () => {
   dirty.value = snapshot() !== initial || coverPending.value
     || (mediaUploaderRef.value ? coverShown.value !== initialCover : false);
 }, { deep: true });
@@ -125,6 +136,11 @@ async function save() {
       isPublic: isPublic.value,
       coverMediaFileId: cover ?? undefined,
     });
+    // Own route: PUT campaign would not keep it (see CampaignService.UpdateCampaignAmbiance).
+    if (ambiance.value !== initialAmbiance) {
+      await campaignStore.updateAmbiance(campaign.id ?? '', ambiance.value);
+      initialAmbiance = ambiance.value;
+    }
     coverMediaFileId.value = cover;
     initial = snapshot();
     initialCover = cover;

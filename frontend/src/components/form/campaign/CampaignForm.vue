@@ -148,6 +148,12 @@
           </q-select>
         </div>
 
+        <!-- Ambiance (création uniquement ; ensuite dans les paramètres) -->
+        <div v-if="!isEdit" class="ambiance-group">
+          <div class="field-label">{{ $t('ambiances.picker.label') }}</div>
+          <div class="ambiance-hint">{{ $t('ambiances.picker.hint') }}</div>
+          <AmbiancePicker v-model="ambiance" :preselected="defaultAmbianceFor(form.gameSystemKey)" />
+        </div>
         <!-- Popup info système -->
         <GameSystemInfoDialog v-model="systemInfoOpen" :system="systemInfoTarget" />
 
@@ -177,7 +183,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
@@ -189,6 +195,8 @@ import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import AmbiancePicker from 'src/components/ambiance/AmbiancePicker.vue';
+import { defaultAmbianceFor, type AmbianceKey } from 'src/ambiances/catalog';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -251,6 +259,11 @@ const form = ref<CampaignDto>({
   worldId: props.worldId || routeWorldId,
 });
 
+// Ambiance: the system's one first; it follows the system as long as it was not changed by hand.
+const ambiance = ref<AmbianceKey>(defaultAmbianceFor(form.value.gameSystemKey));
+watch(() => form.value.gameSystemKey, (key, old) => {
+  if (ambiance.value === defaultAmbianceFor(old)) ambiance.value = defaultAmbianceFor(key);
+});
 onMounted(async () => {
   if (!gameSystemStore.loaded) await gameSystemStore.fetchAll();
   // The default may be hidden or obsolete: start on the first system actually offered.
@@ -292,7 +305,7 @@ async function submitForm() {
       if (mediaUploaderRef.value) await mediaUploaderRef.value.upload(campaignId);
       await campaignStore.updateCampign(form.value);
     } else {
-      const id = await campaignStore.createCampaign(form.value);
+      const id = await campaignStore.createCampaign({ ...form.value, ambianceKey: ambiance.value });
       // The cover needs the campaign's id: sent right after the creation (it was dropped before).
       if (id && mediaUploaderRef.value) {
         await mediaUploaderRef.value.upload(id);
@@ -413,6 +426,19 @@ async function submitForm() {
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: rgba(165, 180, 252, 0.55);
+}
+
+.ambiance-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ambiance-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(200, 210, 240, 0.75);
+  margin-bottom: 4px;
 }
 
 .cover-wrapper {
