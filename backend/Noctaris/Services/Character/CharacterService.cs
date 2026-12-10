@@ -124,7 +124,7 @@ namespace Noctaris.Services.CharacterService
             var characters = await _characterRepository.FetchAllByIdUserAsync(id);
             return _mapper.Map<ICollection<CharacterDto>>(characters);
         }
-        public async Task UpdateCharacter(CharacterDto characterDto,string originClientId)
+        public async Task UpdateCharacter(CharacterDto characterDto, Guid campaignId, string originClientId)
         {
             if (characterDto.Id == Guid.Empty)
                 throw new AppException("L'id doit être fourni");
@@ -136,7 +136,7 @@ namespace Noctaris.Services.CharacterService
             // --- Validation du propriétaire ---
             if (characterDto.Owner != null)
             {
-                var isPlayerInCampaign = await _campaignRepository.GetUserRoleAsync(character.Campaign.Id, characterDto.Owner.Id);
+                var isPlayerInCampaign = await _campaignRepository.GetUserRoleAsync(campaignId, characterDto.Owner.Id);
                 if (isPlayerInCampaign == null)
                     throw new AppException("Ce joueur n'est pas dans la campagne.", 404);
 
@@ -174,14 +174,22 @@ namespace Noctaris.Services.CharacterService
             if (inventoryLinkChanged)
                 character.TokensShareInventory = characterDto.TokensShareInventory!.Value;
 
-            // --- Dossier d'organisation ---
+            // --- Dossier d'organisation (celui de la campagne d'où l'on modifie) ---
             if (characterDto.FolderId.HasValue)
             {
                 var folder = await _characterRepository.FetchFolderByIdAsync(characterDto.FolderId.Value);
-                if (folder == null || folder.CampaignId != character.Campaign.Id)
+                if (folder == null || folder.CampaignId != campaignId)
                     throw new AppException("Dossier introuvable dans cette campagne.", 404);
             }
-            character.FolderId = characterDto.FolderId;
+            CampaignCharacter? link = null;
+            if (campaignId == character.Campaign.Id)
+                character.FolderId = characterDto.FolderId;
+            else
+            {
+                link = await _characterRepository.FetchLinkAsync(character.Id, campaignId)
+                    ?? throw new AppException("Le personnage ne fait pas partie de cette campagne.", 400);
+                link.FolderId = characterDto.FolderId;
+            }
             character.Inventory = characterDto.Inventory ?? string.Empty;
             character.MediaFileId = characterDto.MediaFileId;
             character.TokenMediaFileId = characterDto.TokenMediaFileId;
@@ -213,6 +221,8 @@ namespace Noctaris.Services.CharacterService
             character.UpdatedAt = DateTime.UtcNow;
 
             await _characterRepository.UpdateCharacterAsync(character);
+            if (link != null)
+                await _characterRepository.UpdateLinkAsync(link);
             if (sheetLinkChanged)
                 await ApplySheetLinkToTokens(character);
             if (inventoryLinkChanged)
@@ -358,23 +368,28 @@ namespace Noctaris.Services.CharacterService
             return _mapper.Map<ICollection<CharacterDto>>(characters);
         }
 
-        public async Task<SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, string patchJson, Guid userId, string? originClientId)
+        public async Task<SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, Guid? campaignId, string patchJson, Guid userId, string? originClientId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
             if (character == null)
                 throw new AppException("Personnage introuvable.", 404);
 
-            // Token ciblé : seulement s'il appartient bien à ce personnage. Ignoré si le perso
-            // partage sa fiche (les clients envoient toujours le tokenId quand ils en ont un).
+            // Campagne de l'action : ses réglages et son statut s'appliquent (perso partagé).
+            var contextId = campaignId ?? character.Campaign.Id;
+            if (!await _characterRepository.ExistsInCampaignAsync(character.Id, contextId))
+                throw new AppException("Le personnage ne fait pas partie de cette campagne.", 400);
+
+            // Token ciblé : seulement s'il appartient bien à ce personnage et à cette campagne. Ignoré
+            // si le perso partage sa fiche (les clients envoient toujours le tokenId quand ils en ont un).
             Token? token = null;
             if (tokenId.HasValue && !character.TokensShareSheet)
             {
-                token = await _tokenRepository.FetchTokenByIdAsync(tokenId.Value);
+                token = await _tokenRepository.FetchTokenInCampaignAsync(tokenId.Value, contextId);
                 if (token == null || token.Character?.Id != character.Id)
                     throw new AppException("Token introuvable pour ce personnage.", 404);
             }
 
-            var campaign = await _campaignRepository.FetchCampaignByIdAsync(character.Campaign.Id);
+            var campaign = await _campaignRepository.FetchCampaignByIdAsync(contextId);
             if (campaign == null)
                 throw new AppException("Campagne introuvable.", 404);
 

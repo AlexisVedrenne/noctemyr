@@ -8,7 +8,7 @@ namespace Noctaris.Services.TokenService
         Task UpdateToken(TokenDto tokenDto, string originClientId);
         Task DeleteToken(Guid id, string originClientId, Guid userId);
         Task<ICollection<TokenDto>> FetchAllTokenInStage(Guid stageId);
-        Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId);
+        Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId, Guid campaignId);
         Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId);
     }
 }

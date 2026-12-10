@@ -276,7 +276,8 @@ check('Move own token: player allowed', (await st('PUT', '/token', player.token,
 check('Delete NPC token: player refused', is403(await st('DELETE', `/token/${npcToken.id}`, player.token)));
 check('Delete own token: player refused (only the GM takes tokens off the map)', is403(await st('DELETE', `/token/${pcToken.id}`, player.token)));
 check('Create NPC token: player refused', is403(await st('POST', `/token/${npc.id}/${stageId}`, player.token, { positionX: 0, positionY: 0, rotation: 0 })));
-check('Token on foreign stage: GM refused (400)', (await st('POST', `/token/${npc.id}/${fStageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 })) === 400);
+// 403 since shared characters: control is checked in the stage's campaign, which this GM is not a member of.
+check('Token on foreign stage: GM refused', [400, 403].includes(await st('POST', `/token/${npc.id}/${fStageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 })));
 check('NPC condition: player refused', is403(await st('POST', `/token/${npcToken.id}/conditions`, player.token, { conditionDefinitionId: '00000000-0000-0000-0000-000000000000' })));
 
 // --- characters ---

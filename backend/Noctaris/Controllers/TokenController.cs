@@ -34,10 +34,11 @@ public class TokenController : ControllerBase
     }
     [HttpGet("all/character/{idCharacter}")]
     [Authorize]
-    public async Task<IActionResult> GetAllTokenByCharacter([FromRoute] Guid idCharacter)
+    public async Task<IActionResult> GetAllTokenByCharacter([FromRoute] Guid idCharacter, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId());
-        var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter);
+        // Only the tokens of this campaign: a shared character also has tokens in its other campaigns.
+        var (contextId, _) = await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId(), campaignId);
+        var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter, contextId);
         return Ok(result);
     }
 
@@ -56,9 +57,10 @@ public class TokenController : ControllerBase
     public async Task<IActionResult> CreateToken([FromBody] TokenDto tokenDto, [FromRoute] Guid characterId, [FromRoute] Guid stageId)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        var characterCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map);
-        if (await _access.GetCampaignIdForStageAsync(stageId) != characterCampaignId)
-            throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
+        var stageCampaignId = await _access.GetCampaignIdForStageAsync(stageId)
+            ?? throw new AppException("Scène introuvable.", 404);
+        await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map, stageCampaignId,
+            "Le personnage et la scène doivent appartenir à la même campagne.");
         await _tokenService.CreateToken(tokenDto,characterId,stageId, originClientId);
         return Ok(new { message = "Jeton créé." });
     }

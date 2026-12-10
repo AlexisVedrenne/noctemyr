@@ -48,6 +48,12 @@ namespace Noctaris.Repositories.CharacterRepo
                 .SingleOrDefaultAsync(l => l.CharacterId == characterId && l.CampaignId == campaignId);
         }
 
+        public async Task UpdateLinkAsync(CampaignCharacter link)
+        {
+            _context.CampaignCharacters.Update(link);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId)
         {
             var origin = await _context.Characters

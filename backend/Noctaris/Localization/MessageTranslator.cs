@@ -176,6 +176,7 @@ namespace Noctaris.Localization
             ["Le personnage est introuvable"] = "The character was not found",
             ["Le personnage et la scène doivent appartenir à la même campagne."] = "The character and the scene must be in the same campaign.",
             ["Le personnage n'existe pas."] = "The character does not exist.",
+            ["Le personnage ne fait pas partie de cette campagne."] = "The character is not part of this campaign.",
             ["Le portail retour doit appartenir à la même campagne."] = "The return portal must be in the same campaign.",
             ["Le pseudo est obligatoire."] = "The username is required.",
             ["Le système de jeu d'une campagne ne peut pas être changé."] = "A campaign's game system cannot be changed.",

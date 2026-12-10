@@ -41,6 +41,10 @@ namespace Noctaris.Repositories.InventoryRepo
                     .ThenInclude(c => c.Campaign)
                         .ThenInclude(camp => camp.World)
                             .ThenInclude(w => w.Owner)
+                .Include(i => i.Character)
+                    .ThenInclude(c => c.CampaignLinks!)
+                        .ThenInclude(l => l.Campaign)
+                            .ThenInclude(camp => camp.CampaignUserRoles)
                 .FirstOrDefaultAsync(i => i.Id == id);
         }
 

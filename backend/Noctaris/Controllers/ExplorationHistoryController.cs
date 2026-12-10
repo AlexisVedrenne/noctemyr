@@ -32,11 +32,11 @@ public class ExplorationHistoryController : ControllerBase
     private async Task EnsureExplorationAccess(Guid characterId, Guid stageId, bool write)
     {
         var (stageCampaignId, _) = await _access.EnsureStageMemberAsync(stageId, UserId);
-        var characterCampaignId = write
-            ? await _access.EnsureCanControlCharacterAsync(characterId, UserId, PlayerActionScope.None)
-            : (await _access.EnsureCharacterMemberAsync(characterId, UserId)).CampaignId;
-        if (characterCampaignId != stageCampaignId)
-            throw new AppException("Le personnage et la scène doivent appartenir à la même campagne.", 400);
+        const string notInCampaign = "Le personnage et la scène doivent appartenir à la même campagne.";
+        if (write)
+            await _access.EnsureCanControlCharacterAsync(characterId, UserId, PlayerActionScope.None, stageCampaignId, notInCampaign);
+        else
+            await _access.EnsureCharacterMemberAsync(characterId, UserId, stageCampaignId, notInCampaign);
     }
 
     [HttpGet("{characterId}/{mapStageId}")]

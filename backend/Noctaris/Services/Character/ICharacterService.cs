@@ -15,12 +15,14 @@ namespace Noctaris.Services.CharacterService
         Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId);
         Task<CharacterDto> CreateCharacter(CharacterDto characterDto, string originClientId);
         Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id);
-        Task UpdateCharacter(CharacterDto worldDto, string originClientId);
+        // campaignId = campaign the GM edits from (its Actors folder, its players as owner candidates).
+        Task UpdateCharacter(CharacterDto worldDto, Guid campaignId, string originClientId);
         Task DeleteCharacter(Guid id, Guid userId, string originClientId);
         Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign);
         Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId);
         Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
-        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, string patchJson, Guid userId, string? originClientId);
+        // campaignId = campaign of the action (its settings and status apply); null = the character's origin.
+        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, Guid? campaignId, string patchJson, Guid userId, string? originClientId);
         Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId);
         Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId);
 

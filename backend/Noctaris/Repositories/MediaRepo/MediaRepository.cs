@@ -282,11 +282,21 @@ namespace Noctaris.Repositories.MediaRepo
                 }
                 case "Character":
                 {
-                    // The player who owns the character may add its images too (token, portrait, wardrobe).
+                    // The player who owns the character may add its images too (token, portrait, wardrobe),
+                    // and the GM of any campaign it takes part in (shared character: origin or link).
                     var character = await _context.Characters.Where(c => c.Id == entityId)
-                        .Select(c => new { CampaignId = c.Campaign.Id, OwnerId = c.Owner == null ? (Guid?)null : c.Owner.Id })
+                        .Select(c => new
+                        {
+                            Origin = c.Campaign.Id,
+                            Links = c.CampaignLinks!.Select(l => l.CampaignId).ToList(),
+                            OwnerId = c.Owner == null ? (Guid?)null : c.Owner.Id,
+                        })
                         .FirstOrDefaultAsync();
-                    return character != null && (character.OwnerId == userId || await IsCampaignGameMasterAsync(character.CampaignId, userId));
+                    if (character == null) return false;
+                    if (character.OwnerId == userId) return true;
+                    foreach (var campaignId in character.Links.Prepend(character.Origin))
+                        if (await IsCampaignGameMasterAsync(campaignId, userId)) return true;
+                    return false;
                 }
                 default:
                     return false;
@@ -314,10 +324,12 @@ namespace Noctaris.Repositories.MediaRepo
                         w.Owner.Id == userId ||
                         w.Campaigns.Any(c => c.CampaignUserRoles.Any(r => r.UserId == userId))
                     )),
+                // Member of any campaign the character takes part in (shared character: origin or link).
                 "Character" => await _context.Characters.AnyAsync(c =>
                     c.Id == targetId && (
                         c.Campaign.World.Owner.Id == userId ||
-                        c.Campaign.CampaignUserRoles.Any(r => r.UserId == userId)
+                        c.Campaign.CampaignUserRoles.Any(r => r.UserId == userId) ||
+                        c.CampaignLinks!.Any(l => l.Campaign.CampaignUserRoles.Any(r => r.UserId == userId))
                     )),
                 "Map" => await _context.Maps.AnyAsync(m =>
                     m.Id == targetId && (

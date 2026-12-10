@@ -17,7 +17,8 @@ namespace Noctaris.Repositories.TokenRepo
         /// </summary>
         Task<IList<Token>> CreateTokensAsync(IList<Token> tokens);
         Task<ICollection<Token>> FetchAllTokenInStageAsync(Guid stageId);
-        Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId);
+        // campaignId: only the tokens on that campaign's stages (a shared character has tokens in several).
+        Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId, Guid? campaignId = null);
         Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId);
     }
 }

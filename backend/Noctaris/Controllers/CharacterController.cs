@@ -49,9 +49,9 @@ public class CharacterController : ControllerBase
 
     [HttpGet("{id}")]
     [Authorize]
-    public async Task<IActionResult> GetCharacter([FromRoute] Guid id)
+    public async Task<IActionResult> GetCharacter([FromRoute] Guid id, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(id, UserId);
+        await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
         CharacterDto characterDto = await _characterService.FetchCharacterById(id);
         return Ok(characterDto);
     }
@@ -68,40 +68,42 @@ public class CharacterController : ControllerBase
 
     [HttpPut]
     [Authorize]
-    public async Task<IActionResult> UpdateCharacter([FromBody] CharacterDto characterDto)
+    public async Task<IActionResult> UpdateCharacter([FromBody] CharacterDto characterDto, [FromQuery] Guid? campaignId)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureGameMasterAsync((await _access.EnsureCharacterMemberAsync(characterDto.Id, UserId)).CampaignId, UserId);
-        await _characterService.UpdateCharacter(characterDto, originClientId);
+        // campaignId = campaign the GM edits from (a shared character takes part in several); null = origin.
+        var (contextId, _) = await _access.EnsureCharacterMemberAsync(characterDto.Id, UserId, campaignId);
+        await _access.EnsureGameMasterAsync(contextId, UserId);
+        await _characterService.UpdateCharacter(characterDto, contextId, originClientId);
         return Ok(new { message = "Personnage mis à jour." });
     }
     [HttpPut("{id}/sheet")]
     [Authorize]
-    public async Task<IActionResult> UpdateSheet([FromRoute] Guid id, [FromQuery] Guid? tokenId, [FromBody] System.Text.Json.JsonElement patch)
+    public async Task<IActionResult> UpdateSheet([FromRoute] Guid id, [FromQuery] Guid? tokenId, [FromQuery] Guid? campaignId, [FromBody] System.Text.Json.JsonElement patch)
     {
         string? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim)) return Unauthorized();
         var userId = Guid.Parse(userIdClaim);
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        var dto = await _characterService.UpdateSheet(id, tokenId, patch.GetRawText(), userId, originClientId);
+        var dto = await _characterService.UpdateSheet(id, tokenId, campaignId, patch.GetRawText(), userId, originClientId);
         return Ok(dto);
     }
 
     [HttpGet("{id}/wardrobe")]
     [Authorize]
-    public async Task<IActionResult> GetWardrobe([FromRoute] Guid id)
+    public async Task<IActionResult> GetWardrobe([FromRoute] Guid id, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(id, UserId);
+        await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
         var images = await _characterService.GetWardrobeImages(id);
         return Ok(images);
     }
 
     [HttpPut("{id}/wardrobe/skin")]
     [Authorize]
-    public async Task<IActionResult> SetSkin([FromRoute] Guid id, [FromBody] SetWardrobeSkinDto body)
+    public async Task<IActionResult> SetSkin([FromRoute] Guid id, [FromBody] SetWardrobeSkinDto body, [FromQuery] Guid? campaignId)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureCanControlCharacterAsync(id, UserId);
+        await _access.EnsureCanControlCharacterAsync(id, UserId, campaignId: campaignId);
         var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, originClientId);
         return Ok(dto);
     }

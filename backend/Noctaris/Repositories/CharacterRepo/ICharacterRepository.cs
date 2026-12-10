@@ -11,6 +11,7 @@ namespace Noctaris.Repositories.CharacterRepo
         // of a character (origin first, then by date added).
         Task<Dictionary<Guid, CampaignCharacter>> FetchLinksByCampaignAsync(Guid campaignId);
         Task<CampaignCharacter?> FetchLinkAsync(Guid characterId, Guid campaignId);
+        Task UpdateLinkAsync(CampaignCharacter link);
         Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId);
         Task<Dictionary<Guid, Character>> FetchByIdsAsync(IEnumerable<Guid> ids);
         Task<Character> CreateCharacterAsync(Character character);

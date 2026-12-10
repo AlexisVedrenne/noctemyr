@@ -370,7 +370,7 @@ namespace Noctaris.Services.Combat
                 {
                     if (p.CharacterId is not Guid characterId)
                         throw new AppException("Seul le MJ peut modifier les PV de ce participant.", 403);
-                    await _access.EnsureCanControlCharacterAsync(characterId, requestingUserId, PlayerActionScope.Character);
+                    await _access.EnsureCanControlCharacterAsync(characterId, requestingUserId, PlayerActionScope.Character, campaignId);
                 }
             }
 

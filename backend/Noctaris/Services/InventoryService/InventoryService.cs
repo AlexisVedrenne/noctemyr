@@ -296,8 +296,11 @@ namespace Noctaris.Services.InventoryService
         {
             bool ownsCharacter = item.Character?.Owner?.Id == requesterId;
             bool isWorldOwner = item.Character?.Campaign?.World?.Owner?.Id == requesterId;
-            bool isGM = item.Character?.Campaign?.CampaignUserRoles?
-                .Any(r => r.UserId == requesterId && r.Name == CampaignRole.GameMaster) ?? false;
+            // GM of any campaign the character takes part in (shared character: origin or link).
+            bool isGM = (item.Character?.Campaign?.CampaignUserRoles?
+                .Any(r => r.UserId == requesterId && r.Name == CampaignRole.GameMaster) ?? false)
+                || (item.Character?.CampaignLinks?.Any(l => l.Campaign?.CampaignUserRoles?
+                    .Any(r => r.UserId == requesterId && r.Name == CampaignRole.GameMaster) ?? false) ?? false);
 
             if (!ownsCharacter && !isWorldOwner && !isGM)
                 throw new AppException("Accès refusé.", 403);

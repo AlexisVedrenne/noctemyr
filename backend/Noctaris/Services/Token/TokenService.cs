@@ -115,11 +115,11 @@ namespace Noctaris.Services.TokenService
             return _mapper.Map<ICollection<TokenDto>>(tokens);
         }
 
-        public async Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId)
+        public async Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId, Guid campaignId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
                 ?? throw new AppException("Le personnage est introuvable");
-            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId);
+            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId, campaignId);
             return _mapper.Map<ICollection<TokenDto>>(tokens);
         }
 

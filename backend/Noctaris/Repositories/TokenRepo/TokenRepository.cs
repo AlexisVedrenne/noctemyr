@@ -93,7 +93,7 @@ namespace Noctaris.Repositories.TokenRepo
                     .Where(t => t.StageId == stageId).ToListAsync();
             return tokens;
         }
-        public async Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId)
+        public async Task<ICollection<Token>> FetchAllTokenByCharacterIdAsync(Guid characterId, Guid? campaignId = null)
         {
             if (characterId == null)
             {
@@ -101,7 +101,9 @@ namespace Noctaris.Repositories.TokenRepo
             }
             var tokens = await _context.Tokens
                     .Include(t=>t.Character)
-                    .Where(t => t.Character.Id== characterId).ToListAsync();
+                    .Where(t => t.Character.Id== characterId)
+                    .Where(t => campaignId == null || t.Stage.Map.Campaign.Id == campaignId)
+                    .ToListAsync();
             return tokens;
         }
 
