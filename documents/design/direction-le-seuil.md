@@ -2,7 +2,7 @@
 
 > Règles issues de la maquette validée par l'utilisateur le 10 déc. 2026 : [`documents/maquettes/accueil-v3.html`](../maquettes/accueil-v3.html) (s'ouvre dans un navigateur, « Franchir le seuil » active le son).
 > Base : skill de design « fantasy » (awesome-design-skills), recherches sur les tables virtuelles, les lanceurs de jeux et le sound design (sources en fin de document).
-> Statut : **direction retenue pour l'accueil**. Son extension au reste de l'appli et le système d'ambiances par campagne sont à décider (voir § 9).
+> Statut : **direction retenue pour toute l'appli hors partie** (décision du 10 déc. 2026), appliquée par étapes : plan et avancement dans [`../feature-le-seuil.md`](../feature-le-seuil.md). Étape 1 faite (jetons, polices, rail, gabarit commun des pages) ; la maquette de l'accueil elle-même (scène, pellicule, son, Seuil) arrive aux étapes 2 à 5.
 
 ---
 
@@ -196,10 +196,17 @@ Harpe à cordes pincées (synthèse Karplus-Strong, une note calculée une fois 
 
 ---
 
-## 9. Ouvert : ambiances par campagne
-Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Comment une campagne reçoit la sienne (catalogue choisi à la création, présélection selon le système de jeu, image de couverture par-dessus…) et si la direction « Le Seuil » s'étend au reste de l'appli : en discussion, voir `documents/feature-ambiances.md` une fois décidé.
+## 9. Ambiances de campagne (décidé le 10 déc. 2026)
+Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Une campagne en choisit une dans un **catalogue** à sa création (aperçu animé et sonore), et peut en changer dans ses paramètres. Le **système de jeu présélectionne** une ambiance. Si la campagne a une **image de couverture**, elle remplace le décor dessiné ; particules, lanterne, musique et sons restent. Catalogue de départ : Cendres, Marées, Néant (présélection Vestigia), Sanctuaire (Simple JDR), Ruines (Les Cendres, post-apocalyptique), Taverne, Crypte, Cité nocturne. Modèle et étapes : `../feature-le-seuil.md`.
 
-Écart avec [`design-system.md`](design-system.md) (« Arcane Studio » : indigo, thème clair par défaut, Gloock + Inter) : non tranché. Tant que ce n'est pas décidé, « Le Seuil » ne s'applique qu'à l'accueil.
+« Le Seuil » **remplace « Arcane Studio »** (`design-system.md`) sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles.
+
+## 10. Mise en œuvre dans l'appli
+- `frontend/src/css/seuil.css` : tous les styles « Le Seuil » globaux, **toujours sous `body.seuil`**. `MainLayout` pose la classe sur `<body>` et la retire en le quittant : la partie (`EmptyLayout`) n'est pas touchée, les fenêtres et menus Quasar (rattachés à `<body>`) en profitent.
+- Jetons : `--gold`, `--royal`, `--night-0/1/2`, `--line`, `--line-soft`, `--ink`, `--ink-muted`, `--font-display`, `--font-mono`, `--ease-out`, `--focus-ring`. Les anciennes variables `--color-*` y sont remappées vers la nuit.
+- Quasar : `--q-primary` = or ; le texte des éléments `bg-primary` est forcé en sombre (`#111827`). Boutons en New Rocker, graisse 400 forcée (une seule graisse : pas de faux gras).
+- Polices **locales** (woff2, latin + latin étendu, licences OFL fournies dans `css/fonts`) : pas d'appel à Google, la PWA marche hors ligne.
+- Gabarit commun des pages (`hero-section`, `content-area`, `section-title`, `empty-state`…) restylé en global en attendant la reprise page par page (étape 6).
 
 ---
 

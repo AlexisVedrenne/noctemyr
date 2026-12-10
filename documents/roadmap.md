@@ -64,7 +64,7 @@ World
 | **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés. **Revue nov. 2026** : hub SignalR (appartenance, groupes `:gm`/`:players`, journal privé et épingles cachées jamais envoyés aux joueurs), contrôle d'accès sur tous les contrôleurs de contenu via `ICampaignAccessService`, endpoint debug anonyme supprimé, refus en 403 (plus de déconnexion sur refus) |
 | **Dépendances (nov. 2026)** | NuGet patchés dans les majeures (.NET 10.0.15, EF, AutoMapper 16.3, ImageSharp 3.2…), npm audit fix (quasar 2.35, dompurify, vue, axios), deps parasites retirées, un seul lockfile (npm), Docker node 22. **0 vulnérabilité en prod** ; 23 restantes côté outils de build (majeures) |
 | **Refactor GamePage (nov. 2026)** | 2 339 → ~1 040 lignes en 14 étapes : 6 composants + 9 composables extraits (voir `documents/refactor-gamepage.md`). 4 bugs trouvés au passage corrigés |
-| **Tests** | 5 suites d'intégration API + SignalR (`tests/integration/`, base vide requise) : access-control 148, token-sheet 42, snapshot-cache 10, services 304, shared-characters 55 vérifications. Scripts navigateur Playwright par fonctionnalité (`f4v` → `f14v`, `syncv`, `stampv`, `wallv`, `sharedv`, `typesv`…) hors dépôt pour l'instant |
+| **Tests** | 5 suites d'intégration API + SignalR (`tests/integration/`, base vide requise) : access-control 148, token-sheet 42, snapshot-cache 10, services 304, shared-characters 55 vérifications. Tests navigateur Playwright **dans le dépôt** (`tests/e2e/`, `@playwright/test`, déc. 2026) : socle + personnages (19 tests), lancés par la CI (job `e2e`, front compilé) ; carte et partie à porter (lots 2 et 3, en pause). CI de nouveau verte (déc. 2026) : elle envoyait de vrais mails Mailgun, le SMTP y est désormais injoignable ; identifiants de dev passés en `dotnet user-secrets` |
 | **Audit UX de la partie (déc. 2026)** | F1 → F14 analysés (MJ + joueur en parallèle, Playwright) puis corrigés : `documents/audit/audit-ux-game.md`. Rejeu complet F4–F14 : 268 / 268 |
 | **Après l'audit (déc. 2026)** | Météo / jour-nuit communs aux niveaux d'une carte (migration 51 `AddMapLevelSync`), générateur d'image de jeton (`TokenStampDialog`), droits d'écriture des médias (faille fermée), jetons qui ne restent plus coincés contre un mur + marge de collision (0,45), personnages partagés entre les campagnes d'un univers (migration 52, synchro par campagne), types de personnage par compte (migration 53) |
 | **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
@@ -86,6 +86,20 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 - **1. Synchro niveaux** (fait déc. 2026, `90720c8`) — quand la synchro est cochée, le modèle est le niveau que le MJ regarde s'il est sur cette carte, sinon le niveau 0.
 - **2. Générateur de jeton** (fait déc. 2026, `95938cc` ; faille d'écriture des médias corrigée au passage, `68821a8`) — toujours un **cercle** (choix de l'utilisateur, l'ovale a été refusé) : sur un jeton non carré, l'image garde le format du jeton (800 × 400 pour 2 × 1) avec un cercle centré et des côtés transparents, la carte l'étire sans la déformer ; PNG rangé dans le dossier de la garde-robe s'il est réglé, sinon dans un dossier « Jetons » des médias du personnage ; posé dans le formulaire, gardé avec « Enregistrer ».
 - **3. Personnages partagés** (fait le 10 déc. 2026 ; remplace « réimporter / copier ») — **pas de copie** : un seul personnage (fiche, inventaire, images, lore, propriétaire) présent dans plusieurs campagnes du même univers, pour que le lore et ce qu'écrit un joueur ne soient jamais en double. Modèle : `Character.Campaign` = campagne d'origine + table de participation `CampaignCharacter` (campagne, personnage, dossier du panneau Acteurs) ; une seule migration, données existantes inchangées. Même système de jeu obligatoire (fiche partagée). Ajout par le MJ de la campagne cible, parmi les campagnes de l'univers qu'il gère aussi. Propre à chaque campagne : jetons, dossier, combat, exploration, chat. Temps réel diffusé à toutes ses campagnes (snapshots invalidés partout). « Retirer de cette campagne » ≠ « Supprimer partout » ; supprimer la campagne d'origine fait passer le personnage dans une autre de ses campagnes. Gros chantier (~75 usages de `Character.Campaign`, 24 fichiers) : analyse complète avant de coder, étapes commitées une à une.
+
+### Refonte « Le Seuil » + ambiances de campagne (en cours, déc. 2026)
+
+Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : scène animée de la dernière table, pellicule des tables, onglets Je mène / Je joue, musique générative, sons). Règles : `documents/design/direction-le-seuil.md`. Plan et avancement : `documents/feature-le-seuil.md`. Décisions de l'utilisateur : « Le Seuil » sur toute l'appli hors partie (thème sombre uniquement) ; **catalogue d'ambiances** (décor animé + musique + sons) choisi à la création de la campagne, présélection par le système de jeu, image de couverture par-dessus ; 8 ambiances de départ.
+
+- [x] **1. Socle visuel** — `css/seuil.css` sous `body.seuil`, polices locales New Rocker + IBM Plex Mono, rail de navigation de 80 px (`07101d1`). La maquette elle-même n'est pas encore appliquée.
+- [ ] **2. Moteur de son** (Web Audio de la maquette, branché sur `useLocalAudioMix`) + bouton son
+- [ ] **3. Ambiances** — `Campaign.AmbianceKey` (migration `AddCampaignAmbiance`), catalogue, décors animés, choix à la création et dans les paramètres
+- [ ] **4. Nouvel accueil** — scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers, recherche
+- [ ] **5. Le Seuil** (écran d'entrée), réglage « Animations réduites », tests e2e de l'accueil
+- [ ] **6. Pages une par une** — connexion, rejoindre une campagne, univers, campagnes, personnages, profil, administration, fenêtres
+- [ ] **7. Nettoyage** — ancienne identité (« Arcane Studio ») retirée, `design-system.md` remplacé
+
+---
 
 ### Feature i18n ⏸ EN PAUSE (depuis nov. 2026)
 
@@ -139,7 +153,8 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
 - [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
 - [ ] Réduction des 159 warnings nullable C#
-- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration) — reste le test navigateur
-- [ ] Ajouter le test navigateur Playwright au dépôt
+- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé)
+- [ ] Tests navigateur : porter les lots 2 (carte : `f4v`, `f5v`, murs, `f6v`, `syncv`) et 3 (partie : `f9v` → `f14v`) — `documents/feature-tests-e2e.md` ; socle et personnages faits, en pause pendant « Le Seuil »
+- [ ] **Régénérer le mot de passe SMTP Mailgun** (resté dans l'historique git), puis `dotnet user-secrets set Smtp:Password <nouveau>` — à faire par l'utilisateur
 - [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux
 - [ ] Dépendances de build en retard de majeure (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`) ; `typescript-eslint` figé en 8.46.1 (faux positifs en 8.72)
