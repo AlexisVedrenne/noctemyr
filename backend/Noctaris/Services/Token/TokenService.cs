@@ -9,6 +9,8 @@ using Noctaris.Repositories.TokenRepo;
 using Noctaris.Entities;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.InventoryService;
+using Noctaris.Services.CharacterService;
+using Noctaris.Services.Access;
 
 namespace Noctaris.Services.TokenService
 {
@@ -21,9 +23,14 @@ namespace Noctaris.Services.TokenService
         private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly IInventoryService _inventoryService;
+        private readonly ICharacterViewResolver _views;
+        private readonly ICampaignAccessService _access;
 
-        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService)
+        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService,
+            ICharacterViewResolver views, ICampaignAccessService access)
         {
+            _views = views;
+            _access = access;
             _inventoryService = inventoryService;
             _tokenRepository = tokenRepository;
             _characterRepository = characterRepository;
@@ -44,6 +51,11 @@ namespace Noctaris.Services.TokenService
              var stage = await _mapRepository.FetchMapStageAsync(stageId)
                  ?? throw new AppException("La carte n'existe pas.", 404);
 
+             // Version of the character this stage's campaign uses (shared character, sync off = its copy).
+             var campaignId = await _access.GetCampaignIdForStageAsync(stage.Id)
+                 ?? throw new AppException("La carte n'existe pas.", 404);
+             var version = await _views.ForCampaignAsync(character, campaignId);
+
              var token = new Token
              {
                  Character = character,
@@ -51,7 +63,7 @@ namespace Noctaris.Services.TokenService
                  PositionY = tokenDto.PositionY,
                  Rotation = tokenDto.Rotation,
                  // Perso non lié : chaque token part d'une copie de la fiche.
-                 SheetData = character.TokensShareSheet ? null : character.SheetData,
+                 SheetData = version.Fields.TokensShareSheet ? null : version.Fields.SheetData,
                  StageId = stage.Id,
                  Stage = stage,
                  CreatedAt = DateTime.UtcNow,
@@ -60,10 +72,11 @@ namespace Noctaris.Services.TokenService
 
             var tokenCreated =  await _tokenRepository.CreateTokenAsync(token);
             // Tokens with their own inventory start from a copy of the character's.
-            await _inventoryService.CopyTemplateToTokensAsync(character, [tokenCreated.Id]);
+            await _inventoryService.CopyTemplateToTokensAsync(version, [tokenCreated.Id]);
              if (originClientId != null)
              {
                  TokenDto payload = _mapper.Map<TokenDto>(tokenCreated);
+                 await _views.ApplyToTokensAsync([payload], campaignId);
                  await _realtime.BroadcastTokenCreated(token.StageId.ToString(), payload, originClientId);
              }
         }
@@ -112,7 +125,9 @@ namespace Noctaris.Services.TokenService
             var stage = await _mapRepository.FetchMapStageAsync(stageId)
                 ?? throw new AppException("La carte est introuvable");
             var tokens = await _tokenRepository.FetchAllTokenInStageAsync(stageId);
-            return _mapper.Map<ICollection<TokenDto>>(tokens);
+            var dtos = _mapper.Map<List<TokenDto>>(tokens);
+            await _views.ApplyToStageTokensAsync(dtos, stageId);
+            return dtos;
         }
 
         public async Task<ICollection<TokenDto>> FetchAllTokenByCharacterId(Guid characterId, Guid campaignId)
@@ -120,7 +135,9 @@ namespace Noctaris.Services.TokenService
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
                 ?? throw new AppException("Le personnage est introuvable");
             var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId, campaignId);
-            return _mapper.Map<ICollection<TokenDto>>(tokens);
+            var dtos = _mapper.Map<List<TokenDto>>(tokens);
+            await _views.ApplyToTokensAsync(dtos, campaignId);
+            return dtos;
         }
 
         public Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)

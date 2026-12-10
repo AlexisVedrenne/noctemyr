@@ -1,10 +1,11 @@
 ﻿using Noctaris.DTOs.Map;
 using Noctaris.DTOs.User;
+using Noctaris.Entities;
 using System.Text.Json.Serialization;
 
 namespace Noctaris.DTOs.World
 {
-    public class CharacterTokenDto
+    public class CharacterTokenDto : ICharacterSplitFields
     {
         [JsonPropertyName("id")]
         public Guid Id { get; set; }
@@ -100,6 +101,10 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("tokensShareInventory")]
         public bool? TokensShareInventory { get; set; }
+
+        // Splittable fields of a shared character (null token modes = shared, as the server treats them).
+        bool ICharacterSplitFields.TokensShareSheet { get => TokensShareSheet ?? true; set => TokensShareSheet = value; }
+        bool ICharacterSplitFields.TokensShareInventory { get => TokensShareInventory ?? true; set => TokensShareInventory = value; }
 
         // Métadonnées
         [JsonPropertyName("updatedAt")]

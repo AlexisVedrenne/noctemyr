@@ -27,11 +27,14 @@ namespace Noctaris.Services.Combat
         private readonly ICharacterService _characterService;
         private readonly IChatService _chat;
         private readonly GameSystemRegistry _gameSystems;
+        private readonly ICharacterViewResolver _views;
 
         public CombatService(ICombatRepository repo, IMapper mapper, IRealtimeNotifier realtime,
             ICharacterRepository characters, ITokenRepository tokens, ICampaignAccessService access,
-            ICampaignRepository campaigns, ICharacterService characterService, IChatService chat, GameSystemRegistry gameSystems)
+            ICampaignRepository campaigns, ICharacterService characterService, IChatService chat, GameSystemRegistry gameSystems,
+            ICharacterViewResolver views)
         {
+            _views = views;
             _repo = repo;
             _mapper = mapper;
             _realtime = realtime;
@@ -249,7 +252,7 @@ namespace Noctaris.Services.Combat
             if (session.Participants.Any(p => p.TokenId == token.Id))
                 throw new AppException("Ce token participe déjà au combat.", 409);
 
-            var sheet = SheetOf(token, token.Character);
+            var sheet = await SheetOfAsync(token, token.Character, session.CampaignId);
             if (token.Character != null && string.IsNullOrWhiteSpace(sheet)) sheet = gameSystem.DefaultSheet();
 
             var die = Math.Max(2, gameSystem.InitiativeDie);
@@ -387,7 +390,7 @@ namespace Noctaris.Services.Combat
                 // HP live in the sheet when the participant has a token with one (as the front reads them).
                 Token? token = p.TokenId is Guid tokenId ? await _tokens.FetchTokenByIdAsync(tokenId) : null;
                 Character? character = token?.Character != null ? await _characters.FetchCharacterByIdAsync(token.Character.Id) : null;
-                var sheet = character == null ? null : SheetOf(token!, character);
+                var sheet = character == null ? null : await SheetOfAsync(token!, character, campaignId);
                 // A sheet never saved still has the game system's HP (what the sheet shows).
                 if (character != null && string.IsNullOrWhiteSpace(sheet)) sheet = gameSystem.DefaultSheet();
 
@@ -420,9 +423,14 @@ namespace Noctaris.Services.Combat
             return result;
         }
 
-        /// <summary>Sheet the token reads: its own one for an unlinked character, else the character's.</summary>
-        private static string? SheetOf(Token token, Character? character) =>
-            character == null ? null : (character.TokensShareSheet ? null : token.SheetData) ?? character.SheetData;
+        /// <summary>Sheet the token reads: its own one for an unlinked character, else the character's
+        /// (in the version the combat's campaign uses: a shared character with the sync off has its copy).</summary>
+        private async Task<string?> SheetOfAsync(Token token, Character? character, Guid campaignId)
+        {
+            if (character == null) return null;
+            var v = (await _views.ForCampaignAsync(character, campaignId)).Fields;
+            return (v.TokensShareSheet ? null : token.SheetData) ?? v.SheetData;
+        }
 
         public async Task<CombatSessionDto> AdvanceTurnAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string clientId)
         {

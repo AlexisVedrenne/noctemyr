@@ -34,8 +34,8 @@ public class InventoryController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetInventory([FromRoute] Guid characterId, [FromQuery] Guid? tokenId, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(characterId, GetUserId(), await ContextAsync(campaignId, tokenId));
-        var items = await _inventoryService.GetInventoryAsync(characterId, tokenId);
+        var (contextId, _) = await _access.EnsureCharacterMemberAsync(characterId, GetUserId(), await ContextAsync(campaignId, tokenId));
+        var items = await _inventoryService.GetInventoryAsync(characterId, tokenId, contextId);
         return Ok(items);
     }
 
@@ -43,8 +43,8 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> AddItem([FromRoute] Guid characterId, [FromQuery] Guid? tokenId, [FromQuery] Guid? campaignId, [FromBody] CreateInventoryItemDto dto)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: await ContextAsync(campaignId, tokenId));
-        var item = await _inventoryService.AddItemAsync(characterId, tokenId, GetUserId(), dto, clientId);
+        var contextId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: await ContextAsync(campaignId, tokenId));
+        var item = await _inventoryService.AddItemAsync(characterId, tokenId, contextId, GetUserId(), dto, clientId);
         return Ok(new { item, message = "Objet ajouté." });
     }
 
@@ -52,8 +52,8 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> UpdateItem([FromRoute] Guid characterId, [FromRoute] Guid itemId, [FromQuery] Guid? campaignId, [FromBody] CreateInventoryItemDto dto)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: campaignId);
-        var item = await _inventoryService.UpdateItemAsync(characterId, itemId, GetUserId(), dto, clientId);
+        var contextId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: campaignId);
+        var item = await _inventoryService.UpdateItemAsync(characterId, itemId, contextId, GetUserId(), dto, clientId);
         return Ok(new { item, message = "Objet mis à jour." });
     }
 
@@ -61,8 +61,8 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> DeleteItem([FromRoute] Guid characterId, [FromRoute] Guid itemId, [FromQuery] Guid? campaignId)
     {
         var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: campaignId);
-        await _inventoryService.DeleteItemAsync(characterId, itemId, GetUserId(), clientId);
+        var contextId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), campaignId: campaignId);
+        await _inventoryService.DeleteItemAsync(characterId, itemId, contextId, GetUserId(), clientId);
         return Ok(new { message = "Objet supprimé." });
     }
 
@@ -73,7 +73,7 @@ public class InventoryController : ControllerBase
         var sourceCampaignId = await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map, campaignId);
         await _access.EnsureCharacterMemberAsync(dto.TargetCharacterId, GetUserId(), sourceCampaignId,
             "Le destinataire doit être dans la même campagne.");
-        var item = await _inventoryService.GiveItemAsync(characterId, itemId, dto, GetUserId(), clientId);
+        var item = await _inventoryService.GiveItemAsync(characterId, itemId, sourceCampaignId, dto, GetUserId(), clientId);
         return Ok(new { item, message = "Objet donné." });
     }
 
@@ -84,7 +84,7 @@ public class InventoryController : ControllerBase
         var pinCampaignId = await _access.GetCampaignIdForStageAsync(await _access.GetStageIdForPinAsync(pinId))
             ?? throw new AppException("Épingle introuvable.", 404);
         await _access.EnsureCanControlCharacterAsync(characterId, GetUserId(), PlayerActionScope.Map, pinCampaignId, "Épingle introuvable.");
-        var item = await _inventoryService.PickupPinAsync(characterId, tokenId, pinId, GetUserId(), clientId);
+        var item = await _inventoryService.PickupPinAsync(characterId, tokenId, pinCampaignId, pinId, GetUserId(), clientId);
         return Ok(new { item, message = "Objet ramassé." });
     }
 }

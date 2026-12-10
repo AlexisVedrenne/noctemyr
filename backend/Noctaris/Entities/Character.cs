@@ -2,7 +2,7 @@
 
 namespace Noctaris.Entities
 {
-    public class Character
+    public class Character : ICharacterSplitFields
     {
         public Guid Id { get; set; }
 

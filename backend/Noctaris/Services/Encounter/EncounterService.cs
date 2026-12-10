@@ -10,6 +10,7 @@ using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.InventoryService;
+using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.Encounter
 {
@@ -27,11 +28,13 @@ namespace Noctaris.Services.Encounter
         private readonly ICharacterRepository _characters;
         private readonly ITokenRepository _tokens;
         private readonly IInventoryService _inventory;
+        private readonly ICharacterViewResolver _views;
 
         public EncounterService(IEncounterRepository repo, IMapper mapper, IRealtimeNotifier realtime,
             ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens,
-            IInventoryService inventory)
+            IInventoryService inventory, ICharacterViewResolver views)
         {
+            _views = views;
             _inventory = inventory;
             _repo = repo;
             _mapper = mapper;
@@ -155,6 +158,10 @@ namespace Noctaris.Services.Encounter
             var gridSize = stage.Map?.GridSize is > 0 ? stage.Map.GridSize : 80;
 
             var characters = await _characters.FetchByIdsAsync(template.Entries.Select(e => e.CharacterId));
+            // Version this campaign uses (shared character with the sync off: its own copy).
+            var versions = new Dictionary<Guid, CharacterVersion>();
+            foreach (var character in characters.Values)
+                versions[character.Id] = await _views.ForCampaignAsync(character, campaignId);
 
             // One footprint per token, in entry order.
             var placed = new List<(Character Character, int W, int H)>();
@@ -163,8 +170,9 @@ namespace Noctaris.Services.Encounter
                 if (!characters.TryGetValue(entry.CharacterId, out var character))
                     throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
-                var footprint = (character, EncounterFormation.CellsOf(character.TokenWidthCells),
-                    EncounterFormation.CellsOf(character.TokenHeightCells));
+                var look = versions[character.Id].Fields;
+                var footprint = (character, EncounterFormation.CellsOf(look.TokenWidthCells),
+                    EncounterFormation.CellsOf(look.TokenHeightCells));
                 for (int i = 0; i < Math.Clamp(entry.Count, 1, MaxTokensPerEntry); i++)
                     placed.Add(footprint);
             }
@@ -179,6 +187,7 @@ namespace Noctaris.Services.Encounter
             for (int i = 0; i < placed.Count; i++)
             {
                 var character = placed[i].Character;
+                var sheet = versions[character.Id].Fields;
                 newTokens.Add(new Token
                 {
                     Id = Guid.NewGuid(),
@@ -189,7 +198,7 @@ namespace Noctaris.Services.Encounter
                     PositionY = (top + cells[i].Y) * gridSize,
                     Rotation = 0,
                     // Unlinked character: each spawned token gets its own copy of the sheet.
-                    SheetData = character.TokensShareSheet ? null : character.SheetData,
+                    SheetData = sheet.TokensShareSheet ? null : sheet.SheetData,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 });
@@ -198,15 +207,12 @@ namespace Noctaris.Services.Encounter
             var loaded = await _tokens.CreateTokensAsync(newTokens);
             // Tokens with their own inventory start from a copy of their character's.
             foreach (var group in loaded.GroupBy(t => t.Character.Id))
-                await _inventory.CopyTemplateToTokensAsync(group.First().Character, group.Select(t => t.Id));
+                await _inventory.CopyTemplateToTokensAsync(versions[group.Key], group.Select(t => t.Id));
 
-            var spawnedTokens = new List<TokenDto>();
-            foreach (var token in loaded)
-            {
-                var tokenDto = _mapper.Map<TokenDto>(token);
+            var spawnedTokens = _mapper.Map<List<TokenDto>>(loaded);
+            await _views.ApplyToTokensAsync(spawnedTokens, campaignId);
+            foreach (var tokenDto in spawnedTokens)
                 await _realtime.BroadcastTokenCreated(dto.StageId.ToString(), tokenDto, clientId);
-                spawnedTokens.Add(tokenDto);
-            }
 
             return spawnedTokens;
         }

@@ -1,10 +1,11 @@
 ﻿using Noctaris.DTOs.Map;
 using Noctaris.DTOs.User;
+using Noctaris.Entities;
 using System.Text.Json.Serialization;
 
 namespace Noctaris.DTOs.World
 {
-    public class CharacterDto
+    public class CharacterDto : ICharacterSplitFields
     {
         [JsonPropertyName("id")]
         public Guid Id { get; set; }
@@ -114,6 +115,15 @@ namespace Noctaris.DTOs.World
         // Null en entrée = inchangé. false = chaque token a son propre inventaire.
         [JsonPropertyName("tokensShareInventory")]
         public bool? TokensShareInventory { get; set; }
+
+        // Shared character: false = this campaign turned the sync off and uses its own sheet, token
+        // look, vision, light and inventory. Output only (set for the campaign the DTO is sent to).
+        [JsonPropertyName("isSynced")]
+        public bool? IsSynced { get; set; }
+
+        // Splittable fields of a shared character (null token modes = shared, as the server treats them).
+        bool ICharacterSplitFields.TokensShareSheet { get => TokensShareSheet ?? true; set => TokensShareSheet = value; }
+        bool ICharacterSplitFields.TokensShareInventory { get => TokensShareInventory ?? true; set => TokensShareInventory = value; }
 
         // Métadonnées
         [JsonPropertyName("updatedAt")]

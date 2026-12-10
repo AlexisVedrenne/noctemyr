@@ -51,8 +51,8 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetCharacter([FromRoute] Guid id, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
-        CharacterDto characterDto = await _characterService.FetchCharacterById(id);
+        var (contextId, _) = await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
+        CharacterDto characterDto = await _characterService.FetchCharacterById(id, contextId);
         return Ok(characterDto);
     }
 
@@ -93,8 +93,8 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetWardrobe([FromRoute] Guid id, [FromQuery] Guid? campaignId)
     {
-        await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
-        var images = await _characterService.GetWardrobeImages(id);
+        var (contextId, _) = await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
+        var images = await _characterService.GetWardrobeImages(id, contextId);
         return Ok(images);
     }
 
@@ -103,8 +103,20 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> SetSkin([FromRoute] Guid id, [FromBody] SetWardrobeSkinDto body, [FromQuery] Guid? campaignId)
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureCanControlCharacterAsync(id, UserId, campaignId: campaignId);
-        var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, originClientId);
+        var contextId = await _access.EnsureCanControlCharacterAsync(id, UserId, campaignId: campaignId);
+        var dto = await _characterService.SetWardrobeSkin(id, body.MediaFileId, contextId, originClientId);
+        return Ok(dto);
+    }
+
+    /// <summary>Shared character: this campaign uses the shared version (true) or its own copy (false). GM.</summary>
+    [HttpPut("{id}/sync")]
+    [Authorize]
+    public async Task<IActionResult> SetSync([FromRoute] Guid id, [FromQuery] Guid campaignId, [FromBody] SetCharacterSyncDto body)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        var dto = await _characterService.SetSyncAsync(id, campaignId, body.IsSynced, originClientId);
         return Ok(dto);
     }
 

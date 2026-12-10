@@ -7,6 +7,7 @@ using Noctaris.Repositories.MapRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.MediaService;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.MapService
 {
@@ -26,8 +27,12 @@ namespace Noctaris.Services.MapService
         private readonly IRealtimeNotifier _realtime;
         private readonly ITokenRepository _tokenRepository;
 
-        public PortalService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime, ITokenRepository tokenRepository)
+        private readonly ICharacterViewResolver _views;
+
+        public PortalService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime, ITokenRepository tokenRepository,
+            ICharacterViewResolver views)
         {
+            _views = views;
             _mapper = mapper;
             _mapRepository = mapRepository;
             _realtime = realtime;
@@ -131,6 +136,7 @@ namespace Noctaris.Services.MapService
             await _tokenRepository.UpdateTokenAsync(token);
             var updatedToken = await _tokenRepository.FetchTokenByIdAsync(tokenId);
             var tokenDto = _mapper.Map<TokenDto>(updatedToken);
+            await _views.ApplyToTokensAsync([tokenDto], portal.SourceStage.Map.Campaign.Id);
 
             var campaignId = portal.SourceStage.Map.Campaign.Id.ToString();
             await _realtime.BroadcastTokenMovedToStage(campaignId, sourceStageId, portal.TargetStageId.ToString(), tokenDto, originClientId);

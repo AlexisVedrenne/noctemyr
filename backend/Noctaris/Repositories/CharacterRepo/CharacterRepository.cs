@@ -54,6 +54,22 @@ namespace Noctaris.Repositories.CharacterRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task<List<CampaignCharacter>> FetchLinksByCharacterAsync(Guid characterId)
+        {
+            return await _context.CampaignCharacters
+                .Where(l => l.CharacterId == characterId)
+                .OrderBy(l => l.AddedAt)
+                .ToListAsync();
+        }
+
+        public async Task<Dictionary<Guid, CampaignCharacter>> FetchUnsyncedLinksAsync(Guid campaignId, IEnumerable<Guid> characterIds)
+        {
+            var ids = characterIds.ToHashSet();
+            return await _context.CampaignCharacters
+                .Where(l => l.CampaignId == campaignId && !l.IsSynced && ids.Contains(l.CharacterId))
+                .ToDictionaryAsync(l => l.CharacterId);
+        }
+
         public async Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId)
         {
             var origin = await _context.Characters

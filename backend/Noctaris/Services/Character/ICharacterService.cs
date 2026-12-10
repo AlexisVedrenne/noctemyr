@@ -7,7 +7,8 @@ namespace Noctaris.Services.CharacterService
 {
     public interface ICharacterService
     {
-        Task<CharacterDto> FetchCharacterById(Guid id);
+        // campaignId = campaign the character is shown to (its version, its Actors folder); null = origin.
+        Task<CharacterDto> FetchCharacterById(Guid id, Guid? campaignId = null);
         /// <summary>
         /// Writes a sheet patch (token's own sheet when the character does not share it, else the character's)
         /// and broadcasts it. No permission check: callers check first.
@@ -23,8 +24,10 @@ namespace Noctaris.Services.CharacterService
         Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId);
         // campaignId = campaign of the action (its settings and status apply); null = the character's origin.
         Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, Guid? campaignId, string patchJson, Guid userId, string? originClientId);
-        Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId);
-        Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId);
+        Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId, Guid campaignId);
+        Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, Guid campaignId, string? originClientId);
+        /// <summary>Turns the sync of a shared character on / off in a campaign other than its origin.</summary>
+        Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId);
 
         // Dossiers de personnages
         Task<ICollection<CharacterFolderDto>> FetchFoldersByCampaign(Guid campaignId);

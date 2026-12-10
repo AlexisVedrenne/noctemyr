@@ -13,18 +13,19 @@ namespace Noctaris.Repositories.InventoryRepo
             _context = context;
         }
 
-        public async Task<ICollection<InventoryItem>> GetByScopeAsync(Guid characterId, Guid? tokenId)
+        public async Task<ICollection<InventoryItem>> GetByScopeAsync(Guid characterId, Guid? tokenId, Guid? campaignCharacterId)
         {
             return await _context.InventoryItems
-                .Where(i => i.CharacterId == characterId && i.TokenId == tokenId)
+                .Where(i => i.CharacterId == characterId && i.TokenId == tokenId && i.CampaignCharacterId == campaignCharacterId)
                 .OrderBy(i => i.CreatedAt)
                 .ToListAsync();
         }
 
-        public async Task<ICollection<InventoryItem>> GetTokenItemsByCharacterAsync(Guid characterId)
+        public async Task<ICollection<InventoryItem>> GetTokenItemsAsync(Guid characterId, IEnumerable<Guid> tokenIds)
         {
+            var ids = tokenIds.ToHashSet();
             return await _context.InventoryItems
-                .Where(i => i.CharacterId == characterId && i.TokenId != null)
+                .Where(i => i.CharacterId == characterId && i.TokenId != null && ids.Contains(i.TokenId.Value))
                 .OrderBy(i => i.CreatedAt)
                 .ToListAsync();
         }

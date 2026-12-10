@@ -12,6 +12,9 @@ namespace Noctaris.Repositories.CharacterRepo
         Task<Dictionary<Guid, CampaignCharacter>> FetchLinksByCampaignAsync(Guid campaignId);
         Task<CampaignCharacter?> FetchLinkAsync(Guid characterId, Guid campaignId);
         Task UpdateLinkAsync(CampaignCharacter link);
+        Task<List<CampaignCharacter>> FetchLinksByCharacterAsync(Guid characterId);
+        // Links of a campaign that turned the sync off, for these characters (by character id).
+        Task<Dictionary<Guid, CampaignCharacter>> FetchUnsyncedLinksAsync(Guid campaignId, IEnumerable<Guid> characterIds);
         Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId);
         Task<Dictionary<Guid, Character>> FetchByIdsAsync(IEnumerable<Guid> ids);
         Task<Character> CreateCharacterAsync(Character character);

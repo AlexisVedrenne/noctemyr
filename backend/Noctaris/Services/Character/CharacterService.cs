@@ -33,8 +33,11 @@ namespace Noctaris.Services.CharacterService
         private readonly GameSystemRegistry _gameSystemRegistry;
         private readonly IInventoryService _inventoryService;
 
-        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, IInventoryService inventoryService)
+        private readonly ICharacterViewResolver _views;
+
+        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, IInventoryService inventoryService, ICharacterViewResolver views)
         {
+            _views = views;
             _inventoryService = inventoryService;
             _mapper = mapper;
             _characterRepository = characterRepository;
@@ -57,17 +60,26 @@ namespace Noctaris.Services.CharacterService
             return trimmed;
         }
 
-        public async Task<CharacterDto> FetchCharacterById(Guid id)
+        public async Task<CharacterDto> FetchCharacterById(Guid id, Guid? campaignId = null)
         {
-            var character = await _characterRepository.FetchCharacterByIdAsync(id);
+            var character = await _characterRepository.FetchCharacterByIdAsync(id)
+                ?? throw new AppException("Personnage introuvable.", 404);
             CharacterDto characterDto = _mapper.Map<CharacterDto>(character);
-            if (characterDto !=null)
+            await _views.ApplyAsync([characterDto], campaignId ?? character.Campaign.Id);
+            return characterDto;
+        }
+
+        /// <summary>
+        /// Sends the character to each campaign as that campaign sees it (its version, its Actors
+        /// folder). Also invalidates their stage snapshots (BroadcastCharacterUpdated does).
+        /// </summary>
+        private async Task BroadcastUpdatedAsync(Character character, IEnumerable<Guid> campaignIds, string? originClientId)
+        {
+            foreach (var campaignId in campaignIds.Distinct())
             {
-                return characterDto;
-            }
-            else
-            {
-                throw new AppException("Personnage introuvable.", 404);
+                var dto = _mapper.Map<CharacterDto>(character);
+                await _views.ApplyAsync([dto], campaignId);
+                await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
             }
         }
 
@@ -161,18 +173,9 @@ namespace Noctaris.Services.CharacterService
 
             character.Type = characterType;
 
-            // --- Assignation des champs simples ---
+            // --- Champs communs à toutes les campagnes (identité, lore) ---
             character.Name = ValidName(characterDto.Name);
             character.IsLore = characterDto.IsLore;
-            character.HideNameForPlayers = characterDto.HideNameForPlayers;
-            var sheetLinkChanged = characterDto.TokensShareSheet.HasValue
-                && characterDto.TokensShareSheet.Value != character.TokensShareSheet;
-            if (sheetLinkChanged)
-                character.TokensShareSheet = characterDto.TokensShareSheet!.Value;
-            var inventoryLinkChanged = characterDto.TokensShareInventory.HasValue
-                && characterDto.TokensShareInventory.Value != character.TokensShareInventory;
-            if (inventoryLinkChanged)
-                character.TokensShareInventory = characterDto.TokensShareInventory!.Value;
 
             // --- Dossier d'organisation (celui de la campagne d'où l'on modifie) ---
             if (characterDto.FolderId.HasValue)
@@ -192,30 +195,43 @@ namespace Noctaris.Services.CharacterService
             }
             character.Inventory = characterDto.Inventory ?? string.Empty;
             character.MediaFileId = characterDto.MediaFileId;
-            character.TokenMediaFileId = characterDto.TokenMediaFileId;
-            character.WardrobeFolderId = characterDto.WardrobeFolderId;
+
+            // --- Champs séparables : la version qu'utilise cette campagne (copie si synchro coupée) ---
+            var version = await _views.ForCampaignAsync(character, campaignId);
+            var v = version.Fields;
+            v.HideNameForPlayers = characterDto.HideNameForPlayers;
+            var sheetLinkChanged = characterDto.TokensShareSheet.HasValue
+                && characterDto.TokensShareSheet.Value != v.TokensShareSheet;
+            if (sheetLinkChanged)
+                v.TokensShareSheet = characterDto.TokensShareSheet!.Value;
+            var inventoryLinkChanged = characterDto.TokensShareInventory.HasValue
+                && characterDto.TokensShareInventory.Value != v.TokensShareInventory;
+            if (inventoryLinkChanged)
+                v.TokensShareInventory = characterDto.TokensShareInventory!.Value;
+            v.TokenMediaFileId = characterDto.TokenMediaFileId;
+            v.WardrobeFolderId = characterDto.WardrobeFolderId;
 
             // --- Apparence du jeton ---
-            character.TokenWidthCells = characterDto.TokenWidthCells;
-            character.TokenHeightCells = characterDto.TokenHeightCells;
-            character.TokenScaleRatio = characterDto.TokenScaleRatio;
-            character.TokenOpacity = characterDto.TokenOpacity;
+            v.TokenWidthCells = characterDto.TokenWidthCells;
+            v.TokenHeightCells = characterDto.TokenHeightCells;
+            v.TokenScaleRatio = characterDto.TokenScaleRatio;
+            v.TokenOpacity = characterDto.TokenOpacity;
 
             // --- Vision ---
-            character.VisionEnabled = characterDto.VisionEnabled;
-            character.VisionRangeMeters = characterDto.VisionRangeMeters;
-            character.VisionAngleDeg = characterDto.VisionAngleDeg;
-            character.VisionMode = characterDto.VisionMode ?? "basic";
+            v.VisionEnabled = characterDto.VisionEnabled;
+            v.VisionRangeMeters = characterDto.VisionRangeMeters;
+            v.VisionAngleDeg = characterDto.VisionAngleDeg;
+            v.VisionMode = characterDto.VisionMode ?? "basic";
 
             // --- Lumière ---
-            character.LightEnabled = characterDto.LightEnabled;
-            character.LightRangeMeters = characterDto.LightRangeMeters;
-            character.LightAttenuationMeters = characterDto.LightAttenuationMeters;
-            character.LightAngleDeg = characterDto.LightAngleDeg;
-            character.LightColorHex = characterDto.LightColorHex ?? "#ffffff";
-            character.LightIntensity = characterDto.LightIntensity;
-            character.LightAnimation = characterDto.LightAnimation ?? "none";
-            character.LightVisibilityRange = characterDto.LightVisibilityRange;
+            v.LightEnabled = characterDto.LightEnabled;
+            v.LightRangeMeters = characterDto.LightRangeMeters;
+            v.LightAttenuationMeters = characterDto.LightAttenuationMeters;
+            v.LightAngleDeg = characterDto.LightAngleDeg;
+            v.LightColorHex = characterDto.LightColorHex ?? "#ffffff";
+            v.LightIntensity = characterDto.LightIntensity;
+            v.LightAnimation = characterDto.LightAnimation ?? "none";
+            v.LightVisibilityRange = characterDto.LightVisibilityRange;
 
             // --- Mise à jour timestamp ---
             character.UpdatedAt = DateTime.UtcNow;
@@ -223,27 +239,30 @@ namespace Noctaris.Services.CharacterService
             await _characterRepository.UpdateCharacterAsync(character);
             if (link != null)
                 await _characterRepository.UpdateLinkAsync(link);
+            if (version.Link != null && version.Link != link)
+                await _characterRepository.UpdateLinkAsync(version.Link);
             if (sheetLinkChanged)
-                await ApplySheetLinkToTokens(character);
+                await ApplySheetLinkToTokens(version);
             if (inventoryLinkChanged)
-                await _inventoryService.ApplyShareModeAsync(character);
-            if(originClientId != null)
-            {
-                CharacterDto updatedCharacter = _mapper.Map<CharacterDto>(character);
-                await _realtime.BroadcastCharacterUpdated(character.Campaign.Id.ToString(), updatedCharacter, originClientId);
-            }
+                await _inventoryService.ApplyShareModeAsync(version);
+            // Identity and lore changed for every campaign; each gets its own version.
+            await BroadcastUpdatedAsync(character, await _characterRepository.FetchCampaignIdsAsync(character.Id), originClientId);
         }
 
         /// <summary>
         /// Lié → non lié : chaque token reçoit une copie de la fiche actuelle.
         /// Non lié → lié : les fiches des tokens sont abandonnées au profit de celle du perso.
+        /// Seulement les jetons des campagnes qui utilisent cette version du personnage.
         /// </summary>
-        private async Task ApplySheetLinkToTokens(Character character)
+        private async Task ApplySheetLinkToTokens(CharacterVersion version)
         {
-            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(character.Id);
+            var v = version.Fields;
+            var tokens = new List<Token>();
+            foreach (var campaignId in await _views.CampaignIdsAsync(version))
+                tokens.AddRange(await _tokenRepository.FetchAllTokenByCharacterIdAsync(version.Character.Id, campaignId));
             foreach (var token in tokens)
             {
-                var next = character.TokensShareSheet ? null : (token.SheetData ?? character.SheetData);
+                var next = v.TokensShareSheet ? null : (token.SheetData ?? v.SheetData);
                 if (next == token.SheetData) continue;
                 token.SheetData = next;
                 token.UpdatedAt = DateTime.UtcNow;
@@ -381,8 +400,9 @@ namespace Noctaris.Services.CharacterService
 
             // Token ciblé : seulement s'il appartient bien à ce personnage et à cette campagne. Ignoré
             // si le perso partage sa fiche (les clients envoient toujours le tokenId quand ils en ont un).
+            var version = await _views.ForCampaignAsync(character, contextId);
             Token? token = null;
-            if (tokenId.HasValue && !character.TokensShareSheet)
+            if (tokenId.HasValue && !version.Fields.TokensShareSheet)
             {
                 token = await _tokenRepository.FetchTokenInCampaignAsync(tokenId.Value, contextId);
                 if (token == null || token.Character?.Id != character.Id)
@@ -415,12 +435,15 @@ namespace Noctaris.Services.CharacterService
         public async Task<SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId)
         {
             var gameSystem = _gameSystemRegistry.Get(gameSystemKey);
-            if (character.TokensShareSheet) token = null;
+            // The sheet this campaign uses: its copy when it turned the sync off, else the character's.
+            var version = await _views.ForCampaignAsync(character, campaignId);
+            var v = version.Fields;
+            if (v.TokensShareSheet) token = null;
 
             if (token != null)
             {
                 // Copie absente (token posé avant le passage en non lié) : on part de la fiche du perso.
-                token.SheetData = gameSystem.ComputeSheet(token.SheetData ?? character.SheetData, patchJson);
+                token.SheetData = gameSystem.ComputeSheet(token.SheetData ?? v.SheetData, patchJson);
                 token.UpdatedAt = DateTime.UtcNow;
                 await _tokenRepository.UpdateTokenAsync(token);
 
@@ -431,37 +454,93 @@ namespace Noctaris.Services.CharacterService
                 return new SheetUpdateResultDto { CharacterId = character.Id, TokenId = token.Id, SheetData = token.SheetData };
             }
 
-            character.SheetData = gameSystem.ComputeSheet(character.SheetData, patchJson);
+            v.SheetData = gameSystem.ComputeSheet(v.SheetData, patchJson);
             character.UpdatedAt = DateTime.UtcNow;
 
-            await _characterRepository.UpdateCharacterAsync(character);
+            await _views.SaveAsync(version);
+            if (version.Link != null) await _characterRepository.UpdateCharacterAsync(character);
 
-            CharacterDto dto = _mapper.Map<CharacterDto>(character);
-            await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
+            // Every campaign that reads this sheet (one copy, or the origin and the synced ones).
+            await BroadcastUpdatedAsync(character, await _views.CampaignIdsAsync(version), originClientId);
 
-            return new SheetUpdateResultDto { CharacterId = character.Id, SheetData = character.SheetData };
+            return new SheetUpdateResultDto { CharacterId = character.Id, SheetData = v.SheetData };
         }
 
-        public async Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId)
+        public async Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId, Guid campaignId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
             if (character == null) throw new AppException("Personnage introuvable.", 404);
-            if (character.WardrobeFolderId == null) return new List<MediaFileDto>();
-            var files = await _mediaRepository.FetchFilesByFolderIdAsync(character.WardrobeFolderId.Value);
+            var folderId = (await _views.ForCampaignAsync(character, campaignId)).Fields.WardrobeFolderId;
+            if (folderId == null) return new List<MediaFileDto>();
+            var files = await _mediaRepository.FetchFilesByFolderIdAsync(folderId.Value);
             return _mapper.Map<ICollection<MediaFileDto>>(files);
         }
 
-        public async Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, string? originClientId)
+        public async Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, Guid campaignId, string? originClientId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId);
             if (character == null) throw new AppException("Personnage introuvable.", 404);
-            character.TokenMediaFileId = mediaFileId;
+            var version = await _views.ForCampaignAsync(character, campaignId);
+            version.Fields.TokenMediaFileId = mediaFileId;
             character.UpdatedAt = DateTime.UtcNow;
-            await _characterRepository.UpdateCharacterAsync(character);
+            await _views.SaveAsync(version);
+            if (version.Link != null) await _characterRepository.UpdateCharacterAsync(character);
+            await BroadcastUpdatedAsync(character, await _views.CampaignIdsAsync(version), originClientId);
             var dto = _mapper.Map<CharacterDto>(character);
-            if (originClientId != null)
-                await _realtime.BroadcastCharacterUpdated(character.Campaign.Id.ToString(), dto, originClientId);
+            await _views.ApplyAsync([dto], campaignId);
             return dto;
+        }
+
+        public async Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId)
+        {
+            var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
+                ?? throw new AppException("Personnage introuvable.", 404);
+            if (character.Campaign.Id == campaignId)
+                throw new AppException("La campagne d'origine porte la version de référence du personnage.", 400);
+            var link = await _characterRepository.FetchLinkAsync(characterId, campaignId)
+                ?? throw new AppException("Le personnage ne fait pas partie de cette campagne.", 400);
+
+            if (link.IsSynced != isSynced)
+            {
+                if (!isSynced)
+                {
+                    // Turned off: this campaign starts from a copy of the reference version.
+                    CharacterSplitFields.Copy(character, link);
+                    link.IsSynced = false;
+                    await _characterRepository.UpdateLinkAsync(link);
+                    await _inventoryService.CopyReferenceToLinkAsync(character, link);
+                }
+                else
+                {
+                    // Turned back on: this campaign's copy and items are dropped, its tokens follow
+                    // the reference version's modes again.
+                    link.IsSynced = true;
+                    await _characterRepository.UpdateLinkAsync(link);
+                    await _inventoryService.DropLinkItemsAsync(link);
+                    await ApplyModesToCampaignTokensAsync(character, campaignId);
+                }
+            }
+
+            var dto = _mapper.Map<CharacterDto>(character);
+            await _views.ApplyAsync([dto], campaignId);
+            await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
+            return dto;
+        }
+
+        /// <summary>After a re-sync: the campaign's tokens use the reference version's sheet and inventory modes.</summary>
+        private async Task ApplyModesToCampaignTokensAsync(Character character, Guid campaignId)
+        {
+            var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(character.Id, campaignId);
+            foreach (var token in tokens)
+            {
+                var next = character.TokensShareSheet ? null : (token.SheetData ?? character.SheetData);
+                if (next == token.SheetData) continue;
+                token.SheetData = next;
+                token.UpdatedAt = DateTime.UtcNow;
+                await _tokenRepository.UpdateTokenAsync(token);
+                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, string.Empty);
+            }
+            await _inventoryService.AlignCampaignTokensAsync(new CharacterVersion(character, null), tokens.Select(t => t.Id).ToList());
         }
 
         public async Task<ICollection<CharacterDto>> FetchAllByIdCampaign(Guid idCampaign)
@@ -473,13 +552,8 @@ namespace Noctaris.Services.CharacterService
             }
             ICollection<Character> persos = await _characterRepository.FetchAllByCampaignIdAsync(idCampaign);
             var dtos = _mapper.Map<List<CharacterDto>>(persos);
-            // A character added from another campaign sits in this campaign's own Actors folder.
-            var links = await _characterRepository.FetchLinksByCampaignAsync(idCampaign);
-            foreach (var dto in dtos)
-            {
-                if (links.TryGetValue(dto.Id, out var link))
-                    dto.FolderId = link.FolderId;
-            }
+            // Added from another campaign: this campaign's Actors folder, and its copy when unsynced.
+            await _views.ApplyAsync(dtos, idCampaign);
             return dtos;
         }
     }

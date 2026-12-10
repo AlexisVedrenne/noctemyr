@@ -6,7 +6,7 @@ namespace Noctaris.Entities
     /// While <see cref="IsSynced"/> is false, this campaign uses its own copy of the splittable
     /// fields below (sheet, token look, vision, light...) and its own inventory items.
     /// </summary>
-    public class CampaignCharacter
+    public class CampaignCharacter : ICharacterSplitFields
     {
         public Guid Id { get; set; }
 
