@@ -114,6 +114,16 @@ const STRADDLE_PX = 1;
 /** Up to this depth (px) a token's border only touches a wall; beyond, the wall passes through it. */
 const TOUCH_PX = 1.5;
 
+/**
+ * Does this point stay within TOUCH_PX of the wall's line from start to end of the move? Then it only
+ * slides along the wall: hand-drawn walls are never quite straight, and a corner resting on one
+ * passes from one side of the line to the other while moving along it.
+ */
+function grazesWall(wall: WallDto, px: number, py: number, dx: number, dy: number): boolean {
+  return Math.abs(signedDistToWall(wall, px, py)) <= TOUCH_PX
+    && Math.abs(signedDistToWall(wall, px + dx, py + dy)) <= TOUCH_PX;
+}
+
 /** Does the wall already pass through the token (more than touching its border)? */
 function wallThroughToken(wall: WallDto, x: number, y: number, w: number, h: number): boolean {
   const e = TOUCH_PX;
@@ -183,9 +193,11 @@ export function tokenMovementBlocked(
     }
 
     // A corner crossing the wall within TOUCH_PX of its start only touched it (a token resting
-    // against a slanted door is a hair past it at one end): moving away must stay possible. Moving
-    // into the wall is still caught by the centre path below.
+    // against a slanted door is a hair past it at one end): moving away must stay possible. A corner
+    // that stays within TOUCH_PX of the wall's line all along only grazes it (sliding along a
+    // hand-drawn wall, never quite straight). Moving into the wall is still caught by the centre path.
     for (const [ox, oy] of offsets) {
+      if (grazesWall(wall, oldX + ox, oldY + oy, moveX, moveY)) continue;
       const t = raySegT(oldX + ox, oldY + oy, moveX, moveY, wall.x1, wall.y1, wall.x2, wall.y2);
       if (t !== null && t < 1 - 1e-6 && t * moveLen > TOUCH_PX) return true;
     }
@@ -289,6 +301,7 @@ export function clampMovementToWall(
   for (const wall of walls) {
     if (!isBlockingWall(wall) || through.has(wall)) continue;
     for (const [ox, oy] of pts) {
+      if (grazesWall(wall, oldX + ox, oldY + oy, dx, dy)) continue;
       const t = raySegT(oldX + ox, oldY + oy, dx, dy, wall.x1, wall.y1, wall.x2, wall.y2);
       if (t === null || t > 1 + 1e-6) continue;
       if (moveLen > 0 && t * moveLen < OVERLAP_PX) continue;

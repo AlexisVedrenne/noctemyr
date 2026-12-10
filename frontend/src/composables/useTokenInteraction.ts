@@ -160,9 +160,14 @@ export function useTokenInteraction(
         if (!tokenDrag.active) return;
         didDrag = true;
         const wp = screenToWorld(me.clientX, me.clientY);
-        const { x, y } = snapToGrid(wp.x - tokenDrag.dx, wp.y - tokenDrag.dy);
-        const clamped = clampToStage(x, y, wCells, hCells);
         const g = getGridSize();
+        const rawX = wp.x - tokenDrag.dx, rawY = wp.y - tokenDrag.dy;
+        const snapped = snapToGrid(rawX, rawY);
+        // An axis moved by less than half a cell keeps the token's own coordinate: a token resting
+        // against a wall off the grid slides along it (the grid cell would be the wall's other side).
+        const x = Math.abs(rawX - originX) < g / 2 ? originX : snapped.x;
+        const y = Math.abs(rawY - originY) < g / 2 ? originY : snapped.y;
+        const clamped = clampToStage(x, y, wCells, hCells);
         const walls = getWalls();
         const moved = clampMovementToWall(originX, originY, clamped.x, clamped.y, wCells, hCells, g, walls);
         if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls, g / 8, straddled)) {
