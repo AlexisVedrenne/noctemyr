@@ -303,10 +303,11 @@ export function useTokenInteraction(
       const isOnGridX = Math.abs(t.positionX - snapped.x) <= 1;
       const isOnGridY = Math.abs(t.positionY - snapped.y) <= 1;
       isOnGrid = isOnGridX && isOnGridY;
-      // Collision base: snapped on the movement axis (so path-based wall detection works from
-      // the grid reference frame). Sub-grid offset preserved on the perpendicular axis (sliding).
-      baseX = (dxCells !== 0 || isOnGridX) ? snapped.x : t.positionX;
-      baseY = (dyCells !== 0 || isOnGridY) ? snapped.y : t.positionY;
+      // Collision base: where the token really is. The grid cell (rounded towards top-left) of a
+      // token resting against a wall from below or from the right is on the wall's other side:
+      // starting from it, every move away "crossed" the wall and the token was stuck.
+      baseX = t.positionX;
+      baseY = t.positionY;
       // Target: nearest grid cell in the movement direction from the ACTUAL position.
       // Using snapped.x + dxCells*g would jump an extra cell when token is off-grid
       // (e.g. positionX=50, snapped=100, target would be 200 instead of 100).

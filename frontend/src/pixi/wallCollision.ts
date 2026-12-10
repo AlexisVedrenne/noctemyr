@@ -111,9 +111,12 @@ function signedDistToWall(wall: WallDto, x: number, y: number): number {
 /** Centre this close to a wall's line (px): the token straddles it (e.g. a door closed on it). */
 const STRADDLE_PX = 1;
 
+/** Up to this depth (px) a token's border only touches a wall; beyond, the wall passes through it. */
+const TOUCH_PX = 1.5;
+
 /** Does the wall already pass through the token (more than touching its border)? */
 function wallThroughToken(wall: WallDto, x: number, y: number, w: number, h: number): boolean {
-  const e = 1.5;
+  const e = TOUCH_PX;
   return segmentIntersectsAABBInterior(wall.x1, wall.y1, wall.x2, wall.y2, x + e, x + w - e, y + e, y + h - e);
 }
 
@@ -167,6 +170,8 @@ export function tokenMovementBlocked(
   const w = wCells * gridSize;
   const h = hCells * gridSize;
   const offsets: [number, number][] = [[0, 0], [w, 0], [0, h], [w, h]];
+  const moveX = newX - oldX, moveY = newY - oldY;
+  const moveLen = Math.hypot(moveX, moveY);
 
   for (const wall of walls) {
     if (!isBlockingWall(wall)) continue;
@@ -177,11 +182,12 @@ export function tokenMovementBlocked(
       continue;
     }
 
+    // A corner crossing the wall within TOUCH_PX of its start only touched it (a token resting
+    // against a slanted door is a hair past it at one end): moving away must stay possible. Moving
+    // into the wall is still caught by the centre path below.
     for (const [ox, oy] of offsets) {
-      if (segmentsIntersectStrict(
-        oldX + ox, oldY + oy, newX + ox, newY + oy,
-        wall.x1, wall.y1, wall.x2, wall.y2,
-      )) return true;
+      const t = raySegT(oldX + ox, oldY + oy, moveX, moveY, wall.x1, wall.y1, wall.x2, wall.y2);
+      if (t !== null && t < 1 - 1e-6 && t * moveLen > TOUCH_PX) return true;
     }
 
     // Center path: catches the case where a corner starts exactly ON the wall (t=0)
@@ -227,7 +233,7 @@ export function clampMovementToWall(
   // old Math.round-based positioning. Other sample points 50 px+ away still detect the
   // wall correctly, so legitimate blocking is never lost.
   const moveLen = Math.sqrt(dx * dx + dy * dy);
-  const OVERLAP_PX = 0.5;
+  const OVERLAP_PX = TOUCH_PX;
   let minT = 1.0;
 
   // Walls already through the token: it may move along or away from them, never deeper; they are
