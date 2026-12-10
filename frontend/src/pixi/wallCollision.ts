@@ -65,10 +65,24 @@ function segmentIntersectsAABBInterior(
 }
 
 /**
- * True if any blocking wall passes through the interior of the token's bounding box.
+ * Share of the token's smaller side left out of wall collisions, on each side. Movement only: vision,
+ * light and fog keep the whole token. 0 = the whole box collides, 0.5 = its centre only (Foundry-like).
+ * With a margin, a token pressed against a wall overlaps it a little, and small wall ends, corners
+ * and hand-drawn tracing no longer catch it.
+ */
+export const COLLISION_INSET_RATIO = 0.15;
+
+/** The part of the token that collides with walls: its box shrunk by the margin above. */
+function collisionBox(x: number, y: number, wCells: number, hCells: number, gridSize: number) {
+  const w = wCells * gridSize, h = hCells * gridSize;
+  const m = Math.min(w, h) * COLLISION_INSET_RATIO;
+  return { m, x: x + m, y: y + m, w: Math.max(0, w - 2 * m), h: Math.max(0, h - 2 * m) };
+}
+
+/**
+ * True if any blocking wall passes through the interior of the token's collision box.
  * Used to validate that a clamped position doesn't land the token inside a wall.
- * maxClipPx: how many px into the AABB is still considered "touching the edge" (not interior).
- * Default = gridSize/8 so minor sub-pixel rounding is allowed but deep cuts are blocked.
+ * maxClipPx: how many px into the box is still considered "touching the edge" (not interior).
  * `except`: walls the token already straddled where it started (a door closed on it, a wall drawn
  * over it): it may move along them or leave them, the crossing rules below stop it going through.
  */
@@ -77,24 +91,24 @@ export function wallsInteriorIntersectAABB(
   wCells: number, hCells: number,
   gridSize: number,
   walls: WallDto[],
-  maxClipPx = gridSize / 8,
+  maxClipPx = TOUCH_PX,
   except?: ReadonlySet<WallDto>,
 ): boolean {
   return wallsInsideAABB(x, y, wCells, hCells, gridSize, walls, maxClipPx).some((wall) => !except?.has(wall));
 }
 
-/** The blocking walls passing through the interior of the token's bounding box (see above). */
+/** The blocking walls passing through the interior of the token's collision box (see above). */
 export function wallsInsideAABB(
   x: number, y: number,
   wCells: number, hCells: number,
   gridSize: number,
   walls: WallDto[],
-  maxClipPx = gridSize / 8,
+  maxClipPx = TOUCH_PX,
 ): WallDto[] {
-  const w = wCells * gridSize, h = hCells * gridSize;
-  const eps = Math.max(1.5, maxClipPx);
-  const left = x + eps, right = x + w - eps;
-  const top = y + eps, bottom = y + h - eps;
+  const box = collisionBox(x, y, wCells, hCells, gridSize);
+  const eps = Math.max(TOUCH_PX, maxClipPx);
+  const left = box.x + eps, right = box.x + box.w - eps;
+  const top = box.y + eps, bottom = box.y + box.h - eps;
   if (right <= left || bottom <= top) return [];
   return walls.filter((wall) => isBlockingWall(wall)
     && segmentIntersectsAABBInterior(wall.x1, wall.y1, wall.x2, wall.y2, left, right, top, bottom));
@@ -108,7 +122,15 @@ function signedDistToWall(wall: WallDto, x: number, y: number): number {
   return (wx * (y - wall.y1) - wy * (x - wall.x1)) / len;
 }
 
-/** Centre this close to a wall's line (px): the token straddles it (e.g. a door closed on it). */
+/** Distance (px) from (x, y) to the wall itself (its segment, not its endless line). */
+function distToWall(wall: WallDto, x: number, y: number): number {
+  const wx = wall.x2 - wall.x1, wy = wall.y2 - wall.y1;
+  const lenSq = wx * wx + wy * wy;
+  const t = lenSq < 1e-10 ? 0 : Math.max(0, Math.min(1, ((x - wall.x1) * wx + (y - wall.y1) * wy) / lenSq));
+  return Math.hypot(x - (wall.x1 + t * wx), y - (wall.y1 + t * wy));
+}
+
+/** Centre this close to a wall (px): the token straddles it (e.g. a door closed on it). */
 const STRADDLE_PX = 1;
 
 /** Up to this depth (px) a token's border only touches a wall; beyond, the wall passes through it. */
@@ -124,23 +146,33 @@ function grazesWall(wall: WallDto, px: number, py: number, dx: number, dy: numbe
     && Math.abs(signedDistToWall(wall, px + dx, py + dy)) <= TOUCH_PX;
 }
 
-/** Does the wall already pass through the token (more than touching its border)? */
-function wallThroughToken(wall: WallDto, x: number, y: number, w: number, h: number): boolean {
+/** Does the wall already pass through this box (more than touching its border)? */
+function wallThroughBox(wall: WallDto, x: number, y: number, w: number, h: number): boolean {
   const e = TOUCH_PX;
+  if (w <= 2 * e || h <= 2 * e) return false;
   return segmentIntersectsAABBInterior(wall.x1, wall.y1, wall.x2, wall.y2, x + e, x + w - e, y + e, y + h - e);
 }
 
 /**
  * A wall already passing through the token (a door closed on it, a wall drawn over it, a wall off the
- * grid): the token may move along it or away from it, never deeper. Refused when the centre gets
- * closer to the wall's line or goes to its other side. A token whose centre is on the line straddles
- * it and may leave on either side. Without this, every move crossed the wall (the part of the token
- * past it had to come back) and the token was stuck.
+ * grid): the token may move along it or away from it, never deeper. Refused when the centre crosses the
+ * wall or gets clearly closer to it (distance to the wall itself, not its endless line: a wall ending
+ * near the token must not stop it from leaving; a little give for hand-drawn walls). A token whose
+ * centre is on the wall straddles it and may leave on either side.
  */
+function movesDeeperIntoWall(wall: WallDto, oldCx: number, oldCy: number, newCx: number, newCy: number): boolean {
+  const before = distToWall(wall, oldCx, oldCy);
+  if (before < STRADDLE_PX) return false;
+  const mx = newCx - oldCx, my = newCy - oldCy;
+  const t = raySegT(oldCx, oldCy, mx, my, wall.x1, wall.y1, wall.x2, wall.y2);
+  if (t !== null && t <= 1) return true;
+  const after = distToWall(wall, newCx, newCy);
+  return after < before - Math.max(TOUCH_PX, 0.05 * Math.hypot(mx, my));
+}
+
 /**
  * True when the move takes the token deeper into a wall that already passes through it, measured
- * from where the token really is (the keyboard checks paths from the grid cell, which can make a
- * token mostly past a door look centred on it).
+ * from where the token really is (not its grid cell).
  */
 export function movesDeeperIntoAnyWall(
   oldX: number, oldY: number,
@@ -149,16 +181,11 @@ export function movesDeeperIntoAnyWall(
   gridSize: number,
   walls: WallDto[],
 ): boolean {
-  const w = wCells * gridSize, h = hCells * gridSize;
-  return walls.some((wall) => isBlockingWall(wall) && wallThroughToken(wall, oldX, oldY, w, h)
-    && movesDeeperIntoWall(wall, oldX + w / 2, oldY + h / 2, newX + w / 2, newY + h / 2));
-}
-
-function movesDeeperIntoWall(wall: WallDto, oldCx: number, oldCy: number, newCx: number, newCy: number): boolean {
-  const before = signedDistToWall(wall, oldCx, oldCy);
-  if (Math.abs(before) < STRADDLE_PX) return false;
-  const after = signedDistToWall(wall, newCx, newCy);
-  return before * after < 0 || Math.abs(after) < Math.abs(before) - 0.01;
+  const box = collisionBox(oldX, oldY, wCells, hCells, gridSize);
+  const dx = newX - oldX, dy = newY - oldY;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  return walls.some((wall) => isBlockingWall(wall) && wallThroughBox(wall, box.x, box.y, box.w, box.h)
+    && movesDeeperIntoWall(wall, cx, cy, cx + dx, cy + dy));
 }
 
 function isBlockingWall(wall: WallDto): boolean {
@@ -176,9 +203,17 @@ export function tokenMovementBlocked(
   walls: WallDto[],
 ): boolean {
   if (oldX === newX && oldY === newY) return false;
+  const box = collisionBox(oldX, oldY, wCells, hCells, gridSize);
+  return boxMovementBlocked(box.x, box.y, box.x + newX - oldX, box.y + newY - oldY, box.w, box.h, walls);
+}
 
-  const w = wCells * gridSize;
-  const h = hCells * gridSize;
+/** tokenMovementBlocked on the collision box (top-left corner, size in px). */
+function boxMovementBlocked(
+  oldX: number, oldY: number,
+  newX: number, newY: number,
+  w: number, h: number,
+  walls: WallDto[],
+): boolean {
   const offsets: [number, number][] = [[0, 0], [w, 0], [0, h], [w, h]];
   const moveX = newX - oldX, moveY = newY - oldY;
   const moveLen = Math.hypot(moveX, moveY);
@@ -187,7 +222,7 @@ export function tokenMovementBlocked(
     if (!isBlockingWall(wall)) continue;
 
     // Wall already through the token: along it or away from it only (see movesDeeperIntoWall).
-    if (wallThroughToken(wall, oldX, oldY, w, h)) {
+    if (wallThroughBox(wall, oldX, oldY, w, h)) {
       if (movesDeeperIntoWall(wall, oldX + w / 2, oldY + h / 2, newX + w / 2, newY + h / 2)) return true;
       continue;
     }
@@ -218,6 +253,7 @@ export function tokenMovementBlocked(
  * Used by drag: returns the furthest valid position the token can reach toward
  * (newX, newY), sliding flush against blocking walls instead of staying one
  * grid-cell away. The result may be sub-grid when a wall sits between grid lines.
+ * Collisions use the token's collision box (see COLLISION_INSET_RATIO).
  */
 export function clampMovementToWall(
   oldX: number, oldY: number,
@@ -226,12 +262,22 @@ export function clampMovementToWall(
   gridSize: number,
   walls: WallDto[],
 ): { x: number; y: number } {
+  if (oldX === newX && oldY === newY) return { x: oldX, y: oldY };
+  const box = collisionBox(oldX, oldY, wCells, hCells, gridSize);
+  const r = clampBoxToWall(box.x, box.y, box.x + newX - oldX, box.y + newY - oldY, box.w, box.h, walls);
+  return { x: r.x - box.m, y: r.y - box.m };
+}
+
+/** clampMovementToWall on the collision box (top-left corner, size in px). */
+function clampBoxToWall(
+  oldX: number, oldY: number,
+  newX: number, newY: number,
+  w: number, h: number,
+  walls: WallDto[],
+): { x: number; y: number } {
   const dx = newX - oldX;
   const dy = newY - oldY;
   if (dx === 0 && dy === 0) return { x: oldX, y: oldY };
-
-  const w = wCells * gridSize;
-  const h = hCells * gridSize;
 
   // Sample points on the bounding box: 4 corners + 4 edge midpoints + center.
   const pts: [number, number][] = [
@@ -241,9 +287,7 @@ export function clampMovementToWall(
   ];
 
   // t is a fraction of (dx, dy): 0 = oldPos, 1 = newPos.
-  // Skip collisions within 0.5 px of the start: these are sub-pixel overlaps left by
-  // old Math.round-based positioning. Other sample points 50 px+ away still detect the
-  // wall correctly, so legitimate blocking is never lost.
+  // Skip collisions within TOUCH_PX of the start: the border only touched the wall.
   const moveLen = Math.sqrt(dx * dx + dy * dy);
   const OVERLAP_PX = TOUCH_PX;
   let minT = 1.0;
@@ -252,7 +296,7 @@ export function clampMovementToWall(
   // then left out of the checks below (every ray would cross them).
   const through = new Set<WallDto>();
   for (const wall of walls) {
-    if (!isBlockingWall(wall) || !wallThroughToken(wall, oldX, oldY, w, h)) continue;
+    if (!isBlockingWall(wall) || !wallThroughBox(wall, oldX, oldY, w, h)) continue;
     if (movesDeeperIntoWall(wall, oldX + w / 2, oldY + h / 2, newX + w / 2, newY + h / 2)) return { x: oldX, y: oldY };
     through.add(wall);
   }

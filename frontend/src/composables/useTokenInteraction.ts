@@ -170,7 +170,7 @@ export function useTokenInteraction(
         const clamped = clampToStage(x, y, wCells, hCells);
         const walls = getWalls();
         const moved = clampMovementToWall(originX, originY, clamped.x, clamped.y, wCells, hCells, g, walls);
-        if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls, g / 8, straddled)) {
+        if (!wallsInteriorIntersectAABB(moved.x, moved.y, wCells, hCells, g, walls, undefined, straddled)) {
           ghostX = moved.x;
           ghostY = moved.y;
           pixiStageRef.value?.showTokenGhost(ghostX, ghostY, wCells, hCells, getGridSize());
@@ -334,14 +334,14 @@ export function useTokenInteraction(
     // not detected by the path check when base==target). Walls the token already straddles do
     // not count: it may move along them or leave them (the path check stops it going through).
     const straddled = new Set(wallsInsideAABB(t.positionX, t.positionY, wCells, hCells, g, getWalls()));
-    const destHasWall = wallsInteriorIntersectAABB(target.x, target.y, wCells, hCells, g, getWalls(), g / 8, straddled);
+    const destHasWall = wallsInteriorIntersectAABB(target.x, target.y, wCells, hCells, g, getWalls(), undefined, straddled);
     if (tokenMovementBlocked(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls()) || destHasWall) {
       // Slide flush against the wall when starting from a grid-aligned position.
       // isOnGrid guard prevents re-sliding when token is already at a sub-grid wall position.
       if (isOnGrid) {
         const slideTo = clampMovementToWall(baseX, baseY, target.x, target.y, wCells, hCells, g, getWalls());
         const movedEnough = Math.abs(slideTo.x - baseX) > 2 || Math.abs(slideTo.y - baseY) > 2;
-        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls(), g / 8, straddled);
+        const noWallInside = !wallsInteriorIntersectAABB(slideTo.x, slideTo.y, wCells, hCells, g, getWalls(), undefined, straddled);
         if (movedEnough && noWallInside) {
           handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
           if (!getIsMJ()) onPlayerDropped?.(slideTo.x, slideTo.y, wCells, hCells);
