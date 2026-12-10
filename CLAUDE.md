@@ -44,7 +44,7 @@ Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core
 Exceptions/AppException.cs → Exception métier avec StatusCode
 Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir sa traduction dans `Localization/MessageTranslator.cs`** (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
-Migrations/      → 52 migrations nommées (dernière : AddCampaignCharacters)
+Migrations/      → 53 migrations nommées (dernière : AddCharacterTypeOwner)
 ```
 
 **Cache snapshots de scène (juin 2026)** : `IStageSnapshotCache` — `RedisStageSnapshotCache` si `ConnectionStrings:Redis` défini, sinon `NullStageSnapshotCache` (no-op). Accélère `RequestStageSnapshot` au switch de scène. **Règle : tout événement qui modifie le contenu du snapshot (tokens + leur perso + conditions, murs, lumières) doit invalider le snapshot de la scène** — fait dans `RealtimeNotifier` (perso = toutes les scènes de la campagne). Sérialisation en `IgnoreCycles` (avant nov. 2026 chaque SET échouait en silence sur `Owner.Characters`, le cache ne servait jamais).
@@ -402,6 +402,7 @@ dotnet ef database update
 50. `AddTokenInventory` — `Character.TokensShareInventory` (défaut true) + `InventoryItem.TokenId` (FK Token, cascade) : inventaire propre à chaque token
 51. `AddMapLevelSync` — `Map.SyncWeather` / `Map.SyncDayNight` (défaut false) : météo / jour-nuit communs aux niveaux d'une carte
 52. `AddCampaignCharacters` — table `CampaignCharacter` (personnage partagé : participation à une campagne autre que son origine, dossier Acteurs propre, `IsSynced` + copie des champs séparables) + `InventoryItem.CampaignCharacterId` (inventaire d'une campagne désynchronisée). Voir `documents/feature-personnages-partages.md`
+53. `AddCharacterTypeOwner` — `CharacterType.OwnerId` (FK User, cascade) : types de personnage propres à chaque compte. Facultatif en base seulement pour les types d'avant, convertis au démarrage. Voir `documents/feature-types-personnage.md`
 
 ---
 
