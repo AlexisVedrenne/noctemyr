@@ -16,6 +16,7 @@ namespace Noctaris.Data
         public DbSet<CharacterType> CharacterTypes { get; set; }
         public DbSet<Character> Characters { get; set; }
         public DbSet<CharacterFolder> CharacterFolders { get; set; }
+        public DbSet<CampaignCharacter> CampaignCharacters { get; set; }
         public DbSet<Token> Tokens { get; set; }
         public DbSet<ChatMessage> ChatMessages { get; set; }
         public DbSet<CampaignUserRole> CampaignRoles { get; set; }
@@ -114,6 +115,33 @@ namespace Noctaris.Data
                 .WithMany(f => f.Characters)
                 .HasForeignKey(c => c.FolderId)
                 .OnDelete(DeleteBehavior.SetNull); // Supprimer un dossier → persos hors dossier
+
+            // Personnage partagé : participation à une campagne autre que son origine
+            modelBuilder.Entity<CampaignCharacter>()
+                .HasOne(cc => cc.Campaign)
+                .WithMany()
+                .HasForeignKey(cc => cc.CampaignId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CampaignCharacter>()
+                .HasOne(cc => cc.Character)
+                .WithMany(c => c.CampaignLinks)
+                .HasForeignKey(cc => cc.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CampaignCharacter>()
+                .HasOne(cc => cc.Folder)
+                .WithMany()
+                .HasForeignKey(cc => cc.FolderId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<CampaignCharacter>()
+                .HasIndex(cc => new { cc.CampaignId, cc.CharacterId })
+                .IsUnique();
+
+            modelBuilder.Entity<CampaignCharacter>()
+                .Property(cc => cc.SheetData)
+                .HasColumnType("jsonb");
 
             modelBuilder.Entity<CampaignUserRole>()
                 .HasOne(r => r.Campaign)
@@ -321,6 +349,14 @@ namespace Noctaris.Data
                 .HasOne(i => i.Character)
                 .WithMany(c => c.InventoryItems)
                 .HasForeignKey(i => i.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // A campaign's own copy of a shared character's inventory goes with its link.
+            modelBuilder.Entity<InventoryItem>()
+                .HasOne(i => i.CampaignCharacter)
+                .WithMany(cc => cc.InventoryItems)
+                .HasForeignKey(i => i.CampaignCharacterId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // A token's own items go with it.

@@ -81,6 +81,108 @@ namespace Noctaris.Migrations
                     b.ToTable("Campaigns");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CampaignCharacter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FolderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("HideNameForPlayers")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSynced")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("LightAngleDeg")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("LightAnimation")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("LightAttenuationMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("LightColorHex")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("LightEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("LightIntensity")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("LightRangeMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("LightVisibilityRange")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("SheetData")
+                        .HasColumnType("jsonb");
+
+                    b.Property<double>("TokenHeightCells")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid?>("TokenMediaFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("TokenOpacity")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TokenScaleRatio")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("TokenWidthCells")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("TokensShareInventory")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("TokensShareSheet")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("VisionAngleDeg")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("VisionEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("VisionMode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("VisionRangeMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid?>("WardrobeFolderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("FolderId");
+
+                    b.HasIndex("CampaignId", "CharacterId")
+                        .IsUnique();
+
+                    b.ToTable("CampaignCharacters");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.CampaignInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -880,6 +982,9 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CampaignCharacterId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("CharacterId")
                         .HasColumnType("uuid");
 
@@ -909,6 +1014,8 @@ namespace Noctaris.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignCharacterId");
 
                     b.HasIndex("CharacterId");
 
@@ -1974,6 +2081,32 @@ namespace Noctaris.Migrations
                     b.Navigation("World");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CampaignCharacter", b =>
+                {
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.Character", "Character")
+                        .WithMany("CampaignLinks")
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.CharacterFolder", "Folder")
+                        .WithMany()
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Folder");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.CampaignInvitation", b =>
                 {
                     b.HasOne("Noctaris.Entities.Campaign", "Campaign")
@@ -2175,6 +2308,11 @@ namespace Noctaris.Migrations
 
             modelBuilder.Entity("Noctaris.Entities.InventoryItem", b =>
                 {
+                    b.HasOne("Noctaris.Entities.CampaignCharacter", "CampaignCharacter")
+                        .WithMany("InventoryItems")
+                        .HasForeignKey("CampaignCharacterId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Noctaris.Entities.Character", "Character")
                         .WithMany("InventoryItems")
                         .HasForeignKey("CharacterId")
@@ -2195,6 +2333,8 @@ namespace Noctaris.Migrations
                         .WithMany()
                         .HasForeignKey("TokenId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("CampaignCharacter");
 
                     b.Navigation("Character");
 
@@ -2563,8 +2703,15 @@ namespace Noctaris.Migrations
                     b.Navigation("Messages");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CampaignCharacter", b =>
+                {
+                    b.Navigation("InventoryItems");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.Character", b =>
                 {
+                    b.Navigation("CampaignLinks");
+
                     b.Navigation("InventoryItems");
 
                     b.Navigation("Tokens");

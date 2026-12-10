@@ -13,7 +13,8 @@ namespace Noctaris.Entities
 
         // Relations
         public User? Owner { get; set; }
-        public Campaign Campaign { get; set; } = null!;
+        public Campaign Campaign { get; set; } = null!;   // Origin campaign
+        public ICollection<CampaignCharacter>? CampaignLinks { get; set; }   // Other campaigns it takes part in
         public ICollection<Token>? Tokens { get; set; }
         public ICollection<InventoryItem>? InventoryItems { get; set; }
 

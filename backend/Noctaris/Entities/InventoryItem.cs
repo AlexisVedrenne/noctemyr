@@ -9,6 +9,10 @@ namespace Noctaris.Entities
         // (seulement quand Character.TokensShareInventory = false).
         public Guid? TokenId { get; set; }
         public Token? Token { get; set; }
+        // Set = inventory of a campaign that turned off the sync of a shared character
+        // (CampaignCharacter.IsSynced = false). Null = the character's own inventory.
+        public Guid? CampaignCharacterId { get; set; }
+        public CampaignCharacter? CampaignCharacter { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
         public int Quantity { get; set; } = 1;
