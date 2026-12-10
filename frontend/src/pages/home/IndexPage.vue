@@ -24,6 +24,7 @@
             :label="$t('home.resume', { name: lastCampaign.name })"
             class="btn-hero-primary"
             :to="{ name: 'gameCampaign', params: { id: lastCampaign.id } }"
+            @click="play('dice')"
           />
           <q-btn
             rounded no-caps
@@ -138,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
@@ -146,6 +147,8 @@ import { CharacterStore } from 'src/stores/character';
 import session from 'src/plugin/localStorage';
 import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import WorldCard from 'src/components/worlds/WorldCard.vue';
+import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
+import { moodForGameSystem } from 'src/ambiances/moods';
 
 const { t } = useI18n();
 const campaignStore = CampaignStore();
@@ -178,8 +181,16 @@ const recentWorlds = computed(() => worlds.value.slice(0, 3));
 /** Hero shortcut: the campaign touched last. */
 const lastCampaign = computed(() => {
   const c = campaigns.value[0];
-  return c?.id ? { id: c.id, name: c.name ?? '' } : null;
+  return c?.id ? { id: c.id, name: c.name ?? '', gameSystemKey: c.gameSystemKey ?? null } : null;
 });
+
+// The home page plays the ambiance of the last table (its game system's mood until
+// campaigns get their own ambiance), and stops it when left.
+const { setAmbiance, play } = useAmbianceSound();
+watch(() => lastCampaign.value?.gameSystemKey, () => {
+  setAmbiance(lastCampaign.value ? moodForGameSystem(lastCampaign.value.gameSystemKey) : null);
+}, { immediate: true });
+onBeforeUnmount(() => setAmbiance(null));
 const firstOwnedWorld = computed(() => {
   const w = worldStore.ownedWorlds[0];
   return w?.id ? { id: w.id } : null;

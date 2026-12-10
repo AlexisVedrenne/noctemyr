@@ -453,6 +453,16 @@ export default {
     newPasswordLabel: 'Nouveau mot de passe',
     changePasswordBtn: 'Modifier le mot de passe',
   },
+  sound: {
+    title: 'Son',
+    buttonOn: 'Son activé — réglages',
+    buttonOff: 'Son coupé — réglages',
+    toggle: 'Musique et effets',
+    music: 'Musique',
+    ambient: 'Ambiance',
+    effects: 'Effets',
+    hint: 'Les mêmes volumes servent en partie.',
+  },
   layout: {
     collapseSidebar: 'Réduire la barre',
     expandSidebar: 'Déplier la barre',

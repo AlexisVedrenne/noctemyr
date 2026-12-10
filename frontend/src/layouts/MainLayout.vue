@@ -32,6 +32,7 @@
 
         <div class="rail-spacer" />
 
+        <SoundButton />
         <button type="button" class="rail-item rail-profile" :aria-label="`${$t('layout.profile')} — ${userName}`" @click="openProfile">
           <span class="rail-avatar" aria-hidden="true">{{ userInitials }}</span>
           <q-tooltip anchor="center right" self="center left" :offset="[14, 0]">{{ userName }} · {{ userRole }}</q-tooltip>
@@ -51,6 +52,7 @@
             <q-icon :name="item.icon" size="24px" />
           </a>
         </router-link>
+        <SoundButton placement="top" />
         <button type="button" class="rail-item rail-profile" :aria-label="`${$t('layout.profile')} — ${userName}`" @click="openProfile">
           <span class="rail-avatar" aria-hidden="true">{{ userInitials }}</span>
         </button>
@@ -80,6 +82,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useScreen } from 'src/composables/useScreen';
 import ProfileDialog from 'src/components/form/user/ProfileDialog.vue';
+import SoundButton from 'src/components/sound/SoundButton.vue';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 

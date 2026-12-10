@@ -452,6 +452,16 @@ export default {
     newPasswordLabel: 'New password',
     changePasswordBtn: 'Change password',
   },
+  sound: {
+    title: 'Sound',
+    buttonOn: 'Sound on — settings',
+    buttonOff: 'Sound off — settings',
+    toggle: 'Music and effects',
+    music: 'Music',
+    ambient: 'Ambience',
+    effects: 'Effects',
+    hint: 'The same volumes apply in game.',
+  },
   layout: {
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
