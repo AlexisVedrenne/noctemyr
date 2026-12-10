@@ -7,6 +7,11 @@ namespace Noctaris.Repositories.CharacterRepo
         Task<Character?> FetchCharacterByIdAsync(Guid id);
         Task<bool> ExistsInCampaignAsync(Guid characterId, Guid campaignId);
         Task<bool> AllInCampaignAsync(IEnumerable<Guid> characterIds, Guid campaignId);
+        // Shared characters: link rows of a campaign by character id, one link, every campaign
+        // of a character (origin first, then by date added).
+        Task<Dictionary<Guid, CampaignCharacter>> FetchLinksByCampaignAsync(Guid campaignId);
+        Task<CampaignCharacter?> FetchLinkAsync(Guid characterId, Guid campaignId);
+        Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId);
         Task<Dictionary<Guid, Character>> FetchByIdsAsync(IEnumerable<Guid> ids);
         Task<Character> CreateCharacterAsync(Character character);
         Task<ICollection<Character>> FetchAllByIdUserAsync(Guid id);

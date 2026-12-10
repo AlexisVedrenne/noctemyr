@@ -457,7 +457,15 @@ namespace Noctaris.Services.CharacterService
                 throw new AppException("La campagne n'existe pas", 404);
             }
             ICollection<Character> persos = await _characterRepository.FetchAllByCampaignIdAsync(idCampaign);
-            return _mapper.Map<ICollection<CharacterDto>>(persos);
+            var dtos = _mapper.Map<List<CharacterDto>>(persos);
+            // A character added from another campaign sits in this campaign's own Actors folder.
+            var links = await _characterRepository.FetchLinksByCampaignAsync(idCampaign);
+            foreach (var dto in dtos)
+            {
+                if (links.TryGetValue(dto.Id, out var link))
+                    dto.FolderId = link.FolderId;
+            }
+            return dtos;
         }
     }
 }

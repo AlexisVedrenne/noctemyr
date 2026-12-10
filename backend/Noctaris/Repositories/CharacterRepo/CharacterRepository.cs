@@ -14,17 +14,53 @@ namespace Noctaris.Repositories.CharacterRepo
             _context = context;
         }
 
+        /// <summary>
+        /// The characters of a campaign: those it created (origin) and those of other campaigns of the
+        /// world added to it (CampaignCharacter). The single definition, every query goes through it.
+        /// </summary>
+        private IQueryable<Character> InCampaign(Guid campaignId)
+            => _context.Characters.Where(c => c.Campaign.Id == campaignId
+                || c.CampaignLinks!.Any(l => l.CampaignId == campaignId));
+
         public async Task<bool> ExistsInCampaignAsync(Guid characterId, Guid campaignId)
         {
-            return await _context.Characters.AnyAsync(c => c.Id == characterId && c.Campaign.Id == campaignId);
+            return await InCampaign(campaignId).AnyAsync(c => c.Id == characterId);
         }
 
         public async Task<bool> AllInCampaignAsync(IEnumerable<Guid> characterIds, Guid campaignId)
         {
             var idSet = characterIds.ToHashSet();
             if (idSet.Count == 0) return true;
-            var found = await _context.Characters.CountAsync(c => idSet.Contains(c.Id) && c.Campaign.Id == campaignId);
+            var found = await InCampaign(campaignId).CountAsync(c => idSet.Contains(c.Id));
             return found == idSet.Count;
+        }
+
+        public async Task<Dictionary<Guid, CampaignCharacter>> FetchLinksByCampaignAsync(Guid campaignId)
+        {
+            return await _context.CampaignCharacters
+                .Where(l => l.CampaignId == campaignId)
+                .ToDictionaryAsync(l => l.CharacterId);
+        }
+
+        public async Task<CampaignCharacter?> FetchLinkAsync(Guid characterId, Guid campaignId)
+        {
+            return await _context.CampaignCharacters
+                .SingleOrDefaultAsync(l => l.CharacterId == characterId && l.CampaignId == campaignId);
+        }
+
+        public async Task<List<Guid>> FetchCampaignIdsAsync(Guid characterId)
+        {
+            var origin = await _context.Characters
+                .Where(c => c.Id == characterId)
+                .Select(c => (Guid?)c.Campaign.Id)
+                .SingleOrDefaultAsync();
+            if (origin == null) return new List<Guid>();
+            var others = await _context.CampaignCharacters
+                .Where(l => l.CharacterId == characterId)
+                .OrderBy(l => l.AddedAt)
+                .Select(l => l.CampaignId)
+                .ToListAsync();
+            return others.Prepend(origin.Value).ToList();
         }
 
         public async Task<Dictionary<Guid, Character>> FetchByIdsAsync(IEnumerable<Guid> ids)
@@ -99,10 +135,9 @@ namespace Noctaris.Repositories.CharacterRepo
         }
         public async Task<ICollection<Character>> FetchAllByCampaignIdAsync(Guid campaignId)
         {
-            return await _context.Characters
+            return await InCampaign(campaignId)
                 .Include(c => c.Owner)
                 .Include(c=>c.Type)
-                .Where(c => c.Campaign.Id == campaignId)
                 .ToListAsync();
         }
 
