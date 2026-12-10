@@ -14,8 +14,8 @@ jobs:
     name: Backend build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Build (Release, like the Docker image)
@@ -26,8 +26,8 @@ jobs:
     name: Frontend typecheck + lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24' # npm 11, same as the one that writes package-lock.json
           cache: npm
@@ -70,14 +70,18 @@ jobs:
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
       # Snapshot cache on, so the cached path is what the tests exercise.
       ConnectionStrings__Redis: localhost:6380
+      # Unreachable SMTP: no real mail leaves CI, and the invitation test
+      # needs the send to fail (emailSent false).
+      Smtp__Host: 127.0.0.1
+      Smtp__Port: "1"
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5099
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24' # npm 11, same as the one that writes package-lock.json
           cache: npm
