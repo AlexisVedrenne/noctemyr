@@ -1,0 +1,212 @@
+# Noctaris — Direction « Le Seuil » (design immersif + son)
+
+> Règles issues de la maquette validée par l'utilisateur le 10 déc. 2026 : [`documents/maquettes/accueil-v3.html`](../maquettes/accueil-v3.html) (s'ouvre dans un navigateur, « Franchir le seuil » active le son).
+> Base : skill de design « fantasy » (awesome-design-skills), recherches sur les tables virtuelles, les lanceurs de jeux et le sound design (sources en fin de document).
+> Statut : **direction retenue pour l'accueil**. Son extension au reste de l'appli et le système d'ambiances par campagne sont à décider (voir § 9).
+
+---
+
+## 1. Intention
+
+L'accueil n'est pas un tableau de bord : c'est **le seuil de la table**. On arrive dans la scène de sa dernière partie, on entend son ambiance, on y retourne en un clic. Tout le reste (autres tables, héros, univers) se lit en dessous.
+
+Trois principes :
+1. **Une scène vivante, une action évidente** : « Reprendre la partie » est le seul bouton doré de l'écran.
+2. **Le mouvement et le son servent l'ambiance, jamais la lecture** : ils restent derrière le texte, coupables, et ne coûtent rien quand on ne les regarde pas.
+3. **Rien n'est imposé** : son coupé tant que l'utilisateur ne l'a pas choisi, animations réduites si le système le demande.
+
+---
+
+## 2. Jetons de design
+
+Thème **sombre uniquement** pour ces écrans (une nuit), dérivé du skill « fantasy ».
+
+| Jeton | Valeur | Usage |
+|---|---|---|
+| `--primary` | `#0250CC` | Boutons secondaires pleins (« Jouer »), interrupteurs actifs |
+| `--primary-hover` | `#1A66E0` | Survol |
+| `--gold` | `#FDC800` | Action principale, élément actif, chiffres — **en fond ou en accent, jamais en texte sur fond clair** |
+| `--gold-hover` | `#FFD633` | Survol doré |
+| `--gold-line` | `#B38D00` | Ombre portée des boutons dorés, bordures dorées |
+| `--night-0` | `#04080F` | Fond de page |
+| `--night-1` | `#0A1630` | Surfaces (lignes, cartes, rail) |
+| `--night-2` | `#10214A` | Surfaces relevées, élément actif du rail |
+| `--line` | `rgba(253,200,0,.18)` | Filets dorés |
+| `--line-soft` | `rgba(255,255,255,.08)` | Bordures neutres |
+| `--ink` | `#F3F5FA` | Texte principal (17:1 sur `--night-0`) |
+| `--ink-muted` | `#AEB9D3` | Texte secondaire (8,9:1) |
+
+États (puces) : texte clair sur fond teinté, jamais de texte blanc sur vert / orange vif.
+`En cours` `#4ADE80` sur vert 18 % · `Préparation` `#93B8F5` sur bleu 25 % · `En pause` `#FBBF24` sur ambre 18 % · `MJ` texte `#111827` sur or.
+
+Espacement : grille de 8 px (`8 / 16 / 24 / 32 / 40 / 48 / 64`). Rayons : `4 px` (puces), `8 px` (tout le reste).
+
+### Typographie
+
+| Rôle | Police | Tailles |
+|---|---|---|
+| Titres, boutons, noms (personnages, tables, univers), textes courts d'ambiance | **New Rocker** | 16 / 20 / 24 / 32 / 72 (titre de scène) |
+| Libellés, métadonnées, chiffres secondaires, champs | **IBM Plex Mono** | 12 / 14 |
+
+New Rocker est une gothique décorative : **jamais de paragraphe de plus de deux lignes** dans cette police. Écart volontaire au skill (qui la met partout), pour la lisibilité.
+Un titre animé lettre par lettre garde ses **mots insécables** (sinon il se coupe au milieu d'un mot).
+
+---
+
+## 3. Disposition
+
+```
+┌──┬──────────────────────────────────────────────────────────┐
+│  │ Bonsoir, Eldrin            [Rechercher… /] [♫] [+ Créer] │
+│R │ ───────────────── SCÈNE (100 vh) ──────────────────────  │
+│A │  Votre dernière table · En cours · MJ       ┌─────────┐  │
+│I │  La Couronne de Cendres                     │Compagnie│  │
+│L │  ─◇─  univers · système · modifiée          │ 4 persos│  │
+│  │  pitch (2 lignes)                           └─────────┘  │
+│  │  [▶ Reprendre la partie] [Journal] [⚙]                   │
+│  │  ┃ [vignette] [vignette] [vignette] [+ Nouvelle]  Défiler │
+│  ├──────────────────────────────────────────────────────────┤
+│  │ Vos tables [Je mène | Je joue] ──────  │ Vos héros       │
+│  │ ▭ bannière horizontale                 │ ◯ ◯ [+]         │
+│  │ ▭ bannière horizontale                 │ Rejoindre (lien)│
+│  ├──────────────────────────────────────────────────────────┤
+│  │ Vos univers : 3 grandes tuiles illustrées                │
+└──┴──────────────────────────────────────────────────────────┘
+```
+
+- **Rail** de 80 px (icônes 24 px, cible 56 px, nom en infobulle au survol et au focus, élément actif = barre dorée à gauche). En bas sous 760 px.
+- **Scène** : 100 vh (720 px minimum). Texte à gauche sur un voile dégradé, compagnie à droite (masquée sous 1200 px), pellicule en bas.
+- **Pellicule** : les tables en vignettes 224 × 128 ; un clic change la scène (pas de navigation). La table active est relevée de 10 px avec un contour doré.
+- **Vos tables** : onglets **Je mène / Je joue** (rôle dans la campagne), bannières horizontales (décor à gauche, titre, puces, joueurs, bouton). Pour une table où l'on joue : « MJ : <pseudo> ».
+- **Vos héros** : portraits des personnages du joueur. **Rejoindre une table** : champ où coller un lien d'invitation.
+- **Vos univers** : tuiles de 300 px de haut, badge « Le vôtre » / « Partagé avec vous », nombre de campagnes, d'articles de lore, d'événements.
+
+---
+
+## 4. Mouvement
+
+| Élément | Effet | Durée |
+|---|---|---|
+| Seuil (entrée) | emblème qui se dessine, lettres qui apparaissent, puis la scène « s'approche » (zoom 1,18 → 1) | 3 s, **une fois par session** |
+| Scène | décor en couches qui suit la souris (profondeur), halo de lanterne qui suit le curseur | lissé, continu |
+| Changement de table | le nouveau décor s'ouvre en cercle depuis la vignette cliquée, l'ancien recule | 1,1 s |
+| Titre | lettres qui montent du flou, 28 ms d'écart | ~0,8 s |
+| Compagnie | personnages un par un, 80 ms d'écart | 0,6 s |
+| Cartes | inclinaison 3D + reflet sous le curseur | immédiat |
+| Sections | apparition au défilement | 0,9 s |
+
+Courbe par défaut : `cubic-bezier(.2,.8,.2,1)`.
+
+### Règles de performance (mesurées : 3 → 60 images/s)
+
+La première version ramait ; ces règles sont **obligatoires** :
+
+1. **N'animer que `transform` et `opacity`** d'un élément entier. Jamais d'animation à l'intérieur d'un grand SVG (un `<path>` qui tourne redessine tout le SVG à chaque image) : mettre l'élément animé dans son propre calque.
+2. **Pas de `backdrop-filter`** au-dessus d'un décor animé (le flou est recalculé à chaque image) : fonds opaques à 80-90 %.
+3. **Pas de `filter` / `drop-shadow` / `shadowBlur` animés.** Lueurs = sprite dessiné une fois puis recopié (`drawImage`).
+4. **Particules** : canvas à la résolution de l'écran 1:1 (pas ×2 sur Retina), 40 à 120 particules, en pause quand la scène sort de l'écran ou que l'onglet est caché.
+5. **Pas de calque plein écran animé** (grain de film) : grain statique, limité à la scène.
+6. **Décors en vignette immobiles.**
+7. **Pas de mesure de page (`getBoundingClientRect`) dans une boucle d'animation**, ni d'écriture quand rien ne bouge.
+8. **Pas de mode de fusion** (`mix-blend-mode`) sur un calque qui bouge.
+9. Vérifier : 60 images/s en bougeant la souris sur la scène (script de mesure : `requestAnimationFrame` + métriques CDP, voir l'historique de la maquette).
+
+### Accessibilité du mouvement
+`prefers-reduced-motion` : plus de particules, de profondeur, de grain ni d'entrée animée ; transitions instantanées. Prévoir aussi un réglage **« Animations réduites »** dans le profil (la préférence système ne suffit pas à tout le monde).
+
+---
+
+## 5. Son
+
+### 5.1 Principes (issus des recherches)
+- **Couches** : un fond continu **discret et musical** + des sons ponctuels **clairsemés**, à intervalles aléatoires réglés. **Jamais de bruit large bande continu** (vent, souffle, mer en continu) : c'est fatigant, refusé par l'utilisateur.
+- **Musique de menu** : réentendue des centaines de fois → elle ne boucle jamais à l'identique, évite les aigus agressifs, pose une **identité dès les 3 premières secondes** (motif d'ouverture) et **s'adapte** à ce que l'on regarde (chaque table a son ambiance).
+- **Interface** : **pas de son au survol** ni au défilement ; son seulement sur les actions importantes ; clics très courts.
+
+### 5.2 Musique générative (par ambiance)
+Harpe à cordes pincées (synthèse Karplus-Strong, une note calculée une fois puis rejouée) + nappe de trois voix feutrées (filtre passe-bas ~650 Hz, accord qui change toutes les 9-14 s par glissé).
+
+| Ambiance | Mode | Fondamentale | Pas | Couleur |
+|---|---|---|---|---|
+| Cendres | ré phrygien dominant `0 1 4 5 7 8 10` | 146,8 Hz | 0,62 s | sombre |
+| Marées | la dorien `0 2 3 5 7 9 10` | 220 Hz | 0,70 s | mélancolique |
+| Néant | gamme par tons `0 2 4 6 8 10` | 261,6 Hz | 0,95 s | étrange |
+| Sanctuaire | sol pentatonique majeur `0 2 4 7 9` | 196 Hz | 0,50 s | lumineux |
+
+- **Motif d'ouverture commun** (identité Noctaris) : degrés `0 2 4 3 4`, joué à chaque entrée dans une ambiance, puis improvisation.
+- **Improvisation** : phrases de 4 à 9 notes, marche par degrés voisins (±1 surtout, ±2 parfois), 22 % de silences, basse en début de phrase, respiration de 2 à 5,5 s entre les phrases, léger décalage humain (±15 ms), panoramique aléatoire.
+- **Sons de scène** (clairsemés) : braises (crépitements courts, 0,25-1,4 s), vague (montée 1,4 s, retrait 3 s, toutes les 6-12 s), carillons (6-11 s), oiseaux (4-9 s).
+- **Fondu enchaîné** de 2 à 2,5 s entre deux ambiances.
+
+### 5.3 Effets d'interface
+
+| Moment | Son |
+|---|---|
+| Entrée (Seuil, avec le son) | gong + deux cloches |
+| Changement de table | souffle filtré + grave qui descend |
+| « Reprendre la partie » | jet de dé (clics qui ralentissent) puis cloche |
+| Onglet | froissement de page très court |
+| Bouton secondaire | tic court |
+| Survol, défilement | **rien** |
+
+### 5.4 Règles techniques
+- **Jamais de son sans geste** : le navigateur l'interdit. Le choix « Franchir le seuil » (avec son) / « Entrer en silence » débloque l'audio ; un son mémorisé reprend au **premier clic ou première touche** de la page.
+- **Réglages** : couper / volume musique-ambiance / volume effets, mémorisés. Dans l'appli : brancher sur `useLocalAudioMix` (`ambientVolume`, `sfxVolume`) plutôt que des réglages à part.
+- Volumes par défaut bas : musique 50 %, effets 55 %.
+- Onglet caché → son coupé en fondu, repris au retour.
+- Réverbération unique (convolution, 3,4 s) partagée par tous les sons.
+- **Sons enregistrés** (si on en ajoute) : licences compatibles seulement — CC0 (Freesound, OpenGameArt), packs payants libres de droits, ou commande. **Tabletop Audio est exclu** (CC BY-NC-ND : pas d'usage commercial ni de modification).
+
+---
+
+## 6. Composants clés de la maquette
+
+| Composant | Rôle |
+|---|---|
+| Seuil (`threshold`) | écran d'entrée, une fois par session, focus piégé, Échap = entrer en silence |
+| Scène (`stage`) | décor en couches + particules + voile + grain statique |
+| Pellicule (`reel`) | boutons `aria-pressed`, nom accessible « Titre — rôle · statut » |
+| Compagnie (`party`) | personnages de la campagne : nom + « Joué par … » / « Votre personnage » |
+| Onglets Je mène / Je joue | vrai `tablist`, flèches gauche / droite, barre qui glisse |
+| Réglages du son | bouton égaliseur (`aria-pressed`, `aria-expanded`), panneau, Échap ferme |
+| Message « Ouverture de … » | `role="status"`, en haut, sous la barre |
+
+---
+
+## 7. Accessibilité (critères vérifiables)
+- Contrastes ≥ 4,5:1 pour le texte (les valeurs du § 2 les respectent).
+- Tout est atteignable au clavier, focus visible (double anneau nuit + or).
+- Cibles ≥ 44 px (rail : 56 px).
+- Le décor est `aria-hidden` ; les titres animés ont un `aria-label` avec le texte entier.
+- Son jamais imposé, coupable en un clic ; aucune information transmise par le son seul.
+
+---
+
+## 8. Données nécessaires (existantes ou non)
+
+| Élément affiché | Source |
+|---|---|
+| Statut, rôle, univers, système, description, date de modification | existant (`Campaign`, `CampaignUserRole`) |
+| Compagnie (personnages + joueurs) | existant (personnages de la campagne, `OwnerDto`) |
+| « MJ : pseudo » d'une table où l'on joue | existant (membres de la campagne) |
+| Nombre d'articles de lore / d'événements d'un univers | existant (à exposer dans le DTO de l'univers si absent) |
+| Recherche | nouveau (filtre côté front) |
+| Champ « coller un lien d'invitation » | nouveau (le lien s'ouvre aujourd'hui directement) |
+| Décor + musique d'une campagne | **nouveau : ambiance de la campagne** (§ 9) |
+
+---
+
+## 9. Ouvert : ambiances par campagne
+Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Comment une campagne reçoit la sienne (catalogue choisi à la création, présélection selon le système de jeu, image de couverture par-dessus…) et si la direction « Le Seuil » s'étend au reste de l'appli : en discussion, voir `documents/feature-ambiances.md` une fois décidé.
+
+Écart avec [`design-system.md`](design-system.md) (« Arcane Studio » : indigo, thème clair par défaut, Gloock + Inter) : non tranché. Tant que ce n'est pas décidé, « Le Seuil » ne s'applique qu'à l'accueil.
+
+---
+
+## Sources
+- Tables virtuelles et lanceurs : [Foundry VTT — Game Worlds](https://foundryvtt.com/article/game-worlds/), [LegendKeeper](https://legendkeeper.com), [Kanka](https://kanka.io), [Alchemy RPG](https://alchemyrpg.com), [Roll20 Jumpgate](https://pages.roll20.net/jumpgate), [D&D Beyond Maps](https://www.dndbeyond.com/games), [NEXUS (Contra)](https://contra.com/p/6LbXZNqE-nexus-gaming-platform-hero-experience), [ONYX (Contra)](https://contra.com/p/EsEMg7FF-onyx-game-launcher)
+- Ambiance de jeu : [Splice — soundscape for video games](https://splice.com/blog/audio-soundscape-for-video-games), [Audiokinetic — ambience systems in Wwise](https://blog.audiokinetic.com/en/designing-ambience-systems-in-wwise/), [Game Developer — L.A. Noire / The Banner Saga](https://gamedeveloper.com/audio/creating-ambient-audio-for-la-noire-the-banner-saga), [A Sound Effect — game audio immersion](https://www.asoundeffect.com/game-audio-immersion/), [Roblox — Beyond the Dark](https://create.roblox.com/docs/en-us/resources/beyond-the-dark/sound-design), [Syrinscape](https://www.syrinscape.com/)
+- Musique de menu : [Game Developer — memorable main menu sound design](https://gamedeveloper.com/audio/memorable-main-menu-sound-design), [Game Developer — adaptive audio in menus](https://www.gamedeveloper.com/game-platforms/adaptive-audio-in-menus-game-development-s-untapped-opportunity), [GameDev.net — title screen music](https://comic.gamedev.net/forums/topic/713923-what-goes-into-a-good-music-track-for-the-title-screen/)
+- Son d'interface : [Material Design — sound](https://m2.material.io/design/sound/applying-sound-to-ui.html), [Microsoft — sound UX](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-sound), [Toptal — UX sounds](https://www.toptal.com/designers/ux/ux-sounds-guide)
+- Synthèse : [Teropa — JavaScript Systems Music](https://teropa.info/blog/2016/07/28/javascript-systems-music), [MDN — Web Audio advanced techniques](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques)
+- Licences : [Tabletop Audio — à propos](https://tabletopaudio.com/about.html), [OpenGameArt — dungeon ambience (CC0)](https://opengameart.org/content/loopable-dungeon-ambience)
