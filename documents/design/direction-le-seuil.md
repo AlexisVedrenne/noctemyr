@@ -2,7 +2,7 @@
 
 > Règles issues de la maquette validée par l'utilisateur le 10 déc. 2026 : [`documents/maquettes/accueil-v3.html`](../maquettes/accueil-v3.html) (s'ouvre dans un navigateur, « Franchir le seuil » active le son).
 > Base : skill de design « fantasy » (awesome-design-skills), recherches sur les tables virtuelles, les lanceurs de jeux et le sound design (sources en fin de document).
-> Statut : **direction retenue pour toute l'appli hors partie** (décision du 10 déc. 2026), appliquée par étapes : plan et avancement dans [`../feature-le-seuil.md`](../feature-le-seuil.md). Étape 1 faite (jetons, polices, rail, gabarit commun des pages) ; la maquette de l'accueil elle-même (scène, pellicule, son, Seuil) arrive aux étapes 2 à 5.
+> Statut : **direction retenue pour toute l'appli hors partie** (décision du 10 déc. 2026), appliquée par étapes : plan et avancement dans [`../feature-le-seuil.md`](../feature-le-seuil.md). Étapes 1 à 4 faites (jetons, polices, rail ; son ; ambiances ; **accueil**, `pages/home/IndexPage.vue` + `components/home/`) ; l'écran d'entrée (Seuil) et « Animations réduites » arrivent à l'étape 5.
 
 ---
 
@@ -188,10 +188,10 @@ Harpe à cordes pincées (synthèse Karplus-Strong, une note calculée une fois 
 |---|---|
 | Statut, rôle, univers, système, description, date de modification | existant (`Campaign`, `CampaignUserRole`) |
 | Compagnie (personnages + joueurs) | existant (personnages de la campagne, `OwnerDto`) |
-| « MJ : pseudo » d'une table où l'on joue | existant (membres de la campagne) |
-| Nombre d'articles de lore / d'événements d'un univers | existant (à exposer dans le DTO de l'univers si absent) |
-| Recherche | nouveau (filtre côté front) |
-| Champ « coller un lien d'invitation » | nouveau (le lien s'ouvre aujourd'hui directement) |
+| « MJ : pseudo » d'une table où l'on joue | membre `GameMaster`, sinon propriétaire de l'univers (`world.owner`, `OwnerDto`, inclus dans les campagnes partagées depuis l'étape 4) |
+| Nombre d'articles de lore / d'événements d'un univers | `WorldDto.loreCount` / `eventCount` dans `GET world/all` (étape 4, tels que le lecteur les voit) |
+| Recherche | filtre côté front (`HomeSearch`, accents ignorés) |
+| Champ « coller un lien d'invitation » | `HomeJoin` : jeton extrait du lien → page `joinCampaign` |
 | Décor + musique d'une campagne | **nouveau : ambiance de la campagne** (§ 9) |
 
 ---
@@ -202,6 +202,7 @@ Le décor, les particules, la musique et les sons de scène forment une **ambian
 « Le Seuil » **remplace « Arcane Studio »** (`design-system.md`) sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles.
 
 ## 10. Mise en œuvre dans l'appli
+- **Accueil** (étape 4) : `pages/home/IndexPage.vue` (données, son, actions) + `components/home/` (`HomeStage`, `HomeTables`, `HomeHeroes`, `HomeJoin`, `HomeWorlds`, `HomeSearch`, `homeModel.ts`). Inclinaison des cartes = `composables/useTilt.ts` (classe `.tilt`, reflet via `--gx` / `--gy`, `data-lift` pour l'élément relevé) ; moins d'animations = `composables/useReducedMotion.ts`. Puces d'état = `.seuil-chip` (`--active`, `--prep`, `--paused`, `--ended`, `--gm`, `--player`) ; reflet d'un bouton doré = `.seuil-gleam`.
 - `frontend/src/css/seuil.css` : tous les styles « Le Seuil » globaux, **toujours sous `body.seuil`**. `MainLayout` pose la classe sur `<body>` et la retire en le quittant : la partie (`EmptyLayout`) n'est pas touchée, les fenêtres et menus Quasar (rattachés à `<body>`) en profitent.
 - Jetons : `--gold`, `--royal`, `--night-0/1/2`, `--line`, `--line-soft`, `--ink`, `--ink-muted`, `--font-display`, `--font-mono`, `--ease-out`, `--focus-ring`. Les anciennes variables `--color-*` y sont remappées vers la nuit.
 - Quasar : `--q-primary` = or ; le texte des éléments `bg-primary` est forcé en sombre (`#111827`). Boutons en New Rocker, graisse 400 forcée (une seule graisse : pas de faux gras).
