@@ -116,6 +116,14 @@ namespace Noctaris.Data
                 .HasForeignKey(c => c.FolderId)
                 .OnDelete(DeleteBehavior.SetNull); // Supprimer un dossier → persos hors dossier
 
+            // Types de personnage propres à chaque compte : un compte supprimé emporte ses types
+            // (les personnages qui les utilisent sont ceux de ses univers, supprimés avec eux).
+            modelBuilder.Entity<CharacterType>()
+                .HasOne(t => t.Owner)
+                .WithMany()
+                .HasForeignKey(t => t.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             // Personnage partagé : participation à une campagne autre que son origine
             modelBuilder.Entity<CampaignCharacter>()
                 .HasOne(cc => cc.Campaign)

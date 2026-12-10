@@ -424,10 +424,15 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("CharacterTypes");
                 });
@@ -2194,6 +2199,16 @@ namespace Noctaris.Migrations
                     b.Navigation("Campaign");
 
                     b.Navigation("ParentFolder");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>
+                {
+                    b.HasOne("Noctaris.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.ChatMessage", b =>
