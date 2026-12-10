@@ -1,6 +1,6 @@
 # Types de personnage propres à chaque compte — analyse
 
-> État : **analyse validée** (10 déc. 2026) : **plus de liste commune** ; réponses aux questions du §5 = les propositions recommandées (« go » de l'utilisateur) : Q1 types du propriétaire de l'univers, Q2 copie de tous les types actuels à chaque propriétaire d'univers, Q3 « Personnage joueur », « PNJ », « Créature » pour un compte neuf, Q4 type de remplacement, Q5 colonne facultative + conversion au démarrage.
+> État : **fait** (10 déc. 2026) : `821808f` analyse, `dab8a1c` migration 53, `52ab336` serveur + tests, `9744192` front. Vérifié : 5 suites d'intégration (148 / 42 / 10 / 304 / 55), conversion des anciens types testée sur une base qui imite l'ancienne (aucun personnage perdu, chacun sur un type du propriétaire de son univers, second démarrage sans effet), Playwright `typesv` 20/20, `f7v`, `sharedv` rejoués. Décisions — **plus de liste commune** ; réponses aux questions du §5 = les propositions recommandées (« go » de l'utilisateur) : Q1 types du propriétaire de l'univers, Q2 copie de tous les types actuels à chaque propriétaire d'univers, Q3 « Personnage joueur », « PNJ », « Créature » pour un compte neuf, Q4 type de remplacement, Q5 colonne facultative + conversion au démarrage.
 
 ## 1. Objectif
 
