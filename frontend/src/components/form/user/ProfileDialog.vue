@@ -30,7 +30,6 @@
       >
         <q-tab name="profile" icon="mdi-account-outline" :label="$t('profile.tabProfile')" />
         <q-tab name="password" icon="mdi-lock-outline" :label="$t('profile.tabSecurity')" />
-        <q-tab name="types" icon="mdi-shape-outline" :label="$t('profile.tabTypes')" />
       </q-tabs>
 
       <!-- Panels -->
@@ -185,11 +184,6 @@
           </q-form>
         </q-tab-panel>
 
-        <!-- My character types -->
-        <q-tab-panel name="types" class="q-pa-none">
-          <CharacterTypesManager />
-        </q-tab-panel>
-
       </q-tab-panels>
     </div>
   </q-dialog>
@@ -206,7 +200,6 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { isStrongPassword } from 'src/utils/passwordPolicy';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
-import CharacterTypesManager from 'src/components/form/user/CharacterTypesManager.vue';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

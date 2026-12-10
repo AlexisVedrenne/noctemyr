@@ -20,6 +20,34 @@
     <template #prepend>
       <q-icon name="mdi-shape-outline" color="primary" size="18px" />
     </template>
+    <!-- The world's owner renames / deletes their types right in the list -->
+    <template #option="scope">
+      <q-item v-bind="scope.itemProps">
+        <q-item-section>{{ scope.opt.label }}</q-item-section>
+        <q-item-section v-if="canCreate && scope.opt.own" side class="type-actions">
+          <div class="row no-wrap items-center">
+            <q-btn
+              flat dense round size="sm"
+              icon="mdi-pencil-outline"
+              color="primary"
+              :aria-label="t('characterTypes.renameLabel', { name: scope.opt.label })"
+              @click.stop="onRename(scope.opt)"
+            >
+              <q-tooltip>{{ t('characterTypes.rename') }}</q-tooltip>
+            </q-btn>
+            <q-btn
+              flat dense round size="sm"
+              icon="mdi-delete-outline"
+              color="negative"
+              :aria-label="t('characterTypes.deleteLabel', { name: scope.opt.label })"
+              @click.stop="onDelete(scope.opt)"
+            >
+              <q-tooltip>{{ t('common.tooltipDelete') }}</q-tooltip>
+            </q-btn>
+          </div>
+        </q-item-section>
+      </q-item>
+    </template>
     <template #no-option>
       <q-item>
         <q-item-section class="text-grey-5 text-caption">
@@ -33,10 +61,15 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { QSelect } from 'quasar';
+import { Dialog, type QSelect } from 'quasar';
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { CampaignStore } from 'src/stores/campaign';
+import { CharacterStore } from 'src/stores/character';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import notify from 'src/plugin/notify';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import CharacterTypeRenameDialog from './CharacterTypeRenameDialog.vue';
+import CharacterTypeDeleteDialog from './CharacterTypeDeleteDialog.vue';
 
 /**
  * Type of a character in the open campaign: the types of its world's owner (each account has its
@@ -62,12 +95,61 @@ const createError = ref('');
 // Only the world's owner adds types to this campaign: they are their own.
 const canCreate = computed(() => campaignStore.myRole === 'Owner');
 
-const options = computed(() => {
-  const list = typeStore.getCharacterTypes.map((ct) => ({ label: ct.name ?? '', value: ct.id }));
+interface TypeOption { label: string; value: string; own: boolean; count: number }
+
+const options = computed<TypeOption[]>(() => {
+  const list = typeStore.getCharacterTypes.map((ct) => ({ label: ct.name ?? '', value: ct.id, own: true, count: ct.characterCount ?? 0 }));
   const current = props.currentType;
-  if (current && !list.some((o) => o.value === current.id)) list.push({ label: current.name ?? '', value: current.id });
+  if (current && !list.some((o) => o.value === current.id)) list.push({ label: current.name ?? '', value: current.id, own: false, count: 0 });
   return list.sort((a, b) => a.label.localeCompare(b.label));
 });
+
+/** Characters show their type's name: reloaded after a rename or a replacement. */
+async function reloadCharacters() {
+  const campaignId = campaignStore.currentCampaignId;
+  if (campaignId) await CharacterStore().fetchAllByCampaign(campaignId);
+}
+
+function onRename(opt: TypeOption) {
+  selectRef.value?.hidePopup();
+  Dialog.create({ component: CharacterTypeRenameDialog, componentProps: { typeId: opt.value, currentName: opt.label } })
+    .onOk(() => {
+      notify.doneNotify(t('characterTypes.renamed'));
+      void reloadCharacters();
+    });
+}
+
+async function remove(opt: TypeOption, replacementId?: string) {
+  try {
+    await typeStore.removeType(opt.value, replacementId);
+    notify.doneNotify(t('characterTypes.deleted'));
+    if (props.modelValue === opt.value) emit('update:modelValue', replacementId ?? null);
+    if (replacementId) await reloadCharacters();
+  } catch (error: unknown) {
+    notify.errorNotify(apiErrorMessage(error));
+  }
+}
+
+/** Unused: a plain confirmation. Used: its characters move to a type picked in the dialog. */
+function onDelete(opt: TypeOption) {
+  selectRef.value?.hidePopup();
+  if (opt.count > 0) {
+    const others = typeStore.getCharacterTypes.filter((ct) => ct.id !== opt.value);
+    Dialog.create({
+      component: CharacterTypeDeleteDialog,
+      componentProps: { type: { id: opt.value, name: opt.label, characterCount: opt.count }, others },
+    }).onOk((replacementId: string) => { void remove(opt, replacementId); });
+    return;
+  }
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('characterTypes.deleteTitle'),
+      message: t('characterTypes.deleteMsg', { name: opt.label }),
+      confirmLabel: t('characterTypes.deleteBtn'),
+    },
+  }).onOk(() => { void remove(opt); });
+}
 const filteredOptions = computed(() =>
   needle.value ? options.value.filter((o) => o.label.toLowerCase().includes(needle.value)) : options.value,
 );
