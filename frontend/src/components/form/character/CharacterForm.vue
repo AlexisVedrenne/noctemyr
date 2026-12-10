@@ -28,19 +28,11 @@
             </template>
           </q-input>
 
-          <q-select
+          <CharacterTypeSelect
             v-model="form.typeId"
-            :options="typeOptions"
             :label="t('character.form.typeInput')"
-            outlined dense dark color="primary"
-            emit-value map-options
-            class="dialog-input"
-            :rules="[(val) => !!val || t('character.form.typeRequired')]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-shape-outline" color="primary" size="18px" />
-            </template>
-          </q-select>
+            :required-message="t('character.form.typeRequired')"
+          />
 
           <q-select
             v-model="form.ownerId"
@@ -90,6 +82,7 @@ import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { NO_OWNER, ownerOptionsOf } from './config/characterConfigForm';
+import CharacterTypeSelect from './CharacterTypeSelect.vue';
 
 const { t } = useI18n();
 
@@ -103,9 +96,6 @@ const campaignStore = CampaignStore();
 const loading = ref(false);
 const error = ref('');
 
-const typeOptions = computed(() =>
-  characterTypeStore.getCharacterTypes.map((ct) => ({ label: ct.name, value: ct.id })),
-);
 const ownerOptions = computed(() =>
   ownerOptionsOf((campaignStore.currentPlayers as OwnerDto[]) ?? [], t('character.noOwner')),
 );

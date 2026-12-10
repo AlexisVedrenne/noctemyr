@@ -47,7 +47,7 @@
         @click="selectedType = null"
       >{{ $t('game.actorsPanel.filterAll') }}</button>
       <button
-        v-for="t in characterTypeStore.getCharacterTypes"
+        v-for="t in usedTypes"
         :key="t.id"
         type="button"
         class="type-chip"
@@ -144,7 +144,6 @@ import { ref, computed, onMounted, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
 
-import { CharacterTypeStore } from 'src/stores/characterType';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { Dialog } from 'quasar';
@@ -161,13 +160,19 @@ const search = ref('');
 const selectedType = ref<string | null>(null);
 
 const characterStore = CharacterStore();
-const characterTypeStore = CharacterTypeStore();
 const campaignStore = CampaignStore();
 
 onMounted(() => {
   if (campaignStore.currentCampaignId) {
     void characterStore.fetchFolders(campaignStore.currentCampaignId);
   }
+});
+
+// Filters: the types the listed characters use (a shared character may carry another GM's type).
+const usedTypes = computed(() => {
+  const byId = new Map<string, { id: string; name: string | null }>();
+  for (const c of characterStore.getCharacters) if (c.type) byId.set(c.type.id, c.type);
+  return [...byId.values()].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
 });
 
 const isFiltering = computed(() => search.value.trim().length > 0 || selectedType.value !== null);

@@ -1,113 +1,79 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { CharacterTypeDto } from 'src/interfaces/api/world/characterTypeDto';
 import notify from 'src/plugin/notify';
-import { t } from 'src/plugin/i18n';
 import { api } from 'src/boot/axios';
-import axios from 'axios';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 const baseUrl = 'characterType';
 
+/**
+ * Character types belong to an account: each account manages its own (`characterTypes`, profile)
+ * and a campaign uses those of its world's owner (`campaignTypes`, loaded with the game).
+ */
 export const CharacterTypeStore = defineStore('characterType', {
   state: () => ({
+    // The user's own types (profile, "Types de personnage" tab).
     characterTypes: [] as CharacterTypeDto[],
+    // Types of the open campaign: those of its world's owner.
+    campaignTypes: [] as CharacterTypeDto[],
+    campaignTypesOf: null as string | null,
   }),
 
   getters: {
-    getCharacterTypes: (state) => state.characterTypes,
+    /** Types offered for the characters of the open campaign. */
+    getCharacterTypes: (state) => state.campaignTypes,
   },
 
   actions: {
+    /** The user's own types; a failure is shown. */
     async fetchAll() {
       try {
-        const { data } = await api.get(`${baseUrl}/all`);
-        this.characterTypes = data as CharacterTypeDto[];
+        await this.load();
       } catch (error: unknown) {
-        // 4éé?ééé Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyǸ
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
+        notify.errorNotify(apiErrorMessage(error));
       }
     },
-    async fetch(id: string) {
-      try {
-        const { data } = await api.get(`${baseUrl}/${id}`);
-        return data;
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
 
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
-    },
-    /** Loads the list; throws on failure (the caller shows it). */
+    /** The user's own types; throws on failure (the caller shows it). */
     async load() {
-      const { data } = await api.get(`${baseUrl}/all`);
-      this.characterTypes = data as CharacterTypeDto[];
+      const { data } = await api.get<CharacterTypeDto[]>(`${baseUrl}/mine`);
+      this.characterTypes = data;
     },
 
-    /** Throws on failure (name taken, empty...): the admin page keeps the input and shows why. */
-    async createType(name: string) {
-      await api.post(`${baseUrl}`, { name });
+    /** Types of a campaign (its world owner's); a failure is shown. */
+    async fetchForCampaign(campaignId: string) {
+      try {
+        const { data } = await api.get<CharacterTypeDto[]>(`${baseUrl}/campaign/${campaignId}`);
+        this.campaignTypes = data;
+        this.campaignTypesOf = campaignId;
+      } catch (error: unknown) {
+        notify.errorNotify(apiErrorMessage(error));
+      }
+    },
+
+    /** Both lists after a change to the user's types (the campaign may use them). */
+    async refreshAfterChange() {
       await this.load();
+      if (this.campaignTypesOf) await this.fetchForCampaign(this.campaignTypesOf);
     },
 
+    /** Creates one of the user's types; throws on failure (name taken, empty...). Returns it. */
+    async createType(name: string): Promise<CharacterTypeDto> {
+      const { data } = await api.post<{ dto: CharacterTypeDto }>(`${baseUrl}`, { name });
+      await this.refreshAfterChange();
+      return data.dto;
+    },
+
+    /** Throws on failure. */
     async renameType(id: string, name: string) {
       await api.put(`${baseUrl}`, { id, name });
-      await this.load();
+      await this.refreshAfterChange();
     },
 
-    /** Refused by the server (409) while characters use the type. */
-    async removeType(id: string) {
-      await api.delete(`${baseUrl}/${id}`);
-      await this.load();
+    /** A used type needs `replacementId`: its characters move there. Throws on failure. */
+    async removeType(id: string, replacementId?: string | null) {
+      await api.delete(`${baseUrl}/${id}`, { params: replacementId ? { replacementId } : undefined });
+      await this.refreshAfterChange();
     },
   },
 });

@@ -40,19 +40,12 @@
             <q-icon name="mdi-account-outline" color="primary" size="18px" />
           </template>
         </q-input>
-        <q-select
+        <CharacterTypeSelect
           v-model="form.typeId"
-          :options="typeOptions"
           :label="t('character.configDialog.general.typeInput')"
-          outlined dense dark color="primary"
-          emit-value map-options
-          class="dialog-input"
-          :rules="[(val) => !!val || t('character.configDialog.general.typeRequired')]"
-        >
-          <template #prepend>
-            <q-icon name="mdi-shape-outline" color="primary" size="18px" />
-          </template>
-        </q-select>
+          :required-message="t('character.configDialog.general.typeRequired')"
+          :current-type="currentType"
+        />
       </div>
     </div>
 
@@ -145,7 +138,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CharacterTypeStore } from 'src/stores/characterType';
+import CharacterTypeSelect from '../CharacterTypeSelect.vue';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
@@ -157,17 +150,15 @@ const form = defineModel<CharacterConfigForm>('form', { required: true });
 /** Shared character: its other campaigns and this campaign's sync switch (null = this campaign only). */
 defineProps<{
   shared?: { campaigns: string[]; synced: boolean; canToggle: boolean; busy: boolean } | null;
+  /** The character's type now (kept in the list even if it is not one of the campaign's). */
+  currentType?: { id: string; name: string | null } | null | undefined;
 }>();
 const emit = defineEmits<{ 'pick-portrait': []; 'toggle-sync': [value: boolean] }>();
 
 const { t } = useI18n();
-const characterTypeStore = CharacterTypeStore();
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
 
-const typeOptions = computed(() =>
-  characterTypeStore.getCharacterTypes.map((type) => ({ label: type.name, value: type.id })),
-);
 
 const ownerOptions = computed(() =>
   ownerOptionsOf((campaignStore.currentPlayers as OwnerDto[]) ?? [], t('character.noOwner')),

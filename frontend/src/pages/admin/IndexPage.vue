@@ -63,18 +63,16 @@ import { useI18n } from 'vue-i18n';
 import { AdminStore } from 'src/stores/admin';
 import { ConditionStore } from 'src/stores/condition';
 import { GameSystemStore } from 'src/stores/gameSystem';
-import { CharacterTypeStore } from 'src/stores/characterType';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
-type SectionName = 'users' | 'invitations' | 'conditions' | 'gameSystems' | 'characterTypes';
+type SectionName = 'users' | 'invitations' | 'conditions' | 'gameSystems';
 type LoadState = 'loading' | 'ok' | 'error';
 
 const { t } = useI18n();
 const adminStore = AdminStore();
 const conditionStore = ConditionStore();
 const gameSystemStore = GameSystemStore();
-const characterTypeStore = CharacterTypeStore();
 
 // One state per section: a slow or failed request must not show a fake "0".
 const loadState = reactive<Record<SectionName, LoadState>>({
@@ -82,7 +80,6 @@ const loadState = reactive<Record<SectionName, LoadState>>({
   invitations: 'loading',
   conditions: 'loading',
   gameSystems: 'loading',
-  characterTypes: 'loading',
 });
 
 const activeInvitations = computed(
@@ -126,15 +123,6 @@ const sections = computed(() => [
     count: t('admin.home.gameSystems.count', gameSystemStore.systems.length),
     color: 'teal',
   },
-  {
-    name: 'characterTypes' as const,
-    route: { name: 'adminCharacterTypes' },
-    icon: 'mdi-account-cog-outline',
-    title: t('admin.home.characterTypes.title'),
-    description: t('admin.home.characterTypes.description'),
-    count: t('admin.home.characterTypes.count', characterTypeStore.characterTypes.length),
-    color: 'indigo',
-  },
 ]);
 
 async function track(name: SectionName, load: () => Promise<boolean>) {
@@ -153,10 +141,6 @@ onMounted(() => {
   void track('conditions', () => conditionStore.fetchDefinitions());
   void track('gameSystems', async () => {
     await gameSystemStore.fetchAllAdmin();
-    return true;
-  });
-  void track('characterTypes', async () => {
-    await characterTypeStore.load();
     return true;
   });
 });

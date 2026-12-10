@@ -43,6 +43,7 @@
             <CharacterGeneralTab
               v-model:form="form"
               :shared="sharedInfo"
+              :current-type="props.character.type"
               @pick-portrait="openPicker('portrait')"
               @toggle-sync="onToggleSync"
             />

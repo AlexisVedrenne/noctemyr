@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { CampaignStore } from './campaign';
 import { CharacterStore } from './character';
+import { CharacterTypeStore } from './characterType';
 import { MapStore } from './map';
 import { JournalStore } from './journal';
 import { CombatStore } from './combat';
@@ -24,6 +25,8 @@ export const GameStore = defineStore('game', {
       await campaignStore.load(campaignId);
       await mapStore.fetchAll(campaignId);
       await CharacterStore().fetchAllByCampaign(campaignId);
+      // Types offered for its characters: those of its world's owner.
+      await CharacterTypeStore().fetchForCampaign(campaignId);
       await campaignStore.fetchAllPlayerInCampaign();
       await JournalStore().fetchByCampaign(campaignId);
       await CombatStore().fetchActive(campaignId);
@@ -44,6 +47,8 @@ export const GameStore = defineStore('game', {
       await campaignStore.fetchMyRole(campaignId);
       await mapStore.fetchAll(campaignId, { followActive: !keepCurrentStage });
       await CharacterStore().fetchAllByCampaign(campaignId);
+      // Types offered for its characters: those of its world's owner.
+      await CharacterTypeStore().fetchForCampaign(campaignId);
       await campaignStore.fetchAllPlayerInCampaign();
       await JournalStore().fetchByCampaign(campaignId);
       await CombatStore().fetchActive(campaignId);

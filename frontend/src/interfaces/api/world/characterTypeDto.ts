@@ -6,6 +6,8 @@ export const CharacterTypeDtoSchema = z.object({
   name: z.string().nullable(),
   /** Characters using it (admin list). */
   characterCount: z.number().optional(),
+  /** Account that owns it: each account has its own types. */
+  ownerId: z.string().nullable().optional(),
 });
 
 export type CharacterTypeDto = z.infer<typeof CharacterTypeDtoSchema>;
