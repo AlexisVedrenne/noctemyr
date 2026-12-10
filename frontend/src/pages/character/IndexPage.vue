@@ -214,6 +214,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { CharacterStore } from 'src/stores/character';
 import { WorldStore } from 'src/stores/world';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
@@ -228,6 +229,7 @@ interface WorldGroup {
 }
 
 const { t } = useI18n();
+const route = useRoute();
 const characterStore = CharacterStore();
 const worldStore = WorldStore();
 const ownsWorld = (worldId: string) => worldStore.ownedWorlds.some((w) => w.id === worldId);
@@ -240,6 +242,10 @@ const activeWorldId = ref<string | null>(null);
 onMounted(async () => {
   await characterStore.fetchAll();
   loading.value = false;
+  // ?open=<id> (a hero of the home page): open that character.
+  const open = route.query.open;
+  const wanted = typeof open === 'string' ? characterStore.ownedCharacters.find((c) => c.id === open) : null;
+  if (wanted) openCharacter(wanted, wanted.campaign?.worldId ?? wanted.campaign?.world?.id ?? '');
 });
 
 const groups = computed<WorldGroup[]>(() => {

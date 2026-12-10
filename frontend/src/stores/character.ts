@@ -56,6 +56,12 @@ export const CharacterStore = defineStore('character', {
       }
     },
 
+    /** The characters of a campaign, without touching the game's list (home page). Throws on failure. */
+    async listByCampaign(campaignId: string): Promise<CharacterDto[]> {
+      const { data } = await api.get<CharacterDto[]>(`${baseUrl}/all/campaign/${campaignId}`);
+      return data;
+    },
+
     async fetchAllByCampaign(campaignId: string) {
       try {
         const { data } = await api.get(`${baseUrl}/all/campaign/${campaignId}`);
