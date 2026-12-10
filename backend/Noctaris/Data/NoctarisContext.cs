@@ -70,6 +70,10 @@ namespace Noctaris.Data
                 .Property(c => c.SettingsJson)
                 .HasColumnType("jsonb");
 
+            modelBuilder.Entity<Campaign>()
+                .Property(c => c.AmbianceKey)
+                .HasMaxLength(40);
+
             modelBuilder.Entity<Character>()
                 .Property(c => c.SheetData)
                 .HasColumnType("jsonb");

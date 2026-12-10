@@ -31,6 +31,10 @@ namespace Noctaris.Migrations
                     b.Property<Guid?>("ActiveStageId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AmbianceKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<Guid?>("CoverId")
                         .HasColumnType("uuid");
 

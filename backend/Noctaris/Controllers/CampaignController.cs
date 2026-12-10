@@ -141,6 +141,14 @@ public class CampaignController : ControllerBase
         return Ok(new { message = "Statut mis à jour." });
     }
 
+    [HttpPut("{id}/ambiance")]
+    [Authorize]
+    public async Task<IActionResult> UpdateCampaignAmbiance([FromRoute] Guid id, [FromBody] UpdateCampaignAmbianceDto dto)
+    {
+        await _campaignService.UpdateCampaignAmbiance(id, dto.AmbianceKey, GetUserId());
+        return Ok(new { message = "Ambiance mise à jour." });
+    }
+
     [HttpGet("{id}/invite")]
     [Authorize]
     public async Task<IActionResult> GetInviteLink([FromRoute] Guid id)

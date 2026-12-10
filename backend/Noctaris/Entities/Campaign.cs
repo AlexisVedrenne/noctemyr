@@ -16,6 +16,8 @@
         public string Tags { get; set; } = string.Empty;
         public bool IsPublic { get; set; } = false;
         public string GameSystemKey { get; set; } = "simple-jdr";
+        /// <summary>Ambiance (animated scenery + music) chosen in the catalogue; null = its game system's.</summary>
+        public string? AmbianceKey { get; set; }
         public string? SettingsJson { get; set; }
         public Guid? ActiveStageId { get; set; }
         public CampaignStatus Status { get; set; } = CampaignStatus.Preparation;

@@ -82,6 +82,7 @@ namespace Noctaris.Services.CampaignService
                 Name = campaignDto.Name,
                 Description = campaignDto.Description,
                 GameSystemKey = !string.IsNullOrEmpty(campaignDto.GameSystemKey) ? campaignDto.GameSystemKey : "simple-jdr",
+                AmbianceKey = AmbianceCatalog.Validate(campaignDto.AmbianceKey),
             };
             // Hidden, deprecated, code-less or unknown systems are not offered: the screen filters, the server decides.
             await _gameSystems.EnsureOfferableAsync(campaign.GameSystemKey);
@@ -339,6 +340,17 @@ namespace Noctaris.Services.CampaignService
 
             await _campaignRepository.UpdateStatusAsync(id, newStatus);
             await _realtime.BroadcastCampaignStatusChanged(id.ToString(), status, originClientId);
+        }
+
+        /// <summary>
+        /// Own route, not PUT campaign: the edit forms send partial campaigns and would erase it.
+        /// Not broadcast: the ambiance only shows outside the game (home, invitation page), read when they open.
+        /// </summary>
+        public async Task UpdateCampaignAmbiance(Guid id, string? ambianceKey, Guid userId)
+        {
+            if (!await IsAuthorizedToManage(id, userId))
+                throw new AppException("Vous n'êtes pas autorisé à modifier l'ambiance de cette campagne.", 403);
+            await _campaignRepository.UpdateAmbianceAsync(id, AmbianceCatalog.Validate(ambianceKey));
         }
     }
 }

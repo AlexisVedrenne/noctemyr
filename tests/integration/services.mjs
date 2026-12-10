@@ -820,6 +820,31 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/map/${made.id}`, gm.token);
 }
 
+// ---------- campaign ambiance: catalogue key, own route (PUT campaign must not erase it) ----------
+{
+  const body = (ambianceKey) => ({ name: P('amb'), description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr', ...(ambianceKey === undefined ? {} : { ambianceKey }) });
+  const made = await must('POST', '/campaign', gm.token, body('crypte'));
+  const ambianceOf = async (id) => (await must('GET', `/campaign/${id}`, gm.token)).ambianceKey ?? null;
+  check('Ambiance: chosen at creation, kept', (await ambianceOf(made.id)) === 'crypte');
+  check('Ambiance: unknown key refused at creation (400)', (await st('POST', '/campaign', gm.token, body('nope'))) === 400);
+  const none = await must('POST', '/campaign', gm.token, body(undefined));
+  check("Ambiance: none at creation = null (the game system's)", (await ambianceOf(none.id)) === null);
+  check('Ambiance: changed by its GM (own route)',
+    (await st('PUT', `/campaign/${made.id}/ambiance`, gm.token, { ambianceKey: 'taverne' })) === 200 && (await ambianceOf(made.id)) === 'taverne');
+  await must('PUT', '/campaign', gm.token, { id: made.id, worldId: world.id, name: P('amb2'), description: 'd', tags: '', isPublic: false });
+  check('Ambiance: kept by a campaign edit (PUT campaign)', (await ambianceOf(made.id)) === 'taverne');
+  check('Ambiance: unknown key refused (400), value kept',
+    (await st('PUT', `/campaign/${made.id}/ambiance`, gm.token, { ambianceKey: 'nope' })) === 400 && (await ambianceOf(made.id)) === 'taverne');
+  check('Ambiance: refused to someone who does not run the campaign (403)',
+    (await st('PUT', `/campaign/${made.id}/ambiance`, outsider.token, { ambianceKey: 'cite' })) === 403);
+  check("Ambiance: back to the game system's (null)",
+    (await st('PUT', `/campaign/${made.id}/ambiance`, gm.token, { ambianceKey: null })) === 200 && (await ambianceOf(made.id)) === null);
+  const en = await fetch(BASE + `/campaign/${made.id}/ambiance`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' }, body: JSON.stringify({ ambianceKey: 'nope' }) });
+  check('Ambiance: error message translated for English', (await en.json()).message === 'Unknown ambience.');
+  await must('DELETE', `/campaign/${made.id}`, gm.token);
+  await must('DELETE', `/campaign/${none.id}`, gm.token);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);
