@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 16 nov. 2026 (revue sécurité, dépendances, découpage GamePage, i18n en pause, Chrome & Gène en conception)
+> Document vivant. Dernière mise à jour : 10 déc. 2026 (audit UX de la partie F1–F14 terminé, synchro météo des niveaux, générateur de jeton, faille d'écriture des médias, collisions jetons / murs revues ; prochain chantier : personnages partagés)
 
 ---
 
@@ -64,12 +64,14 @@ World
 | **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés. **Revue nov. 2026** : hub SignalR (appartenance, groupes `:gm`/`:players`, journal privé et épingles cachées jamais envoyés aux joueurs), contrôle d'accès sur tous les contrôleurs de contenu via `ICampaignAccessService`, endpoint debug anonyme supprimé, refus en 403 (plus de déconnexion sur refus) |
 | **Dépendances (nov. 2026)** | NuGet patchés dans les majeures (.NET 10.0.15, EF, AutoMapper 16.3, ImageSharp 3.2…), npm audit fix (quasar 2.35, dompurify, vue, axios), deps parasites retirées, un seul lockfile (npm), Docker node 22. **0 vulnérabilité en prod** ; 23 restantes côté outils de build (majeures) |
 | **Refactor GamePage (nov. 2026)** | 2 339 → ~1 040 lignes en 14 étapes : 6 composants + 9 composables extraits (voir `documents/refactor-gamepage.md`). 4 bugs trouvés au passage corrigés |
-| **Tests** | `tests/integration/access-control.mjs` : test d'intégration API + SignalR (98 vérifications, base vide requise). Test navigateur Playwright (80 vérifications) hors dépôt pour l'instant |
+| **Tests** | 4 suites d'intégration API + SignalR (`tests/integration/`, base vide requise) : access-control 148, token-sheet 42, snapshot-cache 10, services 293 vérifications. Scripts navigateur Playwright par fonctionnalité (`f4v` → `f14v`, `syncv`, `stampv`, `wallv`…) hors dépôt pour l'instant |
+| **Audit UX de la partie (déc. 2026)** | F1 → F14 analysés (MJ + joueur en parallèle, Playwright) puis corrigés : `documents/audit/audit-ux-game.md`. Rejeu complet F4–F14 : 268 / 268 |
+| **Après l'audit (déc. 2026)** | Météo / jour-nuit communs aux niveaux d'une carte (migration 51 `AddMapLevelSync`), générateur d'image de jeton (`TokenStampDialog`), droits d'écriture des médias (faille fermée), jetons qui ne restent plus coincés contre un mur + marge de collision de 15 % |
 | **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
 | **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
 
-**Migrations (47) :** Init → … → AddLesCendresGameSystem *(liste complète dans CLAUDE.md)*
+**Migrations (51) :** Init → … → AddMapLevelSync *(liste complète dans CLAUDE.md)*
 
 ---
 
@@ -79,11 +81,11 @@ World
 
 ### Priorités validées (9 déc. 2026, après l'audit UX de la partie)
 
-Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'image de jeton → 3. personnages partagés entre les campagnes d'un univers. Chacun : analyse, accord, correction, tests, commit.
+Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'image de jeton → 3. personnages partagés entre les campagnes d'un univers. Chacun : analyse, accord, correction, tests, commit. **1 et 2 faits ; le bug des jetons coincés contre un mur est passé avant le 3 (fait, voir « Cartes, murs et jetons ») ; prochain : 3.**
 
-- **1. Synchro niveaux** — quand la synchro est cochée, le modèle est le niveau que le MJ regarde s'il est sur cette carte, sinon le niveau 0.
-- **2. Générateur de jeton** (fait déc. 2026) — toujours un **cercle** (choix de l'utilisateur, l'ovale a été refusé) : sur un jeton non carré, l'image garde le format du jeton (800 × 400 pour 2 × 1) avec un cercle centré et des côtés transparents, la carte l'étire sans la déformer ; PNG rangé dans le dossier de la garde-robe s'il est réglé, sinon dans un dossier « Jetons » des médias du personnage ; posé dans le formulaire, gardé avec « Enregistrer ».
-- **3. Personnages partagés** (remplace « réimporter / copier ») — **pas de copie** : un seul personnage (fiche, inventaire, images, lore, propriétaire) présent dans plusieurs campagnes du même univers, pour que le lore et ce qu'écrit un joueur ne soient jamais en double. Modèle : `Character.Campaign` = campagne d'origine + table de participation `CampaignCharacter` (campagne, personnage, dossier du panneau Acteurs) ; une seule migration, données existantes inchangées. Même système de jeu obligatoire (fiche partagée). Ajout par le MJ de la campagne cible, parmi les campagnes de l'univers qu'il gère aussi. Propre à chaque campagne : jetons, dossier, combat, exploration, chat. Temps réel diffusé à toutes ses campagnes (snapshots invalidés partout). « Retirer de cette campagne » ≠ « Supprimer partout » ; supprimer la campagne d'origine fait passer le personnage dans une autre de ses campagnes. Gros chantier (~75 usages de `Character.Campaign`, 24 fichiers) : analyse complète avant de coder, étapes commitées une à une.
+- **1. Synchro niveaux** (fait déc. 2026, `90720c8`) — quand la synchro est cochée, le modèle est le niveau que le MJ regarde s'il est sur cette carte, sinon le niveau 0.
+- **2. Générateur de jeton** (fait déc. 2026, `95938cc` ; faille d'écriture des médias corrigée au passage, `68821a8`) — toujours un **cercle** (choix de l'utilisateur, l'ovale a été refusé) : sur un jeton non carré, l'image garde le format du jeton (800 × 400 pour 2 × 1) avec un cercle centré et des côtés transparents, la carte l'étire sans la déformer ; PNG rangé dans le dossier de la garde-robe s'il est réglé, sinon dans un dossier « Jetons » des médias du personnage ; posé dans le formulaire, gardé avec « Enregistrer ».
+- **3. Personnages partagés** (prochain chantier ; remplace « réimporter / copier ») — **pas de copie** : un seul personnage (fiche, inventaire, images, lore, propriétaire) présent dans plusieurs campagnes du même univers, pour que le lore et ce qu'écrit un joueur ne soient jamais en double. Modèle : `Character.Campaign` = campagne d'origine + table de participation `CampaignCharacter` (campagne, personnage, dossier du panneau Acteurs) ; une seule migration, données existantes inchangées. Même système de jeu obligatoire (fiche partagée). Ajout par le MJ de la campagne cible, parmi les campagnes de l'univers qu'il gère aussi. Propre à chaque campagne : jetons, dossier, combat, exploration, chat. Temps réel diffusé à toutes ses campagnes (snapshots invalidés partout). « Retirer de cette campagne » ≠ « Supprimer partout » ; supprimer la campagne d'origine fait passer le personnage dans une autre de ses campagnes. Gros chantier (~75 usages de `Character.Campaign`, 24 fichiers) : analyse complète avant de coder, étapes commitées une à une.
 
 ### Feature i18n ⏸ EN PAUSE (depuis nov. 2026)
 
@@ -115,7 +117,7 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 ### Cartes, murs et jetons (demandes déc. 2026)
 
 - [x] **Météo et jour / nuit communs aux niveaux d'une carte** (fait déc. 2026, migration `AddMapLevelSync`) — dans la configuration de la carte (pas celle d'un niveau), deux options activables : « Synchroniser la météo entre les niveaux » et « Synchroniser le cycle jour / nuit entre les niveaux ». Activées, changer la météo ou l'heure d'un niveau l'applique à tous les niveaux de la carte (et diffuse à chacun). Champs à ajouter sur `Map` (migration).
-- [x] **Bug : jeton coincé dans un mur** (corrigé déc. 2026 : un mur déjà à travers le jeton — porte refermée sur lui, mur hors grille, mur tracé par-dessus — n'empêche que de s'enfoncer ou de passer ; longer ou s'éloigner est libre, pile à cheval il sort des deux côtés) — un jeton peut se retrouver dans / contre un mur et ne plus pouvoir en sortir (glisser et clavier bloqués). À reproduire puis corriger dans `wallCollision.ts` (`clampMovementToWall`, `wallsInteriorIntersectAABB`, `tokenMovementBlocked`) : autoriser au moins un déplacement qui éloigne le jeton du mur.
+- [x] **Bug : jeton coincé dans un mur** (corrigé déc. 2026 en 4 temps, vérifié sur l'instance de l'utilisateur : `aaf27e8` un mur déjà à travers le jeton n'empêche que de s'enfoncer ou de passer ; `1504338` contrôles clavier depuis la vraie position, pas la case de grille ; `71ee756` longer un mur tracé à la main ; `369c692` distance au vrai segment du mur + **marge de collision de 15 %** pour les déplacements — `COLLISION_INSET_RATIO`, à passer à 0,5 « centre seul » si l'utilisateur le demande après essai) — un jeton peut se retrouver dans / contre un mur et ne plus pouvoir en sortir (glisser et clavier bloqués). À reproduire puis corriger dans `wallCollision.ts` (`clampMovementToWall`, `wallsInteriorIntersectAABB`, `tokenMovementBlocked`) : autoriser au moins un déplacement qui éloigne le jeton du mur.
 - [x] **Mur invisible = bloque seulement les déplacements** (fait déc. 2026, avec F5) — aujourd'hui un mur invisible bloque aussi la vision et la lumière (`blocksVision()` dans `visionRaycasting.ts`). Le changer pour qu'il n'arrête que les jetons : laissé passer par le calcul de vision, de brouillard et des halos de lumière, toujours bloquant dans `wallCollision.ts`. Mettre à jour les règles murs de `CLAUDE.md`.
 
 ---
@@ -124,7 +126,7 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 
 - [x] **Générateur d'image de jeton (façon « Token Stamp »)** (fait déc. 2026, `TokenStampDialog.vue`) — dans la configuration du personnage (onglet Apparence, image du jeton), un bouton « Créer un jeton » : partir d'une image (portrait du personnage, média, fichier importé), la cadrer dans un cercle (déplacer, zoomer, tourner), choisir un cadre / anneau (plusieurs styles, couleur, épaisseur) et éventuellement une couleur de fond, puis générer un PNG détouré (fond transparent hors du cercle). Le PNG est enregistré dans les médias du personnage et devient son image de jeton (`TokenMediaFileId`), utilisable aussi dans la garde-robe. Génération côté navigateur (canvas), taille fixe (ex. 400 × 400), aperçu en direct. À trancher : styles de cadres fournis, prise en charge des jetons non carrés (2 × 1 cases).
 
-- [ ] **Réimporter un personnage d'une autre campagne du même univers** — tout personnage créé dans une campagne d'un univers peut être ajouté aux autres campagnes de cet univers (panneau Acteurs : « Importer depuis l'univers », liste des personnages des autres campagnes, filtrable). À trancher : copie indépendante (fiche, inventaire, images copiés) ou personnage partagé entre campagnes ; propriétaire gardé si le joueur est membre de la campagne cible ; dossier d'arrivée.
+- [ ] **Personnages partagés entre les campagnes d'un univers** (ex-« réimporter un personnage ») — tranché le 9 déc. 2026 : **personnage partagé, jamais de copie**. Détail et décisions : « Priorités validées », point 3. Prochain chantier.
 
 - [ ] **Refonte du module des types de personnage** — aujourd'hui les types sont communs à toute l'instance et seul le super-admin les gère (un MJ sans type ne peut créer aucun personnage, cf. F7-3 de `documents/audit/audit-ux-game.md`). Cible : une **liste de types de base** (toujours présente, commune) + des **types propres à chaque compte**, que chaque utilisateur peut créer, modifier et supprimer. Le sélecteur de type d'un personnage propose la base + les types du MJ de la campagne. Implique : propriétaire sur `CharacterType` (migration), contrôle d'accès, écran de gestion côté compte, filtres du panneau Acteurs. Points à trancher avant de coder : qui gère la liste de base (super-admin ?), types d'un MJ visibles par ses co-MJ, sort des personnages quand un type personnel est supprimé.
 
@@ -134,10 +136,10 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
-- [ ] Drag réordonner participants combat + UI appliquer dégâts/soins
-- [ ] Vérification statut Campaign dans le Hub SignalR avant d'accepter les actions joueurs
+- [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
+- [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
 - [ ] Réduction des 159 warnings nullable C#
-- [ ] Intégration continue GitHub (build, lint, tsc, test d'intégration API, test navigateur)
+- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 4 suites d'intégration) — reste le test navigateur
 - [ ] Ajouter le test navigateur Playwright au dépôt
 - [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux
 - [ ] Dépendances de build en retard de majeure (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`) ; `typescript-eslint` figé en 8.46.1 (faux positifs en 8.72)
