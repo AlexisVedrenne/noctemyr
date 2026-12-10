@@ -298,6 +298,7 @@ function onCreateCharacter() {
 
 .search-wrapper {
   flex: 1;
+  min-width: 0; /* shrinks first: the buttons beside it never get pushed out */
   display: flex;
   align-items: center;
   gap: 6px;
@@ -336,6 +337,7 @@ function onCreateCharacter() {
 .search-clear:hover { color: rgba(165, 180, 252, 0.80); }
 
 .btn-create {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 5px;

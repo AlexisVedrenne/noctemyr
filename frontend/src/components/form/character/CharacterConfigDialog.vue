@@ -21,24 +21,6 @@
         <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" :aria-label="t('common.close')" @click="onDialogCancel" />
       </div>
 
-      <!-- Shared across campaigns: where else it is, and whether this campaign follows the others -->
-      <div v-if="otherCampaigns.length" class="shared-banner">
-        <q-icon name="mdi-link-variant" size="18px" class="shared-icon" />
-        <div class="shared-text">
-          <div class="shared-title">{{ t('character.configDialog.shared.with', { campaigns: otherCampaigns.join(', ') }) }}</div>
-          <div class="shared-hint">{{ synced ? t('character.configDialog.shared.hintOn') : t('character.configDialog.shared.hintOff') }}</div>
-        </div>
-        <q-toggle
-          v-if="isMJ && !isOrigin"
-          :model-value="synced"
-          :disable="syncing || loading"
-          :label="t('character.configDialog.shared.syncToggle')"
-          color="primary"
-          dense
-          class="shared-toggle"
-          @update:model-value="onToggleSync"
-        />
-      </div>
       <div class="dialog-body">
         <q-tabs
           v-model="tab"
@@ -58,7 +40,12 @@
 
         <q-tab-panels v-model="tab" animated class="char-panels">
           <q-tab-panel name="general" class="panel-content">
-            <CharacterGeneralTab v-model:form="form" @pick-portrait="openPicker('portrait')" />
+            <CharacterGeneralTab
+              v-model:form="form"
+              :shared="sharedInfo"
+              @pick-portrait="openPicker('portrait')"
+              @toggle-sync="onToggleSync"
+            />
           </q-tab-panel>
           <q-tab-panel name="apparence" class="panel-content">
             <CharacterAppearanceTab v-model:form="form" :media-folders="folders" @pick-token="openPicker('token')" @stamp-token="stampOpen = true" />
@@ -179,6 +166,10 @@ const isOrigin = computed(() =>
 );
 const synced = ref(props.character.isSynced !== false);
 const syncing = ref(false);
+// Section of the General tab; none for a character of this campaign only.
+const sharedInfo = computed(() => (otherCampaigns.value.length
+  ? { campaigns: otherCampaigns.value, synced: synced.value, canToggle: isMJ.value && !isOrigin.value, busy: syncing.value || loading.value }
+  : null));
 /**
  * Off: this campaign keeps its own copy (sheet, inventory, look, vision, light), nothing is lost.
  * Back on: that copy is dropped, so it asks first. The form then shows the version now used.
@@ -468,20 +459,4 @@ async function save() {
   font-size: 13px;
   flex-shrink: 0;
 }
-/* Shared character banner */
-.shared-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 16px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  background: rgba(99, 102, 241, 0.10);
-}
-.shared-icon { color: #A78BFA; flex-shrink: 0; }
-.shared-text { flex: 1; min-width: 0; }
-.shared-title { font-size: 13px; color: #EEF2FF; }
-.shared-hint { font-size: 12px; color: rgba(199, 210, 254, 0.75); margin-top: 2px; }
-.shared-toggle { flex-shrink: 0; font-size: 12px; color: #EEF2FF; }
 </style>

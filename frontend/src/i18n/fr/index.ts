@@ -649,10 +649,11 @@ export default {
       title: 'Configurer le personnage',
       tooltipOpenSheet: 'Ouvrir la fiche de personnage',
       shared: {
-        with: 'Partagé avec : {campaigns}',
+        label: 'Personnage partagé',
+        with: 'Aussi dans : {campaigns}.',
         hintOn: 'Fiche, inventaire, apparence, vision et lumière sont communs à toutes ses campagnes.',
         hintOff: 'Cette campagne a sa propre fiche, son inventaire, son apparence, sa vision et sa lumière. Nom, portrait, joueur et histoire restent communs.',
-        syncToggle: 'Synchronisé',
+        syncToggle: 'Synchronisé avec les autres campagnes',
         resyncTitle: 'Synchroniser de nouveau',
         resyncMsg: "La fiche, l'inventaire et les réglages propres à cette campagne seront abandonnés au profit de ceux des autres campagnes.",
         resyncOk: 'Synchroniser',

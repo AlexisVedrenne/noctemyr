@@ -648,10 +648,11 @@ export default {
       title: 'Configure character',
       tooltipOpenSheet: 'Open character sheet',
       shared: {
-        with: 'Shared with: {campaigns}',
+        label: 'Shared character',
+        with: 'Also in: {campaigns}.',
         hintOn: 'Sheet, inventory, look, vision and light are common to all its campaigns.',
         hintOff: 'This campaign has its own sheet, inventory, look, vision and light. Name, portrait, player and story stay common.',
-        syncToggle: 'Synced',
+        syncToggle: 'Synced with the other campaigns',
         resyncTitle: 'Sync again',
         resyncMsg: 'The sheet, inventory and settings of this campaign will be dropped for those of the other campaigns.',
         resyncOk: 'Sync',

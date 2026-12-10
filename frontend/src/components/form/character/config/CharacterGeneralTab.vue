@@ -119,6 +119,23 @@
         </template>
       </q-select>
     </div>
+    <!-- Shared across campaigns: where else it is, and whether this campaign follows the others -->
+    <div v-if="shared" class="field-group shared-group">
+      <div class="field-label">{{ t('character.configDialog.shared.label') }}</div>
+      <div class="field-desc">{{ t('character.configDialog.shared.with', { campaigns: shared.campaigns.join(', ') }) }}</div>
+      <div class="field-desc shared-hint">
+        {{ shared.synced ? t('character.configDialog.shared.hintOn') : t('character.configDialog.shared.hintOff') }}
+      </div>
+      <q-toggle
+        v-if="shared.canToggle"
+        :model-value="shared.synced"
+        :disable="shared.busy"
+        :label="t('character.configDialog.shared.syncToggle')"
+        dark color="primary"
+        class="q-mt-sm shared-toggle"
+        @update:model-value="(v: boolean) => emit('toggle-sync', v)"
+      />
+    </div>
   </div>
 </template>
 
@@ -134,7 +151,11 @@ import { mediaUrl } from 'src/utils/mediaUrl';
 import { flattenTree, NO_OWNER, ownerOptionsOf, type CharacterConfigForm } from './characterConfigForm';
 
 const form = defineModel<CharacterConfigForm>('form', { required: true });
-const emit = defineEmits<{ 'pick-portrait': [] }>();
+/** Shared character: its other campaigns and this campaign's sync switch (null = this campaign only). */
+defineProps<{
+  shared?: { campaigns: string[]; synced: boolean; canToggle: boolean; busy: boolean } | null;
+}>();
+const emit = defineEmits<{ 'pick-portrait': []; 'toggle-sync': [value: boolean] }>();
 
 const { t } = useI18n();
 const characterTypeStore = CharacterTypeStore();
