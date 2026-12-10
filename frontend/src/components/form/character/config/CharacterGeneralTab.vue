@@ -121,8 +121,11 @@
     </div>
     <!-- Shared across campaigns: where else it is, and whether this campaign follows the others -->
     <div v-if="shared" class="field-group shared-group">
-      <div class="field-label">{{ t('character.configDialog.shared.label') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.shared.with', { campaigns: shared.campaigns.join(', ') }) }}</div>
+      <div class="field-label shared-label">
+        <q-icon name="mdi-link-variant" size="16px" />
+        {{ t('character.configDialog.shared.label') }}
+      </div>
+      <div class="shared-where">{{ t('character.configDialog.shared.with', { campaigns: shared.campaigns.join(', ') }) }}</div>
       <div class="field-desc shared-hint">
         {{ shared.synced ? t('character.configDialog.shared.hintOn') : t('character.configDialog.shared.hintOff') }}
       </div>
@@ -186,4 +189,23 @@ const characterFolderOptions = computed(() => {
 
 <style scoped lang="scss">
 @use './char-form';
+
+/* Shared character: its own block, apart from the settings above */
+.shared-group {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(167, 139, 250, 0.14);
+  gap: 6px;
+}
+.shared-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shared-where {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #E0E7FF;
+}
+.shared-hint { color: rgba(199, 210, 254, 0.62); }
 </style>
