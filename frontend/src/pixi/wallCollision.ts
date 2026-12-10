@@ -70,7 +70,7 @@ function segmentIntersectsAABBInterior(
  * With a margin, a token pressed against a wall overlaps it a little, and small wall ends, corners
  * and hand-drawn tracing no longer catch it.
  */
-export const COLLISION_INSET_RATIO = 0.15;
+export const COLLISION_INSET_RATIO = 0.45;
 
 /** The part of the token that collides with walls: its box shrunk by the margin above. */
 function collisionBox(x: number, y: number, wCells: number, hCells: number, gridSize: number) {
