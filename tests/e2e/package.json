@@ -1,0 +1,15 @@
+{
+  "name": "noctaris-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}
