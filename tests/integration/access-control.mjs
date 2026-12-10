@@ -215,13 +215,15 @@ const st = async (method, path, token, body) => (await http(method, path, token,
 const is403 = (s) => s === 403;
 
 // A second campaign owned by the admin: the "foreign" campaign used for cross-campaign checks.
-const typeRes = await must('POST', '/characterType', admin.token, { name: 'Humain' });
+// Character types belong to an account: the GM's for their campaign, the admin's for the foreign one.
+const typeRes = await must('POST', '/characterType', gm.token, { name: 'Humain' });
 const typeId = typeRes.id;
+const fTypeId = (await must('POST', '/characterType', admin.token, { name: 'Humain' })).id;
 const fWorld = await must('POST', '/world', admin.token, { name: 'FW', description: 'd', owner: { id: admin.user.id } });
 const fCamp = await must('POST', '/campaign', admin.token, { name: 'FC', description: 'd', world: { id: fWorld.id }, worldId: fWorld.id, tags: '', gameSystemKey: 'simple-jdr' });
 await must('POST', '/map', admin.token, { name: 'FM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: fCamp.id } });
 const fStageId = (await must('GET', `/map/${fCamp.id}/all`, admin.token))[0].stages[0].id;
-const fChar = (await must('POST', '/character', admin.token, { name: 'Foreign', type: { id: typeId }, campaign: { id: fCamp.id } })).dto;
+const fChar = (await must('POST', '/character', admin.token, { name: 'Foreign', type: { id: fTypeId }, campaign: { id: fCamp.id } })).dto;
 
 // GM side of the main campaign: a second stage, a player character and an NPC, both with tokens.
 await must('POST', '/map', gm.token, { name: 'M2', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });

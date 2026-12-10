@@ -62,7 +62,7 @@ const camp = await must('POST', '/campaign', gm.token, { name: 'TSC', descriptio
 await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer: player.user.id, role: 'Player' });
 await must('POST', '/map', gm.token, { name: 'TSM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
 const stageId = (await must('GET', `/map/${camp.id}/all`, gm.token))[0].stages[0].id;
-const typeId = (await must('POST', '/characterType', admin.token, { name: `Gobelin-${Date.now()}` })).id;
+const typeId = (await must('POST', '/characterType', gm.token, { name: `Gobelin-${Date.now()}` })).id;
 
 const goblin = (await must('POST', '/character', gm.token, { name: 'Gobelin', type: { id: typeId }, campaign: { id: camp.id } }, GM_CLIENT)).dto;
 const pc = (await must('POST', '/character', gm.token, { name: 'PC', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } }, GM_CLIENT)).dto;

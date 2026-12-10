@@ -54,6 +54,7 @@ namespace Noctaris.Repositories.InvitationRepo
         public async Task ConsumeAsync(Invitation invitation, User newUser)
         {
             _context.Users.Add(newUser);
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(newUser));
             invitation.Used = true;
             await _context.SaveChangesAsync();
         }

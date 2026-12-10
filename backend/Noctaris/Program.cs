@@ -310,6 +310,9 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<NoctarisContext>();
     db.Database.Migrate();
+    // Character types from before per-account types: handed to their owners once.
+    await scope.ServiceProvider.GetRequiredService<Noctaris.Repositories.CharacterTypeRepo.ICharacterTypeRepository>()
+        .GiveOwnerlessTypesToOwnersAsync();
 }
 
 // --- Middleware / Pipeline ---

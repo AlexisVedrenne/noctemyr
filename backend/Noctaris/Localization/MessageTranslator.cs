@@ -32,8 +32,6 @@ namespace Noctaris.Localization
         // Messages built with values: French pattern -> English with {0}, {1}...
         private static readonly (Regex, string)[] Templates =
         [
-            (new Regex(@"^Ce type est utilisé par (\d+) personnage\(s\) : changez-leur de type avant de le supprimer\.$"),
-                "This type is used by {0} character(s): change their type before deleting it."),
             (new Regex(@"^La somme des statistiques ne peut pas dépasser (\d+) \(actuel : (\d+)\)\.$"),
                 "The stats cannot add up to more than {0} (currently {1})."),
             (new Regex(@"^Rôle invalide : (.+)\.$"), "Invalid role: {0}."),
@@ -307,7 +305,10 @@ namespace Noctaris.Localization
             ["Un compte utilise déjà l'adresse email de cette invitation. Demandez une nouvelle invitation."] = "An account already uses this invitation's email address. Ask for a new invitation.",
             ["Un dossier ne peut pas être son propre parent."] = "A folder cannot be its own parent.",
             ["Un fichier doit être fourni"] = "A file is required",
-            ["Un type porte déjà ce nom."] = "A type already has this name.",
+            ["Vous avez déjà un type de ce nom."] = "You already have a type with this name.",
+            ["Ce type est utilisé : choisissez le type qui le remplace."] = "This type is in use: choose the type that replaces it.",
+            ["Le type de remplacement doit être un autre type."] = "The replacement type must be another type.",
+            ["Ce type n'est pas un type de cette campagne."] = "This type is not one of this campaign's types.",
             ["Une condition utilise déjà cet identifiant."] = "A condition already uses this identifier.",
             ["Une erreur interne est survenue."] = "An internal error occurred.",
             ["Univers créé."] = "World created.",

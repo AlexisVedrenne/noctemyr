@@ -51,6 +51,18 @@ namespace Noctaris.Services.CharacterService
             _gameSystemRegistry = gameSystemRegistry;
         }
 
+        /// <summary>
+        /// A character's type must be one of the campaign's: the types of its world's owner (each account
+        /// has its own). Its current type is always kept, whoever owns it (converted data, shared character).
+        /// </summary>
+        private async Task EnsureCampaignTypeAsync(CharacterType characterType, Guid campaignId, Guid? currentTypeId)
+        {
+            if (characterType.Id == currentTypeId) return;
+            var owner = await _campaignRepository.GetWorldOwnerAsync(campaignId);
+            if (owner == null || characterType.OwnerId != owner.Id)
+                throw new AppException("Ce type n'est pas un type de cette campagne.", 400);
+        }
+
         /// <summary>A character's name: required, trimmed, at most 100 characters.</summary>
         private static string ValidName(string? name)
         {
@@ -101,6 +113,7 @@ namespace Noctaris.Services.CharacterService
             var campaign = await _campaignRepository.FetchCampaignByIdAsync(characterDto.Campaign.Id);
             if (campaign == null)
                 throw new AppException("Cette campagne n'existe pas.", 404);
+            await EnsureCampaignTypeAsync(characterType, campaign.Id, null);
 
             character.Type = characterType;
             character.Campaign = campaign;
@@ -176,6 +189,7 @@ namespace Noctaris.Services.CharacterService
             var characterType = await _characterTypeRepository.FetchCharacterTypeByIdAsync(characterDto.Type.Id);
             if (characterType == null)
                 throw new AppException("Ce type de personnage n'existe pas.", 404);
+            await EnsureCampaignTypeAsync(characterType, campaignId, character.Type?.Id);
 
             character.Type = characterType;
 

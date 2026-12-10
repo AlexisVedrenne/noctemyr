@@ -81,7 +81,8 @@ const stageOf = async (c) => {
 };
 const stageA = await stageOf(A);
 const stageB = await stageOf(B);
-const typeId = (await must('POST', '/characterType', admin.token, { name: `SC-${Date.now()}` })).id;
+// The world owner's type: a campaign uses the types of its world's owner.
+const typeId = (await must('POST', '/characterType', owner.token, { name: `SC-${Date.now()}` })).id;
 const create = async (name, c, extra = {}) =>
   (await must('POST', '/character', owner.token, { name, type: { id: typeId }, campaign: { id: c.id }, ...extra }, CLIENT)).dto;
 const hero = await create('Hero', A, { owner: { id: player.user.id } });

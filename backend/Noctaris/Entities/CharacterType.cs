@@ -10,6 +10,12 @@
         // given to their owners at startup (CharacterTypeConversion); the code never writes null.
         public Guid? OwnerId { get; set; }
         public User? Owner { get; set; }
+
+        /// <summary>Types a new account starts with (it may rename or delete them).</summary>
+        public static readonly string[] DefaultNames = ["Personnage joueur", "PNJ", "Créature"];
+
+        public static IEnumerable<CharacterType> DefaultsFor(User owner) =>
+            DefaultNames.Select(name => new CharacterType { Id = Guid.NewGuid(), Name = name, Owner = owner });
         public ICollection<Character> Characters { get; set; }
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

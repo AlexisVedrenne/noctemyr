@@ -31,6 +31,7 @@ namespace Noctaris.Repositories.UserRepo
         public async Task AddUserAsync(User user)
         {
             _context.Users.Add(user);
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user));
             await _context.SaveChangesAsync();
         }
 
@@ -117,6 +118,7 @@ namespace Noctaris.Repositories.UserRepo
                 return false;
 
             _context.Users.Add(user);
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user));
             try
             {
                 await _context.SaveChangesAsync();

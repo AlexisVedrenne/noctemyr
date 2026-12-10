@@ -75,7 +75,9 @@ await must('POST', '/campaign/player', gm.token, { idCampaign: camp.id, idPlayer
 await must('POST', '/map', gm.token, { name: 'SVM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: camp.id } });
 const stageId = (await must('GET', `/map/${camp.id}/all`, gm.token))[0].stages[0].id;
 await must('PUT', `/campaign/${camp.id}/status`, gm.token, { status: 'Active' });
-const typeId = (await must('POST', '/characterType', admin.token, { name: `SvType-${run}` })).id;
+// Character types belong to an account: the GM's for their campaign, the admin's for the foreign one.
+const typeId = (await must('POST', '/characterType', gm.token, { name: `SvType-${run}` })).id;
+const fTypeId = (await must('POST', '/characterType', admin.token, { name: `SvType-${run}` })).id;
 const goblin = (await must('POST', '/character', gm.token, { name: 'SvGob', type: { id: typeId }, campaign: { id: camp.id } })).dto;
 const missingId = randomUUID();
 // A campaign the GM is not part of: for the cross-campaign checks.
@@ -83,7 +85,7 @@ const fWorld = await must('POST', '/world', admin.token, { name: 'SVFW', descrip
 const fCamp = await must('POST', '/campaign', admin.token, { name: 'SVFC', description: 'd', world: { id: fWorld.id }, worldId: fWorld.id, tags: '', gameSystemKey: 'simple-jdr' });
 await must('POST', '/map', admin.token, { name: 'SVFM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: fCamp.id } });
 const fStageId = (await must('GET', `/map/${fCamp.id}/all`, admin.token))[0].stages[0].id;
-const fChar = (await must('POST', '/character', admin.token, { name: 'SvForeign', type: { id: typeId }, campaign: { id: fCamp.id } })).dto;
+const fChar = (await must('POST', '/character', admin.token, { name: 'SvForeign', type: { id: fTypeId }, campaign: { id: fCamp.id } })).dto;
 console.log('setup ok', { campaign: camp.id, stage: stageId });
 
 // ---------- admin: users ----------
@@ -540,21 +542,41 @@ check('Game systems: restored', (await must('GET', '/gamesystems', player.token)
 
 // ---------- character types ----------
 {
-  const types = await must('GET', '/characterType/all', player.token);
-  check('Character types: bootstrap created a default type', types.some((x) => x.name === 'Personnage'), JSON.stringify(types.map((x) => x.name)));
-  check('Character types: count of characters using it', types.find((x) => x.id === typeId)?.characterCount >= 1);
-  check('Character types: player cannot create (403)', (await st('POST', '/characterType', player.token, { name: `x-${run}` })) === 403);
-  check('Character types: empty name refused (400)', (await st('POST', '/characterType', admin.token, { name: '  ' })) === 400);
-  check('Character types: duplicate name, any case (409)', (await st('POST', '/characterType', admin.token, { name: `svtype-${run}`.toUpperCase() })) === 409);
-  const extra = (await must('POST', '/characterType', admin.token, { name: `SvExtra-${run}` })).id;
-  check('Character types: rename to a taken name (409)', (await st('PUT', '/characterType', admin.token, { id: extra, name: `SvType-${run}` })) === 409);
-  check('Character types: rename unknown (404)', (await st('PUT', '/characterType', admin.token, { id: missingId, name: 'x' })) === 404);
-  const renamed = await http('PUT', '/characterType', admin.token, { id: extra, name: ` SvRenamed-${run} ` });
-  check('Character types: rename (trimmed)', renamed.status === 200 && (await must('GET', `/characterType/${extra}`, admin.token)).name === `SvRenamed-${run}`);
-  check('Character types: a used type cannot be deleted (409)', (await st('DELETE', `/characterType/${typeId}`, admin.token)) === 409
-    && !!(await must('GET', `/character/${goblin.id}`, gm.token)));
-  check('Character types: delete unused (200)', (await st('DELETE', `/characterType/${extra}`, admin.token)) === 200);
-  check('Character types: delete unknown (404)', (await st('DELETE', `/characterType/${missingId}`, admin.token)) === 404);
+  // Each account has its own types; a new account starts with the default ones.
+  const mine = await must('GET', '/characterType/mine', player.token);
+  check('Character types: a new account gets the default types', ['Personnage joueur', 'PNJ', 'Créature'].every((n) => mine.some((x) => x.name === n)),
+    JSON.stringify(mine.map((x) => x.name)));
+  const gmTypes = await must('GET', '/characterType/mine', gm.token);
+  check('Character types: only one\'s own types listed', gmTypes.some((x) => x.id === typeId) && !gmTypes.some((x) => x.id === fTypeId));
+  check('Character types: count of characters using it', gmTypes.find((x) => x.id === typeId)?.characterCount >= 1);
+  check('Character types: any account creates its own (200)', (await st('POST', '/characterType', player.token, { name: `PlayerType-${run}` })) === 200);
+  check('Character types: empty name refused (400)', (await st('POST', '/characterType', gm.token, { name: '  ' })) === 400);
+  check('Character types: duplicate of one\'s own, any case (409)', (await st('POST', '/characterType', gm.token, { name: `svtype-${run}`.toUpperCase() })) === 409);
+  const extra = (await must('POST', '/characterType', gm.token, { name: `SvExtra-${run}` })).id;
+  check('Character types: rename to a taken name (409)', (await st('PUT', '/characterType', gm.token, { id: extra, name: `SvType-${run}` })) === 409);
+  check('Character types: rename unknown (404)', (await st('PUT', '/characterType', gm.token, { id: missingId, name: 'x' })) === 404);
+  const renamed = await http('PUT', '/characterType', gm.token, { id: extra, name: ` SvRenamed-${run} ` });
+  check('Character types: rename (trimmed)', renamed.status === 200 && (await must('GET', `/characterType/${extra}`, gm.token)).name === `SvRenamed-${run}`);
+  check('Character types: another account\'s type is not seen (404)', (await st('GET', `/characterType/${typeId}`, admin.token)) === 404);
+  check('Character types: another account\'s type cannot be renamed (404)', (await st('PUT', '/characterType', admin.token, { id: typeId, name: 'pwned' })) === 404);
+  check('Character types: another account\'s type cannot be deleted (404)', (await st('DELETE', `/characterType/${typeId}?replacementId=${fTypeId}`, admin.token)) === 404);
+  // A campaign uses its world owner's types; the server refuses another account's.
+  const campTypes = await must('GET', `/characterType/campaign/${camp.id}`, player.token);
+  check('Character types: a campaign lists its world owner\'s types (member)', campTypes.some((x) => x.id === typeId) && !campTypes.some((x) => x.id === fTypeId));
+  check('Character types: campaign types refused to a non-member (403)', (await st('GET', `/characterType/campaign/${camp.id}`, admin.token)) === 403);
+  check('Character types: another account\'s type refused for a character (400)',
+    (await st('POST', '/character', gm.token, { name: 'SvWrongType', type: { id: fTypeId }, campaign: { id: camp.id } })) === 400);
+  // Deleting a used type: its characters move to a replacement.
+  const doomed = (await must('POST', '/characterType', gm.token, { name: `SvDoomed-${run}` })).id;
+  const moved = (await must('POST', '/character', gm.token, { name: 'SvMoved', type: { id: doomed }, campaign: { id: camp.id } })).dto;
+  check('Character types: a used type needs a replacement (400)', (await st('DELETE', `/characterType/${doomed}`, gm.token)) === 400);
+  check('Character types: replacement cannot be itself (400)', (await st('DELETE', `/characterType/${doomed}?replacementId=${doomed}`, gm.token)) === 400);
+  check('Character types: replacement must be one\'s own (404)', (await st('DELETE', `/characterType/${doomed}?replacementId=${fTypeId}`, gm.token)) === 404);
+  check('Character types: delete with a replacement (200)', (await st('DELETE', `/characterType/${doomed}?replacementId=${extra}`, gm.token)) === 200);
+  check('Character types: its characters moved, none lost', (await must('GET', `/character/${moved.id}`, gm.token)).type?.id === extra);
+  const unused = (await must('POST', '/characterType', gm.token, { name: `SvTmp-${run}` })).id;
+  check('Character types: delete unused (200)', (await st('DELETE', `/characterType/${unused}`, gm.token)) === 200);
+  check('Character types: delete unknown (404)', (await st('DELETE', `/characterType/${missingId}`, gm.token)) === 404);
 }
 
 // ---------- server messages in the user's language (Accept-Language) ----------
@@ -567,8 +589,8 @@ check('Game systems: restored', (await must('GET', '/gamesystems', player.token)
   const en = await call('POST', '/characterType', 'en', { name: ' ' });
   check('Messages: French by default', fr.status === 400 && fr.data?.message === 'Le nom du type est obligatoire (50 caractères au plus).', JSON.stringify(fr.data));
   check('Messages: error translated for English', en.status === 400 && en.data?.message === 'The type name is required (50 characters at most).', JSON.stringify(en.data));
-  const used = await call('DELETE', `/characterType/${typeId}`, 'en-GB,en;q=0.9');
-  check('Messages: message with a value translated', used.status === 409 && /^This type is used by \d+ character\(s\)/.test(used.data?.message ?? ''), JSON.stringify(used.data));
+  const used = await call('DELETE', `/characterType/${fTypeId}`, 'en-GB,en;q=0.9');
+  check('Messages: refusal translated (used type, no replacement)', used.status === 400 && used.data?.message === 'This type is in use: choose the type that replaces it.', JSON.stringify(used.data));
   const tmp = (await must('POST', '/characterType', admin.token, { name: `SvLang-${run}` })).id;
   const del = await call('DELETE', `/characterType/${tmp}`, 'en');
   check('Messages: success message translated', del.status === 200 && del.data?.message === 'Type deleted.', JSON.stringify(del.data));

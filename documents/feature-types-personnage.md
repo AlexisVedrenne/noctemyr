@@ -84,7 +84,7 @@ Proposition recommandée en premier.
 
 1. **Analyse** : ce document, réponses aux questions. ← ici
 2. **Entité + migration** : `CharacterType.OwnerId` + config EF ; build ; **donner la commande** `cd backend/Noctaris && dotnet ef migrations add AddCharacterTypeOwner` puis `dotnet ef database update` ; attendre que l'utilisateur la lance. Migration 53 dans `CLAUDE.md`.
-3. **Serveur** : conversion au démarrage, portée par compte, droits, unicité, contrôle du type d'un personnage, suppression avec remplacement, types par défaut d'un compte neuf. Messages traduits. Suite d'intégration `character-types.mjs` (+ CI), suites existantes adaptées.
+3. **Serveur** : conversion au démarrage, portée par compte, droits, unicité, contrôle du type d'un personnage, suppression avec remplacement, types par défaut d'un compte neuf. Messages traduits. Vérifications ajoutées à `services.mjs` (rubrique « character types » : portée par compte, unicité, droits, types d'une campagne, remplacement), suites existantes adaptées (types créés par le MJ de la campagne).
 4. **Front** : sélecteur + « Nouveau type », onglet du profil, page admin retirée, filtres du panneau Acteurs, i18n.
 5. **Vérifications** : suites d'intégration, Playwright (propriétaire + MJ invité + joueur), captures, scripts voisins (`f7v`, `sharedv`), conversion testée sur une copie de base avec des types globaux.
 6. **Docs** : `CLAUDE.md`, roadmap, F7-3 marqué corrigé dans l'audit, mémoire.
