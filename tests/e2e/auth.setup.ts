@@ -2,7 +2,7 @@
 // browser session per account, so the specs never go through the login form
 // (the API allows 5 logins per minute per IP).
 import { test as setup } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Api } from './fixtures/api';
 import { API, FRONT, PASSWORD, PSEUDOS, accountsFile, authFile, type Role } from './fixtures/env';
@@ -13,7 +13,21 @@ const ROLE_IDS = {
   Player: '33333333-3333-3333-3333-333333333333',
 };
 
+/** Sessions of a previous run, if they still work on this backend (saves the logins). */
+async function previousSessions(): Promise<boolean> {
+  if (!existsSync(accountsFile) || !(Object.keys(PSEUDOS) as Role[]).every((r) => existsSync(authFile(r)))) return false;
+  const saved = JSON.parse(readFileSync(accountsFile, 'utf-8')) as { api: string; front: string; accounts: Record<Role, Account> };
+  if (saved.api !== API || saved.front !== FRONT) return false;
+  for (const role of Object.keys(PSEUDOS) as Role[]) {
+    const me = await new Api(saved.accounts[role].token).call<{ id?: string }>('GET', '/user/profile');
+    if (me.status !== 200 || me.data?.id !== saved.accounts[role].id) return false;
+  }
+  return true;
+}
+
 setup('test accounts and sessions', async () => {
+  if (await previousSessions()) return;
+
   // Empty database: the first account becomes SuperAdmin. Otherwise 403, and the
   // existing `admin` (integration tests, same password) is used.
   const boot = await new Api().call('POST', '/auth/bootstrap', {
@@ -45,5 +59,5 @@ setup('test accounts and sessions', async () => {
       origins: [{ origin: new URL(FRONT).origin, localStorage: [{ name: 'noctaris-session', value }] }],
     }));
   }
-  writeFileSync(accountsFile, JSON.stringify({ api: API, accounts }, null, 2));
+  writeFileSync(accountsFile, JSON.stringify({ api: API, front: FRONT, accounts }, null, 2));
 });

@@ -18,6 +18,7 @@ export default defineConfig({
     baseURL: FRONT,
     viewport: VIEWPORT,
     locale: LOCALE,
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

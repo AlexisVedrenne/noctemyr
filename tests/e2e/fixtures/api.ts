@@ -40,6 +40,20 @@ export class Api {
     return r.data;
   }
 
+  /** Uploads a file into a media folder (multipart, like the media explorer). */
+  async upload(folderId: string, name: string, bytes: Buffer, type = 'image/png'): Promise<{ id: string }> {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(bytes)], { type }), name);
+    form.append('folderId', folderId);
+    const res = await fetch(`${API}/media/upload`, {
+      method: 'POST',
+      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+      body: form,
+    });
+    if (res.status >= 300) throw new Error(`upload ${name} -> ${res.status} ${await res.text()}`);
+    return res.json() as Promise<{ id: string }>;
+  }
+
   static async login(pseudo: string, password: string): Promise<{ token: string; user: { id: string } & Record<string, unknown> }> {
     return new Api().must('POST', '/auth/login', { pseudo, password });
   }
