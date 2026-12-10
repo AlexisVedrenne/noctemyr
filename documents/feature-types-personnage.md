@@ -48,18 +48,18 @@ CharacterType
 | `Entities/CharacterType` + `NoctarisContext` | `OwnerId` + `Owner`, FK vers `User`, index (OwnerId, nom) |
 | Conversion des données existantes | Q5 |
 | `CharacterTypeRepository` | types d'un compte ; types d'une campagne ; unicité par compte |
-| `CharacterTypeService` / `Controller` | `GET mine` ; `GET campaign/{id}` (membre) ; créer / renommer / supprimer **ses** types (tout compte, 403 sur le type d'un autre) ; suppression avec remplacement (Q4) ; plus rien de réservé au SuperAdmin |
+| `CharacterTypeService` / `Controller` | `GET mine` ; `GET campaign/{id}` (membre) ; créer / renommer / supprimer **ses** types (tout compte, **404** sur le type d'un autre) ; suppression avec remplacement (Q4) ; plus rien de réservé au SuperAdmin |
 | Création d'un compte (`AuthService` : bootstrap, inscription, invitation) | types par défaut (Q3) |
 | `CharacterService` | type accepté seulement s'il est un type de la campagne ou le type actuel |
 | `CharacterTypeDto` | + `ownerId` |
 | `Localization/MessageTranslator.cs` | nouveaux messages |
-| `stores/characterType.ts` | `fetchMine`, `fetchForCampaign(campaignId)`, `create`, `rename`, `delete(id, replacementId)` |
-| `CharacterForm` / `CharacterGeneralTab` | types de la campagne + type actuel ; « + Nouveau type » dans la liste (création sans quitter la fenêtre, propriétaire de l'univers seulement, Q1) |
+| `stores/characterType.ts` | `load` (mes types), `fetchForCampaign(campaignId)`, `createType`, `renameType`, `removeType(id, replacementId)` |
+| `CharacterForm` / `CharacterGeneralTab` → `CharacterTypeSelect.vue` | types de la campagne + type actuel ; pour le propriétaire de l'univers : nom + Entrée = nouveau type, crayon / corbeille sur chaque type (`CharacterTypeRenameDialog`, `CharacterTypeDeleteDialog`) |
 | `GameActorsPanel` | filtres sur les types présents dans la liste |
-| Gestion de ses types | onglet « Types de personnage » dans `ProfileDialog` (renommer, supprimer avec remplacement, nombre de personnages) |
-| `pages/admin/CharacterTypesPage.vue` | supprimée (onglet admin retiré) |
+| Gestion de ses types | ~~onglet du profil~~ : fait puis retiré à la demande de l'utilisateur ; tout se gère dans la liste du sélecteur |
+| `pages/admin/CharacterTypesPage.vue` | supprimée (tuile admin retirée) |
 | i18n FR / EN | toutes les chaînes |
-| Tests | suite d'intégration `character-types.mjs` (portée, unicité par compte, droits, remplacement, conversion, types par défaut) + adaptation des suites existantes + script Playwright |
+| Tests | vérifications dans `services.mjs` (portée, unicité par compte, droits, types d'une campagne, remplacement, types par défaut) + suites existantes adaptées + conversion testée à la main + script Playwright `typesv` |
 
 ## 5. Questions
 

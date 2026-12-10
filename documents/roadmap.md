@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 10 déc. 2026 (audit UX de la partie F1–F14 terminé, synchro météo des niveaux, générateur de jeton, faille d'écriture des médias, collisions jetons / murs revues, personnages partagés entre campagnes faits)
+> Document vivant. Dernière mise à jour : 10 déc. 2026 (audit UX de la partie F1–F14 terminé, synchro météo des niveaux, générateur de jeton, faille d'écriture des médias, collisions jetons / murs revues, personnages partagés entre campagnes, types de personnage par compte)
 
 ---
 
@@ -64,9 +64,9 @@ World
 | **Sécurité** | Audits API + front (`documents/audit/`) : tous findings corrigés. **Revue nov. 2026** : hub SignalR (appartenance, groupes `:gm`/`:players`, journal privé et épingles cachées jamais envoyés aux joueurs), contrôle d'accès sur tous les contrôleurs de contenu via `ICampaignAccessService`, endpoint debug anonyme supprimé, refus en 403 (plus de déconnexion sur refus) |
 | **Dépendances (nov. 2026)** | NuGet patchés dans les majeures (.NET 10.0.15, EF, AutoMapper 16.3, ImageSharp 3.2…), npm audit fix (quasar 2.35, dompurify, vue, axios), deps parasites retirées, un seul lockfile (npm), Docker node 22. **0 vulnérabilité en prod** ; 23 restantes côté outils de build (majeures) |
 | **Refactor GamePage (nov. 2026)** | 2 339 → ~1 040 lignes en 14 étapes : 6 composants + 9 composables extraits (voir `documents/refactor-gamepage.md`). 4 bugs trouvés au passage corrigés |
-| **Tests** | 4 suites d'intégration API + SignalR (`tests/integration/`, base vide requise) : access-control 148, token-sheet 42, snapshot-cache 10, services 293 vérifications. Scripts navigateur Playwright par fonctionnalité (`f4v` → `f14v`, `syncv`, `stampv`, `wallv`…) hors dépôt pour l'instant |
+| **Tests** | 5 suites d'intégration API + SignalR (`tests/integration/`, base vide requise) : access-control 148, token-sheet 42, snapshot-cache 10, services 304, shared-characters 55 vérifications. Scripts navigateur Playwright par fonctionnalité (`f4v` → `f14v`, `syncv`, `stampv`, `wallv`, `sharedv`, `typesv`…) hors dépôt pour l'instant |
 | **Audit UX de la partie (déc. 2026)** | F1 → F14 analysés (MJ + joueur en parallèle, Playwright) puis corrigés : `documents/audit/audit-ux-game.md`. Rejeu complet F4–F14 : 268 / 268 |
-| **Après l'audit (déc. 2026)** | Météo / jour-nuit communs aux niveaux d'une carte (migration 51 `AddMapLevelSync`), générateur d'image de jeton (`TokenStampDialog`), droits d'écriture des médias (faille fermée), jetons qui ne restent plus coincés contre un mur + marge de collision de 15 % |
+| **Après l'audit (déc. 2026)** | Météo / jour-nuit communs aux niveaux d'une carte (migration 51 `AddMapLevelSync`), générateur d'image de jeton (`TokenStampDialog`), droits d'écriture des médias (faille fermée), jetons qui ne restent plus coincés contre un mur + marge de collision (0,45), personnages partagés entre les campagnes d'un univers (migration 52, synchro par campagne), types de personnage par compte (migration 53) |
 | **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
 | **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
@@ -139,7 +139,7 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
 - [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
 - [ ] Réduction des 159 warnings nullable C#
-- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 4 suites d'intégration) — reste le test navigateur
+- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration) — reste le test navigateur
 - [ ] Ajouter le test navigateur Playwright au dépôt
 - [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux
 - [ ] Dépendances de build en retard de majeure (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`) ; `typescript-eslint` figé en 8.46.1 (faux positifs en 8.72)
