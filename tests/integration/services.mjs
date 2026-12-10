@@ -845,6 +845,27 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/campaign/${none.id}`, gm.token);
 }
 
+// ---------- world list: lore and timeline counts, as each reader sees them ----------
+{
+  const cw = await must('POST', '/world', gm.token, { name: P('cw'), description: 'd', owner: { id: gm.user.id } });
+  const cc = await must('POST', '/campaign', gm.token, { name: P('cc'), description: 'd', world: { id: cw.id }, worldId: cw.id, tags: '', gameSystemKey: 'simple-jdr' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: cc.id, idPlayer: player.user.id, role: 'Player' });
+  const lore = (title, isPublic) => must('POST', `/world/${cw.id}/lore`, gm.token, { title, content: '', isPublic, tags: [], order: 0 });
+  const evt = (title, isPublic) => must('POST', `/world/${cw.id}/timeline`, gm.token, { fictiveDate: 'An 1', sortOrder: 0, title, description: '', isPublic });
+  await lore('Public', true); await lore('Secret', false); await lore('Autre', true);
+  await evt('Public', true); await evt('Secret', false);
+  const listed = async (who, kind) => (await must('GET', '/world/all', who.token))[kind].find((w) => w.id === cw.id);
+  const own = await listed(gm, 'owned');
+  check('World list: the owner counts every article and event', own?.loreCount === 3 && own?.eventCount === 2, JSON.stringify(own && { l: own.loreCount, e: own.eventCount }));
+  const sharedCamp = (await must('GET', '/campaign/all', player.token)).shared.find((c) => c.id === cc.id);
+  check('Campaign list: a shared table names its world owner (no email)', sharedCamp?.world?.owner?.pseudo === P('gm') && !('email' in (sharedCamp?.world?.owner ?? {})));
+  const shared = await listed(player, 'shared');
+  check('World list: a player counts the public ones only', shared?.loreCount === 2 && shared?.eventCount === 1, JSON.stringify(shared && { l: shared.loreCount, e: shared.eventCount }));
+  const empty = (await must('GET', '/world/all', admin.token)).owned.find((w) => w.id === fWorld.id);
+  check('World list: a world without lore counts 0', empty?.loreCount === 0 && empty?.eventCount === 0);
+  await must('DELETE', `/world/${cw.id}`, gm.token);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);

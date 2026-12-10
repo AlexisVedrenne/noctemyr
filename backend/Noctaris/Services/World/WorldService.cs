@@ -3,6 +3,8 @@ using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
+using Noctaris.Repositories.LoreRepo;
+using Noctaris.Repositories.TimelineRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.WorldRepo;
 
@@ -13,12 +15,17 @@ namespace Noctaris.Services.WorldService
         private readonly IMapper _mapper;
         private readonly IWorldRepository _worldRepository;
         private readonly IUserRepository _userRepository;
+        private readonly ILoreRepository _loreRepository;
+        private readonly ITimelineRepository _timelineRepository;
 
-        public WorldService(IWorldRepository worldRepository,IUserRepository userRepository,IMapper mapper)
+        public WorldService(IWorldRepository worldRepository, IUserRepository userRepository, IMapper mapper,
+            ILoreRepository loreRepository, ITimelineRepository timelineRepository)
         {
             _mapper = mapper;
             _worldRepository = worldRepository;
             _userRepository = userRepository;
+            _loreRepository = loreRepository;
+            _timelineRepository = timelineRepository;
         }
 
         public async Task<WorldDto> FetchWorldById(Guid id, Guid userId)
@@ -64,9 +71,25 @@ namespace Noctaris.Services.WorldService
         {
             var worlds = await _worldRepository.FetchAllByIdUserAsync(id);
             var sharedWorld = await _worldRepository.FetchAllSharedByIdUserAsync(id);
-            var data = new { owned = _mapper.Map<ICollection<WorldDto>>(worlds), shared = _mapper.Map<ICollection<WorldDto>>(sharedWorld) };
+            var owned = _mapper.Map<ICollection<WorldDto>>(worlds);
+            var shared = _mapper.Map<ICollection<WorldDto>>(sharedWorld);
+            // The home page shows how much each world holds, as its reader sees it:
+            // everything for its owner, public entries (and their own drafts) for the others.
+            await FillCountsAsync(owned, null);
+            await FillCountsAsync(shared, id);
+            return new { owned, shared };
+        }
 
-            return data;
+        private async Task FillCountsAsync(ICollection<WorldDto> worlds, Guid? reader)
+        {
+            var ids = worlds.Select(w => w.Id).ToList();
+            var lore = await _loreRepository.CountByWorldsAsync(ids, reader);
+            var events = await _timelineRepository.CountByWorldsAsync(ids, publicOnly: reader.HasValue);
+            foreach (var w in worlds)
+            {
+                w.LoreCount = lore.GetValueOrDefault(w.Id);
+                w.EventCount = events.GetValueOrDefault(w.Id);
+            }
         }
         public async Task UpdateWorld(WorldDto worldDto, Guid userId)
         {

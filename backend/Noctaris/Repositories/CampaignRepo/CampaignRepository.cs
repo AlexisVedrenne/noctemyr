@@ -63,8 +63,10 @@ namespace Noctaris.Repositories.CampaignRepo
 
         public async Task<ICollection<Campaign>> FetchAllSharedByIdUserAsync(Guid userId)
         {
+            // The world's owner runs the table: the home page names them ("GM: pseudo", OwnerDto only).
             var campaigns = await _context.Campaigns
                 .Include(c => c.World)
+                    .ThenInclude(w => w.Owner)
                 .Include(c => c.Maps)
                 .Include(c => c.CampaignUserRoles)
                     .ThenInclude(r => r.User)

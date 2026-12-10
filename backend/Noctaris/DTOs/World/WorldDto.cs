@@ -20,6 +20,12 @@ namespace Noctaris.DTOs.World
         public ICollection<CampaignDto>? Campaigns { get; set; }
         [JsonPropertyName("cover")]
         public MediaFileDto? Cover { get; set; }
+        /// <summary>World-level lore articles the reader can see (filled in the list only).</summary>
+        [JsonPropertyName("loreCount")]
+        public int? LoreCount { get; set; }
+        /// <summary>Timeline events the reader can see (filled in the list only).</summary>
+        [JsonPropertyName("eventCount")]
+        public int? EventCount { get; set; }
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; }
         [JsonPropertyName("createdAt")]

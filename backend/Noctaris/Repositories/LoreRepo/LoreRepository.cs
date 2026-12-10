@@ -24,6 +24,17 @@ namespace Noctaris.Repositories.LoreRepo
             return await query.OrderBy(a => a.Order).ThenBy(a => a.CreatedAt).ToListAsync();
         }
 
+        public async Task<Dictionary<Guid, int>> CountByWorldsAsync(ICollection<Guid> worldIds, Guid? visibleTo = null)
+        {
+            if (worldIds.Count == 0) return new Dictionary<Guid, int>();
+            var query = _context.LoreArticles.Where(a => worldIds.Contains(a.WorldId) && a.CharacterId == null);
+            if (visibleTo.HasValue)
+                query = query.Where(a => a.IsPublic || a.AuthorId == visibleTo);
+            return await query.GroupBy(a => a.WorldId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+        }
+
         public async Task<ICollection<LoreArticle>> FetchByCharacterAsync(Guid characterId, Guid? visibleTo = null)
         {
             var query = _context.LoreArticles
