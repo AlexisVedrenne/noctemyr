@@ -326,6 +326,7 @@ Fonctionnalité par fonctionnalité (F1 → F14), MJ + joueur testés en parall�
 - **Fiche jamais enregistrée** : `SheetData` null = valeurs par défaut du système (`IGameSystem.DefaultSheet()` côté serveur, `parseSheet('')` côté front), jamais 0/0.
 - **Identité d'un joueur diffusée** : toujours `OwnerDto` (id, pseudo, prénom, nom, image), jamais `UserDto` (email, rôles) dans un DTO envoyé aux membres (`CharacterDto.Owner`, `CharacterTokenDto.Owner`).
 - **SignalR omet les `null`** (`WhenWritingNull`) : une mise à jour fusionnée côté client doit remettre à `null` les champs absents qui peuvent être vidés (`mergeCharacter` dans `useRealtimeCampaign`).
+- **Direction « Le Seuil » (déc. 2026)** — nouvelle page d'accueil immersive validée sur maquette (`documents/maquettes/accueil-v3.html`) : scène animée plein écran de la dernière table, pellicule des tables, onglets Je mène / Je joue, musique générative et sons. Règles de design, de mouvement, de **performance (obligatoires)** et de son : `documents/design/direction-le-seuil.md`. Pas encore codée dans l'appli ; ambiances par campagne et extension au reste de l'appli en discussion.
 - **Menus dans un dialog `seamless`** (panneau latéral, fiche) : Quasar 2.35 ancre ses menus en CSS natif (Chromium) et monte ceux d'un dialog `seamless` dans `<body>` ; l'ancre est refusée dans une boîte `fixed`. Règle globale `game.css` : `.q-dialog--seamless .q-dialog__inner { position: absolute }` (même boîte).
 
 ---
