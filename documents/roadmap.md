@@ -92,7 +92,7 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : scène animée de la dernière table, pellicule des tables, onglets Je mène / Je joue, musique générative, sons). Règles : `documents/design/direction-le-seuil.md`. Plan et avancement : `documents/feature-le-seuil.md`. Décisions de l'utilisateur : « Le Seuil » sur toute l'appli hors partie (thème sombre uniquement) ; **catalogue d'ambiances** (décor animé + musique + sons) choisi à la création de la campagne, présélection par le système de jeu, image de couverture par-dessus ; 8 ambiances de départ.
 
 - [x] **1. Socle visuel** — `css/seuil.css` sous `body.seuil`, polices locales New Rocker + IBM Plex Mono, rail de navigation de 80 px (`07101d1`). La maquette elle-même n'est pas encore appliquée.
-- [ ] **2. Moteur de son** (Web Audio de la maquette, branché sur `useLocalAudioMix`) + bouton son
+- [x] **2. Moteur de son** (Web Audio de la maquette, branché sur `useLocalAudioMix`) + bouton son dans le rail ; l'accueil joue l'ambiance de la dernière table (`d6599c1`)
 - [ ] **3. Ambiances** — `Campaign.AmbianceKey` (migration `AddCampaignAmbiance`), catalogue, décors animés, choix à la création et dans les paramètres
 - [ ] **4. Nouvel accueil** — scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers, recherche
 - [ ] **5. Le Seuil** (écran d'entrée), réglage « Animations réduites », tests e2e de l'accueil
