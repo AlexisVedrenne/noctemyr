@@ -93,8 +93,8 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 
 - [x] **1. Socle visuel** — `css/seuil.css` sous `body.seuil`, polices locales New Rocker + IBM Plex Mono, rail de navigation de 80 px (`07101d1`). La maquette elle-même n'est pas encore appliquée.
 - [x] **2. Moteur de son** (Web Audio de la maquette, branché sur `useLocalAudioMix`) + bouton son dans le rail ; l'accueil joue l'ambiance de la dernière table (`d6599c1`)
-- [ ] **3. Ambiances** — `Campaign.AmbianceKey` (migration `AddCampaignAmbiance`), catalogue, décors animés, choix à la création et dans les paramètres
-- [ ] **4. Nouvel accueil** — scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers, recherche
+- [x] **3. Ambiances** — `Campaign.AmbianceKey` (migration 54 `AddCampaignAmbiance`), catalogue de 8 ambiances (décors animés + modes musicaux), choix à la création et dans les paramètres (`78bd406`, `0d941d5`)
+- [ ] **4. Nouvel accueil** — **la maquette elle-même** : scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers, recherche
 - [ ] **5. Le Seuil** (écran d'entrée), réglage « Animations réduites », tests e2e de l'accueil
 - [ ] **6. Pages une par une** — connexion, rejoindre une campagne, univers, campagnes, personnages, profil, administration, fenêtres
 - [ ] **7. Nettoyage** — ancienne identité (« Arcane Studio ») retirée, `design-system.md` remplacé
@@ -152,6 +152,7 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
 - [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
+- [ ] **À vérifier** : `CampaignForm` en mode édition envoie un DTO sans `tags` ni `isPublic` → `UpdateCampaign` les remettrait à vide / faux (vu en déc. 2026 pendant l'étape 3 de « Le Seuil »)
 - [ ] Réduction des 159 warnings nullable C#
 - [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé)
 - [ ] Tests navigateur : porter les lots 2 (carte : `f4v`, `f5v`, murs, `f6v`, `syncv`) et 3 (partie : `f9v` → `f14v`) — `documents/feature-tests-e2e.md` ; socle et personnages faits, en pause pendant « Le Seuil »
