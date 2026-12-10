@@ -8,6 +8,7 @@ import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { campaignParams } from 'src/utils/campaignContext';
 
 /**
  * Which inventory: a character's, or one token's own (`tokenId`) when the character's tokens do not
@@ -32,7 +33,8 @@ export function inventoryKey(ref: InventoryRef): string {
 }
 
 const keyOfItem = (item: InventoryItemDto) => (item.tokenId ? `t:${item.tokenId}` : item.characterId);
-const params = (ref: InventoryRef) => (ref.tokenId ? { tokenId: ref.tokenId } : undefined);
+// The campaign being played goes along: a shared character's inventory depends on it.
+const params = (ref: InventoryRef) => ({ ...campaignParams(ref.characterId), ...(ref.tokenId ? { tokenId: ref.tokenId } : {}) });
 
 export const InventoryStore = defineStore('inventory', {
   state: () => ({
@@ -68,7 +70,7 @@ export const InventoryStore = defineStore('inventory', {
     /** Saves an item; a failure is shown and the inventory reloaded. */
     async updateItem(ref: InventoryRef, itemId: string, dto: CreateInventoryItemDto): Promise<boolean> {
       try {
-        const { data } = await api.put<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory/${itemId}`, dto);
+        const { data } = await api.put<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory/${itemId}`, dto, { params: campaignParams(ref.characterId) });
         this.upsert(data.item);
         return true;
       } catch (error: unknown) {
@@ -80,7 +82,7 @@ export const InventoryStore = defineStore('inventory', {
 
     async deleteItem(ref: InventoryRef, itemId: string): Promise<boolean> {
       try {
-        await api.delete(`character/${ref.characterId}/inventory/${itemId}`);
+        await api.delete(`character/${ref.characterId}/inventory/${itemId}`, { params: campaignParams(ref.characterId) });
         this.removeEverywhere(itemId);
         notify.doneNotify(t('notify.inventory.deleted'));
         return true;
@@ -109,7 +111,7 @@ export const InventoryStore = defineStore('inventory', {
      */
     async giveItem(ref: InventoryRef, itemId: string, dto: GiveInventoryItemDto, target: InventoryRef): Promise<boolean> {
       try {
-        await api.post(`character/${ref.characterId}/inventory/${itemId}/give`, dto);
+        await api.post(`character/${ref.characterId}/inventory/${itemId}/give`, dto, { params: campaignParams(ref.characterId) });
         notify.doneNotify(t('notify.inventory.given'));
         return true;
       } catch (error: unknown) {

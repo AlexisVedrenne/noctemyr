@@ -1,6 +1,7 @@
 import { api } from 'src/boot/axios';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
+import { campaignParams } from 'src/utils/campaignContext';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { SheetUpdateResultDto } from 'src/interfaces/api/gameSystemDto';
 import type { CombatTarget } from '../combatTypes';
@@ -63,7 +64,8 @@ export function applySheetUpdate(res: SheetUpdateResultDto): void {
 
 /** Patch a sheet. Returns the full new sheet JSON (or null if the server sent none). */
 export async function saveSheet(ref: SheetRef, patch: Record<string, unknown>): Promise<string | null> {
-  const params = ref.tokenId ? { tokenId: ref.tokenId } : undefined;
+  // The campaign being played: a shared character's sheet depends on it.
+  const params = { ...campaignParams(ref.characterId), ...(ref.tokenId ? { tokenId: ref.tokenId } : {}) };
   const res = await api.put<SheetUpdateResultDto>(`/character/${ref.characterId}/sheet`, patch, { params });
   applySheetUpdate(res.data);
   return res.data.sheetData ?? null;

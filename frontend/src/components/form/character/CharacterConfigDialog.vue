@@ -21,6 +21,24 @@
         <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" :aria-label="t('common.close')" @click="onDialogCancel" />
       </div>
 
+      <!-- Shared across campaigns: where else it is, and whether this campaign follows the others -->
+      <div v-if="otherCampaigns.length" class="shared-banner">
+        <q-icon name="mdi-link-variant" size="18px" class="shared-icon" />
+        <div class="shared-text">
+          <div class="shared-title">{{ t('character.configDialog.shared.with', { campaigns: otherCampaigns.join(', ') }) }}</div>
+          <div class="shared-hint">{{ synced ? t('character.configDialog.shared.hintOn') : t('character.configDialog.shared.hintOff') }}</div>
+        </div>
+        <q-toggle
+          v-if="isMJ && !isOrigin"
+          :model-value="synced"
+          :disable="syncing || loading"
+          :label="t('character.configDialog.shared.syncToggle')"
+          color="primary"
+          dense
+          class="shared-toggle"
+          @update:model-value="onToggleSync"
+        />
+      </div>
       <div class="dialog-body">
         <q-tabs
           v-model="tab"
@@ -152,6 +170,51 @@ const sheetOpen = ref(false);
 // True while the "sync the sheets" confirmation is open (it keeps Escape for itself).
 const confirming = ref(false);
 const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster');
+// ── Shared across the campaigns of the world ──
+const otherCampaigns = computed(() =>
+  (props.character.campaigns ?? []).filter((c) => c.id !== campaignStore.currentCampaignId).map((c) => c.name),
+);
+const isOrigin = computed(() =>
+  (props.character.campaigns ?? []).some((c) => c.isOrigin && c.id === campaignStore.currentCampaignId),
+);
+const synced = ref(props.character.isSynced !== false);
+const syncing = ref(false);
+/**
+ * Off: this campaign keeps its own copy (sheet, inventory, look, vision, light), nothing is lost.
+ * Back on: that copy is dropped, so it asks first. The form then shows the version now used.
+ */
+function onToggleSync(value: boolean) {
+  if (value) {
+    confirming.value = true;
+    dialog.showDialog(
+      t('character.configDialog.shared.resyncTitle'),
+      t('character.configDialog.shared.resyncMsg'),
+      t('character.configDialog.shared.resyncOk'),
+      () => { confirming.value = false; void applySync(true); },
+      undefined,
+      t('common.cancel'),
+      () => { confirming.value = false; },
+    );
+    return;
+  }
+  void applySync(false);
+}
+async function applySync(value: boolean) {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  error.value = '';
+  syncing.value = true;
+  try {
+    const dto = await characterStore.setSync(props.character.id, campaignId, value);
+    synced.value = dto.isSynced !== false;
+    form.value = formFromCharacter(dto);
+    inventoryStore.forgetCharacter(props.character.id);
+  } catch (e: unknown) {
+    error.value = apiErrorMessage(e);
+  } finally {
+    syncing.value = false;
+  }
+}
 const currentUserId = computed(() => session.getUser()?.id ?? null);
 
 // ── Media folders of the character (portrait / token pickers, wardrobe folder) ──
@@ -405,4 +468,20 @@ async function save() {
   font-size: 13px;
   flex-shrink: 0;
 }
+/* Shared character banner */
+.shared-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  background: rgba(99, 102, 241, 0.10);
+}
+.shared-icon { color: #A78BFA; flex-shrink: 0; }
+.shared-text { flex: 1; min-width: 0; }
+.shared-title { font-size: 13px; color: #EEF2FF; }
+.shared-hint { font-size: 12px; color: rgba(199, 210, 254, 0.75); margin-top: 2px; }
+.shared-toggle { flex-shrink: 0; font-size: 12px; color: #EEF2FF; }
 </style>

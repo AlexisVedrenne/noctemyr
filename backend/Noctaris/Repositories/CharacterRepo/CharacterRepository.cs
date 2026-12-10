@@ -157,8 +157,10 @@ namespace Noctaris.Repositories.CharacterRepo
 
         public async Task<Character?> FetchCharacterByIdAsync(Guid id)
         {
+            // Type included: a DTO built from it (sync switch, lookup) must not lose the character's type.
             return await _context.Characters.Include(c=>c.Owner)
                                           .Include(c=>c.Campaign)
+                                          .Include(c=>c.Type)
                                         .SingleOrDefaultAsync(c => c.Id == id);
 
         }

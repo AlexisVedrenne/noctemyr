@@ -34,6 +34,11 @@
       <span v-if="character.type?.name" class="badge-type">
         {{ character.type.name }}
       </span>
+      <span v-if="shared" class="badge-shared">
+        <q-icon :name="character.isSynced === false ? 'mdi-link-variant-off' : 'mdi-link-variant'" size="10px" />
+        {{ t('game.actorRow.badgeShared') }}
+        <q-tooltip>{{ sharedTooltip }}</q-tooltip>
+      </span>
     </div>
 
     <!-- Actions (always visible, named) -->
@@ -52,9 +57,25 @@
         <q-icon name="mdi-cog-outline" size="14px" />
         <q-tooltip>{{ t('character.item.configure') }}</q-tooltip>
       </button>
-      <button type="button" class="action-btn action-btn--danger" :aria-label="t('character.item.delete')" @click="onDelete">
+      <button
+        v-if="canDelete"
+        type="button"
+        class="action-btn action-btn--danger"
+        :aria-label="deleteLabel"
+        @click="onDelete"
+      >
         <q-icon name="mdi-delete-outline" size="14px" />
-        <q-tooltip>{{ t('character.item.delete') }}</q-tooltip>
+        <q-tooltip>{{ deleteLabel }}</q-tooltip>
+      </button>
+      <button
+        v-else
+        type="button"
+        class="action-btn action-btn--danger"
+        :aria-label="t('game.actorRow.actionRemoveFromCampaign')"
+        @click="onRemoveFromCampaign"
+      >
+        <q-icon name="mdi-link-variant-remove" size="14px" />
+        <q-tooltip>{{ t('game.actorRow.actionRemoveFromCampaign') }}</q-tooltip>
       </button>
     </div>
 
@@ -85,9 +106,13 @@
           {{ t('game.actorRow.actionRemoveFolder') }}
         </button>
         <div class="ctx-divider" />
-        <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onDelete">
+        <button v-if="shared" v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onRemoveFromCampaign">
+          <q-icon name="mdi-link-variant-remove" size="14px" />
+          {{ t('game.actorRow.actionRemoveFromCampaign') }}
+        </button>
+        <button v-if="canDelete" v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onDelete">
           <q-icon name="mdi-delete-outline" size="14px" />
-          {{ t('character.item.delete') }}
+          {{ deleteLabel }}
         </button>
       </div>
     </q-menu>
@@ -124,6 +149,22 @@ const tokensOnStage = computed(() => {
   return tokenStore.getTokensByStage(currentStage.value.id).filter((tk) => tk.character?.id === props.character.id).length;
 });
 const isOnStage = computed(() => tokensOnStage.value > 0);
+// ── Shared across the campaigns of the world ──
+const campaigns = computed(() => props.character.campaigns ?? []);
+const shared = computed(() => campaigns.value.length > 1);
+const otherCampaigns = computed(() =>
+  campaigns.value.filter((c) => c.id !== campaignStore.currentCampaignId).map((c) => c.name),
+);
+// Deleting everywhere is for the GM of its origin campaign; elsewhere it is only taken out.
+const isOrigin = computed(() =>
+  !shared.value || campaigns.value.some((c) => c.isOrigin && c.id === campaignStore.currentCampaignId),
+);
+const canDelete = computed(() => isOrigin.value);
+const deleteLabel = computed(() => (shared.value ? t('game.actorRow.actionDeleteEverywhere') : t('character.item.delete')));
+const sharedTooltip = computed(() => {
+  const where = t('game.actorRow.sharedWith', { campaigns: otherCampaigns.value.join(', ') });
+  return props.character.isSynced === false ? `${where} · ${t('game.actorRow.unsynced')}` : where;
+});
 // A character whose tokens each have their own sheet (goblins) can be placed again and again.
 const ownSheets = computed(() => props.character.tokensShareSheet === false);
 const canSpawn = computed(() => !!currentStage.value && (!isOnStage.value || ownSheets.value));
@@ -160,19 +201,37 @@ async function removeFromFolder() {
   if (campaignId) await characterStore.moveToFolder(props.character, null, campaignId);
 }
 
+function onRemoveFromCampaign() {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  Dialog.create({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('game.actorRow.removeTitle'),
+      message: t('game.actorRow.removeMsg', { name: props.character.name, campaigns: otherCampaigns.value.join(', ') }),
+      confirmLabel: t('game.actorRow.removeBtn'),
+      consequences: [t('game.actorRow.removeTokens'), t('game.actorRow.removeEncounters')],
+    },
+  }).onOk(() => {
+    void characterStore.removeFromCampaign(props.character.id, campaignId);
+  });
+}
 function onDelete() {
   const player = props.character.owner?.pseudo;
+  const allCampaigns = campaigns.value.map((c) => c.name).join(', ');
   Dialog.create({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('character.item.deleteTitle'),
-      message: player
-        ? t('character.item.deleteMsgPlayer', { name: props.character.name, player })
-        : t('character.item.deleteMsg', { name: props.character.name }),
+      message: shared.value
+        ? t('game.actorRow.deleteEverywhereMsg', { name: props.character.name, campaigns: allCampaigns })
+        : player
+          ? t('character.item.deleteMsgPlayer', { name: props.character.name, player })
+          : t('character.item.deleteMsg', { name: props.character.name }),
       confirmLabel: t('character.item.deleteBtn'),
       consequences: [t('character.item.deleteTokens'), t('character.item.deleteSheet'), t('character.item.deleteImages')],
-      // A player's character: the name is typed to confirm.
-      confirmName: player ? props.character.name : '',
+      // A player's character, or one shared by several campaigns: the name is typed to confirm.
+      confirmName: player || shared.value ? props.character.name : '',
     },
   }).onOk(() => {
     void characterStore.deleteCharacter(props.character.id, campaignStore.currentCampaignId as string);
@@ -250,6 +309,19 @@ function onDelete() {
   padding: 1px 5px;
 }
 
+.badge-shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: #FDE68A;
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(245, 158, 11, 0.30);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
 .badge-type {
   display: inline-flex;
   align-items: center;

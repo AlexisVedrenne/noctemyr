@@ -48,8 +48,27 @@ export const CharacterDtoSchema = z.object({
   tokensShareSheet: z.boolean().nullable().optional(),
   // false = each token has its own inventory (the character's is the template).
   tokensShareInventory: z.boolean().nullable().optional(),
+  // Shared character: false = this campaign turned the sync off (own sheet, look, vision, light, inventory).
+  isSynced: z.boolean().nullable().optional(),
+  // Every campaign it takes part in, origin first. More than one = shared across campaigns.
+  campaigns: z.array(z.object({ id: z.string(), name: z.string(), isOrigin: z.boolean() })).nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),
 });
 
 export type CharacterDto = z.infer<typeof CharacterDtoSchema>;
+export type CharacterCampaignDto = NonNullable<CharacterDto['campaigns']>[number];
+
+/** A character of the world that a GM may add to one of their campaigns. */
+export interface AvailableCharacterDto {
+  id: string;
+  name: string;
+  type?: { id: string; name: string } | null;
+  mediaFileId?: string | null;
+  tokenMediaFileId?: string | null;
+  owner?: { id: string; pseudo: string } | null;
+  campaigns: CharacterCampaignDto[];
+  sameGameSystem: boolean;
+  gameSystemKey: string;
+  ownerIsMember: boolean;
+}

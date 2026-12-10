@@ -134,7 +134,13 @@ namespace Noctaris.Services.CharacterService
         public async Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id)
         {
             var characters = await _characterRepository.FetchAllByIdUserAsync(id);
-            return _mapper.Map<ICollection<CharacterDto>>(characters);
+            var dtos = _mapper.Map<List<CharacterDto>>(characters);
+            // A shared character is listed once, with every campaign it takes part in.
+            var campaigns = await _characterRepository.FetchCampaignsOfAsync(dtos.Select(d => d.Id));
+            foreach (var dto in dtos)
+                if (campaigns.TryGetValue(dto.Id, out var of))
+                    dto.Campaigns = of.Select(c => new CharacterCampaignDto { Id = c.Id, Name = c.Name, IsOrigin = c.IsOrigin }).ToList();
+            return dtos;
         }
         public async Task UpdateCharacter(CharacterDto characterDto, Guid campaignId, string originClientId)
         {

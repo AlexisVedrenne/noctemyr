@@ -89,7 +89,7 @@
             <div class="char-body">
               <div class="char-name">{{ character.name }}</div>
               <div class="char-type">{{ character.type?.name }}</div>
-              <div class="char-campaign">{{ character.campaign?.name }}</div>
+              <div class="char-campaign">{{ campaignNames(character) }}</div>
             </div>
           </div>
         </div>
@@ -106,8 +106,29 @@
             <q-icon name="mdi-arrow-left" size="18px" />
             {{ $t('common.back') }}
           </button>
+          <!-- Shared across several campaigns: pick the game to open -->
+          <q-btn-dropdown
+            v-if="(activeCharacter?.campaigns?.length ?? 0) > 1"
+            unelevated rounded no-caps dense
+            color="primary"
+            icon="mdi-play"
+            class="topbar-play"
+            :label="$t('character.page.openGame')"
+          >
+            <q-list dense>
+              <q-item
+                v-for="c in activeCharacter?.campaigns ?? []"
+                :key="c.id"
+                v-close-popup
+                clickable
+                :to="{ name: 'gameCampaign', params: { id: c.id } }"
+              >
+                <q-item-section>{{ c.name }}</q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
           <q-btn
-            v-if="activeCharacter?.campaign?.id"
+            v-else-if="activeCharacter?.campaign?.id"
             unelevated rounded no-caps dense
             color="primary"
             icon="mdi-play"
@@ -236,6 +257,12 @@ const groups = computed<WorldGroup[]>(() => {
 const totalCount = computed(() =>
   groups.value.reduce((acc, g) => acc + g.characters.length, 0),
 );
+
+/** Its campaigns: several for a character shared across the campaigns of its world. */
+function campaignNames(character: CharacterDto): string {
+  const names = (character.campaigns ?? []).map((c) => c.name);
+  return names.length ? names.join(' · ') : (character.campaign?.name ?? '');
+}
 
 function openCharacter(character: CharacterDto, worldId: string) {
   activeCharacter.value = character;

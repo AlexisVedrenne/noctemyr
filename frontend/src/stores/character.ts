@@ -1,5 +1,5 @@
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { CharacterDto, AvailableCharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
@@ -229,9 +229,13 @@ export const CharacterStore = defineStore('character', {
       if (data.message) notify.doneNotify(data.message);
       return data.dto;
     },
-    /** Saves a character; a refusal or a failure is thrown (the caller shows it). */
+    /**
+     * Saves a character; a refusal or a failure is thrown (the caller shows it). From a campaign
+     * (`campaignId`), the server writes that campaign's Actors folder and, for a shared character
+     * whose sync is off there, that campaign's own settings.
+     */
     async updateCharacter(characterDto: CharacterDto, campaignId?: string) {
-      const { data } = await api.put<{ message?: string }>(`${baseUrl}`, characterDto);
+      const { data } = await api.put<{ message?: string }>(`${baseUrl}`, characterDto, { params: campaignId ? { campaignId } : undefined });
       if (campaignId) {
         await this.fetchAllByCampaign(campaignId);
       } else {
@@ -253,6 +257,41 @@ export const CharacterStore = defineStore('character', {
         return false;
       }
     },
+    /** Characters of the world's campaigns this GM runs that are not in this campaign. Thrown on failure. */
+    async fetchAvailable(campaignId: string): Promise<AvailableCharacterDto[]> {
+      const { data } = await api.get<AvailableCharacterDto[]>(`${baseUrl}/campaign/${campaignId}/available`);
+      return data;
+    },
+
+    /** Adds a character of another campaign of the world (the same character, never a copy). Thrown on failure. */
+    async addToCampaign(characterId: string, campaignId: string, addOwnerAsPlayer: boolean) {
+      const { data } = await api.post<{ dto: CharacterDto; message?: string }>(
+        `${baseUrl}/${characterId}/campaign/${campaignId}`, { addOwnerAsPlayer },
+      );
+      await this.fetchAllByCampaign(campaignId);
+      if (data.message) notify.doneNotify(data.message);
+      return data.dto;
+    },
+
+    /** Takes a shared character out of this campaign (it stays in the others). Failure shown. */
+    async removeFromCampaign(characterId: string, campaignId: string) {
+      try {
+        const { data } = await api.delete<{ message?: string }>(`${baseUrl}/${characterId}/campaign/${campaignId}`);
+        await this.fetchAllByCampaign(campaignId);
+        if (data.message) notify.doneNotify(data.message);
+      } catch (error: unknown) {
+        notify.errorNotify(apiErrorMessage(error));
+      }
+    },
+
+    /** Turns the sync of a shared character on / off in this campaign. Thrown on failure. */
+    async setSync(characterId: string, campaignId: string, isSynced: boolean): Promise<CharacterDto> {
+      const { data } = await api.put<CharacterDto>(`${baseUrl}/${characterId}/sync`, { isSynced }, { params: { campaignId } });
+      const i = this.currentCharacters.findIndex((c) => c.id === characterId);
+      if (i >= 0) this.currentCharacters.splice(i, 1, data);
+      return data;
+    },
+
     async deleteCharacter(id: string, campaignId?: string) {
       try {
         const { data } = await api.delete(`${baseUrl}/${id}`);

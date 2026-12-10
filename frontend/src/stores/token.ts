@@ -3,6 +3,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
+import { campaignParams } from 'src/utils/campaignContext';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import { apiErrorMessage } from 'src/plugin/apiError';
@@ -113,7 +114,7 @@ export const TokenStore = defineStore('token', {
     },
     async fetchAllByCharacter(characterId: string) {
       try {
-        const { data } = await api.get(`token/all/character/${characterId}`);
+        const { data } = await api.get(`token/all/character/${characterId}`, { params: campaignParams(characterId) });
         return data as TokenDto[];
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {

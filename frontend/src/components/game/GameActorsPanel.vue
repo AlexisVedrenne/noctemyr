@@ -20,6 +20,16 @@
         <q-icon name="mdi-folder-plus-outline" size="16px" />
         <q-tooltip>{{ $t('game.actorsPanel.tooltipNewFolder') }}</q-tooltip>
       </button>
+      <button
+        v-if="campaignStore.currentCampaignId"
+        type="button"
+        class="btn-world"
+        :aria-label="$t('game.actorsPanel.tooltipAddFromWorld')"
+        @click="onAddFromWorld"
+      >
+        <q-icon name="mdi-account-multiple-plus-outline" size="16px" />
+        <q-tooltip>{{ $t('game.actorsPanel.tooltipAddFromWorld') }}</q-tooltip>
+      </button>
       <button type="button" class="btn-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter">
         <q-icon name="mdi-plus" size="16px" />
         <span>{{ $t('game.actorsPanel.actorBtnLabel') }}</span>
@@ -143,6 +153,7 @@ import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import CharacterForm from 'src/components/form/character/CharacterForm.vue';
 import ActorRow from 'src/components/game/ActorRow.vue';
 import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
+import AddWorldCharacterDialog from 'src/components/game/AddWorldCharacterDialog.vue';
 
 const { t: $t } = useI18n();
 
@@ -252,6 +263,13 @@ provide('actorFolderActions', {
   collapsedFolders,
 });
 
+/** Adds a character of another campaign of the world (the same one, never a copy). */
+function onAddFromWorld() {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  Dialog.create({ component: AddWorldCharacterDialog, componentProps: { campaignId } });
+}
+
 function onCreateCharacter() {
   dialog.showDialogComponent(CharacterForm, async () => {
     if (campaignStore.currentCampaignId) {
@@ -339,7 +357,8 @@ function onCreateCharacter() {
   transform: translateY(-1px);
 }
 
-.btn-folder {
+.btn-folder,
+.btn-world {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -351,7 +370,8 @@ function onCreateCharacter() {
   cursor: pointer;
   transition: background 150ms, color 150ms;
 }
-.btn-folder:hover { background: rgba(99, 102, 241, 0.22); color: #C7D2FE; }
+.btn-folder:hover,
+.btn-world:hover { background: rgba(99, 102, 241, 0.22); color: #C7D2FE; }
 
 /* ─── Type filters ───────────────────────────────────── */
 .type-filters {

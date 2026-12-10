@@ -44,6 +44,7 @@ import { useI18n } from 'vue-i18n';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { api } from 'src/boot/axios';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { campaignParams } from 'src/utils/campaignContext';
 
 interface WardrobeImage { id: string; name: string; mimeType: string }
 
@@ -79,7 +80,7 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown, true);
   try {
-    const { data } = await api.get<WardrobeImage[]>(`character/${props.characterId}/wardrobe`);
+    const { data } = await api.get<WardrobeImage[]>(`character/${props.characterId}/wardrobe`, { params: campaignParams(props.characterId) });
     images.value = data;
   } catch (e: unknown) {
     error.value = apiErrorMessage(e);
@@ -96,7 +97,7 @@ async function setSkin(mediaFileId: string) {
   error.value = '';
   saving.value = true;
   try {
-    await api.put(`character/${props.characterId}/wardrobe/skin`, { mediaFileId });
+    await api.put(`character/${props.characterId}/wardrobe/skin`, { mediaFileId }, { params: campaignParams(props.characterId) });
     emit('skinSet', props.characterId);
     emit('close');
   } catch (e: unknown) {

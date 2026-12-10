@@ -63,7 +63,9 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       const idx = arr.findIndex((c) => c.id === character.id);
       if (idx >= 0) {
         // Its tokens now use other inventories (own / shared): reload them when shown.
-        if ((arr[idx]!.tokensShareInventory ?? true) !== (character.tokensShareInventory ?? true)) {
+        // Same when this campaign turned a shared character's sync on / off (its own inventory or the shared one).
+        if ((arr[idx]!.tokensShareInventory ?? true) !== (character.tokensShareInventory ?? true)
+          || (arr[idx]!.isSynced ?? true) !== (character.isSynced ?? true)) {
           inventoryStore.forgetCharacter(character.id);
         }
         const next = arr.slice();
