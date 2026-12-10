@@ -22,6 +22,7 @@ export default defineConfig((ctx) => {
       'layout.css',
       'components.css',
       'animations.css',
+      'seuil.css',
       'game.css',
     ],
 

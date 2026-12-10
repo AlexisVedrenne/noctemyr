@@ -1,0 +1,248 @@
+/* ============================================================
+   LE SEUIL — direction visuelle (documents/design/direction-le-seuil.md)
+   Appliquée sous `body.seuil`, posée par MainLayout : la partie (GamePage,
+   EmptyLayout) garde ses propres styles. Les fenêtres et menus Quasar sont
+   rattachés à <body> : ils en profitent aussi.
+   ============================================================ */
+
+/* --- Polices locales (licence OFL, textes dans ./fonts) --- */
+@font-face { font-family: 'New Rocker'; font-weight: 400; font-display: swap; src: url(./fonts/NewRocker-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'New Rocker'; font-weight: 400; font-display: swap; src: url(./fonts/NewRocker-400-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(./fonts/IBMPlexMono-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(./fonts/IBMPlexMono-400-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url(./fonts/IBMPlexMono-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url(./fonts/IBMPlexMono-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url(./fonts/IBMPlexMono-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url(./fonts/IBMPlexMono-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* --- Jetons --- */
+body.seuil {
+  --gold: #FDC800;
+  --gold-hover: #FFD633;
+  --gold-line: #B38D00;
+  --royal: #0250CC;
+  --royal-hover: #1A66E0;
+  --night-0: #04080F;
+  --night-1: #0A1630;
+  --night-2: #10214A;
+  --line: rgba(253, 200, 0, 0.18);
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --ink: #F3F5FA;
+  --ink-muted: #AEB9D3;
+  --font-display: 'New Rocker', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --focus-ring: 0 0 0 3px var(--night-0), 0 0 0 6px var(--gold);
+
+  /* Anciens noms (direction « Arcane Studio ») remappés : les pages pas encore
+     reprises suivent la nuit sans rien changer. */
+  --color-bg-base: var(--night-0);
+  --color-bg-surface: rgba(10, 22, 48, 0.88);
+  --color-bg-card: var(--night-1);
+  --color-bg-card-hover: #0D1B3B;
+  --color-bg-elevated: var(--night-2);
+  --color-bg-subtle: rgba(253, 200, 0, 0.04);
+  --color-border: var(--line-soft);
+  --color-border-hover: rgba(253, 200, 0, 0.35);
+  --color-border-focus: var(--gold);
+  --color-border-strong: var(--line);
+  --color-primary: var(--gold);
+  --color-primary-hover: var(--gold-hover);
+  --color-primary-dim: rgba(253, 200, 0, 0.14);
+  --color-primary-soft: rgba(253, 200, 0, 0.08);
+  --color-secondary: #93B8F5;
+  --color-accent: var(--gold);
+  --color-accent-dim: rgba(253, 200, 0, 0.12);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-muted);
+  --color-text-muted: #8C99BA;
+  --color-text-disabled: #4B5675;
+  --color-text-on-primary: #111827;
+  --color-success: #4ADE80;
+  --color-success-dim: rgba(74, 222, 128, 0.14);
+  --color-danger: #F87171;
+  --color-danger-dim: rgba(248, 113, 113, 0.14);
+  --color-warning: #FBBF24;
+  --color-warning-dim: rgba(251, 191, 36, 0.14);
+  --bg-gradient:
+    radial-gradient(ellipse 60% 40% at 12% 0%, rgba(2, 80, 204, 0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 100%, rgba(253, 200, 0, 0.05) 0%, transparent 70%);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Couleurs de marque Quasar (les classes bg-primary, text-primary… les lisent) */
+  --q-primary: #FDC800;
+  --q-secondary: #0250CC;
+  --q-accent: #93B8F5;
+  --q-positive: #16A34A;
+  --q-negative: #DC2626;
+  --q-info: #0250CC;
+  --q-warning: #D97706;
+  --q-dark: #0A1630;
+  --q-dark-page: #04080F;
+
+  background-color: var(--night-0);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+body.seuil ::selection { background: rgba(253, 200, 0, 0.3); color: var(--ink); }
+body.seuil :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* --- Typographie --- */
+body.seuil h1, body.seuil h2, body.seuil h3, body.seuil h4,
+body.seuil .text-h1, body.seuil .text-h2, body.seuil .text-h3, body.seuil .text-h4, body.seuil .text-h5, body.seuil .text-h6,
+body.seuil .title, body.seuil .q-dialog__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+body.seuil .title,
+body.seuil .text-gradient {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--ink);
+}
+body.seuil h5, body.seuil h6 { color: var(--ink); }
+body.seuil p, body.seuil .text-caption { color: var(--ink-muted); }
+
+/* --- Rail de navigation (MainLayout) : l'élément est créé par QDrawer --- */
+body.seuil .q-drawer.rail,
+body.seuil .rail .q-drawer {
+  background: rgba(10, 22, 48, 0.96);
+  border-right: 1px solid var(--line);
+}
+
+/* --- Fond décoratif de la mise en page (remplace les halos indigo) --- */
+body.seuil .bg-fracture { background: none; }
+
+/* --- Boutons --- */
+body.seuil .q-btn {
+  font-family: var(--font-display);
+  font-weight: 400 !important; /* New Rocker n'a qu'une graisse : pas de faux gras */
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+/* Or plein : texte sombre (le blanc sur or ne se lit pas) */
+body.seuil .bg-primary.text-white,
+body.seuil .q-btn.bg-primary { color: #111827 !important; }
+body.seuil .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { box-shadow: 0 3px 0 var(--gold-line); }
+body.seuil .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline):hover { background: var(--gold-hover) !important; box-shadow: 0 3px 0 var(--gold-line), 0 0 24px rgba(253, 200, 0, 0.35); filter: none; }
+body.seuil .q-btn--outline { border-color: rgba(255, 255, 255, 0.35); }
+body.seuil .q-btn--flat:hover { background: rgba(253, 200, 0, 0.08) !important; }
+
+/* --- Surfaces : cartes, fenêtres, menus (nuit, pas de flou d'arrière-plan) --- */
+body.seuil .q-card,
+body.seuil .card {
+  background: var(--night-1);
+  border: 1px solid var(--line-soft);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+body.seuil .q-card:hover:not(.no-card-hover),
+body.seuil .card-hover:hover:not(.no-card-hover) {
+  border-color: var(--gold-line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+body.seuil .glass-card {
+  background: var(--night-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
+}
+body.seuil .q-dialog .q-card {
+  background: var(--night-1) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+}
+body.seuil .q-dialog .q-card:hover { border-color: var(--line) !important; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important; }
+body.seuil .q-dialog__title { color: var(--ink) !important; }
+body.seuil .q-menu {
+  background: var(--night-1);
+  border: 1px solid var(--line-soft);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+body.seuil .q-tooltip {
+  background: var(--gold);
+  color: #111827;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+}
+body.seuil .q-separator--dark { background: var(--line-soft); }
+
+/* --- Gabarit commun des pages (bandeau, zone de contenu, sections, état vide) ---
+   Mêmes classes, en style limité, dans l'accueil, les univers, les campagnes, les personnages
+   et l'administration : on les reprend ici en attendant la refonte page par page. */
+body.seuil .page-orb,
+body.seuil .hero-orb { display: none; }
+body.seuil .hero-section {
+  background:
+    radial-gradient(900px 320px at 85% -20%, rgba(2, 80, 204, 0.45), transparent 60%),
+    linear-gradient(180deg, var(--night-1) 0%, #0B2557 100%);
+  border: 1px solid var(--line-soft);
+  border-bottom: 3px solid var(--gold);
+  border-radius: var(--radius-md);
+}
+body.seuil .hero-eyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: #111827;
+  background: var(--gold);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+body.seuil .hero-title { font-family: var(--font-display); color: var(--ink); letter-spacing: 0.01em; }
+body.seuil .hero-subtitle { font-family: var(--font-display); font-size: 1.2rem; color: #DCE3F2; }
+body.seuil .btn-hero-primary {
+  background: var(--gold) !important;
+  color: #111827 !important;
+  font-size: 1rem !important;
+  box-shadow: 0 4px 0 var(--gold-line) !important;
+}
+body.seuil .btn-hero-primary:hover { background: var(--gold-hover) !important; box-shadow: 0 4px 0 var(--gold-line), 0 0 28px rgba(253, 200, 0, 0.4) !important; }
+body.seuil .btn-hero-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: var(--ink) !important;
+  font-size: 1rem !important;
+}
+body.seuil .btn-hero-secondary:hover { background: rgba(255, 255, 255, 0.08) !important; border-color: var(--ink) !important; color: var(--ink) !important; }
+body.seuil .hero-stat-value { font-family: var(--font-display); font-weight: 400; color: var(--gold); }
+body.seuil .hero-stat-label { font-family: var(--font-mono); color: #E8EDF7; }
+body.seuil .hero-stat-sep { background: var(--line); }
+body.seuil .hero-stat:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+body.seuil .content-area {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 8px 0 0;
+}
+body.seuil .section-title { font-family: var(--font-display); font-size: 1.75rem; color: var(--ink); }
+body.seuil .section-icon { color: var(--gold); opacity: 1; }
+body.seuil .section-hint { font-family: var(--font-mono); color: var(--ink-muted); }
+body.seuil .empty-state { border-color: var(--gold-line); background: rgba(253, 200, 0, 0.03); }
+body.seuil .empty-text { color: var(--ink-muted); }
+body.seuil .empty-icon { color: var(--gold); opacity: 0.7; }
+
+/* --- Champs : focus doré --- */
+body.seuil .q-field--focused .q-field__label { color: var(--gold); }
+
+/* --- Barres de défilement discrètes --- */
+body.seuil ::-webkit-scrollbar { width: 10px; height: 10px; }
+body.seuil ::-webkit-scrollbar-track { background: transparent; }
+body.seuil ::-webkit-scrollbar-thumb { background: var(--night-2); border-radius: 8px; border: 2px solid var(--night-0); }
+body.seuil ::-webkit-scrollbar-thumb:hover { background: #1B3166; }

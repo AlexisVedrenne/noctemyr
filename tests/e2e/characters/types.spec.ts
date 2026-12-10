@@ -21,7 +21,7 @@ test.beforeAll(async ({ data, accounts }) => {
 
 test('profile has no types tab', async ({ gm }) => {
   await gm.goto('/#/app/home');
-  await gm.locator('.sidebar-item--profile').click();
+  await gm.locator('.rail-profile').click();
   await expect(gm.locator('.profile-dialog')).toBeVisible();
   await expect(gm.locator('.profile-dialog .q-tab', { hasText: 'Types de personnage' })).toHaveCount(0);
 });
