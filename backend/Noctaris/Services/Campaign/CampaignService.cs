@@ -11,6 +11,7 @@ using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.GameSystemDefinitions;
+using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.CampaignService
 {
@@ -23,9 +24,12 @@ namespace Noctaris.Services.CampaignService
         private readonly ICharacterRepository _characterRepository;
         private readonly IRealtimeNotifier _realtime;
         private readonly IGameSystemDefinitionService _gameSystems;
+        private readonly ICharacterSharingService _sharing;
 
-        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems)
+        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems,
+            ICharacterSharingService sharing)
         {
+            _sharing = sharing;
             _gameSystems = gameSystems;
             _mapper = mapper;
             _campaignRepository = campaignRepository;
@@ -141,6 +145,8 @@ namespace Noctaris.Services.CampaignService
             if (world?.Owner?.Id != userId)
                 throw new AppException("Vous n'êtes pas le propriétaire de cette campagne");
 
+            // Its characters that also take part in another campaign move there instead of being deleted.
+            await _sharing.RehomeCharactersOfAsync(id);
             await _campaignRepository.DeleteCampaignAsync(id);
         }
 
@@ -195,18 +201,27 @@ namespace Noctaris.Services.CampaignService
 
             var characters = await _characterRepository.FetchAllByCampaignIdAsync(campaignId);
             var ownedCharacters = characters.Where(c => c?.Owner?.Id == playerId).ToList();
+            // A shared character stays theirs while they are still a member of another of its campaigns.
+            var released = new List<(Character Character, List<Guid> CampaignIds)>();
             foreach (var character in ownedCharacters)
             {
+                var campaignIds = await _characterRepository.FetchCampaignIdsAsync(character.Id);
+                var stillPlays = false;
+                foreach (var other in campaignIds.Where(c => c != campaignId))
+                    if (await _campaignRepository.GetUserRoleAsync(other, playerId) is not null) { stillPlays = true; break; }
+                if (stillPlays) continue;
                 character.Owner = null;
                 character.UpdatedAt = DateTime.UtcNow;
                 await _characterRepository.UpdateCharacterAsync(character);
+                released.Add((character, campaignIds));
             }
 
             await _campaignRepository.RemovePlayerAsync(campaignId, playerId);
 
-            // Their characters lose their owner on every open page (and in the stage snapshots).
-            foreach (var character in ownedCharacters)
-                await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), _mapper.Map<CharacterDto>(character), string.Empty);
+            // Their characters lose their owner on every open page (and in the stage snapshots),
+            // in every campaign of the character.
+            foreach (var (character, campaignIds) in released)
+                await _sharing.BroadcastCharacterAsync(character, campaignIds);
             // The open game of the removed player stops receiving anything from this campaign
             // (cut first, so it does not get the player list change it may no longer read).
             await _realtime.RevokeCampaignAccessAsync(campaignId.ToString(), playerId.ToString());

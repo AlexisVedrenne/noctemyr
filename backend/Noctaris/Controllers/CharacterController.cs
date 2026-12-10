@@ -13,10 +13,12 @@ public class CharacterController : ControllerBase
 {
     private readonly ICharacterService _characterService;
     private readonly ICampaignAccessService _access;
-    public CharacterController(ICharacterService characterService, ICampaignAccessService access)
+    private readonly ICharacterSharingService _sharing;
+    public CharacterController(ICharacterService characterService, ICampaignAccessService access, ICharacterSharingService sharing)
     {
         _characterService = characterService;
         _access = access;
+        _sharing = sharing;
     }
 
     private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
@@ -156,6 +158,38 @@ public class CharacterController : ControllerBase
         return Ok(new { message = "Dossier supprimé." });
     }
 
+    /// <summary>Characters of the world's campaigns this GM runs, that are not in this campaign yet.</summary>
+    [HttpGet("campaign/{campaignId}/available")]
+    [Authorize]
+    public async Task<IActionResult> GetAvailable([FromRoute] Guid campaignId)
+    {
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        return Ok(await _sharing.FetchAvailableAsync(campaignId, UserId));
+    }
+
+    /// <summary>Adds a character of another campaign of the world to this one (same character, never a copy).</summary>
+    [HttpPost("{id}/campaign/{campaignId}")]
+    [Authorize]
+    public async Task<IActionResult> AddToCampaign([FromRoute] Guid id, [FromRoute] Guid campaignId, [FromBody] AddCharacterToCampaignDto body)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        var dto = await _sharing.AddToCampaignAsync(campaignId, id, body, UserId, originClientId);
+        return Ok(new { dto, message = "Personnage ajouté à la campagne." });
+    }
+
+    /// <summary>Takes a shared character out of this campaign (it stays in the others).</summary>
+    [HttpDelete("{id}/campaign/{campaignId}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveFromCampaign([FromRoute] Guid id, [FromRoute] Guid campaignId)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureGameMasterAsync(campaignId, UserId);
+        await _sharing.RemoveFromCampaignAsync(campaignId, id, originClientId);
+        return Ok(new { message = "Personnage retiré de la campagne." });
+    }
+
+    /// <summary>Deletes the character everywhere: GM of its origin campaign only.</summary>
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteCharacter([FromRoute] Guid id)

@@ -54,6 +54,68 @@ namespace Noctaris.Repositories.CharacterRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task CreateLinkAsync(CampaignCharacter link)
+        {
+            _context.CampaignCharacters.Add(link);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteLinkAsync(CampaignCharacter link)
+        {
+            _context.CampaignCharacters.Remove(link);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<Dictionary<Guid, List<(Guid Id, string Name, bool IsOrigin)>>> FetchCampaignsOfAsync(IEnumerable<Guid> characterIds)
+        {
+            var ids = characterIds.ToHashSet();
+            var origins = await _context.Characters
+                .Where(c => ids.Contains(c.Id))
+                .Select(c => new { c.Id, CampaignId = c.Campaign.Id, c.Campaign.Name })
+                .ToListAsync();
+            var links = await _context.CampaignCharacters
+                .Where(l => ids.Contains(l.CharacterId))
+                .OrderBy(l => l.AddedAt)
+                .Select(l => new { l.CharacterId, l.CampaignId, l.Campaign.Name })
+                .ToListAsync();
+            return origins.ToDictionary(
+                o => o.Id,
+                o => links.Where(l => l.CharacterId == o.Id)
+                    .Select(l => (l.CampaignId, l.Name ?? string.Empty, false))
+                    .Prepend((o.CampaignId, o.Name ?? string.Empty, true))
+                    .ToList());
+        }
+
+        public async Task<List<Character>> FetchSharedOriginCharactersAsync(Guid campaignId)
+        {
+            return await _context.Characters
+                .Include(c => c.Campaign)
+                .Where(c => c.Campaign.Id == campaignId && c.CampaignLinks!.Any())
+                .ToListAsync();
+        }
+
+        public async Task RehomeAsync(Character character, CampaignCharacter newOrigin)
+        {
+            if (!newOrigin.IsSynced)
+            {
+                // No campaign shares the reference version: the copy becomes it.
+                CharacterSplitFields.Copy(newOrigin, character);
+                var reference = await _context.InventoryItems
+                    .Where(i => i.CharacterId == character.Id && i.TokenId == null && i.CampaignCharacterId == null)
+                    .ToListAsync();
+                _context.InventoryItems.RemoveRange(reference);
+                var copy = await _context.InventoryItems
+                    .Where(i => i.CampaignCharacterId == newOrigin.Id)
+                    .ToListAsync();
+                foreach (var item in copy) item.CampaignCharacterId = null;
+            }
+            character.Campaign = await _context.Campaigns.SingleAsync(c => c.Id == newOrigin.CampaignId);
+            character.FolderId = newOrigin.FolderId;
+            character.UpdatedAt = DateTime.UtcNow;
+            _context.CampaignCharacters.Remove(newOrigin);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<List<CampaignCharacter>> FetchLinksByCharacterAsync(Guid characterId)
         {
             return await _context.CampaignCharacters

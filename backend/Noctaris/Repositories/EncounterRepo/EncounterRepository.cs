@@ -57,5 +57,15 @@ namespace Noctaris.Repositories.EncounterRepo
                 await _context.SaveChangesAsync();
             }
         }
+
+        public async Task DeleteEntriesForCharacterAsync(Guid campaignId, Guid characterId)
+        {
+            var entries = await _context.EncounterTemplateEntries
+                .Where(e => e.CharacterId == characterId && e.Template.CampaignId == campaignId)
+                .ToListAsync();
+            if (entries.Count == 0) return;
+            _context.EncounterTemplateEntries.RemoveRange(entries);
+            await _context.SaveChangesAsync();
+        }
     }
 }

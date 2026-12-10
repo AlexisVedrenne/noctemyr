@@ -283,6 +283,8 @@ namespace Noctaris.Services.CharacterService
             {
                 throw new AppException("Personnage introuvable.", 404);
             }
+            // Deleted everywhere: every campaign it takes part in is told (read before the rows go).
+            var campaignIds = await _characterRepository.FetchCampaignIdsAsync(id);
             await _characterRepository.DeleteCharacterAsync(id);
             var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(id);
             foreach (var token in tokens)
@@ -294,7 +296,8 @@ namespace Noctaris.Services.CharacterService
             {
                 await _mediaRepository.DeleteFolderRecursiveAsync(folder.Id);
             }
-            await _realtime.BroadcastCharacterDeleted(character.Campaign.Id.ToString(), character.Id.ToString(), originClientId);
+            foreach (var campaignId in campaignIds)
+                await _realtime.BroadcastCharacterDeleted(campaignId.ToString(), character.Id.ToString(), originClientId);
         }
         // ─── Dossiers de personnages ───────────────────────────────
 

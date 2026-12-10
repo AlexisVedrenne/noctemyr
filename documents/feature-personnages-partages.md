@@ -160,7 +160,7 @@ Pour un personnage partagé, **la campagne qui compte est celle où l'action a l
 
 **Ajouter** (`POST campaign/{id}/characters/{characterId}`, MJ de la campagne cible) :
 - même univers, sinon 400 ;
-- MJ d'une campagne où le perso est déjà (ou propriétaire de l'univers), sinon 403 : on ne révèle pas les PNJ d'un autre MJ ;
+- MJ d'une campagne où le perso est déjà (ou propriétaire de l'univers), sinon **404** (fait : 404 plutôt que 403, pour ne même pas confirmer qu'un PNJ d'un autre MJ existe) ;
 - joueur propriétaire absent de la campagne cible : la fenêtre le signale et propose « Ajouter aussi P comme joueur de cette campagne » ; confirmé, le serveur l'ajoute (rôle Joueur, comme l'ajout par pseudo) dans la même requête ; refusé, le perso est ajouté sans que P puisse le jouer ici ;
 - ajouté synchronisé ;
 - même système de jeu, sinon 400 « Ce personnage utilise un autre système de jeu (…). » ;
@@ -169,7 +169,7 @@ Pour un personnage partagé, **la campagne qui compte est celle où l'action a l
 
 **Retirer de cette campagne** (MJ de cette campagne) :
 - supprime, dans cette campagne seulement : ses jetons (fiches / inventaires de jeton compris), ses participations aux combats, ses entrées de modèles de rencontre ;
-- garde : l'historique du chat, l'exploration (liée aux niveaux de cette campagne, sans effet), les objets ramassés ;
+- garde : l'historique du chat, l'exploration (liée aux niveaux de cette campagne, sans effet), les objets ramassés, et ses lignes de combat (comme à la suppression d'un perso aujourd'hui : le nom reste, le jeton est retiré ; le MJ les enlève s'il veut) ;
 - si c'est la campagne d'origine : l'origine passe à une autre de ses campagnes (règle de rattachement ci-dessous) ;
 - joueur propriétaire : gardé (seul le retrait d'un **joueur** peut le lui faire perdre, voir plus bas) ;
 - refusé s'il n'est que dans cette campagne : c'est alors « Supprimer ».

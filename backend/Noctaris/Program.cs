@@ -148,6 +148,7 @@ builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<ICampaignInvitationService, CampaignInvitationService>();
 builder.Services.AddScoped<ICharacterService, CharacterService>();
 builder.Services.AddScoped<ICharacterViewResolver, CharacterViewResolver>();
+builder.Services.AddScoped<ICharacterSharingService, CharacterSharingService>();
 builder.Services.AddScoped<ICharacterTypeService, CharacterTypeService>();
 builder.Services.AddScoped<IMediaService, MediaService>();
 builder.Services.AddScoped<IMapService, MapService>();

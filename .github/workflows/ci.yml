@@ -105,6 +105,8 @@ jobs:
         run: node tests/integration/snapshot-cache.mjs
       - name: Admin, auth, chat, encounters, invitations
         run: node tests/integration/services.mjs
+      - name: Characters shared across campaigns
+        run: node tests/integration/shared-characters.mjs
       - name: Backend log on failure
         if: failure()
         run: tail -n 200 ${{ runner.temp }}/api.log

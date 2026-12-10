@@ -74,8 +74,11 @@ namespace Noctaris.Services.CharacterService
             var list = characters.ToList();
             if (list.Count == 0) return;
             var links = await _characters.FetchLinksByCampaignAsync(campaignId);
+            var campaigns = await _characters.FetchCampaignsOfAsync(list.Select(d => d.Id));
             foreach (var dto in list)
             {
+                if (campaigns.TryGetValue(dto.Id, out var of))
+                    dto.Campaigns = of.Select(c => new CharacterCampaignDto { Id = c.Id, Name = c.Name, IsOrigin = c.IsOrigin }).ToList();
                 if (!links.TryGetValue(dto.Id, out var link))
                 {
                     dto.IsSynced = true;

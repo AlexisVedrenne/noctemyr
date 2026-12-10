@@ -121,6 +121,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("isSynced")]
         public bool? IsSynced { get; set; }
 
+        // Every campaign it takes part in (origin first). More than one = shared character. Output only.
+        [JsonPropertyName("campaigns")]
+        public List<CharacterCampaignDto>? Campaigns { get; set; }
+
         // Splittable fields of a shared character (null token modes = shared, as the server treats them).
         bool ICharacterSplitFields.TokensShareSheet { get => TokensShareSheet ?? true; set => TokensShareSheet = value; }
         bool ICharacterSplitFields.TokensShareInventory { get => TokensShareInventory ?? true; set => TokensShareInventory = value; }
