@@ -251,6 +251,16 @@ body.seuil ::-webkit-scrollbar-track { background: transparent; }
 body.seuil ::-webkit-scrollbar-thumb { background: var(--night-2); border-radius: 8px; border: 2px solid var(--night-0); }
 body.seuil ::-webkit-scrollbar-thumb:hover { background: #1B3166; }
 
+/* --- Choix de la langue (LangSwitch) : or sur nuit --- */
+body.seuil .lang-switch .lang-btn {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  min-height: 28px;
+}
+body.seuil .lang-switch .lang-btn.lang-btn--active { background: var(--gold); border-color: var(--gold); color: #111827; }
+body.seuil .lang-switch .lang-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 /* --- Puces d'état (direction § 2) : texte clair sur fond teinté --- */
 body.seuil .seuil-chip {
   display: inline-flex; align-items: center; gap: 6px;

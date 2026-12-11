@@ -76,13 +76,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useScreen } from 'src/composables/useScreen';
 import ProfileDialog from 'src/components/form/user/ProfileDialog.vue';
 import SoundButton from 'src/components/sound/SoundButton.vue';
+import { useSeuilBody } from 'src/composables/useSeuilBody';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
 
@@ -95,8 +96,7 @@ const authStore = AuthStore();
 
 // --- Direction « Le Seuil » : posée sur <body> pour que les fenêtres et menus en profitent.
 // Retirée en quittant la mise en page (la partie garde ses styles).
-document.body.classList.add('seuil');
-onBeforeUnmount(() => document.body.classList.remove('seuil'));
+useSeuilBody();
 
 // --- Responsive ---
 const { isMobile } = useScreen();

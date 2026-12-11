@@ -1,12 +1,20 @@
 import type { RouteRecordRaw } from 'vue-router';
 
 const routes: RouteRecordRaw[] = [
+  // --- Connexion : la porte « Le Seuil » (pas de rail) ---
+  {
+    path: '/',
+    component: () => import('layouts/SeuilLayout.vue'),
+    children: [
+      { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
+    ],
+  },
+
   // --- Auth (pas de layout principal) ---
   {
     path: '/',
     component: () => import('layouts/EmptyLayout.vue'),
     children: [
-      { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
       {
         path: 'reset-password',
         name: 'resetPassword',

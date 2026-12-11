@@ -12,7 +12,7 @@
           v-model="email"
           :label="$t('forgotPassword.emailLabel')"
           outlined
-          color="primary"
+          dark
           type="text"
           inputmode="email"
           autocomplete="email"
@@ -25,7 +25,7 @@
           class="q-mb-sm"
         >
           <template #prepend>
-            <q-icon name="mdi-email-outline" color="primary" />
+            <q-icon name="mdi-email-outline" />
           </template>
         </q-input>
 
@@ -39,8 +39,8 @@
           <q-btn
             :label="$t('forgotPassword.sendBtn')"
             no-caps
-            rounded
             unelevated
+            color="primary"
             type="submit"
             :loading="loading"
             class="btn-send"
@@ -89,17 +89,16 @@ async function submit() {
 </script>
 
 <style scoped>
-/* Same light card as the login page it opens from. */
+/* "Le Seuil": a night card with a golden line, like the door it opens from. */
 .forgot-dialog {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 20px;
-  box-shadow: 0 24px 64px rgba(30, 27, 75, 0.35);
-  padding: 32px 28px 24px;
+  background: var(--night-1, #0A1630);
+  border: 1px solid var(--line, rgba(253, 200, 0, 0.18));
+  border-radius: 8px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  padding: 32px 24px 24px;
   width: 400px;
   max-width: 96vw;
+  color: var(--ink, #F3F5FA);
 }
 
 @media (max-width: 599px) {
@@ -108,6 +107,7 @@ async function submit() {
     max-width: 100vw;
     height: 100dvh;
     border-radius: 0;
+    border: 0;
     padding: 48px 24px 32px;
     display: flex;
     flex-direction: column;
@@ -125,25 +125,25 @@ async function submit() {
 }
 
 .forgot-icon {
-  color: #4F46E5;
-  margin-bottom: 12px;
+  color: var(--gold, #FDC800);
+  margin-bottom: 16px;
 }
 
 .forgot-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
   font-weight: 400;
-  color: #1E1B4B;
-  letter-spacing: 0.02em;
-  margin: 0 0 6px;
+  color: var(--ink, #F3F5FA);
+  line-height: 1.2;
+  margin: 0 0 8px;
 }
 
 .forgot-subtitle {
-  font-size: 13px;
-  color: #4B5563;
+  font-size: 0.875rem;
+  color: var(--ink-muted, #AEB9D3);
   line-height: 1.5;
   margin: 0;
-  max-width: 280px;
+  max-width: 300px;
 }
 
 .forgot-form {
@@ -152,40 +152,19 @@ async function submit() {
   gap: 4px;
 }
 
-.forgot-form :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.70);
-  border-radius: 10px;
-}
-
-.forgot-form :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(99, 102, 241, 0.25);
-  border-radius: 10px;
-}
-
-.forgot-form :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: #6366F1;
-  border-radius: 10px;
-}
-
-.forgot-form :deep(.q-field__label) {
-  color: #4B5563;
-}
-
-.forgot-form :deep(.q-field__native) {
-  color: #1E1B4B;
-  font-family: 'Inter', sans-serif;
-}
+.forgot-form :deep(.q-field__control) { background: var(--night-0, #04080F); }
+.forgot-form :deep(.q-field__prepend .q-icon) { color: var(--gold, #FDC800); }
 
 .forgot-error {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #B91C1C;
-  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #FCA5A5;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 
@@ -193,47 +172,23 @@ async function submit() {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 16px;
+  margin-top: 16px;
 }
+
+.btn-cancel { color: var(--ink-muted, #AEB9D3); min-height: 44px; }
+.btn-send { min-height: 44px; }
 
 @media (max-width: 599px) {
   .forgot-actions {
     flex-direction: column-reverse;
-    gap: 10px;
-    margin-top: 16px;
+    gap: 8px;
   }
 
   .forgot-actions .btn-send,
   .forgot-actions .btn-cancel {
     width: 100%;
     justify-content: center;
-    min-height: 44px;
   }
-}
-
-.btn-cancel {
-  color: #4B5563 !important;
-  font-size: 13px !important;
-}
-
-.btn-cancel:hover {
-  color: #1E1B4B !important;
-  background: rgba(99, 102, 241, 0.08) !important;
-}
-
-.btn-send {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  transition: all 180ms ease !important;
-}
-
-.btn-send:hover {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
 }
 </style>

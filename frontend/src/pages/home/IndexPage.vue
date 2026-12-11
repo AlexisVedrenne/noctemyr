@@ -129,10 +129,12 @@ const reel = computed(() => {
 });
 
 // --- Entry screen: once per session, or when asked again from the sound panel.
-const { seen, replays } = useThreshold();
+const { seen, replays, takeArrival } = useThreshold();
 const showThreshold = ref(!seen());
 watch(replays, () => { if (!seen()) showThreshold.value = true; });
 const stageRef = ref<InstanceType<typeof HomeStage> | null>(null);
+// Just signed in through the door: the stage comes forward as after the entry screen.
+onMounted(() => { if (takeArrival()) stageRef.value?.approach(); });
 
 function selectTable(id: string) {
   if (id === table.value?.id) return;
