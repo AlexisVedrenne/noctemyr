@@ -451,6 +451,9 @@ export default {
     currentPasswordLabel: 'Current password',
     newPasswordLabel: 'New password',
     changePasswordBtn: 'Change password',
+    reducedMotion: 'Reduced animations',
+    reducedMotionHint: 'Still scenery, instant transitions (on this device).',
+    reducedMotionSystem: 'Your system already asks for it.',
   },
   ambiances: {
     picker: {
@@ -478,6 +481,7 @@ export default {
     ambient: 'Ambience',
     effects: 'Effects',
     hint: 'The same volumes apply in game.',
+    replayThreshold: 'Replay the threshold',
   },
   layout: {
     collapseSidebar: 'Collapse sidebar',
@@ -1584,6 +1588,12 @@ export default {
     create: 'Create',
     createMenuCampaign: 'A campaign',
     createMenuWorld: 'A world',
+    threshold: {
+      tagline: 'The night awaits you, {name}.',
+      withSound: 'Cross the threshold',
+      silent: 'Enter in silence',
+      hint: '“Cross the threshold” turns the sound on · Escape to enter in silence',
+    },
     search: {
       label: 'Search a table, a world, a character',
       placeholder: 'Search…',

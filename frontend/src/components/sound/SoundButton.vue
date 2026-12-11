@@ -2,7 +2,7 @@
   <button
     type="button"
     class="rail-item sound-btn"
-    :class="{ 'sound-btn--on': enabled }"
+    :class="{ 'sound-btn--on': enabled, 'sound-btn--still': reduced }"
     :aria-label="enabled ? t('sound.buttonOn') : t('sound.buttonOff')"
     :aria-pressed="enabled"
   >
@@ -43,6 +43,7 @@
           />
         </div>
         <p class="sound-hint">{{ t('sound.hint') }}</p>
+        <button type="button" class="replay" @click="replayThreshold">{{ t('sound.replayThreshold') }}</button>
       </div>
     </q-menu>
   </button>
@@ -52,7 +53,10 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { useRoute, useRouter } from 'vue-router';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
+import { useThreshold } from 'src/composables/useThreshold';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 
 const props = withDefaults(defineProps<{
   /** Where the panel opens: beside a vertical rail, or above a bottom bar. */
@@ -62,7 +66,18 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n();
 const { enabled, setEnabled, play } = useAmbianceSound();
 const { musicVolume, ambientVolume, sfxVolume } = useLocalAudioMix();
+const { reduced } = useReducedMotion();
 const menuOpen = ref(false);
+const route = useRoute();
+const router = useRouter();
+const { requestReplay } = useThreshold();
+
+/** The entry screen of the home page, again (it lives on the home page). */
+function replayThreshold() {
+  menuOpen.value = false;
+  requestReplay();
+  if (route.name !== 'home') void router.push({ name: 'home' });
+}
 
 const sliders = computed(() => [
   { key: 'music', label: t('sound.music'), model: musicVolume },
@@ -103,9 +118,8 @@ const tooltipSelf = computed(() => (props.placement === 'right' ? 'center left' 
   0%, 100% { height: 5px; }
   50% { height: 18px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .sound-btn--on .eq i { animation: none; height: 12px; }
-}
+/* Less motion: the bars stand still (a :global(html…) prefix would compile to a rule on <html>). */
+.sound-btn--still.sound-btn--on .eq i { animation: none; height: 12px; }
 
 .sound-panel {
   width: 280px;
@@ -137,4 +151,16 @@ const tooltipSelf = computed(() => (props.placement === 'right' ? 'center left' 
   font-size: 0.75rem;
   color: var(--ink-muted);
 }
+.replay {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+}
+.replay:hover { text-decoration: underline; text-underline-offset: 4px; }
 </style>

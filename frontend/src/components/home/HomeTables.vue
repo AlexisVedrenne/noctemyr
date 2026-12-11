@@ -163,9 +163,6 @@ function go(tb: HomeTable) {
 }
 .tables-empty p { margin: 0; color: var(--ink-muted); }
 
-@media (prefers-reduced-motion: reduce) {
-  .table-row { animation: none; }
-}
 @media (max-width: 760px) {
   .table-row { grid-template-columns: 96px minmax(0, 1fr); padding-right: 16px; gap: 16px; }
   .table-side { grid-column: 1 / -1; padding: 0 0 16px 16px; justify-content: space-between; }

@@ -1,12 +1,13 @@
 <template>
-  <section ref="stageEl" class="stage" :aria-labelledby="titleId" @pointermove="moveLantern">
+  <section ref="stageEl" class="stage" :class="{ 'stage--still': reduced }" :aria-labelledby="titleId" @pointermove="moveLantern">
     <!-- Scenery: the new table opens in a circle over the old one, which steps back. -->
-    <div class="scene-host">
+    <div ref="hostEl" class="scene-host">
       <div v-for="l in layers" :key="l.uid" :ref="(el) => setSlot(l.uid, el)" class="scene-slot">
         <AmbianceScene :ambiance="l.ambiance" :cover-url="l.coverUrl" parallax />
       </div>
     </div>
     <div ref="lanternEl" class="lantern" aria-hidden="true" />
+    <div ref="dimEl" class="dim" aria-hidden="true" />
     <div class="veil" aria-hidden="true" />
     <div class="grain" aria-hidden="true" />
 
@@ -235,8 +236,23 @@ function moveLantern(e: PointerEvent) {
   lanternEl.value.style.transform = `translate3d(${e.clientX - r.left - 280}px, ${e.clientY - r.top - 280}px, 0)`;
 }
 
-/** The text block (for the parent to focus after a search pick). */
-defineExpose({ el: stageEl });
+// --- Arrival after the entry screen: the scene comes forward out of the dark.
+const hostEl = ref<HTMLElement | null>(null);
+const dimEl = ref<HTMLElement | null>(null);
+function approach() {
+  if (reduced.value) return;
+  const timing = { duration: 1800, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  const host = hostEl.value;
+  if (host) {
+    // A layer of its own for the time of the move only (scaled, not redrawn).
+    host.style.willChange = 'transform';
+    const done = () => { host.style.willChange = ''; };
+    host.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], timing).finished.then(done, done);
+  }
+  dimEl.value?.animate([{ opacity: 0.75 }, { opacity: 0 }], timing);
+}
+
+defineExpose({ el: stageEl, approach });
 </script>
 
 <style scoped>
@@ -257,6 +273,7 @@ defineExpose({ el: stageEl });
   background: radial-gradient(circle, rgba(253, 200, 0, 0.14), transparent 65%);
 }
 .stage:hover .lantern { opacity: 1; }
+.dim { position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; will-change: opacity; }
 .veil {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background:
@@ -402,12 +419,11 @@ defineExpose({ el: stageEl });
   100% { transform: scaleY(0); transform-origin: bottom; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage *, .stage *::before { animation: none !important; transition: none !important; }
-  .stage-title .l, .party li, .swap-in { opacity: 1 !important; transform: none !important; }
-  .flourish path { stroke-dashoffset: 0; }
-  .grain, .lantern { display: none; }
-}
+/* Less motion (system or profile setting): no entrance, no grain, no lantern. */
+.stage--still *, .stage--still *::before { animation: none !important; transition: none !important; }
+.stage--still .stage-title .l, .stage--still .party li, .stage--still .swap-in { opacity: 1 !important; transform: none !important; }
+.stage--still .flourish path { stroke-dashoffset: 0; }
+.stage--still .grain, .stage--still .lantern { display: none; }
 @media (max-width: 1200px) {
   .stage-body { grid-template-columns: 1fr; }
   .party, .scroll-cue { display: none; }

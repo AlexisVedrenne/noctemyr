@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="amb-scene" :class="{ 'amb-scene--mini': mini }" aria-hidden="true">
+  <div ref="rootEl" class="amb-scene" :class="{ 'amb-scene--mini': mini, 'amb-scene--still': reduced }" aria-hidden="true">
     <div class="amb-sky" :style="{ background: scene.sky }" />
     <!-- A campaign cover replaces the drawn scenery; particles and music stay. -->
     <div v-if="coverUrl" ref="coverLayer" class="amb-layer amb-layer--cover" data-depth="0.02">
@@ -19,6 +19,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { SCENES } from 'src/ambiances/scenes';
 import type { AmbianceKey } from 'src/ambiances/catalog';
 import { Particles } from 'src/ambiances/particles';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 
 const props = withDefaults(defineProps<{
   ambiance: AmbianceKey;
@@ -30,7 +31,8 @@ const props = withDefaults(defineProps<{
   coverUrl?: string | null;
 }>(), { mini: false, parallax: false, coverUrl: null });
 
-const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Less motion (system or profile setting): still particles, no depth, no scenery animation.
+const { reduced } = useReducedMotion();
 const animated = computed(() => !props.mini);
 
 const scene = computed(() => SCENES[props.ambiance]);
@@ -52,14 +54,14 @@ let sizer: ResizeObserver | null = null;
 // --- Particles: running only while on screen, in a visible tab, without reduced motion.
 function updateRunning() {
   if (!particles) return;
-  particles.setRunning(visible && !document.hidden && !reduced);
+  particles.setRunning(visible && !document.hidden && !reduced.value);
 }
 function startParticles() {
   particles?.destroy();
   particles = null;
   if (!canvasEl.value) return;
   particles = new Particles(canvasEl.value, scene.value.particles);
-  if (reduced) particles.drawOnce();
+  if (reduced.value) particles.drawOnce();
   updateRunning();
 }
 const onVisibility = () => updateRunning();
@@ -77,7 +79,7 @@ function onPointer(e: PointerEvent) {
 }
 function tick() {
   raf = requestAnimationFrame(tick);
-  if (!visible || !rootEl.value) return;
+  if (!visible || !rootEl.value || reduced.value) return;
   const dx = target.x - current.x, dy = target.y - current.y, scroll = window.scrollY;
   if (Math.abs(dx) < 0.0005 && Math.abs(dy) < 0.0005 && scroll === lastScroll) return;
   current = { x: current.x + dx * 0.06, y: current.y + dy * 0.06 };
@@ -100,13 +102,17 @@ onMounted(() => {
   sizer = new ResizeObserver(onResize);
   sizer.observe(rootEl.value);
   startParticles();
-  if (props.parallax && !reduced && !props.mini) {
+  if (props.parallax && !props.mini) {
     window.addEventListener('pointermove', onPointer, { passive: true });
     raf = requestAnimationFrame(tick);
   }
 });
 
 watch(() => props.ambiance, () => startParticles(), { flush: 'post' });
+watch(reduced, (r) => {
+  updateRunning();
+  if (r) particles?.drawOnce();
+});
 
 onBeforeUnmount(() => {
   observer?.disconnect();
@@ -162,7 +168,5 @@ onBeforeUnmount(() => {
 
 /* Thumbnails stay still. */
 .amb-scene--mini :deep(*) { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .amb-scene :deep(*) { animation: none !important; }
-}
+.amb-scene--still :deep(*) { animation: none !important; }
 </style>

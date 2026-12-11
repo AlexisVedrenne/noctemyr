@@ -21,7 +21,10 @@
       </q-btn>
     </header>
 
+    <HomeThreshold v-if="showThreshold" :name="userName" @enter="stageRef?.approach()" @done="showThreshold = false" />
+
     <HomeStage
+      ref="stageRef"
       :table="table"
       :reel="reel"
       :is-first="isFirst"
@@ -79,6 +82,8 @@ import HomeHeroes from 'src/components/home/HomeHeroes.vue';
 import HomeJoin from 'src/components/home/HomeJoin.vue';
 import HomeWorlds, { type HomeWorld } from 'src/components/home/HomeWorlds.vue';
 import HomeSearch, { type SearchEntry } from 'src/components/home/HomeSearch.vue';
+import HomeThreshold from 'src/components/home/HomeThreshold.vue';
+import { useThreshold } from 'src/composables/useThreshold';
 import { initialOf, toHomeTable, type HomeTable } from 'src/components/home/homeModel';
 
 const { t } = useI18n();
@@ -122,6 +127,12 @@ const reel = computed(() => {
   if (on && !top.some((tb) => tb.id === on.id)) top.splice(top.length - 1, 1, on);
   return top;
 });
+
+// --- Entry screen: once per session, or when asked again from the sound panel.
+const { seen, replays } = useThreshold();
+const showThreshold = ref(!seen());
+watch(replays, () => { if (!seen()) showThreshold.value = true; });
+const stageRef = ref<InstanceType<typeof HomeStage> | null>(null);
 
 function selectTable(id: string) {
   if (id === table.value?.id) return;
@@ -294,10 +305,6 @@ onBeforeUnmount(() => io?.disconnect());
 .opening .d20 { color: var(--gold); animation: home-roll 0.9s var(--ease-out); }
 @keyframes home-roll { from { transform: rotate(-540deg) scale(0.4); } to { transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
-  .opening .d20 { animation: none; }
-}
 @media (max-width: 1200px) {
   .cols { grid-template-columns: 1fr; }
 }

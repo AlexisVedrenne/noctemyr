@@ -285,7 +285,16 @@ body.seuil .campaign-settings-dialog {
   -webkit-backdrop-filter: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body.seuil .seuil-chip--active .dot { animation: none; }
-  body.seuil .seuil-gleam:hover::after { transition: none; }
+/* --- Moins d'animations (système ou réglage « Animations réduites » du profil) :
+   html.reduce-motion, posée par useReducedMotion. Animations et transitions
+   instantanées hors partie ; la partie (sans body.seuil) n'est pas touchée. --- */
+html.reduce-motion body.seuil *,
+html.reduce-motion body.seuil *::before,
+html.reduce-motion body.seuil *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
 }

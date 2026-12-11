@@ -452,6 +452,9 @@ export default {
     currentPasswordLabel: 'Mot de passe actuel',
     newPasswordLabel: 'Nouveau mot de passe',
     changePasswordBtn: 'Modifier le mot de passe',
+    reducedMotion: 'Animations réduites',
+    reducedMotionHint: 'Décors immobiles, transitions instantanées (sur cet appareil).',
+    reducedMotionSystem: 'Votre système le demande déjà.',
   },
   ambiances: {
     picker: {
@@ -479,6 +482,7 @@ export default {
     ambient: 'Ambiance',
     effects: 'Effets',
     hint: 'Les mêmes volumes servent en partie.',
+    replayThreshold: 'Revoir le seuil',
   },
   layout: {
     collapseSidebar: 'Réduire la barre',
@@ -1585,6 +1589,12 @@ export default {
     create: 'Créer',
     createMenuCampaign: 'Une campagne',
     createMenuWorld: 'Un univers',
+    threshold: {
+      tagline: 'La nuit vous attend, {name}.',
+      withSound: 'Franchir le seuil',
+      silent: 'Entrer en silence',
+      hint: '« Franchir le seuil » active le son · Échap pour entrer en silence',
+    },
     search: {
       label: 'Rechercher une table, un univers, un personnage',
       placeholder: 'Rechercher…',

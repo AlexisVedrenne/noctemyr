@@ -115,6 +115,21 @@
               <LangSwitch dark class="lang-switch-inline" />
             </div>
 
+            <!-- Applied at once and remembered on this device, like the language. -->
+            <div class="lang-row">
+              <span class="lang-label">
+                {{ $t('profile.reducedMotion') }}
+                <span class="motion-hint">{{ systemReduced ? $t('profile.reducedMotionSystem') : $t('profile.reducedMotionHint') }}</span>
+              </span>
+              <q-toggle
+                :model-value="userReduced || systemReduced"
+                :disable="systemReduced"
+                color="primary"
+                :aria-label="$t('profile.reducedMotion')"
+                @update:model-value="setUserReduced"
+              />
+            </div>
+
             <div v-if="profileError" class="form-error" role="alert">
               <q-icon name="mdi-alert-circle-outline" size="18px" />
               <span>{{ profileError }}</span>
@@ -200,6 +215,7 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { isStrongPassword } from 'src/utils/passwordPolicy';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -209,6 +225,7 @@ const { dialogRef, onDialogHide, onDialogCancel, onDialogOK } = useDialogPluginC
 const { t } = useI18n();
 const auth = AuthStore();
 const activeTab = ref('profile');
+const { userReduced, systemReduced, setUserReduced } = useReducedMotion();
 const loadingProfile = ref(false);
 const loadingPassword = ref(false);
 const profileError = ref('');
@@ -550,6 +567,12 @@ async function submitPassword() {
 .lang-label {
   font-size: 13px;
   color: #C7D2FE;
+}
+
+.motion-hint {
+  display: block;
+  font-size: 12px;
+  color: #8C99BA;
 }
 
 .lang-switch-inline {
