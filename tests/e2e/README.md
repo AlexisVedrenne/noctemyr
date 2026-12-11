@@ -31,6 +31,7 @@ Variables : `E2E_FRONT` (défaut `http://localhost:9100`), `E2E_API` (défaut `h
 - Chaque fichier crée **ses propres** données dans un `beforeAll` (`data.campaign()`, `data.cast()` = Aria du joueur + Gobelin à une fiche par jeton, avec leurs jetons, `data.character()`, `data.token()`, `data.characterType()`…) : pas de seed commun, ordre libre, base réutilisable. Noms qui doivent rester uniques sur le compte (types) : `unique('Nom')`.
 - Un fichier dont les tests s'enchaînent : `test.describe.configure({ mode: 'serial' })`.
 - Helpers (`fixtures/helpers.ts`) : `openGame` (attend le niveau, et les jetons avec `{ tokens: n }`), `openPanel`, `actorRow`, `tokenMenu` (clic droit sur un jeton + élément du menu radial), `mapPoint` (point de la carte → écran), `notes` / `closeNotes`, `pickOption`, `failOn('PUT')`, `apiPath('/inventory')`.
+- L'accueil ouvre un écran d'entrée une fois par session : les pages des fixtures l'ont déjà « vu » (`sessionStorage`, `addInitScript`). Pour le tester, créer son propre contexte (`home.spec.ts`).
 - Le setup réutilise les sessions encore valides d'un lancement précédent (`.auth/`) : pas de nouvelle connexion, pas de limite de 5 / minute.
 - Comptes (créés par `auth.setup.ts`, mot de passe `Test-Password-123!`) : `admin` (SuperAdmin, le même que les tests d'intégration), `e2e-mj` (propriétaire des univers créés), `e2e-joueur`.
 - Sélecteurs : rôle et nom accessible d'abord (`getByRole('button', { name: 'Acteurs' })`), classes à défaut. L'interface est en français (`locale` `fr-FR`).

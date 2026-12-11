@@ -2,7 +2,7 @@
 
 > Règles issues de la maquette validée par l'utilisateur le 10 déc. 2026 : [`documents/maquettes/accueil-v3.html`](../maquettes/accueil-v3.html) (s'ouvre dans un navigateur, « Franchir le seuil » active le son).
 > Base : skill de design « fantasy » (awesome-design-skills), recherches sur les tables virtuelles, les lanceurs de jeux et le sound design (sources en fin de document).
-> Statut : **direction retenue pour toute l'appli hors partie** (décision du 10 déc. 2026), appliquée par étapes : plan et avancement dans [`../feature-le-seuil.md`](../feature-le-seuil.md). Étapes 1 à 4 faites (jetons, polices, rail ; son ; ambiances ; **accueil**, `pages/home/IndexPage.vue` + `components/home/`) ; l'écran d'entrée (Seuil) et « Animations réduites » arrivent à l'étape 5.
+> Statut : **direction retenue pour toute l'appli hors partie** (décision du 10 déc. 2026), appliquée par étapes : plan et avancement dans [`../feature-le-seuil.md`](../feature-le-seuil.md). Étapes 1 à 5 faites (jetons, polices, rail ; son ; ambiances ; **accueil**, `pages/home/IndexPage.vue` + `components/home/` ; **écran d'entrée** et **« Animations réduites »**) ; les autres pages suivent à l'étape 6.
 
 ---
 
@@ -109,10 +109,10 @@ La première version ramait ; ces règles sont **obligatoires** :
 6. **Décors en vignette immobiles.**
 7. **Pas de mesure de page (`getBoundingClientRect`) dans une boucle d'animation**, ni d'écriture quand rien ne bouge.
 8. **Pas de mode de fusion** (`mix-blend-mode`) sur un calque qui bouge.
-9. Vérifier : 60 images/s en bougeant la souris sur la scène (script de mesure : `requestAnimationFrame` + métriques CDP, voir l'historique de la maquette).
+9. Vérifier : 60 images/s en bougeant la souris sur la scène (script de mesure : `requestAnimationFrame` + métriques CDP, voir l'historique de la maquette). **Mesurer sur la vraie carte graphique** : Chromium sans écran compose sinon en logiciel (SwiftShader) et sous-estime tout ce qui est fondu ou agrandissement plein écran ; lancer Chromium avec `--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist --enable-gpu-rasterization` (sous Windows) et vérifier le rendu (`WEBGL_debug_renderer_info`).
 
 ### Accessibilité du mouvement
-`prefers-reduced-motion` : plus de particules, de profondeur, de grain ni d'entrée animée ; transitions instantanées. Prévoir aussi un réglage **« Animations réduites »** dans le profil (la préférence système ne suffit pas à tout le monde).
+`prefers-reduced-motion` **ou** le réglage **« Animations réduites »** du profil (fait à l'étape 5, mémorisé sur l'appareil) : plus de particules, de profondeur, de grain ni d'entrée animée ; transitions instantanées. Une seule source : `composables/useReducedMotion.ts` (`reduced`), reflétée par `html.reduce-motion` pour le CSS (règle globale sous `body.seuil` dans `seuil.css`).
 
 ---
 
