@@ -26,7 +26,7 @@ export default {
     passwordLabel: 'Mot de passe',
     rememberMe: 'Mémoriser mon identifiant',
     forgotPassword: 'Mot de passe oublié ?',
-    submitBtn: 'Franchir le seuil',
+    submitBtn: 'Se connecter',
     tagline: 'La nuit vous attend.',
     sound: 'Entrer avec le son',
     soundOn: 'Vous entrerez avec le son',

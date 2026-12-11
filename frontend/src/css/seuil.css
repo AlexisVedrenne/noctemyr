@@ -145,7 +145,6 @@ body.seuil .q-btn.bg-primary { color: #111827 !important; }
 body.seuil .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { box-shadow: 0 3px 0 var(--gold-line); }
 body.seuil .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline):hover { background: var(--gold-hover) !important; box-shadow: 0 3px 0 var(--gold-line), 0 0 24px rgba(253, 200, 0, 0.35); filter: none; }
 body.seuil .q-btn--outline { border-color: rgba(255, 255, 255, 0.35); }
-body.seuil .q-btn--flat:hover { background: rgba(253, 200, 0, 0.08) !important; }
 
 /* --- Surfaces : cartes, fenêtres, menus (nuit, pas de flou d'arrière-plan) --- */
 body.seuil .q-card,
@@ -250,6 +249,57 @@ body.seuil ::-webkit-scrollbar { width: 10px; height: 10px; }
 body.seuil ::-webkit-scrollbar-track { background: transparent; }
 body.seuil ::-webkit-scrollbar-thumb { background: var(--night-2); border-radius: 8px; border: 2px solid var(--night-0); }
 body.seuil ::-webkit-scrollbar-thumb:hover { background: #1B3166; }
+
+/* --- Boutons texte : cartouche qui se déplie au survol (choix de l'utilisateur, 11 déc. 2026).
+   Ni fond pâle ni soulignement : derrière le texte, une plaque nuit aux bouts en biseau,
+   cerclée d'un filet or, se déplie depuis le centre (transform + opacity seulement).
+   Boutons Quasar « flat » (sauf ronds à icône) et liens texte marqués .seuil-text-btn ;
+   --cartouche-inset règle le débord autour d'un lien sans marge intérieure. --- */
+body.seuil .seuil-text-btn,
+body.seuil .q-btn--flat:not(.q-btn--round) {
+  position: relative;
+  isolation: isolate;
+  text-decoration: none !important;
+  transition: color 0.2s var(--ease-out);
+}
+body.seuil .q-btn--flat:not(.q-btn--round) .q-focus-helper { display: none; }
+/* base.css (ancienne identité) pose un fond pâle au survol des boutons flat : retiré. */
+body.seuil .q-btn--flat:not(.q-btn--round):hover { background: transparent !important; }
+body.seuil .seuil-text-btn::before,
+body.seuil .seuil-text-btn::after,
+body.seuil .q-btn--flat:not(.q-btn--round)::before,
+body.seuil .q-btn--flat:not(.q-btn--round)::after {
+  content: '';
+  position: absolute;
+  inset: var(--cartouche-inset, 0);
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  opacity: 0;
+  transform: scaleX(0);
+  transition: transform 0.22s var(--ease-out), opacity 0.22s var(--ease-out);
+}
+/* The golden thread, then the night plate inside it. */
+body.seuil .seuil-text-btn::before,
+body.seuil .q-btn--flat:not(.q-btn--round)::before { background: var(--gold-line); }
+body.seuil .seuil-text-btn::after,
+body.seuil .q-btn--flat:not(.q-btn--round)::after { background: var(--night-2); margin: 1px; }
+body.seuil .seuil-text-btn:hover::before,
+body.seuil .seuil-text-btn:hover::after,
+body.seuil .seuil-text-btn:focus-visible::before,
+body.seuil .seuil-text-btn:focus-visible::after,
+body.seuil .q-btn--flat:not(.q-btn--round):hover::before,
+body.seuil .q-btn--flat:not(.q-btn--round):hover::after,
+body.seuil .q-btn--flat:not(.q-btn--round):focus-visible::before,
+body.seuil .q-btn--flat:not(.q-btn--round):focus-visible::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+body.seuil .seuil-text-btn:hover { color: var(--gold-hover); }
 
 /* --- Choix de la langue (LangSwitch) : or sur nuit --- */
 body.seuil .lang-switch .lang-btn {

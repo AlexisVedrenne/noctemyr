@@ -25,7 +25,7 @@ export default {
     passwordLabel: 'Password',
     rememberMe: 'Remember my username',
     forgotPassword: 'Forgot password?',
-    submitBtn: 'Cross the threshold',
+    submitBtn: 'Sign in',
     tagline: 'The night awaits you.',
     sound: 'Enter with the sound',
     soundOn: 'You will enter with the sound',

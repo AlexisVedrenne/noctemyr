@@ -43,7 +43,7 @@
           />
         </div>
         <p class="sound-hint">{{ t('sound.hint') }}</p>
-        <button type="button" class="replay" @click="replayThreshold">{{ t('sound.replayThreshold') }}</button>
+        <button type="button" class="replay seuil-text-btn" @click="replayThreshold">{{ t('sound.replayThreshold') }}</button>
       </div>
     </q-menu>
   </button>
@@ -162,5 +162,5 @@ const tooltipSelf = computed(() => (props.placement === 'right' ? 'center left' 
   font-family: var(--font-display);
   font-size: 0.875rem;
 }
-.replay:hover { text-decoration: underline; text-underline-offset: 4px; }
+.replay { --cartouche-inset: -2px -12px; margin-left: 12px; }
 </style>

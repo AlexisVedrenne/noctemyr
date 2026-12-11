@@ -3,7 +3,7 @@
     <div class="home-head">
       <h2 :id="`${uid}-title`">{{ t('home.heroes.title') }}</h2>
       <span class="rule" aria-hidden="true" />
-      <router-link v-if="heroes.length" :to="{ name: 'character' }" class="more">{{ t('home.heroes.all') }}</router-link>
+      <router-link v-if="heroes.length" :to="{ name: 'character' }" class="more seuil-text-btn">{{ t('home.heroes.all') }}</router-link>
     </div>
     <div v-if="heroes.length" class="heroes">
       <router-link
@@ -51,8 +51,7 @@ function portrait(h: CharacterDto): string | null {
 .home-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .home-head h2 { font-size: 2rem; margin: 0; line-height: 1.1; color: var(--ink); }
 .rule { flex: 1; height: 1px; min-width: 40px; background: linear-gradient(90deg, var(--line), transparent); }
-.more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-family: var(--font-display); font-size: 1rem; text-decoration: none; }
-.more:hover { text-decoration: underline; text-underline-offset: 4px; }
+.more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-family: var(--font-display); font-size: 1rem; text-decoration: none; --cartouche-inset: 6px -12px; }
 
 .heroes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .hero-card {

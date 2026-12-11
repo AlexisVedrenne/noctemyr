@@ -16,7 +16,7 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   // Wrong password: said in the panel, the password is emptied and focused again.
   await page.getByRole('textbox', { name: 'Identifiant', exact: true }).fill(accounts.player.pseudo);
   await page.getByRole('textbox', { name: 'Mot de passe', exact: true }).fill('pas le bon');
-  await page.getByRole('button', { name: 'Franchir le seuil' }).click();
+  await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('alert')).toContainText('Identifiant ou mot de passe incorrect.');
   await expect(page.getByRole('textbox', { name: 'Mot de passe', exact: true })).toHaveValue('');
   await expect(page.getByRole('textbox', { name: 'Mot de passe', exact: true })).toBeFocused();

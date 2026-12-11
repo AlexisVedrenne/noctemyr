@@ -21,7 +21,7 @@
         </q-tab>
       </q-tabs>
       <span class="rule" aria-hidden="true" />
-      <router-link :to="{ name: 'campaign' }" class="more">{{ t('home.tables.all') }}</router-link>
+      <router-link :to="{ name: 'campaign' }" class="more seuil-text-btn">{{ t('home.tables.all') }}</router-link>
     </div>
 
     <div :key="tab" class="tables">
@@ -113,8 +113,7 @@ function go(tb: HomeTable) {
 .home-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
 .home-head h2 { font-size: 2rem; margin: 0; line-height: 1.1; color: var(--ink); }
 .rule { flex: 1; height: 1px; min-width: 40px; background: linear-gradient(90deg, var(--line), transparent); }
-.more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-family: var(--font-display); font-size: 1rem; white-space: nowrap; text-decoration: none; }
-.more:hover { text-decoration: underline; text-underline-offset: 4px; }
+.more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-family: var(--font-display); font-size: 1rem; white-space: nowrap; text-decoration: none; --cartouche-inset: 6px -12px; }
 
 .role-tabs { background: var(--night-1); border: 1px solid var(--line-soft); border-radius: 8px; padding: 4px; }
 .role-tab { min-height: 40px; border-radius: 4px; padding: 0 12px; font-family: var(--font-display); font-size: 1rem; color: var(--ink-muted); }

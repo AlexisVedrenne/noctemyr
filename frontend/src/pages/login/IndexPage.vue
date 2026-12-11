@@ -50,7 +50,7 @@
 
         <div class="door-row">
           <q-checkbox v-model="isRememberMe" :label="$t('login.rememberMe')" dense dark class="remember" />
-          <button type="button" class="link" @click="openForgotPassword">{{ $t('login.forgotPassword') }}</button>
+          <button type="button" class="link seuil-text-btn" @click="openForgotPassword">{{ $t('login.forgotPassword') }}</button>
         </div>
 
         <div v-if="errorMsg" class="door-error" role="alert">
@@ -238,7 +238,7 @@ async function submit() {
   color: var(--gold); font-family: var(--font-display); font-size: 0.875rem; min-height: 32px;
   white-space: nowrap;
 }
-.link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.link { --cartouche-inset: -2px -12px; margin-right: 12px; }
 .door-error {
   display: flex; align-items: flex-start; gap: 8px;
   padding: 8px 16px; border-radius: 4px;
