@@ -223,6 +223,11 @@ check('Admin: delete unknown user (404)', (await st('DELETE', `/admin/users/${mi
 
 // ---------- worlds: members list ----------
 check('World members: a player of the world can read them', (await st('GET', `/world/players/${world.id}`, player.token)) === 200);
+{
+  const members = await must('GET', `/world/players/${world.id}`, player.token);
+  check('World members: identity only, no e-mail or account roles',
+    members.length > 0 && members.every((m) => m.pseudo && !('email' in m) && !('roles' in m)));
+}
 check('World members: an outsider cannot (403)', (await st('GET', `/world/players/${world.id}`, outsider.token)) === 403);
 
 // ---------- worlds: delete refusals ----------

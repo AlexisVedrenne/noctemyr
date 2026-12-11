@@ -117,7 +117,11 @@ namespace Noctaris.Services.WorldService
                 throw new AppException("Vous n'êtes pas le propriétaire de cet univers.", 403);
             await _worldRepository.DeleteWorldAsync(id);
         }
-        public async Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId)
+        /// <summary>
+        /// Who plays in the world, as other members may see them: identity only
+        /// (OwnerDto), never e-mail or account roles.
+        /// </summary>
+        public async Task<ICollection<OwnerDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId)
         {
             var world = await _worldRepository.FetchWorldByIdAsync(idWorld);
             if (world == null) throw new AppException("Univers introuvable.", 404);
@@ -126,7 +130,7 @@ namespace Noctaris.Services.WorldService
                 throw new AppException("Accès refusé.", 403);
 
             var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
-            return _mapper.Map<ICollection<UserDto>>(users);
+            return _mapper.Map<ICollection<OwnerDto>>(users);
         }
     }
 }

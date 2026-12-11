@@ -10,6 +10,6 @@ namespace Noctaris.Services.WorldService
         Task<Object> FetchAllByIdUser(Guid id);
         Task UpdateWorld(WorldDto worldDto, Guid userId);
         Task DeleteWorld(Guid id, Guid userId);
-        Task<ICollection<UserDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId);
+        Task<ICollection<OwnerDto>> FetchWorldPlayerAsync(Guid idWorld, Guid userId);
     }
 }
