@@ -601,6 +601,7 @@ export default {
       saveBtn: 'Enregistrer',
       publishBtn: 'Publier',
       titlePlaceholder: 'Titre de l\'article…',
+      removeTag: 'Retirer le tag {tag}',
       tagPlaceholder: 'Ajouter un tag…',
       contentPlaceholder: 'Commencez à écrire votre récit…',
       toolbar: {

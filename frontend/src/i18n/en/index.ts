@@ -600,6 +600,7 @@ export default {
       saveBtn: 'Save',
       publishBtn: 'Publish',
       titlePlaceholder: 'Article title…',
+      removeTag: 'Remove the tag {tag}',
       tagPlaceholder: 'Add a tag…',
       contentPlaceholder: 'Start writing your story…',
       toolbar: {
