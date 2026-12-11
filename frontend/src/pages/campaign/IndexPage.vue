@@ -1,8 +1,8 @@
 <template>
-  <q-page class="tables-page">
-    <header class="page-head">
-      <div class="page-title">
-        <p class="kicker">{{ t('campaign.page.eyebrow') }}</p>
+  <q-page class="seuil-list-page">
+    <header class="seuil-head">
+      <div class="seuil-head-title">
+        <p class="seuil-kicker">{{ t('campaign.page.eyebrow') }}</p>
         <h1>{{ t('campaign.page.heading') }}</h1>
       </div>
       <q-input
@@ -11,29 +11,29 @@
         outlined
         dark
         clearable
-        class="page-search"
+        class="seuil-search"
         :placeholder="t('home.search.placeholder')"
         :aria-label="t('campaign.page.searchLabel')"
       >
         <template #prepend><q-icon name="mdi-magnify" /></template>
       </q-input>
-      <q-btn unelevated no-caps color="primary" icon="mdi-plus" class="seuil-gleam create" :label="t('campaign.page.createBtn')" @click="createCampaign" />
+      <q-btn unelevated no-caps color="primary" icon="mdi-plus" class="seuil-gleam seuil-head-btn" :label="t('campaign.page.createBtn')" @click="createCampaign" />
     </header>
 
-    <div class="filters">
+    <div class="seuil-filters">
       <RoleTabs v-model="role" :gm-count="byRole.gm.length" :player-count="byRole.player.length" />
-      <div class="status-filter" role="group" :aria-label="t('campaign.page.statusFilter')">
+      <div class="seuil-pills" role="group" :aria-label="t('campaign.page.statusFilter')">
         <button
           v-for="s in STATUS_FILTERS"
           :key="s"
           type="button"
-          class="status-pill"
+          class="seuil-pill"
           :class="s !== 'all' ? `status-pill--${s}` : ''"
           :aria-pressed="status === s"
           @click="pickStatus(s)"
         >
           {{ s === 'all' ? t('campaign.page.all') : t(`home.status.${s}`) }}
-          <span class="count">{{ countOf(s) }}</span>
+          <span class="seuil-count">{{ countOf(s) }}</span>
         </button>
       </div>
     </div>
@@ -51,12 +51,12 @@
       />
 
       <!-- Nothing matches the search or the status: say it, offer to clear. -->
-      <div v-if="!shown.length && byRole[role].length" class="tables-empty">
+      <div v-if="!shown.length && byRole[role].length" class="seuil-list-empty">
         <p>{{ t('campaign.page.noMatch') }}</p>
         <q-btn flat no-caps :label="t('campaign.page.clearFilters')" @click="clearFilters" />
       </div>
       <!-- No table at all for this role. -->
-      <div v-else-if="!shown.length" class="tables-empty">
+      <div v-else-if="!shown.length" class="seuil-list-empty">
         <template v-if="role === 'gm'">
           <p>{{ t('home.tables.emptyGm') }}</p>
           <p class="hint">{{ hasWorld ? t('campaign.page.emptyHint') : t('campaign.page.noWorldHint') }}</p>
@@ -151,46 +151,12 @@ function createCampaign() {
 </script>
 
 <style scoped>
-.tables-page { padding: 48px 48px 64px; display: flex; flex-direction: column; gap: 24px; }
-
-.page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.page-title { margin-right: auto; }
-.kicker { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
-.page-title h1 { margin: 0; font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.05; color: var(--ink); }
-.page-search { width: 320px; }
-.page-search :deep(.q-field__control) { background: rgba(4, 8, 15, 0.82); min-height: 44px; }
-.page-search :deep(.q-field__prepend .q-icon) { color: var(--ink-muted); }
-.create { min-height: 44px; }
-
-.filters { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); }
-.status-filter { display: flex; gap: 8px; flex-wrap: wrap; }
-.status-pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  min-height: 36px; padding: 0 12px; border-radius: 4px;
-  background: transparent; border: 1px solid var(--line-soft); color: var(--ink-muted);
-  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
-  cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
-}
-.status-pill:hover { border-color: rgba(255, 255, 255, 0.3); color: var(--ink); }
-.status-pill[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111827; }
+/* Each status keeps its colour once chosen (the "all" pill is gold, see seuil.css). */
 .status-pill--active[aria-pressed='true'] { background: rgba(22, 163, 74, 0.22); border-color: rgba(74, 222, 128, 0.6); color: #4ADE80; }
 .status-pill--prep[aria-pressed='true'] { background: rgba(2, 80, 204, 0.3); border-color: rgba(147, 184, 245, 0.6); color: #93B8F5; }
 .status-pill--paused[aria-pressed='true'] { background: rgba(217, 119, 6, 0.22); border-color: rgba(251, 191, 36, 0.6); color: #FBBF24; }
 .status-pill--ended[aria-pressed='true'] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.35); color: var(--ink); }
-.count { font-size: 0.75rem; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: inherit; }
-
 .tables { display: flex; flex-direction: column; gap: 16px; }
-.table-in { animation: tables-in 0.5s var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
+.table-in { animation: tables-in 0.5s var(--ease-out) backwards; animation-delay: calc(var(--i) * 50ms); }
 @keyframes tables-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.tables-empty {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
-  padding: 32px; border: 1px dashed var(--gold-line); border-radius: 8px; background: rgba(253, 200, 0, 0.03);
-}
-.tables-empty p { margin: 0; color: var(--ink); }
-.tables-empty .hint { color: var(--ink-muted); }
-
-@media (max-width: 760px) {
-  .tables-page { padding: 24px 16px 96px; }
-  .page-search { width: 100%; order: 3; }
-}
 </style>

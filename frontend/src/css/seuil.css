@@ -328,6 +328,39 @@ body.seuil .seuil-chip--gm { background: var(--gold); color: #111827; }
 body.seuil .seuil-chip--player { background: rgba(255, 255, 255, 0.1); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.25); }
 @keyframes seuil-live { 50% { opacity: 0.35; } }
 
+/* --- Pages de liste (campagnes, univers…) : en-tête, recherche, pastilles de filtre --- */
+body.seuil .seuil-list-page { padding: 48px 48px 64px; display: flex; flex-direction: column; gap: 24px; }
+body.seuil .seuil-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+body.seuil .seuil-head-title { margin-right: auto; }
+body.seuil .seuil-kicker { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+body.seuil .seuil-head-title h1 { margin: 0; font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.05; color: var(--ink); }
+body.seuil .seuil-search { width: 320px; }
+body.seuil .seuil-search .q-field__control { background: rgba(4, 8, 15, 0.82); min-height: 44px; }
+body.seuil .seuil-search .q-field__prepend .q-icon { color: var(--ink-muted); }
+body.seuil .seuil-head-btn { min-height: 44px; }
+body.seuil .seuil-filters { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); }
+body.seuil .seuil-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+body.seuil .seuil-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 12px; border-radius: 4px;
+  background: transparent; border: 1px solid var(--line-soft); color: var(--ink-muted);
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+body.seuil .seuil-pill:hover { border-color: rgba(255, 255, 255, 0.3); color: var(--ink); }
+body.seuil .seuil-pill[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111827; }
+body.seuil .seuil-count { font-size: 0.75rem; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: inherit; }
+body.seuil .seuil-list-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+  padding: 32px; border: 1px dashed var(--gold-line); border-radius: 8px; background: rgba(253, 200, 0, 0.03);
+}
+body.seuil .seuil-list-empty p { margin: 0; color: var(--ink); }
+body.seuil .seuil-list-empty .hint { color: var(--ink-muted); }
+@media (max-width: 760px) {
+  body.seuil .seuil-list-page { padding: 24px 16px 96px; }
+  body.seuil .seuil-search { width: 100%; order: 3; }
+}
+
 /* --- Reflet qui passe sur un bouton doré (au survol) --- */
 body.seuil .seuil-gleam { overflow: hidden; }
 body.seuil .seuil-gleam::after {

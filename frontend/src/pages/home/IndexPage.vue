@@ -78,13 +78,14 @@ import HomeStage, { type PartyMember } from 'src/components/home/HomeStage.vue';
 import HomeTables from 'src/components/home/HomeTables.vue';
 import HomeHeroes from 'src/components/home/HomeHeroes.vue';
 import HomeJoin from 'src/components/home/HomeJoin.vue';
-import HomeWorlds, { type HomeWorld } from 'src/components/home/HomeWorlds.vue';
+import HomeWorlds from 'src/components/home/HomeWorlds.vue';
 import HomeSearch, { type SearchEntry } from 'src/components/home/HomeSearch.vue';
 import HomeThreshold from 'src/components/home/HomeThreshold.vue';
 import { useThreshold } from 'src/composables/useThreshold';
 import { initialOf, type HomeTable } from 'src/components/home/homeModel';
 import { useTables } from 'src/composables/useTables';
 import { useCampaignActions } from 'src/composables/useCampaignActions';
+import { useWorlds } from 'src/composables/useWorlds';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -183,23 +184,7 @@ const party = computed<PartyMember[]>(() => {
 // --- Heroes, worlds -------------------------------------------------------
 const heroes = computed(() => byUpdated(characterStore.ownedCharacters));
 
-const worlds = computed<HomeWorld[]>(() => byUpdated([
-  ...worldStore.ownedWorlds.map((w) => ({ w, owned: true, updatedAt: w.updatedAt })),
-  ...worldStore.sharedWorlds.map((w) => ({ w, owned: false, updatedAt: w.updatedAt })),
-]).filter((x) => !!x.w.id).map(({ w, owned }) => {
-  const own = tables.value.filter((tb) => tb.worldId === w.id);
-  return {
-    id: w.id!,
-    name: w.name ?? '',
-    description: (w.description ?? '').trim(),
-    owned,
-    coverId: w.cover?.id ?? null,
-    ambiance: own[0]?.ambiance ?? DEFAULT_AMBIANCE,
-    campaigns: own.length,
-    lore: w.loreCount ?? 0,
-    events: w.eventCount ?? 0,
-  };
-}));
+const { worlds } = useWorlds();
 
 // --- Search ---------------------------------------------------------------
 const searchEntries = computed<SearchEntry[]>(() => [
