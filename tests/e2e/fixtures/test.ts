@@ -26,6 +26,8 @@ interface WorkerFixtures {
 const signedInPage = (role: Role) =>
   async ({ browser, pageErrors }: { browser: Browser; pageErrors: string[] }, use: (p: Page) => Promise<void>, testInfo: TestInfo) => {
     const context = await browser.newContext({ storageState: authFile(role), viewport: VIEWPORT, locale: LOCALE, baseURL: FRONT });
+    // The home page's entry screen (once per session) would cover the navigation rail.
+    await context.addInitScript(() => { try { sessionStorage.setItem('noctaris_threshold_seen', '1'); } catch { /* private mode */ } });
     const page = await context.newPage();
     page.on('pageerror', (e) => pageErrors.push(`${role}: ${e.message}`));
     await use(page);
