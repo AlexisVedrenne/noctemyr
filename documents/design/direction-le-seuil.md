@@ -202,7 +202,7 @@ Ni fond pâle ni soulignement au survol (jugés datés par l'utilisateur), ni fl
 ## 9. Ambiances de campagne (décidé le 10 déc. 2026)
 Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Une campagne en choisit une dans un **catalogue** à sa création (aperçu animé et sonore), et peut en changer dans ses paramètres. Le **système de jeu présélectionne** une ambiance. Si la campagne a une **image de couverture**, elle remplace le décor dessiné ; particules, lanterne, musique et sons restent. Catalogue de départ : Cendres, Marées, Néant (présélection Vestigia), Sanctuaire (Simple JDR), Ruines (Les Cendres, post-apocalyptique), Taverne, Crypte, Cité nocturne. Modèle et étapes : `../feature-le-seuil.md`.
 
-« Le Seuil » **remplace « Arcane Studio »** (`design-system.md`) sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles.
+« Le Seuil » **remplace « Arcane Studio »** (ancien `design-system.md`, archivé dans `documents/archives/design-system-arcane-studio.md`) sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles (variables `--color-*`, Inter, Gloock).
 
 ## 10. Mise en œuvre dans l'appli
 - **Accueil** (étape 4) : `pages/home/IndexPage.vue` (données, son, actions) + `components/home/` (`HomeStage`, `HomeTables`, `HomeHeroes`, `HomeJoin`, `HomeWorlds`, `HomeSearch`, `homeModel.ts`). Inclinaison des cartes = `composables/useTilt.ts` (classe `.tilt`, reflet via `--gx` / `--gy`, `data-lift` pour l'élément relevé) ; moins d'animations = `composables/useReducedMotion.ts`. Puces d'état = `.seuil-chip` (`--active`, `--prep`, `--paused`, `--ended`, `--gm`, `--player`) ; reflet d'un bouton doré = `.seuil-gleam`.
@@ -210,9 +210,31 @@ Le décor, les particules, la musique et les sons de scène forment une **ambian
 - Jetons : `--gold`, `--royal`, `--night-0/1/2`, `--line`, `--line-soft`, `--ink`, `--ink-muted`, `--font-display`, `--font-mono`, `--ease-out`, `--focus-ring`. Les anciennes variables `--color-*` y sont remappées vers la nuit.
 - Quasar : `--q-primary` = or ; le texte des éléments `bg-primary` est forcé en sombre (`#111827`). Boutons en New Rocker, graisse 400 forcée (une seule graisse : pas de faux gras).
 - Polices **locales** (woff2, latin + latin étendu, licences OFL fournies dans `css/fonts`) : pas d'appel à Google, la PWA marche hors ligne.
-- Gabarit commun des pages (`hero-section`, `content-area`, `section-title`, `empty-state`…) restylé en global en attendant la reprise page par page (étape 6).
+- Ancien gabarit de page (`hero-section`, orbes) retiré à l'étape 7 ; restent en global `content-area`, `section-title`, `empty-state` (explorateur de médias, onglets de configuration, panneaux).
+- Inter (partie) servie en local aussi depuis l'étape 7 (`css/fonts/Inter-*.woff2`, OFL) : plus aucun appel à Google Fonts.
 - **Pages de liste** (campagnes, univers, personnages) : classes communes de `seuil.css` — `.seuil-list-page`, `.seuil-head` (+ `.seuil-head-title`, `.seuil-kicker`, `.seuil-head-btn`), `.seuil-search`, `.seuil-filters`, `.seuil-pills` / `.seuil-pill` (`aria-pressed`) / `.seuil-count`, `.seuil-list-empty`.
 - **Fenêtres** : **exception à la règle `body.seuil`** — le socle `.seuil-dialog` est global, car les fenêtres communes (paramètres de campagne, confirmation de suppression…) s'ouvrent aussi en partie et y gardent la même apparence (choix de l'utilisateur, 11 déc. 2026). Il porte ses propres jetons (`--sd-gold`, `--sd-night-1`, `--sd-ink`, `--sd-display`…), fixe `--q-primary` à l'or dedans et y remappe les anciennes variables `--color-*` (que `base.css` impose avec `!important`). Structure : `.seuil-dialog` (`--wide`, `--narrow`) > `SeuilDialogHead` (`components/seuil/`) + `.seuil-dialog-body` + `.seuil-dialog-foot` ; bouton principal `.seuil-dialog-ok` (or), destructif `.seuil-dialog-danger`, « Annuler » `.seuil-dialog-cancel` ; formulaire `.seuil-dialog-form`. Pas de flou d'arrière-plan, fond opaque. Toute nouvelle fenêtre hors partie part de ce socle.
+
+---
+
+## 11. Composants Quasar d'abord (repris de l'ancien `design-system.md`)
+
+> **Règle absolue — toujours la lire avant de coder un composant UI.** Toujours utiliser les composants Quasar existants ; ne jamais recréer à la main ce que Quasar fournit.
+
+| Besoin | Composant Quasar |
+|--------|------------------|
+| Accordéon / repli | `q-expansion-item` + slot `#header` |
+| Champ texte / zone de texte | `q-input` |
+| Liste déroulante | `q-select` |
+| Case à cocher / interrupteur | `q-checkbox` / `q-toggle` |
+| Bouton | `q-btn` |
+| Liste | `q-list` + `q-item` |
+| Séparateur, badge, infobulle, menu | `q-separator`, `q-badge`, `q-tooltip`, `q-menu` |
+| Fenêtre | `q-dialog` (socle `.seuil-dialog`) |
+| Onglets | `q-tabs` + `q-tab-panels` |
+| Notification | plugin `Notify` (`plugin/notify`) |
+
+Sans composant Quasar pour le besoin : composant maison **bâti sur des primitives Quasar** (`q-btn`, `q-icon`, `q-item`, `q-scroll-area`…), styles Quasar repris par `:deep()`, jamais d'accordéon, de liste cliquable, de champ ou de liste déroulante en HTML pur. **Pourquoi** : accessibilité, clavier, mode sombre, tactile sont gérés par Quasar.
 
 ---
 
