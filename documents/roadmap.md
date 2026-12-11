@@ -96,7 +96,7 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [x] **3. Ambiances** — `Campaign.AmbianceKey` (migration 54 `AddCampaignAmbiance`), catalogue de 8 ambiances (décors animés + modes musicaux), choix à la création et dans les paramètres (`78bd406`, `0d941d5`)
 - [x] **4. Nouvel accueil** — la maquette elle-même : scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers (nombres de lore / d'événements), recherche (`ba64a9a`, `f5e54be`) ; 60 images/s
 - [x] **5. Le Seuil** (écran d'entrée, une fois par session), réglage « Animations réduites » dans le profil, tests e2e de l'accueil (`0e71b38`, `5c148d5`) ; 60 images/s sur la carte graphique
-- [ ] **6. Pages une par une** — ordre : porte ✅ (connexion `5e76b91`, inscription / mot de passe / rejoindre avec le décor de la campagne `637e66b`), campagnes, univers, personnages, fenêtres communes + profil, administration
+- [ ] **6. Pages une par une** — ordre : porte ✅ (connexion `5e76b91`, inscription / mot de passe / rejoindre avec le décor de la campagne `637e66b`), campagnes ✅ `223fdc8`, univers, personnages, fenêtres communes + profil, administration
 - [ ] **7. Nettoyage** — ancienne identité (« Arcane Studio ») retirée, `design-system.md` remplacé
 
 ---
@@ -152,7 +152,7 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
 - [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
-- [ ] **À vérifier** : `CampaignForm` en mode édition envoie un DTO sans `tags` ni `isPublic` → `UpdateCampaign` les remettrait à vide / faux (vu en déc. 2026 pendant l'étape 3 de « Le Seuil »)
+- [x] ~~**À vérifier** : `CampaignForm` en mode édition envoie un DTO sans `tags` ni `isPublic`~~ — clos (11 déc. 2026) : « Modifier » remplacé par les paramètres, plus aucun appel au mode édition
 - [ ] Réduction des 159 warnings nullable C#
 - [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé)
 - [ ] Tests navigateur : porter les lots 2 (carte : `f4v`, `f5v`, murs, `f6v`, `syncv`) et 3 (partie : `f9v` → `f14v`) — `documents/feature-tests-e2e.md` ; socle et personnages faits, en pause pendant « Le Seuil »
