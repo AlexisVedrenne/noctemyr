@@ -115,7 +115,8 @@ const routes: RouteRecordRaw[] = [
 
   {
     path: '/:catchAll(.*)*',
-    component: () => import('pages/ErrorNotFound.vue'),
+    component: () => import('layouts/SeuilLayout.vue'),
+    children: [{ path: '', component: () => import('pages/ErrorNotFound.vue') }],
   },
 ];
 

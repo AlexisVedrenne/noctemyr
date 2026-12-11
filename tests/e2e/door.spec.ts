@@ -1,4 +1,4 @@
-// The doors of the app ("Le Seuil"): sign-in, sign-up, joining a campaign.
+// The doors of the app ("Le Seuil"): sign-in, sign-up, unknown address, joining a campaign.
 import { test, expect } from './fixtures/test';
 import { Api } from './fixtures/api';
 import { FRONT, LOCALE, PASSWORD, VIEWPORT } from './fixtures/env';
@@ -55,6 +55,19 @@ test('sign-up door: a bad link is said with a way back; a good one opens the for
   await expect(page.locator('body')).toHaveClass(/seuil/);
   await page.getByRole('textbox', { name: 'Mot de passe', exact: false }).last().fill('court');
   await expect(page.locator('.pwd-rules li.ok')).not.toHaveCount(5);
+  await context.close();
+});
+
+test('unknown address: the night sky, "Page introuvable", a way back', async ({ browser, pageErrors }) => {
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: LOCALE, baseURL: FRONT });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => pageErrors.push(`404: ${e.message}`));
+  await page.goto('/#/nulle/part');
+  await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/seuil/);
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  // Signed out, home leads to the sign-in door.
+  await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
   await context.close();
 });
 

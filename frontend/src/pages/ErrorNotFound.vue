@@ -1,97 +1,82 @@
 <template>
-  <div class="not-found-page">
-    <div class="not-found-bg" />
+  <q-page class="lost" :class="{ 'lost--still': reduced }">
+    <SeuilSky />
 
-    <div class="not-found-content">
-      <div class="error-code">404</div>
-      <h1 class="error-title">{{ $t('notFound.title') }}</h1>
-      <p class="error-subtitle">{{ $t('notFound.subtitle') }}</p>
+    <main class="lost-inner">
+      <SeuilMark compact decorative :pace="0.45" />
+      <p class="lost-code" aria-hidden="true">404</p>
+      <h1 class="lost-title">{{ $t('notFound.title') }}</h1>
+      <p class="lost-text">{{ $t('notFound.subtitle') }}</p>
       <q-btn
-        unelevated rounded no-caps
-        :label="$t('notFound.homeBtn')"
+        unelevated no-caps
+        color="primary"
         icon="mdi-home-outline"
-        class="home-btn"
+        class="seuil-gleam lost-btn"
+        :label="$t('notFound.homeBtn')"
         :to="{ name: 'home' }"
       />
-    </div>
-  </div>
+    </main>
+  </q-page>
 </template>
 
 <script setup lang="ts">
+// Unknown address: the night sky and the emblem of the doors, one way back.
+import SeuilSky from 'src/components/seuil/SeuilSky.vue';
+import SeuilMark from 'src/components/seuil/SeuilMark.vue';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
+
+const { reduced } = useReducedMotion();
 </script>
 
 <style scoped>
-.not-found-page {
-  position: fixed;
-  inset: 0;
-  background: #1A1542;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.lost {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #03060D;
+  display: grid;
+  place-items: center;
 }
-
-.not-found-bg {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
-    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
-}
-
-.not-found-content {
+.lost-inner {
   position: relative;
   z-index: 1;
+  width: min(480px, 100% - 32px);
+  padding: 48px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   text-align: center;
-  padding: 24px;
 }
-
-.error-code {
-  font-family: 'Gloock', serif;
-  font-size: clamp(6rem, 20vw, 14rem);
-  font-weight: 400;
-  line-height: 1;
-  background: linear-gradient(135deg, #6366F1 0%, #A78BFA 50%, #F59E0B 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 8px;
+.lost-code {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.4em;
+  color: var(--gold);
 }
-
-.error-title {
-  font-family: 'Gloock', serif;
-  font-size: 2rem;
-  font-weight: 400;
-  color: #EEF2FF;
+.lost-title {
   margin: 0;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  line-height: 1.1;
+  color: var(--ink);
 }
+.lost-text { margin: 0; color: var(--ink-muted); }
+.lost-btn { margin-top: 16px; min-height: 44px; }
 
-.error-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  color: rgba(165, 180, 252, 0.60);
-  margin: 0;
+/* The words come after the emblem, as on the doors. */
+.lost-code, .lost-title, .lost-text, .lost-btn {
+  opacity: 0;
+  animation: lost-up 0.8s 0.9s var(--ease-out) forwards;
 }
-
-.home-btn {
-  margin-top: 16px;
-  height: 44px;
-  padding: 0 28px !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.40) !important;
-  transition: all 180ms ease !important;
+.lost--still .lost-code, .lost--still .lost-title, .lost--still .lost-text, .lost--still .lost-btn {
+  opacity: 1;
+  animation: none;
 }
-.home-btn:hover {
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
+@keyframes lost-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 </style>
