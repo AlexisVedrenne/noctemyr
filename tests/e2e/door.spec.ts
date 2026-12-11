@@ -49,7 +49,8 @@ test('sign-up door: a bad link is said with a way back; a good one opens the for
   await expect(page.getByRole('alert')).toContainText("Ce lien d'invitation est invalide ou a expiré.");
   await expect(page.getByRole('link', { name: 'Retour à la connexion' })).toBeVisible();
 
-  await page.goto(`/#/register?token=${token}`);
+  // Base64 token: "+" and "/" must stay encoded in the address (a bare "+" reads as a space).
+  await page.goto(`/#/register?token=${encodeURIComponent(token)}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Créer votre compte' })).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/seuil/);
   await page.getByRole('textbox', { name: 'Mot de passe', exact: false }).last().fill('court');
