@@ -7,14 +7,6 @@ const routes: RouteRecordRaw[] = [
     component: () => import('layouts/SeuilLayout.vue'),
     children: [
       { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
-    ],
-  },
-
-  // --- Auth (pas de layout principal) ---
-  {
-    path: '/',
-    component: () => import('layouts/EmptyLayout.vue'),
-    children: [
       {
         path: 'reset-password',
         name: 'resetPassword',
@@ -34,8 +26,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/campaign/join/:token',
     meta: { login: true },
-    // A layout is needed: the page is drawn in an AuthShell (QPage).
-    component: () => import('layouts/EmptyLayout.vue'),
+    // A layout is needed: the page is drawn in an AuthShell (QPage), a "Le Seuil" door.
+    component: () => import('layouts/SeuilLayout.vue'),
     children: [
       { path: '', name: 'joinCampaign', component: () => import('src/pages/campaign/JoinCampaignPage.vue') },
     ],

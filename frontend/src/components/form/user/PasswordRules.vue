@@ -50,11 +50,13 @@ li.ok {
 }
 
 .pwd-rules--dark {
-  color: #C7D2FE;
+  color: var(--ink-muted, #AEB9D3);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.75rem;
 }
 
 .pwd-rules--dark li.ok {
-  color: #86EFAC;
+  color: #4ADE80;
 }
 
 @media (max-width: 599px) {

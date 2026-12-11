@@ -12,7 +12,7 @@
         <span>{{ $t('register.invalidToken') }} {{ $t('register.invalidHelp') }}</span>
       </div>
       <div class="auth-link">
-        <router-link :to="{ name: 'login' }">{{ $t('register.backToLogin') }}</router-link>
+        <router-link class="seuil-text-btn" :to="{ name: 'login' }">{{ $t('register.backToLogin') }}</router-link>
       </div>
     </template>
 
@@ -124,7 +124,7 @@
           </q-btn>
         </template>
       </q-input>
-      <PasswordRules :password="form.password" />
+      <PasswordRules :password="form.password" dark />
 
       <div v-if="errorMsg" class="auth-banner auth-banner--error" role="alert">
         <q-icon name="mdi-alert-circle-outline" size="18px" />
@@ -141,7 +141,7 @@
 
       <div class="auth-link">
         {{ $t('register.alreadyAccount') }}
-        <router-link :to="{ name: 'login' }">{{ $t('register.loginLink') }}</router-link>
+        <router-link class="seuil-text-btn" :to="{ name: 'login' }">{{ $t('register.loginLink') }}</router-link>
       </div>
     </q-form>
   </AuthShell>

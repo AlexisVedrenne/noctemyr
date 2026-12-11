@@ -1,5 +1,6 @@
-// The doors of the app ("Le Seuil"): sign-in. Real form, no stored session.
+// The doors of the app ("Le Seuil"): sign-in, sign-up, joining a campaign.
 import { test, expect } from './fixtures/test';
+import { Api } from './fixtures/api';
 import { FRONT, LOCALE, PASSWORD, VIEWPORT } from './fixtures/env';
 
 test('sign-in door: refusal said in the panel, password kept out, then the home page without a second entry screen', async ({ browser, accounts, pageErrors }) => {
@@ -35,4 +36,35 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   await expect(page.getByRole('dialog', { name: 'Noctaris' })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem('noctaris_threshold_seen'))).toBe('1');
   await context.close();
+});
+
+test('sign-up door: a bad link is said with a way back; a good one opens the form with the password rules', async ({ browser, accounts, pageErrors }) => {
+  const { link } = await new Api(accounts.admin.token).must<{ link: string }>('POST', '/auth/invitation', { assignedRole: 'Player', expiresInHours: 1 });
+  const token = new URL(link.replace('/#/', '/')).searchParams.get('token') ?? '';
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: LOCALE, baseURL: FRONT });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => pageErrors.push(`sign-up: ${e.message}`));
+
+  await page.goto('/#/register?token=nope');
+  await expect(page.getByRole('alert')).toContainText("Ce lien d'invitation est invalide ou a expiré.");
+  await expect(page.getByRole('link', { name: 'Retour à la connexion' })).toBeVisible();
+
+  await page.goto(`/#/register?token=${token}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Créer votre compte' })).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/seuil/);
+  await page.getByRole('textbox', { name: 'Mot de passe', exact: false }).last().fill('court');
+  await expect(page.locator('.pwd-rules li.ok')).not.toHaveCount(5);
+  await context.close();
+});
+
+test('joining a campaign: its scenery behind the invitation, for someone not yet in it', async ({ admin, gmApi, data }) => {
+  const camp = await data.campaign();
+  await gmApi.must('PUT', `/campaign/${camp.id}/ambiance`, { ambianceKey: 'crypte' });
+  const { token } = await gmApi.must<{ token: string }>('POST', `/campaign/${camp.id}/invite`);
+  await admin.goto(`/#/campaign/join/${token}`);
+  await expect(admin.getByRole('heading', { level: 1, name: 'Rejoindre une campagne' })).toBeVisible();
+  await expect(admin.locator('.join-name')).toHaveText(camp.name);
+  await expect(admin.locator('.door .amb-scene')).toBeVisible();
+  await expect(admin.getByRole('button', { name: 'Rejoindre la campagne' })).toBeVisible();
+  await expect(admin.getByRole('link', { name: 'Pas maintenant' })).toBeVisible();
 });

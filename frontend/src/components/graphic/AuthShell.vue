@@ -1,196 +1,148 @@
 <template>
-  <q-page class="auth-page">
-    <div class="auth-bg" />
-    <div class="absolute-full flex flex-center auth-wrapper" style="z-index: 1">
-      <div class="auth-card" :style="{ width }">
-        <LogoView />
-        <div class="auth-header">
+  <q-page class="door" :class="{ 'door--scene': !!ambiance, 'door--still': reduced }">
+    <!-- An invitation shows the table's own scenery; the other doors, the night sky. -->
+    <template v-if="ambiance">
+      <AmbianceScene :ambiance="ambiance" parallax />
+      <div class="door-veil" aria-hidden="true" />
+    </template>
+    <SeuilSky v-else />
+
+    <main class="door-inner" :style="{ width: `min(${width}, 100% - 32px)` }">
+      <SeuilMark compact decorative :pace="0.45" />
+      <section class="door-panel">
+        <header class="auth-header">
           <h1 class="auth-title">{{ title }}</h1>
           <p v-if="subtitle" class="auth-subtitle">{{ subtitle }}</p>
-        </div>
+        </header>
         <slot />
-        <LangSwitch />
-      </div>
-    </div>
+      </section>
+      <LangSwitch dark />
+    </main>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import LogoView from 'src/components/graphic/LogoView.vue';
+import AmbianceScene from 'src/components/ambiance/AmbianceScene.vue';
+import SeuilSky from 'src/components/seuil/SeuilSky.vue';
+import SeuilMark from 'src/components/seuil/SeuilMark.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
+import type { AmbianceKey } from 'src/ambiances/catalog';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 
-withDefaults(defineProps<{ title: string; subtitle?: string; width?: string }>(), { subtitle: '', width: '440px' });
+/**
+ * The doors of the app ("Le Seuil", SeuilLayout): sign-up, password reset, joining a
+ * campaign. Night sky (or a campaign's scenery), the emblem, and a night panel.
+ */
+withDefaults(defineProps<{
+  title: string;
+  subtitle?: string;
+  width?: string;
+  /** Scenery behind the panel (an invitation: the campaign's ambiance). */
+  ambiance?: AmbianceKey | null;
+}>(), { subtitle: '', width: '460px', ambiance: null });
+
+const { reduced } = useReducedMotion();
 </script>
 
 <style scoped>
-.auth-page {
+.door {
   position: relative;
-  background: #1A1542;
-  overflow-x: hidden; /* the logo glow is wider than a phone screen */
+  min-height: 100vh;
+  overflow: hidden;
+  background: #03060D;
+  display: grid;
+  place-items: center;
 }
-
-.auth-bg {
+.door-veil {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.45) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 45% at 90% 100%, rgba(99, 102, 241, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse 45% 40% at 0% 60%, rgba(167, 139, 250, 0.25) 0%, transparent 50%),
-    radial-gradient(ellipse 40% 30% at 60% 50%, rgba(109, 40, 217, 0.20) 0%, transparent 60%),
-    linear-gradient(160deg, #12103A 0%, #1E1A52 40%, #160F3A 70%, #1A1542 100%);
+    radial-gradient(ellipse 60% 70% at 50% 50%, rgba(4, 8, 15, 0.72) 0%, rgba(4, 8, 15, 0.35) 70%, rgba(4, 8, 15, 0.15) 100%),
+    linear-gradient(0deg, rgba(4, 8, 15, 0.8) 0%, transparent 35%);
 }
-
-.auth-card {
+.door-inner {
   position: relative;
-  z-index: 2;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 24px;
-  box-shadow:
-    0 24px 64px rgba(99, 102, 241, 0.20),
-    0 0 0 1px rgba(255, 255, 255, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  padding: 40px 36px;
-  max-width: 90vw;
+  z-index: 1;
+  padding: 48px 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
+  gap: 24px;
+}
+.door-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  padding: 24px;
+  background: rgba(10, 22, 48, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  animation: door-up 0.8s 1s var(--ease-out) forwards;
 }
-
-.auth-header {
-  text-align: center;
-  margin: 8px 0 8px;
-}
-
+.auth-header { text-align: center; margin: 0 0 8px; }
 .auth-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.5rem;
+  font-family: var(--font-display);
   font-weight: 400;
-  color: #1E1B4B;
-  margin: 0 0 6px;
+  font-size: 1.75rem;
   line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 4px;
 }
-
-.auth-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #4B5563;
-  margin: 0;
-}
-
+.auth-subtitle { margin: 0; font-size: 0.875rem; color: var(--ink-muted); }
+@keyframes door-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.door--still .door-panel { animation: none; opacity: 1; }
 @media (max-width: 599px) {
-  .auth-card {
-    width: 100% !important;
-    max-width: 100%;
-    min-height: 100dvh;
-    border-radius: 0;
-    padding: 48px 24px 32px;
-    justify-content: center;
-    box-shadow: none;
-  }
-
-  .auth-wrapper {
-    align-items: flex-start;
-  }
+  .door-inner { padding: 32px 0; }
 }
 </style>
 
 <style>
-/* Shared look of the forms inside an AuthShell (fields, banners, links). */
-.auth-form {
+/* Shared look of the forms inside an AuthShell (fields, banners, buttons, links). */
+body.seuil .door-panel .auth-form {
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
 }
-
-.auth-card .auth-form .q-field__control {
-  background: rgba(255, 255, 255, 0.70);
-  border-radius: 10px;
-}
-
-.auth-card .auth-form .q-field--outlined .q-field__control:before {
-  border-color: rgba(99, 102, 241, 0.20);
-  border-radius: 10px;
-}
-
-.auth-card .auth-form .q-field--outlined.q-field--focused .q-field__control:after {
-  border-color: #6366F1;
-  border-radius: 10px;
-}
-
-.auth-card .auth-form .q-field__label,
-.auth-card .auth-form .q-field__bottom {
-  color: #4B5563;
-}
-
-.auth-card .auth-form .q-field--error .q-field__bottom {
-  color: #B91C1C;
-}
-
-.auth-card .auth-form .q-field__native {
-  color: #1E1B4B;
-  font-family: 'Inter', sans-serif;
-}
-
-.auth-banner {
+body.seuil .door-panel .q-field__control { background: var(--night-0); }
+body.seuil .door-panel .q-field__prepend .q-icon { color: var(--gold); }
+body.seuil .door-panel .auth-banner {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 0.875rem;
   line-height: 1.45;
-  font-family: 'Inter', sans-serif;
 }
-
-.auth-banner--error {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #B91C1C;
+body.seuil .door-panel .auth-banner--error { background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(248, 113, 113, 0.45); color: #FCA5A5; }
+body.seuil .door-panel .auth-banner--info { background: rgba(2, 80, 204, 0.22); border: 1px solid rgba(147, 184, 245, 0.4); color: #C9D9F7; }
+/* The main button of a door: gold, like "Se connecter". */
+body.seuil .door-panel .auth-submit {
+  min-height: 52px;
+  border-radius: 8px !important;
+  background: var(--gold) !important;
+  color: #111827 !important;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 0 var(--gold-line);
 }
-
-.auth-banner--info {
-  background: #EEF2FF;
-  border: 1px solid #C7D2FE;
-  color: #3730A3;
-}
-
-.auth-submit {
-  height: 44px;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
-}
-
-.auth-link {
+body.seuil .door-panel .auth-submit:hover { background: var(--gold-hover) !important; box-shadow: 0 4px 0 var(--gold-line), 0 0 28px rgba(253, 200, 0, 0.35); }
+body.seuil .door-panel .auth-link {
   text-align: center;
-  font-size: 13px;
-  color: #4B5563;
-  font-family: 'Inter', sans-serif;
-  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  margin-top: 8px;
 }
-
-.auth-link a,
-.auth-link .auth-link-btn {
-  color: #4338CA;
-  font-weight: 500;
+body.seuil .door-panel .auth-link .seuil-text-btn {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
   text-decoration: none;
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-}
-
-.auth-link a:hover,
-.auth-link .auth-link-btn:hover {
-  text-decoration: underline;
+  margin: 0 12px;
+  --cartouche-inset: -4px -12px;
 }
 </style>

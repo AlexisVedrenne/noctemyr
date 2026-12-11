@@ -18,7 +18,7 @@
         @click="requestNewLink"
       />
       <div class="auth-link">
-        <router-link :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
+        <router-link class="seuil-text-btn" :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
       </div>
     </template>
 
@@ -50,7 +50,7 @@
           </q-btn>
         </template>
       </q-input>
-      <PasswordRules :password="newPassword" />
+      <PasswordRules :password="newPassword" dark />
 
       <div v-if="errorMsg" class="auth-banner auth-banner--error" role="alert">
         <q-icon name="mdi-alert-circle-outline" size="18px" />
@@ -66,7 +66,7 @@
       />
 
       <div class="auth-link">
-        <router-link :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
+        <router-link class="seuil-text-btn" :to="{ name: 'login' }">{{ $t('resetPassword.backToLogin') }}</router-link>
       </div>
     </q-form>
   </AuthShell>

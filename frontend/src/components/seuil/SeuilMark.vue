@@ -1,14 +1,15 @@
 <template>
-  <div class="mark" :class="{ 'mark--still': reduced, 'mark--compact': compact }" :style="{ '--pace': pace }">
+  <div class="mark" :class="{ 'mark--still': reduced, 'mark--compact': compact }" :style="{ '--pace': pace }" :aria-hidden="decorative || undefined">
     <svg class="emblem" viewBox="0 0 132 132" aria-hidden="true">
       <circle class="ring" cx="66" cy="66" r="60" />
       <circle class="ring ring--inner" cx="66" cy="66" r="52" />
       <path class="moon" d="M78 28a38 38 0 1 0 24 66A31 31 0 0 1 78 28z" />
       <path class="star" d="M42 42l2.5 5.5 6 .8-4.4 4.1 1.1 6-5.2-3-5.2 3 1.1-6-4.4-4.1 6-.8z" />
     </svg>
-    <h1 :id="titleId" class="wordmark" aria-label="Noctaris">
+    <!-- A page with its own title shows the name as decoration only. -->
+    <component :is="decorative ? 'div' : 'h1'" :id="titleId" class="wordmark" :aria-label="decorative ? undefined : 'Noctaris'">
       <span v-for="(ch, i) in WORD" :key="i" :style="{ '--i': i }" aria-hidden="true">{{ ch }}</span>
-    </h1>
+    </component>
   </div>
 </template>
 
@@ -19,7 +20,7 @@ import { useReducedMotion } from 'src/composables/useReducedMotion';
  * The mark of the doors: the moon emblem draws itself, then NOCTARIS letter by
  * letter. `pace` scales the whole timeline (1 = entry screen, smaller = faster).
  */
-withDefaults(defineProps<{ pace?: number; titleId?: string; compact?: boolean }>(), { pace: 1, compact: false });
+withDefaults(defineProps<{ pace?: number; titleId?: string; compact?: boolean; decorative?: boolean }>(), { pace: 1, compact: false, decorative: false });
 
 const WORD = [...'NOCTARIS'];
 const { reduced } = useReducedMotion();
