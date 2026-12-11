@@ -11,19 +11,17 @@
 
     <ul v-else class="chars-grid">
       <li v-for="c in characters" :key="c.id">
-        <button type="button" class="char tilt" :aria-label="t('world.characters.open', { name: c.name })" @click="openCharacter(c.dto)">
-          <span class="portrait" :style="c.portraitUrl ? undefined : { '--c': c.color }">
-            <img v-if="c.portraitUrl" :src="c.portraitUrl" alt="" loading="lazy" />
-            <span v-else class="initial" aria-hidden="true">{{ c.initial }}</span>
-          </span>
-          <span class="veil" aria-hidden="true" />
-          <span class="meta">
-            <span v-if="c.type" class="type">{{ c.type }}</span>
-            <span class="name">{{ c.name }}</span>
-            <span v-if="c.playedBy" class="played"><span class="dot" :style="{ background: c.color }" />{{ t('world.characters.playedBy', { name: c.playedBy }) }}</span>
-          </span>
-          <span class="glare" aria-hidden="true" />
-        </button>
+        <CharacterPortrait
+          :name="c.name"
+          :label="t('world.characters.open', { name: c.name })"
+          :type="c.type"
+          :initial="c.initial"
+          :color="c.color"
+          :portrait-url="c.portraitUrl"
+          :caption="c.playedBy ? t('world.characters.playedBy', { name: c.playedBy }) : null"
+          dot
+          @open="openCharacter(c.dto)"
+        />
       </li>
     </ul>
 
@@ -62,6 +60,7 @@ import { useI18n } from 'vue-i18n';
 import { CharacterStore } from 'src/stores/character';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from './LoreSection.vue';
+import CharacterPortrait from 'src/components/character/CharacterPortrait.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { useTilt } from 'src/composables/useTilt';
 import { colorFor, initialOf } from 'src/components/home/homeModel';
@@ -137,38 +136,17 @@ function openCharacter(character: CharacterDto) {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px;
 }
-.char {
-  position: relative; display: block; width: 100%; aspect-ratio: 3 / 4;
-  padding: 0; border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; isolation: isolate;
-  background: var(--night-1); cursor: pointer; font: inherit; color: inherit; text-align: left;
-  transform-style: preserve-3d; transition: border-color 0.2s, transform 0.25s var(--ease-out);
-}
-.char:hover { border-color: var(--gold-line); }
-.char:focus-visible { border-color: var(--gold); }
-/* Without a picture: the initial in the player's colour, glowing on night. */
-.portrait, .hero-portrait {
+/* The hero's portrait in the character window: the initial glowing in the player's colour. */
+.hero-portrait {
   --c: var(--gold);
   background: var(--night-2);
   background:
     radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c) 30%, transparent), transparent 62%),
     var(--night-2);
 }
-.portrait { position: absolute; inset: 0; z-index: -2; display: grid; place-items: center; }
-.portrait img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--ease-out); }
-.char:hover .portrait img { transform: scale(1.06); }
 .initial { font-family: var(--font-display); font-size: 5rem; color: var(--c); line-height: 1; text-shadow: 0 0 32px rgba(0, 0, 0, 0.6); }
-.portrait .initial { transform: translateY(-14%); }
-.veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(4, 8, 15, 0.95) 0%, rgba(4, 8, 15, 0.5) 34%, rgba(4, 8, 15, 0) 60%); }
-.meta { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
 .type { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
-.name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
 .played { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #C9D3E8; }
-.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.glare {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.16), transparent 60%);
-}
-.char:hover .glare { opacity: 1; }
 
 /* --- A character's page --- */
 .char-detail { display: flex; flex-direction: column; height: 100vh; background: var(--night-0); color: var(--ink); }
@@ -195,8 +173,6 @@ function openCharacter(character: CharacterDto) {
 
 @media (max-width: 760px) {
   .chars-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .name { font-size: 1.2rem; }
-  .meta { left: 12px; right: 12px; bottom: 12px; }
   .detail-hero { padding: 24px 16px; gap: 16px; }
   .hero-portrait { width: 112px; }
   .detail-lore { padding: 24px 16px 96px; }
