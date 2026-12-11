@@ -1,15 +1,17 @@
 <template>
-  <q-page class="game-page">
+  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden }">
     <GameToolbar
+      class="sg-hud"
       :campaignName="campaign.currentCampaign?.name ?? ''"
       :isMJ="isMJ"
       :status="campaignStatus"
-      :statusColor="statusColor"
       :statusLabel="campaignStatusLabel"
       :activePanel="activePanel"
       :chatOpen="chatOpen"
       :ready="loadState === 'ready'"
       :isFullscreen="isFullscreen"
+      :dayNightEnabled="dayNightEnabled"
+      @toggleUi="uiHidden = !uiHidden"
       @back="router.push({ name: 'campaign' })"
       @changeStatus="changeStatus"
       @openPanel="openPanel"
@@ -18,9 +20,7 @@
     />
 
     <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode }">
-      <div class="left-dock-group">
-        <GameDayNightPanel :isMJ="isMJ" :enabled="dayNightEnabled" />
-        <GameWeatherPanel :isMJ="isMJ" />
+      <div class="left-dock-group sg-hud">
         <GameToolDock
           :isMJ="isMJ"
           :isPreparation="campaignStatus === 'Preparation'"
@@ -242,34 +242,17 @@
         @wallDblClick="onWallDblClick"
       />
 
-      <!-- Map › stage shown; GM: level selector (own view) + where the players are -->
-      <div v-if="map.currentStage" class="overlay-top-center scene-header">
-        <div class="scene-title">{{ sceneTitle }}</div>
-        <div v-if="isMJ && (map.sortedStages.length > 1 || playersStageLabel)" class="row justify-center items-center no-wrap q-mt-xs q-gutter-x-sm">
-          <q-select
-            v-if="map.sortedStages.length > 1"
-            dense outlined options-dense dark
-            v-model="map.currentStageLevel"
-            :options="stageOptions"
-            emit-value map-options
-            :aria-label="t('game.scene.levelSelect')"
-            style="min-width: 200px"
-          />
-          <span class="players-stage" :class="{ 'players-stage--here': playersHere }">
-            <q-icon name="mdi-account-group" size="14px" />
-            {{ playersStageLabel }}
-          </span>
-        </div>
-        <!-- GM: a level without an image is a blank grid; say how to give it one -->
-        <div v-if="isMJ && !map.currentStage.mediaFileId" class="no-image-notice" role="status">
+      <!-- GM: a level without an image is a blank grid; say how to give it one -->
+      <div v-if="isMJ && map.currentStage && !map.currentStage.mediaFileId" class="overlay-top-center sg-hud">
+        <div class="no-image-notice" role="status">
           <q-icon name="mdi-image-off-outline" size="16px" />
           <span>{{ t('game.scene.noImage') }}</span>
-          <q-btn dense flat no-caps text-color="amber-2" class="no-image-notice__btn" :label="t('game.scene.chooseImage')" @click="openCurrentStageConfig" />
+          <q-btn dense flat no-caps class="no-image-notice__btn" :label="t('game.scene.chooseImage')" @click="openCurrentStageConfig" />
         </div>
       </div>
 
       <!-- Zoom controls -->
-      <div class="overlay-bottom-right column items-center q-gutter-xs" :class="{ 'overlay-bottom-right--chat': chatPanelOpen }">
+      <div class="overlay-bottom-right sg-hud column items-center q-gutter-xs" :class="{ 'overlay-bottom-right--chat': chatPanelOpen }">
         <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
         <q-badge color="grey-8">{{ Math.round(scale * 100) }}%</q-badge>
         <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />
@@ -375,6 +358,7 @@
 
     <GameConnectedPlayersPanel
       v-if="loadState === 'ready'"
+      class="sg-hud"
       :speakingUserIds="speakingUserIds"
       :micEnabled="micEnabled"
       :availableDevices="availableDevices"
@@ -382,6 +366,9 @@
       @toggle-mic="handleToggleMic"
       @device-change="(id) => void setDevice(id)"
     />
+    <button v-if="uiHidden" type="button" class="sg-btn sg-show-ui" :aria-label="t('game.toolbar.showUi')" @click="uiHidden = false">
+      <q-icon name="mdi-eye-outline" size="20px" />
+    </button>
   </q-page>
 </template>
 
@@ -448,8 +435,7 @@ import GameDoorButtons from 'src/components/game/GameDoorButtons.vue';
 import GameLightMarkers from 'src/components/game/GameLightMarkers.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
-import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
-import GameWeatherPanel from 'src/components/game/GameWeatherPanel.vue';
+import 'src/css/seuil-game.css';
 import GameSidePanel from 'src/components/game/GameSidePanel.vue';
 import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
@@ -516,7 +502,7 @@ const loadState = ref<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
 const loadError = ref('');
 
 // Campaign status (players get a toast on pause / resume)
-const { campaignStatus, statusColor, campaignStatusLabel, changeStatus } = useCampaignStatus({
+const { campaignStatus, campaignStatusLabel, changeStatus } = useCampaignStatus({
   isMJ: () => isMJ.value,
   isReady: () => loadState.value === 'ready',
 });
@@ -527,31 +513,8 @@ const MAP_HEIGHT = computed(() => map.mapHeight);
 const GRID_SIZE = computed(() => map.gridSize);
 const SHOW_GRID = computed(() => map.showGrid);
 const mapUrl = computed(() => map.mapUrl);
-const stageOptions = computed(() =>
-  map.sortedStages.map((s) => ({ label: `${s.name} · ${t('game.scene.level', { n: s.level })}`, value: s.level })),
-);
-function stageTitle(mapName: string, stageName: string | null | undefined) {
-  return stageName && stageName !== mapName ? `${mapName} › ${stageName}` : mapName;
-}
-const sceneTitle = computed(() => stageTitle(map.currentMap?.name ?? t('map.defaultSceneName'), map.currentStage?.name));
-// Stage activated for the players (the GM's selector only changes the GM's own view).
-const activatedStage = computed(() => {
-  const id = map.activatedStageId;
-  if (!id) return null;
-  for (const m of map.maps) {
-    const stage = m.stages?.find((s) => s.id === id);
-    if (stage) return { stage, mapName: m.name ?? '' };
-  }
-  return null;
-});
-const playersHere = computed(() => activatedStage.value?.stage.id === map.currentStage?.id);
-const playersStageLabel = computed(() => {
-  const a = activatedStage.value;
-  if (!a) return '';
-  return playersHere.value
-    ? t('game.scene.playersHere')
-    : t('game.scene.playersElsewhere', { name: stageTitle(a.mapName, a.stage.name) });
-});
+// Interface hidden (button of the bar): the map alone.
+const uiHidden = ref(false);
 const loadScreen = computed<'error' | 'forbidden' | 'noMap' | null>(() => {
   if (loadState.value === 'error' || loadState.value === 'forbidden') return loadState.value;
   if (loadState.value === 'ready' && !map.currentStage) return 'noMap';
@@ -1091,20 +1054,27 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-.scene-header {
-  display: flex;
-  flex-direction: column;
+.no-image-notice {
+  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--sg-surface);
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+
+  &__btn { color: var(--gold) !important; font-family: var(--font-display); }
 }
 
-.scene-title {
-  padding: 3px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(165, 180, 252, 0.35);
-  background: rgba(12, 11, 22, 0.8);
-  color: #c7d2fe;
-  font-size: 0.8rem;
-  white-space: nowrap;
+.sg-show-ui {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3001;
+  background: var(--sg-surface);
+  border: 1px solid var(--line);
 }
 
 .mode-banner {
@@ -1124,42 +1094,6 @@ onBeforeUnmount(() => {
   font-size: 0.8rem;
   pointer-events: none;
   white-space: nowrap;
-}
-
-.no-image-notice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 2px 4px 2px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(165, 180, 252, 0.35);
-  background: rgba(12, 11, 22, 0.85);
-  color: #C7D2FE;
-  font-size: 0.75rem;
-
-  &__btn {
-    font-size: 0.75rem;
-  }
-}
-
-.players-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(245, 158, 11, 0.6);
-  background: rgba(28, 22, 10, 0.9);
-  color: #fde68a;
-  font-size: 0.75rem;
-  white-space: nowrap;
-
-  &--here {
-    border-color: rgba(16, 185, 129, 0.6);
-    background: rgba(6, 28, 22, 0.9);
-    color: #a7f3d0;
-  }
 }
 
 .spawn-point-marker {

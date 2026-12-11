@@ -1,184 +1,190 @@
 <template>
-  <div class="game-toolbar">
-
-    <!-- Left: navigation + info -->
-    <div class="toolbar-left">
-      <button class="toolbar-back" type="button" :aria-label="$t('game.toolbar.back')" @click="emit('back')">
-        <q-icon name="mdi-arrow-left" size="18px" />
-        <q-tooltip>{{ $t('game.toolbar.back') }}</q-tooltip>
+  <header class="sg-topbar">
+    <!-- Identity: back, emblem, campaign, session status -->
+    <div class="tb-side">
+      <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.back')" @click="emit('back')">
+        <q-icon name="mdi-arrow-left" size="20px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.back') }}</q-tooltip>
       </button>
-
-      <div class="toolbar-sep" />
-
-      <span class="toolbar-brand">NOCTARIS</span>
+      <svg class="tb-emblem" viewBox="0 0 132 132" aria-hidden="true">
+        <circle cx="66" cy="66" r="60" fill="none" stroke="currentColor" stroke-width="6" />
+        <path d="M78 28a38 38 0 1 0 24 66A31 31 0 0 1 78 28z" fill="currentColor" />
+      </svg>
+      <span class="tb-camp">{{ campaignName }}</span>
 
       <template v-if="ready">
-        <div class="toolbar-sep" />
-
-        <span class="campaign-name">{{ campaignName }}</span>
-
-        <div class="toolbar-sep" />
+        <button
+          v-if="isMJ"
+          type="button"
+          class="tb-status"
+          :aria-label="$t('game.toolbar.status', { status: statusLabel })"
+        >
+          <span class="sg-chip" :class="`sg-chip--${status}`"><span class="dot" />{{ statusLabel }}</span>
+          <q-icon name="mdi-chevron-down" size="16px" class="tb-muted" />
+          <q-menu class="sg-pop" anchor="bottom left" self="top left" :offset="[0, 6]">
+            <q-list dense style="min-width: 200px">
+              <q-item
+                v-for="s in STATUSES"
+                :key="s.value"
+                v-close-popup
+                clickable
+                :class="{ 'sg-current': status === s.value }"
+                @click="emit('changeStatus', s.value)"
+              >
+                <q-item-section avatar><q-icon :name="s.icon" size="18px" /></q-item-section>
+                <q-item-section>{{ $t(s.label) }}</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </button>
+        <span v-else class="sg-chip" :class="`sg-chip--${status}`"><span class="dot" />{{ statusLabel }}</span>
       </template>
-
-      <!-- Status dropdown (MJ only) -->
-      <q-btn-dropdown
-        v-if="ready"
-        flat dense no-caps
-        size="sm"
-        class="status-btn"
-        :disable="!isMJ"
-        :aria-label="$t('game.toolbar.status', { status: statusLabel })"
-      >
-        <template #label>
-          <span class="status-dot" :style="{ background: statusDotColor }" />
-          <span class="status-label">{{ statusLabel }}</span>
-          <q-icon v-if="isMJ" name="mdi-chevron-down" size="14px" class="q-ml-xs" />
-        </template>
-        <q-list dense class="status-menu">
-          <q-item clickable v-close-popup :active="status === 'Preparation'" @click="emit('changeStatus', 'Preparation')">
-            <q-item-section avatar><q-icon name="mdi-cog-outline" size="16px" style="color:#64748B" /></q-item-section>
-            <q-item-section>{{ $t('campaign.card.statusPrep') }}</q-item-section>
-          </q-item>
-          <q-item clickable v-close-popup :active="status === 'Active'" @click="emit('changeStatus', 'Active')">
-            <q-item-section avatar><q-icon name="mdi-play-circle-outline" size="16px" style="color:#10B981" /></q-item-section>
-            <q-item-section>{{ $t('campaign.card.statusActive') }}</q-item-section>
-          </q-item>
-          <q-item clickable v-close-popup :active="status === 'Paused'" @click="emit('changeStatus', 'Paused')">
-            <q-item-section avatar><q-icon name="mdi-pause-circle-outline" size="16px" style="color:#F59E0B" /></q-item-section>
-            <q-item-section>{{ $t('campaign.card.statusPaused') }}</q-item-section>
-          </q-item>
-          <q-item clickable v-close-popup :active="status === 'Ended'" @click="emit('changeStatus', 'Ended')">
-            <q-item-section avatar><q-icon name="mdi-stop-circle-outline" size="16px" style="color:#EF4444" /></q-item-section>
-            <q-item-section>{{ $t('campaign.card.statusEnded') }}</q-item-section>
-          </q-item>
-        </q-list>
-      </q-btn-dropdown>
     </div>
 
-    <div class="toolbar-spacer" />
+    <!-- Where we are: map ▾ › level ▾ (GM: own view; players follow the GM) -->
+    <nav v-if="ready && mapStore.currentStage" class="tb-where" :aria-label="$t('game.toolbar.location')">
+      <template v-if="isMJ">
+        <button type="button" class="sg-crumb">
+          <q-icon name="mdi-map-outline" size="18px" />
+          <span class="tb-map">{{ mapStore.currentMap?.name ?? '' }}</span>
+          <q-icon v-if="mapStore.maps.length > 1" name="mdi-chevron-down" size="16px" />
+          <q-menu v-if="mapStore.maps.length > 1" class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">
+            <q-list dense style="min-width: 220px">
+              <q-item-label header>{{ $t('game.toolbar.switchMap') }}</q-item-label>
+              <q-item
+                v-for="m in mapStore.maps"
+                :key="m.id"
+                v-close-popup
+                clickable
+                :class="{ 'sg-current': m.id === mapStore.currentMapId }"
+                @click="mapStore.setCurrentMap(m.id)"
+              >
+                <q-item-section><span class="sg-name">{{ m.name }}</span></q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </button>
+        <span class="tb-sep" aria-hidden="true">›</span>
+        <button type="button" class="sg-crumb" :aria-label="$t('game.scene.levelSelect')">
+          <span class="tb-level">{{ mapStore.currentStage.name || $t('game.scene.level', { n: mapStore.currentStage.level }) }}</span>
+          <q-icon name="mdi-chevron-down" size="16px" />
+          <q-menu class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">
+            <q-list dense style="min-width: 260px">
+              <q-item-label header>{{ $t('game.scene.levelSelect') }}</q-item-label>
+              <q-item
+                v-for="s in mapStore.sortedStages"
+                :key="s.id"
+                v-close-popup
+                clickable
+                :class="{ 'sg-current': s.id === mapStore.currentStage.id }"
+                @click="mapStore.currentStageLevel = s.level"
+              >
+                <q-item-section>
+                  <span class="sg-name">{{ s.name || $t('game.scene.level', { n: s.level }) }}</span>
+                  <span class="sg-kicker">{{ $t('game.scene.level', { n: s.level }) }}</span>
+                </q-item-section>
+                <q-item-section v-if="s.id === mapStore.activatedStageId" side>
+                  <span class="sg-chip sg-chip--gold">{{ $t('game.toolbar.playersShort') }}</span>
+                </q-item-section>
+              </q-item>
+              <template v-if="!playersHere">
+                <q-separator />
+                <q-item v-close-popup clickable @click="mapStore.activateStageForAll(mapStore.currentStage.id)">
+                  <q-item-section avatar><q-icon name="mdi-account-arrow-right-outline" size="18px" /></q-item-section>
+                  <q-item-section>{{ $t('game.toolbar.sendPlayersHere') }}</q-item-section>
+                </q-item>
+              </template>
+            </q-list>
+          </q-menu>
+        </button>
+        <span v-if="playersHere" class="sg-chip sg-chip--gold">
+          <q-icon name="mdi-account-group" size="13px" />{{ $t('game.toolbar.playersHere') }}
+        </span>
+        <span v-else-if="playersStageLabel" class="tb-elsewhere">{{ playersStageLabel }}</span>
+      </template>
+      <span v-else class="tb-level">{{ mapStore.currentStage.name || mapStore.currentMap?.name }}</span>
+    </nav>
+    <span v-else />
 
-    <!-- Right: panel buttons -->
-    <div v-if="ready" class="toolbar-right">
+    <!-- Session: music, time and weather, settings, interface -->
+    <div class="tb-side tb-side--end">
+      <template v-if="ready">
+        <button
+          v-if="playlistStore.isPlaying && playlistStore.currentTrack"
+          type="button"
+          class="tb-np"
+          :aria-label="$t('game.toolbar.nowPlaying', { title: playlistStore.currentTrack.title })"
+          @click="emit('openPanel', 'playlist')"
+        >
+          <span class="bars" aria-hidden="true"><i /><i /><i /></span>
+          <span class="tb-np-title">{{ playlistStore.currentTrack.title }}</span>
+        </button>
+
+        <button v-if="mapStore.currentStage" type="button" class="sg-pill" :aria-label="$t('game.toolbar.sky')">
+          <q-icon :name="weatherIcon" size="18px" class="tb-gold" />
+          <span v-if="dayNightEnabled" class="tb-time">{{ timeLabel }}</span>
+          <span class="tb-muted">{{ weatherLabel }}</span>
+          <q-menu class="sg-pop sg-sky" anchor="bottom right" self="top right" :offset="[0, 6]" max-height="calc(100vh - 72px)">
+            <div class="sky-body">
+              <template v-if="isMJ">
+                <GameDayNightPanel :isMJ="isMJ" :enabled="dayNightEnabled" />
+                <GameWeatherPanel :isMJ="isMJ" />
+              </template>
+              <p v-else class="sky-read">
+                <span v-if="dayNightEnabled" class="tb-time">{{ timeLabel }}</span>
+                <span>{{ weatherLabel }}</span>
+                <span class="tb-muted">{{ $t('game.toolbar.skyByGm') }}</span>
+              </p>
+            </div>
+          </q-menu>
+        </button>
+
+        <span class="tb-vsep" aria-hidden="true" />
+
+        <!-- Panels (move to the side rail in lot 1b) -->
+        <button
+          v-for="p in panels"
+          :key="p.name"
+          type="button"
+          class="sg-btn sg-btn--sm"
+          :aria-pressed="(p.name === 'chat' ? chatOpen : activePanel === p.name)"
+          :aria-label="p.label"
+          @click="emit('openPanel', p.name)"
+        >
+          <q-icon :name="p.icon" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ p.label }}</q-tooltip>
+        </button>
+
+        <span class="tb-vsep" aria-hidden="true" />
+        <button v-if="isMJ" type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.settings')" @click="emit('openSettings')">
+          <q-icon name="mdi-cog-outline" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.settings') }}</q-tooltip>
+        </button>
+        <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.hideUi')" @click="emit('toggleUi')">
+          <q-icon name="mdi-eye-off-outline" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.hideUi') }}</q-tooltip>
+        </button>
+      </template>
       <button
-        v-if="isMJ"
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'scenes' }"
         type="button"
-        :aria-label="$t('game.panel.scenes')"
-        @click="emit('openPanel', 'scenes')"
-      >
-        <q-icon name="mdi-layers-outline" size="18px" />
-        <q-tooltip>{{ $t('game.panel.scenes') }}</q-tooltip>
-      </button>
-
-      <button
-        v-if="isMJ"
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'actors' }"
-        type="button"
-        :aria-label="$t('game.panel.actors')"
-        @click="emit('openPanel', 'actors')"
-      >
-        <q-icon name="mdi-account-group-outline" size="18px" />
-        <q-tooltip>{{ $t('game.panel.actors') }}</q-tooltip>
-      </button>
-
-      <button
-        v-if="isMJ"
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'pins' }"
-        type="button"
-        :aria-label="$t('game.panel.pins')"
-        @click="emit('openPanel', 'pins')"
-      >
-        <q-icon name="mdi-map-marker-outline" size="18px" />
-        <q-tooltip>{{ $t('game.panel.pins') }}</q-tooltip>
-      </button>
-
-      <button
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'journal' }"
-        type="button"
-        :aria-label="$t('game.panel.journal')"
-        @click="emit('openPanel', 'journal')"
-      >
-        <q-icon name="mdi-book-open-outline" size="18px" />
-        <q-tooltip>{{ $t('game.panel.journal') }}</q-tooltip>
-      </button>
-
-      <button
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'combat' }"
-        type="button"
-        :aria-label="$t('game.panel.combat')"
-        @click="emit('openPanel', 'combat')"
-      >
-        <q-icon name="mdi-sword" size="18px" />
-        <q-tooltip>{{ $t('game.panel.combat') }}</q-tooltip>
-      </button>
-
-      <button
-        v-if="isMJ"
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'encounter' }"
-        type="button"
-        :aria-label="$t('game.panel.encounter')"
-        @click="emit('openPanel', 'encounter')"
-      >
-        <q-icon name="mdi-shield-sword" size="18px" />
-        <q-tooltip>{{ $t('game.panel.encounter') }}</q-tooltip>
-      </button>
-
-      <button
-        class="panel-btn"
-        :class="{ 'panel-btn--active': activePanel === 'playlist' }"
-        type="button"
-        :aria-label="isMJ ? $t('game.panel.playlist') : $t('game.panel.sound')"
-        @click="emit('openPanel', 'playlist')"
-      >
-        <q-icon :name="isMJ ? 'mdi-playlist-music' : 'mdi-volume-high'" size="18px" />
-        <q-tooltip>{{ isMJ ? $t('game.panel.playlist') : $t('game.panel.sound') }}</q-tooltip>
-      </button>
-
-      <button
-        class="panel-btn"
-        :class="{ 'panel-btn--active': chatOpen }"
-        type="button"
-        :aria-label="$t('game.toolbar.chat')"
-        @click="emit('openPanel', 'chat')"
-      >
-        <q-icon name="mdi-chat-outline" size="18px" />
-        <q-tooltip>{{ $t('game.toolbar.chat') }}</q-tooltip>
-      </button>
-
-      <div class="toolbar-sep" />
-
-      <button
-        v-if="isMJ"
-        class="panel-btn panel-btn--accent"
-        type="button"
-        :aria-label="$t('game.toolbar.settings')"
-        @click="emit('openSettings')"
-      >
-        <q-icon name="mdi-cog-outline" size="18px" />
-        <q-tooltip>{{ $t('game.toolbar.settings') }}</q-tooltip>
-      </button>
-
-      <button
-        class="panel-btn"
-        type="button"
+        class="sg-btn sg-btn--sm"
         :aria-label="isFullscreen ? $t('game.toolbar.exitFullscreen') : $t('game.toolbar.fullscreen')"
         @click="emit('toggleFullscreen')"
       >
-        <q-icon :name="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" size="18px" />
-        <q-tooltip>{{ isFullscreen ? $t('game.toolbar.exitFullscreen') : $t('game.toolbar.fullscreen') }}</q-tooltip>
+        <q-icon :name="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" size="20px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ isFullscreen ? $t('game.toolbar.exitFullscreen') : $t('game.toolbar.fullscreen') }}</q-tooltip>
       </button>
     </div>
-  </div>
+  </header>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MapStore } from 'src/stores/map';
+import { PlaylistStore } from 'src/stores/playlist';
+import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
+import GameWeatherPanel from 'src/components/game/GameWeatherPanel.vue';
 
 type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
@@ -186,13 +192,13 @@ const props = defineProps<{
   campaignName: string;
   isMJ: boolean;
   status: string;
-  statusColor: string;
   statusLabel: string;
   activePanel: Panel;
   chatOpen: boolean;
   /** False while the game is loading or could not be loaded: no status menu, no panels. */
   ready: boolean;
   isFullscreen: boolean;
+  dayNightEnabled: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -201,191 +207,170 @@ const emit = defineEmits<{
   openPanel: [panel: Exclude<Panel, null>];
   openSettings: [];
   toggleFullscreen: [];
+  toggleUi: [];
 }>();
 
-const statusDotColor = computed(() => {
-  const map: Record<string, string> = {
-    Preparation: '#64748B',
-    Active: '#10B981',
-    Paused: '#F59E0B',
-    Ended: '#EF4444',
-  };
-  return map[props.status] ?? '#64748B';
+const { t } = useI18n();
+const mapStore = MapStore();
+const playlistStore = PlaylistStore();
+
+const STATUSES = [
+  { value: 'Preparation', label: 'campaign.card.statusPrep', icon: 'mdi-hammer-wrench' },
+  { value: 'Active', label: 'campaign.card.statusActive', icon: 'mdi-play-circle-outline' },
+  { value: 'Paused', label: 'campaign.card.statusPaused', icon: 'mdi-pause-circle-outline' },
+  { value: 'Ended', label: 'campaign.card.statusEnded', icon: 'mdi-stop-circle-outline' },
+] as const;
+
+const panels = computed(() => [
+  ...(props.isMJ ? [{ name: 'scenes' as const, icon: 'mdi-layers-outline', label: t('game.panel.scenes') }] : []),
+  { name: 'actors' as const, icon: 'mdi-account-group-outline', label: t('game.panel.actors') },
+  { name: 'pins' as const, icon: 'mdi-map-marker-outline', label: t('game.panel.pins') },
+  { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.panel.journal') },
+  { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.panel.combat') },
+  ...(props.isMJ ? [{ name: 'encounter' as const, icon: 'mdi-shield-sword-outline', label: t('game.panel.encounter') }] : []),
+  { name: 'playlist' as const, icon: 'mdi-music-note-outline', label: props.isMJ ? t('game.panel.playlist') : t('game.panel.sound') },
+  { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.toolbar.chat') },
+]);
+
+// Where the players are (the GM's level choice only changes the GM's own view).
+const activatedStage = computed(() => {
+  const id = mapStore.activatedStageId;
+  if (!id) return null;
+  for (const m of mapStore.maps) {
+    const stage = m.stages?.find((s) => s.id === id);
+    if (stage) return { stage, mapName: m.name ?? '' };
+  }
+  return null;
 });
+const playersHere = computed(() => activatedStage.value?.stage.id === mapStore.currentStage?.id);
+const playersStageLabel = computed(() => {
+  const a = activatedStage.value;
+  if (!a || playersHere.value) return '';
+  const name = a.stage.name && a.stage.name !== a.mapName ? `${a.mapName} › ${a.stage.name}` : a.mapName;
+  return t('game.scene.playersElsewhere', { name });
+});
+
+const timeLabel = computed(() => {
+  const h = mapStore.currentStage?.timeOfDay ?? 12;
+  const hours = Math.floor(h) % 24;
+  const mins = Math.round((h % 1) * 60) % 60;
+  return `${String(hours).padStart(2, '0')}h${String(mins).padStart(2, '0')}`;
+});
+
+// Same list as the weather panel.
+const WEATHER: Record<string, { key: string; icon: string }> = {
+  none: { key: 'none', icon: 'mdi-weather-sunny' },
+  rain_light: { key: 'rainLight', icon: 'mdi-weather-rainy' },
+  rain_heavy: { key: 'rainHeavy', icon: 'mdi-weather-pouring' },
+  storm: { key: 'storm', icon: 'mdi-weather-lightning-rainy' },
+  fog: { key: 'fog', icon: 'mdi-weather-fog' },
+  wind: { key: 'wind', icon: 'mdi-weather-windy' },
+  snow: { key: 'snow', icon: 'mdi-weather-snowy' },
+  blizzard: { key: 'blizzard', icon: 'mdi-weather-snowy-heavy' },
+  sandstorm: { key: 'sandstorm', icon: 'mdi-weather-dust' },
+  ash: { key: 'ash', icon: 'mdi-fire' },
+};
+const weather = computed(() => WEATHER[mapStore.currentStage?.weatherType ?? 'none'] ?? WEATHER.none!);
+const isNight = computed(() => {
+  const h = mapStore.currentStage?.timeOfDay ?? 12;
+  return props.dayNightEnabled && (h < 6 || h >= 20);
+});
+const weatherIcon = computed(() => (weather.value.key === 'none' && isNight.value ? 'mdi-weather-night' : weather.value.icon));
+const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
 </script>
 
-<style scoped lang="scss">
-// Toolbar container — dark glass, toujours visible sur map
-.game-toolbar {
-  display: flex;
-  align-items: center;
-  height: 48px;
-  padding: 0 10px;
-  background: rgba(13, 12, 30, 0.92);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.22);
-  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.60);
+<style scoped>
+.sg-topbar {
   position: relative;
-  z-index: 20;
-  gap: 0;
+  z-index: 3000;
+  flex: 0 0 var(--sg-bar);
+  height: var(--sg-bar);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 0 var(--sg-gap);
+  background: linear-gradient(180deg, rgba(4, 8, 15, 0.97), rgba(4, 8, 15, 0.9));
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
 }
+.tb-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tb-side--end { justify-content: flex-end; gap: 4px; }
+.tb-emblem { width: 26px; height: 26px; flex-shrink: 0; color: var(--gold); }
+.tb-camp { font-family: var(--font-display); font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tb-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.tb-status:hover { background: var(--night-1); }
+.tb-status:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.tb-muted { color: var(--ink-muted); }
+.tb-gold { color: var(--gold); }
 
-.toolbar-spacer { flex: 1; }
-
-// ── Left ──
-.toolbar-left {
-  display: flex;
+.tb-where { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sg-crumb {
+  height: 36px;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.toolbar-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(165, 180, 252, 0.70);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #EEF2FF;
-  }
+  font: inherit;
+  max-width: 280px;
 }
+.sg-crumb:hover { border-color: var(--line-soft); background: var(--night-1); color: var(--ink); }
+.tb-map { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-level { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-sep { color: var(--ink-muted); opacity: 0.6; }
+.tb-elsewhere { font-size: 0.6875rem; color: var(--ink-muted); white-space: nowrap; }
 
-.toolbar-sep {
-  width: 1px;
-  height: 20px;
-  background: rgba(167, 139, 250, 0.18);
-  flex-shrink: 0;
+.tb-np {
+  height: 36px;
+  max-width: 200px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font: inherit;
 }
+.tb-np:hover { background: var(--night-1); color: var(--ink); }
+.tb-np:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.tb-np-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.bars i { width: 3px; background: var(--gold); }
+.bars i:nth-child(1) { height: 6px; }
+.bars i:nth-child(2) { height: 12px; }
+.bars i:nth-child(3) { height: 9px; }
 
-.toolbar-brand {
-  font-family: 'Gloock', serif;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.10em;
-  background: linear-gradient(135deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.sg-pill {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--night-1);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
   white-space: nowrap;
 }
+.sg-pill:hover { border-color: rgba(253, 200, 0, 0.45); }
+.tb-time { font-family: var(--font-display); font-size: 1.05rem; color: var(--gold); }
+.tb-vsep { width: 1px; height: 24px; margin: 0 6px; background: var(--line-soft); }
+</style>
 
-.campaign-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(238, 242, 255, 0.80);
-  white-space: nowrap;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// ── Status dropdown ──
-.status-btn {
-  :deep(.q-btn__content) {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0 8px;
-  }
-
-  :deep(.q-btn) {
-    background: rgba(255, 255, 255, 0.07) !important;
-    border: 1px solid rgba(167, 139, 250, 0.15) !important;
-    border-radius: 7px !important;
-    color: rgba(238, 242, 255, 0.75) !important;
-    font-family: 'Inter', sans-serif !important;
-    font-size: 12px !important;
-    height: 28px;
-    transition: background 150ms ease !important;
-
-    &:hover { background: rgba(255, 255, 255, 0.12) !important; }
-  }
-
-  // Masquer la flèche Quasar par défaut (on la gère nous-mêmes)
-  :deep(.q-btn-dropdown__arrow) { display: none; }
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: 0 0 5px currentColor;
-}
-
-.status-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(238, 242, 255, 0.80);
-}
-
-.status-menu {
-  background: rgba(18, 16, 44, 0.96) !important;
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(167, 139, 250, 0.18) !important;
-  border-radius: 10px !important;
-  padding: 4px !important;
-  min-width: 160px;
-
-  :deep(.q-item) {
-    border-radius: 7px;
-    color: rgba(238, 242, 255, 0.70);
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    min-height: 34px;
-    transition: background 120ms ease;
-
-    &:hover { background: rgba(99, 102, 241, 0.12) !important; }
-    &.q-item--active { background: rgba(99, 102, 241, 0.18) !important; color: #818CF8 !important; }
-  }
-}
-
-// ── Right ──
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-// Bouton panel — fond semi-opaque garanti visible sur toute map
-.panel-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(165, 180, 252, 0.55);
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
-  flex-shrink: 0;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.13);
-    color: rgba(238, 242, 255, 0.90);
-  }
-
-  &--active {
-    background: rgba(99, 102, 241, 0.28);
-    color: #818CF8;
-    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
-  }
-
-  &--accent {
-    color: rgba(245, 158, 11, 0.70);
-    &:hover { color: #F59E0B; background: rgba(245, 158, 11, 0.10); }
-  }
-}
+<style>
+/* Heure et météo : volet sous la pastille (rattaché à <body>). */
+.sg-sky .sky-body { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.sg-sky .sky-read { margin: 0; display: flex; flex-direction: column; gap: 4px; padding: 4px; min-width: 200px; }
 </style>

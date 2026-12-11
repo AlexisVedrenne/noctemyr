@@ -1,0 +1,120 @@
+/* ============================================================
+   « LE SEUIL » EN PARTIE — socle du HUD (lot 1, feature-seuil-partie.md)
+   Jetons limités à la page de jeu (.seuil-game) et aux volets Quasar
+   qu'elle ouvre (rattachés à <body> : classe .sg-pop sur q-menu / q-tooltip).
+   Règles : surfaces opaques (jamais de backdrop-filter au-dessus du canevas),
+   animations en transform / opacity, un seul bouton or par zone.
+   Maquette : documents/maquettes/partie-v2.html
+   ============================================================ */
+.seuil-game,
+.sg-pop {
+  --gold: #FDC800;
+  --gold-hover: #FFD633;
+  --gold-line: #B38D00;
+  --night-0: #04080F;
+  --night-1: #0A1630;
+  --night-2: #10214A;
+  --line: rgba(253, 200, 0, 0.18);
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --ink: #F3F5FA;
+  --ink-muted: #AEB9D3;
+  --ok: #4ADE80;
+  --warn: #FBBF24;
+  --danger: #F87171;
+  --info: #93B8F5;
+  --font-display: 'New Rocker', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sg-surface: rgba(10, 22, 48, 0.95);
+  --sg-surface-2: rgba(16, 33, 74, 0.95);
+  --sg-gap: 12px;
+  --sg-bar: 52px;
+  --sg-btn: 40px;
+  --sg-focus: 0 0 0 2px var(--night-0), 0 0 0 4px var(--gold);
+  --q-primary: #FDC800;
+}
+
+/* --- Primitives (préfixe sg-) --- */
+.seuil-game .sg-surface,
+.sg-pop.sg-surface {
+  background: var(--sg-surface);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+}
+.seuil-game .sg-surface--gold,
+.sg-pop.sg-surface--gold { border-color: var(--line); }
+
+.seuil-game .sg-btn {
+  position: relative;
+  width: var(--sg-btn);
+  height: var(--sg-btn);
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.seuil-game .sg-btn--sm { width: 32px; height: 32px; }
+.seuil-game .sg-btn:hover { background: var(--night-2); color: var(--ink); }
+.seuil-game .sg-btn:disabled { opacity: 0.4; cursor: default; }
+.seuil-game .sg-btn[aria-pressed='true'] { background: var(--gold); color: #111827; }
+.seuil-game .sg-btn:focus-visible,
+.seuil-game .sg-crumb:focus-visible,
+.seuil-game .sg-pill:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+
+.seuil-game .sg-chip,
+.sg-pop .sg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.seuil-game .sg-chip .dot,
+.sg-pop .sg-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.sg-chip--Preparation { color: #93B8F5; background: rgba(2, 80, 204, 0.25); border: 1px solid rgba(147, 184, 245, 0.4); }
+.sg-chip--Active { color: #4ADE80; background: rgba(22, 163, 74, 0.18); border: 1px solid rgba(74, 222, 128, 0.4); }
+.sg-chip--Paused { color: #FBBF24; background: rgba(217, 119, 6, 0.18); border: 1px solid rgba(251, 191, 36, 0.4); }
+.sg-chip--Ended { color: #C3CCE0; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); }
+.sg-chip--gold { color: #111827; background: #FDC800; }
+
+/* Infobulles et menus Quasar ouverts depuis la partie */
+.q-tooltip.sg-pop {
+  background: var(--gold);
+  color: #111827;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.q-menu.sg-pop {
+  background: var(--sg-surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.q-menu.sg-pop .q-item { min-height: 36px; color: var(--ink); }
+.q-menu.sg-pop .q-item--active,
+.q-menu.sg-pop .q-item.sg-current { color: var(--gold); background: rgba(253, 200, 0, 0.08); }
+.q-menu.sg-pop .q-item__label--header,
+.q-menu.sg-pop .sg-kicker { font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+.q-menu.sg-pop .q-separator { background: var(--line-soft); }
+.sg-pop .sg-name { font-family: var(--font-display); font-size: 1rem; }
+
+/* Interface masquée (touche H) : la carte seule */
+.seuil-game.sg-ui-hidden .sg-hud { opacity: 0; pointer-events: none; }
+.seuil-game .sg-hud { transition: opacity 0.2s; }
+html.reduce-motion .seuil-game .sg-hud { transition: none; }

@@ -48,9 +48,9 @@
       <q-tooltip :delay="600">{{ $t('game.dayNight.clockHint') }}</q-tooltip>
       <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <!-- Night arc (20h → 6h) -->
-        <path :d="nightArcPath" fill="none" stroke="rgba(99,102,241,0.28)" stroke-width="3.5" />
+        <path :d="nightArcPath" fill="none" stroke="rgba(2,80,204,0.55)" stroke-width="3.5" />
         <!-- Day arc (6h → 20h) -->
-        <path :d="dayArcPath" fill="none" stroke="rgba(245,158,11,0.38)" stroke-width="3.5" />
+        <path :d="dayArcPath" fill="none" stroke="rgba(253,200,0,0.45)" stroke-width="3.5" />
 
         <!-- Tick marks -->
         <line
@@ -58,7 +58,7 @@
           :key="h"
           :x1="tickOuter(h - 1).x" :y1="tickOuter(h - 1).y"
           :x2="tickInner(h - 1).x" :y2="tickInner(h - 1).y"
-          :stroke="(h - 1) % 6 === 0 ? 'rgba(167,139,250,0.60)' : (h - 1) % 3 === 0 ? 'rgba(167,139,250,0.30)' : 'rgba(167,139,250,0.15)'"
+          :stroke="(h - 1) % 6 === 0 ? 'rgba(243,245,250,0.6)' : (h - 1) % 3 === 0 ? 'rgba(243,245,250,0.3)' : 'rgba(243,245,250,0.14)'"
           :stroke-width="(h - 1) % 6 === 0 ? 1.5 : 0.8"
         />
 
@@ -74,21 +74,21 @@
         <line
           x1="40" y1="40"
           :x2="handEnd.x" :y2="handEnd.y"
-          stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"
+          stroke="#FDC800" stroke-width="2.2" stroke-linecap="round"
         />
 
         <!-- Center -->
-        <circle cx="40" cy="40" r="3" fill="#F59E0B" />
-        <circle cx="40" cy="40" r="1.4" fill="rgba(20,17,56,0.95)" />
+        <circle cx="40" cy="40" r="3" fill="#FDC800" />
+        <circle cx="40" cy="40" r="1.4" fill="#0A1630" />
       </svg>
     </div>
 
     <!-- Fine controls -->
     <div class="time-btns">
-      <button class="time-btn" type="button" @click="adjustTime(-1)">−1h</button>
+      <button class="time-btn" type="button" @click="adjustTime(-1)">−1 h</button>
       <button class="time-btn" type="button" @click="adjustTime(-0.25)">−15m</button>
       <button class="time-btn" type="button" @click="adjustTime(0.25)">+15m</button>
-      <button class="time-btn" type="button" @click="adjustTime(1)">+1h</button>
+      <button class="time-btn" type="button" @click="adjustTime(1)">+1 h</button>
     </div>
   </div>
 </template>
@@ -256,115 +256,30 @@ function formatTime(h: number): string {
 </script>
 
 <style scoped lang="scss">
-.daynight-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 10px 8px;
-  background: rgba(20, 17, 56, 0.88);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(245, 158, 11, 0.20);
-  border-radius: 12px;
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.50),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
-  width: 148px;
-  overflow: hidden;
+/* Inside the "time and weather" pop-over of the bar (.sg-pop gives the tokens). */
+.daynight-panel { display: flex; flex-direction: column; gap: 10px; width: 260px; }
+.panel-header { display: flex; align-items: center; gap: 8px; }
+.time-icon { color: var(--gold); }
+.time-label { font-family: var(--font-display); font-size: 1.4rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+.daynight-off, .daynight-enable {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line-soft); border-radius: 4px; background: var(--night-0); color: var(--ink-muted);
+  font: inherit; font-size: 0.75rem; cursor: pointer;
+  &:hover { border-color: rgba(253, 200, 0, 0.45); color: var(--ink); }
+  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 }
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.daynight-off {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #C7D2FE;
-  cursor: pointer;
-
-  &:hover { background: rgba(255, 255, 255, 0.08); color: #EEF2FF; }
-}
-
-.daynight-enable {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  background: rgba(20, 17, 56, 0.88);
-  color: #FDE68A;
-  font-size: 12px;
-  cursor: pointer;
-
-  &:hover { border-color: rgba(245, 158, 11, 0.7); }
-}
-
-.clock-wrap:focus-visible {
-  outline: 2px solid #A5B4FC;
-  outline-offset: 2px;
-  border-radius: 50%;
-}
-
-.time-icon { color: #F59E0B; }
-
-.time-label {
-  font-family: 'Inter', monospace;
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(245, 158, 11, 0.90);
-  letter-spacing: 0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.clock-wrap {
-  width: 100%;
-  cursor: crosshair;
-  user-select: none;
-}
-
-.clock-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.clock-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 7.5px;
-  fill: rgba(167, 139, 250, 0.50);
-}
-
-.time-btns {
-  display: flex;
-  gap: 3px;
-}
-
+.daynight-off { margin-left: auto; width: 32px; height: 32px; justify-content: center; }
+.daynight-enable { height: 36px; padding: 0 12px; }
+.clock-wrap { width: 160px; margin: 0 auto; cursor: crosshair; user-select: none; border-radius: 50%; }
+.clock-wrap:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.clock-svg { width: 100%; height: auto; display: block; }
+.clock-label { font-family: var(--font-mono); font-size: 7px; fill: rgba(243, 245, 250, 0.55); }
+.time-btns { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-soft); border-radius: 4px; overflow: hidden; }
 .time-btn {
-  flex: 1;
-  box-sizing: border-box;
-  min-width: 0;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.18);
-  border-radius: 5px;
-  color: rgba(245, 158, 11, 0.65);
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  padding: 3px 0;
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-
-  &:hover { background: rgba(245, 158, 11, 0.16); color: #F59E0B; }
+  height: 32px; border: 0; background: var(--night-0); color: var(--ink-muted); font: inherit; font-size: 0.75rem; cursor: pointer;
+  & + & { border-left: 1px solid var(--line-soft); }
+  &:hover { color: var(--gold); }
+  &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--gold); }
 }
+.sync-badge { color: var(--gold); display: inline-flex; }
 </style>
