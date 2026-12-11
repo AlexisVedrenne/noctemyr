@@ -132,14 +132,13 @@ const navItems = computed<NavItem[]>(() => [
   { name: 'character', label: t('layout.nav.characters'), icon: 'mdi-account-group', match: ['character'] },
 ]);
 
-const ADMIN_ROUTES = ['admin', 'adminUsers', 'adminInvitations', 'adminConditions', 'adminCharacterTypes', 'adminGameSystems'];
 
 // Same rule as the router guard and the server.
 const adminItem = computed<NavItem | null>(() => {
   if (roleNames.value.includes('SuperAdmin'))
-    return { name: 'admin', label: t('layout.administration'), icon: 'mdi-shield-account', match: ADMIN_ROUTES };
+    return { name: 'admin', label: t('layout.administration'), icon: 'mdi-shield-account', match: ['admin'] };
   if (roleNames.value.includes('Admin'))
-    return { name: 'adminConditions', label: t('layout.conditions'), icon: 'mdi-shield-star', match: ['adminConditions'] };
+    return { name: 'admin', label: t('layout.conditions'), icon: 'mdi-shield-star', match: ['admin'] };
   return null;
 });
 

@@ -1,23 +1,23 @@
 <template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <div class="gs-dialog">
-      <q-form class="dialog-form" @submit="save">
-        <div class="header-bar" />
-        <div class="dialog-header">
-          <div class="header-icon" aria-hidden="true"><q-icon name="mdi-dice-d20-outline" size="16px" /></div>
-          <h2 class="header-title">{{ t('admin.gameSystems.dialog.title', { name: props.system.label }) }}</h2>
-          <q-btn flat round dense icon="mdi-close" size="sm" color="grey-4" :aria-label="t('common.close')" @click="requestCancel" />
-        </div>
+    <div class="seuil-dialog seuil-dialog--wide gs-dialog" role="dialog" :aria-labelledby="titleId">
+      <q-form class="seuil-dialog-form" @submit="save">
+        <SeuilDialogHead
+          :title="t('admin.gameSystems.dialog.title', { name: props.system.label })"
+          :subtitle="props.system.key"
+          icon="mdi-dice-d20-outline"
+          :title-id="titleId"
+          @close="requestCancel"
+        />
 
-        <div class="dialog-body">
+        <div class="seuil-dialog-body">
           <q-input
             v-model="form.description"
             :label="t('admin.gameSystems.dialog.description')"
             :hint="t('admin.gameSystems.dialog.descriptionHint')"
             type="textarea"
-            outlined dark color="primary"
+            outlined dark
             autogrow
-            class="dialog-input"
           />
 
           <div class="icon-row">
@@ -25,13 +25,11 @@
               v-model="form.iconUrl"
               :label="t('admin.gameSystems.dialog.iconUrl')"
               :hint="t('admin.gameSystems.dialog.iconHint')"
-              outlined dense dark color="primary"
-              class="dialog-input"
+              outlined dense dark
+              class="icon-input"
               :rules="[(v: string) => !v?.trim() || URL_RE.test(v.trim()) || t('admin.gameSystems.dialog.iconInvalid')]"
             >
-              <template #prepend>
-                <q-icon name="mdi-image-outline" color="primary" size="18px" />
-              </template>
+              <template #prepend><q-icon name="mdi-image-outline" size="18px" /></template>
             </q-input>
             <div class="icon-preview" :aria-label="t('admin.gameSystems.dialog.iconPreview')" role="img">
               <img v-if="previewUrl && !previewBroken" :src="previewUrl" alt="" @error="previewBroken = true" />
@@ -40,34 +38,36 @@
           </div>
           <div v-if="previewBroken" class="field-warn">{{ t('admin.gameSystems.dialog.iconBroken') }}</div>
 
-          <div class="rules-editor-wrap">
-            <div class="rules-editor-label">{{ t('admin.gameSystems.dialog.rules') }}</div>
-            <div v-if="rulesEditor" class="tiptap-toolbar">
-              <button
-                v-for="a in toolbarActions" :key="a.icon"
-                type="button"
-                class="toolbar-btn"
-                :class="{ active: a.active?.() }"
-                :title="a.label"
-                :aria-label="a.label"
-                @click="a.command()"
-              >
-                <q-icon :name="a.icon" size="15px" />
-              </button>
+          <section class="field-group">
+            <h3 :id="`${titleId}-rules`" class="field-label">{{ t('admin.gameSystems.dialog.rules') }}</h3>
+            <div class="tiptap-wrapper" :class="{ 'tiptap-wrapper--focused': rulesFocused }">
+              <div v-if="rulesEditor" class="tiptap-toolbar">
+                <button
+                  v-for="a in toolbarActions" :key="a.icon"
+                  type="button"
+                  class="toolbar-btn"
+                  :class="{ 'toolbar-btn--active': a.active?.() }"
+                  :title="a.label"
+                  :aria-label="a.label"
+                  @click="a.command()"
+                >
+                  <q-icon :name="a.icon" size="16px" />
+                </button>
+              </div>
+              <editor-content v-if="rulesEditor" :editor="rulesEditor" class="tiptap-editor" :aria-labelledby="`${titleId}-rules`" />
             </div>
-            <editor-content v-if="rulesEditor" :editor="rulesEditor" class="tiptap-editor" />
+            <p class="field-hint">{{ t('admin.gameSystems.dialog.rulesHint') }}</p>
+          </section>
+
+          <div v-if="errorMsg" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="18px" />
+            <span>{{ errorMsg }}</span>
           </div>
-          <div class="field-hint">{{ t('admin.gameSystems.dialog.rulesHint') }}</div>
         </div>
 
-        <div v-if="errorMsg" class="dialog-error" role="alert">
-          <q-icon name="mdi-alert-circle-outline" size="18px" />
-          <span>{{ errorMsg }}</span>
-        </div>
-
-        <div class="dialog-footer">
-          <button type="button" class="btn-cancel" @click="requestCancel">{{ t('common.cancel') }}</button>
-          <q-btn type="submit" unelevated no-caps :label="t('common.save')" class="btn-submit" :loading="saving" />
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" @click="requestCancel" />
+          <q-btn type="submit" unelevated no-caps class="seuil-dialog-ok" :label="t('common.save')" :loading="saving" />
         </div>
       </q-form>
     </div>
@@ -85,6 +85,7 @@ import { markdownToHtml } from 'src/utils/markdownToHtml';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import dialog from 'src/plugin/dialog';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 
 const props = defineProps<{ system: GameSystemDto }>();
@@ -92,6 +93,7 @@ defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 const { t } = useI18n();
 const store = GameSystemStore();
+const titleId = `gs-${Math.random().toString(36).slice(2, 8)}`;
 
 const URL_RE = /^https?:\/\/\S{1,490}$/i;
 
@@ -109,7 +111,12 @@ const previewUrl = computed(() => {
 watch(previewUrl, () => { previewBroken.value = false; });
 
 // Rules are prose: keep the spell checker on.
-const { editor: rulesEditor, toolbarActions } = useRichTextEditor({ headings: true });
+const rulesFocused = ref(false);
+const { editor: rulesEditor, toolbarActions } = useRichTextEditor({
+  headings: true,
+  onFocus: () => { rulesFocused.value = true; },
+  onBlur: () => { rulesFocused.value = false; },
+});
 
 // The editor instance appears once mounted: load the rules the first time it exists.
 let rulesLoaded = false;
@@ -159,106 +166,42 @@ async function save() {
 </script>
 
 <style scoped>
-.gs-dialog {
-  width: 680px; max-width: 96vw; max-height: 92vh;
-  display: flex; flex-direction: column;
-  background: rgba(20, 17, 56, 0.94);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.08);
-  overflow: hidden; color: #EEF2FF;
-}
-.dialog-form { display: contents; }
-.header-bar { height: 3px; background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%); flex-shrink: 0; }
-.dialog-header {
-  display: flex; align-items: center; gap: 10px; padding: 16px 20px;
-  background: rgba(99,102,241,0.08); border-bottom: 1px solid rgba(167,139,250,0.12); flex-shrink: 0;
-}
-.header-icon {
-  width: 30px; height: 30px; border-radius: 8px;
-  background: rgba(99,102,241,0.15); border: 1px solid rgba(167,139,250,0.20);
-  display: flex; align-items: center; justify-content: center; color: #A78BFA;
-}
-.header-title { flex: 1; margin: 0; font-family: 'Gloock', serif; font-size: 1rem; font-weight: 400; color: #EEF2FF; }
-.dialog-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+.field-label { margin: 0; font-family: var(--sd-mono); font-size: 0.75rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sd-ink-muted); }
+.field-hint { margin: 0; font-size: 0.75rem; color: var(--sd-ink-muted); }
+.field-warn { margin-top: -8px; font-size: 0.75rem; color: #FDE68A; }
 
 .icon-row { display: flex; gap: 12px; align-items: flex-start; }
+.icon-input { flex: 1; min-width: 0; }
 .icon-preview {
-  width: 44px; height: 40px; border-radius: 8px; flex-shrink: 0;
-  border: 1px solid rgba(167,139,250,0.25); background: rgba(255,255,255,0.05);
-  display: flex; align-items: center; justify-content: center; color: #A5B4FC; overflow: hidden;
+  width: 44px; height: 40px; flex-shrink: 0; overflow: hidden; display: grid; place-items: center;
+  border: 1px solid var(--sd-line-soft); border-radius: 4px; background: rgba(4, 8, 15, 0.6); color: var(--sd-ink-muted);
 }
 .icon-preview img { width: 100%; height: 100%; object-fit: contain; }
-.field-hint { font-family: 'Inter', sans-serif; font-size: 12px; color: #A5B4FC; margin-top: -6px; }
-.field-warn { font-family: 'Inter', sans-serif; font-size: 12px; color: #FDE68A; margin-top: -8px; }
 
-.dialog-input { flex: 1; min-width: 0; }
-.dialog-input :deep(.q-field__control) { background: rgba(255,255,255,0.05); border-radius: 8px; }
-.dialog-input :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167,139,250,0.20); border-radius: 8px; }
-.dialog-input :deep(.q-field__label) { color: #A5B4FC; font-family: 'Inter', sans-serif; }
-.dialog-input :deep(.q-field__native), .dialog-input :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-.dialog-input :deep(.q-field__messages) { color: #A5B4FC; }
-.dialog-input :deep(.q-field--error .q-field__bottom) { color: #F87171; }
-
-.rules-editor-wrap {
-  display: flex; flex-direction: column;
-  border: 1px solid rgba(167, 139, 250, 0.20); border-radius: 8px; overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
-}
-.rules-editor-label {
-  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: #A5B4FC;
-  padding: 8px 12px 6px; border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
-.tiptap-toolbar {
-  display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px;
-  background: rgba(99, 102, 241, 0.06); border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
+/* Rules: a night sheet, gold when focused (as the chronology editor) */
+.tiptap-wrapper { border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 4px; background: rgba(4, 8, 15, 0.6); transition: border-color 0.15s; }
+.tiptap-wrapper:hover { border-color: rgba(253, 200, 0, 0.45); }
+.tiptap-wrapper--focused, .tiptap-wrapper--focused:hover { border-color: var(--sd-gold); }
+.tiptap-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--sd-line-soft); }
 .toolbar-btn {
-  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
-  border: none; border-radius: 6px; background: transparent; color: #A5B4FC; cursor: pointer;
-  transition: background 120ms, color 120ms;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 4px; color: var(--sd-ink-muted); cursor: pointer;
 }
-.toolbar-btn:hover { background: rgba(99, 102, 241, 0.15); color: #C4B5FD; }
-.toolbar-btn:focus-visible { outline: 2px solid #A78BFA; outline-offset: 1px; }
-.toolbar-btn.active { background: rgba(99, 102, 241, 0.25); color: #E0E7FF; }
-.tiptap-editor { min-height: 200px; max-height: 40vh; overflow-y: auto; padding: 12px 14px; }
-.tiptap-editor :deep(.ProseMirror) {
-  outline: none; font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.6; color: #EEF2FF; min-height: 180px;
-}
-.tiptap-editor :deep(.ProseMirror p) { margin: 0 0 0.8em; }
-.tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
-.tiptap-editor :deep(.ProseMirror h1) { font-family: 'Gloock', serif; font-size: 1.25rem; color: #EEF2FF; margin: 0.8em 0 0.4em; }
-.tiptap-editor :deep(.ProseMirror h2) { font-family: 'Gloock', serif; font-size: 1.05rem; color: #C4B5FD; margin: 0.7em 0 0.3em; }
-.tiptap-editor :deep(.ProseMirror strong) { color: #EEF2FF; font-weight: 700; }
-.tiptap-editor :deep(.ProseMirror em) { color: #FBBF24; font-style: italic; }
-.tiptap-editor :deep(.ProseMirror ul), .tiptap-editor :deep(.ProseMirror ol) { padding-left: 1.5rem; margin: 0.5em 0; }
-.tiptap-editor :deep(.ProseMirror li) { margin: 0.2em 0; }
-.tiptap-editor :deep(.ProseMirror blockquote) { border-left: 3px solid rgba(99, 102, 241, 0.50); padding-left: 12px; color: #C7D2FE; margin: 0.6em 0; }
-.tiptap-editor :deep(.ProseMirror hr) { border: none; border-top: 1px solid rgba(167, 139, 250, 0.20); margin: 1em 0; }
-
-.dialog-error {
-  margin: 0 16px 4px; flex-shrink: 0;
-  display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px;
-  background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #FECACA;
-  font-family: 'Inter', sans-serif; font-size: 13px;
-}
-.dialog-footer {
-  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-  padding: 14px 20px; border-top: 1px solid rgba(167,139,250,0.10); flex-shrink: 0;
-}
-.btn-cancel {
-  background: none; border: none; cursor: pointer;
-  font-family: 'Inter', sans-serif; font-size: 13px; color: #A5B4FC;
-  padding: 8px 12px; border-radius: 6px; transition: color 150ms, background 150ms;
-}
-.btn-cancel:hover { color: #E0E7FF; background: rgba(255,255,255,0.05); }
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important; font-size: 13px !important; font-weight: 600 !important;
-  padding: 6px 20px !important; border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99,102,241,0.40) !important;
-}
+.toolbar-btn:hover { color: var(--sd-gold); }
+.toolbar-btn:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 1px; }
+.toolbar-btn--active { color: var(--sd-gold); background: rgba(253, 200, 0, 0.1); }
+.tiptap-editor { max-height: 40vh; overflow-y: auto; }
+.tiptap-editor :deep(.ProseMirror) { min-height: 200px; padding: 12px 16px; outline: none; color: var(--sd-ink); line-height: 1.6; }
+.tiptap-editor :deep(.ProseMirror:focus),
+.tiptap-editor :deep(.ProseMirror:focus-visible) { outline: none; box-shadow: none; }
+.tiptap-editor :deep(.ProseMirror p) { margin: 0 0 8px; color: inherit; }
+.tiptap-editor :deep(.ProseMirror h1),
+.tiptap-editor :deep(.ProseMirror h2) { font-family: var(--sd-display); font-weight: 400; color: var(--sd-ink); margin: 12px 0 6px; }
+.tiptap-editor :deep(.ProseMirror h1) { font-size: 1.4rem; }
+.tiptap-editor :deep(.ProseMirror h2) { font-size: 1.15rem; color: var(--sd-gold); }
+.tiptap-editor :deep(.ProseMirror ul),
+.tiptap-editor :deep(.ProseMirror ol) { padding-left: 1.5rem; margin: 6px 0; }
+.tiptap-editor :deep(.ProseMirror blockquote) { border-left: 2px solid var(--sd-gold-line); padding-left: 12px; color: var(--sd-ink-muted); margin: 8px 0; }
+.tiptap-editor :deep(.ProseMirror hr) { border: 0; border-top: 1px solid var(--sd-line-soft); margin: 12px 0; }
 </style>

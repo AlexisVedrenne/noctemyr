@@ -85,11 +85,12 @@ const routes: RouteRecordRaw[] = [
     meta: { login: true, isAdmin: true },
     component: () => import('layouts/MainLayout.vue'),
     children: [
+      // One page with tabs (?tab=); the old sub-pages open their tab.
       { path: '', name: 'admin', component: () => import('src/pages/admin/IndexPage.vue') },
-      { path: 'users', name: 'adminUsers', component: () => import('src/pages/admin/UsersPage.vue') },
-      { path: 'invitations', name: 'adminInvitations', component: () => import('src/pages/admin/InvitationsPage.vue') },
-      { path: 'conditions', name: 'adminConditions', component: () => import('src/pages/admin/ConditionsPage.vue') },
-      { path: 'game-systems', name: 'adminGameSystems', component: () => import('src/pages/admin/GameSystemsPage.vue') },
+      { path: 'users', redirect: { name: 'admin' } },
+      { path: 'invitations', redirect: { name: 'admin', query: { tab: 'accounts' } } },
+      { path: 'conditions', redirect: { name: 'admin', query: { tab: 'conditions' } } },
+      { path: 'game-systems', redirect: { name: 'admin', query: { tab: 'systems' } } },
     ],
   },
 

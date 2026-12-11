@@ -47,7 +47,11 @@ export default defineRouter(function (/* { store, ssrContext } */) {
       // Same rule as the server: SuperAdmin = all of /admin, Admin = condition definitions only.
       const roles = localSession?.user.roles?.map((r) => r.name) ?? [];
       if (roles.includes('SuperAdmin')) return next();
-      if (roles.includes('Admin')) return to.name === 'adminConditions' ? next() : next({ name: 'adminConditions' });
+      if (roles.includes('Admin')) {
+        return to.name === 'admin' && to.query.tab === 'conditions'
+          ? next()
+          : next({ name: 'admin', query: { tab: 'conditions' } });
+      }
       return next({ name: 'home' });
     } else {
       return next();
