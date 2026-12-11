@@ -451,6 +451,10 @@ check('Campaign invite: joiner not a member before', !(await memberOf(joiner.tok
 const preview = await must('GET', `/campaign/join/${t2}`, joiner.token);
 check('Campaign invite: preview names the campaign, world and GM', preview.campaignId === camp.id && preview.campaignName === 'SVC'
   && !!preview.worldName && !!preview.gmPseudo && preview.alreadyMember === false, JSON.stringify(preview));
+check('Campaign invite: preview gives the scenery (game system, no ambiance yet)', preview.gameSystemKey === 'simple-jdr' && (preview.ambianceKey ?? null) === null, JSON.stringify(preview));
+await must('PUT', `/campaign/${camp.id}/ambiance`, gm.token, { ambianceKey: 'crypte' });
+check('Campaign invite: preview gives the campaign ambiance', (await must('GET', `/campaign/join/${t2}`, joiner.token)).ambianceKey === 'crypte');
+await must('PUT', `/campaign/${camp.id}/ambiance`, gm.token, { ambianceKey: null });
 check('Campaign invite: preview of an old link (404)', (await st('GET', `/campaign/join/${t1}`, joiner.token)) === 404);
 check('Campaign invite: preview says a member is already in', (await must('GET', `/campaign/join/${t2}`, player.token)).alreadyMember === true);
 const joined = await http('POST', `/campaign/join/${t2}`, joiner.token);

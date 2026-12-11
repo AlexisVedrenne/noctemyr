@@ -17,6 +17,13 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("gmPseudo")]
         public string? GmPseudo { get; set; }
 
+        /// <summary>The campaign's ambiance (null = its game system's): the page shows its scenery.</summary>
+        [JsonPropertyName("ambianceKey")]
+        public string? AmbianceKey { get; set; }
+
+        [JsonPropertyName("gameSystemKey")]
+        public string? GameSystemKey { get; set; }
+
         /// <summary>The caller already belongs to the campaign: joining changes nothing.</summary>
         [JsonPropertyName("alreadyMember")]
         public bool AlreadyMember { get; set; }

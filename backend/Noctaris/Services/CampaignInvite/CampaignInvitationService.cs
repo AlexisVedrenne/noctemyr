@@ -56,6 +56,9 @@ namespace Noctaris.Services.CampaignInvite
                 CampaignName = campaign.Name,
                 WorldName = campaign.World?.Name,
                 GmPseudo = campaign.World?.Owner?.Pseudo,
+                // The drawn scenery only: the cover is a media file a non-member may not read.
+                AmbianceKey = campaign.AmbianceKey,
+                GameSystemKey = campaign.GameSystemKey,
                 AlreadyMember = await _access.IsMemberAsync(campaign.Id, userId),
             };
         }
