@@ -1,5 +1,5 @@
 <template>
-  <div v-if="gameSystemKey" class="tab-bar" role="tablist" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
+  <div v-if="gameSystemKey && !fixedTab" class="tab-bar" role="tablist" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
     <button
       type="button"
       role="tab"
@@ -89,13 +89,16 @@ const props = defineProps<{
   sheetLocked: boolean;
   canGive: boolean;
   scrollClass: string;
+  /** Shows only this part, without the inner tab bar (the page around has its own tabs). */
+  fixedTab?: 'sheet' | 'inventory' | undefined;
 }>();
 
 const emit = defineEmits<{ 'give-started': [] }>();
 
 const { t } = useI18n();
 
-const tab = ref(props.gameSystemKey ? 'sheet' : 'inventory');
+const tab = ref(props.fixedTab ?? (props.gameSystemKey ? 'sheet' : 'inventory'));
+watch(() => props.fixedTab, (v) => { if (v) tab.value = v; });
 // Left / right arrows move between the two tabs (WAI-ARIA tabs pattern).
 function switchTab(e: KeyboardEvent) {
   const list = e.currentTarget as HTMLElement | null;
