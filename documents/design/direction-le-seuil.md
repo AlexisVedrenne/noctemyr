@@ -159,6 +159,9 @@ Harpe à cordes pincées (synthèse Karplus-Strong, une note calculée une fois 
 
 ---
 
+### Boutons texte (décision du 11 déc. 2026)
+Ni fond pâle ni soulignement au survol (jugés datés par l'utilisateur), ni flèche qui glisse (« fait trop IA »). Au survol ou au focus clavier, une **cartouche** se déplie depuis le centre derrière le texte : plaque nuit (`--night-2`) aux bouts en biseau, cerclée d'un filet or (`--gold-line`), 220 ms, `transform` + `opacity` seulement. S'applique à tous les boutons Quasar `flat` (sauf les ronds à icône) et aux liens texte marqués `.seuil-text-btn` (`--cartouche-inset` règle le débord d'un lien sans marge intérieure). Règles dans `seuil.css`.
+
 ## 6. Composants clés de la maquette
 
 | Composant | Rôle |
