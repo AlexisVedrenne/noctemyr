@@ -1,123 +1,146 @@
 <template>
-  <q-page class="campaigns-page">
-
-    <!-- Ambient orbs -->
-    <div class="page-orb page-orb--a" />
-    <div class="page-orb page-orb--b" />
-
-    <!-- Hero -->
-    <section class="hero-section">
-      <div class="hero-orb hero-orb--1" />
-      <div class="hero-orb hero-orb--2" />
-      <div class="hero-orb hero-orb--3" />
-
-      <div class="hero-content">
-        <p class="hero-eyebrow">{{ $t('campaign.page.eyebrow') }}</p>
-        <h1 class="hero-title">{{ $t('campaign.page.title') }}</h1>
-        <p class="hero-subtitle">{{ $t('campaign.page.subtitle') }}</p>
-        <div class="hero-actions">
-          <q-btn unelevated rounded no-caps icon="mdi-plus" :label="$t('campaign.page.createBtn')"
-            class="btn-hero-primary" @click="createCampaign" />
-        </div>
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <span class="hero-stat-value">{{ ownedCampaigns.length }}</span>
-            <span class="hero-stat-label">{{ $t('campaign.page.statOwned', ownedCampaigns.length) }}</span>
-          </div>
-          <div class="hero-stat-sep" />
-          <div class="hero-stat">
-            <span class="hero-stat-value">{{ sharedCampaigns.length }}</span>
-            <span class="hero-stat-label">{{ $t('campaign.page.statShared', sharedCampaigns.length) }}</span>
-          </div>
-        </div>
+  <q-page class="tables-page">
+    <header class="page-head">
+      <div class="page-title">
+        <p class="kicker">{{ t('campaign.page.eyebrow') }}</p>
+        <h1>{{ t('campaign.page.heading') }}</h1>
       </div>
-    </section>
+      <q-input
+        v-model="search"
+        dense
+        outlined
+        dark
+        clearable
+        class="page-search"
+        :placeholder="t('home.search.placeholder')"
+        :aria-label="t('campaign.page.searchLabel')"
+      >
+        <template #prepend><q-icon name="mdi-magnify" /></template>
+      </q-input>
+      <q-btn unelevated no-caps color="primary" icon="mdi-plus" class="seuil-gleam create" :label="t('campaign.page.createBtn')" @click="createCampaign" />
+    </header>
 
-    <!-- Empty state global -->
-    <div v-if="!ownedCampaigns.length && !sharedCampaigns.length" class="content-area">
-      <div class="empty-state">
-        <q-icon name="mdi-map-off" size="3rem" class="empty-icon q-mb-md" />
-        <p class="empty-text">{{ $t('campaign.page.emptyText') }}</p>
-        <p class="empty-text q-mb-md">{{ hasWorld ? $t('campaign.page.emptyHint') : $t('campaign.page.noWorldHint') }}</p>
-        <q-btn unelevated rounded no-caps color="primary" icon="mdi-plus" :label="$t('campaign.page.createBtn')" @click="createCampaign" />
-        <p class="empty-hint q-mt-md">
-          <q-icon name="mdi-link-variant" size="16px" />
-          {{ $t('home.joinHint') }}
-        </p>
+    <div class="filters">
+      <RoleTabs v-model="role" :gm-count="byRole.gm.length" :player-count="byRole.player.length" />
+      <div class="status-filter" role="group" :aria-label="t('campaign.page.statusFilter')">
+        <button
+          v-for="s in STATUS_FILTERS"
+          :key="s"
+          type="button"
+          class="status-pill"
+          :class="s !== 'all' ? `status-pill--${s}` : ''"
+          :aria-pressed="status === s"
+          @click="pickStatus(s)"
+        >
+          {{ s === 'all' ? t('campaign.page.all') : t(`home.status.${s}`) }}
+          <span class="count">{{ countOf(s) }}</span>
+        </button>
       </div>
     </div>
 
-    <!-- Content -->
-    <div v-else class="content-area">
+    <div :key="`${role}-${status}`" class="tables">
+      <TableRow
+        v-for="(tb, i) in shown"
+        :key="tb.id"
+        :table="tb"
+        manage
+        class="table-in"
+        :style="{ '--i': Math.min(i, 8) }"
+        @settings="openSettings(tb.id)"
+        @delete="removeCampaign(tb.id, tb.name)"
+      />
 
-      <!-- Vos créations -->
-      <section v-if="ownedCampaigns.length" class="content-section">
-        <div class="section-header">
-          <div class="section-header-left">
-            <q-icon name="mdi-sword-cross" size="20px" class="section-icon" />
-            <h2 class="section-title">{{ $t('campaign.page.sectionOwned') }}</h2>
-          </div>
-        </div>
-        <div class="card-grid">
-          <CardCampaign
-            v-for="campaign in ownedCampaigns"
-            :key="campaign.id ?? ''"
-            :campaign="campaign"
-            :isOwner="true"
-            @refresh="campaignStore.fetchAll()"
-          />
-        </div>
-      </section>
-
-      <!-- Participations -->
-      <section v-if="sharedCampaigns.length" class="content-section">
-        <div class="section-header">
-          <div class="section-header-left">
-            <q-icon name="mdi-account-arrow-right-outline" size="20px" class="section-icon" />
-            <h2 class="section-title">{{ $t('campaign.page.sectionShared') }}</h2>
-          </div>
-        </div>
-        <div class="card-grid">
-          <CardCampaign
-            v-for="campaign in sharedCampaigns"
-            :key="campaign.id ?? ''"
-            :campaign="campaign"
-            @refresh="campaignStore.fetchAll()"
-          />
-        </div>
-      </section>
-
+      <!-- Nothing matches the search or the status: say it, offer to clear. -->
+      <div v-if="!shown.length && byRole[role].length" class="tables-empty">
+        <p>{{ t('campaign.page.noMatch') }}</p>
+        <q-btn flat no-caps :label="t('campaign.page.clearFilters')" @click="clearFilters" />
+      </div>
+      <!-- No table at all for this role. -->
+      <div v-else-if="!shown.length" class="tables-empty">
+        <template v-if="role === 'gm'">
+          <p>{{ t('home.tables.emptyGm') }}</p>
+          <p class="hint">{{ hasWorld ? t('campaign.page.emptyHint') : t('campaign.page.noWorldHint') }}</p>
+          <q-btn unelevated no-caps color="primary" icon="mdi-plus" :label="t('campaign.page.createBtn')" @click="createCampaign" />
+        </template>
+        <template v-else>
+          <p>{{ t('home.tables.emptyPlayer') }}</p>
+          <p class="hint">{{ t('home.joinHint') }}</p>
+        </template>
+      </div>
     </div>
-
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import CardCampaign from 'src/components/campaign/CardCampaign.vue';
 import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
+import RoleTabs from 'src/components/campaign/RoleTabs.vue';
+import TableRow from 'src/components/campaign/TableRow.vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import dialog from 'src/plugin/dialog';
 import notify from 'src/plugin/notify';
-import { t } from 'src/plugin/i18n';
-import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import { useTables } from 'src/composables/useTables';
+import { useCampaignActions } from 'src/composables/useCampaignActions';
+import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
+import { fold, type HomeTable, type TableRole, type TableStatus } from 'src/components/home/homeModel';
+
+type StatusFilter = 'all' | TableStatus;
+const STATUS_FILTERS: StatusFilter[] = ['all', 'active', 'prep', 'paused', 'ended'];
+/** Running first, then paused, in preparation, ended; most recently updated first within a status. */
+const STATUS_ORDER: Record<TableStatus, number> = { active: 0, paused: 1, prep: 2, ended: 3 };
+
+const { t } = useI18n();
+const router = useRouter();
 const campaignStore = CampaignStore();
 const worldStore = WorldStore();
-const router = useRouter();
+const { tables } = useTables();
+const { openSettings, removeCampaign } = useCampaignActions();
+const { play } = useAmbianceSound();
 
-// Running first, then paused, in preparation, ended; most recently updated first within a status.
-const STATUS_ORDER: Record<string, number> = { Active: 0, Paused: 1, Preparation: 2, Ended: 3 };
-const sortCampaigns = (list: CampaignDto[]) => [...list].sort((a, b) =>
-  (STATUS_ORDER[a.status ?? ''] ?? 9) - (STATUS_ORDER[b.status ?? ''] ?? 9)
-  || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
-const ownedCampaigns = computed(() => sortCampaigns(campaignStore.getOwnedCampaigns));
-const sharedCampaigns = computed(() => sortCampaigns(campaignStore.getSharedCampaigns));
 const hasWorld = computed(() => worldStore.ownedWorlds.length > 0);
+
+const sorted = computed(() => [...tables.value].sort((a, b) =>
+  STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.updatedAt.localeCompare(a.updatedAt)));
+const byRole = computed<Record<TableRole, HomeTable[]>>(() => ({
+  gm: sorted.value.filter((tb) => tb.role === 'gm'),
+  player: sorted.value.filter((tb) => tb.role === 'player'),
+}));
+
+// The tab with tables first (a player who runs nothing lands on "I play").
+const role = ref<TableRole>('gm');
+watch(() => [byRole.value.gm.length, byRole.value.player.length], ([gm, pl]) => {
+  if (!gm && pl) role.value = 'player';
+}, { immediate: true });
+
+const status = ref<StatusFilter>('all');
+const search = ref<string | null>('');
+
+/** Name, world or game master, accents ignored. */
+const matching = computed(() => {
+  const q = fold((search.value ?? '').trim());
+  const list = byRole.value[role.value];
+  return q ? list.filter((tb) => fold(`${tb.name} ${tb.worldName} ${tb.gmName ?? ''}`).includes(q)) : list;
+});
+const shown = computed(() => (status.value === 'all' ? matching.value : matching.value.filter((tb) => tb.status === status.value)));
+const countOf = (s: StatusFilter) => (s === 'all' ? matching.value.length : matching.value.filter((tb) => tb.status === s).length);
+
+function pickStatus(s: StatusFilter) {
+  if (status.value === s) return;
+  play('tick');
+  status.value = s;
+}
+
+function clearFilters() {
+  search.value = '';
+  status.value = 'all';
+}
 
 /** A campaign lives in a world: the form asks which one; without any world, go create one first. */
 function createCampaign() {
+  play('tick');
   if (!hasWorld.value) {
     notify.warningNotify(t('campaign.page.noWorldHint'));
     void router.push({ name: 'world' });
@@ -125,301 +148,49 @@ function createCampaign() {
   }
   dialog.showDialogComponent(CampaignForm, () => campaignStore.fetchAll());
 }
-
 </script>
 
 <style scoped>
-.campaigns-page {
-  position: relative;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  overflow: hidden;
+.tables-page { padding: 48px 48px 64px; display: flex; flex-direction: column; gap: 24px; }
+
+.page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-title { margin-right: auto; }
+.kicker { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+.page-title h1 { margin: 0; font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.05; color: var(--ink); }
+.page-search { width: 320px; }
+.page-search :deep(.q-field__control) { background: rgba(4, 8, 15, 0.82); min-height: 44px; }
+.page-search :deep(.q-field__prepend .q-icon) { color: var(--ink-muted); }
+.create { min-height: 44px; }
+
+.filters { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); }
+.status-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 12px; border-radius: 4px;
+  background: transparent; border: 1px solid var(--line-soft); color: var(--ink-muted);
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
+.status-pill:hover { border-color: rgba(255, 255, 255, 0.3); color: var(--ink); }
+.status-pill[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111827; }
+.status-pill--active[aria-pressed='true'] { background: rgba(22, 163, 74, 0.22); border-color: rgba(74, 222, 128, 0.6); color: #4ADE80; }
+.status-pill--prep[aria-pressed='true'] { background: rgba(2, 80, 204, 0.3); border-color: rgba(147, 184, 245, 0.6); color: #93B8F5; }
+.status-pill--paused[aria-pressed='true'] { background: rgba(217, 119, 6, 0.22); border-color: rgba(251, 191, 36, 0.6); color: #FBBF24; }
+.status-pill--ended[aria-pressed='true'] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.35); color: var(--ink); }
+.count { font-size: 0.75rem; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: inherit; }
 
-/* ── Orbes ambiants ── */
-.page-orb {
-  position: fixed;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
+.tables { display: flex; flex-direction: column; gap: 16px; }
+.table-in { animation: tables-in 0.5s var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
+@keyframes tables-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.tables-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+  padding: 32px; border: 1px dashed var(--gold-line); border-radius: 8px; background: rgba(253, 200, 0, 0.03);
 }
+.tables-empty p { margin: 0; color: var(--ink); }
+.tables-empty .hint { color: var(--ink-muted); }
 
-.page-orb--a {
-  top: 35%;
-  right: -100px;
-  width: 450px;
-  height: 360px;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
-}
-
-.page-orb--b {
-  bottom: 15%;
-  left: 3%;
-  width: 320px;
-  height: 260px;
-  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.06) 0%, transparent 70%);
-}
-
-/* ── Hero ── */
-.hero-section {
-  position: relative;
-  z-index: 1;
-  background: linear-gradient(135deg, #1A1542 0%, #2D1B69 45%, #1E1B4B 100%);
-  border-radius: var(--radius-xl);
-  padding: 48px 52px 44px;
-  overflow: hidden;
-}
-
-.hero-orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.hero-orb--1 {
-  top: -80px;
-  right: -60px;
-  width: 360px;
-  height: 360px;
-  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.28) 0%, transparent 70%);
-}
-
-.hero-orb--2 {
-  bottom: -100px;
-  left: 30%;
-  width: 260px;
-  height: 200px;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.22) 0%, transparent 70%);
-}
-
-.hero-orb--3 {
-  top: 10px;
-  left: -40px;
-  width: 200px;
-  height: 160px;
-  background: radial-gradient(ellipse, rgba(245, 158, 11, 0.06) 0%, transparent 70%);
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  max-width: 560px;
-}
-
-.hero-eyebrow {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #A5B4FC;
-  margin: 0 0 12px;
-}
-
-.hero-title {
-  font-family: 'Gloock', serif;
-  font-size: clamp(2rem, 3.5vw, 3rem);
-  font-weight: 400;
-  color: #EEF2FF;
-  margin: 0 0 10px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.hero-subtitle {
-  font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  color: #C7D2FE;
-  margin: 0 0 32px;
-  line-height: 1.5;
-}
-
-
-.hero-stats {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.hero-stat {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
-
-.hero-stat-value {
-  font-family: 'Inter', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  color: #EEF2FF;
-  line-height: 1;
-}
-
-.hero-stat-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #A5B4FC;
-}
-
-.hero-stat-sep {
-  width: 1px;
-  height: 20px;
-  background: rgba(165, 180, 252, 0.16);
-  flex-shrink: 0;
-}
-
-/* ── Content area ── */
-.content-area {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.70);
-  box-shadow:
-    0 2px 12px rgba(99, 102, 241, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  border-radius: var(--radius-xl);
-  padding: 28px 32px 32px;
-}
-
-/* ── Sections ── */
-.content-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.section-header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.section-icon {
-  color: var(--color-primary);
-  opacity: 0.75;
-}
-
-.section-title {
-  font-family: 'Gloock', serif;
-  font-size: 19px;
-  font-weight: 400;
-  color: var(--color-text-primary);
-  margin: 0;
-  letter-spacing: 0.01em;
-}
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
-}
-
-/* ── Empty state ── */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 48px 24px;
-  border: 1.5px dashed rgba(99, 102, 241, 0.25);
-  border-radius: var(--radius-md);
-  text-align: center;
-  background: rgba(99, 102, 241, 0.05);
-}
-
-.empty-icon {
-  color: var(--color-primary);
-  opacity: 0.40;
-}
-
-.empty-text {
-  color: var(--color-text-muted);
-  font-size: 14px;
-  margin: 0;
-}
-
-/* ── Responsive ── */
-@media (max-width: 1023px) {
-  .campaigns-page {
-    padding: 16px;
-    gap: 20px;
-  }
-
-  .hero-section {
-    padding: 32px 28px 28px;
-    border-radius: var(--radius-lg);
-  }
-
-  .content-area {
-    padding: 20px 20px 24px;
-    border-radius: var(--radius-lg);
-  }
-
-  .card-grid {
-    gap: 12px;
-  }
-}
-
-@media (max-width: 599px) {
-  .campaigns-page {
-    padding: 12px;
-    gap: 16px;
-  }
-
-  .hero-section {
-    padding: 24px 20px 20px;
-    border-radius: var(--radius-md);
-  }
-
-  .hero-subtitle {
-    font-size: 13px;
-    margin-bottom: 0;
-  }
-
-  .content-area {
-    padding: 16px 16px 20px;
-    border-radius: var(--radius-md);
-  }
-
-  .card-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-}
-
-.hero-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 28px;
-}
-
-.btn-hero-primary {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  padding: 10px 22px !important;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
-}
-
-.empty-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  margin-bottom: 0;
+@media (max-width: 760px) {
+  .tables-page { padding: 24px 16px 96px; }
+  .page-search { width: 100%; order: 3; }
 }
 </style>

@@ -52,9 +52,9 @@
             :to="{ name: 'gameCampaign', params: { id: campaign.id } }">
             <q-tooltip>{{ $t('campaign.card.tooltipJoin') }}</q-tooltip>
           </q-btn>
-          <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-pencil-outline" class="btn-edit"
-            :aria-label="$t('common.tooltipEdit')" @click="editCampaign">
-            <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
+          <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-cog" class="btn-edit"
+            :aria-label="$t('home.stage.settings')" @click="openSettings(campaign.id ?? '')">
+            <q-tooltip>{{ $t('home.stage.settings') }}</q-tooltip>
           </q-btn>
           <q-btn v-if="isOwner" flat dense round size="sm" icon="mdi-delete-outline" class="btn-delete"
             :aria-label="$t('common.tooltipDelete')" @click="deleteCampaign">
@@ -75,9 +75,8 @@ import { useQuasar } from 'quasar';
 import loading from 'src/plugin/loading';
 import ConfirmDeleteDialog from '../form/ConfirmDeleteDialog.vue';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
-import dialog from 'src/plugin/dialog';
 import { CampaignStore } from 'src/stores/campaign';
-import CampaignForm from '../form/campaign/CampaignForm.vue';
+import { useCampaignActions } from 'src/composables/useCampaignActions';
 import { mediaUrl } from 'src/utils/mediaUrl';
 
 const { t } = useI18n();
@@ -150,13 +149,9 @@ function deleteCampaign() {
   });
 }
 
-function editCampaign() {
-  dialog.showDialogComponent(
-    CampaignForm,
-    () => emit('refresh'),
-    { campaign: props.campaign, mode: 'edit' } as unknown as Record<string, unknown>,
-  );
-}
+// No separate "edit" form: the settings hold name, description, cover, tags and ambiance
+// (the edit form sent the campaign without its tags and visibility, which were then lost).
+const { openSettings } = useCampaignActions();
 </script>
 
 <style scoped lang="scss">

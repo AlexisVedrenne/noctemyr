@@ -33,7 +33,7 @@
       @select="selectTable"
       @play="playTable"
       @world="(id) => router.push({ name: 'worldDetail', params: { id } })"
-      @settings="openSettings"
+      @settings="(id) => openSettings(id)"
       @new-campaign="newCampaign"
       @new-world="newWorld"
     />
@@ -61,7 +61,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { Dialog } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import { CharacterStore } from 'src/stores/character';
@@ -75,7 +74,6 @@ import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { useReducedMotion } from 'src/composables/useReducedMotion';
 import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
 import WorldForm from 'src/components/form/world/WorldForm.vue';
-import CampaignSettingsDialog from 'src/components/campaign/CampaignSettingsDialog.vue';
 import HomeStage, { type PartyMember } from 'src/components/home/HomeStage.vue';
 import HomeTables from 'src/components/home/HomeTables.vue';
 import HomeHeroes from 'src/components/home/HomeHeroes.vue';
@@ -84,7 +82,9 @@ import HomeWorlds, { type HomeWorld } from 'src/components/home/HomeWorlds.vue';
 import HomeSearch, { type SearchEntry } from 'src/components/home/HomeSearch.vue';
 import HomeThreshold from 'src/components/home/HomeThreshold.vue';
 import { useThreshold } from 'src/composables/useThreshold';
-import { initialOf, toHomeTable, type HomeTable } from 'src/components/home/homeModel';
+import { initialOf, type HomeTable } from 'src/components/home/homeModel';
+import { useTables } from 'src/composables/useTables';
+import { useCampaignActions } from 'src/composables/useCampaignActions';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -111,10 +111,9 @@ const byUpdated = <T extends { updatedAt?: string | null | undefined }>(items: T
   [...items].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
 
 // --- Tables --------------------------------------------------------------
-const tables = computed<HomeTable[]>(() => byUpdated([
-  ...campaignStore.ownedCampaigns.map((c) => toHomeTable(c, true, userId)),
-  ...campaignStore.sharedCampaigns.map((c) => toHomeTable(c, false, userId)),
-].filter((x): x is HomeTable => !!x)));
+const { tables: allTables } = useTables();
+const tables = computed<HomeTable[]>(() => byUpdated(allTables.value));
+const { openSettings } = useCampaignActions();
 
 const selectedId = ref<string | null>(null);
 const table = computed(() => tables.value.find((tb) => tb.id === selectedId.value) ?? tables.value[0] ?? null);
@@ -232,16 +231,6 @@ function playTable(id: string) {
   openTimer = window.setTimeout(() => { void router.push({ name: 'gameCampaign', params: { id } }); }, reduced.value ? 0 : 650);
 }
 onBeforeUnmount(() => clearTimeout(openTimer));
-
-async function openSettings(id: string) {
-  play('tick');
-  // The dialog reads the campaign from the store (as in the game).
-  await campaignStore.fetch(id);
-  if (campaignStore.currentCampaignId !== id) return;
-  // Closed in any way: the list is read again (the ambiance, the status may have changed).
-  Dialog.create({ component: CampaignSettingsDialog, componentProps: { campaignId: id } })
-    .onDismiss(() => { void campaignStore.fetchAll(); });
-}
 
 /** A campaign lives in a world: without one, the world comes first. */
 function newCampaign() {

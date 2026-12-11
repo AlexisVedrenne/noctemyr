@@ -22,6 +22,8 @@ export interface HomeTable {
   description: string;
   status: TableStatus;
   role: TableRole;
+  /** The user owns the table's world (may delete it). */
+  owned: boolean;
   /** Who runs the table (tables one plays at only). */
   gmName: string | null;
   worldId: string | null;
@@ -81,6 +83,7 @@ export function toHomeTable(c: CampaignDto, owned: boolean, userId: string | nul
     description: (c.description ?? '').trim(),
     status: statusOf(c.status),
     role,
+    owned,
     gmName: role === 'player' ? gmNameOf(c) : null,
     worldId: c.world?.id ?? c.worldId ?? null,
     worldName: c.world?.name ?? '',
