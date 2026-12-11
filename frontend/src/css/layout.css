@@ -10,6 +10,42 @@
   overflow: hidden;
 }
 
+.main-content {
+  min-height: 100vh;
+  background: transparent;
+}
+
+/* Skip link: hidden until focused from the keyboard */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #FDC800;
+  color: #111827;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 150ms ease;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Focus target of the main content (no ring when focused by script) */
+.main-focus-target:focus {
+  outline: none;
+}
+
+/* Notifications below the top bar on narrow screens (game toolbar) */
+@media (max-width: 1023px) {
+  .q-notifications__list--top {
+    top: 56px;
+  }
+}
+
 /* Fond décoratif fixe — deux halos indigo discrets */
 .bg-fracture {
   position: fixed;

@@ -18,9 +18,7 @@ export default defineConfig((ctx) => {
     css: [
       'app.sass',
       'base.css',
-      'sidebar.css',
       'layout.css',
-      'components.css',
       'animations.css',
       'seuil.css',
       'game.css',

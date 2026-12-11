@@ -38,21 +38,7 @@
   top: 0;
   will-change: transform;
 }
-.map-image {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
-}
-.map-grid {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-}
+
 .overlay-top-center {
   position: absolute;
   top: 10px;
@@ -70,14 +56,6 @@
 .overlay-bottom-right--chat {
   right: 390px;
 }
-.dice-tray {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  display: flex;
-  gap: 6px;
-  z-index: 1000;
-}
 
 /* Side dialogs */
 .side-panel {
@@ -90,14 +68,9 @@
   width: 380px;
   max-width: 95vw;
 }
-.chat-header {
-  background: rgba(255, 255, 255, 0.03);
-}
+
 .chat-messages {
   height: 50vh;
-}
-.chat-roll {
-  background: rgba(255, 255, 255, 0.04);
 }
 
 .token { position: absolute; }

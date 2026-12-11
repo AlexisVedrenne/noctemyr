@@ -113,8 +113,7 @@ body.seuil .title, body.seuil .q-dialog__title {
   font-weight: 400;
   letter-spacing: 0.01em;
 }
-body.seuil .title,
-body.seuil .text-gradient {
+body.seuil .title {
   background: none;
   -webkit-text-fill-color: currentColor;
   color: var(--ink);
@@ -122,9 +121,9 @@ body.seuil .text-gradient {
 body.seuil h5, body.seuil h6 { color: var(--ink); }
 body.seuil p, body.seuil .text-caption { color: var(--ink-muted); }
 
-/* --- Rail de navigation (MainLayout) : l'élément est créé par QDrawer --- */
-body.seuil .q-drawer.rail,
-body.seuil .rail .q-drawer {
+/* --- Rail de navigation (MainLayout) --- */
+/* QDrawer puts the class on its content: style the <aside> itself (MainLayout has only this drawer). */
+body.seuil .q-drawer {
   background: rgba(10, 22, 48, 0.96);
   border-right: 1px solid var(--line);
 }
@@ -153,18 +152,11 @@ body.seuil .card {
   border: 1px solid var(--line-soft);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-body.seuil .q-card:hover:not(.no-card-hover),
-body.seuil .card-hover:hover:not(.no-card-hover) {
+body.seuil .q-card:hover:not(.no-card-hover) {
   border-color: var(--gold-line);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-body.seuil .glass-card {
-  background: var(--night-1) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 1px solid var(--line) !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
-}
+
 body.seuil .q-dialog .q-card {
   background: var(--night-1) !important;
   backdrop-filter: none;
@@ -187,47 +179,7 @@ body.seuil .q-tooltip {
 }
 body.seuil .q-separator--dark { background: var(--line-soft); }
 
-/* --- Gabarit commun des pages (bandeau, zone de contenu, sections, état vide) ---
-   Mêmes classes, en style limité, dans l'accueil, les univers, les campagnes, les personnages
-   et l'administration : on les reprend ici en attendant la refonte page par page. */
-body.seuil .page-orb,
-body.seuil .hero-orb { display: none; }
-body.seuil .hero-section {
-  background:
-    radial-gradient(900px 320px at 85% -20%, rgba(2, 80, 204, 0.45), transparent 60%),
-    linear-gradient(180deg, var(--night-1) 0%, #0B2557 100%);
-  border: 1px solid var(--line-soft);
-  border-bottom: 3px solid var(--gold);
-  border-radius: var(--radius-md);
-}
-body.seuil .hero-eyebrow {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  color: #111827;
-  background: var(--gold);
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-body.seuil .hero-title { font-family: var(--font-display); color: var(--ink); letter-spacing: 0.01em; }
-body.seuil .hero-subtitle { font-family: var(--font-display); font-size: 1.2rem; color: #DCE3F2; }
-body.seuil .btn-hero-primary {
-  background: var(--gold) !important;
-  color: #111827 !important;
-  font-size: 1rem !important;
-  box-shadow: 0 4px 0 var(--gold-line) !important;
-}
-body.seuil .btn-hero-primary:hover { background: var(--gold-hover) !important; box-shadow: 0 4px 0 var(--gold-line), 0 0 28px rgba(253, 200, 0, 0.4) !important; }
-body.seuil .btn-hero-secondary {
-  border: 1px solid rgba(255, 255, 255, 0.35) !important;
-  color: var(--ink) !important;
-  font-size: 1rem !important;
-}
-body.seuil .btn-hero-secondary:hover { background: rgba(255, 255, 255, 0.08) !important; border-color: var(--ink) !important; color: var(--ink) !important; }
-body.seuil .hero-stat-value { font-family: var(--font-display); font-weight: 400; color: var(--gold); }
-body.seuil .hero-stat-label { font-family: var(--font-mono); color: #E8EDF7; }
-body.seuil .hero-stat-sep { background: var(--line); }
-body.seuil .hero-stat:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* Classes communes encore utilisées (explorateur de médias, onglets de configuration, panneaux) */
 body.seuil .content-area {
   background: transparent;
   border: 0;
@@ -235,7 +187,7 @@ body.seuil .content-area {
   padding: 8px 0 0;
 }
 body.seuil .section-title { font-family: var(--font-display); font-size: 1.75rem; color: var(--ink); }
-body.seuil .section-icon { color: var(--gold); opacity: 1; }
+
 body.seuil .section-hint { font-family: var(--font-mono); color: var(--ink-muted); }
 body.seuil .empty-state { border-color: var(--gold-line); background: rgba(253, 200, 0, 0.03); }
 body.seuil .empty-text { color: var(--ink-muted); }

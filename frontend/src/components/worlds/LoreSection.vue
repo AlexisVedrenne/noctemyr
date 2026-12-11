@@ -1,6 +1,5 @@
 <template>
   <section class="world-lore" :aria-label="t('lore.section.title')">
-    <!-- Not "lore-section": an old global rule (css/components.css) frames that class. -->
     <div v-if="isOwner && articles.length" class="bar">
       <q-btn unelevated no-caps color="primary" icon="mdi-feather" class="seuil-gleam write" :label="t('lore.section.writeBtn')" @click="openCreate" />
     </div>
