@@ -540,6 +540,15 @@ check('Game systems: a campaign cannot change system (400)',
   (await st('PUT', '/campaign', gm.token, { ...campDto, worldId: world.id, world: { id: world.id }, gameSystemKey: otherKey })) === 400);
 check('Game systems: same system on update still accepted (200)',
   (await st('PUT', '/campaign', gm.token, { ...campDto, worldId: world.id, world: { id: world.id } })) === 200);
+{
+  // The settings form sends no system: a campaign on another system than the default must still save.
+  const other = all.find((g) => g.key !== 'simple-jdr' && g.isVisible && !g.isDeprecated)?.key;
+  const oc = await must('POST', '/campaign', gm.token, { name: P('gs-other'), description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: other });
+  check('Game systems: update without the system keeps it (200)',
+    (await st('PUT', '/campaign', gm.token, { id: oc.id, worldId: world.id, name: P('gs-other2'), description: 'd', tags: '', isPublic: false })) === 200
+    && (await must('GET', `/campaign/${oc.id}`, gm.token)).gameSystemKey === other, other);
+  await must('DELETE', `/campaign/${oc.id}`, gm.token);
+}
 check('Game systems: icon must be an http(s) address (400)', (await st('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ iconUrl: 'javascript:alert(1)' }))) === 400);
 const ids = all.map((g) => g.id);
 const gsOrder = await http('PUT', '/gamesystems/order', admin.token, { ids: [...ids].reverse() });

@@ -28,8 +28,13 @@ namespace Noctaris.DTOs.World
         public string Tags { get; set; } = string.Empty;
         [JsonPropertyName("isPublic")]
         public bool IsPublic { get; set; } = false;
+        /// <summary>
+        /// Set at creation only (empty = "simple-jdr"). No default here: an update that
+        /// leaves it out must not read as a switch to "simple-jdr" (refused for any
+        /// campaign on another system).
+        /// </summary>
         [JsonPropertyName("gameSystemKey")]
-        public string GameSystemKey { get; set; } = "simple-jdr";
+        public string? GameSystemKey { get; set; }
         /// <summary>Catalogue key of the ambiance; null = the game system's.</summary>
         [JsonPropertyName("ambianceKey")]
         public string? AmbianceKey { get; set; }
