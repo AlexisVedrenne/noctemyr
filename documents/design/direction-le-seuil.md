@@ -211,6 +211,8 @@ Le décor, les particules, la musique et les sons de scène forment une **ambian
 - Quasar : `--q-primary` = or ; le texte des éléments `bg-primary` est forcé en sombre (`#111827`). Boutons en New Rocker, graisse 400 forcée (une seule graisse : pas de faux gras).
 - Polices **locales** (woff2, latin + latin étendu, licences OFL fournies dans `css/fonts`) : pas d'appel à Google, la PWA marche hors ligne.
 - Gabarit commun des pages (`hero-section`, `content-area`, `section-title`, `empty-state`…) restylé en global en attendant la reprise page par page (étape 6).
+- **Pages de liste** (campagnes, univers, personnages) : classes communes de `seuil.css` — `.seuil-list-page`, `.seuil-head` (+ `.seuil-head-title`, `.seuil-kicker`, `.seuil-head-btn`), `.seuil-search`, `.seuil-filters`, `.seuil-pills` / `.seuil-pill` (`aria-pressed`) / `.seuil-count`, `.seuil-list-empty`.
+- **Fenêtres** : **exception à la règle `body.seuil`** — le socle `.seuil-dialog` est global, car les fenêtres communes (paramètres de campagne, confirmation de suppression…) s'ouvrent aussi en partie et y gardent la même apparence (choix de l'utilisateur, 11 déc. 2026). Il porte ses propres jetons (`--sd-gold`, `--sd-night-1`, `--sd-ink`, `--sd-display`…), fixe `--q-primary` à l'or dedans et y remappe les anciennes variables `--color-*` (que `base.css` impose avec `!important`). Structure : `.seuil-dialog` (`--wide`, `--narrow`) > `SeuilDialogHead` (`components/seuil/`) + `.seuil-dialog-body` + `.seuil-dialog-foot` ; bouton principal `.seuil-dialog-ok` (or), destructif `.seuil-dialog-danger`, « Annuler » `.seuil-dialog-cancel` ; formulaire `.seuil-dialog-form`. Pas de flou d'arrière-plan, fond opaque. Toute nouvelle fenêtre hors partie part de ce socle.
 
 ---
 

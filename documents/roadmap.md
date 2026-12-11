@@ -153,8 +153,9 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
 - [x] Statut de campagne appliqué avant les actions joueurs (côté serveur REST, nov. 2026, `PlayerActionScope` ; les messages éphémères du hub — ping, règle, dessin, parole — restent libres, voulu)
 - [x] ~~**À vérifier** : `CampaignForm` en mode édition envoie un DTO sans `tags` ni `isPublic`~~ — clos (11 déc. 2026) : « Modifier » remplacé par les paramètres, plus aucun appel au mode édition
+- [x] Paramètres de campagne : « Le système de jeu d'une campagne ne peut pas être changé » à chaque enregistrement d'une campagne Vestigia / Les Cendres (`CampaignDto.GameSystemKey` valait `"simple-jdr"` par défaut) — corrigé le 11 déc. 2026 (`17ef345`, test dans `services.mjs`)
 - [ ] Réduction des 159 warnings nullable C#
-- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé)
+- [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé ; le job `e2e` était rouge depuis sa création — adresse de l'API non injectée dans le front de la CI — corrigé le 11 déc. 2026, `13804fd`)
 - [ ] Tests navigateur : porter les lots 2 (carte : `f4v`, `f5v`, murs, `f6v`, `syncv`) et 3 (partie : `f9v` → `f14v`) — `documents/feature-tests-e2e.md` ; socle et personnages faits, en pause pendant « Le Seuil »
 - [ ] **Régénérer le mot de passe SMTP Mailgun** (resté dans l'historique git), puis `dotnet user-secrets set Smtp:Password <nouveau>` — à faire par l'utilisateur
 - [x] Dépendance signalée au build (11 déc. 2026) : `Microsoft.Bcl.Cryptography` 10.0.2 (transitive via IdentityModel), faille élevée (NU1903, GHSA-jhxf-6qff-p2jg) — épinglée en 10.0.16 dans `Noctaris.csproj`
