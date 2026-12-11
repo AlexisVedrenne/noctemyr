@@ -1,31 +1,23 @@
 <template>
   <q-dialog ref="dialogRef" @hide="onDialogHide">
-    <div class="profile-dialog" role="dialog" :aria-label="$t('layout.profile')">
+    <div class="seuil-dialog profile-dialog" role="dialog" :aria-label="$t('layout.profile')">
 
       <!-- Header -->
       <div class="profile-header">
-        <div class="avatar-ring">
-          <div class="avatar-inner">
-            <span class="avatar-initials">{{ initials }}</span>
-          </div>
-        </div>
+        <span class="avatar" :style="{ '--c': color }" aria-hidden="true">{{ initials }}</span>
         <div class="header-meta">
           <div class="header-name">{{ profileForm.pseudo || $t('profile.defaultPseudo') }}</div>
           <div class="header-sub">{{ profileForm.firstName }} {{ profileForm.lastName }}</div>
         </div>
-        <button class="close-btn" :aria-label="$t('common.close')" @click="onDialogCancel">
-          <q-icon name="mdi-close" size="18px" />
-        </button>
+        <q-btn flat round dense icon="mdi-close" class="close-btn" :aria-label="$t('common.close')" @click="onDialogCancel" />
       </div>
 
       <!-- Tabs -->
       <q-tabs
         v-model="activeTab"
-        dense
         no-caps
+        inline-label
         align="justify"
-        active-color="primary"
-        indicator-color="primary"
         class="profile-tabs"
       >
         <q-tab name="profile" icon="mdi-account-outline" :label="$t('profile.tabProfile')" />
@@ -36,7 +28,7 @@
       <q-tab-panels v-model="activeTab" animated class="profile-panels">
 
         <!-- Profil -->
-        <q-tab-panel name="profile" class="q-pa-none">
+        <q-tab-panel name="profile">
           <q-form @submit="submitProfile" class="column q-gutter-sm">
 
             <div class="id-block">
@@ -136,15 +128,15 @@
             </div>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.close') }}</button>
-              <q-btn :label="$t('common.save')" type="submit" no-caps unelevated rounded
-                class="btn-save" :loading="loadingProfile" />
+              <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.close')" @click="onDialogCancel" />
+              <q-btn :label="$t('common.save')" type="submit" no-caps unelevated
+                class="seuil-dialog-ok" :loading="loadingProfile" />
             </div>
           </q-form>
         </q-tab-panel>
 
         <!-- Sécurité -->
-        <q-tab-panel name="password" class="q-pa-none">
+        <q-tab-panel name="password">
           <q-form ref="passwordFormRef" @submit="submitPassword" class="column q-gutter-sm">
 
             <q-input
@@ -192,9 +184,9 @@
             </div>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.close') }}</button>
-              <q-btn :label="$t('profile.changePasswordBtn')" type="submit" no-caps unelevated rounded
-                class="btn-save" :loading="loadingPassword" />
+              <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.close')" @click="onDialogCancel" />
+              <q-btn :label="$t('profile.changePasswordBtn')" type="submit" no-caps unelevated
+                class="seuil-dialog-ok" :loading="loadingPassword" />
             </div>
           </q-form>
         </q-tab-panel>
@@ -216,6 +208,7 @@ import { isStrongPassword } from 'src/utils/passwordPolicy';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
 import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { colorFor } from 'src/components/home/homeModel';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -237,6 +230,8 @@ const passwordFormRef = ref<QForm | null>(null);
 const profileForm = ref({ pseudo: '', firstName: '', lastName: '', email: '' });
 const passwordForm = ref({ currentPassword: '', newPassword: '' });
 const userId = ref<string | null>(null);
+/** The user's default colour (the one the tables use when none is chosen). */
+const color = computed(() => colorFor(userId.value ?? '', null));
 
 const initials = computed(() => {
   const f = profileForm.value.firstName?.[0] ?? '';
@@ -300,295 +295,53 @@ async function submitPassword() {
 }
 </script>
 
-<style scoped lang="scss">
-.profile-dialog {
-  width: 440px;
-  max-width: 95vw;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
+<style scoped>
+.profile-dialog { width: 520px; }
+
+/* --- Head: the initial in the user's colour, pseudo, name --- */
+.profile-header { display: flex; align-items: center; gap: 16px; padding: 20px 16px 16px 24px; }
+.avatar {
+  --c: #FDC800;
+  flex: none; width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--sd-display); font-size: 1.5rem; color: #111827;
+  background: var(--c); box-shadow: 0 0 0 2px var(--sd-night-1), 0 0 0 3px var(--sd-gold-line);
 }
+.header-meta { flex: 1; min-width: 0; }
+.header-name { font-family: var(--sd-display); font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
+.header-sub { font-size: 0.75rem; color: var(--sd-ink-muted); }
+.close-btn { align-self: flex-start; color: var(--sd-ink-muted); }
+.close-btn:hover { color: var(--sd-gold); }
 
-// ── Header ──
-.profile-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 24px 20px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
+.profile-tabs { padding: 0 8px; }
+.profile-panels { flex: 1; min-height: 0; overflow-y: auto; }
+.profile-panels :deep(.q-tab-panel) { padding: 20px 24px; }
 
-.avatar-ring {
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  padding: 2px;
-  background: linear-gradient(135deg, #6366F1, #A78BFA);
-}
-
-.avatar-inner {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: rgba(20, 17, 56, 0.90);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.avatar-initials {
-  font-family: 'Gloock', serif;
-  font-size: 1.1rem;
-  color: #A78BFA;
-  line-height: 1;
-}
-
-.header-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.header-name {
-  font-family: 'Gloock', serif;
-  font-size: 1.05rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.header-sub {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.55);
-  margin-top: 2px;
-}
-
-.close-btn {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(165, 180, 252, 0.45);
-  display: flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: #EEF2FF;
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
-// ── Tabs ──
-.profile-tabs {
-  background: rgba(10, 8, 30, 0.40);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
-
-  :deep(.q-tab) {
-    color: rgba(165, 180, 252, 0.50);
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    min-height: 44px;
-    transition: color 150ms ease;
-
-    &:hover { color: rgba(165, 180, 252, 0.80); }
-    &.q-tab--active { color: #818CF8; }
-  }
-
-  :deep(.q-tab__indicator) {
-    background: #818CF8;
-  }
-}
-
-// ── Panels ──
-.profile-panels {
-  background: transparent;
-  padding: 20px;
-
-  :deep(.q-tab-panel) { padding: 0; }
-}
-
-// ── ID block ──
-.id-block {
-  background: rgba(99, 102, 241, 0.07);
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 4px;
-}
-
-.id-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(165, 180, 252, 0.50);
-  margin-bottom: 4px;
-}
-
-.id-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.id-value {
-  font-size: 11px;
-  color: #A5B4FC;
-  word-break: break-all;
-  font-family: 'JetBrains Mono', monospace;
-}
-
+/* --- Share id --- */
+.id-block { padding: 12px 16px; border: 1px dashed var(--sd-line); border-radius: 4px; background: rgba(253, 200, 0, 0.03); }
+.id-label { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sd-ink-muted); }
+.id-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.id-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--sd-mono); font-size: 0.75rem; color: var(--sd-gold); }
 .id-copy {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(165, 180, 252, 0.45);
-  display: flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 4px;
-  transition: color 150ms ease;
-
-  &:hover { color: #818CF8; }
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px;
+  background: none; border: 1px solid var(--sd-line-soft); border-radius: 4px; color: var(--sd-ink-muted); cursor: pointer;
 }
+.id-copy:hover { color: var(--sd-gold); border-color: var(--sd-line); }
+.id-copied { font-size: 0.75rem; }
+.id-hint { font-size: 0.75rem; color: var(--sd-ink-muted); line-height: 1.5; }
 
-// ── Name row ──
-.name-row {
-  display: flex;
-  gap: 12px;
+.name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-  > * { flex: 1; min-width: 0; }
-}
+/* --- Language, reduced motion --- */
+.lang-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--sd-line-soft); }
+.lang-label { display: flex; flex-direction: column; gap: 2px; }
+.motion-hint { font-size: 0.75rem; color: var(--sd-ink-muted); }
 
-// ── Inputs ──
-.profile-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-  }
+.form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding-top: 8px; }
 
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.22);
-    border-radius: 10px;
-  }
-
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: #818CF8;
-    border-radius: 10px;
-  }
-
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.65); }
-  :deep(.q-field__native) { color: #EEF2FF; font-family: 'Inter', sans-serif; }
-}
-
-// ── Actions ──
-.form-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 8px;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.90);
-    background: rgba(255, 255, 255, 0.05);
-  }
-}
-
-.btn-save {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  transition: all 180ms ease !important;
-
-  &:hover {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
-}
-
-.id-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #C7D2FE;
-  line-height: 1.4;
-}
-
-.id-copied {
-  margin-left: 4px;
-  font-size: 11px;
-}
-
-.lang-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 2px;
-}
-
-.lang-label {
-  font-size: 13px;
-  color: #C7D2FE;
-}
-
-.motion-hint {
-  display: block;
-  font-size: 12px;
-  color: #8C99BA;
-}
-
-.lang-switch-inline {
-  margin-top: 0 !important;
-}
-
-.form-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #FECACA;
-  font-size: 13px;
-  line-height: 1.4;
+@media (max-width: 600px) {
+  .name-row { grid-template-columns: 1fr; }
+  .profile-header { padding: 16px 8px 12px 16px; }
+  .profile-panels :deep(.q-tab-panel) { padding: 16px; }
 }
 </style>

@@ -137,7 +137,7 @@ test('GM: goblin sheets named after their token, one bag each, named deletion', 
   await expect(gm.locator('.sheet-card .item-qty').first(), 'goblin 1 has the 2 ropes').toHaveText('2');
   await gm.locator('.sheet-card button[aria-label="Supprimer « Corde »"]').click();
   await expect(gm.locator('.confirm-dialog')).toContainText("Supprimer « Corde » de l'inventaire ?");
-  await gm.locator('.confirm-dialog .btn-cancel').click();
+  await gm.locator('.confirm-dialog').getByRole('button', { name: 'Annuler' }).click();
 });
 
 test('sheet editing off: notice shown, inventory still editable', async ({ player, data }) => {

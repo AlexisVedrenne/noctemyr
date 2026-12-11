@@ -1,38 +1,36 @@
 <template>
   <q-dialog ref="dialogRef" @hide="onDialogHide">
-    <div class="confirm-dialog" role="alertdialog" :aria-label="title">
-      <div class="confirm-header">
-        <q-icon name="mdi-alert-outline" size="22px" class="confirm-icon" />
-        <h2 class="confirm-title">{{ title }}</h2>
+    <div class="seuil-dialog seuil-dialog--narrow confirm-dialog" role="alertdialog" :aria-labelledby="titleId">
+      <SeuilDialogHead :title="title" :title-id="titleId" icon="mdi-alert-outline" class="confirm-head" @close="onDialogCancel" />
+
+      <div class="seuil-dialog-body">
+        <p class="confirm-message">{{ message }}</p>
+
+        <div v-if="consequences.length" class="confirm-consequences">
+          <p class="confirm-also">{{ $t('common.deleteAlso') }}</p>
+          <ul>
+            <li v-for="c in consequences" :key="c">{{ c }}</li>
+          </ul>
+        </div>
+
+        <!-- Typing the name: only for deletions that take a lot with them -->
+        <template v-if="confirmName">
+          <p class="confirm-type" aria-hidden="true">{{ $t('common.typeToConfirm', { name: confirmName }) }}</p>
+          <q-input
+            v-model="typed"
+            :aria-label="$t('common.typeToConfirm', { name: confirmName })"
+            outlined dense dark
+            autofocus
+            @keyup.enter="canConfirm && onDialogOK()"
+          />
+        </template>
       </div>
 
-      <p class="confirm-message">{{ message }}</p>
-
-      <div v-if="consequences.length" class="confirm-consequences">
-        <p class="confirm-also">{{ $t('common.deleteAlso') }}</p>
-        <ul>
-          <li v-for="c in consequences" :key="c">{{ c }}</li>
-        </ul>
-      </div>
-
-      <!-- Typing the name: only for deletions that take a lot with them -->
-      <q-input
-        v-if="confirmName"
-        v-model="typed"
-        :label="$t('common.typeToConfirm', { name: confirmName })"
-        stack-label
-        outlined dense dark
-        color="negative"
-        autofocus
-        class="confirm-input"
-        @keyup.enter="canConfirm && onDialogOK()"
-      />
-
-      <div class="confirm-actions">
-        <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" @click="onDialogCancel" />
         <q-btn
-          no-caps unelevated rounded
-          color="negative"
+          no-caps unelevated
+          class="seuil-dialog-danger"
           :label="confirmLabel"
           :disable="!canConfirm"
           @click="onDialogOK()"
@@ -45,6 +43,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useDialogPluginComponent } from 'quasar';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 const props = withDefaults(defineProps<{
   title: string;
@@ -58,91 +57,20 @@ const props = withDefaults(defineProps<{
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
+const titleId = `confirm-${Math.random().toString(36).slice(2, 8)}`;
 const typed = ref('');
 const canConfirm = computed(() => !props.confirmName || typed.value.trim() === props.confirmName.trim());
 </script>
 
 <style scoped>
-.confirm-dialog {
-  width: 440px;
-  max-width: 94vw;
-  background: rgba(20, 17, 56, 0.94);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  padding: 22px 22px 18px;
-  color: #EEF2FF;
-}
-
-.confirm-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.confirm-icon {
-  color: #FCA5A5;
-}
-
-.confirm-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.15rem;
-  font-weight: 400;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.confirm-message {
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #E0E7FF;
-}
-
+/* Red only where it means something: the icon, what goes with it, the button. */
+.confirm-head :deep(.head-icon) { color: #F87171; }
+.confirm-message { margin: 0; line-height: 1.6; }
 .confirm-consequences {
-  background: rgba(239, 68, 68, 0.10);
-  border: 1px solid rgba(248, 113, 113, 0.30);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: #FECACA;
+  padding: 12px 16px; border-radius: 4px;
+  background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(248, 113, 113, 0.4); color: #FECACA;
 }
-
-.confirm-also {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
-
-.confirm-consequences ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.confirm-input {
-  margin-bottom: 12px;
-}
-
-.confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-cancel {
-  background: none;
-  border: 0;
-  color: #C7D2FE;
-  font-size: 13px;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 8px;
-}
-
-.btn-cancel:hover,
-.btn-cancel:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-}
+.confirm-also { margin: 0 0 4px; font-weight: 600; }
+.confirm-consequences ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.confirm-type { margin: 0 0 -8px; font-size: 0.75rem; color: var(--sd-ink-muted); overflow-wrap: anywhere; }
 </style>

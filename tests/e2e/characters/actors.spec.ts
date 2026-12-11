@@ -146,14 +146,14 @@ test('deletions: player character asks for its name, GM character does not', asy
   await openGame(player, c.id);
   await openPanel(gm, 'Acteurs');
   const confirm = gm.locator('.confirm-dialog');
-  const confirmBtn = confirm.locator('.q-btn');
+  const confirmBtn = confirm.locator('.seuil-dialog-danger');
 
   await actorRow(gm, 'Aria').locator('button[aria-label="Supprimer"]').click();
   await expect(confirm).toContainText(`« Aria » du joueur ${accounts.player.pseudo}`);
   await expect(confirm).toContainText('ses jetons, sur tous les niveaux');
   await expect(confirm).toContainText('Pour confirmer');
   await expect(confirmBtn).toBeDisabled();
-  await confirm.locator('.btn-cancel').click();
+  await confirm.getByRole('button', { name: 'Annuler' }).click();
   await expect(confirm).toHaveCount(0);
 
   await actorRow(gm, 'Orc').locator('button[aria-label="Supprimer"]').click();
@@ -201,7 +201,7 @@ test('folders: named actions, menus on screen, failed move, named deletion', asy
   const confirm = gm.locator('.confirm-dialog');
   await expect(confirm).toContainText('Supprimer le dossier « PNJ »');
   await expect(confirm).toContainText('restent dans la liste');
-  await confirm.locator('.q-btn').click();
+  await confirm.locator('.seuil-dialog-danger').click();
   await expect.poll(() => pinia(gm, 's.character.folders.length'), { message: 'folder deleted' }).toBe(0);
 });
 

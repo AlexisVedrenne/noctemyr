@@ -484,6 +484,14 @@ export default {
     crypte: { name: 'Crypt', tagline: 'Stone arches and candles' },
     cite: { name: 'Night city', tagline: 'Rooftops, belfries and lanterns' },
   },
+  pwa: {
+    update: {
+      title: 'Update available',
+      message: 'A new version of Noctaris is available.',
+      hint: '“Update” applies the changes and reloads the app.',
+      button: 'Update',
+    },
+  },
   sound: {
     title: 'Sound',
     buttonOn: 'Sound on — settings',

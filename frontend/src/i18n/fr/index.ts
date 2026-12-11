@@ -485,6 +485,14 @@ export default {
     crypte: { name: 'Crypte', tagline: 'Arches de pierre et chandelles' },
     cite: { name: 'Cité nocturne', tagline: 'Toits, clochers et lanternes' },
   },
+  pwa: {
+    update: {
+      title: 'Mise à jour disponible',
+      message: 'Une nouvelle version de Noctaris est disponible.',
+      hint: "« Mettre à jour » applique les changements et recharge l'application.",
+      button: 'Mettre à jour',
+    },
+  },
   sound: {
     title: 'Son',
     buttonOn: 'Son activé — réglages',
