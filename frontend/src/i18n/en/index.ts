@@ -310,6 +310,7 @@ export default {
       gameSystemHint: 'Cannot be changed after creation.',
       worldLabel: 'World *',
       worldRequired: 'Pick a world',
+      systemInfoOf: 'About the system {name}',
       systemInfoRules: 'Rules',
       systemInfoEmpty: 'No description available.',
       submitCreate: 'Create campaign',

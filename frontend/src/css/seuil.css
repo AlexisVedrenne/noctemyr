@@ -415,6 +415,13 @@ html.reduce-motion body.seuil *::after {
   --sd-display: 'New Rocker', Georgia, serif;
   --sd-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --q-primary: #FDC800;
+  /* base.css (old identity) colours flat buttons and paragraphs through these,
+     with !important: mapped here so they follow the window, also in the game. */
+  --color-primary: var(--sd-gold);
+  --color-primary-soft: transparent;
+  --color-text-primary: var(--sd-ink);
+  --color-text-secondary: #DCE3F2;
+  --color-text-muted: var(--sd-ink-muted);
   position: relative;
   width: 520px;
   max-width: 94vw;
@@ -447,9 +454,10 @@ html.reduce-motion body.seuil *::after {
 .seuil-dialog-head .head-text { flex: 1; min-width: 0; }
 .seuil-dialog-title { margin: 0; font-family: var(--sd-display); font-weight: 400; font-size: 1.5rem; line-height: 1.15; color: var(--sd-ink); overflow-wrap: anywhere; }
 .seuil-dialog-sub { margin: 4px 0 0; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--sd-ink-muted); }
-.seuil-dialog-head .head-close { color: var(--sd-ink-muted); }
-.seuil-dialog-head .head-close:hover { color: var(--sd-gold); }
+.seuil-dialog-head .head-close { color: var(--sd-ink-muted) !important; }
+.seuil-dialog-head .head-close:hover { color: var(--sd-gold) !important; }
 
+.seuil-dialog-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .seuil-dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
 .seuil-dialog-foot {
   display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -495,6 +503,12 @@ html.reduce-motion body.seuil *::after {
 .seuil-dialog .q-tab--active { color: var(--sd-gold); }
 .seuil-dialog .q-tab__indicator { background: var(--sd-gold); height: 2px; }
 .seuil-dialog .q-tab-panels { background: transparent; color: inherit; }
+
+/* Image upload in a window (MediaUploader): a dashed gold drop zone, the preview on night. */
+.seuil-dialog .media-uploader .q-file .q-field__control { min-height: 64px; }
+.seuil-dialog .media-uploader .q-file .q-field__control:before { border-style: dashed; border-color: var(--sd-gold-line); }
+.seuil-dialog .media-uploader .q-file .q-field__prepend .q-icon { color: var(--sd-gold); }
+.seuil-dialog .media-uploader .q-card { background: rgba(4, 8, 15, 0.45); border-color: var(--sd-line-soft); border-radius: 4px; }
 
 /* Sections inside a window (a card of settings). */
 .seuil-dialog .seuil-dialog-section { padding: 16px; border: 1px solid var(--sd-line-soft); border-radius: 8px; background: rgba(4, 8, 15, 0.35); }

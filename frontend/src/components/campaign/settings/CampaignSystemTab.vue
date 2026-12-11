@@ -22,7 +22,6 @@
             v-if="currentSystem"
             flat round dense
             icon="mdi-information-outline"
-            color="purple-3"
             size="sm"
             :aria-label="$t('campaignSettings.system.infoName', { name: currentSystemLabel })"
             @click="systemInfoOpen = true"
@@ -77,8 +76,7 @@ onMounted(async () => {
   padding: 10px 4px;
 }
 .system-icon {
-  color: #A78BFA;
-  opacity: 0.80;
+  color: var(--sd-gold);
   flex-shrink: 0;
 }
 .system-icon-img {
@@ -105,16 +103,14 @@ onMounted(async () => {
 }
 
 .system-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  color: #EEF2FF;
+  font-family: var(--sd-display);
+  font-size: 1.15rem;
+  color: var(--sd-ink);
 }
 .system-description {
   padding: 0 4px 10px;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(238, 242, 255, 0.55);
+  font-size: 0.75rem;
+  color: var(--sd-ink-muted);
   line-height: 1.5;
 }
 </style>

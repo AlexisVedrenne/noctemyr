@@ -311,6 +311,7 @@ export default {
       gameSystemHint: 'Ne pourra plus être changé après la création.',
       worldLabel: 'Univers *',
       worldRequired: 'Choisissez un univers',
+      systemInfoOf: 'Infos du système {name}',
       systemInfoRules: 'Règles',
       systemInfoEmpty: 'Aucune description disponible.',
       submitCreate: 'Créer la campagne',

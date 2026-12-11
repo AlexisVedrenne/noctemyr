@@ -1,24 +1,16 @@
 <template>
   <q-dialog ref="dialogRef" persistent maximized-mobile>
-    <div ref="rootRef" class="campaign-settings-dialog">
-      <div class="header-bar" />
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-cog-outline" size="16px" />
-        </div>
-        <div class="header-info">
-          <div class="header-title">{{ $t('campaignSettings.title') }}</div>
-          <div class="header-subtitle">{{ name || $t('campaignSettings.defaultName') }}</div>
-        </div>
-        <q-btn
-          flat round dense icon="mdi-close" color="purple-3" size="sm"
-          :aria-label="$t('common.close')"
-          @click="requestClose"
-        />
-      </div>
+    <div ref="rootRef" class="seuil-dialog campaign-settings-dialog" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="$t('campaignSettings.title')"
+        :subtitle="name || $t('campaignSettings.defaultName')"
+        :title-id="titleId"
+        icon="mdi-cog-outline"
+        @close="requestClose"
+      />
 
       <div class="dialog-tabs">
-        <q-tabs v-model="tab" dense align="left" active-color="primary" indicator-color="primary" no-caps>
+        <q-tabs v-model="tab" align="left" inline-label no-caps outside-arrows mobile-arrows>
           <q-tab name="general" icon="mdi-tune-variant" :label="$t('campaignSettings.tabs.general')" />
           <q-tab name="players" icon="mdi-account-group-outline" :label="$t('campaignSettings.tabs.players')" />
           <q-tab name="system" icon="mdi-cog-outline" :label="$t('campaignSettings.tabs.system')" />
@@ -67,6 +59,7 @@ import CampaignGeneralTab from './settings/CampaignGeneralTab.vue';
 import CampaignPlayersTab from './settings/CampaignPlayersTab.vue';
 import CampaignSystemTab from './settings/CampaignSystemTab.vue';
 import CampaignCombatTab from './settings/CampaignCombatTab.vue';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 /** GM settings of the current campaign. Each tab saves its own part. */
 const props = defineProps<{ campaignId: string | null }>();
@@ -79,6 +72,7 @@ const tab = ref<'general' | 'players' | 'system' | 'combat'>('general');
 const name = ref(campaignStore.currentCampaign?.name ?? '');
 const generalDirty = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
+const titleId = `settings-${Math.random().toString(36).slice(2, 8)}`;
 
 // Permissions (players tab) and combat options (combat tab) are one settings document.
 const settings = ref(parseCampaignSettings(campaignStore.currentCampaign?.settingsJson));
@@ -116,88 +110,12 @@ useEscapeToCancel(requestClose, () => {
 });
 </script>
 
-<style scoped lang="scss">
-.campaign-settings-dialog {
-  width: 640px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-.header-info { flex: 1; }
-.header-title {
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-}
-.header-subtitle {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.50);
-  font-family: 'Inter', sans-serif;
-  margin-top: 2px;
-}
-.dialog-tabs {
-  padding: 0 16px;
-  background: rgba(99, 102, 241, 0.04);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-
-  :deep(.q-tabs__indicator) { background: #6366F1; height: 2px; }
-  :deep(.q-tab) {
-    color: rgba(165, 180, 252, 0.50);
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    min-height: 38px;
-    padding: 0 12px;
-  }
-  :deep(.q-tab--active) { color: #A78BFA; }
-  :deep(.q-tab:not(.q-tab--active):hover) { color: rgba(165, 180, 252, 0.80); }
-  :deep(.q-tab__icon) { font-size: 16px; }
-}
-.panels-wrapper {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-
-  :deep(.q-tab-panels) { background: transparent; }
-  :deep(.q-tab-panel) { padding: 0; background: transparent; }
-}
+<style scoped>
+/* The window look is .seuil-dialog (seuil.css), the same in the game. */
+.campaign-settings-dialog { width: 680px; }
+.dialog-tabs { padding: 0 8px; flex-shrink: 0; }
+.dialog-tabs :deep(.q-tab) { padding: 0 12px; }
+.dialog-tabs :deep(.q-tab__icon) { font-size: 18px; }
+.panels-wrapper { flex: 1; min-height: 0; overflow-y: auto; }
+.panels-wrapper :deep(.q-tab-panel) { padding: 0; background: transparent; }
 </style>

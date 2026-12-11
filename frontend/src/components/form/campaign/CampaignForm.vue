@@ -1,27 +1,17 @@
 <template>
   <q-dialog ref="dialogRef" no-backdrop-dismiss @hide="onDialogHide">
-    <div class="campaign-dialog">
+    <div class="seuil-dialog campaign-dialog" role="dialog" :aria-labelledby="titleId">
     <!-- Inside the div: Quasar only gives pointer events to a div child of the dialog -->
-    <q-form class="campaign-form" @submit="submitForm">
+    <q-form class="seuil-dialog-form" @submit="submitForm">
 
-      <!-- Accent bar -->
-      <div class="header-bar" />
+      <SeuilDialogHead
+        :title="isEdit ? $t('campaign.form.titleEdit') : $t('campaign.form.titleCreate')"
+        :title-id="titleId"
+        icon="mdi-map-marker-multiple-outline"
+        @close="onDialogCancel"
+      />
 
-      <!-- Header -->
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-map-marker-multiple-outline" size="16px" />
-        </div>
-        <span class="header-title">
-          {{ isEdit ? $t('campaign.form.titleEdit') : $t('campaign.form.titleCreate') }}
-        </span>
-        <button class="close-btn" type="button" :aria-label="$t('common.close')" @click="onDialogCancel">
-          <q-icon name="mdi-close" size="18px" />
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="dialog-body">
+      <div class="seuil-dialog-body">
 
         <!-- Cover -->
         <div class="cover-group">
@@ -129,7 +119,7 @@
                     flat round dense
                     icon="mdi-information-outline"
                     size="sm"
-                    color="purple-3"
+                    :aria-label="$t('campaign.form.systemInfoOf', { name: scope.opt.label })"
                     @click.stop="openSystemInfo(gameSystemStore.getByKey(scope.opt.value))"
                   />
                 </q-item-section>
@@ -141,7 +131,7 @@
                 flat round dense
                 icon="mdi-information-outline"
                 size="sm"
-                color="purple-3"
+                :aria-label="$t('campaign.form.systemInfoOf', { name: selectedSystem.label })"
                 @click.stop="openSystemInfo(selectedSystem)"
               />
             </template>
@@ -157,22 +147,20 @@
         <!-- Popup info système -->
         <GameSystemInfoDialog v-model="systemInfoOpen" :system="systemInfoTarget" />
 
+        <div v-if="submitError" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="18px" />
+          <span>{{ submitError }}</span>
+        </div>
       </div>
 
-      <div v-if="submitError" class="form-error" role="alert">
-        <q-icon name="mdi-alert-circle-outline" size="18px" />
-        <span>{{ submitError }}</span>
-      </div>
-
-      <!-- Footer -->
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" @click="onDialogCancel" />
         <q-btn
           no-caps unelevated
           :label="isEdit ? $t('campaign.form.submitEdit') : $t('campaign.form.submitCreate')"
           :loading="loading"
           :disable="loading"
-          class="btn-submit"
+          class="seuil-dialog-ok"
           type="submit"
         />
       </div>
@@ -184,6 +172,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
@@ -213,6 +202,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const titleId = `campaign-form-${Math.random().toString(36).slice(2, 8)}`;
 const route = useRoute();
 const campaignStore = CampaignStore();
 const gameSystemStore = GameSystemStore();
@@ -322,270 +312,9 @@ async function submitForm() {
 }
 </script>
 
-<style scoped lang="scss">
-.campaign-dialog {
-  width: 520px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-
-// ── Accent bar ──
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-
-// ── Header ──
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(165, 180, 252, 0.45);
-  display: flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: #EEF2FF;
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
-// ── Body ──
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 2px; }
-}
-
-// ── Cover ──
-.cover-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.field-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: rgba(165, 180, 252, 0.55);
-}
-
-.ambiance-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ambiance-hint {
-  font-size: 12px;
-  line-height: 1.4;
-  color: rgba(200, 210, 240, 0.75);
-  margin-bottom: 4px;
-}
-
-.cover-wrapper {
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-// ── Inputs (q-input + q-select) dark theme ──
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.20);
-    border-radius: 8px;
-  }
-
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-
-  :deep(.q-field__label) {
-    color: rgba(165, 180, 252, 0.55);
-    font-family: 'Inter', sans-serif;
-  }
-
-  :deep(.q-field__native),
-  :deep(.q-field__input) {
-    color: #EEF2FF;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-  }
-
-  :deep(.q-field__native::placeholder) {
-    color: rgba(165, 180, 252, 0.28);
-  }
-
-  :deep(.q-select__dropdown-icon) {
-    color: rgba(165, 180, 252, 0.45);
-  }
-
-  :deep(.q-field--error .q-field__bottom) {
-    color: #F87171;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-  }
-}
-
-// ── Footer ──
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.90);
-    background: rgba(255, 255, 255, 0.05);
-  }
-}
-
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  transition: all 180ms ease !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
-}
-
-// ── System select ──
-.system-select-wrapper {
-  position: relative;
-}
-
-.system-option-icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.system-option-item {
-  min-height: 44px;
-}
-
-.system-option-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #EEF2FF;
-  font-weight: 500;
-}
-
-.system-option-desc {
-  font-size: 11px;
-  color: rgba(165, 180, 252, 0.55);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 260px;
-}
-
-.campaign-form {
-  display: contents;
-}
-
-.form-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 20px 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #FECACA;
-  font-size: 13px;
-  line-height: 1.4;
-}
+<style scoped>
+.campaign-dialog { width: 560px; }
+.field-label { margin-bottom: 8px; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sd-ink-muted); }
+.ambiance-hint { margin: -4px 0 8px; font-size: 0.75rem; color: var(--sd-ink-muted); line-height: 1.5; }
+.system-option-icon { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
 </style>

@@ -1,27 +1,17 @@
 <template>
   <q-dialog ref="dialogRef" no-backdrop-dismiss @hide="onDialogHide">
-    <div class="world-dialog">
+    <div class="seuil-dialog world-dialog" role="dialog" :aria-labelledby="titleId">
     <!-- Inside the div: Quasar only gives pointer events to a div child of the dialog -->
-    <q-form class="world-form" @submit="submitForm">
+    <q-form class="seuil-dialog-form" @submit="submitForm">
 
-      <!-- Accent bar -->
-      <div class="header-bar" />
+      <SeuilDialogHead
+        :title="isEdit ? $t('world.form.titleEdit') : $t('world.form.titleCreate')"
+        :title-id="titleId"
+        icon="mdi-earth"
+        @close="onDialogCancel"
+      />
 
-      <!-- Header -->
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-earth" size="16px" />
-        </div>
-        <span class="header-title">
-          {{ isEdit ? $t('world.form.titleEdit') : $t('world.form.titleCreate') }}
-        </span>
-        <button class="close-btn" type="button" :aria-label="$t('common.close')" @click="onDialogCancel">
-          <q-icon name="mdi-close" size="18px" />
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="dialog-body">
+      <div class="seuil-dialog-body">
 
         <!-- Nom -->
         <q-input
@@ -67,22 +57,20 @@
           </div>
         </div>
 
+        <div v-if="submitError" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="18px" />
+          <span>{{ submitError }}</span>
+        </div>
       </div>
 
-      <div v-if="submitError" class="form-error" role="alert">
-        <q-icon name="mdi-alert-circle-outline" size="18px" />
-        <span>{{ submitError }}</span>
-      </div>
-
-      <!-- Footer -->
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="onDialogCancel">{{ $t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" @click="onDialogCancel" />
         <q-btn
           no-caps unelevated
           :label="isEdit ? $t('world.form.submitEdit') : $t('world.form.submitCreate')"
           :loading="loading"
           :disable="loading"
-          class="btn-submit"
+          class="seuil-dialog-ok"
           type="submit"
         />
       </div>
@@ -101,6 +89,7 @@ import type { WorldDto } from 'src/interfaces/api/world/worldDto';
 import session from 'src/plugin/localStorage';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
 
@@ -115,6 +104,7 @@ defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
 const { t } = useI18n();
+const titleId = `world-form-${Math.random().toString(36).slice(2, 8)}`;
 const worldStore = WorldStore();
 const loading = ref(false);
 const localSession = ref();
@@ -174,221 +164,7 @@ async function submitForm() {
 }
 </script>
 
-<style scoped lang="scss">
-.world-dialog {
-  width: 500px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(165, 180, 252, 0.45);
-  display: flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: #EEF2FF;
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.25); border-radius: 2px; }
-}
-
-.cover-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.field-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: rgba(165, 180, 252, 0.55);
-}
-
-.cover-wrapper {
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.20);
-    border-radius: 8px;
-  }
-
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-
-  :deep(.q-field__label) {
-    color: rgba(165, 180, 252, 0.55);
-    font-family: 'Inter', sans-serif;
-  }
-
-  :deep(.q-field__native),
-  :deep(.q-field__input) {
-    color: #EEF2FF;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-  }
-
-  :deep(.q-field__native::placeholder) {
-    color: rgba(165, 180, 252, 0.28);
-  }
-
-  :deep(.q-field--error .q-field__bottom) {
-    color: #F87171;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-  }
-}
-
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.90);
-    background: rgba(255, 255, 255, 0.05);
-  }
-}
-
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  transition: all 180ms ease !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
-}
-
-.field-hint {
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: 0.8;
-  margin-left: 4px;
-}
-
-.form-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 20px 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #FECACA;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.world-form {
-  display: contents;
-}
+<style scoped>
+.field-label { margin-bottom: 8px; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sd-ink-muted); }
+.field-hint { text-transform: none; letter-spacing: 0; }
 </style>

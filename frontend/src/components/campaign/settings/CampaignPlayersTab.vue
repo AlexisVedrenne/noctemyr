@@ -14,7 +14,7 @@
             :aria-label="$t('campaignSettings.players.inviteLinkLabel')"
           />
           <q-btn
-            flat round dense icon="mdi-content-copy" color="purple-3" size="sm"
+            flat round dense icon="mdi-content-copy" size="sm"
             :aria-label="$t('campaignSettings.players.copyTooltip')"
             @click="copyInviteLink"
           >
@@ -63,12 +63,10 @@
       <q-list class="player-list">
         <q-item v-for="p in players" :key="p.id ?? p.pseudo ?? ''" class="player-item">
           <q-item-section avatar>
-            <q-avatar size="34px" class="player-avatar" :style="p.color ? { borderColor: p.color, borderWidth: '2px', borderStyle: 'solid' } : {}">
-              <q-icon name="mdi-account" size="18px" :style="p.color ? { color: p.color } : { color: 'var(--q-color-purple-3)' }" />
-            </q-avatar>
+            <span class="player-avatar" :style="{ background: colorFor(p.id ?? '', p.color) }" aria-hidden="true">{{ initialOf(p.pseudo) }}</span>
           </q-item-section>
           <q-item-section>
-            <q-item-label class="player-name" :style="p.color ? { color: p.color } : {}">{{ p.pseudo || $t('campaignSettings.players.unknownPlayer') }}</q-item-label>
+            <q-item-label class="player-name">{{ p.pseudo || $t('campaignSettings.players.unknownPlayer') }}</q-item-label>
             <q-item-label caption class="player-caption">
               {{ p.firstName }} {{ p.lastName }}
               <span v-if="p.pronouns" class="player-pronouns">· {{ p.pronouns }}</span>
@@ -185,6 +183,7 @@ import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerD
 import dialog from 'src/plugin/dialog';
 import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import { colorFor, initialOf } from 'src/components/home/homeModel';
 
 /** Invite link, add / edit / remove players, player permissions, board options. */
 const props = defineProps<{ campaignId: string | null; savingSettings: boolean }>();
@@ -293,29 +292,28 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
 @use './settings-form';
 /* Player list */
 .player-list {
-  :deep(.q-item) { border-bottom: 1px solid rgba(167, 139, 250, 0.08); padding: 10px 16px; }
+  :deep(.q-item) { border-bottom: 1px solid var(--sd-line-soft); padding: 12px 16px; }
   :deep(.q-item:last-child) { border-bottom: none; }
 }
+/* The initial in the player's colour (as on the tables' faces). */
 .player-avatar {
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--sd-display); font-size: 1rem; color: #111827;
 }
 .player-name {
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--sd-ink);
+  font-family: var(--sd-display);
+  font-size: 1.05rem;
 }
 .player-caption {
-  color: rgba(165, 180, 252, 0.50) !important;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
+  color: var(--sd-ink-muted) !important;
+  font-size: 0.75rem;
 }
 .role-select { width: 130px; }
 .pronouns-input { width: 100px; }
 .player-pronouns {
-  color: rgba(165, 180, 252, 0.60);
-  font-size: 11px;
+  color: var(--sd-ink-muted);
 }
 .color-picker-wrapper {
   position: relative;
@@ -335,7 +333,7 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
   cursor: pointer;
 }
 .color-picker-icon {
-  color: rgba(165, 180, 252, 0.6);
+  color: var(--sd-ink-muted);
   pointer-events: none;
 }
 .btn-icon-danger {
@@ -348,21 +346,19 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
   align-items: center;
   gap: 8px;
   padding: 24px 16px;
-  color: rgba(165, 180, 252, 0.35);
-  font-size: 13px;
+  color: var(--sd-ink-muted);
   font-style: italic;
-  font-family: 'Inter', sans-serif;
   .empty-icon { opacity: 0.3; }
 }
 
 /* Buttons */
 .btn-add-player {
-  background: rgba(99, 102, 241, 0.15) !important;
-  border: 1px solid rgba(167, 139, 250, 0.25) !important;
-  color: #A78BFA !important;
-  border-radius: 8px !important;
+  background: transparent !important;
+  border: 1px solid var(--sd-gold-line) !important;
+  color: var(--sd-gold) !important;
+  border-radius: 4px !important;
   height: 40px;
-  &:hover { background: rgba(99, 102, 241, 0.25) !important; }
+  &:hover { background: rgba(253, 200, 0, 0.1) !important; }
 }
 .invite-link-row {
   display: flex;

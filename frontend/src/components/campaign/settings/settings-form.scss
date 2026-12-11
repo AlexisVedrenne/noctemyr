@@ -1,59 +1,59 @@
-// Shared layout of the campaign settings tabs (section blocks, fields, toggles, save button).
+// Shared layout of the campaign settings tabs (section blocks, fields, toggles,
+// save button), in the "Le Seuil" window: the --sd-* tokens come from .seuil-dialog
+// (seuil.css), so the tabs look the same in the game.
 .dialog-error {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 8px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
+  border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(220, 38, 38, 0.12);
   color: #FECACA;
-  font-size: 13px;
 }
 .owner-role {
   min-width: 130px;
   padding: 0 8px;
-  font-size: 12px;
-  color: #C7D2FE;
+  font-size: 0.75rem;
+  color: var(--sd-gold);
 }
 
 .panel-content {
-  padding: 20px;
+  padding: 20px 24px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
-/* Section blocks */
+/* Section blocks: night cards */
 .section-block {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 12px;
+  background: rgba(4, 8, 15, 0.35);
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 8px;
   overflow: hidden;
 }
 .section-block-header {
-  padding: 12px 16px 10px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--sd-line-soft);
 }
 .section-block-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sd-display);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--sd-ink);
 }
 .section-block-hint {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.45);
-  font-family: 'Inter', sans-serif;
-  margin-top: 2px;
-  line-height: 1.4;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sd-ink-muted);
 }
 .section-block-body {
-  padding: 14px 16px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 /* Form elements */
@@ -63,35 +63,24 @@
   gap: 4px;
 }
 .field-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sd-ink-muted);
 }
 .field-hint {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.45);
-  font-family: 'Inter', sans-serif;
-  line-height: 1.4;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sd-ink-muted);
 }
 .dialog-input {
-  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
-  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
-  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
   :deep(.q-chip) {
-    background: rgba(99, 102, 241, 0.20);
-    color: #A78BFA;
-    border: 1px solid rgba(167, 139, 250, 0.25);
-    border-radius: 6px;
+    background: rgba(253, 200, 0, 0.12);
+    color: var(--sd-gold);
+    border: 1px solid var(--sd-line);
+    border-radius: 4px;
   }
-  :deep(.q-chip__icon) { color: #A78BFA; }
+  :deep(.q-chip__icon) { color: var(--sd-gold); }
 }
 
 /* Toggle row (standalone) */
@@ -100,28 +89,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 10px;
+  padding: 12px 16px;
+  background: rgba(4, 8, 15, 0.35);
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 8px;
 }
 
 /* Toggle list (multiple) */
 .toggle-items {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .toggle-item {
-  :deep(.q-toggle__label) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 13px; }
+  :deep(.q-toggle__label) { color: var(--sd-ink); }
 }
+/* Each tab's "Save": the window's gold button. */
 .btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  &:hover:not([disabled]) { box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important; transform: translateY(-1px); }
+  min-height: 40px;
+  padding: 0 16px !important;
+  background: var(--sd-gold) !important;
+  color: #111827 !important;
+  box-shadow: 0 3px 0 var(--sd-gold-line) !important;
+  &:hover:not([disabled]) { background: var(--sd-gold-hover) !important; }
 }

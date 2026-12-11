@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="media-uploader">
     <!-- ===== PREVIEW EN ATTENTE ===== -->
 
     <!-- IMAGE -->
@@ -50,6 +50,7 @@
               color="negative"
               dense
               size="sm"
+              :aria-label="$t('common.tooltipDelete')"
               @click="removeMedia"
             />
           </q-badge>
