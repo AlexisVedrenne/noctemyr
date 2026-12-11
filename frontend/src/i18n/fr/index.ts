@@ -12,9 +12,6 @@ export default {
     typeToConfirm: 'Pour confirmer, tapez « {name} » :',
     required: 'Champ requis.',
     cancel: 'Annuler',
-    errorOccurred: 'Une erreur est survenue.',
-    viewAll: 'Voir tout',
-    noDescription: 'Aucune description.',
     tooltipEdit: 'Modifier',
     tooltipDelete: 'Supprimer',
     back: 'Retour',
@@ -111,7 +108,6 @@ export default {
       pinName: 'Épingler « {name} » comme ressource',
       unpinName: 'Retirer « {name} » des ressources',
       deleteFileName: 'Supprimer « {name} »',
-      nameRequired: 'Le nom est obligatoire.',
       importBtn: 'Importer',
       importInto: 'Importer dans {name}',
       folders: 'Dossiers',
@@ -143,11 +139,6 @@ export default {
       refresh: 'Rafraîchir',
       empty: 'Aucune ressource épinglée',
       emptyHint: 'Marquez des fichiers ⭐ dans la médiathèque pour les retrouver ici.',
-    },
-    resourceGrid: {
-      title: 'Ressources de l’univers',
-      add: 'Ajouter',
-      empty: 'Aucune ressource disponible pour cet univers.',
     },
   },
   map: {
@@ -317,11 +308,9 @@ export default {
       submitCreate: 'Créer la campagne',
       submitEdit: 'Mettre à jour',
       errorName: 'Nom requis',
-      errorDescription: 'Description requise',
     },
     page: {
       eyebrow: 'Aventures & récits',
-      title: 'Campagnes',
       createBtn: 'Créer une campagne',
       heading: 'Vos campagnes',
       searchLabel: 'Rechercher une campagne (nom, univers, MJ)',
@@ -333,12 +322,6 @@ export default {
       deleteOf: 'Supprimer — {name}',
       emptyHint: "Une campagne se crée dans un univers : choisissez-le à la création.",
       noWorldHint: "Créez d'abord un univers : une campagne s'y rattache.",
-      subtitle: 'Reprenez vos aventures ou rejoignez celles des autres.',
-      statOwned: 'création | créations',
-      statShared: 'participation | participations',
-      emptyText: 'Aucune campagne pour le moment.',
-      sectionOwned: 'Vos créations',
-      sectionShared: 'Campagnes où vous participez',
     },
     card: {
       statusActive: 'En cours',
@@ -506,8 +489,6 @@ export default {
     replayThreshold: 'Revoir le seuil',
   },
   layout: {
-    collapseSidebar: 'Réduire la barre',
-    expandSidebar: 'Déplier la barre',
     skipToContent: 'Aller au contenu',
     mainNav: 'Navigation principale',
     conditions: 'Conditions',
@@ -533,7 +514,6 @@ export default {
     administration: 'Administration',
     logout: 'Déconnexion',
     profile: 'Profil',
-    menu: 'Menu',
     defaultUser: 'Utilisateur',
     nav: {
       home: 'Accueil',
@@ -548,7 +528,6 @@ export default {
       titleEdit: 'Modifier l\'événement',
       fictiveDateLabel: 'Date fictive',
       fictiveDatePlaceholder: 'Ex : An 342 du Roi Aldric',
-      orderLabel: 'Ordre',
       titleLabel: 'Titre',
       titlePlaceholder: 'Nom de l\'événement',
       descriptionLabel: 'Description',
@@ -558,7 +537,6 @@ export default {
       toolbar: {
         undo: 'Annuler',
         redo: 'Rétablir',
-        bulletList: 'Liste à puces',
       },
     },
     section: {
@@ -578,7 +556,6 @@ export default {
       firstEventBtn: 'Premier événement',
       deleteTitle: 'Supprimer l\'événement',
       deleteMsg: 'Supprimer "{title}" ? Cette action est irréversible.',
-      deletingMsg: 'Suppression de "{title}"...',
     },
   },
   lore: {
@@ -627,7 +604,6 @@ export default {
       writeFirstBtn: 'Écrire le premier article',
       deleteTitle: 'Supprimer l\'article',
       deleteMsg: 'Supprimer "{title}" ? Cette action est irréversible.',
-      deletingMsg: 'Suppression de "{title}"...',
     },
   },
   tokenStamp: {
@@ -835,10 +811,6 @@ export default {
         visibilityDesc: 'Distance depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision. 0 = désactivé.',
       },
       saveBtn: 'Enregistrer',
-      mediaTabs: {
-        media: 'Médias',
-        resources: 'Ressources',
-      },
     },
   },
   game: {
@@ -1272,17 +1244,14 @@ export default {
       deleteItemBtn: 'Supprimer « {name} »',
       itemDialog: {
         titleAdd: 'Ajouter un objet',
-        titleEdit: 'Modifier un objet',
         nameLabel: 'Nom *',
         descLabel: 'Description',
         qtyLabel: 'Quantité',
         qtyMin: 'Au moins 1.',
         addBtn: 'Ajouter',
-        editBtn: 'Modifier',
       },
       giveDialog: {
         title: 'Donner « {name} »',
-        targetLabel: 'Personnage cible',
         qtyQuestion: 'Combien en donner ? (vous en avez {n})',
         qtyLabel: 'Quantité à donner',
         giveBtn: 'Choisir le jeton',
@@ -1310,14 +1279,6 @@ export default {
       contentLabel: 'Contenu',
       saveBtn: 'Enregistrer',
       createBtn: 'Créer',
-      toolbar: {
-        bold: 'Gras',
-        italic: 'Italique',
-        list: 'Liste',
-        orderedList: 'Liste numérotée',
-        blockquote: 'Citation',
-        hr: 'Séparateur',
-      },
       deleteTitle: "Supprimer l'entrée",
       deleteMsg: 'Supprimer « {title} » ? Cette action est irréversible.',
       makePrivateName: 'Rendre « {title} » privée',
@@ -1326,7 +1287,6 @@ export default {
       deleteName: 'Supprimer « {title} »',
       visibilityLabel: 'Visible des joueurs',
       deleteBtn: 'Supprimer',
-      deletingMsg: 'Suppression de "{title}"...',
     },
     pinsPanel: {
       searchPlaceholder: 'Rechercher une épingle…',
@@ -1431,8 +1391,6 @@ export default {
       fileSelected: 'Fichier sélectionné',
       youtubeUrlLabel: 'URL YouTube',
       addTrackBtn: 'Ajouter',
-      mediasTab: 'Médias',
-      resourcesTab: 'Ressources',
     },
     wardrobe: {
       title: 'Garde-robe',
@@ -1693,7 +1651,6 @@ export default {
       events: 'événement | événements',
       createText: 'Le lore, la chronologie et les campagnes d\'un monde.',
     },
-    emptyWorlds: "Aucun univers pour le moment. Un univers regroupe le lore, la chronologie et les campagnes d'un monde.",
   },
   admin: {
     page: {
@@ -1730,7 +1687,6 @@ export default {
       filterDisabled: 'Désactivés',
       you: 'vous',
       noEmail: "Pas d'adresse email",
-      active: 'Actif',
       disabled: 'Désactivé',
       lastLogin: 'Dernière connexion : {date}',
       neverLoggedIn: 'Jamais connecté',
@@ -1898,7 +1854,6 @@ export default {
     admin: {
       loadUsersError: 'Erreur lors du chargement des utilisateurs',
       userUpdated: 'Utilisateur mis à jour.',
-      updateError: 'Erreur lors de la mise à jour',
       userDeleted: 'Utilisateur supprimé.',
       deleteError: 'Erreur lors de la suppression',
       loadInvitationsError: 'Erreur lors du chargement des invitations',
@@ -1910,7 +1865,6 @@ export default {
       extendError: 'Erreur lors de la prolongation',
     },
     auth: {
-      loginSuccess: 'Connexion réussie',
       loggedOut: 'Vous êtes déconnecté.',
       profileUpdated: 'Profil mis à jour.',
       passwordChanged: 'Mot de passe modifié.',
@@ -1931,9 +1885,6 @@ export default {
       accessRevoked: 'Vous avez été retiré de cette campagne.',
       roleChanged: 'Votre rôle dans la campagne a changé.',
     },
-    characterType: {
-      updated: 'Type mis à jour',
-    },
     condition: {
       created: 'Condition créée',
       updated: 'Condition mise à jour',
@@ -1952,7 +1903,6 @@ export default {
     inventory: {
       loadError: "Erreur lors du chargement de l'inventaire",
       added: 'Objet ajouté',
-      updated: 'Objet mis à jour',
       deleted: 'Objet supprimé',
       pickedUp: 'Objet ramassé',
       given: 'Objet donné',
@@ -1982,12 +1932,7 @@ export default {
       updated: 'Monde mis à jour',
     },
     portal: {
-      createError: 'Erreur lors de la création du portail.',
-      updateError: 'Erreur lors de la modification du portail.',
-      deleteError: 'Erreur lors de la suppression du portail.',
-      moveError: 'Erreur lors du déplacement du portail.',
       selectToken: 'Sélectionnez un jeton pour emprunter ce portail.',
-      travelError: 'Erreur lors de la traversée du portail.',
     },
     api: {
       sessionExpired: 'Votre session a expiré. Reconnectez-vous.',

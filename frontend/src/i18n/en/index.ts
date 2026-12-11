@@ -11,9 +11,6 @@ export default {
     typeToConfirm: 'To confirm, type “{name}”:',
     required: 'Required field.',
     cancel: 'Cancel',
-    errorOccurred: 'An error occurred.',
-    viewAll: 'View all',
-    noDescription: 'No description.',
     tooltipEdit: 'Edit',
     tooltipDelete: 'Delete',
     back: 'Back',
@@ -110,7 +107,6 @@ export default {
       pinName: 'Pin “{name}” as resource',
       unpinName: 'Remove “{name}” from resources',
       deleteFileName: 'Delete “{name}”',
-      nameRequired: 'The name is required.',
       importBtn: 'Import',
       importInto: 'Import into {name}',
       folders: 'Folders',
@@ -142,11 +138,6 @@ export default {
       refresh: 'Refresh',
       empty: 'No pinned resources',
       emptyHint: 'Mark files with ⭐ in the media library to find them here.',
-    },
-    resourceGrid: {
-      title: 'World resources',
-      add: 'Add',
-      empty: 'No resources available for this world.',
     },
   },
   map: {
@@ -316,11 +307,9 @@ export default {
       submitCreate: 'Create campaign',
       submitEdit: 'Update',
       errorName: 'Name is required',
-      errorDescription: 'Description is required',
     },
     page: {
       eyebrow: 'Adventures & stories',
-      title: 'Campaigns',
       createBtn: 'Create a campaign',
       heading: 'Your campaigns',
       searchLabel: 'Search a campaign (name, world, GM)',
@@ -332,12 +321,6 @@ export default {
       deleteOf: 'Delete — {name}',
       emptyHint: 'A campaign lives in a world: pick it when you create it.',
       noWorldHint: 'Create a world first: a campaign belongs to one.',
-      subtitle: 'Resume your adventures or join those of others.',
-      statOwned: 'creation | creations',
-      statShared: 'participation | participations',
-      emptyText: 'No campaigns yet.',
-      sectionOwned: 'Your creations',
-      sectionShared: 'Campaigns you participate in',
     },
     card: {
       statusActive: 'Active',
@@ -505,8 +488,6 @@ export default {
     replayThreshold: 'Replay the threshold',
   },
   layout: {
-    collapseSidebar: 'Collapse sidebar',
-    expandSidebar: 'Expand sidebar',
     skipToContent: 'Skip to content',
     mainNav: 'Main navigation',
     conditions: 'Conditions',
@@ -532,7 +513,6 @@ export default {
     administration: 'Administration',
     logout: 'Log out',
     profile: 'Profile',
-    menu: 'Menu',
     defaultUser: 'User',
     nav: {
       home: 'Home',
@@ -547,7 +527,6 @@ export default {
       titleEdit: 'Edit event',
       fictiveDateLabel: 'Fictive date',
       fictiveDatePlaceholder: 'E.g. Year 342 of King Aldric',
-      orderLabel: 'Order',
       titleLabel: 'Title',
       titlePlaceholder: 'Event name',
       descriptionLabel: 'Description',
@@ -557,7 +536,6 @@ export default {
       toolbar: {
         undo: 'Undo',
         redo: 'Redo',
-        bulletList: 'Bullet list',
       },
     },
     section: {
@@ -577,7 +555,6 @@ export default {
       firstEventBtn: 'First event',
       deleteTitle: 'Delete event',
       deleteMsg: 'Delete "{title}"? This action is irreversible.',
-      deletingMsg: 'Deleting "{title}"...',
     },
   },
   lore: {
@@ -626,7 +603,6 @@ export default {
       writeFirstBtn: 'Write the first article',
       deleteTitle: 'Delete article',
       deleteMsg: 'Delete "{title}"? This action is irreversible.',
-      deletingMsg: 'Deleting "{title}"...',
     },
   },
   tokenStamp: {
@@ -834,10 +810,6 @@ export default {
         visibilityDesc: 'Distance from which this token is visible thanks to its light, even beyond vision range. 0 = disabled.',
       },
       saveBtn: 'Save',
-      mediaTabs: {
-        media: 'Media',
-        resources: 'Resources',
-      },
     },
   },
   game: {
@@ -1271,17 +1243,14 @@ export default {
       deleteItemBtn: 'Delete “{name}”',
       itemDialog: {
         titleAdd: 'Add item',
-        titleEdit: 'Edit item',
         nameLabel: 'Name *',
         descLabel: 'Description',
         qtyLabel: 'Quantity',
         qtyMin: 'At least 1.',
         addBtn: 'Add',
-        editBtn: 'Edit',
       },
       giveDialog: {
         title: 'Give “{name}”',
-        targetLabel: 'Target character',
         qtyQuestion: 'How many to give? (you have {n})',
         qtyLabel: 'Quantity to give',
         giveBtn: 'Pick the token',
@@ -1309,14 +1278,6 @@ export default {
       contentLabel: 'Content',
       saveBtn: 'Save',
       createBtn: 'Create',
-      toolbar: {
-        bold: 'Bold',
-        italic: 'Italic',
-        list: 'List',
-        orderedList: 'Numbered list',
-        blockquote: 'Quote',
-        hr: 'Separator',
-      },
       deleteTitle: 'Delete entry',
       deleteMsg: 'Delete “{title}”? This action is irreversible.',
       makePrivateName: 'Make “{title}” private',
@@ -1325,7 +1286,6 @@ export default {
       deleteName: 'Delete “{title}”',
       visibilityLabel: 'Visible to the players',
       deleteBtn: 'Delete',
-      deletingMsg: 'Deleting "{title}"...',
     },
     pinsPanel: {
       searchPlaceholder: 'Search a pin…',
@@ -1430,8 +1390,6 @@ export default {
       fileSelected: 'File selected',
       youtubeUrlLabel: 'YouTube URL',
       addTrackBtn: 'Add',
-      mediasTab: 'Media',
-      resourcesTab: 'Resources',
     },
     wardrobe: {
       title: 'Wardrobe',
@@ -1692,7 +1650,6 @@ export default {
       events: 'event | events',
       createText: "A setting's lore, timeline and campaigns.",
     },
-    emptyWorlds: "No worlds yet. A world holds a setting's lore, timeline and campaigns.",
   },
   admin: {
     page: {
@@ -1729,7 +1686,6 @@ export default {
       filterDisabled: 'Disabled',
       you: 'you',
       noEmail: 'No email address',
-      active: 'Active',
       disabled: 'Disabled',
       lastLogin: 'Last sign-in: {date}',
       neverLoggedIn: 'Never signed in',
@@ -1897,7 +1853,6 @@ export default {
     admin: {
       loadUsersError: 'Error loading users',
       userUpdated: 'User updated.',
-      updateError: 'Update error',
       userDeleted: 'User deleted.',
       deleteError: 'Deletion error',
       loadInvitationsError: 'Error loading invitations',
@@ -1909,7 +1864,6 @@ export default {
       extendError: 'Extension error',
     },
     auth: {
-      loginSuccess: 'Login successful',
       loggedOut: 'You have been signed out.',
       profileUpdated: 'Profile updated.',
       passwordChanged: 'Password changed.',
@@ -1930,9 +1884,6 @@ export default {
       roleChanged: 'Your role in the campaign has changed.',
       inviteInvalid: 'Invalid or expired link.',
     },
-    characterType: {
-      updated: 'Type updated',
-    },
     condition: {
       created: 'Condition created',
       updated: 'Condition updated',
@@ -1951,7 +1902,6 @@ export default {
     inventory: {
       loadError: 'Error loading inventory',
       added: 'Item added',
-      updated: 'Item updated',
       deleted: 'Item deleted',
       pickedUp: 'Item picked up',
       given: 'Item given',
@@ -1981,12 +1931,7 @@ export default {
       updated: 'World updated',
     },
     portal: {
-      createError: 'Error creating portal.',
-      updateError: 'Error updating portal.',
-      deleteError: 'Error deleting portal.',
-      moveError: 'Error moving portal.',
       selectToken: 'Select a token to use this portal.',
-      travelError: 'Error travelling through portal.',
     },
     api: {
       sessionExpired: 'Your session has expired. Please sign in again.',
