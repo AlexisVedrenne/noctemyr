@@ -96,7 +96,7 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [x] **3. Ambiances** — `Campaign.AmbianceKey` (migration 54 `AddCampaignAmbiance`), catalogue de 8 ambiances (décors animés + modes musicaux), choix à la création et dans les paramètres (`78bd406`, `0d941d5`)
 - [x] **4. Nouvel accueil** — la maquette elle-même : scène, pellicule, compagnie, Je mène / Je joue, héros, « Rejoindre une table », univers (nombres de lore / d'événements), recherche (`ba64a9a`, `f5e54be`) ; 60 images/s
 - [x] **5. Le Seuil** (écran d'entrée, une fois par session), réglage « Animations réduites » dans le profil, tests e2e de l'accueil (`0e71b38`, `5c148d5`) ; 60 images/s sur la carte graphique
-- [ ] **6. Pages une par une** — ordre : porte ✅ (connexion `5e76b91`, inscription / mot de passe / rejoindre avec le décor de la campagne `637e66b`), campagnes ✅ `223fdc8`, univers, personnages, fenêtres communes + profil, administration
+- [ ] **6. Pages une par une** — ordre : porte ✅ (connexion `5e76b91`, inscription / mot de passe / rejoindre avec le décor de la campagne `637e66b`), campagnes ✅ `223fdc8`, **univers (proposition validée le 11 déc. : en-tête animé avec musique, chronologie alternée — à coder)**, univers, personnages, fenêtres communes + profil, administration
 - [ ] **7. Nettoyage** — ancienne identité (« Arcane Studio ») retirée, `design-system.md` remplacé
 
 ---
