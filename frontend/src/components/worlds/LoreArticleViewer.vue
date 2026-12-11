@@ -111,7 +111,7 @@ defineEmits<{
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-text-muted);
@@ -146,7 +146,7 @@ defineEmits<{
 }
 
 .topbar-tag {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -230,7 +230,7 @@ defineEmits<{
 
 // ---- Titre ----
 .page-title {
-  font-family: 'Gloock', serif;
+  font-family: var(--font-display);
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   font-weight: 400;
   color: var(--color-text-primary);
@@ -244,7 +244,7 @@ defineEmits<{
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--color-text-muted);
   margin-bottom: 20px;
@@ -259,7 +259,7 @@ defineEmits<{
 
 // ---- Contenu ----
 .page-content {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-mono);
   font-size: 1rem;
   line-height: 1.8;
   color: var(--color-text-secondary);
@@ -268,7 +268,7 @@ defineEmits<{
   :deep(p:last-child) { margin-bottom: 0; }
 
   :deep(h1) {
-    font-family: 'Gloock', serif;
+    font-family: var(--font-display);
     font-size: 1.6rem;
     font-weight: 400;
     color: var(--color-text-primary);
@@ -278,7 +278,7 @@ defineEmits<{
   }
 
   :deep(h2) {
-    font-family: 'Gloock', serif;
+    font-family: var(--font-display);
     font-size: 1.25rem;
     font-weight: 400;
     color: var(--color-text-primary);
@@ -286,7 +286,7 @@ defineEmits<{
   }
 
   :deep(h3) {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-mono);
     font-size: 0.85em;
     font-weight: 700;
     color: var(--color-primary);

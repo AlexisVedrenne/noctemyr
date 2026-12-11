@@ -58,3 +58,56 @@ test('list: a player sees the world as shared, without the owner tools', async (
   await expect(player.getByRole('button', { name: `Modifier — ${worldName}` })).toHaveCount(0);
   await expect(player.getByRole('button', { name: `Supprimer — ${worldName}` })).toHaveCount(0);
 });
+
+test('page: the stage, its numbers open their tab, campaigns as banners, members', async ({ gm }) => {
+  await gm.goto(`/#/world/detail/${camp.worldId}`);
+  await expect(gm.getByRole('heading', { level: 1, name: worldName })).toBeVisible();
+  await expect(gm.getByRole('button', { name: "Modifier l'univers" })).toBeVisible();
+
+  // "1 campagne" in gold opens the Campaigns tab (kept in the address).
+  await gm.getByRole('button', { name: /^1\s*campagne$/ }).click();
+  await expect(gm.getByRole('tab', { name: /Campagnes/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(gm).toHaveURL(/tab=campaigns/);
+  await expect(gm.locator('.table-row', { hasText: camp.name })).toBeVisible();
+  await expect(gm.getByRole('button', { name: 'Créer une campagne' })).toBeVisible();
+
+  await gm.getByRole('tab', { name: /Membres/ }).click();
+  const member = gm.locator('.member', { hasText: 'e2e-joueur' });
+  await expect(member).toContainText('Joueur');
+  await expect(member).toContainText(camp.name);
+  await expect(gm.locator('.member--owner')).toContainText('e2e-mj');
+});
+
+test('page: lore as manuscripts, timeline events with their tools, private ones hidden from players', async ({ gm, player, data }) => {
+  const api = data.gmApi;
+  const title = `Chronique ${Date.now().toString(36)}`;
+  await api.must('POST', `/world/${camp.worldId}/lore`, { title, content: '', isPublic: true, tags: [], order: 0 });
+  const pub = `Fondation ${Date.now().toString(36)}`;
+  const secret = `Complot ${Date.now().toString(36)}`;
+  await api.must('POST', `/world/${camp.worldId}/timeline`, { fictiveDate: 'An 1', sortOrder: 0, title: pub, description: '<p>Le début.</p>', isPublic: true });
+  await api.must('POST', `/world/${camp.worldId}/timeline`, { fictiveDate: 'An 2', sortOrder: 1, title: secret, description: '', isPublic: false });
+
+  await gm.goto(`/#/world/detail/${camp.worldId}`);
+  const page = gm.locator('.page', { hasText: title });
+  await expect(page.locator('.cap')).toHaveText('C');
+  await expect(page).toContainText('À écrire…');
+
+  await gm.getByRole('tab', { name: /Chronologie/ }).click();
+  const ev = gm.locator('.event', { hasText: pub });
+  await expect(ev.locator('.date')).toHaveText('An 1');
+  await expect(ev).toContainText('Le début.');
+  const hidden = gm.locator('.event', { hasText: secret });
+  await expect(hidden).toHaveClass(/event--private/);
+
+  await player.goto(`/#/world/detail/${camp.worldId}?tab=timeline`);
+  await expect(player.locator('.event', { hasText: pub })).toBeVisible();
+  await expect(player.locator('.event', { hasText: secret })).toHaveCount(0);
+  await expect(player.getByRole('button', { name: "Modifier l'univers" })).toHaveCount(0);
+  await expect(player.getByRole('button', { name: `Supprimer — ${pub}` })).toHaveCount(0);
+
+  // The GM deletes the secret one from its card.
+  await hidden.hover();
+  await gm.getByRole('button', { name: `Supprimer — ${secret}` }).click();
+  await gm.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(hidden).toHaveCount(0);
+});

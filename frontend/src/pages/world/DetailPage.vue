@@ -1,338 +1,240 @@
 <template>
-  <q-page class="world-detail-page">
+  <q-page class="world-page">
 
     <!-- Loading -->
-    <div v-if="loading" class="loading-container column items-center justify-center">
-      <q-spinner-grid color="primary" size="3rem" />
-      <p class="loading-text q-mt-md">{{ $t('world.detail.loading') }}</p>
+    <div v-if="loading" class="world-state" role="status">
+      <q-spinner-dots color="primary" size="3rem" />
+      <p>{{ t('world.detail.loading') }}</p>
     </div>
 
     <!-- Unknown world, or no access -->
-    <div v-else-if="!world" class="not-found column items-center justify-center">
-      <q-icon name="mdi-earth-off" size="3rem" class="not-found-icon" />
-      <p class="not-found-text">{{ $t('world.detail.notFound') }}</p>
-      <q-btn unelevated rounded no-caps color="primary" icon="mdi-arrow-left" :label="$t('world.detail.backToWorlds')" :to="{ name: 'world' }" />
+    <div v-else-if="!world" class="world-state">
+      <q-icon name="mdi-earth-off" size="3rem" class="state-icon" />
+      <p>{{ t('world.detail.notFound') }}</p>
+      <q-btn unelevated no-caps color="primary" icon="mdi-arrow-left" :label="t('world.detail.backToWorlds')" :to="{ name: 'world' }" />
     </div>
 
     <template v-else>
+      <WorldStage
+        :name="world.name ?? ''"
+        :description="(world.description ?? '').trim()"
+        :owned="isOwner"
+        :ambiance="ambiance"
+        :cover-url="world.cover?.id ? mediaUrl(world.cover.id) : null"
+        :stats="stats"
+        @edit="editWorld"
+        @tab="pickTab"
+      />
 
-      <!-- Header immersif -->
-      <div class="world-header">
-        <div
-          class="header-bg"
-          :style="world.cover?.id
-            ? `background-image: url('${mediaUrl(world.cover.id)}')`
-            : ''"
-          :class="{ 'header-bg--placeholder': !world.cover?.id }"
-        />
-        <div class="header-overlay" />
-        <div class="header-content">
-          <h1 class="world-title">{{ world.name }}</h1>
-          <p class="world-description">{{ world.description }}</p>
-          <q-btn
-            v-if="isOwner"
-            no-caps rounded unelevated
-            icon="mdi-cog-outline"
-            :label="$t('world.detail.manageBtn')"
-            class="btn-manage"
-            @click="editWorld"
-          />
-        </div>
-      </div>
-
-      <!-- Tabs bar sticky -->
+      <!-- Sticky tabs under the stage, one count each -->
       <div class="world-tabs-bar">
         <q-tabs
-          v-model="tab"
-          dense no-caps
-          indicator-color="primary"
-          active-color="primary"
-          :align="isMobile ? 'left' : 'center'"
+          :model-value="tab"
+          no-caps
+          inline-label
+          align="left"
           outside-arrows
           mobile-arrows
           class="world-tabs"
+          active-class="world-tab--active"
+          indicator-color="primary"
+          :aria-label="t('world.detail.tabsLabel')"
+          @update:model-value="pickTab"
         >
-          <q-tab v-for="t in tabs" :key="t.name" :name="t.name" :icon="t.icon" :label="t.label" />
+          <q-tab v-for="tb in tabs" :key="tb.name" :name="tb.name" :icon="tb.icon" :label="tb.label" class="world-tab">
+            <span class="seuil-count tab-count">{{ tb.count }}</span>
+          </q-tab>
         </q-tabs>
       </div>
 
-      <!-- Panels -->
       <q-tab-panels v-model="tab" animated transition-prev="fade" transition-next="fade" class="world-panels">
-        <q-tab-panel name="lore" class="panel-inner">
-          <LoreSection :worldId="world.id ?? ''" :isOwner="isOwner" />
+        <q-tab-panel name="lore" class="world-panel">
+          <LoreSection :world-id="worldId" :is-owner="isOwner" preloaded />
         </q-tab-panel>
-        <q-tab-panel name="timeline" class="panel-inner">
-          <TimelineSection :worldId="world.id ?? ''" :isOwner="isOwner" />
+        <q-tab-panel name="timeline" class="world-panel">
+          <TimelineSection :world-id="worldId" :is-owner="isOwner" preloaded />
         </q-tab-panel>
-        <q-tab-panel name="characters" class="panel-inner">
-          <WorldCharactersSection :worldId="world.id ?? ''" :isOwner="isOwner" />
+        <q-tab-panel name="characters" class="world-panel">
+          <WorldCharactersSection :world-id="worldId" :is-owner="isOwner" :owner-id="world.owner?.id ?? null" :colors="playerColors" preloaded />
         </q-tab-panel>
-        <q-tab-panel name="campaigns" class="panel-inner">
-          <CampaignList :campaigns="world.campaigns ?? []" :isOwner="isOwner" @refresh="refresh" />
+        <q-tab-panel name="campaigns" class="world-panel">
+          <CampaignList :world-id="worldId" :tables="worldTables" :is-owner="isOwner" @changed="refresh" />
         </q-tab-panel>
-        <q-tab-panel name="members" class="panel-inner">
-          <MemberList :members="players ?? []" :owner="world.owner ?? null" />
+        <q-tab-panel name="members" class="world-panel">
+          <MemberList :members="members" :owner="world.owner ?? null" />
         </q-tab-panel>
       </q-tab-panels>
-
     </template>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { useScreen } from 'src/composables/useScreen';
 import { WorldStore } from 'src/stores/world';
+import { LoreStore } from 'src/stores/lore';
+import { TimelineStore } from 'src/stores/timeline';
+import { CharacterStore } from 'src/stores/character';
 import session from 'src/plugin/localStorage';
+import { mediaUrl } from 'src/utils/mediaUrl';
+import type { WorldDto } from 'src/interfaces/api/world/worldDto';
+import WorldStage, { type WorldStat } from 'src/components/worlds/WorldStage.vue';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
 import TimelineSection from 'src/components/worlds/TimelineSection.vue';
 import WorldCharactersSection from 'src/components/worlds/WorldCharactersSection.vue';
 import CampaignList from 'src/components/worlds/CampaignList.vue';
 import MemberList from 'src/components/worlds/MemberList.vue';
-import WorldForm from 'src/components/form/world/WorldForm.vue';
-import type { WorldDto } from 'src/interfaces/api/world/worldDto';
-import type { UserDto } from 'src/interfaces/api/user/userDto';
-import dialog from 'src/plugin/dialog';
-import { mediaUrl } from 'src/utils/mediaUrl';
+import { toMembers } from 'src/components/worlds/worldMembers';
+import { useTables } from 'src/composables/useTables';
+import { useWorldActions } from 'src/composables/useWorldActions';
+import { DEFAULT_WORLD_AMBIANCE } from 'src/composables/useWorlds';
+import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
+
+type WorldTab = 'lore' | 'timeline' | 'characters' | 'campaigns' | 'members';
+const TAB_NAMES: WorldTab[] = ['lore', 'timeline', 'characters', 'campaigns', 'members'];
+/** Running first, then paused, in preparation, ended (as on the campaigns page). */
+const STATUS_ORDER = { active: 0, paused: 1, prep: 2, ended: 3 } as const;
 
 const { t } = useI18n();
-const worldStore = WorldStore();
 const route = useRoute();
 const router = useRouter();
-const { isMobile } = useScreen();
+const worldStore = WorldStore();
+const loreStore = LoreStore();
+const timelineStore = TimelineStore();
+const characterStore = CharacterStore();
+const { tables } = useTables();
+const { editWorld: openWorldForm } = useWorldActions();
+const { setAmbiance, play } = useAmbianceSound();
 
 // The tab lives in the address (?tab=...): reload, back button and links keep it.
-const TAB_NAMES = ['lore', 'timeline', 'characters', 'campaigns', 'members'];
-const tabFromQuery = () => (typeof route.query.tab === 'string' && TAB_NAMES.includes(route.query.tab) ? route.query.tab : 'lore');
-const tab = ref(tabFromQuery());
-watch(tab, (value) => {
-  if (value === tabFromQuery()) return;
-  void router.replace({ query: { ...route.query, tab: value === 'lore' ? undefined : value } });
-});
+const tabFromQuery = (): WorldTab => {
+  const q = route.query.tab;
+  return typeof q === 'string' && (TAB_NAMES as string[]).includes(q) ? (q as WorldTab) : 'lore';
+};
+const tab = ref<WorldTab>(tabFromQuery());
 watch(() => route.query.tab, () => { tab.value = tabFromQuery(); });
+function pickTab(value: string | number) {
+  const next = String(value) as WorldTab;
+  if (!TAB_NAMES.includes(next) || next === tab.value) return;
+  play('page');
+  tab.value = next;
+  void router.replace({ query: { ...route.query, tab: next === 'lore' ? undefined : next } });
+}
+
+const worldId = computed(() => String(route.params.id ?? ''));
 const world = ref<WorldDto>();
 const loading = ref(true);
-const isOwner = ref(false);
-const players = ref<UserDto[]>();
+const userId = session.getUser()?.id ?? null;
+const isOwner = computed(() => !!world.value?.owner?.id && world.value.owner.id === userId);
+
+/** The world's tables the user can open: running first, latest first within a status. */
+const worldTables = computed(() => tables.value
+  .filter((tb) => tb.worldId === worldId.value)
+  .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.updatedAt.localeCompare(a.updatedAt)));
+/** Scenery and music: the latest campaign's ambiance. */
+const ambiance = computed(() => [...worldTables.value].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.ambiance
+  ?? DEFAULT_WORLD_AMBIANCE);
+watch([ambiance, () => !!world.value], ([key, shown]) => setAmbiance(shown ? key : null), { immediate: true });
+onBeforeUnmount(() => setAmbiance(null));
+
+const members = computed(() => toMembers(world.value?.campaigns ?? [], world.value?.owner?.id ?? null));
+/** A player's colour (their first chosen one in the world's campaigns). */
+const playerColors = computed<Record<string, string>>(() => Object.fromEntries(members.value.map((m) => [m.id, m.color])));
+
+const counts = computed<Record<WorldTab, number>>(() => ({
+  lore: loreStore.articles.length,
+  timeline: timelineStore.events.length,
+  characters: characterStore.loreCharacters.length,
+  campaigns: worldTables.value.length,
+  members: members.value.length + (world.value?.owner ? 1 : 0),
+}));
 
 const tabs = computed(() => [
-  { name: 'lore',       label: t('world.detail.tabs.lore'),        icon: 'mdi-book-open-variant' },
-  { name: 'timeline',   label: t('world.detail.tabs.timeline'),    icon: 'mdi-timeline' },
-  { name: 'characters', label: t('world.detail.tabs.characters'),  icon: 'mdi-account-group' },
-  { name: 'campaigns',  label: t('world.detail.tabs.campaigns'),   icon: 'mdi-map' },
-  { name: 'members',    label: t('world.detail.tabs.members'),     icon: 'mdi-account-multiple' },
+  { name: 'lore', label: t('world.detail.tabs.lore'), icon: 'mdi-book-open-variant' },
+  { name: 'timeline', label: t('world.detail.tabs.timeline'), icon: 'mdi-timeline-clock-outline' },
+  { name: 'characters', label: t('world.detail.tabs.characters'), icon: 'mdi-account-group' },
+  { name: 'campaigns', label: t('world.detail.tabs.campaigns'), icon: 'mdi-map' },
+  { name: 'members', label: t('world.detail.tabs.members'), icon: 'mdi-account-multiple' },
+].map((x) => ({ ...x, count: counts.value[x.name as WorldTab] })));
+
+const stats = computed<WorldStat[]>(() => [
+  { tab: 'campaigns', value: counts.value.campaigns, label: t('home.worlds.campaigns', counts.value.campaigns) },
+  { tab: 'lore', value: counts.value.lore, label: t('home.worlds.lore', counts.value.lore) },
+  { tab: 'timeline', value: counts.value.timeline, label: t('home.worlds.events', counts.value.timeline) },
+  { tab: 'characters', value: counts.value.characters, label: t('world.characters.count', counts.value.characters) },
+  { tab: 'members', value: counts.value.members, label: t('world.detail.membersCount', counts.value.members) },
 ]);
 
-onMounted(async () => {
-  await refresh();
-});
+/** The world, then its lore, timeline and characters at once (the numbers need them all). */
+async function load() {
+  const id = worldId.value;
+  if (!id) return;
+  try {
+    const w = await worldStore.fetch(id) as WorldDto | undefined;
+    if (worldId.value !== id) return;
+    world.value = w;
+    if (!w) return;
+    const owner = w.owner?.id === userId;
+    await Promise.all([
+      loreStore.fetchByWorld(id),
+      timelineStore.fetchByWorld(id),
+      owner ? characterStore.fetchAllByWorld(id) : characterStore.fetchLoreByWorld(id),
+    ]);
+  } finally {
+    if (worldId.value === id) loading.value = false;
+  }
+}
+
+/** Reads the world again (name, cover, campaigns and their players). */
+async function refresh() {
+  const w = await worldStore.fetch(worldId.value) as WorldDto | undefined;
+  if (w) world.value = w;
+}
 
 // Another world on the same page (link, back button): load it.
-watch(() => route.params.id, async (id, prev) => {
+watch(worldId, (id, prev) => {
   if (!id || id === prev) return;
   loading.value = true;
   world.value = undefined;
-  await refresh();
-});
-async function refresh() {
-  try {
-    world.value = await worldStore.fetch(route.params.id as string);
-    players.value = world.value ? await worldStore.fetchAllPlayer(world.value.id ?? '') : [];
-    const s = session.getSession();
-    isOwner.value = world.value?.owner?.id === s?.user.id;
-  } finally {
-    loading.value = false;
-  }
-}
+  void load();
+}, { immediate: true });
 
 function editWorld() {
-  dialog.showDialogComponent(
-    WorldForm,
-    async () => { await refresh(); },
-    { world: world.value, mode: 'edit' } as unknown as Record<string, unknown>,
-  );
+  if (world.value) openWorldForm(world.value, () => { void refresh(); });
 }
 </script>
 
-<style scoped lang="scss">
-.world-detail-page {
-  background: var(--color-bg-base);
-  min-height: 100vh;
-  color: var(--color-text-primary);
+<style scoped>
+.world-page { min-height: 100vh; background: var(--night-0); }
+
+.world-state {
+  min-height: 60vh; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;
 }
+.world-state p { margin: 0; color: var(--ink-muted); }
+.state-icon { color: var(--gold); opacity: 0.6; }
 
-/* ── Loading ── */
-.loading-container {
-  min-height: 60vh;
-}
-
-.loading-text {
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  color: var(--color-text-muted);
-}
-
-/* ── Header immersif ── */
-.world-header {
-  position: relative;
-  height: 320px;
-  overflow: hidden;
-
-  @media (max-width: 599px) {
-    height: 220px;
-  }
-}
-
-.header-bg {
-  position: absolute;
-  inset: 0;
-  background-color: #1E1B4B;
-  background-size: cover;
-  background-position: center;
-  filter: blur(2px) brightness(0.45);
-  transform: scale(1.04);
-
-  &--placeholder {
-    background: linear-gradient(135deg, #1A1542 0%, #2D1B69 50%, #1E1B4B 100%);
-    filter: none;
-    transform: none;
-  }
-}
-
-.header-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(20, 17, 56, 0.20) 0%,
-    rgba(15, 14, 26, 0.96) 100%
-  );
-}
-
-.header-content {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 32px;
-  text-align: center;
-}
-
-.world-title {
-  font-family: 'Gloock', serif;
-  font-size: clamp(1.5rem, 5vw, 2.5rem);
-  font-weight: 400;
-  color: #EEF2FF;
-  margin: 0 0 10px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.world-description {
-  font-family: 'Inter', sans-serif;
-  color: rgba(165, 180, 252, 0.65);
-  font-size: 15px;
-  max-width: 560px;
-  margin: 0 0 20px;
-  line-height: 1.5;
-  padding: 0 12px;
-
-  @media (max-width: 599px) {
-    font-size: 13px;
-    max-width: 100%;
-  }
-}
-
-.btn-manage {
-  background: rgba(99, 102, 241, 0.18) !important;
-  border: 1px solid rgba(99, 102, 241, 0.40) !important;
-  color: #A5B4FC !important;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px !important;
-  padding: 6px 18px !important;
-  transition: all 150ms ease !important;
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.30) !important;
-    border-color: rgba(99, 102, 241, 0.65) !important;
-    color: #C4B5FD !important;
-  }
-}
-
-/* ── Tabs bar sticky ── */
+/* --- Tabs: night bar, gold indicator, stuck under the top once scrolled --- */
 .world-tabs-bar {
-  background: var(--color-bg-surface);
-  backdrop-filter: blur(12px) saturate(1.4);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  border-bottom: 1px solid var(--color-border);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  padding: 0 24px;
-
-  @media (max-width: 599px) {
-    padding: 0 8px;
-  }
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(4, 8, 15, 0.96);
+  border-bottom: 1px solid var(--line-soft);
+  padding: 0 40px;
 }
+.world-tab { min-height: 56px; padding: 0 16px; color: var(--ink-muted); font-family: var(--font-display); }
+.world-tab :deep(.q-tab__label) { font-size: 1.05rem; font-weight: 400; }
+.world-tab :deep(.q-tab__icon) { font-size: 18px; }
+.world-tab :deep(.q-tab__indicator) { height: 2px; }
+.world-tab--active { color: var(--gold); }
+.tab-count { margin-left: 8px; font-family: var(--font-mono); color: var(--ink); }
 
-.world-tabs {
-  :deep(.q-tab) {
-    font-family: 'Inter', sans-serif;
-    color: var(--color-text-muted);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    padding: 0 16px;
-    min-height: 48px;
-    transition: color 150ms ease;
+.world-panels { background: transparent !important; }
+/* Aligned with the stage text and the tabs. */
+.world-panel { padding: 40px 48px 64px; }
 
-    &:hover { color: var(--color-text-secondary); }
-    &.q-tab--active { color: var(--color-primary); }
-  }
-
-  :deep(.q-tab__indicator) { background: var(--color-primary); }
-  :deep(.q-tabs__content) { flex-wrap: nowrap; }
-}
-
-/* ── Panels ── */
-.world-panels {
-  background: var(--color-bg-base) !important;
-}
-
-.panel-inner {
-  padding: 40px 48px;
-  max-width: 1100px;
-  margin: 0 auto;
-
-  @media (max-width: 1023px) {
-    padding: 20px 20px 24px;
-  }
-
-  @media (max-width: 599px) {
-    padding: 16px 16px 20px;
-  }
-}
-
-.not-found {
-  min-height: 60vh;
-  gap: 16px;
-  padding: 24px;
-  text-align: center;
-}
-
-.not-found-icon {
-  color: var(--color-primary);
-  opacity: 0.5;
-}
-
-.not-found-text {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 15px;
+@media (max-width: 760px) {
+  .world-tabs-bar { padding: 0; }
+  .world-panel { padding: 24px 16px 96px; }
 }
 </style>

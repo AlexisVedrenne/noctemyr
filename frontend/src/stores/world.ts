@@ -91,41 +91,6 @@ export const WorldStore = defineStore('world', {
         }
       }
     },
-    async fetchAllPlayer(worldId: string | undefined) {
-      try {
-        const { data } = await api.get(`${baseUrl}/players/${worldId}`);
-        return data;
-      } catch (error: unknown) {
-        // 4️⃣ Gestion des erreurs
-        if (axios.isAxiosError(error)) {
-          const response = error.response?.data;
-
-          // Si un message simple est renvoyé
-          if (response?.message) {
-            notify.errorNotify(response.message);
-            return;
-          }
-
-          // Si on a des erreurs de validation type ModelState
-          if (response?.errors) {
-            const messages = Object.entries(response.errors)
-              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
-              .join('\n');
-
-            notify.errorNotify(messages);
-            return;
-          }
-
-          // Si on a juste un statut sans message clair
-          notify.errorNotify(t('errors.http', { status: error.response?.status || '' }));
-        } else if (error instanceof Error) {
-          // Autre erreur (Zod par ex.)
-          notify.errorNotify(error.message);
-        } else {
-          notify.errorNotify(t('errors.unknown'));
-        }
-      }
-    },
     /** Creates a world and returns its id. Errors are thrown: the form shows them and keeps the input. */
     async createWorld(worldDto: WorldDto): Promise<string> {
       const { data } = await api.post(`${baseUrl}`, worldDto);

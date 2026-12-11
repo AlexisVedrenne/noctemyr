@@ -1,105 +1,63 @@
 <template>
-  <section class="timeline-section">
-    <!-- Header -->
-    <div class="section-header">
-      <div>
-        <h3 class="section-title">{{ $t('timeline.section.title') }}</h3>
-        <p class="section-sub">{{ $t('timeline.section.eventCount', timelineStore.events.length) }}</p>
-      </div>
-      <q-btn
-        v-if="isOwner"
-        no-caps unelevated
-        icon="add" :label="$t('timeline.section.addBtn')"
-        class="btn-add"
-        @click="openCreate"
-      />
+  <section class="timeline-section" :aria-label="t('timeline.section.title')">
+    <div v-if="isOwner && events.length" class="bar">
+      <q-btn unelevated no-caps color="primary" icon="mdi-plus" class="seuil-gleam add" :label="t('timeline.section.addBtn')" @click="openCreate" />
     </div>
 
-    <!-- Loading -->
-    <div v-if="timelineStore.loading" class="empty-state column items-center">
-      <q-spinner-grid color="accent" size="2.5rem" />
+    <div v-if="loading" class="tl-state" role="status">
+      <q-spinner-dots color="primary" size="2.5rem" />
     </div>
 
-    <!-- Empty -->
-    <div v-else-if="timelineStore.events.length === 0" class="empty-state column items-center q-gutter-md">
-      <div class="empty-icon-wrap">
-        <q-icon name="timeline" size="3rem" color="grey-8" />
-      </div>
-      <div class="empty-text">
-        <div class="empty-title">{{ $t('timeline.section.emptyTitle') }}</div>
-        <div class="empty-sub" v-if="isOwner">{{ $t('timeline.section.emptySubOwner') }}</div>
-      </div>
-      <q-btn v-if="isOwner" no-caps unelevated icon="edit" :label="$t('timeline.section.firstEventBtn')" class="btn-add" @click="openCreate" />
+    <div v-else-if="!events.length" class="seuil-list-empty">
+      <p>{{ t('timeline.section.emptyTitle') }}</p>
+      <p v-if="isOwner" class="hint">{{ t('timeline.section.emptySubOwner') }}</p>
+      <q-btn v-if="isOwner" unelevated no-caps color="primary" icon="mdi-plus" :label="t('timeline.section.firstEventBtn')" @click="openCreate" />
     </div>
 
-    <!-- Timeline -->
-    <div v-else class="timeline-wrap">
-      <div class="timeline-line" />
-
-      <div
-        v-for="(event, index) in orderedEvents"
+    <!-- A golden thread down the middle, events on either side (on the left of it on small screens). -->
+    <ol v-else class="thread">
+      <li
+        v-for="(event, index) in events"
         :key="event.id"
-        class="tl-row"
+        class="event"
+        :class="[index % 2 ? 'event--right' : 'event--left', { 'event--private': !event.isPublic }]"
       >
-        <!-- Dot -->
-        <div class="tl-dot" :class="{ 'tl-dot--private': !event.isPublic && isOwner }">
-          <q-icon v-if="!event.isPublic && isOwner" name="lock" size="10px" />
-        </div>
-
-        <!-- Accordion -->
-        <q-expansion-item
-          class="tl-expansion"
-          :disable="!event.description"
-          expand-icon-class="tl-chevron"
-          header-class="tl-header"
-        >
-          <template #header>
-            <div class="tl-header-inner">
-              <div class="tl-header-top">
-                <span class="tl-date">{{ event.fictiveDate }}</span>
-                <div v-if="isOwner" class="tl-actions tl-actions--visible" @click.stop @keydown.stop>
-                  <q-btn flat round dense size="sm" icon="mdi-arrow-up" color="grey-7" :disable="index === 0"
-                    :aria-label="$t('timeline.section.moveEarlier')" @click="moveEvent(index, -1)">
-                    <q-tooltip>{{ $t('timeline.section.moveEarlier') }}</q-tooltip>
-                  </q-btn>
-                  <q-btn flat round dense size="sm" icon="mdi-arrow-down" color="grey-7" :disable="index === orderedEvents.length - 1"
-                    :aria-label="$t('timeline.section.moveLater')" @click="moveEvent(index, 1)">
-                    <q-tooltip>{{ $t('timeline.section.moveLater') }}</q-tooltip>
-                  </q-btn>
-                  <!-- Shows the current state (same as the lore cards); the tooltip says what a click does -->
-                  <q-btn flat round dense size="sm"
-                    :icon="event.isPublic ? 'visibility' : 'lock'"
-                    :color="event.isPublic ? 'amber-7' : 'grey-7'"
-                    :aria-label="event.isPublic ? $t('timeline.section.statePublic') : $t('timeline.section.statePrivate')"
-                    @click="onTogglePublic(event)">
-                    <q-tooltip>{{ event.isPublic ? $t('timeline.section.statePublic') : $t('timeline.section.statePrivate') }}</q-tooltip>
-                  </q-btn>
-                  <q-btn flat round dense size="sm" icon="edit" color="grey-7" :aria-label="$t('common.tooltipEdit')" @click="openEdit(event)">
-                    <q-tooltip>{{ $t('common.tooltipEdit') }}</q-tooltip>
-                  </q-btn>
-                  <q-btn flat round dense size="sm" icon="delete" color="negative" :aria-label="$t('common.tooltipDelete')" @click="onDelete(event)">
-                    <q-tooltip>{{ $t('common.tooltipDelete') }}</q-tooltip>
-                  </q-btn>
-                </div>
-              </div>
-              <div class="tl-title">{{ event.title }}</div>
+        <span class="knot" aria-hidden="true" />
+        <span class="date">{{ event.fictiveDate || '—' }}</span>
+        <article class="card">
+          <div class="card-head">
+            <h3>{{ event.title }}</h3>
+            <q-icon v-if="!event.isPublic" name="mdi-lock-outline" size="16px" class="lock" :aria-label="t('timeline.section.privateLabel')">
+              <q-tooltip>{{ t('timeline.section.privateLabel') }}</q-tooltip>
+            </q-icon>
+            <div v-if="isOwner" class="tools">
+              <q-btn flat round dense icon="mdi-arrow-up" :disable="index === 0" :aria-label="t('timeline.section.moveEarlierOf', { title: event.title })" @click="moveEvent(index, -1)">
+                <q-tooltip>{{ t('timeline.section.moveEarlier') }}</q-tooltip>
+              </q-btn>
+              <q-btn flat round dense icon="mdi-arrow-down" :disable="index === events.length - 1" :aria-label="t('timeline.section.moveLaterOf', { title: event.title })" @click="moveEvent(index, 1)">
+                <q-tooltip>{{ t('timeline.section.moveLater') }}</q-tooltip>
+              </q-btn>
+              <!-- Shows the current state; the tooltip says what a click does -->
+              <q-btn flat round dense
+                :icon="event.isPublic ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                :aria-label="event.isPublic ? t('timeline.section.statePublic') : t('timeline.section.statePrivate')"
+                @click="onTogglePublic(event)">
+                <q-tooltip>{{ event.isPublic ? t('timeline.section.statePublic') : t('timeline.section.statePrivate') }}</q-tooltip>
+              </q-btn>
+              <q-btn flat round dense icon="mdi-pencil-outline" :aria-label="t('timeline.section.editOf', { title: event.title })" @click="openEdit(event)">
+                <q-tooltip>{{ t('common.tooltipEdit') }}</q-tooltip>
+              </q-btn>
+              <q-btn flat round dense icon="mdi-delete-outline" class="tool-delete" :aria-label="t('timeline.section.deleteOf', { title: event.title })" @click="onDelete(event)">
+                <q-tooltip>{{ t('common.tooltipDelete') }}</q-tooltip>
+              </q-btn>
             </div>
-          </template>
+          </div>
+          <!-- eslint-disable-next-line vue/no-v-html -- sanitized -->
+          <div v-if="hasText(event.description)" class="text" v-html="sanitize(event.description ?? '')" />
+        </article>
+      </li>
+    </ol>
 
-          <div class="tl-description" v-html="sanitize(event.description ?? '')" />
-        </q-expansion-item>
-      </div>
-
-      <!-- Ajouter -->
-      <div v-if="isOwner" class="tl-row tl-row--add" role="button" tabindex="0" @click="openCreate" @keydown.enter="openCreate">
-        <div class="tl-dot tl-dot--add">
-          <q-icon name="add" size="14px" />
-        </div>
-        <div class="tl-add-label">{{ $t('timeline.section.addBtn') }}</div>
-      </div>
-    </div>
-
-    <!-- Dialog -->
     <TimelineEventEditor
       v-if="dialogOpen"
       :initial="editingEvent"
@@ -113,27 +71,34 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { TimelineStore } from 'src/stores/timeline';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 import TimelineEventEditor from './TimelineEventEditor.vue';
-import dialog from 'src/plugin/dialog';
+import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { useSanitize } from 'src/composables/useSanitize';
 
-const { t } = useI18n();
-const { sanitize } = useSanitize();
-
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   worldId: string;
   isOwner: boolean;
-}>();
+  /** The page already loaded the events. */
+  preloaded?: boolean;
+}>(), { preloaded: false });
 
+const { t } = useI18n();
+const $q = useQuasar();
+const { sanitize } = useSanitize();
 const timelineStore = TimelineStore();
 const dialogOpen = ref(false);
 const editingEvent = ref<TimelineEventDto | null>(null);
+const loading = computed(() => !props.preloaded && timelineStore.loading);
 
 onMounted(async () => {
-  await timelineStore.fetchByWorld(props.worldId);
+  if (!props.preloaded) await timelineStore.fetchByWorld(props.worldId);
 });
+
+const events = computed(() => [...timelineStore.events].sort((a, b) => a.sortOrder - b.sortOrder));
+const hasText = (html: string | null | undefined) => !!(html ?? '').replace(/<[^>]+>/g, '').trim();
 
 function openCreate() {
   editingEvent.value = null;
@@ -145,19 +110,17 @@ function openEdit(event: TimelineEventDto) {
   dialogOpen.value = true;
 }
 
-const orderedEvents = computed(() => [...timelineStore.events].sort((a, b) => a.sortOrder - b.sortOrder));
-
 async function onSave(payload: { fictiveDate: string; sortOrder: number; title: string; description: string; isPublic: boolean }) {
   // Nothing returned = the save failed (the store said why): the editor stays open.
   const saved = editingEvent.value
     ? await timelineStore.updateEvent(props.worldId, editingEvent.value.id, payload)
-    : await timelineStore.createEvent(props.worldId, { ...payload, sortOrder: orderedEvents.value.length });
+    : await timelineStore.createEvent(props.worldId, { ...payload, sortOrder: events.value.length });
   if (saved) dialogOpen.value = false;
 }
 
 /** Moves an event one step earlier / later: orders are rewritten 0..n-1 (no number to remember). */
 async function moveEvent(index: number, delta: -1 | 1) {
-  const list = [...orderedEvents.value];
+  const list = [...events.value];
   const target = index + delta;
   if (target < 0 || target >= list.length) return;
   [list[index], list[target]] = [list[target]!, list[index]!];
@@ -184,300 +147,79 @@ async function onTogglePublic(event: TimelineEventDto) {
 }
 
 function onDelete(event: TimelineEventDto) {
-  dialog.showDialog(
-    t('timeline.section.deleteTitle'),
-    t('timeline.section.deleteMsg', { title: event.title }),
-    t('common.tooltipDelete'),
-    async () => { await timelineStore.deleteEvent(props.worldId, event.id); },
-    t('timeline.section.deletingMsg', { title: event.title }),
-  );
+  $q.dialog({
+    component: ConfirmDeleteDialog,
+    componentProps: {
+      title: t('timeline.section.deleteTitle'),
+      message: t('timeline.section.deleteMsg', { title: event.title }),
+      confirmLabel: t('common.tooltipDelete'),
+    },
+  }).onOk(() => { void timelineStore.deleteEvent(props.worldId, event.id); });
 }
 </script>
 
-<style scoped lang="scss">
-.timeline-section {
-  color: var(--color-text-primary);
+<style scoped>
+.bar { display: flex; justify-content: flex-end; margin-bottom: 24px; }
+.add { min-height: 44px; }
+.tl-state { display: flex; justify-content: center; padding: 64px 0; }
+
+/* --- The thread: one column each side of a centred gold line --- */
+.thread {
+  --gap: 56px;
+  position: relative; list-style: none; margin: 0 auto; padding: 8px 0 24px; max-width: 1080px;
+  display: flex; flex-direction: column; gap: 24px;
 }
-
-.section-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 40px;
-
-  @media (max-width: 599px) {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
+.thread::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-1px);
+  background: linear-gradient(180deg, transparent 0, var(--gold-line) 32px, var(--gold-line) calc(100% - 32px), transparent 100%);
 }
-
-.section-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  color: var(--color-text-primary);
-  margin: 0 0 2px;
+.event { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); }
+.knot {
+  position: absolute; left: 50%; top: 28px; width: 14px; height: 14px; transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--night-0); border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(253, 200, 0, 0.35);
 }
-
-.section-sub {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-  margin: 0;
+.event--private .knot { border-color: var(--ink-muted); box-shadow: none; }
+/* The date: a gold cartouche (bevelled ends, like the text buttons) on the thread side. */
+.date {
+  align-self: start; margin-top: 12px;
+  position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 20px;
+  font-family: var(--font-display); font-size: 1rem; color: #111827; background: var(--gold);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
+.event--private .date { background: #C3CCE0; }
+.event--left .card { grid-column: 1; grid-row: 1; }
+.event--left .date { grid-column: 2; grid-row: 1; justify-self: start; }
+.event--right .card { grid-column: 2; grid-row: 1; }
+.event--right .date { grid-column: 1; grid-row: 1; justify-self: end; }
 
-.btn-add {
-  background: var(--color-primary-dim);
-  border: 1px solid rgba(99, 102, 241, 0.25);
-  color: var(--color-primary);
-  font-size: 0.82rem;
-  padding: 7px 16px;
-  border-radius: var(--radius-sm);
-  transition: background 150ms, border-color 150ms;
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.18);
-    border-color: rgba(99, 102, 241, 0.45);
-  }
+.card {
+  position: relative; padding: 20px 24px; border-radius: 8px;
+  background: var(--night-1); border: 1px solid var(--line-soft);
+  transition: border-color 0.2s;
 }
+.card:hover { border-color: var(--line); }
+.card:focus-within { border-color: var(--gold); }
+.event--private .card { border-style: dashed; }
+.card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.card h3 { margin: 0; flex: 1 1 12rem; font-size: 1.4rem; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.lock { color: var(--ink-muted); margin-top: 6px; }
+.text { margin-top: 8px; color: #C9D3E8; line-height: 1.6; }
+.text :deep(p) { margin: 0 0 8px; }
+.text :deep(p:last-child) { margin-bottom: 0; }
+.tools { display: flex; gap: 0; margin: -6px -12px -6px auto; opacity: 0; transition: opacity 0.2s; }
+.card:hover .tools, .card:focus-within .tools { opacity: 1; }
+@media (hover: none) { .tools { opacity: 1; } }
+.tools .q-btn { color: var(--ink-muted) !important; }
+.tools .q-btn:hover { color: var(--gold) !important; }
+.tools .tool-delete:hover { color: #F87171 !important; }
 
-// ---- Empty ----
-.empty-state {
-  padding: 80px 0;
-  text-align: center;
-}
-
-.empty-icon-wrap {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.empty-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.1rem;
-  color: var(--color-text-secondary);
-}
-
-.empty-sub {
-  font-size: 0.82rem;
-  color: var(--color-text-muted);
-  margin-top: 4px;
-}
-
-// ---- Timeline ----
-.timeline-wrap {
-  position: relative;
-  padding-left: 40px;
-}
-
-.timeline-line {
-  position: absolute;
-  left: 6px;
-  top: 8px;
-  bottom: 0;
-  width: 2px;
-  background: linear-gradient(
-    to bottom,
-    rgba(99, 102, 241, 0.60) 0%,
-    rgba(99, 102, 241, 0.20) 70%,
-    transparent 100%
-  );
-}
-
-// ---- Row ----
-.tl-row {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  margin-bottom: 28px;
-
-  &--add {
-    cursor: pointer;
-    align-items: center;
-    opacity: 0.5;
-    transition: opacity 150ms ease;
-
-    &:hover { opacity: 1; }
-  }
-}
-
-// ---- Dot ----
-.tl-dot {
-  position: absolute;
-  left: -37px;
-  top: 14px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  border: 2px solid var(--color-bg-base);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.20), 0 0 12px rgba(99, 102, 241, 0.30);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  z-index: 1;
-  transition: box-shadow 150ms ease;
-
-  &--private {
-    background: var(--color-text-disabled);
-    box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.15);
-    color: var(--color-text-muted);
-  }
-
-  &--add {
-    background: transparent;
-    border: 2px dashed rgba(99, 102, 241, 0.40);
-    box-shadow: none;
-    color: var(--color-primary);
-  }
-}
-
-.tl-row:hover .tl-dot:not(.tl-dot--private):not(.tl-dot--add) {
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25), 0 0 20px rgba(99, 102, 241, 0.45);
-}
-
-// ---- Accordion ----
-.tl-expansion {
-  flex: 1;
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: all 200ms cubic-bezier(0.25, 0.8, 0.5, 1);
-
-  &:hover {
-    border-color: var(--color-border-hover);
-    box-shadow: 0 8px 28px rgba(99, 102, 241, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
-  }
-
-  :deep(.q-expansion-item__container) {
-    background: transparent;
-  }
-
-  :deep(.q-item) {
-    padding: 14px 16px;
-    min-height: unset;
-    background: transparent;
-
-    &:hover { background: var(--color-primary-soft); }
-  }
-
-  :deep(.q-item__section--side) {
-    color: rgba(99, 102, 241, 0.45);
-    padding-right: 4px;
-  }
-
-  :deep(.q-expansion-item__content) {
-    background: transparent;
-  }
-}
-
-.tl-header-inner {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.tl-header-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tl-date {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-  background: var(--color-accent-dim);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  white-space: nowrap;
-}
-
-.tl-actions {
-  display: flex;
-  opacity: 0;
-  transition: opacity 150ms ease;
-
-  .tl-expansion:hover & { opacity: 1; }
-}
-
-.tl-title {
-  font-family: 'Gloock', serif;
-  font-size: 1.05rem;
-  font-weight: 400;
-  color: var(--color-text-primary);
-  line-height: 1.35;
-}
-
-// ---- Description ----
-.tl-description {
-  padding: 14px 16px 16px;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.88rem;
-  line-height: 1.75;
-  color: var(--color-text-secondary);
-
-  :deep(p) { margin: 0 0 0.7em 0; }
-  :deep(p:last-child) { margin-bottom: 0; }
-  :deep(strong) { color: var(--color-text-primary); font-weight: 600; }
-  :deep(em) { color: var(--color-accent); font-style: italic; }
-  :deep(h1), :deep(h2), :deep(h3) {
-    font-family: 'Gloock', serif;
-    font-weight: 400;
-    color: var(--color-text-primary);
-    margin: 1em 0 0.3em;
-  }
-  :deep(blockquote) {
-    border-left: 3px solid rgba(245, 158, 11, 0.35);
-    padding-left: 14px;
-    color: var(--color-text-muted);
-    margin: 0.7em 0;
-    font-style: italic;
-  }
-  :deep(ul), :deep(ol) { padding-left: 1.5rem; margin: 0.5em 0; }
-  :deep(li) { margin: 0.2em 0; }
-  :deep(hr) {
-    border: none;
-    height: 1px;
-    background: linear-gradient(to right, transparent, var(--color-border-strong), transparent);
-    margin: 1.2em 0;
-  }
-}
-
-// ---- Add label ----
-.tl-add-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  padding: 12px 0;
-}
-
-@media (hover: none) {
-  .tl-actions { opacity: 1; }
-
-  .tl-actions :deep(.q-btn) {
-    min-width: 40px;
-    min-height: 40px;
-  }
-}
-
-
-.tl-actions--visible {
-  opacity: 1 !important;
+/* Small screens: the thread on the left, dates above their card. */
+@media (max-width: 900px) {
+  .thread::before { left: 7px; }
+  .event { grid-template-columns: 1fr; padding-left: 32px; row-gap: 8px; }
+  .knot { left: 8px; top: 28px; }
+  .event--left .date, .event--right .date { grid-column: 1; grid-row: 1; justify-self: start; }
+  .event--left .card, .event--right .card { grid-column: 1; grid-row: 2; }
 }
 </style>
