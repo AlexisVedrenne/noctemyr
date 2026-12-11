@@ -157,6 +157,6 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [x] Intégration continue GitHub (`.github/workflows/ci.yml` : build, lint, tsc, 5 suites d'intégration, job `e2e` Playwright sur le front compilé)
 - [ ] Tests navigateur : porter les lots 2 (carte : `f4v`, `f5v`, murs, `f6v`, `syncv`) et 3 (partie : `f9v` → `f14v`) — `documents/feature-tests-e2e.md` ; socle et personnages faits, en pause pendant « Le Seuil »
 - [ ] **Régénérer le mot de passe SMTP Mailgun** (resté dans l'historique git), puis `dotnet user-secrets set Smtp:Password <nouveau>` — à faire par l'utilisateur
-- [ ] Dépendance signalée au build (11 déc. 2026) : `Microsoft.Bcl.Cryptography` 10.0.2, faille élevée connue (NU1903, GHSA-jhxf-6qff-p2jg) — monter la version
+- [x] Dépendance signalée au build (11 déc. 2026) : `Microsoft.Bcl.Cryptography` 10.0.2 (transitive via IdentityModel), faille élevée (NU1903, GHSA-jhxf-6qff-p2jg) — épinglée en 10.0.16 dans `Noctaris.csproj`
 - [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux
 - [ ] Dépendances de build en retard de majeure (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`) ; `typescript-eslint` figé en 8.46.1 (faux positifs en 8.72)
