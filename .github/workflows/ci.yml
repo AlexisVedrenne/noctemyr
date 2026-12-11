@@ -164,9 +164,12 @@ jobs:
         run: npm ci
       - name: Build front (SPA, calls the test backend)
         working-directory: frontend
-        env:
-          API_BASE_URL: http://localhost:5099/api
-        run: npx quasar build
+        # Quasar only exposes variables declared in a .env file (a shell variable
+        # alone is ignored): without it the SPA called its own origin. Same as the
+        # Dockerfile.
+        run: |
+          echo "API_BASE_URL=http://localhost:5099/api" > .env
+          npx quasar build
       - name: Install tests
         working-directory: tests/e2e
         run: npm ci
