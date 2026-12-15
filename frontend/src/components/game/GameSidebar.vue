@@ -54,7 +54,7 @@
       <div class="sg-panel-body">
         <!-- Another tab: the frame stays, its content fades -->
         <Transition name="sg-swap" mode="out-in">
-        <GameFloatingChat v-if="shown === 'chat'" open embedded :isMJ="isMJ" />
+        <GameChatPanel v-if="shown === 'chat'" :isMJ="isMJ" />
         <GameScenesPanel v-else-if="shown === 'scenes'" />
         <GameActorsPanel v-else-if="shown === 'actors'" />
         <GamePinsPanel
@@ -81,7 +81,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import GameFloatingChat from 'src/components/game/GameFloatingChat.vue';
+import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';

@@ -1,137 +1,66 @@
 <template>
   <Teleport to="body">
-  <TransitionGroup name="toast-slide" tag="div" class="chat-toasts-container">
-    <div
-      v-for="toast in toasts"
-      :key="toast.id"
-      :class="['chat-toast', {
-        'chat-toast--roll': toast.messageType === 1,
-        'chat-toast--secret': toast.messageType === 2 || toast.messageType === 3,
-        'chat-toast--whisper': !!toast.targetUserId,
-      }]"
-      @click="$emit('open')"
-    >
-      <div class="toast-inner">
-        <div class="toast-avatar" :style="{ background: avatarColor(toast.sender) }">
-          {{ toast.sender.charAt(0).toUpperCase() }}
-        </div>
-        <div class="toast-body">
-          <div class="toast-header-row">
-            <span class="toast-sender">{{ toast.sender }}</span>
-            <span v-if="toast.targetUserId" class="toast-badge toast-badge--whisper">
-              <q-icon name="mdi-lock-outline" size="9px" /> {{ $t('game.chat.toast.whisper') }}
+    <!-- sg-pop: the game's tokens (the toasts are attached to <body>) -->
+    <TransitionGroup name="ct-slide" tag="div" class="chat-toasts-container sg-pop" aria-live="polite">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="chat-toast"
+        :class="{
+          'chat-toast--secret': toast.messageType === 2 || toast.messageType === 3,
+          'chat-toast--whisper': !!toast.targetUserId,
+        }"
+        role="button"
+        tabindex="0"
+        :aria-label="t('game.chatPanel.openChat')"
+        @click="emit('open')"
+        @keydown.enter="emit('open')"
+      >
+        <span class="ct-avatar" :style="{ '--c': toast.color ?? '#AEB9D3' }" aria-hidden="true">{{ toast.sender.charAt(0).toUpperCase() }}</span>
+        <div class="ct-body">
+          <div class="ct-head">
+            <b class="ct-who" :style="{ color: toast.color ?? undefined }">{{ toast.sender }}</b>
+            <span v-if="toast.targetUserId" class="ct-tag ct-tag--whisper">
+              <q-icon name="mdi-lock-outline" size="10px" />{{ t('game.chat.toast.whisper') }}
             </span>
-            <span v-else-if="toast.messageType === 2 || toast.messageType === 3" class="toast-badge toast-badge--secret">
-              <q-icon name="mdi-eye-off" size="9px" /> {{ $t('game.chat.toast.secret') }}
+            <span v-else-if="toast.messageType === 2 || toast.messageType === 3" class="ct-tag ct-tag--secret">
+              <q-icon name="mdi-eye-off-outline" size="10px" />{{ t('game.chat.toast.secret') }}
             </span>
           </div>
 
-          <!-- Dice roll -->
-          <template v-if="toast.messageType === 1 || toast.messageType === 2">
-            <div class="toast-dice">
-              <span class="toast-dice-formula">
-                🎲 {{ toast.diceFormula }}
-                <span v-if="toast.diceLabel" class="toast-dice-label">{{ toast.diceLabel }}</span>
-              </span>
-              <div class="toast-dice-row">
-                <span
-                  v-for="(die, i) in parseDice(toast.diceDetails)"
-                  :key="i"
-                  class="toast-die"
-                  :class="{
-                    'toast-die--crit':    toast.diceFormula?.startsWith('1d20') && die === 20,
-                    'toast-die--fail':    toast.diceFormula?.startsWith('1d20') && die === 1,
-                    'toast-die--success': isD10Roll(toast.diceFormula) && die >= 5,
-                  }"
-                >{{ die }}</span>
-              </div>
-              <div v-if="isD10Roll(toast.diceFormula)" class="toast-dice-successes">
-                <q-icon name="mdi-star" size="10px" color="amber-5" />
-                {{ countSuccesses(parseDice(toast.diceDetails)) }} {{ $t('game.chat.toast.successes') }}
-              </div>
-              <span
-                v-else
-                class="toast-dice-total"
-                :class="{
-                  'toast-dice-total--crit': isCrit(toast),
-                  'toast-dice-total--fail': isFumble(toast),
-                }"
-              >= {{ toast.diceTotal }}</span>
-            </div>
-          </template>
-
-          <!-- Secret roll notification (type 3) — masked -->
-          <template v-else-if="toast.messageType === 3">
-            <div class="toast-dice toast-dice--masked">
-              <span class="toast-dice-formula">🎲 {{ toast.diceFormula }}</span>
-              <span class="toast-dice-masked">
-                <q-icon name="mdi-eye-off" size="10px" /> {{ $t('game.chat.toast.maskedResult') }}
-              </span>
-            </div>
-          </template>
-
-          <!-- Text message -->
-          <div v-else class="toast-content" v-html="renderChatMarkdown(truncate(toast.content))"></div>
+          <!-- Roll: what, then the result -->
+          <div v-if="toast.messageType >= 1 && toast.messageType <= 3" class="ct-roll">
+            <span class="ct-what">{{ rollLabel(toast.diceLabel) ? `${rollLabel(toast.diceLabel)} ` : '' }}({{ toast.diceFormula }})</span>
+            <span v-if="toast.messageType === 3" class="ct-masked">{{ t('game.chat.toast.maskedResult') }}</span>
+            <span v-else class="ct-res" :class="{ 'ct-res--crit': isCrit(toast), 'ct-res--fail': isFumble(toast) }">
+              {{ rollResult(toast) }}<small v-if="isPoolRoll(toast.diceFormula)"> {{ t('game.chat.toast.successes') }}</small>
+            </span>
+          </div>
+          <div v-else class="ct-text" v-html="renderChatMarkdown(truncate(toast.content))" />
         </div>
-        <q-btn flat round dense size="xs" icon="close" class="toast-dismiss"
-          @click.stop="$emit('dismiss', toast.id)" />
+        <button type="button" class="ct-dismiss" :aria-label="t('common.close')" @click.stop="emit('dismiss', toast.id)">
+          <q-icon name="mdi-close" size="14px" />
+        </button>
+        <span class="ct-progress" aria-hidden="true" />
       </div>
-      <div class="toast-progress" />
-    </div>
-  </TransitionGroup>
+    </TransitionGroup>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { avatarColor } from 'src/utils/avatarColor'
-import { renderChatMarkdown } from 'src/utils/chatMarkdown'
 import { useI18n } from 'vue-i18n';
+import { renderChatMarkdown } from 'src/utils/chatMarkdown';
+import { isCrit, isFumble, isPoolRoll, rollLabel, rollResult } from 'src/utils/chatRoll';
+import type { ChatToast } from 'src/composables/useChatToasts';
 
-const { t: $t } = useI18n();
-
-interface ChatToast {
-  id: string
-  sender: string
-  messageType: number
-  content: string
-  diceFormula?: string | null
-  diceDetails?: string | null
-  diceTotal?: number | null
-  diceLabel?: string | null
-  targetUserId?: string | null
-  whisperTargetName?: string | null
-}
-
-
-function parseDice(json: string | null | undefined): number[] {
-  if (!json) return []
-  try { return JSON.parse(json) as number[] } catch { return [] }
-}
-
-function isCrit(t: ChatToast): boolean {
-  if (!t.diceFormula?.startsWith('1d20')) return false
-  const rolls = parseDice(t.diceDetails)
-  return rolls.length === 1 && rolls[0] === 20
-}
-function isFumble(t: ChatToast): boolean {
-  if (!t.diceFormula?.startsWith('1d20')) return false
-  const rolls = parseDice(t.diceDetails)
-  return rolls.length === 1 && rolls[0] === 1
-}
-function isD10Roll(formula: string | null | undefined): boolean {
-  return /^\d+d10$/.test(formula ?? '')
-}
-function countSuccesses(details: number[]): number {
-  return details.filter(d => d >= 5).length
-}
+/** New chat messages while the chat is closed (top right of the map); a click opens the chat. */
+defineProps<{ toasts: ChatToast[] }>();
+const emit = defineEmits<{ open: []; dismiss: [id: string] }>();
+const { t } = useI18n();
 
 function truncate(text: string): string {
-  const clean = text.replace(/^\/[sr]r?\s*/, '')
-  return clean.length > 80 ? clean.slice(0, 77) + '…' : clean
+  return text.length > 90 ? text.slice(0, 87) + '…' : text;
 }
-
-defineProps<{ toasts: ChatToast[] }>()
-defineEmits<{ open: []; dismiss: [id: string] }>()
 </script>
 
 <style>
@@ -143,205 +72,94 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
   z-index: 99999;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  pointer-events: none;
   align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
 }
 
 .chat-toast {
-  pointer-events: all;
-  width: 360px;
-  background: rgba(13, 9, 30, 0.97);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.05);
-  transition: border-color 0.15s, transform 0.15s;
-}
-.chat-toast:hover { border-color: rgba(99, 102, 241, 0.65); transform: translateX(-2px); }
-.chat-toast--roll  { border-color: rgba(129, 140, 248, 0.30); background: rgba(13, 9, 30, 0.97); }
-.chat-toast--secret { border-color: rgba(167, 139, 250, 0.30); }
-.chat-toast--whisper { border-color: rgba(251, 191, 36, 0.30); }
-
-.toast-inner {
+  pointer-events: auto;
+  position: relative;
+  width: 320px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 11px 10px 11px 12px;
-}
-
-.toast-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #fff;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-
-.toast-header-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.toast-sender {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: rgba(165, 180, 252, 0.95);
-  white-space: nowrap;
+  padding: 10px 8px 12px 12px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.toast-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-.toast-badge--whisper { color: #FBBF24; background: rgba(251, 191, 36, 0.10); }
-.toast-badge--secret  { color: #A78BFA; background: rgba(167, 139, 250, 0.10); }
-
-/* Dice */
-.toast-dice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-
-.toast-dice-formula {
-  font-size: 0.7rem;
-  color: rgba(165, 180, 252, 0.55);
-  font-family: 'Inter', sans-serif;
-}
-
-.toast-dice-label {
-  display: inline-block;
-  margin-left: 3px;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: rgba(99, 102, 241, 0.15);
-  color: #A5B4FC;
-  font-size: 0.62rem;
-  font-weight: 600;
-  vertical-align: middle;
-}
-
-.toast-dice-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.toast-die {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 3px;
-  border-radius: 4px;
-  background: rgba(129, 140, 248, 0.18);
-  border: 1px solid rgba(129, 140, 248, 0.38);
-  color: #C4B5FD;
-  font-size: 0.72rem;
-  font-weight: 600;
-  font-family: 'Inter', sans-serif;
-}
-.toast-die--crit {
-  background: rgba(251, 191, 36, 0.22);
-  border-color: rgba(251, 191, 36, 0.55);
-  color: #FDE68A;
-}
-.toast-die--fail {
-  background: rgba(239, 68, 68, 0.18);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
-}
-.toast-die--success {
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #FCD34D;
-}
-
-.toast-dice-total {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #A78BFA;
-  margin-left: auto;
-  font-family: 'Inter', sans-serif;
-}
-.toast-dice-total--crit { color: #FBBF24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
-.toast-dice-total--fail { color: #F87171; }
-
-.toast-dice-successes {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #FCD34D;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-}
-
-.toast-dice--masked {
-  opacity: 0.75;
-}
-
-.toast-dice-masked {
-  font-size: 0.7rem;
-  color: #6b7280;
-  font-style: italic;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-}
-
-/* Text */
-.toast-content {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sg-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: rgba(238, 242, 255, 0.75);
-  line-height: 1.4;
-  word-break: break-word;
-  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: border-color 0.12s;
 }
+.chat-toast:hover { border-color: rgba(253, 200, 0, 0.5); }
+.chat-toast:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.chat-toast--whisper { border-color: rgba(147, 184, 245, 0.45); }
+.chat-toast--secret { border-style: dashed; border-color: rgba(167, 139, 250, 0.5); }
 
-.toast-dismiss {
-  color: rgba(255,255,255,0.25) !important;
+.ct-avatar {
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  margin-top: -2px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: var(--night-0);
+  color: var(--c);
+  font-weight: 500;
+  font-size: 0.8125rem;
 }
-.toast-dismiss:hover { color: rgba(255,255,255,0.7) !important; }
-
-.toast-progress {
+.ct-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ct-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ct-who { font-weight: 500; color: var(--info); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 3px; font-size: 0.625rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ct-tag--whisper { color: var(--info); background: rgba(147, 184, 245, 0.12); }
+.ct-tag--secret { color: #C4B5FD; background: rgba(167, 139, 250, 0.14); }
+.ct-roll { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ct-what { flex: 1; min-width: 0; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-res { font: 400 1.5rem/1 var(--font-display); color: var(--gold); }
+.ct-res small { font: 400 0.625rem var(--font-mono); color: var(--ink-muted); }
+.ct-res--crit { color: var(--ok); }
+.ct-res--fail { color: var(--danger); }
+.ct-masked { color: var(--ink-muted); font-style: italic; }
+.ct-text { color: var(--ink); line-height: 1.45; word-break: break-word; }
+.ct-text p { margin: 0; }
+.ct-dismiss {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.ct-dismiss:hover { color: var(--ink); background: var(--night-2); }
+.ct-dismiss:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+/* time left before the notification goes (6 s, useChatToasts) */
+.ct-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 2px;
-  background: linear-gradient(90deg, #6366f1, #a78bfa);
-  animation: toast-shrink 6s linear forwards;
+  background: var(--gold);
+  opacity: 0.6;
   transform-origin: left;
+  animation: ct-shrink 6s linear forwards;
 }
-@keyframes toast-shrink {
-  from { transform: scaleX(1); }
-  to   { transform: scaleX(0); }
-}
+@keyframes ct-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-/* Transitions */
-.toast-slide-enter-active { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-.toast-slide-leave-active { transition: all 0.2s ease-in; }
-.toast-slide-enter-from  { transform: translateX(120%); opacity: 0; }
-.toast-slide-leave-to    { transform: translateX(120%); opacity: 0; }
+.ct-slide-enter-active { transition: opacity var(--sg-in) var(--sg-ease), transform var(--sg-in) var(--sg-ease); }
+.ct-slide-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); }
+.ct-slide-enter-from,
+.ct-slide-leave-to { opacity: 0; transform: translateX(24px); }
+.ct-slide-move { transition: transform var(--sg-in) var(--sg-ease); }
 </style>

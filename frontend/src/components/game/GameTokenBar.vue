@@ -61,23 +61,8 @@
         <q-tooltip v-if="diceOff" class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]">{{ t('game.chatPanel.diceOff') }}</q-tooltip>
       </button>
       <Transition name="sg-pop-up">
-      <div v-if="diceOpen" class="tb-dice-pop sg-surface sg-surface--gold" role="group" :aria-label="t('game.tokenBar.roll')" @keydown.esc.stop="diceOpen = false">
-        <div class="tb-dice-row">
-          <button
-            v-for="d in DICE"
-            :key="d"
-            type="button"
-            class="tb-die"
-            :class="{ 'tb-die--d20': d === 20 }"
-            :aria-label="t('game.tokenBar.rollDie', { n: d })"
-            @click="roll(d)"
-          >d{{ d }}</button>
-        </div>
-        <label class="tb-secret">
-          <input v-model="secret" type="checkbox" />
-          <span>{{ t('game.tokenBar.secret') }}</span>
-        </label>
-        <p class="tb-dice-hint">{{ t('game.tokenBar.chatHint') }} <kbd>/r 2d6+3</kbd> <kbd>/sr 1d20</kbd></p>
+      <div v-if="diceOpen" class="tb-dice-pop sg-surface sg-surface--gold" @keydown.esc.stop="diceOpen = false">
+        <GameDiceTray :diceOff="diceOff" @roll="roll" />
       </div>
       </Transition>
     </div>
@@ -94,6 +79,7 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { useHpFlash } from 'src/composables/useHpFlash';
+import GameDiceTray from 'src/components/game/dice/GameDiceTray.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
@@ -123,9 +109,7 @@ const { t } = useI18n();
 const campaign = CampaignStore();
 const chat = ChatStore();
 
-const DICE = [4, 6, 8, 10, 12, 20, 100];
 const diceOpen = ref(false);
-const secret = ref(false);
 watch(() => props.token?.id, () => { diceOpen.value = false; });
 
 const isOwner = computed(() => !!props.currentUserId && props.token?.character?.owner?.id === props.currentUserId);
@@ -179,11 +163,11 @@ const actions = computed(() => {
   return list;
 });
 
-async function roll(sides: number) {
+async function roll(formula: string, secret: boolean) {
   const campaignId = campaign.currentCampaignId;
   if (!campaignId) return;
   const authorId = isOwner.value ? props.token?.character?.id ?? null : null;
-  await chat.sendMessage(`${secret.value ? '/sr' : '/r'} 1d${sides}`, campaignId, authorId, null);
+  await chat.sendMessage(`${secret ? '/sr' : '/r'} ${formula}`, campaignId, authorId, null);
   diceOpen.value = false;
 }
 </script>
@@ -246,36 +230,13 @@ async function roll(sides: number) {
 .tb-dice-btn .q-icon { color: var(--gold); }
 .tb-dice-btn { transition: border-color 0.12s, transform 80ms var(--sg-ease); }
 .tb-dice-btn:hover:not(:disabled) { border-color: var(--gold); }
-.tb-dice-btn:active:not(:disabled), .tb-die:active { transform: scale(0.94); }
+.tb-dice-btn:active:not(:disabled) { transform: scale(0.94); }
 .tb-dice-btn:disabled { opacity: 0.45; cursor: default; }
-.tb-dice-btn:focus-visible, .tb-die:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.tb-dice-btn:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 .tb-dice-pop {
   position: absolute;
   bottom: calc(100% + 10px);
   right: 0;
   z-index: 5;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
-.tb-dice-row { display: flex; gap: 4px; }
-.tb-die {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  background: var(--night-0);
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.tb-die { transition: border-color 0.12s, color 0.12s, transform 80ms var(--sg-ease); }
-.tb-die:hover { border-color: var(--gold); color: var(--gold); }
-.tb-die--d20 { border-color: var(--line); color: var(--gold); }
-.tb-secret { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--ink-muted); cursor: pointer; }
-.tb-secret input { accent-color: #FDC800; width: 16px; height: 16px; }
-.tb-dice-hint { margin: 0; font-size: 0.6875rem; color: var(--ink-muted); white-space: nowrap; }
-.tb-dice-hint kbd { font: 500 0.6875rem var(--font-mono); padding: 0 4px; border: 1px solid var(--line-soft); border-radius: 3px; }
 </style>

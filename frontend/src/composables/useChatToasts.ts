@@ -17,6 +17,8 @@ export interface ChatToast {
   diceLabel?: string | null
   targetUserId?: string | null
   whisperTargetName?: string | null
+  /** Colour of the player who wrote it (their character's player, else the sender). */
+  color?: string | null
 }
 
 /**
@@ -41,7 +43,8 @@ export function useChatToasts(chatOpen: Ref<boolean>) {
 
   function showChatToast(msg: ChatMessageDto) {
     const sender = msg.author?.name ?? msg.senderPseudo ?? '?'
-    const all = (campaign.currentPlayers as unknown as { id: string; pseudo?: string }[]) ?? []
+    const all = (campaign.currentPlayers as unknown as { id: string; pseudo?: string; color?: string | null }[]) ?? []
+    const colorOf = (id: string | null | undefined) => (id ? all.find(p => p.id === id)?.color || null : null)
     const whisperTargetName = msg.targetUserId ? (all.find(p => p.id === msg.targetUserId)?.pseudo ?? '?') : null
     const toast: ChatToast = {
       id: msg.id,
@@ -54,6 +57,7 @@ export function useChatToasts(chatOpen: Ref<boolean>) {
       diceLabel: msg.diceLabel ?? null,
       targetUserId: msg.targetUserId ?? null,
       whisperTargetName,
+      color: colorOf(msg.author?.owner?.id) ?? colorOf(msg.senderUserId),
     }
     chatToasts.value = [...chatToasts.value.slice(-2), toast]
     toastTimers.set(msg.id, setTimeout(() => dismissChatToast(msg.id), 6000))

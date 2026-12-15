@@ -6,8 +6,10 @@
    animations en transform / opacity, un seul bouton or par zone.
    Maquette : documents/maquettes/partie-v2.html
    ============================================================ */
+/* .sg-chat: the chat panel is also shown by the mobile game page, outside .seuil-game */
 .seuil-game,
-.sg-pop {
+.sg-pop,
+.sg-chat {
   --gold: #FDC800;
   --gold-hover: #FFD633;
   --gold-line: #B38D00;
@@ -115,6 +117,8 @@
 .q-menu.sg-pop .q-item__label--header,
 .q-menu.sg-pop .sg-kicker { font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
 .q-menu.sg-pop .q-separator { background: var(--line-soft); }
+/* Icon / colour dot column of the menu lines: Quasar's 56 px pushed the names away */
+.q-menu.sg-pop .q-item__section--avatar { min-width: 28px; padding-right: 10px; }
 .sg-pop .sg-name { font-family: var(--font-display); font-size: 1rem; }
 
 /* Interface masquée (touche H) : la carte seule */
@@ -166,7 +170,8 @@
    transform / opacity seulement (la carte Pixi tourne dessous), sorties plus
    courtes que les entrées, aucun rebond. Animations réduites : instantané. --- */
 .seuil-game,
-.sg-pop {
+.sg-pop,
+.sg-chat {
   --sg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --sg-in: 180ms;
