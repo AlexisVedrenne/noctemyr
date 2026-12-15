@@ -285,6 +285,12 @@ check('Chat: secret roll notice kept for other players, no result in it',
 check('Chat: no notice for the author nor the GM (they see the result)',
   !(await msgs(player.token)).some((m) => m.messageType === 3) && !(await msgs(gm.token)).some((m) => m.messageType === 3));
 check('Chat: secret roll without formula (400)', (await say(player.token, '/sr')).status === 400);
+{
+  const labelled = await say(player.token, '/sr 1d20 [Discretion]');
+  check('Chat: secret roll keeps its label', labelled.status === 200 && labelled.data.dto.diceLabel === 'Discretion');
+  const notice = (await msgs(player2.token)).filter((m) => m.messageType === 3 && m.senderUserId === player.user.id).pop();
+  check('Chat: secret roll notice without the label', !!notice && !notice.diceLabel);
+}
 
 const settings = (canRoll) => ({ permissions: { playersCanMoveTokens: true, playersCanRollDice: canRoll, playersCanEditCharacters: false }, combat: {}, gameplay: {} });
 await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(false));
@@ -300,6 +306,14 @@ check('Chat: non-member cannot post (403)', (await say(outsider.token, 'intrusio
 check('Chat: whisper to a non-member refused (400)', (await say(player.token, 'psst', { targetUserId: outsider.user.id })).status === 400);
 check('Chat: author character of another campaign refused (400)', (await say(gm.token, 'as foreign', { authorId: fChar.id })).status === 400);
 check('Chat: author character of this campaign accepted', (await say(gm.token, 'as goblin', { authorId: goblin.id })).status === 200);
+{
+  // Speaking as a character: the GM as anyone, a player only as one of their own.
+  const mine = (await must('POST', '/character', gm.token, { name: 'SvChatHero', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
+  check('Chat: player speaks as their own character', (await say(player.token, 'as me', { authorId: mine.id })).status === 200);
+  check('Chat: player cannot speak as an NPC (403)', (await say(player.token, 'as goblin', { authorId: goblin.id })).status === 403);
+  check("Chat: player cannot speak as another player's character (403)", (await say(player2.token, 'as hero', { authorId: mine.id })).status === 403);
+  check('Chat: GM speaks as a player character', (await say(gm.token, 'gm as hero', { authorId: mine.id })).status === 200);
+}
 const WHISPER = 'WHISPER-' + run;
 const whisper = await say(player.token, WHISPER, { targetUserId: gm.user.id });
 check('Chat: whisper to the GM', whisper.status === 200 && whisper.data.dto.targetUserId === gm.user.id);

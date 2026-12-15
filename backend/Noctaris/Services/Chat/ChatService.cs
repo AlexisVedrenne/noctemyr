@@ -86,6 +86,14 @@ namespace Noctaris.Services.ChatService
             if (dto.AuthorId is Guid authorId && !await _characters.ExistsInCampaignAsync(authorId, dto.CampaignId))
                 throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
+            // Speaking as a character: the GM as anyone, a player only as one of their own.
+            if (dto.AuthorId is Guid speakerId && !await _access.IsGameMasterAsync(dto.CampaignId, userId))
+            {
+                var speaker = await _characters.FetchCharacterByIdAsync(speakerId);
+                if (speaker?.Owner?.Id != userId)
+                    throw new AppException("Vous ne pouvez pas parler au nom de ce personnage.", 403);
+            }
+
             var secretPrefixes = new[] { "/sr ", "/sr" };
             var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));
             var isDiceRoll = isSecretRoll || _dice.IsDiceRoll(dto.Content);
@@ -107,6 +115,8 @@ namespace Noctaris.Services.ChatService
                 }
                 if (string.IsNullOrWhiteSpace(formula))
                     throw new AppException("Formule manquante pour le jet secret.", 400);
+                // Label "[Stealth]": kept on the result (roller and GMs), never on the others' notice.
+                var secretLabel = System.Text.RegularExpressions.Regex.Match(formula, @"\[(.+?)\]\s*$");
                 try
                 {
                     var roll = _dice.Roll(formula);
@@ -122,6 +132,7 @@ namespace Noctaris.Services.ChatService
                         DiceFormula = roll.Formula,
                         DiceTotal = roll.Total,
                         DiceDetails = roll.DetailsJson,
+                        DiceLabel = secretLabel.Success ? secretLabel.Groups[1].Value : null,
                         IsShow = true,
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow,

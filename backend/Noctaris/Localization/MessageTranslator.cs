@@ -221,6 +221,7 @@ namespace Noctaris.Localization
             ["Participant introuvable."] = "Participant not found.",
             ["Personnage créé."] = "Character created.",
             ["Personnage introuvable dans cette campagne."] = "Character not found in this campaign.",
+            ["Vous ne pouvez pas parler au nom de ce personnage."] = "You cannot speak as this character.",
             ["Personnage introuvable."] = "Character not found.",
             ["Personnage mis à jour."] = "Character updated.",
             ["Personnage supprimé."] = "Character deleted.",
