@@ -285,10 +285,11 @@
             :inCombat="combatStore.hasActiveSession"
             :diceOff="!isMJ && !canRollDice()"
             @openSheet="(tab) => { sheetStartTab = tab; sheetPanelOpen = true; }"
-            @openConditions="(pos) => { if (selectedToken) radialMenu = { token: selectedToken, position: pos }; }"
+            @openConditions="(pos) => { if (selectedToken) radialMenu = { token: selectedToken, position: pos, conditionsOnly: true }; }"
             @openWardrobe="(pos) => { if (selectedToken) onOpenWardrobe(selectedToken.id, pos); }"
             @openCombat="activePanel = 'combat'"
             @remove="() => { if (selectedToken) void handleDelete(selectedToken.id); }"
+            @configure="() => { if (selectedToken) onConfigureToken(selectedToken.id); }"
           />
         </div>
         <div class="sg-mapctl sg-surface" role="group" :aria-label="t('game.zoom.label')">
@@ -347,12 +348,17 @@
       :isMJ="isMJ"
       :currentUserId="currentUserId"
       :definitions="conditionStore.definitions"
+      :label="tokenLabel(radialMenu.token, tokens)"
+      :inCombat="combatStore.hasActiveSession"
+      :conditionsOnly="!!radialMenu.conditionsOnly"
       @close="radialMenu.token = null"
       @addCondition="onAddCondition"
       @removeCondition="onRemoveCondition"
       @deleteToken="onRadialDeleteToken"
       @openSheet="onRadialOpenSheet"
       @openWardrobe="onOpenWardrobe"
+      @openCombat="() => { activePanel = 'combat'; }"
+      @configure="onConfigureToken"
     />
 
     <WardrobePanel
@@ -489,6 +495,8 @@ import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import PortalLayer from 'src/components/game/PortalLayer.vue';
 import TokenRadialMenu from 'src/components/game/TokenRadialMenu.vue';
+import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
+import { tokenLabel } from 'src/utils/tokenLabel';
 import WardrobePanel from 'src/components/game/WardrobePanel.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
@@ -870,7 +878,8 @@ function openPanel(p: Exclude<Panel, null>) {
 function closePanel() { activePanel.value = null; }
 
 // Radial menu
-const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: number } }>({
+// conditionsOnly: the token bar's "States" opens the list alone, without the ring of actions.
+const radialMenu = ref<{ token: TokenDto | null; position: { x: number; y: number }; conditionsOnly?: boolean }>({
   token: null,
   position: { x: 0, y: 0 },
 });
@@ -893,10 +902,18 @@ async function onRadialDeleteToken(tokenId: string) {
   radialMenu.value.token = null;
   await handleDelete(tokenId);
 }
-function onRadialOpenSheet(tokenId: string) {
+function onRadialOpenSheet(tokenId: string, tab: 'sheet' | 'inventory' = 'sheet') {
   radialMenu.value.token = null;
   handleSelect(tokenId);
+  sheetStartTab.value = tab;
   sheetPanelOpen.value = true;
+}
+/** GM: the settings of the token's character (radial menu, token bar). */
+function onConfigureToken(tokenId: string) {
+  const token = tokens.value.find((x) => x.id === tokenId);
+  const id = token?.character?.id;
+  const character = id ? characterStore.getCharacters.find((c) => c.id === id) : null;
+  if (character) $q.dialog({ component: CharacterConfigDialog, componentProps: { character } });
 }
 
 // Wardrobe

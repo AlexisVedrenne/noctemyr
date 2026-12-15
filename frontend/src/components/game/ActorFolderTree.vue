@@ -33,6 +33,10 @@
           <q-icon name="mdi-dots-horizontal" size="16px" />
           <q-menu class="sg-pop" anchor="bottom right" self="top right" :offset="[0, 4]">
             <q-list dense style="min-width: 200px">
+              <q-item v-close-popup clickable @click="actions.createCharacter(folder.id)">
+                <q-item-section avatar><q-icon name="mdi-account-plus-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.actorFolderTree.newCharacter') }}</q-item-section>
+              </q-item>
               <q-item v-close-popup clickable @click="actions.openFolderForm(null, folder.id)">
                 <q-item-section avatar><q-icon name="mdi-folder-plus-outline" size="16px" /></q-item-section>
                 <q-item-section>{{ t('game.actorFolderTree.newSubfolder') }}</q-item-section>
@@ -51,6 +55,10 @@
         </button>
         <q-menu context-menu class="sg-pop">
           <q-list dense style="min-width: 200px">
+            <q-item v-close-popup clickable @click="actions.createCharacter(folder.id)">
+              <q-item-section avatar><q-icon name="mdi-account-plus-outline" size="16px" /></q-item-section>
+              <q-item-section>{{ t('game.actorFolderTree.newCharacter') }}</q-item-section>
+            </q-item>
             <q-item v-close-popup clickable @click="actions.openFolderForm(null, folder.id)">
               <q-item-section avatar><q-icon name="mdi-folder-plus-outline" size="16px" /></q-item-section>
               <q-item-section>{{ t('game.actorFolderTree.newSubfolder') }}</q-item-section>
@@ -91,6 +99,8 @@ import ActorRow from 'src/components/game/ActorRow.vue';
 export interface ActorFolderActions {
   openFolderForm: (folder: CharacterFolderDto | null, parentId: string | null) => void;
   onDeleteFolder: (folder: CharacterFolderDto) => void;
+  /** New character created straight into this folder. */
+  createCharacter: (folderId: string | null) => void;
   collapsedFolders: { value: Set<string> };
 }
 

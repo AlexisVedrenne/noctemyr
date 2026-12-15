@@ -103,6 +103,7 @@ const emit = defineEmits<{
   openWardrobe: [position: { x: number; y: number }];
   openCombat: [];
   remove: [];
+  configure: [];
 }>();
 
 const { t } = useI18n();
@@ -159,7 +160,10 @@ const actions = computed(() => {
   if (props.token?.character?.wardrobeFolderId) {
     list.push({ key: 'wardrobe', icon: 'mdi-tshirt-crew-outline', label: t('game.tokenBar.wardrobe'), run: (e) => emit('openWardrobe', anchorOf(e)) });
   }
-  if (props.isMJ) list.push({ key: 'remove', icon: 'mdi-delete-outline', label: t('game.tokenBar.remove'), run: () => emit('remove') });
+  if (props.isMJ) {
+    list.push({ key: 'configure', icon: 'mdi-cog-outline', label: t('game.tokenBar.configure'), run: () => emit('configure') });
+    list.push({ key: 'remove', icon: 'mdi-delete-outline', label: t('game.tokenBar.remove'), run: () => emit('remove') });
+  }
   return list;
 });
 

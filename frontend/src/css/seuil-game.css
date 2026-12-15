@@ -256,3 +256,8 @@ html.reduce-motion .chat-toasts-container * {
 }
 /* Qui parle : anneau fixe au lieu de pulser */
 html.reduce-motion .seuil-game .sg-hud .member-ring { animation: none !important; opacity: 0.8; transform: none; }
+
+/* Wide windows of the game (character settings, token stamp): Quasar caps a dialog at 560 px.
+   (.seuil-dialog--wide never got wider than that either.) */
+.q-dialog__inner--minimized > .char-config,
+.q-dialog__inner--minimized > .stamp-dialog { max-width: 94vw; }

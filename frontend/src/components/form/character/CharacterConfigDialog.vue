@@ -1,45 +1,36 @@
 <template>
-  <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <div class="char-config-dialog">
-      <div class="header-bar" />
-
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-account-cog" size="16px" />
+  <q-dialog ref="dialogRef" persistent maximized-mobile @hide="onDialogHide">
+    <div class="seuil-dialog char-config" role="dialog" :aria-labelledby="titleId">
+      <!-- Who: portrait (click = change it), name, player and type, as they are being edited -->
+      <header class="seuil-dialog-head cc-head">
+        <button type="button" class="cc-head-portrait" :style="{ '--c': ownerColor }" :aria-label="t('character.configDialog.changePortrait')" @click="openPicker('portrait')">
+          <img v-if="form.mediaFileId" :src="mediaUrl(form.mediaFileId, true)" alt="" />
+          <q-icon v-else name="mdi-account-outline" size="26px" />
+        </button>
+        <div class="head-text">
+          <h2 :id="titleId" class="seuil-dialog-title">{{ form.name.trim() || t('character.configDialog.title') }}</h2>
+          <p class="seuil-dialog-sub">{{ t('character.configDialog.title') }} · {{ subtitle }}</p>
         </div>
-        <div class="header-title">{{ t('character.configDialog.title') }}</div>
-        <q-btn
-          flat round dense
-          icon="mdi-book-open-page-variant-outline"
-          color="primary"
-          size="sm"
-          :aria-label="t('character.configDialog.tooltipOpenSheet')"
-          @click="sheetOpen = true"
-        >
-          <q-tooltip>{{ t('character.configDialog.tooltipOpenSheet') }}</q-tooltip>
+        <q-btn flat dense no-caps icon="mdi-book-open-page-variant-outline" :label="t('character.configDialog.openSheet')" class="cc-head-sheet" @click="sheetOpen = true">
+          <q-tooltip class="sg-pop">{{ t('character.configDialog.tooltipOpenSheet') }}</q-tooltip>
         </q-btn>
-        <q-btn flat round dense icon="mdi-close" color="grey-5" size="sm" :aria-label="t('common.close')" @click="onDialogCancel" />
-      </div>
+        <q-btn flat round dense icon="mdi-close" class="head-close" :aria-label="t('common.close')" @click="onDialogCancel" />
+      </header>
 
-      <div class="dialog-body">
-        <q-tabs
-          v-model="tab"
-          inline-label
-          dense
-          align="left"
-          active-color="primary"
-          indicator-color="primary"
-          class="char-tabs"
-        >
-          <q-tab no-caps name="general" icon="mdi-tune" :label="t('character.configDialog.tabs.general')" />
-          <q-tab no-caps name="apparence" icon="mdi-image-outline" :label="t('character.configDialog.tabs.appearance')" />
-          <q-tab no-caps name="vision" icon="mdi-eye-outline" :label="t('character.configDialog.tabs.vision')" />
-          <q-tab no-caps name="lumiere" icon="mdi-lightbulb-outline" :label="t('character.configDialog.tabs.light')" />
-        </q-tabs>
-        <div class="tabs-separator" />
+      <q-tabs v-model="tab" align="left" inline-label no-caps outside-arrows mobile-arrows class="cc-tabs">
+        <q-tab name="general" icon="mdi-tune-variant" :label="t('character.configDialog.tabs.general')" />
+        <q-tab name="apparence" icon="mdi-image-outline" :label="t('character.configDialog.tabs.appearance')" />
+        <q-tab name="vision" icon="mdi-eye-outline" :label="t('character.configDialog.tabs.vision')">
+          <span v-if="form.visionEnabled" class="cc-on" :aria-label="t('character.configDialog.tabOn')" />
+        </q-tab>
+        <q-tab name="lumiere" icon="mdi-lightbulb-outline" :label="t('character.configDialog.tabs.light')">
+          <span v-if="form.lightEnabled" class="cc-on" :aria-label="t('character.configDialog.tabOn')" />
+        </q-tab>
+      </q-tabs>
 
-        <q-tab-panels v-model="tab" animated class="char-panels">
-          <q-tab-panel name="general" class="panel-content">
+      <div class="cc-panels">
+        <q-tab-panels v-model="tab" animated>
+          <q-tab-panel name="general">
             <CharacterGeneralTab
               v-model:form="form"
               :shared="sharedInfo"
@@ -48,31 +39,30 @@
               @toggle-sync="onToggleSync"
             />
           </q-tab-panel>
-          <q-tab-panel name="apparence" class="panel-content">
+          <q-tab-panel name="apparence">
             <CharacterAppearanceTab v-model:form="form" :media-folders="folders" @pick-token="openPicker('token')" @stamp-token="stampOpen = true" />
           </q-tab-panel>
-          <q-tab-panel name="vision" class="panel-content">
+          <q-tab-panel name="vision">
             <CharacterVisionTab v-model:form="form" />
           </q-tab-panel>
-          <q-tab-panel name="lumiere" class="panel-content">
+          <q-tab-panel name="lumiere">
             <CharacterLightTab v-model:form="form" />
           </q-tab-panel>
         </q-tab-panels>
       </div>
 
-      <div v-if="error" class="dialog-error" role="alert">
-        <q-icon name="mdi-alert-circle-outline" size="16px" />
-        <span>{{ error }}</span>
-      </div>
-
-      <div class="dialog-footer">
-        <button class="btn-cancel" :disabled="loading" @click="onDialogCancel">{{ t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <div v-if="error" class="dialog-error cc-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
+        </div>
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" :disable="loading" @click="onDialogCancel" />
         <q-btn
           unelevated no-caps
           icon="mdi-content-save-outline"
           :label="t('character.configDialog.saveBtn')"
           :loading="loading"
-          class="btn-submit"
+          class="seuil-dialog-ok"
           @click="submit"
         />
       </div>
@@ -129,10 +119,11 @@ import TokenStampDialog from './config/TokenStampDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
 import session from 'src/plugin/localStorage';
-import dialog from 'src/plugin/dialog';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
-import { formFromCharacter, payloadFromForm, type CharacterConfigTab } from './config/characterConfigForm';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { formFromCharacter, payloadFromForm, NO_OWNER, type CharacterConfigTab } from './config/characterConfigForm';
 import CharacterGeneralTab from './config/CharacterGeneralTab.vue';
 import CharacterAppearanceTab from './config/CharacterAppearanceTab.vue';
 import CharacterVisionTab from './config/CharacterVisionTab.vue';
@@ -140,7 +131,7 @@ import CharacterLightTab from './config/CharacterLightTab.vue';
 
 const { t } = useI18n();
 
-const props = defineProps<{ character: CharacterDto }>();
+const props = defineProps<{ character: CharacterDto; initialTab?: CharacterConfigTab }>();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
@@ -148,16 +139,27 @@ const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
 const inventoryStore = InventoryStore();
+const { confirm, open: confirming } = useSeuilConfirm();
 
-const tab = ref<CharacterConfigTab>('general');
+const titleId = `char-config-${Math.random().toString(36).slice(2, 8)}`;
+const tab = ref<CharacterConfigTab>(props.initialTab ?? 'general');
 const form = ref(formFromCharacter(props.character));
 const loading = ref(false);
 const error = ref('');
 
 const sheetOpen = ref(false);
-// True while the "sync the sheets" confirmation is open (it keeps Escape for itself).
-const confirming = ref(false);
 const isMJ = computed(() => campaignStore.myRole === 'Owner' || campaignStore.myRole === 'GameMaster');
+
+// Head: the player chosen in the form (its colour rings the portrait) and the type.
+interface Member { id: string; pseudo?: string | null; color?: string | null }
+const owner = computed(() => {
+  const id = form.value.ownerId;
+  if (!id || id === NO_OWNER) return null;
+  return ((campaignStore.currentPlayers ?? []) as Member[]).find((p) => p.id === id) ?? null;
+});
+const ownerColor = computed(() => owner.value?.color || 'var(--sd-gold-line)');
+const subtitle = computed(() => owner.value?.pseudo || (form.value.ownerId ? props.character.owner?.pseudo : null) || t('character.noOwner'));
+
 // ── Shared across the campaigns of the world ──
 const otherCampaigns = computed(() =>
   (props.character.campaigns ?? []).filter((c) => c.id !== campaignStore.currentCampaignId).map((c) => c.name),
@@ -175,21 +177,18 @@ const sharedInfo = computed(() => (otherCampaigns.value.length
  * Off: this campaign keeps its own copy (sheet, inventory, look, vision, light), nothing is lost.
  * Back on: that copy is dropped, so it asks first. The form then shows the version now used.
  */
-function onToggleSync(value: boolean) {
+async function onToggleSync(value: boolean) {
   if (value) {
-    confirming.value = true;
-    dialog.showDialog(
-      t('character.configDialog.shared.resyncTitle'),
-      t('character.configDialog.shared.resyncMsg'),
-      t('character.configDialog.shared.resyncOk'),
-      () => { confirming.value = false; void applySync(true); },
-      undefined,
-      t('common.cancel'),
-      () => { confirming.value = false; },
-    );
-    return;
+    const ok = await confirm({
+      title: t('character.configDialog.shared.resyncTitle'),
+      message: t('character.configDialog.shared.resyncMsg'),
+      confirmLabel: t('character.configDialog.shared.resyncOk'),
+      danger: true,
+      icon: 'mdi-link-variant',
+    });
+    if (!ok) return;
   }
-  void applySync(false);
+  await applySync(value);
 }
 async function applySync(value: boolean) {
   const campaignId = campaignStore.currentCampaignId;
@@ -256,30 +255,27 @@ async function submit() {
     error.value = t('character.configDialog.general.nameRequired');
     return;
   }
-  // Non lié → lié : les fiches propres des tokens vont être écrasées par celle du perso ;
-  // les inventaires propres des tokens rejoignent celui du perso.
-  const relinkingSheet = form.value.tokensShareSheet && props.character.tokensShareSheet === false;
-  const relinkingInventory = form.value.tokensShareInventory && props.character.tokensShareInventory === false;
-  const steps = [
-    ...(relinkingSheet ? [['shareSheetConfirmTitle', 'shareSheetConfirmMsg', 'shareSheetConfirmOk']] : []),
-    ...(relinkingInventory ? [['shareInventoryConfirmTitle', 'shareInventoryConfirmMsg', 'shareInventoryConfirmOk']] : []),
-  ];
-  const ask = (i: number) => {
-    const step = steps[i];
-    if (!step) { confirming.value = false; void save(); return; }
-    const [title, msg, ok] = step as [string, string, string];
-    confirming.value = true;
-    dialog.showDialog(
-      t(`character.configDialog.general.${title}`),
-      t(`character.configDialog.general.${msg}`),
-      t(`character.configDialog.general.${ok}`),
-      () => ask(i + 1),
-      undefined,
-      t('common.cancel'),
-      () => { confirming.value = false; },
-    );
-  };
-  if (steps.length) { ask(0); return; }
+  // Not shared -> shared: the tokens' own sheets are replaced by the character's;
+  // the tokens' own inventories join the character's.
+  if (form.value.tokensShareSheet && props.character.tokensShareSheet === false) {
+    const ok = await confirm({
+      title: t('character.configDialog.general.shareSheetConfirmTitle'),
+      message: t('character.configDialog.general.shareSheetConfirmMsg'),
+      confirmLabel: t('character.configDialog.general.shareSheetConfirmOk'),
+      danger: true,
+      icon: 'mdi-card-account-details-outline',
+    });
+    if (!ok) return;
+  }
+  if (form.value.tokensShareInventory && props.character.tokensShareInventory === false) {
+    const ok = await confirm({
+      title: t('character.configDialog.general.shareInventoryConfirmTitle'),
+      message: t('character.configDialog.general.shareInventoryConfirmMsg'),
+      confirmLabel: t('character.configDialog.general.shareInventoryConfirmOk'),
+      icon: 'mdi-bag-personal-outline',
+    });
+    if (!ok) return;
+  }
   await save();
 }
 
@@ -305,159 +301,44 @@ async function save() {
 </script>
 
 <style scoped lang="scss">
-.char-config-dialog {
-  width: 600px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+/* The window look is .seuil-dialog (seuil.css), the same in the game. */
+.char-config { width: 640px; height: min(820px, 90vh); }
+.cc-head { align-items: center; padding-left: 20px; }
+.cc-head-portrait {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
   overflow: hidden;
-  color: #eef2ff;
-}
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366f1 0%, #a78bfa 55%, #f59e0b 100%);
-  flex-shrink: 0;
-}
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #a78bfa;
-}
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #eef2ff;
-}
-.dialog-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.1);
-  flex-shrink: 0;
-}
-
-// Tabs
-.char-tabs {
-  background: transparent;
-  flex-shrink: 0;
-  padding: 0 8px;
-
-  :deep(.q-tab) {
-    color: rgba(165, 180, 252, 0.5);
-    font-size: 13px;
-  }
-  :deep(.q-tab--active) {
-    color: #818cf8;
-  }
-  :deep(.q-tab__indicator) {
-    height: 2px;
-  }
-}
-.tabs-separator {
-  height: 1px;
-  background: rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-.char-panels {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  background: transparent;
-
-  :deep(.q-tab-panel) {
-    background: transparent;
-  }
-}
-
-// Panel layout
-.panel-content {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-// Footer buttons
-.btn-cancel {
-  background: none;
-  border: none;
+  display: grid;
+  place-items: center;
+  background: var(--sd-night-0);
+  border: 2px solid var(--c);
+  box-shadow: 0 0 0 3px var(--sd-night-1);
+  color: var(--sd-ink-muted);
   cursor: pointer;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-  font-family: 'Inter', sans-serif;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.9);
-    background: rgba(255, 255, 255, 0.05);
-  }
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 3px; }
 }
-.btn-submit {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4) !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
+.cc-head-sheet { color: var(--sd-gold) !important; }
+.cc-tabs { padding: 0 8px; flex-shrink: 0; }
+.cc-tabs :deep(.q-tab) { padding: 0 12px; }
+.cc-tabs :deep(.q-tab__icon) { font-size: 18px; }
+/* "On" dot on the Vision / Light tabs. */
+.cc-on {
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--sd-gold);
 }
-.dialog-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 20px 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-  flex-shrink: 0;
+.cc-panels { flex: 1; min-height: 0; overflow-y: auto; }
+.cc-panels :deep(.q-tab-panel) { padding: 0; background: transparent; }
+.cc-error { flex: 1 1 100%; }
+
+@media (max-width: 600px) {
+  .char-config { height: 100vh; }
+  .cc-head-sheet :deep(.q-btn__content .block) { display: none; }
 }
 </style>

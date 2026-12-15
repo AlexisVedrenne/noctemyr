@@ -1,95 +1,90 @@
 <template>
-  <div>
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.enabledLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.enabledDesc') }}</div>
-      <q-toggle v-model="form.lightEnabled" :aria-label="t('character.configDialog.light.enabledLabel')" dark color="primary" class="q-mt-sm" />
-    </div>
+  <div class="cc-tab">
+    <section class="cc-section" aria-labelledby="cc-light">
+      <div class="cc-switch">
+        <div class="cc-switch-text">
+          <h3 id="cc-light" class="cc-section-title"><q-icon name="mdi-lightbulb-outline" size="18px" />{{ t('character.configDialog.light.enabledLabel') }}</h3>
+          <span class="cc-hint">{{ t('character.configDialog.light.enabledDesc') }}</span>
+        </div>
+        <q-toggle v-model="form.lightEnabled" :aria-label="t('character.configDialog.light.enabledLabel')" dark color="primary" />
+      </div>
+    </section>
 
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.rangeLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.rangeDesc') }}</div>
-      <q-input
-        v-model.number="form.lightRangeMeters" :aria-label="t('character.configDialog.light.rangeLabel')"
-        type="number" outlined dense dark color="primary"
-        class="dialog-input q-mt-sm"
-        :rules="[(v) => v >= 0 || '≥ 0']"
-      />
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.attenuationLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.attenuationDesc') }}</div>
-      <q-input
-        v-model.number="form.lightAttenuationMeters" :aria-label="t('character.configDialog.light.attenuationLabel')"
-        type="number" outlined dense dark color="primary"
-        class="dialog-input q-mt-sm"
-        :rules="[(v) => v >= 0 || '≥ 0']"
-      />
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.angleLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.angleDesc') }}</div>
-      <q-input
-        v-model.number="form.lightAngleDeg" :aria-label="t('character.configDialog.light.angleLabel')"
-        type="number" outlined dense dark color="primary"
-        class="dialog-input q-mt-sm"
-        :rules="[(v) => (v >= 0 && v <= 360) || '0–360']"
-      />
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.colorLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.colorDesc') }}</div>
-      <q-input
-        filled readonly
-        v-model="form.lightColorHex"
-        dark color="primary"
-        :label="t('character.configDialog.light.colorInput')"
-        class="dialog-input q-mt-sm"
-      >
-        <template #prepend>
-          <div class="color-swatch" :style="{ backgroundColor: form.lightColorHex }" />
-        </template>
-        <template #append>
-          <q-icon name="mdi-eyedropper" class="cursor-pointer" color="primary">
-            <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-              <q-color v-model="form.lightColorHex" format-model="hex" no-header />
-            </q-popup-proxy>
-          </q-icon>
-        </template>
-      </q-input>
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.intensityLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.intensityDesc') }}</div>
-      <q-slider v-model.number="form.lightIntensity" :aria-label="t('character.configDialog.light.intensityLabel')" :min="0" :max="1" :step="0.05" color="primary" dark class="q-mt-sm" />
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.animationLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.animationDesc') }}</div>
-      <q-select
-        v-model="form.lightAnimation" :aria-label="t('character.configDialog.light.animationLabel')"
-        :options="animationOptions"
-        emit-value map-options
-        outlined dense dark color="primary"
-        class="dialog-input q-mt-sm"
-      />
-    </div>
-
-    <div class="field-group">
-      <div class="field-label">{{ t('character.configDialog.light.visibilityLabel') }}</div>
-      <div class="field-desc">{{ t('character.configDialog.light.visibilityDesc') }}</div>
-      <q-input
-        v-model.number="form.lightVisibilityRange" :aria-label="t('character.configDialog.light.visibilityLabel')"
-        type="number" outlined dense dark color="primary"
-        class="dialog-input q-mt-sm"
-        :min="0" :step="1"
-      />
-    </div>
+    <!-- Kept visible when the light is off (greyed), so the values are not lost from sight -->
+    <section class="cc-section" :class="{ 'cc-off': off }">
+      <div class="cc-row">
+        <div class="cc-fields">
+          <q-input
+            v-model.number="form.lightRangeMeters" :label="t('character.configDialog.light.rangeLabel')" :disable="off"
+            type="number" :min="0" outlined dense dark color="primary"
+            :rules="[(v) => v >= 0 || '≥ 0']" hide-bottom-space
+          />
+          <p class="cc-hint">{{ t('character.configDialog.light.rangeDesc') }}</p>
+        </div>
+        <div class="cc-fields">
+          <q-input
+            v-model.number="form.lightAttenuationMeters" :label="t('character.configDialog.light.attenuationLabel')" :disable="off"
+            type="number" :min="0" outlined dense dark color="primary"
+            :rules="[(v) => v >= 0 || '≥ 0']" hide-bottom-space
+          />
+          <p class="cc-hint">{{ t('character.configDialog.light.attenuationDesc') }}</p>
+        </div>
+      </div>
+      <div class="cc-row">
+        <div class="cc-fields">
+          <q-input
+            v-model.number="form.lightAngleDeg" :label="t('character.configDialog.light.angleLabel')" :disable="off"
+            type="number" :min="0" :max="360" outlined dense dark color="primary"
+            :rules="[(v) => (v >= 0 && v <= 360) || '0–360']" hide-bottom-space
+          />
+          <p class="cc-hint">{{ t('character.configDialog.light.angleDesc') }}</p>
+        </div>
+        <div class="cc-fields">
+          <q-input
+            v-model.number="form.lightVisibilityRange" :label="t('character.configDialog.light.visibilityLabel')" :disable="off"
+            type="number" :min="0" :step="1" outlined dense dark color="primary"
+          />
+          <p class="cc-hint">{{ t('character.configDialog.light.visibilityDesc') }}</p>
+        </div>
+      </div>
+      <div class="cc-row">
+        <div class="cc-fields">
+          <q-input
+            v-model="form.lightColorHex" readonly :disable="off"
+            outlined dense dark color="primary"
+            :label="t('character.configDialog.light.colorLabel')"
+          >
+            <template #prepend><span class="cc-swatch" :style="{ backgroundColor: form.lightColorHex }" /></template>
+            <template #append>
+              <q-btn flat round dense icon="mdi-eyedropper" :disable="off" :aria-label="t('character.configDialog.light.colorInput')">
+                <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                  <q-color v-model="form.lightColorHex" format-model="hex" no-header dark />
+                </q-popup-proxy>
+              </q-btn>
+            </template>
+          </q-input>
+          <p class="cc-hint">{{ t('character.configDialog.light.colorDesc') }}</p>
+        </div>
+        <div class="cc-fields">
+          <q-select
+            v-model="form.lightAnimation" :label="t('character.configDialog.light.animationLabel')" :disable="off"
+            :options="animationOptions"
+            emit-value map-options
+            outlined dense dark color="primary"
+            options-dark popup-content-class="sg-pop"
+          />
+          <p class="cc-hint">{{ t('character.configDialog.light.animationDesc') }}</p>
+        </div>
+      </div>
+      <div class="cc-fields">
+        <span class="cc-label">{{ t('character.configDialog.light.intensityLabel') }}</span>
+        <div class="cc-slider">
+          <q-slider v-model.number="form.lightIntensity" :aria-label="t('character.configDialog.light.intensityLabel')" :disable="off" :min="0" :max="1" :step="0.05" color="primary" dark />
+          <q-input v-model.number="form.lightIntensity" :aria-label="t('character.configDialog.light.intensityLabel')" :disable="off" dense outlined dark color="primary" type="number" step="0.05" />
+        </div>
+        <p class="cc-hint">{{ t('character.configDialog.light.intensityDesc') }}</p>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -100,6 +95,7 @@ import type { CharacterConfigForm } from './characterConfigForm';
 
 const form = defineModel<CharacterConfigForm>('form', { required: true });
 const { t } = useI18n();
+const off = computed(() => !form.value.lightEnabled);
 
 const animationOptions = computed(() =>
   (['none', 'torch', 'fire', 'flicker', 'pulse', 'breathe', 'magic', 'strobe', 'emergency'] as const).map((value) => ({

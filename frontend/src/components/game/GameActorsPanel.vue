@@ -28,7 +28,7 @@
         <q-icon name="mdi-account-multiple-plus-outline" size="18px" />
         <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ $t('game.actorsPanel.tooltipAddFromWorld') }}</q-tooltip>
       </button>
-      <button type="button" class="ap-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter">
+      <button type="button" class="ap-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter(null)">
         <q-icon name="mdi-plus" size="16px" />{{ $t('game.actorsPanel.actorBtnLabel') }}
       </button>
     </div>
@@ -127,10 +127,10 @@ import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
-import dialog from 'src/plugin/dialog';
 import { useCollapsedFolders } from 'src/composables/useCollapsedFolders';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
-import CharacterForm from 'src/components/form/character/CharacterForm.vue';
+import CharacterForm, { type CharacterCreated } from 'src/components/form/character/CharacterForm.vue';
+import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ActorRow from 'src/components/game/ActorRow.vue';
 import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
@@ -255,7 +255,7 @@ function onDeleteFolder(folder: CharacterFolderDto) {
   });
 }
 
-provide('actorFolderActions', { openFolderForm, onDeleteFolder, collapsedFolders });
+provide('actorFolderActions', { openFolderForm, onDeleteFolder, collapsedFolders, createCharacter: onCreateCharacter });
 
 /** Adds a character of another campaign of the world (the same one, never a copy). */
 function onAddFromWorld() {
@@ -264,12 +264,20 @@ function onAddFromWorld() {
   $q.dialog({ component: AddWorldCharacterDialog, componentProps: { campaignId } });
 }
 
-function onCreateCharacter() {
-  dialog.showDialogComponent(CharacterForm, async () => {
-    if (campaignStore.currentCampaignId) {
-      await characterStore.fetchAllByCampaign(campaignStore.currentCampaignId);
-    }
-  });
+/** New character (in `folderId` when created from a folder); "Create and configure" opens its settings next. */
+function onCreateCharacter(folderId: string | null) {
+  // The folder (and the ones above it) opens, so the new character is seen.
+  if (folderId) {
+    const next = new Set(collapsedFolders.value);
+    for (let id: string | null | undefined = folderId; id; id = characterStore.getFolders.find((f) => f.id === id)?.parentFolderId) next.delete(id);
+    collapsedFolders.value = next;
+  }
+  $q.dialog({ component: CharacterForm, componentProps: { folderId } })
+    .onOk((created: CharacterCreated) => {
+      if (!created.configure) return;
+      const character = characterStore.getCharacters.find((c) => c.id === created.character.id) ?? created.character;
+      $q.dialog({ component: CharacterConfigDialog, componentProps: { character } });
+    });
 }
 </script>
 

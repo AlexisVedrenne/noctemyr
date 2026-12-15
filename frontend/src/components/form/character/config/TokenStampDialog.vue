@@ -1,26 +1,23 @@
 <template>
-  <q-dialog v-model="open" persistent>
-    <div class="stamp-dialog" role="dialog" :aria-label="t('tokenStamp.title')">
-      <div class="header-bar" />
-      <div class="dialog-header">
-        <div class="header-icon"><q-icon name="mdi-stamper" size="15px" /></div>
-        <div class="header-title">{{ t('tokenStamp.title') }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="t('common.close')" @click="requestClose" />
-      </div>
+  <q-dialog v-model="open" persistent maximized-mobile>
+    <div class="seuil-dialog seuil-dialog--wide stamp-dialog" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead :title="t('tokenStamp.title')" :subtitle="characterName" :title-id="titleId" icon="mdi-stamper" @close="requestClose" />
 
-      <div class="dialog-body">
+      <div class="seuil-dialog-body">
         <!-- Source image -->
-        <div class="field-label">{{ t('tokenStamp.source') }}</div>
-        <div class="source-row">
-          <q-btn no-caps dense unelevated class="btn-source" icon="mdi-account-box-outline"
-            :label="t('tokenStamp.fromPortrait')" :disable="!portraitId || busy" @click="loadMedia(portraitId)" />
-          <q-btn no-caps dense unelevated class="btn-source" icon="mdi-chess-pawn"
-            :label="t('tokenStamp.fromToken')" :disable="!tokenId || busy" @click="loadMedia(tokenId)" />
-          <q-btn no-caps dense unelevated class="btn-source" icon="mdi-image-multiple"
-            :label="t('tokenStamp.fromMedia')" :disable="busy" @click="pickerOpen = true" />
-          <q-btn no-caps dense unelevated class="btn-source" icon="mdi-upload"
-            :label="t('tokenStamp.fromFile')" :disable="busy" @click="fileInput?.click()" />
-          <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden-input" @change="onFile" />
+        <div class="stamp-block">
+          <span class="stamp-label">{{ t('tokenStamp.source') }}</span>
+          <div class="source-row">
+            <q-btn no-caps outline color="primary" icon="mdi-account-box-outline"
+              :label="t('tokenStamp.fromPortrait')" :disable="!portraitId || busy" @click="loadMedia(portraitId)" />
+            <q-btn no-caps outline color="primary" icon="mdi-chess-pawn"
+              :label="t('tokenStamp.fromToken')" :disable="!tokenId || busy" @click="loadMedia(tokenId)" />
+            <q-btn no-caps outline color="primary" icon="mdi-image-multiple"
+              :label="t('tokenStamp.fromMedia')" :disable="busy" @click="pickerOpen = true" />
+            <q-btn no-caps outline color="primary" icon="mdi-upload"
+              :label="t('tokenStamp.fromFile')" :disable="busy" @click="fileInput?.click()" />
+            <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden-input" @change="onFile" />
+          </div>
         </div>
 
         <div class="stamp-main">
@@ -45,20 +42,20 @@
 
           <!-- Settings -->
           <div class="controls">
-            <div class="control">
-              <div class="field-label">{{ t('tokenStamp.zoom') }}</div>
+            <div class="stamp-block">
+              <span class="stamp-label">{{ t('tokenStamp.zoom') }}</span>
               <q-slider v-model="zoom" :min="0.2" :max="5" :step="0.05" color="primary" dark :disable="!image" :aria-label="t('tokenStamp.zoom')" />
             </div>
-            <div class="control">
-              <div class="field-label">{{ t('tokenStamp.rotation') }} · {{ Math.round(rotation) }}°</div>
+            <div class="stamp-block">
+              <span class="stamp-label">{{ t('tokenStamp.rotation') }} · {{ Math.round(rotation) }}°</span>
               <div class="row items-center no-wrap q-gutter-xs">
-                <q-btn flat round dense size="sm" icon="mdi-rotate-left" color="primary" :disable="!image" :aria-label="t('tokenStamp.rotateLeft')" @click="rotateBy(-90)" />
+                <q-btn flat round dense size="sm" icon="mdi-rotate-left" class="stamp-icon-btn" :disable="!image" :aria-label="t('tokenStamp.rotateLeft')" @click="rotateBy(-90)" />
                 <q-slider v-model="rotation" class="col" :min="-180" :max="180" :step="1" color="primary" dark :disable="!image" :aria-label="t('tokenStamp.rotation')" />
-                <q-btn flat round dense size="sm" icon="mdi-rotate-right" color="primary" :disable="!image" :aria-label="t('tokenStamp.rotateRight')" @click="rotateBy(90)" />
+                <q-btn flat round dense size="sm" icon="mdi-rotate-right" class="stamp-icon-btn" :disable="!image" :aria-label="t('tokenStamp.rotateRight')" @click="rotateBy(90)" />
               </div>
             </div>
-            <div class="control">
-              <div class="field-label">{{ t('tokenStamp.frame') }}</div>
+            <div class="stamp-block">
+              <span class="stamp-label">{{ t('tokenStamp.frame') }}</span>
               <div class="frame-row" role="group" :aria-label="t('tokenStamp.frame')">
                 <button
                   v-for="f in FRAMES" :key="f"
@@ -70,33 +67,33 @@
                 >{{ t(`tokenStamp.frames.${f}`) }}</button>
               </div>
             </div>
-            <div v-if="frame !== 'none'" class="control row items-center q-gutter-sm no-wrap">
+            <div v-if="frame !== 'none'" class="stamp-frame-opts">
               <label class="color-field">
-                <span class="field-label">{{ t('tokenStamp.frameColor') }}</span>
+                <span class="stamp-label">{{ t('tokenStamp.frameColor') }}</span>
                 <input v-model="frameColor" type="color" :aria-label="t('tokenStamp.frameColor')" />
               </label>
-              <div class="col">
-                <div class="field-label">{{ t('tokenStamp.thickness') }}</div>
+              <div class="stamp-block stamp-thickness">
+                <span class="stamp-label">{{ t('tokenStamp.thickness') }}</span>
                 <q-slider v-model="thickness" :min="2" :max="40" :step="1" color="primary" dark :aria-label="t('tokenStamp.thickness')" />
               </div>
             </div>
-            <div class="control row items-center q-gutter-sm no-wrap">
-              <q-toggle v-model="withBackground" color="primary" :label="t('tokenStamp.background')" />
+            <div class="row items-center q-gutter-sm no-wrap">
+              <q-toggle v-model="withBackground" color="primary" dark :label="t('tokenStamp.background')" />
               <input v-if="withBackground" v-model="backgroundColor" type="color" :aria-label="t('tokenStamp.backgroundColor')" />
             </div>
-            <div class="field-hint">{{ t('tokenStamp.savedIn', { folder: targetFolderName }) }}</div>
+            <p class="seuil-dialog-hint">{{ t('tokenStamp.savedIn', { folder: targetFolderName }) }}</p>
           </div>
+        </div>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
       </div>
 
-      <div v-if="error" class="dialog-error" role="alert">
-        <q-icon name="mdi-alert-circle-outline" size="16px" />
-        <span>{{ error }}</span>
-      </div>
-
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" :disabled="busy" @click="requestClose">{{ t('common.cancel') }}</button>
-        <q-btn no-caps class="btn-submit" icon="mdi-stamper" :label="t('tokenStamp.create')" :disable="!image || busy" :loading="busy" @click="create" />
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" :disable="busy" @click="requestClose" />
+        <q-btn unelevated no-caps class="seuil-dialog-ok" icon="mdi-stamper" :label="t('tokenStamp.create')" :disable="!image || busy" :loading="busy" @click="create" />
       </div>
     </div>
 
@@ -114,9 +111,10 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from 'src/boot/axios';
-import dialog from 'src/plugin/dialog';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 
@@ -139,6 +137,7 @@ const props = defineProps<{
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ created: [mediaFileId: string]; refresh: [] }>();
 const { t } = useI18n();
+const titleId = `stamp-${Math.random().toString(36).slice(2, 8)}`;
 
 const FRAMES = ['none', 'simple', 'double', 'gold', 'dashed'] as const;
 type Frame = (typeof FRAMES)[number];
@@ -402,98 +401,55 @@ async function create() {
 }
 
 // ── Closing ───────────────────────────────────────────────
-const confirming = ref(false);
+const { confirm, open: confirming } = useSeuilConfirm();
 /** Cancel, the cross or Escape: asks first once an image is being framed. */
-function requestClose() {
-  if (busy.value) return;
+async function requestClose() {
+  if (busy.value || confirming.value) return;
   if (!image.value) { open.value = false; return; }
-  confirming.value = true;
-  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'),
-    () => { confirming.value = false; open.value = false; }, undefined, t('common.cancel'),
-    () => { confirming.value = false; });
+  const ok = await confirm({
+    title: t('common.discardTitle'), message: t('common.discardMsg'), confirmLabel: t('common.discardBtn'), danger: true,
+  });
+  if (ok) open.value = false;
 }
 
-useEscapeToCancel(requestClose, () => confirming.value || pickerOpen.value || !!document.querySelector('.q-menu'));
+useEscapeToCancel(() => { void requestClose(); }, () => confirming.value || pickerOpen.value || !!document.querySelector('.q-menu'));
 </script>
 
 <style scoped lang="scss">
-.stamp-dialog {
-  width: 760px;
-  max-width: 96vw;
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.95);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  color: #EEF2FF;
-  overflow: hidden;
-}
-.header-bar { height: 3px; background: linear-gradient(90deg, #6366F1, #A78BFA, #F59E0B); }
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
-}
-.header-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.18);
-  color: #A5B4FC;
-}
-.header-title { flex: 1; font-size: 15px; font-weight: 600; }
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.field-label {
-  font-size: 11px;
-  font-weight: 600;
+/* The window look is .seuil-dialog (seuil.css), the same in the game. */
+.stamp-dialog { width: 780px; }
+.stamp-block { display: flex; flex-direction: column; gap: 6px; }
+.stamp-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #A5B4FC;
+  color: var(--sd-ink-muted);
 }
-.field-hint { font-size: 12px; color: #C7D2FE; }
-.source-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.btn-source {
-  background: rgba(99, 102, 241, 0.14) !important;
-  color: #C7D2FE !important;
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  border-radius: 8px !important;
-  font-size: 12px;
-}
+.source-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .hidden-input { display: none; }
-.stamp-main { display: flex; gap: 20px; flex-wrap: wrap; }
+.stamp-main { display: flex; gap: 24px; flex-wrap: wrap; }
 .preview-wrap {
   position: relative;
+  flex-shrink: 0;
+  width: 320px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  min-width: 320px;
+  gap: 8px;
 }
 .preview {
-  border-radius: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--sd-line-soft);
   cursor: grab;
   touch-action: none;
   // Checkerboard: shows what stays transparent.
-  background-color: #2a2850;
+  background-color: var(--sd-night-0);
   background-image:
-    linear-gradient(45deg, #36336a 25%, transparent 25%), linear-gradient(-45deg, #36336a 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #36336a 75%), linear-gradient(-45deg, transparent 75%, #36336a 75%);
+    linear-gradient(45deg, #0E1B38 25%, transparent 25%), linear-gradient(-45deg, #0E1B38 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #0E1B38 75%), linear-gradient(-45deg, transparent 75%, #0E1B38 75%);
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 3px; }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 3px; }
   &--empty { cursor: default; }
 }
 .preview-empty {
@@ -502,66 +458,36 @@ useEscapeToCancel(requestClose, () => confirming.value || pickerOpen.value || !!
   left: 0;
   right: 0;
   text-align: center;
-  font-size: 13px;
-  color: #C7D2FE;
+  color: var(--sd-ink-muted);
   pointer-events: none;
 }
-.size-info { font-size: 12px; color: #A5B4FC; }
-.controls { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 12px; }
-.frame-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.size-info { font-size: 0.75rem; line-height: 1.5; text-align: center; color: var(--sd-ink-muted); }
+.controls { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 14px; }
+.stamp-icon-btn { color: var(--sd-gold) !important; }
+.frame-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .frame-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(165, 180, 252, 0.35);
-  background: transparent;
-  color: #C7D2FE;
-  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--sd-line-soft);
+  background: rgba(4, 8, 15, 0.45);
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 0.8125rem;
   cursor: pointer;
-  &--active { background: rgba(99, 102, 241, 0.35); color: #EEF2FF; border-color: #A5B4FC; }
-  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
+  &:hover { border-color: var(--sd-gold-line); }
+  &--active { background: var(--sd-gold); color: #111827; border-color: var(--sd-gold); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 }
-.color-field { display: flex; flex-direction: column; gap: 4px; }
+.stamp-frame-opts { display: flex; align-items: flex-end; gap: 16px; }
+.stamp-thickness { flex: 1; }
+.color-field { display: flex; flex-direction: column; gap: 6px; }
 input[type='color'] {
-  width: 36px;
-  height: 28px;
-  border: 1px solid rgba(165, 180, 252, 0.35);
-  border-radius: 6px;
-  background: transparent;
+  width: 40px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: var(--sd-night-0);
   cursor: pointer;
-}
-.dialog-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 20px 6px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-}
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-}
-.btn-cancel {
-  background: none;
-  border: none;
-  color: #C7D2FE;
-  font-size: 13px;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 8px;
-  &:hover { background: rgba(255, 255, 255, 0.06); }
-}
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1, #8B5CF6) !important;
-  color: #fff !important;
-  border-radius: 10px !important;
 }
 </style>

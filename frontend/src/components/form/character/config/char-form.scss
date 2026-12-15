@@ -1,117 +1,85 @@
-// Shared field layout of the character config tabs (field groups, image pickers, sliders, inputs).
-.field-group {
+// Shared layout of the character config tabs, inside a "Le Seuil" window (.seuil-dialog):
+// the --sd-* tokens and the field look come from seuil.css, the same in the game.
+.cc-tab {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-.field-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(165, 180, 252, 0.85);
-  font-family: 'Inter', sans-serif;
-}
-.field-desc {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.4);
-  font-family: 'Inter', sans-serif;
-  line-height: 1.4;
+  gap: 16px;
+  padding: 20px 24px 24px;
 }
 
-// Image picker
-.image-picker {
+// A card of settings: title, hint, then its fields or switches.
+.cc-section {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 8px;
+  background: rgba(4, 8, 15, 0.35);
+}
+.cc-section-head { display: flex; flex-direction: column; gap: 4px; }
+.cc-section-title {
+  margin: 0;
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px;
-  margin-top: 8px;
-  background: rgba(99, 102, 241, 0.06);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 12px;
+  font-family: var(--sd-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: var(--sd-ink);
+  .q-icon { color: var(--sd-gold); }
 }
-.image-thumb {
-  width: 96px;
-  height: 96px;
-  border-radius: 16px;
-}
-.image-thumb--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px dashed rgba(167, 139, 250, 0.25);
+.cc-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sd-ink-muted);
 }
 
-// Field layouts
-.fields-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
-}
-.fields-row {
-  display: flex;
+// Fields
+.cc-fields { display: flex; flex-direction: column; gap: 12px; }
+.cc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
-
-  .dialog-input {
-    flex: 1;
-  }
 }
-.slider-row {
+.cc-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sd-ink-muted);
+}
+.cc-slider {
+  display: grid;
+  grid-template-columns: 1fr 84px;
+  align-items: center;
+  gap: 16px;
+}
+
+// A switch with its label and what it does; several in a section are split by a thin line.
+.cc-switch {
   display: flex;
   align-items: center;
-  gap: 14px;
-
-  .slider-track {
-    flex: 1;
-  }
-
-  .slider-input {
-    width: 80px;
-    flex-shrink: 0;
-  }
+  justify-content: space-between;
+  gap: 16px;
+  & + & { padding-top: 12px; border-top: 1px solid var(--sd-line-soft); }
 }
-.color-swatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1px solid rgba(167, 139, 250, 0.25);
+.cc-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cc-switch-label { color: var(--sd-ink); }
+
+// A whole section turned off by its main switch (vision, light): shown, greyed
+// (its fields dim themselves when disabled).
+.cc-off .cc-hint, .cc-off .cc-label { opacity: 0.55; }
+
+.cc-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-// Input overrides (dark glass theme)
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.2);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) {
-    color: rgba(165, 180, 252, 0.55);
-    font-family: 'Inter', sans-serif;
-  }
-  :deep(.q-field__native),
-  :deep(.q-field__input) {
-    color: #eef2ff;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-  }
-  :deep(.q-field__native::placeholder) {
-    color: rgba(165, 180, 252, 0.28);
-  }
-  :deep(.q-select__dropdown-icon) {
-    color: rgba(165, 180, 252, 0.45);
-  }
-  :deep(.q-field--error .q-field__bottom) {
-    color: #f87171;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-  }
+@media (max-width: 600px) {
+  .cc-tab { padding: 16px; }
+  .cc-row { grid-template-columns: 1fr; }
 }
