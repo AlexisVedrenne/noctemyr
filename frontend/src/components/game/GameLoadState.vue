@@ -21,7 +21,7 @@
       />
       <q-btn
         v-if="state !== 'noMap'"
-        flat no-caps text-color="indigo-2"
+        flat no-caps text-color="grey-4"
         icon="mdi-arrow-left"
         :label="$t('game.loadState.back')"
         @click="emit('back')"
@@ -89,7 +89,7 @@ const text = computed(() => {
   gap: 10px;
   padding: 24px;
   text-align: center;
-  background: #0c0b16;
+  background: var(--night-0);
 
   // No map yet: under the campaign status screens (preparation, pause, end), which say more.
   &--soft {
@@ -98,20 +98,22 @@ const text = computed(() => {
   }
 
   &__icon {
-    color: #a5b4fc;
+    color: var(--gold);
   }
 
   &__title {
-    font-size: 1.3rem;
-    font-weight: 600;
-    color: #eef2ff;
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: var(--ink);
   }
 
   &__text {
     max-width: 460px;
     font-size: 0.95rem;
     line-height: 1.5;
-    color: #c7d2fe;
+    font-family: var(--font-mono);
+    color: var(--ink-muted);
   }
 
   &__actions {

@@ -137,3 +137,20 @@ html.reduce-motion .seuil-game .sg-hud { transition: none; }
 .seuil-game .sg-bottom-fill > * { pointer-events: auto; }
 .seuil-game .sg-mapctl { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; }
 .seuil-game .sg-zoom-pct { font-family: var(--font-mono); font-size: 0.625rem; color: var(--ink-muted); white-space: nowrap; }
+
+/* --- Haut de la carte : ordre du tour (combat), bandeaux d'état en dessous --- */
+.seuil-game { --sg-banner-top: 12px; }
+.seuil-game.sg-combat { --sg-banner-top: 116px; }
+.seuil-game .sg-top-center {
+  position: absolute;
+  top: var(--sg-gap);
+  left: calc(var(--sg-gap) * 2 + 52px);
+  right: calc(var(--sg-gap) * 2 + 52px);
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.seuil-game.sg-panel-open .sg-top-center { right: calc(var(--sg-gap) * 2 + 52px + 8px + 372px); }
+.seuil-game .sg-top-center > * { pointer-events: auto; }
+.seuil-game .overlay-top-center { top: var(--sg-banner-top); }

@@ -17,9 +17,9 @@
 
   <!-- Preparation overlay (joueurs uniquement) -->
   <div v-if="campaignStatus === 'Preparation' && !isMJ" class="status-overlay">
-    <q-icon name="mdi-castle" size="72px" color="grey-5" />
-    <div class="text-h5 text-grey-4 q-mt-md">{{ $t('game.overlay.preparationTitle') }}</div>
-    <div class="text-body2 text-grey-6 q-mt-sm">{{ $t('game.overlay.preparationSub') }}</div>
+    <q-icon name="mdi-hammer-wrench" size="56px" class="status-icon" />
+    <div class="status-title">{{ $t('game.overlay.preparationTitle') }}</div>
+    <div class="status-sub">{{ $t('game.overlay.preparationSub') }}</div>
   </div>
 
   <!-- Pause overlay (joueurs uniquement) — bloque les interactions sans fond noir -->
@@ -35,8 +35,8 @@
 
   <!-- Ended overlay (joueurs uniquement) -->
   <div v-if="campaignStatus === 'Ended' && !isMJ" class="status-overlay">
-    <q-icon name="mdi-flag-checkered" size="72px" color="grey-5" />
-    <div class="text-h5 text-grey-4 q-mt-md">{{ $t('game.overlay.endedTitle') }}</div>
+    <q-icon name="mdi-flag-checkered" size="56px" class="status-icon" />
+    <div class="status-title">{{ $t('game.overlay.endedTitle') }}</div>
   </div>
 </template>
 
@@ -61,6 +61,7 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
+/* Player screens for a campaign in preparation / ended: the night over the map. */
 .status-overlay {
   position: absolute;
   inset: 0;
@@ -69,31 +70,35 @@ const emit = defineEmits<{
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.65);
+  gap: 12px;
+  background: rgba(4, 8, 15, 0.82);
   pointer-events: all;
+  text-align: center;
 
   &--pause {
     justify-content: flex-start;
-    padding-top: 64px;
+    padding-top: var(--sg-banner-top, 12px);
     background: transparent;
   }
 }
+.status-icon { color: var(--gold); }
+.status-title { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: var(--ink); }
+.status-sub { max-width: 420px; font-family: var(--font-mono); font-size: 0.875rem; color: var(--ink-muted); }
 
 .pause-banner {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(245, 158, 11, 0.6);
-  background: rgba(20, 18, 40, 0.94);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: var(--sg-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 
-  &__icon { color: #fbbf24; }
-  &__title { font-weight: 600; color: #fde68a; }
-  &__sub { font-size: 0.85rem; color: #e5e7eb; }
+  &__icon { color: var(--warn); }
+  &__title { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); }
+  &__sub { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
 }
-
 
 .give-catcher {
   position: absolute;
@@ -102,33 +107,38 @@ const emit = defineEmits<{
   cursor: crosshair;
 }
 
+/* Mode banner (encounter, give): same look as the other HUD banners. */
 .give-banner {
   position: absolute;
-  top: 120px;
+  top: var(--sg-banner-top, 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1300;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(165, 180, 252, 0.45);
-  background: rgba(12, 11, 22, 0.92);
-  color: #C7D2FE;
-  font-size: 0.8rem;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--sg-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   white-space: nowrap;
+  .q-icon { color: var(--gold); }
 }
 
 .give-cancel {
-  border: 1px solid rgba(165, 180, 252, 0.35);
-  border-radius: 999px;
-  background: transparent;
-  color: #EEF2FF;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--night-0);
+  color: var(--ink);
   font: inherit;
-  padding: 2px 10px;
   cursor: pointer;
-  &:hover { background: rgba(99, 102, 241, 0.2); }
-  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
+  &:hover { border-color: var(--gold); }
+  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 }
 </style>

@@ -27,7 +27,7 @@ const visible = computed(() => status.value === 'reconnecting' || status.value =
 <style scoped lang="scss">
 .conn-banner {
   position: absolute;
-  bottom: 16px;
+  top: var(--sg-banner-top, 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1400;
@@ -36,21 +36,22 @@ const visible = computed(() => status.value === 'reconnecting' || status.value =
   gap: 10px;
   max-width: calc(100% - 32px);
   padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(245, 158, 11, 0.6);
-  background: rgba(28, 22, 10, 0.95);
-  color: #fde68a;
-  font-size: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: var(--sg-surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 
   &__icon {
     flex-shrink: 0;
-    color: #fbbf24;
+    color: var(--warn);
   }
 
   &__retry {
-    color: #fde68a;
-    text-decoration: underline;
+    color: var(--gold) !important;
+    font-family: var(--font-display);
   }
 }
 
@@ -62,6 +63,6 @@ const visible = computed(() => status.value === 'reconnecting' || status.value =
 .conn-banner-enter-from,
 .conn-banner-leave-to {
   opacity: 0;
-  transform: translate(-50%, 8px);
+  transform: translate(-50%, -8px);
 }
 </style>

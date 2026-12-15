@@ -146,9 +146,13 @@
           <q-icon name="mdi-cog-outline" size="20px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.settings') }}</q-tooltip>
         </button>
+        <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.shortcuts.title')" @click="emit('shortcuts')">
+          <q-icon name="mdi-keyboard-outline" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.shortcuts.title') }} (?)</q-tooltip>
+        </button>
         <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.hideUi')" @click="emit('toggleUi')">
           <q-icon name="mdi-eye-off-outline" size="20px" />
-          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.hideUi') }}</q-tooltip>
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.hideUi') }} (H)</q-tooltip>
         </button>
       </template>
       <button
@@ -192,6 +196,7 @@ const emit = defineEmits<{
   openSettings: [];
   toggleFullscreen: [];
   toggleUi: [];
+  shortcuts: [];
 }>();
 
 const { t } = useI18n();

@@ -1,5 +1,5 @@
 <template>
-  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden, 'sg-panel-open': !!activePanel }">
+  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden, 'sg-panel-open': !!activePanel, 'sg-combat': combatStore.hasActiveSession }">
     <GameToolbar
       class="sg-hud"
       :campaignName="campaign.currentCampaign?.name ?? ''"
@@ -10,6 +10,7 @@
       :isFullscreen="isFullscreen"
       :dayNightEnabled="dayNightEnabled"
       @toggleUi="uiHidden = !uiHidden"
+      @shortcuts="openShortcuts"
       @back="router.push({ name: 'campaign' })"
       @changeStatus="changeStatus"
       @openPanel="openPanel"
@@ -253,6 +254,11 @@
         </div>
       </div>
 
+      <!-- Top centre: turn order while a combat runs -->
+      <div v-if="loadState === 'ready' && combatStore.hasActiveSession" class="sg-top-center sg-hud">
+        <GameInitiativeStrip :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
+      </div>
+
       <!-- Bottom: party · selected token · map view -->
       <div v-if="loadState === 'ready'" class="sg-bottom sg-hud">
         <GameConnectedPlayersPanel
@@ -466,6 +472,10 @@ import GameToolDock from 'src/components/game/GameToolDock.vue';
 import 'src/css/seuil-game.css';
 import GameSidebar from 'src/components/game/GameSidebar.vue';
 import GameTokenBar from 'src/components/game/GameTokenBar.vue';
+import GameInitiativeStrip from 'src/components/game/GameInitiativeStrip.vue';
+import GameShortcutsDialog from 'src/components/game/GameShortcutsDialog.vue';
+import { useHudShortcuts } from 'src/composables/useHudShortcuts';
+import { useQuasar } from 'quasar';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
@@ -553,6 +563,22 @@ const uiHidden = ref(false);
 // Selected token bar: dice turned off for the players, tab the sheet opens on.
 const { canRollDice } = useCampaignPermissions();
 const sheetStartTab = ref<'sheet' | 'inventory'>('sheet');
+// Turn order: a portrait selects its token and brings it to the centre.
+function focusToken(tokenId: string) {
+  const tok = tokens.value.find((x) => x.id === tokenId);
+  if (!tok) return;
+  handleSelect(tokenId);
+  const g = GRID_SIZE.value;
+  const el = canvasContainerRef.value;
+  const w = (tok.character?.tokenWidthCells ?? 1) * g;
+  const h = (tok.character?.tokenHeightCells ?? 1) * g;
+  smoothCenterOn(tok.positionX + w / 2, tok.positionY + h / 2, el?.clientWidth ?? window.innerWidth, el?.clientHeight ?? window.innerHeight);
+}
+// "?" and the bar's keyboard button: the shortcuts window.
+const $q = useQuasar();
+function openShortcuts() {
+  $q.dialog({ component: GameShortcutsDialog, componentProps: { isMJ: isMJ.value } });
+}
 // "Fit" button of the map view: the whole level in the canvas.
 function fitToView() {
   const el = canvasContainerRef.value;
@@ -1090,6 +1116,25 @@ onBeforeUnmount(() => {
   stopAllAudio();
   playlistStore.clear();
 });
+
+// HUD shortcuts (single keys, ignored while typing): see the "?" window.
+useHudShortcuts(() => isMJ.value, (action) => {
+  switch (action) {
+    case 'hand': onSelectHand(); break;
+    case 'ruler': rulerMode.value = !rulerMode.value; break;
+    case 'draw': drawingMode.value = !drawingMode.value; break;
+    case 'chat': openPanel('chat'); break;
+    case 'actors': openPanel('actors'); break;
+    case 'combat': openPanel('combat'); break;
+    case 'journal': openPanel('journal'); break;
+    case 'maps': openPanel('scenes'); break;
+    case 'encounters': openPanel('encounter'); break;
+    case 'play': prepMode.value = false; break;
+    case 'prep': prepMode.value = true; break;
+    case 'hideUi': uiHidden.value = !uiHidden.value; break;
+    case 'help': openShortcuts(); break;
+  }
+});
 </script>
 
 <style scoped lang="scss">
@@ -1118,21 +1163,24 @@ onBeforeUnmount(() => {
 
 .mode-banner {
   position: absolute;
-  top: 120px;
+  top: var(--sg-banner-top, 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1300;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(165, 180, 252, 0.45);
-  background: rgba(12, 11, 22, 0.9);
-  color: #C7D2FE;
-  font-size: 0.8rem;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--sg-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   pointer-events: none;
   white-space: nowrap;
+  .q-icon { color: var(--gold); }
 }
 
 .spawn-point-marker {

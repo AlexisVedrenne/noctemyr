@@ -188,12 +188,15 @@ function close() {
 .sheet-panel {
   width: 360px;
   max-width: 95vw;
-  height: calc(100vh - 60px);
+  /* Combat side panel: under the HUD bar (52 px), right of the tool dock (12 + 52 + 12 px),
+     above the party frames of the bottom row. */
+  margin: 64px 0 0 76px;
+  height: calc(100vh - 64px - 220px);
   display: flex;
   flex-direction: column;
   background: rgba(13, 9, 30, 0.97);
   border: 1px solid rgba(99, 102, 241, 0.20);
-  border-radius: 0 12px 12px 0;
+  border-radius: 8px;
   overflow: hidden;
   color: #EEF2FF;
 }

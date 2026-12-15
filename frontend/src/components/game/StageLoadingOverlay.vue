@@ -25,7 +25,7 @@ defineProps<{ visible: boolean }>();
   position: absolute;
   inset: 0;
   z-index: 200;
-  background: #0B0A18;
+  background: var(--night-0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -34,6 +34,7 @@ defineProps<{ visible: boolean }>();
 
 /* Atmospheric orbs — matching hero section style from design system */
 .orb {
+  display: none;
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
@@ -75,7 +76,7 @@ defineProps<{ visible: boolean }>();
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgba(99, 102, 241, 0.14);
+  border: 2px solid rgba(253, 200, 0, 0.14);
 }
 
 /* Animated ring — indigo top, violet right, fades out */
@@ -84,8 +85,8 @@ defineProps<{ visible: boolean }>();
   inset: 0;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-top-color: #818CF8;
-  border-right-color: rgba(167, 139, 250, 0.55);
+  border-top-color: #FDC800;
+  border-right-color: rgba(253, 200, 0, 0.45);
   animation: spin 0.9s linear infinite;
 }
 
@@ -94,15 +95,15 @@ defineProps<{ visible: boolean }>();
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.18) 0%, transparent 70%);
+  background: radial-gradient(ellipse, rgba(253, 200, 0, 0.12) 0%, transparent 70%);
   animation: glow-pulse 1.8s ease-in-out infinite;
 }
 
 .loader-label {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 400;
-  color: rgba(165, 180, 252, 0.45);
+  color: var(--ink-muted);
   letter-spacing: 0.02em;
 }
 
