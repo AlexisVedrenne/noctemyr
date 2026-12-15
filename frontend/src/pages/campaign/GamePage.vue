@@ -21,8 +21,9 @@
       <div class="left-dock-group sg-hud">
         <GameToolDock
           :isMJ="isMJ"
-          :isPreparation="campaignStatus === 'Preparation'"
+          :prepMode="buildMode"
           :addingPortal="addingPortal"
+          :placingPin="placingPin"
           :wallMode="wallMode"
           :wallSnapEnabled="wallSnapEnabled"
           :placingLight="placingLight"
@@ -30,7 +31,9 @@
           :rulerMode="rulerMode"
           :drawingMode="drawingMode"
           :selectedWall="selectedWall"
+          @setPrepMode="prepMode = $event"
           @togglePortal="addingPortal = !addingPortal"
+          @startPlacingPin="placingPin = true; closePanel()"
           @setWallMode="setWallMode"
           @toggleWallSnap="toggleWallSnap"
           @toggleLightPlacement="onToggleLightPlacement"
@@ -84,7 +87,7 @@
         :viewerTokens="viewerTokens"
         :fogEnabled="fogConfig.enabled"
         :pins="visiblePins"
-        :isPreparation="campaignStatus === 'Preparation'"
+        :isPreparation="buildMode"
         :pinDragOverride="pinDrag.active ? { pinId: pinDrag.pinId, x: pinDrag.x, y: pinDrag.y } : null"
         :hoveredPinId="hoveredPinId"
         :fogConfig="{
@@ -180,7 +183,7 @@
 
       <!-- Spawn point marker — preparation only -->
       <div
-        v-if="isMJ && map.currentStage && campaignStatus === 'Preparation'"
+        v-if="buildMode && map.currentStage"
         class="spawn-point-marker"
         :class="{ dragging: draggingSpawn }"
         :style="{
@@ -196,7 +199,7 @@
       <PortalLayer
         :portals="visiblePortals"
         :isMJ="isMJ"
-        :isPreparation="campaignStatus === 'Preparation'"
+        :isPreparation="buildMode"
         :pan="pan"
         :scale="scale"
         :addingPortal="addingPortal"
@@ -234,6 +237,7 @@
         :viewerTokens="viewerTokens"
         :isMJ="isMJ"
         :campaignStatus="campaignStatus"
+        :editing="buildMode"
         :pan="pan"
         :scale="scale"
         :gridSize="GRID_SIZE"
@@ -502,6 +506,11 @@ const { campaignStatus, campaignStatusLabel, changeStatus } = useCampaignStatus(
   isMJ: () => isMJ.value,
   isReady: () => loadState.value === 'ready',
 });
+// GM's "prepare" mode (tool dock): building tools, editable portals / pins / spawn point.
+// A campaign in preparation starts in it; the GM can prepare during a session too.
+const prepMode = ref(campaignStatus.value === 'Preparation');
+watch(campaignStatus, (s) => { if (s === 'Preparation') prepMode.value = true; });
+const buildMode = computed(() => isMJ.value && prepMode.value);
 
 // Map dimensions
 const MAP_WIDTH = computed(() => map.mapWidth);
@@ -616,7 +625,8 @@ const {
   () => pan,
   () => scale.value,
   () => isMJ.value,
-  () => campaignStatus.value,
+  // Building: a click on a portal edits it, it does not cross it.
+  () => (buildMode.value ? 'Preparation' : campaignStatus.value),
   () => canvasContainerRef.value,
 );
 
@@ -702,7 +712,7 @@ const {
 );
 
 const radiusPins = computed(() => {
-  if (!isMJ.value || campaignStatus.value !== 'Preparation') return [];
+  if (!buildMode.value) return [];
   return visiblePins.value.filter((p) => p.triggerOnApproach || p.isClickable);
 });
 
@@ -872,13 +882,13 @@ function onCtrlRelease(e: KeyboardEvent) {
   wallSnapTarget.value = null;
 }
 
-// Quitter le mode édition murs si on sort de la préparation
-watch(
-  () => campaignStatus.value,
-  (status) => {
-    if (status !== 'Preparation' && wallMode.value) onWallEscape();
-  },
-);
+// Leaving "prepare": stop drawing walls, placing a portal or a light.
+watch(buildMode, (on) => {
+  if (on) return;
+  if (wallMode.value) onWallEscape();
+  addingPortal.value = false;
+  if (placingLight.value) onToggleLightPlacement();
+});
 
 // Stage lifecycle: loading overlay, stage switch watcher, StageSnapshot handler, auto-selection.
 // Called here, where the stage-switch watcher was, to keep watcher registration order.

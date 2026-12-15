@@ -5,14 +5,14 @@
       v-for="door in doorButtonList"
       :key="'door-' + door.id"
       class="door-btn"
-      :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen, 'door-btn--prep': campaignStatus === 'Preparation' }"
+      :class="{ 'door-btn--locked': door.isDoorLocked, 'door-btn--open': door.isDoorOpen, 'door-btn--prep': editing }"
       :style="{ left: door.sx + 'px', top: door.sy + 'px' }"
       role="button"
       tabindex="0"
       :aria-label="buttonLabel('door', door.isDoorOpen, door.isDoorLocked)"
-      @keydown.enter.prevent="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
-      @click.stop="campaignStatus !== 'Preparation' ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
-      @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? emit('wallDblClick', door.id) : undefined"
+      @keydown.enter.prevent="!editing ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
+      @click.stop="!editing ? onDoorClick(door.id, door.isDoorOpen, door.isDoorLocked) : undefined"
+      @dblclick.stop.prevent="editing ? emit('wallDblClick', door.id) : undefined"
       @contextmenu.stop.prevent="isMJ ? onDoorRightClick(door.id) : undefined"
     >
       <q-icon
@@ -28,14 +28,14 @@
       v-for="win in windowButtonList"
       :key="'window-' + win.id"
       class="door-btn door-btn--window"
-      :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--locked': win.isDoorLocked, 'door-btn--prep': campaignStatus === 'Preparation' }"
+      :class="{ 'door-btn--open': win.isDoorOpen, 'door-btn--locked': win.isDoorLocked, 'door-btn--prep': editing }"
       :style="{ left: win.sx + 'px', top: win.sy + 'px' }"
       role="button"
       tabindex="0"
       :aria-label="buttonLabel('window', win.isDoorOpen, win.isDoorLocked)"
-      @keydown.enter.prevent="campaignStatus !== 'Preparation' ? onWindowClick(win.id, win.isDoorLocked) : undefined"
-      @click.stop="campaignStatus !== 'Preparation' ? onWindowClick(win.id, win.isDoorLocked) : undefined"
-      @dblclick.stop.prevent="isMJ && campaignStatus === 'Preparation' ? emit('wallDblClick', win.id) : undefined"
+      @keydown.enter.prevent="!editing ? onWindowClick(win.id, win.isDoorLocked) : undefined"
+      @click.stop="!editing ? onWindowClick(win.id, win.isDoorLocked) : undefined"
+      @dblclick.stop.prevent="editing ? emit('wallDblClick', win.id) : undefined"
       @contextmenu.stop.prevent="isMJ ? onDoorRightClick(win.id) : undefined"
     >
       <q-icon
@@ -67,6 +67,8 @@ const props = defineProps<{
   viewerTokens: TokenDto[];
   isMJ: boolean;
   campaignStatus: string;
+  /** GM in "prepare": double-click = door sound, a click does not open the door. */
+  editing: boolean;
   pan: { x: number; y: number };
   scale: number;
   gridSize: number;
@@ -92,7 +94,8 @@ function buttonLabel(kind: 'door' | 'window', open: boolean, locked: boolean): s
 }
 
 function buttonTooltip(kind: 'door' | 'window', open: boolean, locked: boolean): string {
-  if (props.campaignStatus === 'Preparation') return t(props.isMJ ? 'game.door.tooltipPrepGm' : 'game.door.tooltipPrep');
+  if (props.editing) return t('game.door.tooltipPrepGm');
+  if (props.campaignStatus === 'Preparation' && !props.isMJ) return t('game.door.tooltipPrep');
   if (locked) return t(kind === 'door' ? 'game.door.tooltipLocked' : 'game.door.tooltipWindowLocked') + (props.isMJ ? ' — ' + t('game.door.rightClickUnlock') : '');
   const action = kind === 'door'
     ? t(open ? 'game.door.tooltipClose' : 'game.door.tooltipOpen')
