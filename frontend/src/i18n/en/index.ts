@@ -1324,8 +1324,11 @@ export default {
       qtyOf: '{name}: {n}',
       giveItem: 'Give “{name}”',
       deleteItemBtn: 'Delete “{name}”',
+      editItem: 'Edit',
+      editItemBtn: 'Edit "{name}"',
       itemDialog: {
         titleAdd: 'Add item',
+        titleEdit: 'Edit the object',
         nameLabel: 'Name *',
         descLabel: 'Description',
         qtyLabel: 'Quantity',
@@ -1337,6 +1340,8 @@ export default {
         qtyQuestion: 'How many to give? (you have {n})',
         qtyLabel: 'Quantity to give',
         giveBtn: 'Pick the token',
+        qtyRange: 'Between 1 and {n}.',
+        hint: 'Then click the token that receives it.',
       },
       deleteItem: {
         title: 'Delete the item',

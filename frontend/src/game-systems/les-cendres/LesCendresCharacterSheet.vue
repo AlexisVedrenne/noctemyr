@@ -426,8 +426,6 @@ const activeTab = ref('statut')
         <q-tabs
           v-model="activeTab"
           dense align="justify"
-          active-color="deep-orange-4"
-          indicator-color="deep-orange-5"
           class="lc-tabs"
         >
           <q-tab name="statut"    icon="mdi-heart-pulse"     no-caps label="Statut" />
@@ -855,18 +853,18 @@ const activeTab = ref('statut')
 <style scoped lang="scss">
 .lc-sheet {
   padding: 12px;
-  color: #e0e0e0;
-  font-family: inherit;
+  color: var(--sh-ink);
+  font-family: var(--sh-font);
 }
 
 .section { margin-bottom: 16px; }
 
 .section-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #9e9e9e;
+  font-family: var(--sh-title-font);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--sh-ink);
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -892,7 +890,7 @@ const activeTab = ref('statut')
 
 .res-label {
   font-size: 11px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
   min-width: 36px;
   text-align: right;
 }
@@ -909,7 +907,7 @@ const activeTab = ref('statut')
 }
 
 .resource-name { flex: 1; font-weight: 500; }
-.resource-value { font-weight: 600; font-size: 13px; color: #bdbdbd; }
+.resource-value { font-weight: 600; font-size: 13px; color: var(--sh-ink); }
 
 .resource-controls {
   display: flex;
@@ -940,7 +938,7 @@ const activeTab = ref('statut')
 }
 
 .surv-name { flex: 1; font-weight: 500; }
-.surv-value { font-size: 12px; color: #9e9e9e; }
+.surv-value { font-size: 12px; color: var(--sh-ink-muted); }
 
 .surv-pips {
   display: flex;
@@ -975,17 +973,17 @@ const activeTab = ref('statut')
 }
 
 .gauge-name { flex: 1; font-weight: 500; }
-.gauge-value { font-size: 12px; color: #9e9e9e; }
+.gauge-value { font-size: 12px; color: var(--sh-ink-muted); }
 
 .gauge-badge {
-  font-size: 9px;
+  font-size: 11px;
   border-radius: 8px;
   padding: 2px 6px;
 }
 
 .gauge-next {
-  font-size: 10px;
-  color: #616161;
+  font-size: 11px;
+  color: var(--sh-ink-faint);
   font-style: italic;
 }
 
@@ -996,13 +994,13 @@ const activeTab = ref('statut')
 .rest-btn {
   flex: 1;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   font-size: 12px;
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
-.pool-badge { font-size: 10px; }
+.pool-badge { font-family: var(--sh-font); font-size: 11px; }
 
 .pool-edit-row {
   display: flex;
@@ -1011,14 +1009,14 @@ const activeTab = ref('statut')
   margin-left: auto;
 }
 
-.pool-edit-label { font-size: 10px; color: #616161; margin-right: 2px; }
+.pool-edit-label { font-size: 11px; color: var(--sh-ink-faint); margin-right: 2px; }
 
 .pool-edit-val {
   font-size: 12px;
   font-weight: 700;
   min-width: 18px;
   text-align: center;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
 }
 
 .stats-grid {
@@ -1033,7 +1031,7 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   transition: background 0.15s;
 
   &:hover { background: rgba(255,87,34,0.1); }
@@ -1050,7 +1048,7 @@ const activeTab = ref('statut')
 }
 
 .stat-name { font-size: 13px; font-weight: 600; }
-.stat-formula { font-size: 10px; color: #757575; }
+.stat-formula { font-size: 11px; color: var(--sh-ink-faint); }
 
 .stat-right {
   display: flex;
@@ -1067,7 +1065,7 @@ const activeTab = ref('statut')
 
   &.positive { color: #ef9a9a; }
   &.negative { color: #78909c; }
-  &.zero     { color: #757575; }
+  &.zero     { color: var(--sh-ink-faint); }
 }
 
 .defense-row {
@@ -1083,7 +1081,7 @@ const activeTab = ref('statut')
 
 .defense-label { flex: 1; color: #90caf9; font-weight: 500; }
 .defense-value { font-size: 16px; font-weight: 700; color: #90caf9; }
-.defense-formula { font-size: 10px; color: #616161; }
+.defense-formula { font-size: 11px; color: var(--sh-ink-faint); }
 
 // ── Armure ────────────────────────────────────────────────────────────────────
 
@@ -1093,10 +1091,10 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 6px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
 }
 
-.armor-label { flex: 1; font-size: 13px; color: #9e9e9e; }
+.armor-label { flex: 1; font-size: 13px; color: var(--sh-ink-muted); }
 
 .armor-val {
   font-size: 15px;
@@ -1114,7 +1112,7 @@ const activeTab = ref('statut')
   gap: 6px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.03);
+  background: var(--sh-surface);
   margin-bottom: 4px;
   transition: background 0.15s;
 
@@ -1142,7 +1140,7 @@ const activeTab = ref('statut')
 
 .ammo-val {
   font-size: 11px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
   min-width: 28px;
   text-align: center;
 }
@@ -1191,13 +1189,13 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 6px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   font-size: 13px;
 }
 
-.charge-label { flex: 1; color: #9e9e9e; }
+.charge-label { flex: 1; color: var(--sh-ink-muted); }
 .charge-val   { font-weight: 700; color: #90caf9; }
-.charge-formula { font-size: 10px; color: #616161; }
+.charge-formula { font-size: 11px; color: var(--sh-ink-faint); }
 
 // ── Ingrédients ───────────────────────────────────────────────────────────────
 
@@ -1213,10 +1211,10 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.03);
+  background: var(--sh-surface);
 }
 
-.ing-name { flex: 1; font-size: 12px; color: #9e9e9e; }
+.ing-name { flex: 1; font-size: 12px; color: var(--sh-ink-muted); }
 .ing-val  { font-size: 14px; font-weight: 700; color: #a1887f; min-width: 20px; text-align: center; }
 .ing-badge { font-size: 11px; }
 
@@ -1235,10 +1233,10 @@ const activeTab = ref('statut')
   padding: 4px 10px;
   border-radius: 12px;
   border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   font-size: 11px;
   font-weight: 500;
-  color: #616161;
+  color: var(--sh-ink-faint);
   transition: all 0.2s;
 
   &.active { font-weight: 600; }
@@ -1255,7 +1253,7 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 7px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.03);
+  background: var(--sh-surface);
   border: 1px solid transparent;
   transition: all 0.15s;
 
@@ -1271,7 +1269,7 @@ const activeTab = ref('statut')
 
 .tech-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tech-name { font-size: 12px; font-weight: 600; }
-.tech-desc { font-size: 11px; color: #9e9e9e; }
+.tech-desc { font-size: 11px; color: var(--sh-ink-muted); }
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
@@ -1279,25 +1277,28 @@ const activeTab = ref('statut')
 
 .notes-readonly {
   font-size: 12px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
   white-space: pre-wrap;
   padding: 8px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.03);
+  background: var(--sh-surface);
 }
 
-.empty-text { font-size: 12px; color: #616161; font-style: italic; padding: 4px 8px; }
+.empty-text { font-size: 12px; color: var(--sh-ink-faint); font-style: italic; padding: 4px 8px; }
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 
 .lc-tabs {
-  background: rgba(255,255,255,0.03);
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: var(--sh-surface);
+  border-bottom: 1px solid var(--sh-line);
   border-radius: 6px 6px 0 0;
   margin: -12px -12px 0 -12px;
+  color: var(--sh-ink-muted);
 
-  :deep(.q-tab__label) { font-size: 11px; }
-  :deep(.q-tab) { min-height: 38px; padding: 0 8px; }
+  :deep(.q-tab__label) { font-size: 12px; }
+  :deep(.q-tab) { min-height: 40px; padding: 0 8px; }
+  :deep(.q-tab--active) { color: var(--sh-accent); }
+  :deep(.q-tab__indicator) { background: var(--sh-accent); }
 }
 
 .lc-panels {
@@ -1333,7 +1334,7 @@ const activeTab = ref('statut')
   gap: 10px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   border: 1px solid rgba(255,255,255,0.06);
   margin-bottom: 8px;
   flex-wrap: wrap;
@@ -1345,7 +1346,7 @@ const activeTab = ref('statut')
   gap: 3px;
   font-size: 12px;
   font-weight: 700;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
 }
 
 .combat-stats { display: flex; flex-direction: column; gap: 4px; }
@@ -1356,7 +1357,7 @@ const activeTab = ref('statut')
   gap: 8px;
   padding: 7px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   transition: background 0.15s;
 
   &:hover { background: rgba(255,87,34,0.12); }
@@ -1377,7 +1378,7 @@ const activeTab = ref('statut')
 
 .combat-ammo {
   font-size: 11px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
   flex-shrink: 0;
 }
 

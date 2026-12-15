@@ -534,9 +534,9 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 <style scoped lang="scss">
 .vestigia-sheet {
-  padding: 12px;
-  color: #e0e0e0;
-  font-family: inherit;
+  padding: 4px 0;
+  color: var(--sh-ink);
+  font-family: var(--sh-font);
 }
 
 .section {
@@ -544,11 +544,11 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 }
 
 .section-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #9e9e9e;
+  font-family: var(--sh-title-font);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--sh-ink);
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -583,7 +583,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 .resource-value {
   font-weight: 600;
   font-size: 13px;
-  color: #bdbdbd;
+  color: var(--sh-ink);
 }
 
 .resource-controls {
@@ -600,6 +600,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 // --- Stats ---
 .pool-badge {
+  font-family: var(--sh-font);
   font-size: 10px;
 }
 
@@ -611,8 +612,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 }
 
 .pool-edit-label {
-  font-size: 10px;
-  color: #616161;
+  font-size: 11px;
+  color: var(--sh-ink-faint);
   margin-right: 2px;
 }
 
@@ -621,7 +622,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   font-weight: 700;
   min-width: 18px;
   text-align: center;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
 }
 
 .stats-grid {
@@ -636,7 +637,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   gap: 6px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
   min-width: 0;
 }
 
@@ -660,19 +662,19 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 }
 
 .roll-hint {
-  color: #616161;
+  color: var(--sh-ink-faint);
   opacity: 0.6;
   transition: opacity 0.15s;
 }
 
 .stat-row:hover .roll-hint {
   opacity: 1;
-  color: #9575cd;
+  color: var(--sh-accent);
 }
 
 .stat-cover {
-  font-size: 10px;
-  color: #757575;
+  font-size: 11px;
+  color: var(--sh-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -686,8 +688,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 }
 
 .pool-hint {
-  font-size: 10px;
-  color: #9e9e9e;
+  font-size: 11px;
+  color: var(--sh-ink-muted);
   min-width: 28px;
   text-align: right;
 }
@@ -701,25 +703,25 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
   border: 1px solid rgba(255,255,255,0.2);
   transition: background 0.15s;
   cursor: default;
 
   &.filled {
-    background: #7c4dff;
-    border-color: #b39ddb;
+    background: var(--sh-accent);
+    border-color: var(--sh-accent);
   }
 
   &.possible {
-    border-color: rgba(124, 77, 255, 0.5);
-    background: rgba(124, 77, 255, 0.15);
+    border-color: color-mix(in srgb, var(--sh-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--sh-accent) 15%, transparent);
     cursor: pointer;
   }
 }
 
 .stat-val {
-  font-size: 15px;
+  font-size: 1.05rem;
   font-weight: 700;
   min-width: 16px;
   text-align: center;
@@ -749,7 +751,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 .affinity-empty {
   font-size: 12px;
-  color: #616161;
+  color: var(--sh-ink-muted);
   font-style: italic;
 }
 
@@ -763,7 +765,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 .rest-btn {
   flex: 1;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
+  background: var(--sh-surface);
   font-size: 12px;
 }
 
@@ -781,7 +783,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 .resist-desc {
   flex: 1;
   font-size: 13px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
 }
 
 .resist-val-edit {
@@ -820,9 +822,9 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 }
 
 .combat-res-value {
-  font-size: 16px;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #e0e0e0;
+  color: var(--sh-ink);
 }
 
 .combat-res-controls {
@@ -839,8 +841,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   margin-bottom: 12px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
   flex-wrap: wrap;
 }
 
@@ -884,11 +886,13 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   gap: 8px;
   padding: 7px 10px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.04);
-  transition: background 0.15s;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  transition: background 0.15s, border-color 0.15s;
 
   &:hover {
-    background: rgba(124, 77, 255, 0.12);
+    border-color: color-mix(in srgb, var(--sh-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--sh-accent) 6%, transparent);
   }
 }
 
@@ -911,17 +915,17 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: #b39ddb;
-  background: rgba(124, 77, 255, 0.15);
-  border: 1px solid rgba(124, 77, 255, 0.30);
+  color: var(--sh-accent);
+  background: color-mix(in srgb, var(--sh-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sh-accent) 35%, transparent);
   border-radius: 12px;
   padding: 2px 8px;
   flex-shrink: 0;
   transition: background 0.15s;
 
   .combat-stat-row:hover & {
-    background: rgba(124, 77, 255, 0.28);
-    color: #e1d5f5;
+    background: var(--sh-accent);
+    color: var(--sh-accent-ink);
   }
 }
 
@@ -932,7 +936,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   gap: 6px;
   padding: 5px 8px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.03);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
   margin-bottom: 4px;
 }
 
@@ -959,7 +964,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 .weapon-empty {
   font-size: 12px;
-  color: #616161;
+  color: var(--sh-ink-muted);
   font-style: italic;
   padding: 4px 8px;
 }
@@ -990,8 +995,8 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 // --- Armes (mode combat) ---
 .combat-weapon-type {
   flex: 1;
-  font-size: 10px;
-  color: #757575;
+  font-size: 11px;
+  color: var(--sh-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -999,7 +1004,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 .combat-weapon-nodice {
   font-size: 11px;
-  color: #616161;
+  color: var(--sh-ink-faint);
   font-style: italic;
   flex-shrink: 0;
 }
@@ -1021,7 +1026,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
 .res-label {
   font-size: 11px;
-  color: #9e9e9e;
+  color: var(--sh-ink-muted);
   min-width: 40px;
   text-align: right;
 }

@@ -1325,8 +1325,11 @@ export default {
       qtyOf: '{name} : {n}',
       giveItem: 'Donner « {name} »',
       deleteItemBtn: 'Supprimer « {name} »',
+      editItem: 'Modifier',
+      editItemBtn: 'Modifier « {name} »',
       itemDialog: {
         titleAdd: 'Ajouter un objet',
+        titleEdit: 'Modifier l\'objet',
         nameLabel: 'Nom *',
         descLabel: 'Description',
         qtyLabel: 'Quantité',
@@ -1338,6 +1341,8 @@ export default {
         qtyQuestion: 'Combien en donner ? (vous en avez {n})',
         qtyLabel: 'Quantité à donner',
         giveBtn: 'Choisir le jeton',
+        qtyRange: 'Entre 1 et {n}.',
+        hint: 'Ensuite, cliquez sur le jeton qui le reçoit.',
       },
       deleteItem: {
         title: "Supprimer l'objet",

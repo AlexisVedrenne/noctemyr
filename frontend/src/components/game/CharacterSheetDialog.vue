@@ -1,11 +1,9 @@
 <template>
   <!-- ═══ MODE PAGE (mobile inline, pas de q-dialog) ═══ -->
-  <div v-if="props.page" style="height:100%;display:flex;flex-direction:column;">
-    <div class="sheet-page">
-      <SheetCompactHeader :name="displayName" :portrait-url="portraitUrl" />
-      <SheetCombatStrip :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
-      <SheetBody v-bind="bodyProps" scroll-class="panel-scroll" />
-    </div>
+  <div v-if="props.page" class="sheet-page">
+    <SheetCompactHeader :name="displayName" :portrait-url="portraitUrl" :subtitle="subtitle" :color="ownerColor" />
+    <SheetCombatStrip :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
+    <SheetBody v-bind="bodyProps" scroll-class="panel-scroll" />
   </div>
 
   <!-- ═══ MODE DIALOG / PANEL (desktop) ═══ -->
@@ -19,33 +17,25 @@
     :transition-show="isPanel ? 'slide-right' : undefined"
     :transition-hide="isPanel ? 'slide-left' : undefined"
   >
-    <div :class="isPanel ? 'sheet-panel' : 'sheet-card'" :style="isPanel ? {} : dragStyle">
-
-      <!-- MODE LEFT (panneau combat) : header compact -->
-      <template v-if="isPanel">
-        <SheetCompactHeader :name="displayName" :portrait-url="portraitUrl" closable @close="close" />
-        <SheetCombatStrip :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
-      </template>
-
-      <!-- MODE STANDARD : header DA, déplaçable -->
-      <template v-else>
-        <div class="header-bar" />
-        <div class="dialog-header" @mousedown="startDrag">
-          <div class="header-icon">
-            <q-img v-if="portraitUrl" :src="portraitUrl" fit="cover" style="width: 32px; height: 32px; border-radius: 8px;" />
-            <q-icon v-else name="mdi-account" size="16px" color="primary" />
-          </div>
-          <div class="header-info">
-            <div class="header-title">{{ displayName }}</div>
-            <div v-if="character.type?.name" class="header-subtitle">{{ character.type.name }}</div>
-          </div>
-          <div v-if="character.owner" class="owner-badge">
-            <q-icon name="mdi-account-outline" size="11px" />
-            {{ character.owner.pseudo || character.owner.firstName || t('game.characterSheet.ownerFallback') }}
-          </div>
-          <q-btn flat round dense icon="close" color="grey-5" size="sm" :aria-label="t('common.close')" @mousedown.stop @click="close" />
-        </div>
-      </template>
+    <div
+      :class="isPanel ? 'sheet-panel' : 'sheet-card'"
+      :style="isPanel ? {} : dragStyle"
+      role="dialog"
+      :aria-labelledby="titleId"
+    >
+      <!-- Window: moved by its head (position kept). Combat panel: fixed on the left. -->
+      <SheetCompactHeader
+        :name="displayName"
+        :portrait-url="portraitUrl"
+        :subtitle="subtitle"
+        :color="ownerColor"
+        :title-id="titleId"
+        :draggable="!isPanel"
+        closable
+        @drag="startDrag"
+        @close="close"
+      />
+      <SheetCombatStrip v-if="isPanel" :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
 
       <SheetBody v-bind="bodyProps" :scroll-class="isPanel ? 'panel-scroll' : 'dialog-scroll'" @give-started="close" />
     </div>
@@ -63,6 +53,7 @@ import { useDraggableCard } from 'src/composables/useDraggableCard';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { TokenStore } from 'src/stores/token';
+import { CampaignStore } from 'src/stores/campaign';
 import SheetCompactHeader from './sheet/SheetCompactHeader.vue';
 import SheetCombatStrip from './sheet/SheetCombatStrip.vue';
 import SheetBody from './sheet/SheetBody.vue';
@@ -118,6 +109,19 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown, true));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true));
 
+const titleId = `sheet-${Math.random().toString(36).slice(2, 8)}`;
+// Head: "type · player", the portrait ringed with the player's colour (members of the campaign).
+const campaignStore = CampaignStore();
+const ownerColor = computed(() => {
+  const id = props.character.owner?.id;
+  return id ? ((campaignStore.currentPlayers ?? []) as { id: string; color?: string | null }[]).find((p) => p.id === id)?.color ?? null : null;
+});
+const subtitle = computed(() => {
+  const owner = props.character.owner;
+  const who = owner ? owner.pseudo || owner.firstName || t('game.characterSheet.ownerFallback') : null;
+  return [props.character.type?.name, who].filter(Boolean).join(' · ');
+});
+
 const portraitUrl = computed(() => {
   const id = props.character.mediaFileId;
   return id ? mediaUrl(id, true) : null;
@@ -153,38 +157,30 @@ function close() {
 </script>
 
 <style scoped>
-/* ═══ MODE STANDARD — DA dark glass ═══ */
+/* "Le Seuil" night: opaque (never a blur over the map), gold thread, the same in the three modes. */
+.sheet-card,
+.sheet-panel,
+.sheet-page {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0A1630;
+  color: #F3F5FA;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
 .sheet-card {
-  width: 520px;
+  width: 540px;
   max-width: 96vw;
   max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
+  border: 1px solid #B38D00;
+  border-radius: 8px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
 }
 
-/* ═══ MODE PAGE (mobile plein écran) ═══ */
-.sheet-page {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: rgba(13, 9, 30, 0.97);
-  overflow: hidden;
-  color: #EEF2FF;
-}
+/* MODE PAGE (mobile, full screen) */
+.sheet-page { width: 100%; height: 100%; }
 
-/* ═══ MODE LEFT (panneau combat) — dark indigo ═══ */
+/* MODE LEFT (combat panel) */
 .sheet-panel {
   width: 360px;
   max-width: 95vw;
@@ -194,72 +190,8 @@ function close() {
   /* top of the screen, not centred: the party frames stay visible under it */
   align-self: flex-start;
   height: calc(100vh - 64px - 220px);
-  display: flex;
-  flex-direction: column;
-  background: rgba(13, 9, 30, 0.97);
-  border: 1px solid rgba(99, 102, 241, 0.20);
+  border: 1px solid rgba(253, 200, 0, 0.18);
   border-radius: 8px;
-  overflow: hidden;
-  color: #EEF2FF;
-}
-
-/* ═══ Gradient bar signature ═══ */
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-
-/* ═══ Dialog header standard ═══ */
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-  cursor: grab;
-  user-select: none;
-}
-.dialog-header:active { cursor: grabbing; }
-.header-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.header-info {
-  flex: 1;
-  min-width: 0;
-}
-.header-title {
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-}
-.header-subtitle {
-  font-size: 11px;
-  color: rgba(165, 180, 252, 0.55);
-  margin-top: 2px;
-}
-.owner-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #FBBF24;
-  background: rgba(251, 191, 36, 0.10);
-  border: 1px solid rgba(251, 191, 36, 0.20);
-  border-radius: 20px;
-  padding: 2px 8px;
-  flex-shrink: 0;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 </style>

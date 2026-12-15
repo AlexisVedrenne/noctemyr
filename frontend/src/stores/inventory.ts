@@ -67,6 +67,12 @@ export const InventoryStore = defineStore('inventory', {
       return data.item;
     },
 
+    /** Saves an item from its edit dialog; a refusal or a failure is thrown (the dialog shows it, keeps the input). */
+    async saveItem(ref: InventoryRef, itemId: string, dto: CreateInventoryItemDto): Promise<void> {
+      const { data } = await api.put<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory/${itemId}`, dto, { params: campaignParams(ref.characterId) });
+      this.upsert(data.item);
+    },
+
     /** Saves an item; a failure is shown and the inventory reloaded. */
     async updateItem(ref: InventoryRef, itemId: string, dto: CreateInventoryItemDto): Promise<boolean> {
       try {

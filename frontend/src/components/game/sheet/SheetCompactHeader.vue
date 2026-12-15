@@ -1,42 +1,92 @@
 <template>
-  <div class="panel-header">
-    <div class="row items-center no-wrap" style="gap: 8px">
-      <q-avatar size="36px" :style="{ background: avatarColor(name) }">
-        <img v-if="portraitUrl" :src="portraitUrl" />
-        <span v-else class="avatar-letter-sm">{{ name.charAt(0).toUpperCase() }}</span>
-      </q-avatar>
-      <div class="col min-width-0">
-        <div class="panel-char-name ellipsis">{{ name }}</div>
-      </div>
-      <q-btn v-if="closable" flat round dense size="xs" icon="close" color="grey-6" @click="emit('close')" />
+  <header class="sh-head" :class="{ 'sh-head--drag': draggable }" @mousedown="draggable && emit('drag', $event)">
+    <div class="sh-portrait" :style="{ '--c': color || 'var(--sh-accent, #FDC800)' }" aria-hidden="true">
+      <img v-if="portraitUrl" :src="portraitUrl" alt="" />
+      <span v-else>{{ name.charAt(0).toUpperCase() }}</span>
     </div>
-  </div>
+    <div class="sh-head-text">
+      <h2 :id="titleId" class="sh-name">{{ name }}</h2>
+      <p v-if="subtitle" class="sh-sub">{{ subtitle }}</p>
+    </div>
+    <q-btn
+      v-if="closable"
+      flat round dense icon="mdi-close" class="sh-close"
+      :aria-label="t('common.close')"
+      @mousedown.stop
+      @click="emit('close')"
+    />
+  </header>
 </template>
 
 <script setup lang="ts">
-import { avatarColor } from 'src/utils/avatarColor';
+import { useI18n } from 'vue-i18n';
 
-/** Avatar + name header of the sheet in combat side panel and mobile page modes. */
-defineProps<{ name: string; portraitUrl: string | null; closable?: boolean }>();
-const emit = defineEmits<{ close: [] }>();
+/**
+ * Head of the sheet in its three modes (window, combat panel, mobile page): portrait ringed with the
+ * player's colour, name, "type · player". `draggable` = the window is moved by this head.
+ */
+defineProps<{
+  name: string;
+  portraitUrl: string | null;
+  subtitle?: string | null;
+  color?: string | null;
+  closable?: boolean;
+  draggable?: boolean;
+  titleId?: string;
+}>();
+const emit = defineEmits<{ close: []; drag: [e: MouseEvent] }>();
+const { t } = useI18n();
 </script>
 
 <style scoped>
-.panel-header {
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
-  padding: 10px 12px;
+.sh-head {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.panel-char-name {
-  font-family: 'Gloock', serif;
-  font-size: 0.85rem;
-  color: #EEF2FF;
+.sh-head--drag { cursor: grab; user-select: none; }
+.sh-head--drag:active { cursor: grabbing; }
+.sh-portrait {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #04080F;
+  border: 2px solid var(--c);
+  box-shadow: 0 0 0 3px #0A1630;
+  font-family: 'New Rocker', Georgia, serif;
+  font-size: 1.25rem;
+  color: #F3F5FA;
+}
+.sh-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sh-head-text { flex: 1; min-width: 0; }
+.sh-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'New Rocker', Georgia, serif;
   font-weight: 400;
+  font-size: 1.375rem;
+  line-height: 1.15;
+  color: #F3F5FA;
 }
-
-/* ═══ Misc ═══ */
-.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.min-width-0 { min-width: 0; }
-.avatar-letter-sm { font-size: 0.9rem; font-weight: 700; color: #EEF2FF; }
+.sh-sub {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: #AEB9D3;
+}
+.sh-close { color: #AEB9D3 !important; }
+.sh-close:hover { color: #FDC800 !important; }
 </style>

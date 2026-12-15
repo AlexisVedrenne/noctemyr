@@ -1,66 +1,69 @@
 <template>
-  <div v-if="gameSystemKey && !fixedTab" class="tab-bar" role="tablist" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
-    <button
-      type="button"
-      role="tab"
-      class="tab-item"
-      :class="{ 'tab-active': tab === 'sheet' }"
-      :aria-selected="tab === 'sheet'"
-      :tabindex="tab === 'sheet' ? 0 : -1"
-      @click="tab = 'sheet'"
-    >
-      <q-icon name="mdi-dice-d20" size="13px" />
-      <span>{{ t('game.characterSheet.tabSheet') }}</span>
-    </button>
-    <button
-      type="button"
-      role="tab"
-      class="tab-item"
-      :class="{ 'tab-active': tab === 'inventory' }"
-      :aria-selected="tab === 'inventory'"
-      :tabindex="tab === 'inventory' ? 0 : -1"
-      @click="tab = 'inventory'"
-    >
-      <q-icon name="mdi-bag-personal" size="13px" />
-      <span>{{ t('game.characterSheet.tabInventory') }}</span>
-    </button>
+  <div class="sheet-skin" :style="themeVars">
+    <div v-if="gameSystemKey && !fixedTab" class="sh-tabs" role="tablist" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
+      <button
+        type="button"
+        role="tab"
+        class="sh-tab"
+        :class="{ 'sh-tab--active': tab === 'sheet' }"
+        :aria-selected="tab === 'sheet'"
+        :tabindex="tab === 'sheet' ? 0 : -1"
+        @click="tab = 'sheet'"
+      >
+        <q-icon name="mdi-card-account-details-outline" size="16px" />
+        <span>{{ t('game.characterSheet.tabSheet') }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="sh-tab"
+        :class="{ 'sh-tab--active': tab === 'inventory' }"
+        :aria-selected="tab === 'inventory'"
+        :tabindex="tab === 'inventory' ? 0 : -1"
+        @click="tab = 'inventory'"
+      >
+        <q-icon name="mdi-bag-personal-outline" size="16px" />
+        <span>{{ t('game.characterSheet.tabInventory') }}</span>
+        <span v-if="itemCount" class="sh-tab-count">{{ itemCount }}</span>
+      </button>
+    </div>
+
+    <!-- The player may not edit the sheet: say why it is read only -->
+    <div v-if="sheetLocked && tab === 'sheet'" class="sh-locked" role="status">
+      <q-icon name="mdi-lock-outline" size="14px" />
+      {{ t('game.characterSheet.sheetLocked') }}
+    </div>
+
+    <q-scroll-area :class="scrollClass">
+      <q-tab-panels v-model="tab" animated>
+        <q-tab-panel v-if="gameSystemKey" name="sheet" class="sh-panel">
+          <component
+            :is="sheetComponent"
+            v-if="sheetComponent"
+            :character-id="character.id"
+            :token-id="token?.id ?? null"
+            :in-combat="inCombat"
+            :target="target"
+            :sheet-data="localSheetData"
+            :can-edit="canEdit"
+            :campaign-id="campaignId"
+            :author-id="character.id"
+            :compact="false"
+            @updated="localSheetData = $event"
+          />
+        </q-tab-panel>
+
+        <q-tab-panel name="inventory" class="sh-panel">
+          <SheetInventory
+            :inventory="inventory"
+            :can-edit="canEditInventory"
+            :can-give="canGive"
+            @give-started="emit('give-started')"
+          />
+        </q-tab-panel>
+      </q-tab-panels>
+    </q-scroll-area>
   </div>
-
-  <!-- The player may not edit the sheet: say why it is read only -->
-  <div v-if="sheetLocked && tab === 'sheet'" class="locked-notice" role="status">
-    <q-icon name="mdi-lock-outline" size="14px" />
-    {{ t('game.characterSheet.sheetLocked') }}
-  </div>
-
-  <q-scroll-area :class="scrollClass">
-    <q-tab-panels v-model="tab" animated>
-      <q-tab-panel v-if="gameSystemKey" name="sheet" class="q-pa-sm">
-        <component
-          :is="sheetComponent"
-          v-if="sheetComponent"
-          :character-id="character.id"
-          :token-id="token?.id ?? null"
-          :in-combat="inCombat"
-          :target="target"
-          :sheet-data="localSheetData"
-          :can-edit="canEdit"
-          :campaign-id="campaignId"
-          :author-id="character.id"
-          :compact="false"
-          @updated="localSheetData = $event"
-        />
-      </q-tab-panel>
-
-      <q-tab-panel name="inventory" class="q-pa-sm">
-        <SheetInventory
-          :inventory="inventory"
-          :can-edit="canEditInventory"
-          :can-give="canGive"
-          @give-started="emit('give-started')"
-        />
-      </q-tab-panel>
-    </q-tab-panels>
-  </q-scroll-area>
 </template>
 
 <script setup lang="ts">
@@ -71,7 +74,8 @@ import type { CharacterLightDto, TokenDto } from 'src/interfaces/api/map/tokenDt
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
-import { inventoryRef } from 'src/stores/inventory';
+import { InventoryStore, inventoryKey, inventoryRef } from 'src/stores/inventory';
+import { sheetThemeVars } from 'src/game-systems/core/sheetTheme';
 import SheetInventory from './SheetInventory.vue';
 
 /** Sheet / inventory tabs, shared by the three display modes of CharacterSheetDialog. */
@@ -108,9 +112,10 @@ function switchTab(e: KeyboardEvent) {
   void nextTick(() => list?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
 }
 
-const sheetComponent = computed(() =>
-  props.gameSystemKey ? gameSystemRegistry.get(props.gameSystemKey)?.sheetComponent : undefined,
-);
+const system = computed(() => (props.gameSystemKey ? gameSystemRegistry.get(props.gameSystemKey) : undefined));
+const sheetComponent = computed(() => system.value?.sheetComponent);
+// The sheet's look: "Le Seuil" night and gold, or the system's own theme (sheetTheme.ts).
+const themeVars = computed(() => sheetThemeVars(system.value?.theme));
 
 // The token's own copy when the character is not linked, else the character sheet.
 const shownSheet = () => (props.token ? tokenSheet(props.token) : props.character.sheetData);
@@ -119,75 +124,79 @@ watch(shownSheet, (val) => { localSheetData.value = val; });
 
 // The token's own inventory when its character's tokens keep their own, else the character's.
 const inventory = computed(() => inventoryRef(props.character, props.token));
+// Number of objects on the Inventory tab, once the inventory has been loaded.
+const inventoryStore = InventoryStore();
+const itemCount = computed(() => inventoryStore.items[inventoryKey(inventory.value)]?.length ?? 0);
 </script>
 
 <style scoped>
-/* ═══ Tab bar ═══ */
-.tab-bar {
-  display: flex;
-  flex-shrink: 0;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
-  background: rgba(0, 0, 0, 0.15);
-}
-.tab-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 9px 16px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: rgba(199, 210, 254, 0.70);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 150ms, border-color 150ms;
-  user-select: none;
-}
-.tab-item:hover {
-  color: rgba(165, 180, 252, 0.65);
-}
-.tab-active {
-  color: #FBBF24 !important;
-  border-bottom-color: #FBBF24;
-}
-
-/* ═══ Scroll areas ═══ */
-.dialog-scroll {
-  height: 60vh;
-  max-height: 60vh;
-}
-.panel-scroll {
+/* Wrapper of the sheet: its theme variables (--sh-*), a flex column for the three display modes. */
+.sheet-skin {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--sh-ink);
+  font-family: var(--sh-font);
 }
 
-/* ═══ Tab panels / list overrides ═══ */
-:deep(.q-tab-panels) { background: transparent; }
-:deep(.q-tab-panel) { background: transparent; }
-:deep(.q-scrollarea__thumb) { background: rgba(99, 102, 241, 0.35); }
-
-.tab-item {
-  background: transparent;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  font-family: inherit;
+/* Tabs: as the "Le Seuil" windows, gold underline on the active one */
+.sh-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--sh-line);
 }
-.tab-item:focus-visible {
-  outline: 2px solid #A5B4FC;
-  outline-offset: -2px;
-}
-.locked-notice {
+.sh-tab {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 8px 10px 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  background: rgba(120, 53, 15, 0.30);
-  color: #FDE68A;
-  font-size: 12px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sh-ink-muted);
+  font-family: var(--sh-title-font);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
 }
+.sh-tab:hover { color: var(--sh-ink); }
+.sh-tab--active { color: var(--sh-accent); border-bottom-color: var(--sh-accent); }
+.sh-tab:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: -2px; }
+.sh-tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sh-surface-raised);
+  font-family: var(--sh-font);
+  font-size: 0.6875rem;
+  line-height: 18px;
+  text-align: center;
+  color: var(--sh-ink-muted);
+}
+
+.sh-locked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+  color: #FDE68A;
+  font-size: 0.75rem;
+}
+
+/* Scroll areas */
+.dialog-scroll { height: 60vh; max-height: 60vh; }
+.panel-scroll { flex: 1; min-height: 0; }
+.sh-panel { padding: 10px 12px 16px; }
+
+:deep(.q-tab-panels), :deep(.q-tab-panel) { background: transparent; color: inherit; }
+/* Badges inside a section title keep the text font, not the title one */
+.sheet-skin :deep(.q-badge) { font-family: var(--sh-font); }
+:deep(.q-scrollarea__thumb) { background: var(--sh-accent); opacity: 0.3; }
 </style>

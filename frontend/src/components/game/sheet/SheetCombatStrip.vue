@@ -1,19 +1,19 @@
 <template>
   <div v-if="isMyTurn" class="turn-banner">
-    <q-icon name="mdi-crown" size="14px" />
+    <q-icon name="mdi-crown" size="16px" />
     <span>{{ t('game.characterSheet.turnBanner') }}</span>
   </div>
 
   <template v-if="inCombat">
     <div v-if="target" class="target-strip">
-      <q-icon name="mdi-target" color="negative" size="14px" />
-      <span class="col ellipsis text-caption" style="color: #EEF2FF">{{ target.name }}</span>
+      <q-icon name="mdi-target" size="16px" class="target-icon" />
+      <span class="col ellipsis target-name">{{ target.name }}</span>
       <span v-if="target.defense !== undefined" class="target-def">{{ t('game.characterSheet.defLabel') }} {{ target.defense }}</span>
-      <q-btn flat round dense size="xs" icon="close" color="grey-7" @click="combatStore.setTarget(null)" />
+      <q-btn flat round dense size="sm" icon="mdi-close" class="target-clear" :aria-label="t('common.close')" @click="combatStore.setTarget(null)" />
     </div>
     <div v-else class="target-empty">
-      <q-icon name="mdi-target-variant" color="grey-8" size="13px" />
-      <span class="text-caption" style="color: rgba(165, 180, 252, 0.45)">{{ t('game.characterSheet.noTarget') }}</span>
+      <q-icon name="mdi-target-variant" size="15px" />
+      <span>{{ t('game.characterSheet.noTarget') }}</span>
     </div>
   </template>
 </template>
@@ -30,49 +30,41 @@ const combatStore = CombatStore();
 </script>
 
 <style scoped>
-/* ═══ Combat banners ═══ */
+/* "Your turn" and the current target, between the head and the tabs */
 .turn-banner {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: rgba(251, 191, 36, 0.12);
-  border-bottom: 1px solid rgba(251, 191, 36, 0.30);
-  color: #FBBF24;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #FDC800;
+  color: #111827;
+  font-family: 'New Rocker', Georgia, serif;
+  font-size: 1rem;
 }
-.target-strip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  background: rgba(239, 68, 68, 0.08);
-  border-bottom: 1px solid rgba(239, 68, 68, 0.20);
-  flex-shrink: 0;
-}
+.target-strip,
 .target-empty {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.06);
-  flex-shrink: 0;
+  gap: 8px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8125rem;
 }
+.target-strip { background: rgba(248, 113, 113, 0.08); }
+.target-icon { color: #F87171; }
+.target-name { color: #F3F5FA; }
+.target-empty { color: #AEB9D3; }
 .target-def {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.30);
-  color: #fca5a5;
-  white-space: nowrap;
   flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #FCA5A5;
+  font-size: 0.6875rem;
+  white-space: nowrap;
 }
-
-/* ═══ Misc ═══ */
+.target-clear { color: #AEB9D3 !important; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

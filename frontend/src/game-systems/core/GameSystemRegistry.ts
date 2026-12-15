@@ -1,11 +1,14 @@
 import type { Component } from 'vue'
 import type { IGameSystemAdapter } from './IGameSystemAdapter'
+import type { SheetTheme } from './sheetTheme'
 
 export interface GameSystemFrontend {
   key: string
   label: string
   sheetComponent: Component
   adapter: IGameSystemAdapter
+  /** Own look of the sheet (accent, surfaces, fonts); absent = "Le Seuil" night and gold. See sheetTheme.ts. */
+  theme?: SheetTheme
 }
 
 class GameSystemFrontendRegistry {

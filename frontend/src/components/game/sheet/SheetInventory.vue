@@ -1,116 +1,142 @@
 <template>
-  <div>
-    <div class="row justify-between items-center q-mb-sm q-px-xs">
-      <div class="inv-count">
-        {{ items.length }} {{ t('game.characterSheet.invItem', items.length) }}
-      </div>
-      <q-btn
-        v-if="canEdit"
-        flat round dense icon="add" color="primary"
-        :aria-label="t('game.characterSheet.addItem')"
-        @click="openAddDialog"
-      >
-        <q-tooltip>{{ t('game.characterSheet.addItem') }}</q-tooltip>
-      </q-btn>
+  <div class="iv">
+    <div class="iv-top">
+      <span class="iv-count">{{ items.length }} {{ t('game.characterSheet.invItem', items.length) }}</span>
+      <q-btn v-if="canEdit" flat dense no-caps icon="mdi-plus" :label="t('game.characterSheet.addItem')" class="iv-add" @click="openItemDialog(null)" />
     </div>
 
-    <q-list separator>
-      <q-item v-for="item in items" :key="item.id" dense>
-        <q-item-section>
-          <q-item-label class="row items-center no-wrap q-gutter-xs">
-            <span class="item-name">{{ item.name }}</span>
-            <q-btn
-              v-if="item.description || item.imageMediaFileId"
-              flat round dense size="sm" icon="visibility" class="item-btn"
-              :aria-label="t('game.characterSheet.viewItem', { name: item.name })"
-              @click="openItemViewer(item)"
-            >
-              <q-tooltip>{{ t('game.characterSheet.tooltipViewContent') }}</q-tooltip>
-            </q-btn>
-          </q-item-label>
-        </q-item-section>
-
-        <q-item-section side style="min-width: 92px">
-          <div v-if="canEdit" class="row items-center no-wrap q-gutter-xs">
-            <q-btn
-              flat round dense size="sm" icon="remove" class="item-btn"
-              :aria-label="t('game.characterSheet.qtyLess', { name: item.name })"
-              :disable="item.quantity <= 1"
-              @click="changeQty(item, -1)"
-            />
-            <span class="item-qty" :aria-label="t('game.characterSheet.qtyOf', { name: item.name, n: item.quantity })">{{ item.quantity }}</span>
-            <q-btn
-              flat round dense size="sm" icon="add" class="item-btn"
-              :aria-label="t('game.characterSheet.qtyMore', { name: item.name })"
-              @click="changeQty(item, +1)"
-            />
-          </div>
-          <span v-else class="item-qty">x{{ item.quantity }}</span>
-        </q-item-section>
-
-        <q-item-section v-if="canEdit" side>
-          <div class="row items-center no-wrap">
-            <q-btn
-              v-if="canGive"
-              flat round dense size="sm" icon="mdi-account-arrow-right" class="item-btn"
-              :aria-label="t('game.characterSheet.giveItem', { name: item.name })"
-              @click="give(item)"
-            >
-              <q-tooltip>{{ t('game.characterSheet.tooltipGive') }}</q-tooltip>
-            </q-btn>
-            <q-btn
-              flat round dense size="sm" icon="delete" class="item-btn delete-btn"
-              :aria-label="t('game.characterSheet.deleteItemBtn', { name: item.name })"
-              @click="confirmDeleteItem(item)"
-            >
-              <q-tooltip>{{ t('character.item.delete') }}</q-tooltip>
-            </q-btn>
-          </div>
-        </q-item-section>
-      </q-item>
-
-      <q-item v-if="items.length === 0">
-        <q-item-section class="text-center q-py-lg">
-          <q-icon name="mdi-bag-personal-outline" size="40px" color="grey-7" class="q-mb-sm self-center" />
-          <div class="empty-text">{{ t('game.characterSheet.invEmpty') }}</div>
-        </q-item-section>
-      </q-item>
-    </q-list>
-
-    <!-- Add item (Escape closes: not persistent) -->
-    <q-dialog v-model="addDialogOpen">
-      <div class="sub-dialog">
-        <div class="header-bar" />
-        <div class="dialog-header">
-          <div class="header-icon">
-            <q-icon name="mdi-plus" size="16px" color="primary" />
-          </div>
-          <div class="header-title">{{ t('game.characterSheet.itemDialog.titleAdd') }}</div>
-          <q-btn flat round dense icon="close" color="grey-5" size="sm" :aria-label="t('common.close')" @click="addDialogOpen = false" />
+    <ul v-if="items.length" class="iv-list">
+      <li v-for="item in items" :key="item.id" class="iv-row" :class="{ 'iv-row--open': openId === item.id }">
+        <div class="iv-thumb" aria-hidden="true">
+          <img v-if="item.imageMediaFileId" :src="mediaUrl(item.imageMediaFileId, true)" alt="" />
+          <q-icon v-else name="mdi-treasure-chest-outline" size="18px" />
         </div>
-        <q-form @submit="submitItem">
-          <div class="dialog-body">
+
+        <!-- Name: unfolds the description, if any -->
+        <button
+          v-if="item.description"
+          type="button"
+          class="iv-name iv-name--toggle"
+          :aria-expanded="openId === item.id"
+          @click="openId = openId === item.id ? null : item.id"
+        >
+          <span class="iv-name-text">{{ item.name }}</span>
+          <q-icon name="mdi-chevron-down" size="16px" class="iv-chevron" />
+        </button>
+        <span v-else class="iv-name"><span class="iv-name-text">{{ item.name }}</span></span>
+
+        <div class="iv-qty">
+          <template v-if="canEdit">
+            <button type="button" class="iv-step" :aria-label="t('game.characterSheet.qtyLess', { name: item.name })" :disabled="item.quantity <= 1" @click="changeQty(item, -1)">
+              <q-icon name="mdi-minus" size="14px" />
+            </button>
+            <span class="iv-qty-n" :aria-label="t('game.characterSheet.qtyOf', { name: item.name, n: item.quantity })">{{ item.quantity }}</span>
+            <button type="button" class="iv-step" :aria-label="t('game.characterSheet.qtyMore', { name: item.name })" @click="changeQty(item, +1)">
+              <q-icon name="mdi-plus" size="14px" />
+            </button>
+          </template>
+          <span v-else class="iv-qty-n">×{{ item.quantity }}</span>
+        </div>
+
+        <!-- Actions: on hover / focus (always shown on touch screens) -->
+        <div class="iv-actions">
+          <button v-if="item.imageMediaFileId" type="button" class="iv-act" :aria-label="t('game.characterSheet.viewItem', { name: item.name })" @click="openItemViewer(item)">
+            <q-icon name="mdi-eye-outline" size="16px" />
+            <q-tooltip class="sg-pop">{{ t('game.characterSheet.tooltipViewContent') }}</q-tooltip>
+          </button>
+          <template v-if="canEdit">
+            <button type="button" class="iv-act" :aria-label="t('game.characterSheet.editItemBtn', { name: item.name })" @click="openItemDialog(item)">
+              <q-icon name="mdi-pencil-outline" size="16px" />
+              <q-tooltip class="sg-pop">{{ t('game.characterSheet.editItem') }}</q-tooltip>
+            </button>
+            <button v-if="canGive" type="button" class="iv-act" :aria-label="t('game.characterSheet.giveItem', { name: item.name })" @click="give(item)">
+              <q-icon name="mdi-account-arrow-right-outline" size="16px" />
+              <q-tooltip class="sg-pop">{{ t('game.characterSheet.tooltipGive') }}</q-tooltip>
+            </button>
+            <button type="button" class="iv-act iv-act--danger" :aria-label="t('game.characterSheet.deleteItemBtn', { name: item.name })" @click="confirmDeleteItem(item)">
+              <q-icon name="mdi-delete-outline" size="16px" />
+              <q-tooltip class="sg-pop">{{ t('character.item.delete') }}</q-tooltip>
+            </button>
+          </template>
+        </div>
+
+        <p v-if="item.description && openId === item.id" class="iv-desc">{{ item.description }}</p>
+      </li>
+    </ul>
+
+    <div v-else class="iv-empty">
+      <q-icon name="mdi-bag-personal-outline" size="36px" />
+      <p>{{ t('game.characterSheet.invEmpty') }}</p>
+    </div>
+
+    <!-- Add / edit an object (Escape closes: not persistent) -->
+    <q-dialog v-model="itemDialogOpen">
+      <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="itemTitleId">
+        <SeuilDialogHead
+          :title="editing ? t('game.characterSheet.itemDialog.titleEdit') : t('game.characterSheet.itemDialog.titleAdd')"
+          :subtitle="editing?.name ?? null"
+          :title-id="itemTitleId"
+          :icon="editing ? 'mdi-pencil-outline' : 'mdi-treasure-chest-outline'"
+          @close="itemDialogOpen = false"
+        />
+        <q-form class="seuil-dialog-form" @submit="submitItem">
+          <div class="seuil-dialog-body">
             <q-input
               v-model="form.name"
               :label="t('game.characterSheet.itemDialog.nameLabel')"
-              outlined dense dark color="primary" autofocus class="dialog-input"
+              outlined dense dark color="primary" autofocus maxlength="200"
               :rules="[(v) => !!v?.trim() || t('common.required')]"
+              hide-bottom-space
             />
-            <q-input v-model="form.description" :label="t('game.characterSheet.itemDialog.descLabel')" outlined dark color="primary" autogrow type="textarea" class="dialog-input" />
+            <q-input v-model="form.description" :label="t('game.characterSheet.itemDialog.descLabel')" outlined dark color="primary" autogrow type="textarea" />
             <q-input
               v-model.number="form.quantity"
               :label="t('game.characterSheet.itemDialog.qtyLabel')"
-              outlined dense dark color="primary" type="number" min="1" class="dialog-input"
+              outlined dense dark color="primary" type="number" min="1"
               :rules="[(v) => (Number.isInteger(v) && v >= 1) || t('game.characterSheet.itemDialog.qtyMin')]"
+              hide-bottom-space
+            />
+            <div v-if="itemError" class="dialog-error" role="alert">
+              <q-icon name="mdi-alert-circle-outline" size="16px" />
+              <span>{{ itemError }}</span>
+            </div>
+          </div>
+          <div class="seuil-dialog-foot">
+            <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" @click="itemDialogOpen = false" />
+            <q-btn
+              type="submit" unelevated no-caps class="seuil-dialog-ok"
+              :label="editing ? t('common.save') : t('game.characterSheet.itemDialog.addBtn')"
+              :loading="saving"
             />
           </div>
-          <div v-if="addError" class="dialog-error" role="alert">
-            <q-icon name="mdi-alert-circle-outline" size="16px" />
-            <span>{{ addError }}</span>
+        </q-form>
+      </div>
+    </q-dialog>
+
+    <!-- How many to give, when there are several -->
+    <q-dialog v-model="giveDialogOpen">
+      <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="giveTitleId">
+        <SeuilDialogHead
+          :title="t('game.characterSheet.giveDialog.title', { name: givingItem?.name ?? '' })"
+          :subtitle="t('game.characterSheet.giveDialog.qtyQuestion', { n: givingItem?.quantity ?? 0 })"
+          :title-id="giveTitleId"
+          icon="mdi-account-arrow-right-outline"
+          @close="giveDialogOpen = false"
+        />
+        <q-form class="seuil-dialog-form" @submit="confirmGive">
+          <div class="seuil-dialog-body">
+            <q-input
+              v-model.number="giveQty"
+              :label="t('game.characterSheet.giveDialog.qtyLabel')"
+              outlined dense dark color="primary" type="number" min="1" :max="givingItem?.quantity ?? 1" autofocus
+              :rules="[(v) => (Number.isInteger(v) && v >= 1 && v <= (givingItem?.quantity ?? 1)) || t('game.characterSheet.giveDialog.qtyRange', { n: givingItem?.quantity ?? 1 })]"
+              hide-bottom-space
+            />
+            <p class="seuil-dialog-hint">{{ t('game.characterSheet.giveDialog.hint') }}</p>
           </div>
-          <div class="dialog-footer">
-            <button type="button" class="btn-cancel" @click="addDialogOpen = false">{{ t('common.cancel') }}</button>
-            <q-btn type="submit" class="btn-submit" no-caps :label="t('game.characterSheet.itemDialog.addBtn')" :loading="adding" />
+          <div class="seuil-dialog-foot">
+            <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" @click="giveDialogOpen = false" />
+            <q-btn type="submit" unelevated no-caps class="seuil-dialog-ok" icon="mdi-target" :label="t('game.characterSheet.giveDialog.giveBtn')" />
           </div>
         </q-form>
       </div>
@@ -130,11 +156,13 @@ import { InventoryStore, inventoryKey, type InventoryRef } from 'src/stores/inve
 import { useGiveMode } from 'src/composables/useGiveMode';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { mediaUrl } from 'src/utils/mediaUrl';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MapPinViewer from '../MapPinViewer.vue';
 
 /**
- * An inventory (the character's, or one token's own): add, quantity, delete, view content.
+ * An inventory (the character's, or one token's own): add, edit, quantity, delete, view content.
  * "Give" asks how many when there are several, then starts the give mode on the map (click the
  * receiving token) and emits `give-started` so the sheet can close.
  */
@@ -145,9 +173,14 @@ const { t } = useI18n();
 const $q = useQuasar();
 const inventoryStore = InventoryStore();
 const { startGive } = useGiveMode();
+const uid = Math.random().toString(36).slice(2, 8);
+const itemTitleId = `item-${uid}`;
+const giveTitleId = `give-${uid}`;
 
 const key = computed(() => inventoryKey(props.inventory));
 const items = computed<InventoryItemDto[]>(() => inventoryStore.items[key.value] ?? []);
+/** Object whose description is unfolded. */
+const openId = ref<string | null>(null);
 
 // Loaded on show, and again when it was dropped (the character's sharing mode changed).
 watch(
@@ -156,45 +189,62 @@ watch(
   { immediate: true },
 );
 
-// ── Add ────────────────────────────────────────────────────
-const addDialogOpen = ref(false);
-const adding = ref(false);
-const addError = ref('');
-const form = ref({ name: '', description: '', quantity: 1 });
-
-function openAddDialog() {
-  form.value = { name: '', description: '', quantity: 1 };
-  addError.value = '';
-  addDialogOpen.value = true;
+/** What the server keeps of an object on save: image and source pin always sent (absent = removed). */
+function payloadOf(item: InventoryItemDto, changes: { name?: string; description?: string; quantity?: number }) {
+  const description = changes.description ?? item.description ?? '';
+  return {
+    name: changes.name ?? item.name,
+    quantity: changes.quantity ?? item.quantity,
+    ...(description ? { description } : {}),
+    ...(item.imageMediaFileId ? { imageMediaFileId: item.imageMediaFileId } : {}),
+    ...(item.sourcePinId ? { sourcePinId: item.sourcePinId } : {}),
+  };
 }
 
-/** Adds; a refusal or a failure stays in the dialog with what was typed. */
+// ── Add / edit ─────────────────────────────────────────────
+const itemDialogOpen = ref(false);
+const editing = ref<InventoryItemDto | null>(null);
+const saving = ref(false);
+const itemError = ref('');
+const form = ref({ name: '', description: '', quantity: 1 });
+
+function openItemDialog(item: InventoryItemDto | null) {
+  editing.value = item;
+  form.value = item
+    ? { name: item.name, description: item.description ?? '', quantity: item.quantity }
+    : { name: '', description: '', quantity: 1 };
+  itemError.value = '';
+  itemDialogOpen.value = true;
+}
+
+/** Adds or saves; a refusal or a failure stays in the dialog with what was typed. */
 async function submitItem() {
-  addError.value = '';
-  adding.value = true;
+  itemError.value = '';
+  saving.value = true;
+  const changes = { name: form.value.name.trim(), description: form.value.description.trim(), quantity: form.value.quantity };
   try {
-    await inventoryStore.addItem(props.inventory, {
-      name: form.value.name.trim(),
-      quantity: form.value.quantity,
-      ...(form.value.description ? { description: form.value.description } : {}),
-    });
-    addDialogOpen.value = false;
+    if (editing.value) {
+      await inventoryStore.saveItem(props.inventory, editing.value.id, payloadOf(editing.value, changes));
+    } else {
+      await inventoryStore.addItem(props.inventory, {
+        name: changes.name,
+        quantity: changes.quantity,
+        ...(changes.description ? { description: changes.description } : {}),
+      });
+    }
+    itemDialogOpen.value = false;
   } catch (e: unknown) {
-    addError.value = apiErrorMessage(e);
+    itemError.value = apiErrorMessage(e);
   } finally {
-    adding.value = false;
+    saving.value = false;
   }
 }
 
 // ── Quantity / delete / give ───────────────────────────────
 async function changeQty(item: InventoryItemDto, delta: number) {
-  const newQty = item.quantity + delta;
-  if (newQty < 1) return;
-  await inventoryStore.updateItem(props.inventory, item.id, {
-    name: item.name,
-    quantity: newQty,
-    ...(item.description ? { description: item.description } : {}),
-  });
+  const quantity = item.quantity + delta;
+  if (quantity < 1) return;
+  await inventoryStore.updateItem(props.inventory, item.id, payloadOf(item, { quantity }));
 }
 
 function confirmDeleteItem(item: InventoryItemDto) {
@@ -210,29 +260,28 @@ function confirmDeleteItem(item: InventoryItemDto) {
   });
 }
 
+const giveDialogOpen = ref(false);
+const givingItem = ref<InventoryItemDto | null>(null);
+const giveQty = ref(1);
+
+function startGiving(item: InventoryItemDto, quantity: number) {
+  startGive({ itemId: item.id, itemName: item.name, quantity, source: props.inventory });
+  emit('give-started');
+}
 function give(item: InventoryItemDto) {
-  const start = (quantity: number) => {
-    startGive({ itemId: item.id, itemName: item.name, quantity, source: props.inventory });
-    emit('give-started');
-  };
-  if (item.quantity <= 1) { start(1); return; }
-  $q.dialog({
-    title: t('game.characterSheet.giveDialog.title', { name: item.name }),
-    message: t('game.characterSheet.giveDialog.qtyQuestion', { n: item.quantity }),
-    prompt: {
-      model: String(item.quantity),
-      type: 'number',
-      isValid: (v: string) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= item.quantity,
-      min: 1,
-      max: item.quantity,
-      label: t('game.characterSheet.giveDialog.qtyLabel'),
-    },
-    cancel: { flat: true, noCaps: true, label: t('common.cancel') },
-    ok: { noCaps: true, label: t('game.characterSheet.giveDialog.giveBtn') },
-  }).onOk((v: string) => start(Number(v)));
+  if (item.quantity <= 1) { startGiving(item, 1); return; }
+  givingItem.value = item;
+  giveQty.value = item.quantity;
+  giveDialogOpen.value = true;
+}
+function confirmGive() {
+  const item = givingItem.value;
+  if (!item) return;
+  giveDialogOpen.value = false;
+  startGiving(item, giveQty.value);
 }
 
-// ── View content (description / image) ────────────────────
+// ── View content (image, description) ──────────────────────
 const itemViewerOpen = ref(false);
 const viewingItem = ref<InventoryItemDto | null>(null);
 
@@ -247,183 +296,126 @@ const syntheticPin = computed<MapPinDto | null>(() =>
 </script>
 
 <style scoped>
-/* ═══ Gradient bar signature ═══ */
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
+/* Uses the sheet's theme variables (--sh-*, SheetBody). */
+.iv { display: flex; flex-direction: column; gap: 8px; }
+.iv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.iv-count {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sh-ink-muted);
 }
+.iv-add { color: var(--sh-accent) !important; }
 
-/* ═══ Dialog header standard ═══ */
-.dialog-header {
-  display: flex;
+.iv-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.iv-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-  cursor: grab;
-  user-select: none;
+  column-gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--sh-line);
+  border-radius: 6px;
+  background: var(--sh-surface);
 }
-.dialog-header:active { cursor: grabbing; }
-.header-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.iv-row:hover, .iv-row:focus-within { border-color: color-mix(in srgb, var(--sh-accent) 35%, transparent); }
+.iv-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
   overflow: hidden;
-  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--sh-surface-raised);
+  color: var(--sh-ink-faint);
 }
-.header-title {
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  line-height: 1.2;
-}
-:deep(.q-item) { color: #EEF2FF; }
-:deep(.q-item__label) { color: #EEF2FF; }
-:deep(.q-separator) { background: rgba(167, 139, 250, 0.10); }
-
-/* ═══ Inventory ═══ */
-.inv-count {
-  font-size: 13px;
-  color: rgba(199, 210, 254, 0.80);
-  font-family: 'Inter', sans-serif;
-}
-.item-name {
-  color: #EEF2FF;
-  font-size: 13px;
-}
-.item-qty {
-  font-size: 12px;
-  font-weight: 600;
-  color: #C7D2FE;
-  min-width: 18px;
-  text-align: center;
-}
-.empty-text {
-  color: rgba(199, 210, 254, 0.75);
-  font-size: 12px;
-}
-.item-btn {
-  color: #A5B4FC !important;
-}
-.delete-btn {
-  color: #FCA5A5 !important;
-  transition: color 150ms;
-}
-.dialog-error {
+.iv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.iv-name {
+  min-width: 0;
   display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sh-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.iv-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-name--toggle { cursor: pointer; }
+.iv-name--toggle:hover .iv-name-text { color: var(--sh-accent); }
+.iv-name--toggle:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: 2px; border-radius: 2px; }
+.iv-chevron { flex-shrink: 0; color: var(--sh-ink-faint); transition: transform 0.15s; }
+.iv-row--open .iv-chevron { transform: rotate(180deg); }
+
+.iv-qty { display: flex; align-items: center; gap: 2px; }
+.iv-qty-n {
+  min-width: 28px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sh-surface-raised);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--sh-ink);
+}
+.iv-step, .iv-act {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sh-ink-muted);
+  cursor: pointer;
+}
+.iv-step:hover:not(:disabled), .iv-act:hover { color: var(--sh-accent); background: rgba(255, 255, 255, 0.05); }
+.iv-step:disabled { opacity: 0.35; cursor: default; }
+.iv-step:focus-visible, .iv-act:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: -2px; }
+.iv-act--danger:hover { color: #F87171; }
+
+/* Actions over the end of the row, shown on hover / focus */
+.iv-actions {
+  position: absolute;
+  right: 92px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--sh-surface-raised);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.iv-row:hover .iv-actions, .iv-row:focus-within .iv-actions { opacity: 1; pointer-events: auto; }
+.iv-actions:empty { display: none; }
+.iv-row--open .iv-actions { top: 21px; }
+@media (hover: none) {
+  .iv-actions { position: static; transform: none; opacity: 1; pointer-events: auto; grid-column: 2 / 4; justify-self: end; background: transparent; }
+}
+
+.iv-desc {
+  grid-column: 2 / 4;
+  margin: 6px 0 2px;
+  white-space: pre-line;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--sh-ink-muted);
+}
+
+.iv-empty {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin: 0 18px 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
+  padding: 32px 0;
+  color: var(--sh-ink-faint);
 }
-.delete-btn:hover {
-  color: #F87171 !important;
-}
-
-/* ═══ Sub-dialogs ═══ */
-.sub-dialog {
-  width: 400px;
-  max-width: 95vw;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.90);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 16px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-.dialog-body {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-  font-family: 'Inter', sans-serif;
-}
-.btn-cancel:hover {
-  color: rgba(165, 180, 252, 0.90);
-  background: rgba(255, 255, 255, 0.05);
-}
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-}
-.btn-submit:hover:not([disabled]) {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
-}
-
-/* ═══ q-input dark overrides ═══ */
-.dialog-input :deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-}
-.dialog-input :deep(.q-field--outlined .q-field__control:before) {
-  border-color: rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-}
-.dialog-input :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-  border-color: rgba(99, 102, 241, 0.55);
-  border-radius: 8px;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-}
-.dialog-input :deep(.q-field__label) {
-  color: rgba(165, 180, 252, 0.55);
-  font-family: 'Inter', sans-serif;
-}
-.dialog-input :deep(.q-field__native),
-.dialog-input :deep(.q-field__input) {
-  color: #EEF2FF;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-}
-.dialog-input :deep(.q-field__native::placeholder) {
-  color: rgba(165, 180, 252, 0.28);
-}
-.dialog-input :deep(.q-select__dropdown-icon) {
-  color: rgba(165, 180, 252, 0.45);
-}
-/* Title takes the free space: the close button sits on the right. */
-.sub-dialog .header-title { flex: 1; }
+.iv-empty p { margin: 0; font-size: 0.8125rem; }
 </style>
