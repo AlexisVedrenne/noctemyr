@@ -1108,7 +1108,6 @@ export default {
     },
     sidebar: {
       tabsLabel: 'Panneaux de la partie',
-      collapse: 'Replier le panneau',
     },
     toolbar: {
       chat: 'Chat',

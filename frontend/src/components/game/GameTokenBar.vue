@@ -11,11 +11,13 @@
         <div class="tb-meta">
           <span v-if="token.character.type?.name">{{ token.character.type.name }}</span>
           <span v-if="token.character.owner?.pseudo"> · {{ token.character.owner.pseudo }}</span>
-          <span v-if="defense !== null"> · {{ t('game.tokenBar.defense', { n: defense }) }}</span>
         </div>
-        <div v-if="hp" class="tb-hp" :title="`${hp.current} / ${hp.max}`">
-          <span class="hp" :class="hp.tone"><i :style="{ width: hp.pct + '%' }" /></span>
-          <b>{{ hp.current }} / {{ hp.max }}</b>
+        <div v-if="hp || defense !== null" class="tb-hp">
+          <template v-if="hp">
+            <span class="hp" :class="hp.tone" :title="`${hp.current} / ${hp.max}`"><i :style="{ width: hp.pct + '%' }" /></span>
+            <b>{{ hp.current }} / {{ hp.max }}</b>
+          </template>
+          <span v-if="defense !== null" class="tb-def">{{ t('game.tokenBar.defense', { n: defense }) }}</span>
         </div>
         <div v-if="token.conditions?.length" class="tb-conds">
           <span
@@ -42,7 +44,7 @@
         :aria-label="a.label"
         @click="a.run($event)"
       >
-        <q-icon :name="a.icon" size="20px" />
+        <q-icon :name="a.icon" size="18px" />
         <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]">{{ a.label }}</q-tooltip>
       </button>
     </div>
@@ -177,13 +179,15 @@ async function roll(sides: number) {
 
 <style scoped>
 .sg-tokenbar {
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   align-items: stretch;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink);
 }
-.tb-who { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-width: 240px; max-width: 320px; }
+.tb-who { flex: 0 1 300px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-width: 0; }
 .tb-portrait {
   width: 52px;
   height: 52px;
@@ -210,10 +214,11 @@ async function roll(sides: number) {
 .tb-conds { display: flex; gap: 4px; margin-top: 6px; }
 .tb-cond { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c); color: var(--c); background: var(--night-0); }
 
-.tb-acts { display: grid; grid-template-columns: repeat(3, auto); align-content: center; gap: 4px; padding: 8px 10px; border-left: 1px solid var(--line-soft); }
-.tb-dice { position: relative; display: flex; align-items: center; padding: 0 12px; border-left: 1px solid var(--line-soft); }
+.tb-def { font-size: 0.6875rem; color: var(--ink-muted); white-space: nowrap; padding-left: 8px; border-left: 1px solid var(--line-soft); }
+.tb-acts { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 8px; border-left: 1px solid var(--line-soft); }
+.tb-dice { flex-shrink: 0; position: relative; display: flex; align-items: center; padding: 0 12px; border-left: 1px solid var(--line-soft); }
 .tb-dice-btn {
-  height: 40px;
+  height: var(--sg-btn);
   display: inline-flex;
   align-items: center;
   gap: 8px;

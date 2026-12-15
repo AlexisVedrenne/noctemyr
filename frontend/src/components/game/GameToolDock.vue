@@ -1,33 +1,17 @@
 <template>
   <div class="sg-dock-wrap">
     <nav class="sg-dock sg-surface" :aria-label="t('game.toolDock.label')">
-      <!-- GM: play or prepare (prepare shows the building tools) -->
-      <div v-if="isMJ" class="sg-mode" role="group" :aria-label="t('game.toolDock.modeLabel')">
-        <button
-          v-for="m in MODES"
-          :key="m.value"
-          type="button"
-          class="sg-btn sg-mode-btn"
-          :aria-pressed="prepMode === m.prep"
-          :aria-label="t(m.label)"
-          @click="emit('setPrepMode', m.prep)"
-        >
-          <q-icon :name="m.icon" size="20px" />
-          <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t(m.label) }} — {{ t(m.hint) }}</q-tooltip>
-        </button>
-      </div>
-
-      <!-- Play tools: always there -->
+      <!-- Play tools: always there (the GM's Play / Prepare switch is in the top bar) -->
       <button type="button" class="sg-btn" :aria-pressed="handActive" :aria-label="t('game.toolDock.handName')" @click="closeFlyout(); emit('selectHand')">
-        <q-icon name="mdi-cursor-default-outline" size="20px" />
+        <q-icon name="mdi-cursor-default-outline" size="18px" />
         <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipHand') }}</q-tooltip>
       </button>
       <button type="button" class="sg-btn" :aria-pressed="!!rulerMode" :aria-label="t('game.toolDock.rulerName')" @click="emit('toggleRuler')">
-        <q-icon name="mdi-ruler" size="20px" />
+        <q-icon name="mdi-ruler" size="18px" />
         <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipRuler') }}</q-tooltip>
       </button>
       <button type="button" class="sg-btn" :aria-pressed="!!drawingMode" :aria-label="t('game.toolDock.drawName')" @click="emit('toggleDrawing')">
-        <q-icon name="mdi-draw" size="20px" />
+        <q-icon name="mdi-draw" size="18px" />
         <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipDraw') }}</q-tooltip>
       </button>
 
@@ -42,7 +26,7 @@
           :aria-label="t('game.toolDock.tooltipWalls')"
           @click="toggleFlyout('walls')"
         >
-          <q-icon name="mdi-wall" size="20px" />
+          <q-icon name="mdi-wall" size="18px" />
           <q-tooltip v-if="flyout !== 'walls'" class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipWalls') }}</q-tooltip>
         </button>
         <button
@@ -53,15 +37,15 @@
           :aria-label="t('game.toolDock.tooltipLights')"
           @click="toggleFlyout('lights')"
         >
-          <q-icon name="mdi-lightbulb-on-outline" size="20px" />
+          <q-icon name="mdi-lightbulb-on-outline" size="18px" />
           <q-tooltip v-if="flyout !== 'lights'" class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipLights') }}</q-tooltip>
         </button>
         <button type="button" class="sg-btn" :aria-pressed="addingPortal" :aria-label="addingPortal ? t('game.toolDock.portalCancel') : t('game.toolDock.portal')" @click="closeFlyout(); emit('togglePortal')">
-          <q-icon name="mdi-stairs" size="20px" />
+          <q-icon name="mdi-stairs" size="18px" />
           <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ addingPortal ? t('game.toolDock.portalCancel') : t('game.toolDock.portalHint') }}</q-tooltip>
         </button>
         <button type="button" class="sg-btn" :aria-pressed="!!placingPin" :aria-label="t('game.toolDock.pinPlace')" @click="closeFlyout(); emit('startPlacingPin')">
-          <q-icon name="mdi-map-marker-plus-outline" size="20px" />
+          <q-icon name="mdi-map-marker-plus-outline" size="18px" />
           <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.pinPlace') }}</q-tooltip>
         </button>
       </template>
@@ -149,7 +133,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  setPrepMode: [prep: boolean];
   togglePortal: [];
   startPlacingPin: [];
   setWallMode: [type: WallEditorMode];
@@ -161,11 +144,6 @@ const emit = defineEmits<{
   selectHand: [];
   updateWallSound: [wallId: string, preset: string | null];
 }>();
-
-const MODES = [
-  { value: 'play', prep: false, icon: 'mdi-sword-cross', label: 'game.toolDock.modePlay', hint: 'game.toolDock.modePlayHint' },
-  { value: 'prep', prep: true, icon: 'mdi-hammer-wrench', label: 'game.toolDock.modePrep', hint: 'game.toolDock.modePrepHint' },
-] as const;
 
 const WALL_KINDS = [
   { mode: 'solid' as const, label: 'game.toolDock.wallSolid', color: '#FDC800' },
@@ -198,25 +176,13 @@ watch(() => props.prepMode, (on) => { if (!on) flyout.value = null; });
 <style scoped>
 .sg-dock-wrap { position: relative; display: flex; align-items: flex-start; gap: 8px; }
 .sg-dock {
-  width: 52px;
-  padding: 6px;
+  width: var(--sg-rail);
+  padding: 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
 }
-.sg-mode {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding-bottom: 6px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid var(--line-soft);
-}
-/* The mode buttons are not tools: the chosen mode is marked by a gold edge, not filled. */
-.sg-mode .sg-mode-btn[aria-pressed='true'] { background: var(--night-2); color: var(--gold); box-shadow: inset 2px 0 0 var(--gold); }
 .sg-dock-sep { width: 24px; height: 1px; margin: 4px 0; background: var(--line-soft); }
 
 .sg-flyout {

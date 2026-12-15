@@ -26,7 +26,7 @@ export interface ChatToast {
  * Registers the `onMessageCreated` realtime handler when called: it must be called during
  * setup at the same point as before (handlers are merged, the last registration wins).
  */
-export function useChatToasts(chatOpen: Ref<boolean>, activePanel: Ref<unknown>) {
+export function useChatToasts(chatOpen: Ref<boolean>) {
   const campaign = CampaignStore();
   const chatStore = ChatStore();
   const { playDiceSound } = useDiceSound();
@@ -34,8 +34,9 @@ export function useChatToasts(chatOpen: Ref<boolean>, activePanel: Ref<unknown>)
   const chatToasts = ref<ChatToast[]>([])
   const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
+  // The chat is a sidebar tab: opening it reads everything (toasts and badge cleared).
   watch(chatOpen, (val) => {
-    if (val && activePanel.value === null) { toastTimers.forEach(clearTimeout); toastTimers.clear(); chatToasts.value = [] }
+    if (val) { toastTimers.forEach(clearTimeout); toastTimers.clear(); chatToasts.value = [] }
   })
 
   function showChatToast(msg: ChatMessageDto) {
@@ -68,13 +69,13 @@ export function useChatToasts(chatOpen: Ref<boolean>, activePanel: Ref<unknown>)
       // Roller already sees the full result (type 2) — skip the masked notification for them
       if (msg.senderUserId !== session.getUser()?.id) {
         chatStore.addMessage(msg)
-        if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+        if (!chatOpen.value) showChatToast(msg)
       }
       return
     }
     chatStore.addMessage(msg)
     if (msg.messageType === 1 || msg.messageType === 2) playDiceSound()
-    if (!chatOpen.value || activePanel.value !== null) showChatToast(msg)
+    if (!chatOpen.value) showChatToast(msg)
   }
   realtime.setHandlers({ onMessageCreated: onChatMessageCreated })
 

@@ -139,7 +139,7 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
   position: fixed;
   /* top right, under the bar and left of the sidebar rail: the bottom row is the HUD's */
   top: 64px;
-  right: 76px;
+  right: 70px;
   z-index: 99999;
   display: flex;
   flex-direction: column;

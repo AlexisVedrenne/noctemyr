@@ -38,13 +38,27 @@
           </q-menu>
         </button>
         <span v-else class="sg-chip" :class="`sg-chip--${status}`"><span class="dot" />{{ statusLabel }}</span>
+
+        <div v-if="isMJ" class="tb-mode" role="group" :aria-label="$t('game.toolDock.modeLabel')">
+          <button
+            v-for="m in MODES"
+            :key="m.key"
+            type="button"
+            class="tb-mode-btn"
+            :aria-pressed="prepMode === m.prep"
+            @click="emit('setPrepMode', m.prep)"
+          >
+            <q-icon :name="m.icon" size="16px" />{{ $t(m.label) }}
+            <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ $t(m.hint) }} ({{ m.key }})</q-tooltip>
+          </button>
+        </div>
       </template>
     </div>
 
     <!-- Where we are: map ▾ › level ▾ (GM: own view; players follow the GM) -->
     <nav v-if="ready && mapStore.currentStage" class="tb-where" :aria-label="$t('game.toolbar.location')">
       <template v-if="isMJ">
-        <button type="button" class="sg-crumb">
+        <component :is="mapStore.maps.length > 1 ? 'button' : 'span'" :type="mapStore.maps.length > 1 ? 'button' : undefined" class="sg-crumb" :class="{ 'sg-crumb--static': mapStore.maps.length <= 1 }">
           <q-icon name="mdi-map-outline" size="18px" />
           <span class="tb-map">{{ mapStore.currentMap?.name ?? '' }}</span>
           <q-icon v-if="mapStore.maps.length > 1" name="mdi-chevron-down" size="16px" />
@@ -63,10 +77,10 @@
               </q-item>
             </q-list>
           </q-menu>
-        </button>
+        </component>
         <span class="tb-sep" aria-hidden="true">›</span>
         <button type="button" class="sg-crumb" :aria-label="$t('game.scene.levelSelect')">
-          <span class="tb-level">{{ mapStore.currentStage.name || $t('game.scene.level', { n: mapStore.currentStage.level }) }}</span>
+          <span class="tb-level">{{ levelName(mapStore.currentStage) }}</span>
           <q-icon name="mdi-chevron-down" size="16px" />
           <q-menu class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">
             <q-list dense style="min-width: 260px">
@@ -80,8 +94,8 @@
                 @click="mapStore.currentStageLevel = s.level"
               >
                 <q-item-section>
-                  <span class="sg-name">{{ s.name || $t('game.scene.level', { n: s.level }) }}</span>
-                  <span class="sg-kicker">{{ $t('game.scene.level', { n: s.level }) }}</span>
+                  <span class="sg-name">{{ levelName(s) }}</span>
+                  <span v-if="hasOwnName(s)" class="sg-kicker">{{ $t('game.scene.level', { n: s.level }) }}</span>
                 </q-item-section>
                 <q-item-section v-if="s.id === mapStore.activatedStageId" side>
                   <span class="sg-chip sg-chip--gold">{{ $t('game.toolbar.playersShort') }}</span>
@@ -102,7 +116,12 @@
         </span>
         <span v-else-if="playersStageLabel" class="tb-elsewhere">{{ playersStageLabel }}</span>
       </template>
-      <span v-else class="tb-level">{{ mapStore.currentStage.name || mapStore.currentMap?.name }}</span>
+      <template v-else-if="mapStore.sortedStages.length > 1">
+        <span class="tb-map tb-muted">{{ mapStore.currentMap?.name ?? '' }}</span>
+        <span class="tb-sep" aria-hidden="true">›</span>
+        <span class="tb-level">{{ levelName(mapStore.currentStage) }}</span>
+      </template>
+      <span v-else class="tb-level">{{ mapStore.currentMap?.name ?? '' }}</span>
     </nav>
     <span v-else />
 
@@ -138,8 +157,6 @@
             </div>
           </q-menu>
         </button>
-
-        <span class="tb-vsep" aria-hidden="true" />
 
         <span class="tb-vsep" aria-hidden="true" />
         <button v-if="isMJ" type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.settings')" @click="emit('openSettings')">
@@ -187,9 +204,12 @@ const props = defineProps<{
   ready: boolean;
   isFullscreen: boolean;
   dayNightEnabled: boolean;
+  /** GM's own mode: building tools shown, portals / pins / spawn point editable. */
+  prepMode: boolean;
 }>();
 
 const emit = defineEmits<{
+  setPrepMode: [prep: boolean];
   back: [];
   changeStatus: [status: string];
   openPanel: [panel: Exclude<Panel, null>];
@@ -209,6 +229,19 @@ const STATUSES = [
   { value: 'Paused', label: 'campaign.card.statusPaused', icon: 'mdi-pause-circle-outline' },
   { value: 'Ended', label: 'campaign.card.statusEnded', icon: 'mdi-stop-circle-outline' },
 ] as const;
+
+const MODES = [
+  { key: '1', prep: false, icon: 'mdi-dice-d20-outline', label: 'game.toolDock.modePlay', hint: 'game.toolDock.modePlayHint' },
+  { key: '2', prep: true, icon: 'mdi-hammer-wrench', label: 'game.toolDock.modePrep', hint: 'game.toolDock.modePrepHint' },
+] as const;
+
+// A level named like its map (or not named) shows as "Level n": never "Map > Map".
+function hasOwnName(s: { name?: string | null }) {
+  return !!s.name && s.name !== mapStore.currentMap?.name;
+}
+function levelName(s: { name?: string | null; level: number }) {
+  return hasOwnName(s) ? s.name! : t('game.scene.level', { n: s.level });
+}
 
 // Where the players are (the GM's level choice only changes the GM's own view).
 const activatedStage = computed(() => {
@@ -264,7 +297,7 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
   flex: 0 0 var(--sg-bar);
   height: var(--sg-bar);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 0 var(--sg-gap);
@@ -277,14 +310,14 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
 .tb-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-side--end { justify-content: flex-end; gap: 4px; }
 .tb-emblem { width: 26px; height: 26px; flex-shrink: 0; color: var(--gold); }
-.tb-camp { font-family: var(--font-display); font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tb-camp { font-family: var(--font-display); font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 260px; }
 .tb-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .tb-status:hover { background: var(--night-1); }
 .tb-status:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 .tb-muted { color: var(--ink-muted); }
 .tb-gold { color: var(--gold); }
 
-.tb-where { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.tb-where { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
 .sg-crumb {
   height: 36px;
   display: inline-flex;
@@ -300,6 +333,28 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
   max-width: 280px;
 }
 .sg-crumb:hover { border-color: var(--line-soft); background: var(--night-1); color: var(--ink); }
+.sg-crumb--static { cursor: default; }
+.sg-crumb--static:hover { border-color: transparent; background: none; color: var(--ink-muted); }
+
+.tb-mode { display: inline-flex; flex-shrink: 0; padding: 2px; gap: 2px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--night-0); }
+.tb-mode-btn {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tb-mode-btn:hover { color: var(--ink); background: var(--night-2); }
+.tb-mode-btn:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.tb-mode-btn[aria-pressed='true'] { background: var(--night-2); color: var(--gold); box-shadow: inset 0 0 0 1px var(--line); }
 .tb-map { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-level { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-sep { color: var(--ink-muted); opacity: 0.6; }

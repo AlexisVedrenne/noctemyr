@@ -1,5 +1,13 @@
 <template>
-  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden, 'sg-panel-open': !!activePanel, 'sg-combat': combatStore.hasActiveSession }">
+  <q-page
+    class="game-page seuil-game"
+    :class="{
+      'sg-ui-hidden': uiHidden,
+      'sg-panel-open': !!activePanel,
+      'sg-combat': combatStore.hasActiveSession,
+      'sg-sheet-left': sheetPanelOpen && combatStore.hasActiveSession && !!selectedToken?.character,
+    }"
+  >
     <GameToolbar
       class="sg-hud"
       :campaignName="campaign.currentCampaign?.name ?? ''"
@@ -9,6 +17,8 @@
       :ready="loadState === 'ready'"
       :isFullscreen="isFullscreen"
       :dayNightEnabled="dayNightEnabled"
+      :prepMode="buildMode"
+      @setPrepMode="prepMode = $event"
       @toggleUi="uiHidden = !uiHidden"
       @shortcuts="openShortcuts"
       @back="router.push({ name: 'campaign' })"
@@ -32,7 +42,6 @@
           :rulerMode="rulerMode"
           :drawingMode="drawingMode"
           :selectedWall="selectedWall"
-          @setPrepMode="prepMode = $event"
           @togglePortal="addingPortal = !addingPortal"
           @startPlacingPin="placingPin = true; closePanel()"
           @setWallMode="setWallMode"
@@ -131,16 +140,6 @@
         @openScenes="activePanel = 'scenes'"
       />
       <GameConnectionBanner v-if="loadState === 'ready'" />
-      <!-- Placing a pin: the panel closed, say what to do -->
-      <div v-if="isMJ && placingPin" class="mode-banner" role="status">
-        <q-icon name="mdi-map-marker-plus" size="16px" />
-        {{ t('game.pinsPanel.placingBanner') }}
-      </div>
-      <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
-      <div v-if="isMJ && wallMode && wallMode !== 'select'" class="mode-banner" role="status">
-        <q-icon name="mdi-keyboard-outline" size="16px" />
-        {{ t('game.toolDock.drawBanner') }}
-      </div>
 
       <GameMapStage
         :stageStyle="mapStageStyle"
@@ -245,18 +244,25 @@
         @wallDblClick="onWallDblClick"
       />
 
-      <!-- GM: a level without an image is a blank grid; say how to give it one -->
-      <div v-if="isMJ && map.currentStage && !map.currentStage.mediaFileId" class="overlay-top-center sg-hud">
-        <div class="no-image-notice" role="status">
+      <!-- Top centre, one column: turn order while a combat runs, then the GM's notices -->
+      <div v-if="loadState === 'ready'" class="sg-top-center sg-hud">
+        <GameInitiativeStrip v-if="combatStore.hasActiveSession" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
+        <!-- Placing a pin: the panel closed, say what to do -->
+        <div v-if="isMJ && placingPin" class="mode-banner" role="status">
+          <q-icon name="mdi-map-marker-plus" size="16px" />
+          {{ t('game.pinsPanel.placingBanner') }}
+        </div>
+        <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
+        <div v-if="isMJ && wallMode && wallMode !== 'select'" class="mode-banner" role="status">
+          <q-icon name="mdi-keyboard-outline" size="16px" />
+          {{ t('game.toolDock.drawBanner') }}
+        </div>
+        <!-- GM: a level without an image is a blank grid; say how to give it one -->
+        <div v-if="isMJ && map.currentStage && !map.currentStage.mediaFileId" class="no-image-notice" role="status">
           <q-icon name="mdi-image-off-outline" size="16px" />
           <span>{{ t('game.scene.noImage') }}</span>
           <q-btn dense flat no-caps class="no-image-notice__btn" :label="t('game.scene.chooseImage')" @click="openCurrentStageConfig" />
         </div>
-      </div>
-
-      <!-- Top centre: turn order while a combat runs -->
-      <div v-if="loadState === 'ready' && combatStore.hasActiveSession" class="sg-top-center sg-hud">
-        <GameInitiativeStrip :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
       </div>
 
       <!-- Bottom: party · selected token · map view -->
@@ -853,7 +859,7 @@ const activePanel = ref<Panel>(null);
 const chatOpen = computed(() => activePanel.value === 'chat');
 
 // Chat toasts + onMessageCreated handler (registered here, same setup position as before)
-const { chatToasts, dismissChatToast } = useChatToasts(chatOpen, activePanel);
+const { chatToasts, dismissChatToast } = useChatToasts(chatOpen);
 
 function openPanel(p: Exclude<Panel, null>) {
   activePanel.value = activePanel.value === p ? null : p;
@@ -1161,12 +1167,8 @@ useHudShortcuts(() => isMJ.value, (action) => {
   border: 1px solid var(--line);
 }
 
+/* In the top centre column (.sg-top-center) */
 .mode-banner {
-  position: absolute;
-  top: var(--sg-banner-top, 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1300;
   display: flex;
   align-items: center;
   gap: 8px;

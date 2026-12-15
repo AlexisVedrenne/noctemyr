@@ -28,7 +28,11 @@
   --sg-surface-2: rgba(16, 33, 74, 0.95);
   --sg-gap: 12px;
   --sg-bar: 52px;
-  --sg-btn: 40px;
+  --sg-btn: 36px;
+  --sg-btn-sm: 30px;
+  /* Width of the side rails (tools on the left, panel tabs on the right) */
+  --sg-rail: 46px;
+  --sg-panel: 372px;
   --sg-focus: 0 0 0 2px var(--night-0), 0 0 0 4px var(--gold);
   --q-primary: #FDC800;
 }
@@ -58,7 +62,7 @@
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
-.seuil-game .sg-btn--sm { width: 32px; height: 32px; }
+.seuil-game .sg-btn--sm { width: var(--sg-btn-sm); height: var(--sg-btn-sm); }
 .seuil-game .sg-btn:hover { background: var(--night-2); color: var(--ink); }
 .seuil-game .sg-btn:disabled { opacity: 0.4; cursor: default; }
 .seuil-game .sg-btn[aria-pressed='true'] { background: var(--gold); color: #111827; }
@@ -124,14 +128,14 @@ html.reduce-motion .seuil-game .sg-hud { transition: none; }
   position: absolute;
   left: var(--sg-gap);
   bottom: var(--sg-gap);
-  right: calc(var(--sg-gap) * 2 + 52px);
+  right: calc(var(--sg-gap) * 2 + var(--sg-rail));
   z-index: 1050;
   display: flex;
   align-items: flex-end;
   gap: var(--sg-gap);
   pointer-events: none;
 }
-.seuil-game.sg-panel-open .sg-bottom { right: calc(var(--sg-gap) * 2 + 52px + 8px + 372px); }
+.seuil-game.sg-panel-open .sg-bottom { right: calc(var(--sg-gap) * 2 + var(--sg-rail) + 8px + var(--sg-panel)); }
 .seuil-game .sg-bottom > * { pointer-events: auto; }
 .seuil-game .sg-bottom-fill { flex: 1; min-width: 0; display: flex; justify-content: center; pointer-events: none; }
 .seuil-game .sg-bottom-fill > * { pointer-events: auto; }
@@ -144,13 +148,18 @@ html.reduce-motion .seuil-game .sg-hud { transition: none; }
 .seuil-game .sg-top-center {
   position: absolute;
   top: var(--sg-gap);
-  left: calc(var(--sg-gap) * 2 + 52px);
-  right: calc(var(--sg-gap) * 2 + 52px);
+  left: calc(var(--sg-gap) * 2 + var(--sg-rail));
+  right: calc(var(--sg-gap) * 2 + var(--sg-rail));
   z-index: 1100;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
 }
-.seuil-game.sg-panel-open .sg-top-center { right: calc(var(--sg-gap) * 2 + 52px + 8px + 372px); }
+.seuil-game.sg-panel-open .sg-top-center { right: calc(var(--sg-gap) * 2 + var(--sg-rail) + 8px + var(--sg-panel)); }
+/* Combat sheet open on the left (CharacterSheetDialog, 360 px): the turn order stays beside it */
+.seuil-game.sg-sheet-left .sg-top-center { left: calc(var(--sg-gap) * 3 + var(--sg-rail) + 360px); }
+/* Tool column on the left, same margins as the rest of the HUD */
+.seuil-game .left-dock-group { left: var(--sg-gap); top: var(--sg-gap); }
 .seuil-game .sg-top-center > * { pointer-events: auto; }
-.seuil-game .overlay-top-center { top: var(--sg-banner-top); }

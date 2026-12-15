@@ -21,20 +21,9 @@
         :tabindex="tabIndexOf(tab.name)"
         @click="emit('select', tab.name)"
       >
-        <q-icon :name="tab.icon" size="22px" />
+        <q-icon :name="tab.icon" size="20px" />
         <span v-if="tab.name === 'chat' && chatBadge > 0" class="sg-tab-badge" aria-hidden="true">{{ chatBadge > 9 ? '9+' : chatBadge }}</span>
-        <q-tooltip class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ tab.label }}</q-tooltip>
-      </button>
-      <span class="sg-rail-grow" />
-      <button
-        v-if="activePanel"
-        type="button"
-        class="sg-tab"
-        :aria-label="t('game.sidebar.collapse')"
-        @click="emit('close')"
-      >
-        <q-icon name="mdi-chevron-double-right" size="22px" />
-        <q-tooltip class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ t('game.sidebar.collapse') }}</q-tooltip>
+        <q-tooltip v-if="activePanel !== tab.name" class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ tab.label }}</q-tooltip>
       </button>
     </div>
 
@@ -47,10 +36,11 @@
       :aria-labelledby="`${panelId}-title`"
     >
       <header class="sg-panel-head">
-        <q-icon :name="current?.icon" size="22px" class="sg-panel-icon" />
+        <q-icon :name="current?.icon" size="20px" class="sg-panel-icon" />
         <h2 :id="`${panelId}-title`" class="sg-panel-title">{{ current?.label }}</h2>
         <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('common.close')" @click="emit('close')">
-          <q-icon name="mdi-close" size="20px" />
+          <q-icon name="mdi-close" size="18px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ t('common.close') }}</q-tooltip>
         </button>
       </header>
       <div class="sg-panel-body">
@@ -170,18 +160,17 @@ function onEscape(e: KeyboardEvent) {
 .sg-sidebar > * { pointer-events: auto; }
 
 .sg-rail {
-  width: 52px;
+  width: var(--sg-rail);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   padding: 6px 0;
 }
-.sg-rail-grow { flex: 1; }
 .sg-tab {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: var(--sg-btn);
+  height: var(--sg-btn);
   display: grid;
   place-items: center;
   border: 0;
@@ -209,7 +198,7 @@ function onEscape(e: KeyboardEvent) {
 }
 
 .sg-panel {
-  width: 372px;
+  width: var(--sg-panel);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -218,7 +207,7 @@ function onEscape(e: KeyboardEvent) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 8px 10px 16px;
+  padding: 10px 8px 8px 14px;
   border-bottom: 1px solid var(--line-soft);
   flex-shrink: 0;
 }
@@ -228,7 +217,7 @@ function onEscape(e: KeyboardEvent) {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   line-height: 1.1;
   color: var(--ink);
 }

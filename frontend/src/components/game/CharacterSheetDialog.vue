@@ -190,7 +190,9 @@ function close() {
   max-width: 95vw;
   /* Combat side panel: under the HUD bar (52 px), right of the tool dock (12 + 52 + 12 px),
      above the party frames of the bottom row. */
-  margin: 64px 0 0 76px;
+  margin: 64px 0 0 70px;
+  /* top of the screen, not centred: the party frames stay visible under it */
+  align-self: flex-start;
   height: calc(100vh - 64px - 220px);
   display: flex;
   flex-direction: column;

@@ -1107,7 +1107,6 @@ export default {
     },
     sidebar: {
       tabsLabel: 'Game panels',
-      collapse: 'Collapse the panel',
     },
     toolbar: {
       chat: 'Chat',
