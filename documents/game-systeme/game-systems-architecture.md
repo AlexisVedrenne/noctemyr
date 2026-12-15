@@ -338,6 +338,19 @@ Tout composant de fiche implémente ces props/emits. Le core n'a pas besoin d'en
 >
 > Cette règle s'applique à **tous** les modules système (`simple-jdr`, `vestigia`, et tout futur système), pour tout type de jet (stat, attaque, dégâts…).
 
+> **Règle : apparence de la fiche — variables `--sh-*` (déc. 2026)**
+>
+> La fiche s'affiche dans `SheetBody` (partie : fenêtre, panneau de combat, page mobile ; page Personnages), qui pose sur son conteneur `.sheet-skin` les variables du thème (`core/sheetTheme.ts`) : `--sh-accent`, `--sh-accent-ink`, `--sh-surface`, `--sh-surface-raised`, `--sh-line`, `--sh-ink`, `--sh-ink-muted`, `--sh-ink-faint`, `--sh-title-font`, `--sh-font` (et `--q-primary` = l'accent). **Le décor d'une fiche (cartes, lignes, textes, titres de section, onglets internes, accent) passe par ces variables** ; les couleurs qui ont un sens (PV rouges, mana violet, eau bleue, radiation…) restent propres au système. Titres de section en `--sh-title-font`, nombres en `--sh-font` (les chiffres gothiques se lisent mal). Textes d'au moins 11 px.
+>
+> Par défaut : nuit et or « Le Seuil ». Un système peut donner son propre thème à l'enregistrement, seules les clés données changent :
+>
+> ```typescript
+> gameSystemRegistry.register({
+>   key: 'mon-systeme', label: 'Mon système', sheetComponent, adapter,
+>   theme: { accent: '#E0743A', titleFont: "'Mon Titre', serif" },
+> })
+> ```
+
 ### 2.6 VFX : union ouverte
 
 Plutôt qu'une union fermée dans `vfxTypes.ts`, on utilise `string` avec une convention de nommage :
