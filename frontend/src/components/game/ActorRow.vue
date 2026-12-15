@@ -1,120 +1,79 @@
 <template>
   <div
-    class="actor-item"
-    :style="{ paddingLeft: `${12 + depth * 14}px` }"
+    class="ar"
+    :style="{ paddingLeft: `${8 + depth * 14}px`, '--c': ownerColor }"
     draggable="true"
     @dragstart="onDragStart"
     @dblclick="onConfigure"
   >
-    <q-tooltip :delay="900" anchor="top middle" self="bottom middle">{{ t('game.actorRow.rowHint') }}</q-tooltip>
+    <q-tooltip class="sg-pop" :delay="900" anchor="top middle" self="bottom middle">{{ t('game.actorRow.rowHint') }}</q-tooltip>
 
-    <!-- Avatar -->
-    <div class="actor-avatar">
-      <img
-        v-if="character.mediaFileId"
-        :src="mediaUrl(character.mediaFileId, true)"
-        alt=""
-        class="avatar-img"
-      />
-      <q-icon v-else name="mdi-account" size="18px" class="avatar-icon" />
-    </div>
+    <span class="ar-p" aria-hidden="true">
+      <img v-if="character.mediaFileId" :src="mediaUrl(character.mediaFileId, true)" alt="" />
+      <q-icon v-else name="mdi-account" size="18px" />
+    </span>
 
-    <!-- Info -->
-    <div class="actor-info">
-      <div class="actor-name">{{ character.name }}</div>
-      <div class="actor-owner">{{ character.owner?.pseudo || t('game.actorRow.noPlayer') }}</div>
-    </div>
-
-    <!-- Badges -->
-    <div class="actor-badges">
-      <span v-if="isOnStage" class="badge-stage">
-        <q-icon name="mdi-map-marker" size="10px" />
-        {{ t('game.actorRow.badgeStage') }}
+    <span class="ar-text">
+      <span class="ar-name">{{ character.name }}</span>
+      <span class="ar-meta">
+        {{ character.owner?.pseudo || t('game.actorRow.noPlayer') }}<template v-if="character.type?.name"> · {{ character.type.name }}</template>
       </span>
-      <span v-if="character.type?.name" class="badge-type">
-        {{ character.type.name }}
-      </span>
-      <span v-if="shared" class="badge-shared">
-        <q-icon :name="character.isSynced === false ? 'mdi-link-variant-off' : 'mdi-link-variant'" size="10px" />
-        {{ t('game.actorRow.badgeShared') }}
-        <q-tooltip>{{ sharedTooltip }}</q-tooltip>
-      </span>
-    </div>
+    </span>
 
-    <!-- Actions (always visible, named) -->
-    <div class="actor-actions" @click.stop @dblclick.stop>
-      <button
-        v-if="canSpawn"
-        type="button"
-        class="action-btn action-btn--primary"
-        :aria-label="spawnLabel"
-        @click="spawnOnStage"
-      >
-        <q-icon name="mdi-map-marker-plus" size="14px" />
-        <q-tooltip>{{ spawnLabel }}</q-tooltip>
-      </button>
-      <button type="button" class="action-btn" :aria-label="t('character.item.configure')" @click="onConfigure">
-        <q-icon name="mdi-cog-outline" size="14px" />
-        <q-tooltip>{{ t('character.item.configure') }}</q-tooltip>
-      </button>
-      <button
-        v-if="canDelete"
-        type="button"
-        class="action-btn action-btn--danger"
-        :aria-label="deleteLabel"
-        @click="onDelete"
-      >
-        <q-icon name="mdi-delete-outline" size="14px" />
-        <q-tooltip>{{ deleteLabel }}</q-tooltip>
-      </button>
-      <button
-        v-else
-        type="button"
-        class="action-btn action-btn--danger"
-        :aria-label="t('game.actorRow.actionRemoveFromCampaign')"
-        @click="onRemoveFromCampaign"
-      >
-        <q-icon name="mdi-link-variant-remove" size="14px" />
-        <q-tooltip>{{ t('game.actorRow.actionRemoveFromCampaign') }}</q-tooltip>
-      </button>
-    </div>
+    <span class="ar-badges">
+      <span v-if="shared" class="ar-badge ar-badge--shared">
+        <q-icon :name="character.isSynced === false ? 'mdi-link-variant-off' : 'mdi-link-variant'" size="11px" />{{ t('game.actorRow.badgeShared') }}
+        <q-tooltip class="sg-pop">{{ sharedTooltip }}</q-tooltip>
+      </span>
+      <span v-if="isOnStage" class="ar-badge ar-badge--here">
+        <q-icon name="mdi-map-marker" size="11px" />{{ t('game.actorRow.badgeStage') }}<template v-if="tokensOnStage > 1"> ×{{ tokensOnStage }}</template>
+      </span>
+    </span>
 
-    <q-menu context-menu>
-      <div class="ctx-menu">
-        <button
-          v-if="canSpawn"
-          v-close-popup
-          type="button"
-          class="ctx-item"
-          @click="spawnOnStage"
-        >
-          <q-icon name="mdi-map-marker-plus" size="14px" />
-          {{ spawnLabel }}
-        </button>
-        <button v-close-popup type="button" class="ctx-item" @click="onConfigure">
-          <q-icon name="mdi-cog-outline" size="14px" />
-          {{ t('character.item.configure') }}
-        </button>
-        <button
-          v-if="character.folderId"
-          v-close-popup
-          type="button"
-          class="ctx-item"
-          @click="removeFromFolder"
-        >
-          <q-icon name="mdi-folder-remove-outline" size="14px" />
-          {{ t('game.actorRow.actionRemoveFolder') }}
-        </button>
-        <div class="ctx-divider" />
-        <button v-if="shared" v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onRemoveFromCampaign">
-          <q-icon name="mdi-link-variant-remove" size="14px" />
-          {{ t('game.actorRow.actionRemoveFromCampaign') }}
-        </button>
-        <button v-if="canDelete" v-close-popup type="button" class="ctx-item ctx-item--danger" @click="onDelete">
-          <q-icon name="mdi-delete-outline" size="14px" />
-          {{ deleteLabel }}
-        </button>
-      </div>
+    <!-- Actions: on hover or keyboard focus (always on touch screens) -->
+    <span class="ar-actions" @click.stop @dblclick.stop>
+      <button v-if="canSpawn" type="button" class="ar-act" :aria-label="spawnLabel" @click="spawnOnStage">
+        <q-icon name="mdi-map-marker-plus-outline" size="16px" />
+        <q-tooltip class="sg-pop">{{ spawnLabel }}</q-tooltip>
+      </button>
+      <button type="button" class="ar-act" :aria-label="t('character.item.configure')" @click="onConfigure">
+        <q-icon name="mdi-cog-outline" size="16px" />
+        <q-tooltip class="sg-pop">{{ t('character.item.configure') }}</q-tooltip>
+      </button>
+      <button v-if="canDelete" type="button" class="ar-act ar-act--danger" :aria-label="deleteLabel" @click="onDelete">
+        <q-icon name="mdi-delete-outline" size="16px" />
+        <q-tooltip class="sg-pop">{{ deleteLabel }}</q-tooltip>
+      </button>
+      <button v-else type="button" class="ar-act ar-act--danger" :aria-label="t('game.actorRow.actionRemoveFromCampaign')" @click="onRemoveFromCampaign">
+        <q-icon name="mdi-link-variant-remove" size="16px" />
+        <q-tooltip class="sg-pop">{{ t('game.actorRow.actionRemoveFromCampaign') }}</q-tooltip>
+      </button>
+    </span>
+
+    <q-menu context-menu class="sg-pop">
+      <q-list dense style="min-width: 220px">
+        <q-item v-if="canSpawn" v-close-popup clickable @click="spawnOnStage">
+          <q-item-section avatar><q-icon name="mdi-map-marker-plus-outline" size="16px" /></q-item-section>
+          <q-item-section>{{ spawnLabel }}</q-item-section>
+        </q-item>
+        <q-item v-close-popup clickable @click="onConfigure">
+          <q-item-section avatar><q-icon name="mdi-cog-outline" size="16px" /></q-item-section>
+          <q-item-section>{{ t('character.item.configure') }}</q-item-section>
+        </q-item>
+        <q-item v-if="character.folderId" v-close-popup clickable @click="removeFromFolder">
+          <q-item-section avatar><q-icon name="mdi-folder-remove-outline" size="16px" /></q-item-section>
+          <q-item-section>{{ t('game.actorRow.actionRemoveFolder') }}</q-item-section>
+        </q-item>
+        <q-separator />
+        <q-item v-if="shared" v-close-popup clickable class="sg-danger" @click="onRemoveFromCampaign">
+          <q-item-section avatar><q-icon name="mdi-link-variant-remove" size="16px" /></q-item-section>
+          <q-item-section>{{ t('game.actorRow.actionRemoveFromCampaign') }}</q-item-section>
+        </q-item>
+        <q-item v-if="canDelete" v-close-popup clickable class="sg-danger" @click="onDelete">
+          <q-item-section avatar><q-icon name="mdi-delete-outline" size="16px" /></q-item-section>
+          <q-item-section>{{ deleteLabel }}</q-item-section>
+        </q-item>
+      </q-list>
     </q-menu>
   </div>
 </template>
@@ -122,7 +81,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Dialog } from 'quasar';
+import { useQuasar } from 'quasar';
 import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
@@ -137,12 +96,18 @@ const { t } = useI18n();
 
 const props = withDefaults(defineProps<{ character: CharacterDto; depth?: number }>(), { depth: 0 });
 
+const $q = useQuasar();
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
 const mapStore = MapStore();
 const tokenStore = TokenStore();
 
 const currentStage = computed(() => mapStore.currentStage);
+// Ring of the portrait: its player's colour (a character without a player: no colour).
+const ownerColor = computed(() => {
+  const id = props.character.owner?.id;
+  return (id && campaignStore.currentPlayers.find((p) => p.id === id)?.color) || 'rgba(255, 255, 255, 0.16)';
+});
 
 const tokensOnStage = computed(() => {
   if (!currentStage.value?.id) return 0;
@@ -204,7 +169,7 @@ async function removeFromFolder() {
 function onRemoveFromCampaign() {
   const campaignId = campaignStore.currentCampaignId;
   if (!campaignId) return;
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('game.actorRow.removeTitle'),
@@ -219,7 +184,7 @@ function onRemoveFromCampaign() {
 function onDelete() {
   const player = props.character.owner?.pseudo;
   const allCampaigns = campaigns.value.map((c) => c.name).join(', ');
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('character.item.deleteTitle'),
@@ -240,157 +205,79 @@ function onDelete() {
 </script>
 
 <style scoped>
-.actor-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px 7px 12px;
-  cursor: grab;
-  transition: background 120ms;
+.ar {
   position: relative;
-}
-.actor-item:hover { background: rgba(99, 102, 241, 0.08); }
-.actor-item:active { cursor: grabbing; }
-
-.actor-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(167, 139, 250, 0.18);
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.avatar-img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-icon { color: rgba(165, 180, 252, 0.40); }
-
-.actor-info { flex: 1; min-width: 0; }
-.actor-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: #EEF2FF;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.actor-owner {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(199, 210, 254, 0.75);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.actor-badges {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.badge-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  color: #34D399;
-  background: rgba(52, 211, 153, 0.10);
-  border: 1px solid rgba(52, 211, 153, 0.22);
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 8px;
   border-radius: 6px;
-  padding: 1px 5px;
+  cursor: grab;
+  transition: background 0.12s;
 }
+.ar:hover, .ar:focus-within { background: var(--night-2); }
+.ar:active { cursor: grabbing; }
 
-.badge-shared {
-  display: inline-flex;
-  align-items: center;
+.ar-p {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: var(--night-0);
+  color: var(--ink-muted);
+}
+.ar-p img { width: 100%; height: 100%; object-fit: cover; }
+
+.ar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ar-name { font-family: var(--font-display); font-size: 1.02rem; line-height: 1.15; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-meta { font-size: 0.6875rem; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ar-badges { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.ar-badge { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 99px; font-size: 0.625rem; white-space: nowrap; }
+.ar-badge--here { color: var(--gold); border: 1px solid var(--line); }
+.ar-badge--shared { color: var(--info); border: 1px solid rgba(147, 184, 245, 0.35); }
+
+/* Actions over the badges, shown on hover / keyboard focus */
+.ar-actions {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
   gap: 2px;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  color: #FDE68A;
-  background: rgba(245, 158, 11, 0.10);
-  border: 1px solid rgba(245, 158, 11, 0.30);
+  padding: 2px;
   border-radius: 6px;
-  padding: 1px 5px;
+  background: var(--night-2);
+  box-shadow: -12px 0 12px var(--night-2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(4px, -50%);
+  transition: opacity 0.12s var(--sg-ease), transform 0.12s var(--sg-ease);
 }
-.badge-type {
-  display: inline-flex;
-  align-items: center;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  color: #C7D2FE;
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  border-radius: 6px;
-  padding: 1px 5px;
-}
-
-.actor-actions {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  flex-shrink: 0;
-}
-
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #A5B4FC;
+.ar:hover .ar-actions, .ar:focus-within .ar-actions { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+.ar-act {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: background 120ms, color 120ms;
+  transition: background 0.12s, color 0.12s, transform 80ms var(--sg-ease);
 }
-.action-btn:hover { background: rgba(99, 102, 241, 0.15); color: #C7D2FE; }
-.action-btn--primary { color: #A5B4FC; }
-.action-btn--primary:hover { background: rgba(99, 102, 241, 0.20); color: #C7D2FE; }
-.action-btn--danger { color: #FCA5A5; }
-.action-btn--danger:hover { background: rgba(239, 68, 68, 0.15); color: #F87171; }
-
-.ctx-menu {
-  background: rgba(20, 17, 56, 0.95);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 10px;
-  padding: 4px;
-  min-width: 180px;
-}
-.ctx-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: none;
-  background: transparent;
-  border-radius: 7px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(238, 242, 255, 0.80);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.ctx-item:hover { background: rgba(99, 102, 241, 0.15); color: #EEF2FF; }
-.ctx-item--danger { color: rgba(248, 113, 113, 0.70); }
-.ctx-item--danger:hover { background: rgba(239, 68, 68, 0.12); color: #F87171; }
-.ctx-divider { height: 1px; background: rgba(167, 139, 250, 0.10); margin: 4px 6px; }
-
-.actor-actions .action-btn:focus-visible,
-.ctx-item:focus-visible {
-  outline: 2px solid #A5B4FC;
-  outline-offset: 1px;
+.ar-act:hover { background: var(--night-1); color: var(--gold); }
+.ar-act:active { transform: scale(0.92); }
+.ar-act--danger:hover { color: var(--danger); }
+.ar-act:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+/* Touch screens: no hover, the actions stay */
+@media (hover: none) {
+  .ar-actions { position: static; opacity: 1; pointer-events: auto; transform: none; box-shadow: none; background: none; }
+  .ar-badges { display: none; }
 }
 </style>

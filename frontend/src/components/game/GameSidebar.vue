@@ -117,12 +117,13 @@ const railRef = ref<HTMLElement | null>(null);
 
 const tabs = computed(() => [
   { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.toolbar.chat') },
-  { name: 'actors' as const, icon: 'mdi-account-group-outline', label: t('game.panel.actors') },
   { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.panel.combat') },
   { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.panel.journal') },
   { name: 'pins' as const, icon: 'mdi-map-marker-outline', label: t('game.panel.pins') },
   ...(props.isMJ
     ? [
+        // Players have no actors panel: their characters are on the map and in the group.
+        { name: 'actors' as const, icon: 'mdi-account-group-outline', label: t('game.panel.actors') },
         { name: 'scenes' as const, icon: 'mdi-layers-outline', label: t('game.panel.scenes') },
         { name: 'encounter' as const, icon: 'mdi-shield-sword-outline', label: t('game.panel.encounter') },
       ]

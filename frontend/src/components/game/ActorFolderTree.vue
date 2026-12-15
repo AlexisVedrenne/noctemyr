@@ -6,73 +6,65 @@
     dense
     header-style="padding: 0; min-height: 0"
     expand-icon-class="hidden"
+    class="af-item"
     @update:model-value="setOpen(folder.id, $event)"
   >
     <template #header>
       <div
-        class="folder-header"
-        :class="{ 'folder-header--dragover': dragOverFolder === folder.id }"
-        :style="{ paddingLeft: `${12 + depth * 14}px` }"
+        class="af-head"
+        :class="{ 'af-head--drop': dragOverFolder === folder.id }"
+        :style="{ paddingLeft: `${8 + depth * 14}px` }"
         @dragover.prevent="dragOverFolder = folder.id"
         @dragleave="dragOverFolder === folder.id && (dragOverFolder = null)"
         @drop.stop="onDropToFolder($event, folder.id)"
       >
-        <q-icon
-          :name="isOpen(folder.id) ? 'mdi-folder-open' : 'mdi-folder'"
-          size="15px"
-          class="folder-icon"
-        />
-        <span class="folder-name">{{ folder.name }}</span>
-        <span class="folder-count">{{ countOf(folder.id) }}</span>
+        <q-icon name="mdi-chevron-down" size="16px" class="af-chevron" :class="{ 'af-chevron--closed': !isOpen(folder.id) }" />
+        <q-icon :name="isOpen(folder.id) ? 'mdi-folder-open-outline' : 'mdi-folder-outline'" size="16px" class="af-icon" />
+        <span class="af-name">{{ folder.name }}</span>
+        <span class="af-count">{{ countOf(folder.id) }}</span>
         <button
           type="button"
-          class="folder-more"
+          class="af-more"
           :aria-label="t('game.actorFolderTree.actions', { name: folder.name })"
           @click.stop
           @keydown.enter.stop
           @keydown.space.stop
         >
-          <q-icon name="mdi-dots-horizontal" size="15px" />
-          <q-menu>
-            <div class="ctx-menu">
-              <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
-                <q-icon name="mdi-folder-plus-outline" size="14px" />
-                {{ t('game.actorFolderTree.newSubfolder') }}
-              </button>
-              <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(folder, null)">
-                <q-icon name="mdi-pencil-outline" size="14px" />
-                {{ t('game.actorFolderTree.rename') }}
-              </button>
-              <div class="ctx-divider" />
-              <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
-                <q-icon name="mdi-delete-outline" size="14px" />
-                {{ t('game.actorFolderTree.deleteFolder') }}
-              </button>
-            </div>
+          <q-icon name="mdi-dots-horizontal" size="16px" />
+          <q-menu class="sg-pop" anchor="bottom right" self="top right" :offset="[0, 4]">
+            <q-list dense style="min-width: 200px">
+              <q-item v-close-popup clickable @click="actions.openFolderForm(null, folder.id)">
+                <q-item-section avatar><q-icon name="mdi-folder-plus-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.actorFolderTree.newSubfolder') }}</q-item-section>
+              </q-item>
+              <q-item v-close-popup clickable @click="actions.openFolderForm(folder, null)">
+                <q-item-section avatar><q-icon name="mdi-pencil-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.actorFolderTree.rename') }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item v-close-popup clickable class="sg-danger" @click="actions.onDeleteFolder(folder)">
+                <q-item-section avatar><q-icon name="mdi-delete-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.actorFolderTree.deleteFolder') }}</q-item-section>
+              </q-item>
+            </q-list>
           </q-menu>
         </button>
-        <q-icon
-          name="mdi-chevron-down"
-          size="14px"
-          class="folder-chevron"
-          :class="{ 'folder-chevron--closed': !isOpen(folder.id) }"
-        />
-        <q-menu context-menu>
-          <div class="ctx-menu">
-            <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(null, folder.id)">
-              <q-icon name="mdi-folder-plus-outline" size="14px" />
-              {{ t('game.actorFolderTree.newSubfolder') }}
-            </button>
-            <button v-close-popup type="button" class="ctx-item" @click="actions.openFolderForm(folder, null)">
-              <q-icon name="mdi-pencil-outline" size="14px" />
-              {{ t('game.actorFolderTree.rename') }}
-            </button>
-            <div class="ctx-divider" />
-            <button v-close-popup type="button" class="ctx-item ctx-item--danger" @click="actions.onDeleteFolder(folder)">
-              <q-icon name="mdi-delete-outline" size="14px" />
-              {{ t('game.actorFolderTree.deleteFolder') }}
-            </button>
-          </div>
+        <q-menu context-menu class="sg-pop">
+          <q-list dense style="min-width: 200px">
+            <q-item v-close-popup clickable @click="actions.openFolderForm(null, folder.id)">
+              <q-item-section avatar><q-icon name="mdi-folder-plus-outline" size="16px" /></q-item-section>
+              <q-item-section>{{ t('game.actorFolderTree.newSubfolder') }}</q-item-section>
+            </q-item>
+            <q-item v-close-popup clickable @click="actions.openFolderForm(folder, null)">
+              <q-item-section avatar><q-icon name="mdi-pencil-outline" size="16px" /></q-item-section>
+              <q-item-section>{{ t('game.actorFolderTree.rename') }}</q-item-section>
+            </q-item>
+            <q-separator />
+            <q-item v-close-popup clickable class="sg-danger" @click="actions.onDeleteFolder(folder)">
+              <q-item-section avatar><q-icon name="mdi-delete-outline" size="16px" /></q-item-section>
+              <q-item-section>{{ t('game.actorFolderTree.deleteFolder') }}</q-item-section>
+            </q-item>
+          </q-list>
         </q-menu>
       </div>
     </template>
@@ -163,90 +155,46 @@ function onDropToFolder(e: DragEvent, folderId: string) {
 </script>
 
 <style scoped>
-.folder-header {
+.af-head {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px 6px 12px;
+  gap: 6px;
+  height: 34px;
+  padding-right: 4px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
   cursor: pointer;
   user-select: none;
-  transition: background 120ms;
-  border: 1px dashed transparent;
+  transition: background 0.12s;
 }
-.folder-header:hover { background: rgba(99, 102, 241, 0.08); }
-.folder-header--dragover {
-  background: rgba(99, 102, 241, 0.16);
-  border-color: rgba(99, 102, 241, 0.55);
-}
-.folder-icon { color: #A78BFA; flex-shrink: 0; }
-.folder-name {
-  flex: 1;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(238, 242, 255, 0.85);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.folder-count {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  color: rgba(165, 180, 252, 0.55);
-  background: rgba(99, 102, 241, 0.10);
-  border: 1px solid rgba(167, 139, 250, 0.15);
-  border-radius: 8px;
-  padding: 0 6px;
+.af-head:hover { background: var(--night-2); }
+.af-head--drop { background: rgba(253, 200, 0, 0.08); border-color: var(--gold); }
+.af-chevron { color: var(--ink-muted); flex-shrink: 0; transition: transform 0.18s var(--sg-ease); }
+.af-chevron--closed { transform: rotate(-90deg); }
+.af-icon { color: var(--gold); flex-shrink: 0; }
+.af-name { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-count { flex-shrink: 0; padding: 0 6px; border: 1px solid var(--line-soft); border-radius: 99px; font-size: 0.625rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.af-more {
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
-}
-.folder-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 22px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #A5B4FC;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
   cursor: pointer;
-  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
 }
-.folder-more:hover { background: rgba(99, 102, 241, 0.18); color: #C7D2FE; }
-.folder-more:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
-.folder-chevron {
-  color: rgba(165, 180, 252, 0.40);
-  flex-shrink: 0;
-  transition: transform 200ms ease;
-}
-.folder-chevron--closed { transform: rotate(-90deg); }
-
-.ctx-menu {
-  background: rgba(20, 17, 56, 0.95);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 10px;
-  padding: 4px;
-  min-width: 180px;
-}
-.ctx-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: none;
-  background: transparent;
-  border-radius: 7px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: rgba(238, 242, 255, 0.80);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.ctx-item:hover { background: rgba(99, 102, 241, 0.15); color: #EEF2FF; }
-.ctx-item--danger { color: rgba(248, 113, 113, 0.70); }
-.ctx-item--danger:hover { background: rgba(239, 68, 68, 0.12); color: #F87171; }
-.ctx-divider { height: 1px; background: rgba(167, 139, 250, 0.10); margin: 4px 6px; }
+.af-head:hover .af-more, .af-more:focus-visible, .af-more[aria-expanded='true'] { opacity: 1; }
+.af-more:hover { background: var(--night-1); color: var(--ink); }
+.af-more:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+/* Keyboard focus on the folder line (Quasar's header) */
+.af-item :deep(.q-item:focus-visible) { outline: none; box-shadow: var(--sg-focus); border-radius: 6px; }
+.af-item :deep(.q-focus-helper) { display: none; }
+@media (hover: none) { .af-more { opacity: 1; } }
 </style>

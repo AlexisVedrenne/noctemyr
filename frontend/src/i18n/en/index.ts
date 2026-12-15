@@ -965,6 +965,9 @@ export default {
       emptySub: 'Create one with the “Character” button.',
       noResultTitle: 'No result',
       noResultSub: 'No character matches the search or the filter.',
+      collapseAll: 'Collapse all',
+      expandAll: 'Expand all',
+      dropHint: 'Drag an actor onto the map to place its token.',
       folder: {
         titleRename: 'Rename folder',
         titleNewSub: 'New subfolder',

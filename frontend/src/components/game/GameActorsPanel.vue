@@ -1,133 +1,113 @@
 <template>
   <div class="actors-panel">
-
-    <!-- Toolbar -->
-    <div class="panel-toolbar">
-      <div class="search-wrapper">
-        <q-icon name="mdi-magnify" size="16px" class="search-icon" />
+    <!-- Toolbar: search, folders, world, create -->
+    <div class="ap-tools">
+      <label class="ap-search">
+        <q-icon name="mdi-magnify" size="16px" class="ap-search-icon" />
         <input
           v-model="search"
-          class="search-input"
           type="search"
           :aria-label="$t('game.actorsPanel.searchLabel')"
           :placeholder="$t('game.actorsPanel.searchPlaceholder')"
         />
-        <button v-if="search" type="button" class="search-clear" :aria-label="$t('game.actorsPanel.clearSearch')" @click="search = ''">
+        <button v-if="search" type="button" class="ap-clear" :aria-label="$t('game.actorsPanel.clearSearch')" @click="search = ''">
           <q-icon name="mdi-close" size="14px" />
         </button>
-      </div>
-      <button type="button" class="btn-folder" :aria-label="$t('game.actorsPanel.tooltipNewFolder')" @click="openFolderForm(null, null)">
-        <q-icon name="mdi-folder-plus-outline" size="16px" />
-        <q-tooltip>{{ $t('game.actorsPanel.tooltipNewFolder') }}</q-tooltip>
+      </label>
+      <button type="button" class="ap-icon" :aria-label="$t('game.actorsPanel.tooltipNewFolder')" @click="openFolderForm(null, null)">
+        <q-icon name="mdi-folder-plus-outline" size="18px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ $t('game.actorsPanel.tooltipNewFolder') }}</q-tooltip>
       </button>
       <button
         v-if="campaignStore.currentCampaignId"
         type="button"
-        class="btn-world"
+        class="ap-icon"
         :aria-label="$t('game.actorsPanel.tooltipAddFromWorld')"
         @click="onAddFromWorld"
       >
-        <q-icon name="mdi-account-multiple-plus-outline" size="16px" />
-        <q-tooltip>{{ $t('game.actorsPanel.tooltipAddFromWorld') }}</q-tooltip>
+        <q-icon name="mdi-account-multiple-plus-outline" size="18px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ $t('game.actorsPanel.tooltipAddFromWorld') }}</q-tooltip>
       </button>
-      <button type="button" class="btn-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter">
-        <q-icon name="mdi-plus" size="16px" />
-        <span>{{ $t('game.actorsPanel.actorBtnLabel') }}</span>
-        <q-tooltip>{{ $t('game.actorsPanel.tooltipNewActor') }}</q-tooltip>
+      <button type="button" class="ap-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter">
+        <q-icon name="mdi-plus" size="16px" />{{ $t('game.actorsPanel.actorBtnLabel') }}
       </button>
     </div>
 
-    <!-- Filtres type -->
-    <div class="type-filters" role="group" :aria-label="$t('game.actorsPanel.filtersLabel')">
+    <!-- Type filters, then folding all folders -->
+    <div class="ap-filters">
+      <div class="ap-types" role="group" :aria-label="$t('game.actorsPanel.filtersLabel')">
+        <button type="button" class="ap-type" :aria-pressed="selectedType === null" @click="selectedType = null">{{ $t('game.actorsPanel.filterAll') }}</button>
+        <button
+          v-for="ty in usedTypes"
+          :key="ty.id"
+          type="button"
+          class="ap-type"
+          :aria-pressed="selectedType === ty.id"
+          @click="selectedType = selectedType === ty.id ? null : ty.id"
+        >{{ ty.name }}</button>
+      </div>
       <button
+        v-if="!isFiltering && characterStore.getFolders.length"
         type="button"
-        class="type-chip"
-        :class="{ 'type-chip--active': selectedType === null }"
-        :aria-pressed="selectedType === null"
-        @click="selectedType = null"
-      >{{ $t('game.actorsPanel.filterAll') }}</button>
-      <button
-        v-for="t in usedTypes"
-        :key="t.id"
-        type="button"
-        class="type-chip"
-        :class="{ 'type-chip--active': selectedType === t.id }"
-        :aria-pressed="selectedType === t.id"
-        @click="selectedType = selectedType === t.id ? null : t.id"
-      >{{ t.name }}</button>
+        class="ap-fold"
+        :aria-label="anyOpen ? $t('game.actorsPanel.collapseAll') : $t('game.actorsPanel.expandAll')"
+        @click="toggleAll"
+      >
+        <q-icon :name="anyOpen ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'" size="16px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ anyOpen ? $t('game.actorsPanel.collapseAll') : $t('game.actorsPanel.expandAll') }}</q-tooltip>
+      </button>
     </div>
 
-    <div class="section-divider" />
-
-    <!-- Liste -->
-    <div
-      class="actors-list"
-      @dragover.prevent
-      @drop="onDropToRoot"
-    >
-
-      <div
-        v-if="isFiltering && filteredCharacters.length === 0"
-        class="empty-state"
-      >
-        <q-icon name="mdi-account-search-outline" size="28px" class="empty-icon" />
-        <div class="empty-text">{{ $t('game.actorsPanel.noResultTitle') }}</div>
-        <div class="empty-sub">{{ $t('game.actorsPanel.noResultSub') }}</div>
+    <!-- List -->
+    <div class="ap-list" @dragover.prevent @drop="onDropToRoot">
+      <div v-if="isFiltering && filteredCharacters.length === 0" class="ap-empty">
+        <q-icon name="mdi-account-search-outline" size="26px" />
+        <p class="ap-empty-title">{{ $t('game.actorsPanel.noResultTitle') }}</p>
+        <p>{{ $t('game.actorsPanel.noResultSub') }}</p>
       </div>
-      <div
-        v-else-if="!isFiltering && characterStore.getCharacters.length === 0 && characterStore.getFolders.length === 0"
-        class="empty-state"
-      >
-        <q-icon name="mdi-account-off-outline" size="28px" class="empty-icon" />
-        <div class="empty-text">{{ $t('game.actorsPanel.emptyTitle') }}</div>
-        <div class="empty-sub">{{ $t('game.actorsPanel.emptySub') }}</div>
+      <div v-else-if="!isFiltering && characterStore.getCharacters.length === 0 && characterStore.getFolders.length === 0" class="ap-empty">
+        <q-icon name="mdi-account-off-outline" size="26px" />
+        <p class="ap-empty-title">{{ $t('game.actorsPanel.emptyTitle') }}</p>
+        <p>{{ $t('game.actorsPanel.emptySub') }}</p>
       </div>
 
-      <!-- Filtre actif → liste plate -->
+      <!-- Search or type filter: a flat list -->
       <template v-if="isFiltering">
-        <ActorRow
-          v-for="character in filteredCharacters"
-          :key="character.id"
-          :character="character"
-        />
+        <ActorRow v-for="character in filteredCharacters" :key="character.id" :character="character" />
       </template>
-
-      <!-- Sinon → arbre de dossiers + personnages racine -->
+      <!-- Otherwise: the folders, then the characters outside any folder -->
       <template v-else>
         <ActorFolderTree :parent-id="null" :depth="0" />
-        <ActorRow
-          v-for="character in rootCharacters"
-          :key="character.id"
-          :character="character"
-        />
+        <ActorRow v-for="character in rootCharacters" :key="character.id" :character="character" />
       </template>
 
+      <p v-if="characterStore.getCharacters.length && mapStore.currentStage" class="ap-hint">{{ $t('game.actorsPanel.dropHint') }}</p>
     </div>
 
-    <!-- Mini-form dossier -->
+    <!-- Folder: new, sub-folder, rename -->
     <q-dialog v-model="folderFormOpen">
-      <div class="folder-form">
-        <div class="folder-form-title">
-          <q-icon :name="editingFolder ? 'mdi-pencil-outline' : 'mdi-folder-plus-outline'" size="16px" />
-          {{ editingFolder ? $t('game.actorsPanel.folder.titleRename') : (folderFormParentId ? $t('game.actorsPanel.folder.titleNewSub') : $t('game.actorsPanel.folder.titleNew')) }}
-        </div>
-        <div v-if="folderFormParentName" class="folder-form-parent">
-          <q-icon name="mdi-folder-outline" size="13px" />
-          {{ $t('game.actorsPanel.folder.parentLabel') }} {{ folderFormParentName }}
-        </div>
-        <q-input
-          v-model="folderFormName"
-          :label="$t('game.actorsPanel.folder.nameLabel')"
-          outlined dense dark color="primary"
-          autofocus
-          class="dialog-input"
-          @keyup.enter="submitFolderForm"
+      <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="folderTitleId">
+        <SeuilDialogHead
+          :title="editingFolder ? $t('game.actorsPanel.folder.titleRename') : (folderFormParentId ? $t('game.actorsPanel.folder.titleNewSub') : $t('game.actorsPanel.folder.titleNew'))"
+          :subtitle="folderFormParentName ? `${$t('game.actorsPanel.folder.parentLabel')} ${folderFormParentName}` : null"
+          :icon="editingFolder ? 'mdi-pencil-outline' : 'mdi-folder-plus-outline'"
+          :title-id="folderTitleId"
+          @close="folderFormOpen = false"
         />
-        <div class="folder-form-actions">
-          <button class="btn-cancel-sm" @click="folderFormOpen = false">{{ $t('common.cancel') }}</button>
+        <div class="seuil-dialog-body">
+          <q-input
+            v-model="folderFormName"
+            :label="$t('game.actorsPanel.folder.nameLabel')"
+            outlined dense dark
+            autofocus
+            @keyup.enter="submitFolderForm"
+          />
+        </div>
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" @click="folderFormOpen = false" />
           <q-btn
-            unelevated no-caps dense
-            color="primary"
+            unelevated no-caps
+            class="seuil-dialog-ok"
             :label="editingFolder ? $t('common.save') : $t('game.actorsPanel.folder.createBtn')"
             :disable="!folderFormName.trim()"
             :loading="folderFormLoading"
@@ -142,30 +122,39 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { CharacterStore } from 'src/stores/character';
-
 import { CampaignStore } from 'src/stores/campaign';
+import { MapStore } from 'src/stores/map';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
-import { Dialog } from 'quasar';
 import dialog from 'src/plugin/dialog';
+import { useCollapsedFolders } from 'src/composables/useCollapsedFolders';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import CharacterForm from 'src/components/form/character/CharacterForm.vue';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ActorRow from 'src/components/game/ActorRow.vue';
 import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
 import AddWorldCharacterDialog from 'src/components/game/AddWorldCharacterDialog.vue';
 
+/** Actors panel of the game: the campaign's characters, in folders, to place on the map. */
 const { t: $t } = useI18n();
+const $q = useQuasar();
 
 const search = ref('');
 const selectedType = ref<string | null>(null);
 
 const characterStore = CharacterStore();
 const campaignStore = CampaignStore();
+const mapStore = MapStore();
 
-onMounted(() => {
-  if (campaignStore.currentCampaignId) {
-    void characterStore.fetchFolders(campaignStore.currentCampaignId);
-  }
+// Closed folders, remembered per campaign on this device (the panel is rebuilt each time it opens).
+const { collapsed: collapsedFolders, prune } = useCollapsedFolders(() => campaignStore.currentCampaignId);
+
+onMounted(async () => {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId) return;
+  await characterStore.fetchFolders(campaignId);
+  if (characterStore.getFolders.length) prune(characterStore.getFolders.map((f) => f.id));
 });
 
 // Filters: the types the listed characters use (a shared character may carry another GM's type).
@@ -185,12 +174,13 @@ const filteredCharacters = computed(() => {
   return list;
 });
 
-const rootCharacters = computed(() =>
-  characterStore.getCharacters.filter((c) => !c.folderId),
-);
+const rootCharacters = computed(() => characterStore.getCharacters.filter((c) => !c.folderId));
 
-// ─── Dossiers ──────────────────────────────────────────
-const collapsedFolders = ref<Set<string>>(new Set());
+// ─── Folders ───────────────────────────────────────────
+const anyOpen = computed(() => characterStore.getFolders.some((f) => !collapsedFolders.value.has(f.id)));
+function toggleAll() {
+  collapsedFolders.value = anyOpen.value ? new Set(characterStore.getFolders.map((f) => f.id)) : new Set();
+}
 
 function onDropToRoot(e: DragEvent) {
   const raw = e.dataTransfer?.getData('application/x-noctaris-character');
@@ -207,7 +197,8 @@ function onDropToRoot(e: DragEvent) {
   void characterStore.moveToFolder(character, null, campaignId);
 }
 
-// ─── Mini-form dossier ─────────────────────────────────
+// ─── Folder form ───────────────────────────────────────
+const folderTitleId = `ap-folder-${Math.random().toString(36).slice(2, 8)}`;
 const folderFormOpen = ref(false);
 const folderFormLoading = ref(false);
 const folderFormName = ref('');
@@ -222,7 +213,7 @@ const folderFormParentName = computed(() => {
 function openFolderForm(folder: CharacterFolderDto | null, parentId: string | null) {
   editingFolder.value = folder;
   folderFormName.value = folder?.name ?? '';
-  // Parent fixé par le contexte (clic droit "Nouveau sous-dossier") — jamais éditable
+  // Parent set by where it was asked ("New sub-folder"), never edited here.
   folderFormParentId.value = folder?.parentFolderId ?? parentId;
   folderFormOpen.value = true;
 }
@@ -233,13 +224,15 @@ async function submitFolderForm() {
   try {
     folderFormLoading.value = true;
     if (editingFolder.value) {
-      await characterStore.updateFolder({
-        ...editingFolder.value,
-        name,
-        parentFolderId: folderFormParentId.value,
-      });
+      await characterStore.updateFolder({ ...editingFolder.value, name, parentFolderId: folderFormParentId.value });
     } else {
       await characterStore.createFolder(campaignStore.currentCampaignId, name, folderFormParentId.value);
+      // The parent of a new sub-folder opens, so the new folder is seen.
+      if (folderFormParentId.value && collapsedFolders.value.has(folderFormParentId.value)) {
+        const next = new Set(collapsedFolders.value);
+        next.delete(folderFormParentId.value);
+        collapsedFolders.value = next;
+      }
     }
     folderFormOpen.value = false;
   } finally {
@@ -249,7 +242,7 @@ async function submitFolderForm() {
 
 function onDeleteFolder(folder: CharacterFolderDto) {
   const hasSubfolders = characterStore.getFolders.some((f) => f.parentFolderId === folder.id);
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: $t('game.actorsPanel.folder.deleteTitle'),
@@ -262,17 +255,13 @@ function onDeleteFolder(folder: CharacterFolderDto) {
   });
 }
 
-provide('actorFolderActions', {
-  openFolderForm,
-  onDeleteFolder,
-  collapsedFolders,
-});
+provide('actorFolderActions', { openFolderForm, onDeleteFolder, collapsedFolders });
 
 /** Adds a character of another campaign of the world (the same one, never a copy). */
 function onAddFromWorld() {
   const campaignId = campaignStore.currentCampaignId;
   if (!campaignId) return;
-  Dialog.create({ component: AddWorldCharacterDialog, componentProps: { campaignId } });
+  $q.dialog({ component: AddWorldCharacterDialog, componentProps: { campaignId } });
 }
 
 function onCreateCharacter() {
@@ -285,215 +274,105 @@ function onCreateCharacter() {
 </script>
 
 <style scoped>
-/* ─── Panel ──────────────────────────────────────────── */
 .actors-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink);
 }
 
-/* ─── Toolbar ────────────────────────────────────────── */
-.panel-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 12px 10px;
-}
-
-.search-wrapper {
+/* Toolbar */
+.ap-tools { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; }
+.ap-search {
   flex: 1;
-  min-width: 0; /* shrinks first: the buttons beside it never get pushed out */
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 8px;
-  padding: 6px 10px;
-  transition: border-color 150ms;
-}
-.search-wrapper:focus-within {
-  border-color: rgba(99, 102, 241, 0.55);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-}
-.search-icon { color: rgba(165, 180, 252, 0.45); flex-shrink: 0; }
-.search-input {
-  flex: 1;
-  background: none;
-  border: none;
-  outline: none;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  color: #EEF2FF;
   min-width: 0;
-}
-.search-input::placeholder { color: rgba(199, 210, 254, 0.60); }
-.search-clear {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #A5B4FC;
+  height: 34px;
   display: flex;
   align-items: center;
-  padding: 0;
-  transition: color 120ms;
-}
-.search-clear:hover { color: rgba(165, 180, 252, 0.80); }
-
-.btn-create {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
-  transition: box-shadow 150ms, transform 150ms;
-  white-space: nowrap;
-}
-.btn-create:hover {
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.50);
-  transform: translateY(-1px);
-}
-
-.btn-folder,
-.btn-world {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(99, 102, 241, 0.12);
-  color: #A5B4FC;
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  border-radius: 8px;
-  padding: 6px 8px;
-  cursor: pointer;
-  transition: background 150ms, color 150ms;
-}
-.btn-folder:hover,
-.btn-world:hover { background: rgba(99, 102, 241, 0.22); color: #C7D2FE; }
-
-/* ─── Type filters ───────────────────────────────────── */
-.type-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 0 12px 10px;
-}
-
-.type-chip {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 10px;
-  border-radius: 20px;
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  background: transparent;
-  color: #A5B4FC;
-  cursor: pointer;
-  transition: background 120ms, border-color 120ms, color 120ms;
-}
-.type-chip:hover {
-  background: rgba(99, 102, 241, 0.10);
-  color: #C7D2FE;
-  border-color: rgba(167, 139, 250, 0.30);
-}
-.type-chip--active {
-  background: rgba(99, 102, 241, 0.18);
-  border-color: rgba(99, 102, 241, 0.50);
-  color: #C7D2FE;
-}
-
-/* ─── Divider ────────────────────────────────────────── */
-.section-divider {
-  height: 1px;
-  background: rgba(167, 139, 250, 0.10);
-}
-
-/* ─── Actors list ────────────────────────────────────── */
-.actors-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 6px 0 8px;
-}
-
-.actors-list::-webkit-scrollbar { width: 4px; }
-.actors-list::-webkit-scrollbar-track { background: transparent; }
-.actors-list::-webkit-scrollbar-thumb {
-  background: rgba(167, 139, 250, 0.18);
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 4px;
+  background: rgba(4, 8, 15, 0.6);
+  transition: border-color 0.12s;
 }
-
-/* ─── Empty state ────────────────────────────────────── */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 40px 20px;
-  text-align: center;
-}
-.empty-icon { color: rgba(165, 180, 252, 0.45); }
-.empty-text {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(238, 242, 255, 0.85);
-}
-.empty-sub {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(199, 210, 254, 0.75);
-}
-
-/* ─── Mini-form dossier ──────────────────────────────── */
-.folder-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 320px;
-  max-width: 92vw;
-  padding: 16px;
-  background: rgba(20, 17, 56, 0.95);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 14px;
-  color: #EEF2FF;
-}
-.folder-form-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'Gloock', serif;
-  font-size: 14px;
-}
-.folder-form-parent {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(165, 180, 252, 0.60);
-}
-.folder-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-}
-.btn-cancel-sm {
-  background: none;
-  border: none;
-  color: rgba(165, 180, 252, 0.60);
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
+.ap-search:focus-within { border-color: var(--gold); }
+.ap-search-icon { color: var(--ink-muted); flex-shrink: 0; }
+.ap-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; }
+.ap-search input::placeholder { color: var(--ink-muted); }
+.ap-search input::-webkit-search-cancel-button { display: none; }
+.ap-clear { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+.ap-clear:hover { color: var(--ink); }
+.ap-icon, .ap-fold {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--night-0);
+  color: var(--ink-muted);
   cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, transform 80ms var(--sg-ease);
 }
-.btn-cancel-sm:hover { color: #EEF2FF; }
+.ap-fold { width: 28px; height: 26px; border-color: transparent; background: none; }
+.ap-icon:hover, .ap-fold:hover { color: var(--gold); border-color: var(--line); }
+.ap-icon:active, .ap-fold:active { transform: scale(0.94); }
+.ap-create {
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #111827;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--gold-line);
+  cursor: pointer;
+  transition: background 0.12s, transform 80ms var(--sg-ease);
+}
+.ap-create:hover { background: var(--gold-hover); }
+.ap-create:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold-line); }
+.ap-search:focus-within, .ap-icon:focus-visible, .ap-fold:focus-visible, .ap-create:focus-visible, .ap-type:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+
+/* Type filters + fold all */
+.ap-filters { display: flex; align-items: flex-start; gap: 6px; padding: 0 12px 8px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
+.ap-types { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.ap-type {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.ap-type:hover { color: var(--ink); border-color: rgba(253, 200, 0, 0.35); }
+.ap-type[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111827; }
+
+/* List */
+.ap-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 6px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.ap-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px 20px; text-align: center; color: var(--ink-muted); font-size: 0.75rem; }
+.ap-empty p { margin: 0; }
+.ap-empty .ap-empty-title { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
+.ap-hint { margin: 10px 6px 0; padding: 10px; border: 1px dashed var(--line); border-radius: 6px; color: var(--ink-muted); font-size: 0.6875rem; text-align: center; }
 </style>

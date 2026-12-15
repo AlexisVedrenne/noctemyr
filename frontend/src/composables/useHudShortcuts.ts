@@ -6,7 +6,7 @@ export const HUD_SHORTCUTS = [
   { key: 'r', action: 'ruler', label: 'game.shortcuts.ruler', gmOnly: false },
   { key: 'd', action: 'draw', label: 'game.shortcuts.draw', gmOnly: false },
   { key: 'c', action: 'chat', label: 'game.shortcuts.chat', gmOnly: false },
-  { key: 'a', action: 'actors', label: 'game.shortcuts.actors', gmOnly: false },
+  { key: 'a', action: 'actors', label: 'game.shortcuts.actors', gmOnly: true },
   { key: 'k', action: 'combat', label: 'game.shortcuts.combat', gmOnly: false },
   { key: 'j', action: 'journal', label: 'game.shortcuts.journal', gmOnly: false },
   { key: 'm', action: 'maps', label: 'game.shortcuts.maps', gmOnly: true },

@@ -966,6 +966,9 @@ export default {
       emptySub: 'Créez-en un avec le bouton « Personnage ».',
       noResultTitle: 'Aucun résultat',
       noResultSub: 'Aucun personnage ne correspond à la recherche ou au filtre.',
+      collapseAll: 'Tout replier',
+      expandAll: 'Tout déplier',
+      dropHint: 'Glissez un acteur sur la carte pour poser son jeton.',
       folder: {
         titleRename: 'Renommer le dossier',
         titleNewSub: 'Nouveau sous-dossier',

@@ -1,18 +1,9 @@
 <template>
   <q-dialog ref="dialogRef" @hide="onDialogHide">
-    <div class="add-dialog" role="dialog" :aria-label="t('game.addWorldCharacter.title')">
-      <div class="header-bar" />
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-account-multiple-plus-outline" size="14px" />
-        </div>
-        <div class="header-title">{{ t('game.addWorldCharacter.title') }}</div>
-        <button type="button" class="header-close" :aria-label="t('common.close')" @click="onDialogCancel">
-          <q-icon name="mdi-close" size="14px" />
-        </button>
-      </div>
+    <div class="seuil-dialog add-dialog" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead :title="t('game.addWorldCharacter.title')" :title-id="titleId" icon="mdi-account-multiple-plus-outline" @close="onDialogCancel" />
 
-      <div class="dialog-body">
+      <div class="seuil-dialog-body add-body">
         <p class="intro">{{ t('game.addWorldCharacter.intro') }}</p>
         <q-input
           v-model="search"
@@ -69,15 +60,15 @@
         </div>
       </div>
 
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" :disabled="saving" @click="onDialogCancel">{{ t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :disable="saving" :label="t('common.cancel')" @click="onDialogCancel" />
         <q-btn
           no-caps unelevated
           icon="mdi-plus"
           :label="t('game.addWorldCharacter.add')"
           :loading="saving"
           :disable="!selected"
-          class="btn-submit"
+          class="seuil-dialog-ok"
           @click="submit"
         />
       </div>
@@ -93,6 +84,7 @@ import { CharacterStore } from 'src/stores/character';
 import type { AvailableCharacterDto } from 'src/interfaces/api/world/characterDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 /**
  * Adds a character of another campaign of the world to this one: the same character, never a copy.
@@ -103,6 +95,7 @@ const props = defineProps<{ campaignId: string }>();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 const { t } = useI18n();
+const titleId = `awc-${Math.random().toString(36).slice(2, 8)}`;
 const characterStore = CharacterStore();
 
 const candidates = ref<AvailableCharacterDto[]>([]);
@@ -152,57 +145,11 @@ async function submit() {
 </script>
 
 <style scoped lang="scss">
-.add-dialog {
-  width: 460px;
-  max-width: 96vw;
-  max-height: 86vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.92);
-  backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-.header-bar { height: 3px; background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%); flex-shrink: 0; }
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-}
-.header-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-}
-.header-title { flex: 1; font-family: 'Gloock', serif; font-size: 0.95rem; }
-.header-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(199, 210, 254, 0.7);
-  cursor: pointer;
-}
-.header-close:hover { background: rgba(99, 102, 241, 0.15); color: #EEF2FF; }
-.dialog-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-.intro { margin: 0; font-size: 12.5px; color: rgba(199, 210, 254, 0.85); line-height: 1.45; }
-.state { padding: 18px 8px; text-align: center; font-size: 13px; color: rgba(199, 210, 254, 0.8); }
+/* On the .seuil-dialog base (seuil.css): night and gold, also in game. */
+.add-dialog { width: 460px; max-width: 96vw; max-height: 86vh; display: flex; flex-direction: column; }
+.add-body { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.intro { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--sd-ink-muted); }
+.state { padding: 18px 8px; text-align: center; font-size: 0.8125rem; color: var(--sd-ink-muted); }
 .cand-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cand {
   width: 100%;
@@ -210,68 +157,25 @@ async function submit() {
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border-radius: 10px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.03);
-  color: #EEF2FF;
+  border-radius: 6px;
+  background: var(--sd-night-0);
+  color: var(--sd-ink);
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  font-family: 'Inter', sans-serif;
+  transition: background 0.12s, border-color 0.12s;
 }
-.cand:hover:not(:disabled) { background: rgba(99, 102, 241, 0.12); }
-.cand:focus-visible { outline: 2px solid #A78BFA; outline-offset: 1px; }
-.cand--selected { border-color: rgba(167, 139, 250, 0.6); background: rgba(99, 102, 241, 0.18); }
-.cand:disabled { cursor: not-allowed; opacity: 0.6; }
-.cand-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.cand-avatar--icon { display: flex; align-items: center; justify-content: center; background: rgba(99, 102, 241, 0.15); color: #A78BFA; }
+.cand:hover:not(:disabled) { background: var(--sd-night-2); }
+.cand:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sd-night-0), 0 0 0 4px var(--sd-gold); }
+.cand--selected { border-color: var(--sd-gold); background: rgba(253, 200, 0, 0.08); }
+.cand:disabled { cursor: not-allowed; opacity: 0.55; }
+.cand-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid var(--sd-line-soft); }
+.cand-avatar--icon { display: grid; place-items: center; background: var(--sd-night-1); color: var(--sd-ink-muted); }
 .cand-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cand-name { font-size: 13px; font-weight: 600; }
-.cand-meta { font-size: 11.5px; color: rgba(199, 210, 254, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cand-owner { font-size: 11px; color: #FDE68A; flex-shrink: 0; }
-.owner-box {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  background: rgba(245, 158, 11, 0.08);
-  font-size: 12.5px;
-}
+.cand-name { font-family: var(--sd-display); font-size: 1rem; }
+.cand-meta { font-size: 0.6875rem; color: var(--sd-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cand-owner { font-size: 0.6875rem; color: var(--sd-gold); flex-shrink: 0; }
+.owner-box { padding: 10px 12px; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 6px; background: rgba(251, 191, 36, 0.08); font-size: 0.75rem; }
 .owner-box p { margin: 0 0 6px; color: #FDE68A; }
-.dialog-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-}
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-}
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: 'Inter', sans-serif;
-  color: rgba(199, 210, 254, 0.8);
-  padding: 6px 12px;
-  border-radius: 6px;
-}
-.btn-cancel:hover { color: #EEF2FF; background: rgba(99, 102, 241, 0.12); }
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 5px 18px !important;
-  border-radius: 8px !important;
-}
 </style>

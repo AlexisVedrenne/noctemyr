@@ -119,6 +119,7 @@
 .q-menu.sg-pop .q-separator { background: var(--line-soft); }
 /* Icon / colour dot column of the menu lines: Quasar's 56 px pushed the names away */
 .q-menu.sg-pop .q-item__section--avatar { min-width: 28px; padding-right: 10px; }
+.q-menu.sg-pop .q-item.sg-danger { color: var(--danger); }
 .sg-pop .sg-name { font-family: var(--font-display); font-size: 1rem; }
 
 /* Interface masquée (touche H) : la carte seule */
