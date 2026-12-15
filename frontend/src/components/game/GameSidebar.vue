@@ -22,12 +22,20 @@
         @click="emit('select', tab.name)"
       >
         <q-icon :name="tab.icon" size="20px" />
-        <span v-if="tab.name === 'chat' && chatBadge > 0" class="sg-tab-badge" aria-hidden="true">{{ chatBadge > 9 ? '9+' : chatBadge }}</span>
+        <span v-if="tab.name === 'chat' && chatBadge > 0" :key="chatBadge" class="sg-tab-badge" aria-hidden="true">{{ chatBadge > 9 ? '9+' : chatBadge }}</span>
         <q-tooltip v-if="activePanel !== tab.name" class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ tab.label }}</q-tooltip>
       </button>
+      <!-- Gold edge of the open tab: glides from one tab to the next -->
+      <span
+        class="sg-rail-mark"
+        :class="{ 'sg-rail-mark--on': !!activePanel }"
+        :style="{ transform: `translateY(${markY}px)` }"
+        aria-hidden="true"
+      />
     </div>
 
-    <!-- The open panel: same frame for every menu -->
+    <!-- The open panel: same frame for every menu, slides out of the rail -->
+    <Transition name="sg-panel">
     <section
       v-if="activePanel"
       :id="panelId"
@@ -44,30 +52,34 @@
         </button>
       </header>
       <div class="sg-panel-body">
-        <GameFloatingChat v-if="activePanel === 'chat'" open embedded :isMJ="isMJ" />
-        <GameScenesPanel v-else-if="activePanel === 'scenes'" />
-        <GameActorsPanel v-else-if="activePanel === 'actors'" />
+        <!-- Another tab: the frame stays, its content fades -->
+        <Transition name="sg-swap" mode="out-in">
+        <GameFloatingChat v-if="shown === 'chat'" open embedded :isMJ="isMJ" />
+        <GameScenesPanel v-else-if="shown === 'scenes'" />
+        <GameActorsPanel v-else-if="shown === 'actors'" />
         <GamePinsPanel
-          v-else-if="activePanel === 'pins'"
+          v-else-if="shown === 'pins'"
           :stageId="stageId"
           :isMJ="isMJ"
           @startPlacingPin="emit('startPlacingPin')"
         />
-        <GameJournalPanel v-else-if="activePanel === 'journal'" :isMJ="isMJ" />
-        <GameCombatPanel v-else-if="activePanel === 'combat'" :isMJ="isMJ" :stageId="stageId || null" />
+        <GameJournalPanel v-else-if="shown === 'journal'" :isMJ="isMJ" />
+        <GameCombatPanel v-else-if="shown === 'combat'" :isMJ="isMJ" :stageId="stageId || null" />
         <GameEncounterPanel
-          v-else-if="activePanel === 'encounter'"
+          v-else-if="shown === 'encounter'"
           :stageId="stageId || null"
           @startSpawning="emit('startSpawning', $event)"
         />
-        <GamePlaylistPanel v-else-if="activePanel === 'playlist'" :isMJ="isMJ" />
+        <GamePlaylistPanel v-else-if="shown === 'playlist'" :isMJ="isMJ" />
+        </Transition>
       </div>
     </section>
+    </Transition>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import GameFloatingChat from 'src/components/game/GameFloatingChat.vue';
 import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
@@ -118,7 +130,10 @@ const tabs = computed(() => [
   // Players only set their volumes there: "Sound"; the GM manages the music.
   { name: 'playlist' as const, icon: 'mdi-music-note-outline', label: props.isMJ ? t('game.panel.playlist') : t('game.panel.sound') },
 ]);
-const current = computed(() => tabs.value.find((x) => x.name === props.activePanel));
+// Last open panel: its title and content stay while the frame fades out.
+const shown = ref<SidebarPanel | null>(props.activePanel);
+watch(() => props.activePanel, (p) => { if (p) shown.value = p; });
+const current = computed(() => tabs.value.find((x) => x.name === shown.value));
 
 // One tab stop for the whole rail (the open one, else the first); arrows move between tabs.
 function tabIndexOf(name: SidebarPanel) {
@@ -135,6 +150,14 @@ function onRailKey(e: KeyboardEvent) {
     : (i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
   buttons[next]?.focus();
 }
+
+// The gold edge follows the open tab (offset inside the rail).
+const markY = ref(0);
+function placeMark() {
+  const el = railRef.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  if (el) markY.value = el.offsetTop;
+}
+watch(() => [props.activePanel, tabs.value.length], () => { void nextTick(placeMark); }, { immediate: true });
 
 // Escape inside the sidebar closes the panel (unless a menu or a window has it).
 function onEscape(e: KeyboardEvent) {
@@ -160,6 +183,7 @@ function onEscape(e: KeyboardEvent) {
 .sg-sidebar > * { pointer-events: auto; }
 
 .sg-rail {
+  position: relative;
   width: var(--sg-rail);
   display: flex;
   flex-direction: column;
@@ -178,11 +202,25 @@ function onEscape(e: KeyboardEvent) {
   background: none;
   color: var(--ink-muted);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.12s, color 0.12s, transform 80ms var(--sg-ease);
 }
 .sg-tab:hover { background: var(--night-2); color: var(--ink); }
+.sg-tab:active { transform: scale(0.94); }
 .sg-tab:focus-visible { outline: none; box-shadow: var(--sg-focus); }
-.sg-tab[aria-selected='true'] { background: var(--night-2); color: var(--gold); box-shadow: inset -2px 0 0 var(--gold); }
+.sg-tab[aria-selected='true'] { background: var(--night-2); color: var(--gold); }
+.sg-rail-mark {
+  position: absolute;
+  top: 0;
+  right: calc((var(--sg-rail) - var(--sg-btn)) / 2);
+  width: 2px;
+  height: var(--sg-btn);
+  border-radius: 1px;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--sg-in) var(--sg-ease), opacity var(--sg-quick) var(--sg-ease);
+}
+.sg-rail-mark--on { opacity: 1; }
 .sg-tab-badge {
   position: absolute;
   top: 3px;
@@ -195,7 +233,10 @@ function onEscape(e: KeyboardEvent) {
   color: #111827;
   font: 600 0.5625rem/15px var(--font-mono);
   text-align: center;
+  /* a new message: the badge pops (re-created on each count) */
+  animation: sg-badge-pop 240ms var(--sg-ease);
 }
+@keyframes sg-badge-pop { from { transform: scale(1.5); opacity: 0.4; } }
 
 .sg-panel {
   width: var(--sg-panel);

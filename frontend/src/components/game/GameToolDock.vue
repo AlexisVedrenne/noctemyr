@@ -17,10 +17,10 @@
 
       <!-- Building tools: GM in "prepare" -->
       <template v-if="isMJ && prepMode">
-        <span class="sg-dock-sep" aria-hidden="true" />
+        <span class="sg-dock-sep sg-cascade" aria-hidden="true" />
         <button
           type="button"
-          class="sg-btn"
+          class="sg-btn sg-cascade" :style="{ '--i': 1 }"
           :aria-pressed="flyout === 'walls' || (!!wallMode && wallMode !== 'select')"
           :aria-expanded="flyout === 'walls'"
           :aria-label="t('game.toolDock.tooltipWalls')"
@@ -31,7 +31,7 @@
         </button>
         <button
           type="button"
-          class="sg-btn"
+          class="sg-btn sg-cascade" :style="{ '--i': 2 }"
           :aria-pressed="flyout === 'lights' || !!placingLight"
           :aria-expanded="flyout === 'lights'"
           :aria-label="t('game.toolDock.tooltipLights')"
@@ -40,17 +40,19 @@
           <q-icon name="mdi-lightbulb-on-outline" size="18px" />
           <q-tooltip v-if="flyout !== 'lights'" class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipLights') }}</q-tooltip>
         </button>
-        <button type="button" class="sg-btn" :aria-pressed="addingPortal" :aria-label="addingPortal ? t('game.toolDock.portalCancel') : t('game.toolDock.portal')" @click="closeFlyout(); emit('togglePortal')">
+        <button type="button" class="sg-btn sg-cascade" :style="{ '--i': 3 }" :aria-pressed="addingPortal" :aria-label="addingPortal ? t('game.toolDock.portalCancel') : t('game.toolDock.portal')" @click="closeFlyout(); emit('togglePortal')">
           <q-icon name="mdi-stairs" size="18px" />
           <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ addingPortal ? t('game.toolDock.portalCancel') : t('game.toolDock.portalHint') }}</q-tooltip>
         </button>
-        <button type="button" class="sg-btn" :aria-pressed="!!placingPin" :aria-label="t('game.toolDock.pinPlace')" @click="closeFlyout(); emit('startPlacingPin')">
+        <button type="button" class="sg-btn sg-cascade" :style="{ '--i': 4 }" :aria-pressed="!!placingPin" :aria-label="t('game.toolDock.pinPlace')" @click="closeFlyout(); emit('startPlacingPin')">
           <q-icon name="mdi-map-marker-plus-outline" size="18px" />
           <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.pinPlace') }}</q-tooltip>
         </button>
       </template>
     </nav>
 
+    <!-- Tool windows: one at a time, they slide out of the column -->
+    <Transition name="sg-fly" mode="out-in">
     <!-- Walls: kinds, snapping, door / window sound -->
     <section v-if="flyout === 'walls' && isMJ && prepMode" class="sg-flyout sg-surface sg-surface--gold" :aria-label="t('game.toolDock.tooltipWalls')">
       <h3 class="sg-fly-title"><q-icon name="mdi-wall" size="18px" />{{ t('game.toolDock.tooltipWalls') }}</h3>
@@ -93,8 +95,8 @@
       </template>
     </section>
 
-    <!-- Lights: place one, show / hide their markers -->
-    <section v-if="flyout === 'lights' && isMJ && prepMode" class="sg-flyout sg-surface sg-surface--gold" :aria-label="t('game.toolDock.tooltipLights')">
+    <section v-else-if="flyout === 'lights' && isMJ && prepMode" class="sg-flyout sg-surface sg-surface--gold" :aria-label="t('game.toolDock.tooltipLights')">
+      <!-- Lights: place one, show / hide their markers -->
       <h3 class="sg-fly-title"><q-icon name="mdi-lightbulb-on-outline" size="18px" />{{ t('game.toolDock.tooltipLights') }}</h3>
       <button type="button" class="sg-opt" :aria-pressed="!!placingLight" @click="emit('toggleLightPlacement')">
         <q-icon name="mdi-plus-circle-outline" size="16px" />
@@ -106,6 +108,7 @@
       </button>
       <p class="sg-fly-hint">{{ t('game.toolDock.lightHint') }}</p>
     </section>
+    </Transition>
   </div>
 </template>
 

@@ -5,7 +5,9 @@
       <b>{{ session.roundNumber }}</b>
     </div>
     <span class="ini-sep" aria-hidden="true" />
-    <ol class="ini-turns">
+    <ol ref="listRef" class="ini-turns">
+      <!-- Gold ring of the current turn: glides to the next portrait -->
+      <li v-if="activeIndex >= 0" class="ini-ring" :style="{ transform: `translateX(${activeIndex * TURN_STEP}px)` }" aria-hidden="true" />
       <li v-for="p in participants" :key="p.id">
         <button
           type="button"
@@ -42,12 +44,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 
 /** Turn order of the running combat, top centre of the game HUD. */
 const props = defineProps<{ isMJ: boolean; currentUserId: string | null }>();
@@ -75,6 +78,20 @@ const participants = computed(() => combat.orderedParticipants.map((p) => {
     down: p.maxHp > 0 && p.currentHp <= 0,
   };
 }));
+
+// One turn = 52 px wide + 6 px gap (.ini-turn, .ini-turns): the ring moves by steps.
+const TURN_STEP = 58;
+const listRef = ref<HTMLElement | null>(null);
+const { reduced } = useReducedMotion();
+const activeIndex = computed(() => participants.value.findIndex((p) => p.id === active.value?.id));
+// Long fights: the list scrolls to keep the current turn in the middle.
+watch(activeIndex, (i) => {
+  void nextTick(() => {
+    const list = listRef.value;
+    if (!list || i < 0 || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: i * TURN_STEP - (list.clientWidth - 52) / 2, behavior: reduced.value ? 'auto' : 'smooth' });
+  });
+}, { immediate: true });
 
 // A player ends the turn of their own character (the server checks it too).
 const myTurn = computed(() => {
@@ -105,7 +122,18 @@ async function advance() {
 .ini-kicker { display: block; font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
 .ini-round b { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; color: var(--gold); }
 .ini-sep { width: 1px; height: 36px; background: var(--line-soft); flex-shrink: 0; }
-.ini-turns { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; min-width: 0; }
+.ini-turns { position: relative; list-style: none; margin: 0; padding: 2px 0; display: flex; gap: 6px; overflow-x: auto; min-width: 0; }
+.ini-ring {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: transform 260ms var(--sg-ease);
+}
 .ini-turn {
   width: 52px;
   display: flex;
@@ -136,7 +164,6 @@ async function advance() {
 .ini-p img { width: 100%; height: 100%; object-fit: cover; }
 .ini-n { max-width: 52px; font-size: 0.625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ini-v { font-size: 0.625rem; font-variant-numeric: tabular-nums; }
-.ini-turn--now .ini-p { box-shadow: 0 0 0 2px var(--night-1), 0 0 0 4px var(--gold); }
 .ini-turn--now .ini-n { color: var(--gold); }
 .ini-turn--down { opacity: 0.4; }
 .ini-next {
@@ -155,7 +182,9 @@ async function advance() {
   cursor: pointer;
   box-shadow: 0 3px 0 var(--gold-line);
   flex-shrink: 0;
+  transition: background 0.12s, transform 80ms var(--sg-ease);
 }
+.ini-next:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold-line); }
 .ini-next:hover:not(:disabled) { background: var(--gold-hover); }
 .ini-next:disabled { opacity: 0.6; cursor: default; }
 .ini-next:focus-visible { outline: none; box-shadow: var(--sg-focus); }

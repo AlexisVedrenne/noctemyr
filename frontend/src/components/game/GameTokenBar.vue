@@ -1,7 +1,10 @@
 <template>
+  <!-- Rises from the bottom when a token is selected -->
+  <Transition name="sg-rise">
   <section v-if="token?.character" class="sg-tokenbar sg-surface sg-surface--gold" :aria-label="t('game.tokenBar.label', { name: label })">
-    <!-- Who -->
-    <div class="tb-who">
+    <!-- Who (another token: fades in place) -->
+    <Transition name="sg-swap" mode="out-in">
+    <div :key="token.id" class="tb-who">
       <span class="tb-portrait" aria-hidden="true">
         <img v-if="portrait" :src="portrait" alt="" />
         <q-icon v-else name="mdi-account" size="24px" />
@@ -14,7 +17,7 @@
         </div>
         <div v-if="hp || defense !== null" class="tb-hp">
           <template v-if="hp">
-            <span class="hp" :class="hp.tone" :title="`${hp.current} / ${hp.max}`"><i :style="{ width: hp.pct + '%' }" /></span>
+            <span class="hp" :class="[hp.tone, flash ? `hp--${flash}` : '']" :title="`${hp.current} / ${hp.max}`"><i :style="{ transform: `scaleX(${hp.pct / 100})` }" /></span>
             <b>{{ hp.current }} / {{ hp.max }}</b>
           </template>
           <span v-if="defense !== null" class="tb-def">{{ t('game.tokenBar.defense', { n: defense }) }}</span>
@@ -33,6 +36,7 @@
         </div>
       </div>
     </div>
+    </Transition>
 
     <!-- What can be done with it -->
     <div v-if="canControl" class="tb-acts">
@@ -56,6 +60,7 @@
         {{ t('game.tokenBar.roll') }}
         <q-tooltip v-if="diceOff" class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]">{{ t('game.chatPanel.diceOff') }}</q-tooltip>
       </button>
+      <Transition name="sg-pop-up">
       <div v-if="diceOpen" class="tb-dice-pop sg-surface sg-surface--gold" role="group" :aria-label="t('game.tokenBar.roll')" @keydown.esc.stop="diceOpen = false">
         <div class="tb-dice-row">
           <button
@@ -74,8 +79,10 @@
         </label>
         <p class="tb-dice-hint">{{ t('game.tokenBar.chatHint') }} <kbd>/r 2d6+3</kbd> <kbd>/sr 1d20</kbd></p>
       </div>
+      </Transition>
     </div>
   </section>
+  </Transition>
 </template>
 
 <script setup lang="ts">
@@ -86,6 +93,7 @@ import { ChatStore } from 'src/stores/chat';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
+import { useHpFlash } from 'src/composables/useHpFlash';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
@@ -143,6 +151,9 @@ const hp = computed(() => {
   const pct = Math.max(0, Math.min(100, Math.round((v.current / v.max) * 100)));
   return { current: v.current, max: v.max, pct, tone: pct <= 25 ? 'low' : pct <= 50 ? 'mid' : '' };
 });
+// HP going down / up: the bar flashes red / green.
+const flashes = useHpFlash(() => (props.token && hp.value ? { [props.token.id]: hp.value.current } : {}));
+const flash = computed(() => (props.token ? flashes.value[props.token.id] : undefined));
 const defense = computed(() => {
   if (!props.token || !adapter.value || !canControl.value) return null;
   const d = adapter.value.getDefense(tokenSheet(props.token) ?? '');
@@ -207,8 +218,8 @@ async function roll(sides: number) {
 .tb-meta { font-size: 0.6875rem; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-hp { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .tb-hp b { font-weight: 500; font-size: 0.75rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hp { width: 110px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-.hp > i { display: block; height: 100%; background: linear-gradient(90deg, #16A34A, #4ADE80); }
+.hp { position: relative; width: 110px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.hp > i { display: block; width: 100%; height: 100%; transform-origin: left; transition: transform 400ms var(--sg-ease); background: linear-gradient(90deg, #16A34A, #4ADE80); }
 .hp.mid > i { background: linear-gradient(90deg, #B45309, #FBBF24); }
 .hp.low > i { background: linear-gradient(90deg, #991B1B, #F87171); }
 .tb-conds { display: flex; gap: 4px; margin-top: 6px; }
@@ -233,7 +244,9 @@ async function roll(sides: number) {
   cursor: pointer;
 }
 .tb-dice-btn .q-icon { color: var(--gold); }
+.tb-dice-btn { transition: border-color 0.12s, transform 80ms var(--sg-ease); }
 .tb-dice-btn:hover:not(:disabled) { border-color: var(--gold); }
+.tb-dice-btn:active:not(:disabled), .tb-die:active { transform: scale(0.94); }
 .tb-dice-btn:disabled { opacity: 0.45; cursor: default; }
 .tb-dice-btn:focus-visible, .tb-die:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 .tb-dice-pop {
@@ -258,6 +271,7 @@ async function roll(sides: number) {
   font-size: 0.75rem;
   cursor: pointer;
 }
+.tb-die { transition: border-color 0.12s, color 0.12s, transform 80ms var(--sg-ease); }
 .tb-die:hover { border-color: var(--gold); color: var(--gold); }
 .tb-die--d20 { border-color: var(--line); color: var(--gold); }
 .tb-secret { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--ink-muted); cursor: pointer; }

@@ -245,25 +245,25 @@
       />
 
       <!-- Top centre, one column: turn order while a combat runs, then the GM's notices -->
-      <div v-if="loadState === 'ready'" class="sg-top-center sg-hud">
-        <GameInitiativeStrip v-if="combatStore.hasActiveSession" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
+      <TransitionGroup v-if="loadState === 'ready'" tag="div" name="sg-banner" class="sg-top-center sg-hud">
+        <GameInitiativeStrip v-if="combatStore.hasActiveSession" key="initiative" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
         <!-- Placing a pin: the panel closed, say what to do -->
-        <div v-if="isMJ && placingPin" class="mode-banner" role="status">
+        <div v-if="isMJ && placingPin" key="pin" class="mode-banner" role="status">
           <q-icon name="mdi-map-marker-plus" size="16px" />
           {{ t('game.pinsPanel.placingBanner') }}
         </div>
         <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
-        <div v-if="isMJ && wallMode && wallMode !== 'select'" class="mode-banner" role="status">
+        <div v-if="isMJ && wallMode && wallMode !== 'select'" key="walls" class="mode-banner" role="status">
           <q-icon name="mdi-keyboard-outline" size="16px" />
           {{ t('game.toolDock.drawBanner') }}
         </div>
         <!-- GM: a level without an image is a blank grid; say how to give it one -->
-        <div v-if="isMJ && map.currentStage && !map.currentStage.mediaFileId" class="no-image-notice" role="status">
+        <div v-if="isMJ && map.currentStage && !map.currentStage.mediaFileId" key="no-image" class="no-image-notice" role="status">
           <q-icon name="mdi-image-off-outline" size="16px" />
           <span>{{ t('game.scene.noImage') }}</span>
           <q-btn dense flat no-caps class="no-image-notice__btn" :label="t('game.scene.chooseImage')" @click="openCurrentStageConfig" />
         </div>
-      </div>
+      </TransitionGroup>
 
       <!-- Bottom: party · selected token · map view -->
       <div v-if="loadState === 'ready'" class="sg-bottom sg-hud">
@@ -434,6 +434,7 @@ import { MapPinStore } from 'src/stores/mapPin';
 import session from 'src/plugin/localStorage';
 import dialog from 'src/plugin/dialog';
 import { useGridSnap } from 'src/composables/useGridSnap';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 import { usePanZoom } from 'src/composables/usePanZoom';
 import { useVision } from 'src/composables/useVision';
 import { useRealtimeTokens } from 'src/composables/useRealtimeTokens';
@@ -568,6 +569,8 @@ const mapUrl = computed(() => map.mapUrl);
 const uiHidden = ref(false);
 // Selected token bar: dice turned off for the players, tab the sheet opens on.
 const { canRollDice } = useCampaignPermissions();
+// Sets html.reduce-motion (system or profile setting) for the HUD's CSS, even when the game is opened directly.
+useReducedMotion();
 const sheetStartTab = ref<'sheet' | 'inventory'>('sheet');
 // Turn order: a portrait selects its token and brings it to the centre.
 function focusToken(tokenId: string) {

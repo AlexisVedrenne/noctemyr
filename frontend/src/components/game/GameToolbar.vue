@@ -21,7 +21,7 @@
         >
           <span class="sg-chip" :class="`sg-chip--${status}`"><span class="dot" />{{ statusLabel }}</span>
           <q-icon name="mdi-chevron-down" size="16px" class="tb-muted" />
-          <q-menu class="sg-pop" anchor="bottom left" self="top left" :offset="[0, 6]">
+          <q-menu class="sg-pop" anchor="bottom left" self="top left" :offset="[0, 6]" transition-show="jump-down" transition-hide="jump-up" :transition-duration="150">
             <q-list dense style="min-width: 200px">
               <q-item
                 v-for="s in STATUSES"
@@ -39,7 +39,9 @@
         </button>
         <span v-else class="sg-chip" :class="`sg-chip--${status}`"><span class="dot" />{{ statusLabel }}</span>
 
-        <div v-if="isMJ" class="tb-mode" role="group" :aria-label="$t('game.toolDock.modeLabel')">
+        <div v-if="isMJ" ref="modeRef" class="tb-mode" role="group" :aria-label="$t('game.toolDock.modeLabel')">
+          <!-- Plate under the chosen mode: glides from one to the other -->
+          <span class="tb-mode-plate" :style="plateStyle" aria-hidden="true" />
           <button
             v-for="m in MODES"
             :key="m.key"
@@ -62,7 +64,7 @@
           <q-icon name="mdi-map-outline" size="18px" />
           <span class="tb-map">{{ mapStore.currentMap?.name ?? '' }}</span>
           <q-icon v-if="mapStore.maps.length > 1" name="mdi-chevron-down" size="16px" />
-          <q-menu v-if="mapStore.maps.length > 1" class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">
+          <q-menu v-if="mapStore.maps.length > 1" class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]" transition-show="jump-down" transition-hide="jump-up" :transition-duration="150">
             <q-list dense style="min-width: 220px">
               <q-item-label header>{{ $t('game.toolbar.switchMap') }}</q-item-label>
               <q-item
@@ -82,7 +84,7 @@
         <button type="button" class="sg-crumb" :aria-label="$t('game.scene.levelSelect')">
           <span class="tb-level">{{ levelName(mapStore.currentStage) }}</span>
           <q-icon name="mdi-chevron-down" size="16px" />
-          <q-menu class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">
+          <q-menu class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]" transition-show="jump-down" transition-hide="jump-up" :transition-duration="150">
             <q-list dense style="min-width: 260px">
               <q-item-label header>{{ $t('game.scene.levelSelect') }}</q-item-label>
               <q-item
@@ -143,7 +145,7 @@
           <q-icon :name="weatherIcon" size="18px" class="tb-gold" />
           <span v-if="dayNightEnabled" class="tb-time">{{ timeLabel }}</span>
           <span class="tb-muted">{{ weatherLabel }}</span>
-          <q-menu class="sg-pop sg-sky" anchor="bottom right" self="top right" :offset="[0, 6]" max-height="calc(100vh - 72px)">
+          <q-menu class="sg-pop sg-sky" anchor="bottom right" self="top right" :offset="[0, 6]" max-height="calc(100vh - 72px)" transition-show="jump-down" transition-hide="jump-up" :transition-duration="150">
             <div class="sky-body">
               <template v-if="isMJ">
                 <GameDayNightPanel :isMJ="isMJ" :enabled="dayNightEnabled" />
@@ -186,7 +188,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
 import { PlaylistStore } from 'src/stores/playlist';
@@ -234,6 +236,23 @@ const MODES = [
   { key: '1', prep: false, icon: 'mdi-dice-d20-outline', label: 'game.toolDock.modePlay', hint: 'game.toolDock.modePlayHint' },
   { key: '2', prep: true, icon: 'mdi-hammer-wrench', label: 'game.toolDock.modePrep', hint: 'game.toolDock.modePrepHint' },
 ] as const;
+
+// Plate of the chosen mode, measured on the buttons (their text sets their width).
+const modeRef = ref<HTMLElement | null>(null);
+const plate = ref<{ x: number; w: number } | null>(null);
+function placePlate() {
+  const btn = modeRef.value?.querySelector<HTMLElement>('.tb-mode-btn[aria-pressed="true"]');
+  plate.value = btn ? { x: btn.offsetLeft, w: btn.offsetWidth } : null;
+}
+const plateStyle = computed(() => (plate.value
+  ? { width: `${plate.value.w}px`, transform: `translateX(${plate.value.x}px)` }
+  : { opacity: 0 }));
+watch(() => [props.prepMode, props.ready, props.isMJ], () => { void nextTick(placePlate); });
+onMounted(() => {
+  void nextTick(placePlate);
+  // The display font loads late: measure again once it is there.
+  void document.fonts?.ready.then(placePlate);
+});
 
 // A level named like its map (or not named) shows as "Level n": never "Map > Map".
 function hasOwnName(s: { name?: string | null }) {
@@ -336,8 +355,20 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
 .sg-crumb--static { cursor: default; }
 .sg-crumb--static:hover { border-color: transparent; background: none; color: var(--ink-muted); }
 
-.tb-mode { display: inline-flex; flex-shrink: 0; padding: 2px; gap: 2px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--night-0); }
+.tb-mode { position: relative; display: inline-flex; flex-shrink: 0; padding: 2px; gap: 2px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--night-0); }
+.tb-mode-plate {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--night-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+  transition: transform var(--sg-in) var(--sg-ease), width var(--sg-in) var(--sg-ease);
+}
 .tb-mode-btn {
+  position: relative;
   height: 26px;
   display: inline-flex;
   align-items: center;
@@ -351,10 +382,12 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
   font-size: 0.75rem;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.12s, transform 80ms var(--sg-ease);
 }
-.tb-mode-btn:hover { color: var(--ink); background: var(--night-2); }
+.tb-mode-btn:hover { color: var(--ink); }
+.tb-mode-btn:active { transform: scale(0.96); }
 .tb-mode-btn:focus-visible { outline: none; box-shadow: var(--sg-focus); }
-.tb-mode-btn[aria-pressed='true'] { background: var(--night-2); color: var(--gold); box-shadow: inset 0 0 0 1px var(--line); }
+.tb-mode-btn[aria-pressed='true'] { color: var(--gold); }
 .tb-map { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-level { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-sep { color: var(--ink-muted); opacity: 0.6; }

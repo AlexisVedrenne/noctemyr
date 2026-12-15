@@ -60,7 +60,6 @@
   background: none;
   color: var(--ink-muted);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
 }
 .seuil-game .sg-btn--sm { width: var(--sg-btn-sm); height: var(--sg-btn-sm); }
 .seuil-game .sg-btn:hover { background: var(--night-2); color: var(--ink); }
@@ -121,7 +120,6 @@
 /* Interface masquée (touche H) : la carte seule */
 .seuil-game.sg-ui-hidden .sg-hud { opacity: 0; pointer-events: none; }
 .seuil-game .sg-hud { transition: opacity 0.2s; }
-html.reduce-motion .seuil-game .sg-hud { transition: none; }
 
 /* --- Bas de l'écran : groupe · jeton sélectionné · vue de la carte --- */
 .seuil-game .sg-bottom {
@@ -163,3 +161,92 @@ html.reduce-motion .seuil-game .sg-hud { transition: none; }
 /* Tool column on the left, same margins as the rest of the HUD */
 .seuil-game .left-dock-group { left: var(--sg-gap); top: var(--sg-gap); }
 .seuil-game .sg-top-center > * { pointer-events: auto; }
+
+/* --- Mouvement du HUD : ouvertures, fermetures, retours d'action.
+   transform / opacity seulement (la carte Pixi tourne dessous), sorties plus
+   courtes que les entrées, aucun rebond. Animations réduites : instantané. --- */
+.seuil-game,
+.sg-pop {
+  --sg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --sg-in: 180ms;
+  --sg-out: 120ms;
+  --sg-quick: 150ms;
+}
+
+/* Ce qui se recale quand le panneau ou la fiche s'ouvre (bas, colonne du haut) :
+   glisse avec lui au lieu de sauter. Seule exception aux propriétés animées :
+   deux conteneurs du HUD, aucun effet sur le canevas (mesuré). */
+.seuil-game .sg-bottom,
+.seuil-game .sg-top-center { transition: left var(--sg-in) var(--sg-ease), right var(--sg-in) var(--sg-ease); }
+
+/* Panneau de droite : glisse depuis le rail */
+.sg-panel-enter-active { transition: opacity var(--sg-in) var(--sg-ease), transform var(--sg-in) var(--sg-ease); }
+.sg-panel-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); }
+.sg-panel-enter-from,
+.sg-panel-leave-to { opacity: 0; transform: translateX(16px); }
+
+/* Contenu qui change sur place (onglet du panneau, jeton sélectionné) */
+.sg-swap-enter-active { transition: opacity var(--sg-out) var(--sg-ease); }
+.sg-swap-leave-active { transition: opacity 80ms linear; }
+.sg-swap-enter-from,
+.sg-swap-leave-to { opacity: 0; }
+
+/* Volets des outils (à droite de la colonne d'outils) */
+.sg-fly-enter-active { transition: opacity var(--sg-quick) var(--sg-ease), transform var(--sg-quick) var(--sg-ease); }
+.sg-fly-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); }
+.sg-fly-enter-from,
+.sg-fly-leave-to { opacity: 0; transform: translateX(-6px); }
+
+/* Ce qui monte du bas (barre du jeton) ou d'un bouton (dés) */
+.sg-rise-enter-active { transition: opacity var(--sg-in) var(--sg-ease), transform var(--sg-in) var(--sg-ease); }
+.sg-rise-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); }
+.sg-rise-enter-from,
+.sg-rise-leave-to { opacity: 0; transform: translateY(12px); }
+.sg-pop-up-enter-active { transition: opacity var(--sg-quick) var(--sg-ease), transform var(--sg-quick) var(--sg-ease); }
+.sg-pop-up-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); }
+.sg-pop-up-enter-from,
+.sg-pop-up-leave-to { opacity: 0; transform: translateY(6px); }
+
+/* Colonne du haut (ordre du tour, bandeaux) : entrent du haut, les autres se recalent */
+.sg-banner-enter-active { transition: opacity var(--sg-in) var(--sg-ease), transform var(--sg-in) var(--sg-ease); }
+.sg-banner-leave-active { transition: opacity var(--sg-out) var(--sg-ease-exit), transform var(--sg-out) var(--sg-ease-exit); position: absolute; }
+.sg-banner-enter-from,
+.sg-banner-leave-to { opacity: 0; transform: translateY(-10px); }
+.sg-banner-move { transition: transform var(--sg-in) var(--sg-ease); }
+
+/* Outils de construction : arrivent l'un après l'autre (--i = rang) */
+.seuil-game .sg-cascade { animation: sg-cascade-in var(--sg-in) var(--sg-ease) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes sg-cascade-in { from { opacity: 0; transform: translateX(-6px); } }
+
+/* Enfoncement au clic */
+.seuil-game .sg-btn { transition: background 0.12s, color 0.12s, transform 80ms var(--sg-ease); }
+.seuil-game .sg-btn:active:not(:disabled) { transform: scale(0.94); }
+
+/* PV : éclat rouge (perte) ou vert (soin) sur la barre */
+@keyframes sg-flash { from { opacity: 0.9; } to { opacity: 0; } }
+.seuil-game .hp--hit::after,
+.seuil-game .hp--heal::after { content: ''; position: absolute; inset: 0; animation: sg-flash 700ms ease-out forwards; }
+.seuil-game .hp--hit::after { background: #F87171; }
+.seuil-game .hp--heal::after { background: #4ADE80; }
+
+/* Animations réduites (système ou profil) : la partie n'est pas sous body.seuil,
+   la règle de seuil.css ne la touche pas. Seulement le HUD et ses volets :
+   pings et effets de la carte gardent leur propre règle. */
+html.reduce-motion .seuil-game .sg-hud,
+html.reduce-motion .seuil-game .sg-hud *,
+html.reduce-motion .seuil-game .sg-hud *::before,
+html.reduce-motion .seuil-game .sg-hud *::after,
+html.reduce-motion .sg-pop,
+html.reduce-motion .sg-pop *,
+html.reduce-motion .chat-toasts-container,
+html.reduce-motion .chat-toasts-container * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* Qui parle : anneau fixe au lieu de pulser */
+html.reduce-motion .seuil-game .sg-hud .member-ring { animation: none !important; opacity: 0.8; transform: none; }
