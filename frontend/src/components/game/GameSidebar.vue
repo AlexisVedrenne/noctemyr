@@ -119,11 +119,11 @@ const tabs = computed(() => [
   { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.toolbar.chat') },
   { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.panel.combat') },
   { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.panel.journal') },
-  { name: 'pins' as const, icon: 'mdi-map-marker-outline', label: t('game.panel.pins') },
   ...(props.isMJ
     ? [
-        // Players have no actors panel: their characters are on the map and in the group.
+        // GM only: players see their characters on the map and in the group, and their picked-up pins in their inventory.
         { name: 'actors' as const, icon: 'mdi-account-group-outline', label: t('game.panel.actors') },
+        { name: 'pins' as const, icon: 'mdi-map-marker-outline', label: t('game.panel.pins') },
         { name: 'scenes' as const, icon: 'mdi-layers-outline', label: t('game.panel.scenes') },
         { name: 'encounter' as const, icon: 'mdi-shield-sword-outline', label: t('game.panel.encounter') },
       ]
