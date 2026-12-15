@@ -1,9 +1,9 @@
 <template>
   <!-- Floating chat panel -->
-  <Transition name="chat-slide">
-    <div v-if="open" class="floating-chat">
+  <Transition name="chat-slide" :css="!embedded">
+    <div v-if="open" class="floating-chat" :class="{ 'floating-chat--embedded': embedded }">
       <div class="floating-chat__header">
-        <div class="row items-center q-gutter-sm">
+        <div v-if="!embedded" class="row items-center q-gutter-sm">
           <q-icon name="chat" size="16px" />
           <span class="text-subtitle2">{{ $t('game.chat.title') }}</span>
         </div>
@@ -74,8 +74,10 @@
               </div>
             </q-menu>
           </q-btn>
-          <q-separator vertical spaced color="white" style="opacity: 0.15" />
-          <q-btn dense flat round icon="close" color="grey-5" :aria-label="$t('game.chat.close')" @click="emit('close')" />
+          <template v-if="!embedded">
+            <q-separator vertical spaced color="white" style="opacity: 0.15" />
+            <q-btn dense flat round icon="close" color="grey-5" :aria-label="$t('game.chat.close')" @click="emit('close')" />
+          </template>
         </div>
       </div>
       <q-separator color="white" style="opacity: 0.08" />
@@ -90,10 +92,12 @@ import { useCustomDice } from 'src/composables/useCustomDice';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   open: boolean;
   isMJ: boolean;
-}>();
+  /** Inside the game sidebar: no frame, no close button, no Escape of its own. */
+  embedded?: boolean;
+}>(), { embedded: false });
 
 // Dice turned off by the GM: the buttons say so instead of doing nothing.
 const { canRollDice } = useCampaignPermissions();
@@ -101,7 +105,7 @@ const diceOff = computed(() => !props.isMJ && !canRollDice());
 
 // Escape closes the chat, unless a list, the dice popup or a dialog has it.
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || !props.open) return;
+  if (e.key !== 'Escape' || !props.open || props.embedded) return;
   if (document.querySelector('.q-menu, .q-dialog--modal')) return;
   e.preventDefault();
   e.stopPropagation();
@@ -135,6 +139,20 @@ const { customDice, customDiceFormula, customDiceValid, resetCustomDice, rollCus
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
+
+.floating-chat--embedded {
+  position: static;
+  width: auto;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  z-index: auto;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+}
+.floating-chat--embedded .floating-chat__header { justify-content: flex-end; background: none; }
 
 .floating-chat__header {
   display: flex;

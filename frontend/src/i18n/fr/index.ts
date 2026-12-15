@@ -1061,6 +1061,10 @@ export default {
         loadingMsg: 'Fin du combat...',
       },
     },
+    sidebar: {
+      tabsLabel: 'Panneaux de la partie',
+      collapse: 'Replier le panneau',
+    },
     toolbar: {
       chat: 'Chat',
       settings: 'Paramètres de la campagne',

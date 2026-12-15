@@ -138,8 +138,8 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
 .chat-toasts-container {
   position: fixed;
   bottom: 20px;
-  /* left of the map zoom buttons (bottom right) */
-  right: 64px;
+  /* left of the sidebar rail (52 px) and of the zoom buttons */
+  right: 128px;
   z-index: 99999;
   display: flex;
   flex-direction: column;

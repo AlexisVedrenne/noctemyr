@@ -48,13 +48,13 @@
 }
 .overlay-bottom-right {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: calc(12px * 2 + 52px);
+  bottom: 12px;
   z-index: 1000;
 }
-/* The floating chat (380 px) takes the right edge: the zoom buttons move to its left. */
-.overlay-bottom-right--chat {
-  right: 390px;
+/* A sidebar panel is open (52 px rail + 8 + 372 px panel): the zoom moves to its left. */
+.sg-panel-open .overlay-bottom-right {
+  right: calc(12px * 2 + 52px + 8px + 372px);
 }
 
 /* Side dialogs */

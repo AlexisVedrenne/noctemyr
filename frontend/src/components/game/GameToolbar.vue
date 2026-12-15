@@ -141,20 +141,6 @@
 
         <span class="tb-vsep" aria-hidden="true" />
 
-        <!-- Panels (move to the side rail in lot 1b) -->
-        <button
-          v-for="p in panels"
-          :key="p.name"
-          type="button"
-          class="sg-btn sg-btn--sm"
-          :aria-pressed="(p.name === 'chat' ? chatOpen : activePanel === p.name)"
-          :aria-label="p.label"
-          @click="emit('openPanel', p.name)"
-        >
-          <q-icon :name="p.icon" size="20px" />
-          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ p.label }}</q-tooltip>
-        </button>
-
         <span class="tb-vsep" aria-hidden="true" />
         <button v-if="isMJ" type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.settings')" @click="emit('openSettings')">
           <q-icon name="mdi-cog-outline" size="20px" />
@@ -193,8 +179,6 @@ const props = defineProps<{
   isMJ: boolean;
   status: string;
   statusLabel: string;
-  activePanel: Panel;
-  chatOpen: boolean;
   /** False while the game is loading or could not be loaded: no status menu, no panels. */
   ready: boolean;
   isFullscreen: boolean;
@@ -220,17 +204,6 @@ const STATUSES = [
   { value: 'Paused', label: 'campaign.card.statusPaused', icon: 'mdi-pause-circle-outline' },
   { value: 'Ended', label: 'campaign.card.statusEnded', icon: 'mdi-stop-circle-outline' },
 ] as const;
-
-const panels = computed(() => [
-  ...(props.isMJ ? [{ name: 'scenes' as const, icon: 'mdi-layers-outline', label: t('game.panel.scenes') }] : []),
-  { name: 'actors' as const, icon: 'mdi-account-group-outline', label: t('game.panel.actors') },
-  { name: 'pins' as const, icon: 'mdi-map-marker-outline', label: t('game.panel.pins') },
-  { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.panel.journal') },
-  { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.panel.combat') },
-  ...(props.isMJ ? [{ name: 'encounter' as const, icon: 'mdi-shield-sword-outline', label: t('game.panel.encounter') }] : []),
-  { name: 'playlist' as const, icon: 'mdi-music-note-outline', label: props.isMJ ? t('game.panel.playlist') : t('game.panel.sound') },
-  { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.toolbar.chat') },
-]);
 
 // Where the players are (the GM's level choice only changes the GM's own view).
 const activatedStage = computed(() => {

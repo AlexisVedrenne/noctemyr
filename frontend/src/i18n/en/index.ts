@@ -1060,6 +1060,10 @@ export default {
         loadingMsg: 'Ending combat...',
       },
     },
+    sidebar: {
+      tabsLabel: 'Game panels',
+      collapse: 'Collapse the panel',
+    },
     toolbar: {
       chat: 'Chat',
       settings: 'Campaign settings',

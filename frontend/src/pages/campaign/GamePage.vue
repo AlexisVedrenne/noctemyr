@@ -1,13 +1,11 @@
 <template>
-  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden }">
+  <q-page class="game-page seuil-game" :class="{ 'sg-ui-hidden': uiHidden, 'sg-panel-open': !!activePanel }">
     <GameToolbar
       class="sg-hud"
       :campaignName="campaign.currentCampaign?.name ?? ''"
       :isMJ="isMJ"
       :status="campaignStatus"
       :statusLabel="campaignStatusLabel"
-      :activePanel="activePanel"
-      :chatOpen="chatOpen"
       :ready="loadState === 'ready'"
       :isFullscreen="isFullscreen"
       :dayNightEnabled="dayNightEnabled"
@@ -252,26 +250,26 @@
       </div>
 
       <!-- Zoom controls -->
-      <div class="overlay-bottom-right sg-hud column items-center q-gutter-xs" :class="{ 'overlay-bottom-right--chat': chatPanelOpen }">
+      <div class="overlay-bottom-right sg-hud column items-center q-gutter-xs">
         <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
         <q-badge color="grey-8">{{ Math.round(scale * 100) }}%</q-badge>
         <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />
       </div>
+
+      <!-- Right: fixed tab rail + the open panel (the chat is a tab) -->
+      <GameSidebar
+        v-if="loadState === 'ready'"
+        class="sg-hud"
+        :activePanel="activePanel"
+        :isMJ="isMJ"
+        :stageId="map.currentStage?.id ?? ''"
+        :chatBadge="chatToasts.length"
+        @select="openPanel"
+        @close="closePanel"
+        @startPlacingPin="placingPin = true; closePanel()"
+        @startSpawning="onStartSpawning"
+      />
     </div>
-
-    <GameSidePanel
-      v-model="panelOpen"
-      :activePanel="activePanel"
-
-      :isMJ="isMJ"
-      :stageId="map.currentStage?.id ?? ''"
-      ref="sidePanelRef"
-      @close="closePanel"
-      @startPlacingPin="placingPin = true; closePanel()"
-      @startSpawning="onStartSpawning"
-    />
-
-    <GameFloatingChat :open="chatPanelOpen" :isMJ="isMJ" @close="chatOpen = false" />
 
     <CharacterSheetDialog
       v-if="selectedToken?.character"
@@ -352,7 +350,7 @@
 
     <ChatMessageToast
       :toasts="chatToasts"
-      @open="chatOpen = true"
+      @open="activePanel = 'chat'"
       @dismiss="dismissChatToast"
     />
 
@@ -429,14 +427,13 @@ import { isPointSeenBy } from 'src/pixi/visionRaycasting';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
 import GameStatusOverlays from 'src/components/game/GameStatusOverlays.vue';
-import GameFloatingChat from 'src/components/game/GameFloatingChat.vue';
 import GameCombatOverlays from 'src/components/game/GameCombatOverlays.vue';
 import GameDoorButtons from 'src/components/game/GameDoorButtons.vue';
 import GameLightMarkers from 'src/components/game/GameLightMarkers.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import 'src/css/seuil-game.css';
-import GameSidePanel from 'src/components/game/GameSidePanel.vue';
+import GameSidebar from 'src/components/game/GameSidebar.vue';
 import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -462,7 +459,6 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' |
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
-const sidePanelRef = ref<InstanceType<typeof GameSidePanel> | null>(null);
 
 // Stores
 const game = GameStore();
@@ -779,18 +775,13 @@ useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ.value);
 
 // Panel state
 const activePanel = ref<Panel>(null);
-const chatOpen = ref(false);
-const panelOpen = computed({
-  get: () => activePanel.value !== null,
-  set: (v: boolean) => { if (!v) activePanel.value = null; },
-});
-const chatPanelOpen = computed(() => chatOpen.value);
+// The chat is one of the sidebar tabs.
+const chatOpen = computed(() => activePanel.value === 'chat');
 
 // Chat toasts + onMessageCreated handler (registered here, same setup position as before)
 const { chatToasts, dismissChatToast } = useChatToasts(chatOpen, activePanel);
 
 function openPanel(p: Exclude<Panel, null>) {
-  if (p === 'chat') { chatOpen.value = !chatOpen.value; return; }
   activePanel.value = activePanel.value === p ? null : p;
 }
 function closePanel() { activePanel.value = null; }
