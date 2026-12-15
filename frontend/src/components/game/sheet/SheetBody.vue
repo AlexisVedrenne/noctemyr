@@ -91,13 +91,15 @@ const props = defineProps<{
   scrollClass: string;
   /** Shows only this part, without the inner tab bar (the page around has its own tabs). */
   fixedTab?: 'sheet' | 'inventory' | undefined;
+  /** Tab shown first (the HUD's "Inventory" button opens on it). */
+  startTab?: 'sheet' | 'inventory' | undefined;
 }>();
 
 const emit = defineEmits<{ 'give-started': [] }>();
 
 const { t } = useI18n();
 
-const tab = ref(props.fixedTab ?? (props.gameSystemKey ? 'sheet' : 'inventory'));
+const tab = ref(props.fixedTab ?? props.startTab ?? (props.gameSystemKey ? 'sheet' : 'inventory'));
 watch(() => props.fixedTab, (v) => { if (v) tab.value = v; });
 // Left / right arrows move between the two tabs (WAI-ARIA tabs pattern).
 function switchTab(e: KeyboardEvent) {

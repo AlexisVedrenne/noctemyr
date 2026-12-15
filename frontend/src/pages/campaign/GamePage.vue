@@ -253,11 +253,47 @@
         </div>
       </div>
 
-      <!-- Zoom controls -->
-      <div class="overlay-bottom-right sg-hud column items-center q-gutter-xs">
-        <q-btn dense round outline icon="remove" color="accent" :aria-label="t('game.zoom.out')" @click="zoomOut" />
-        <q-badge color="grey-8">{{ Math.round(scale * 100) }}%</q-badge>
-        <q-btn dense round outline icon="add" color="accent" :aria-label="t('game.zoom.in')" @click="zoomIn" />
+      <!-- Bottom: party · selected token · map view -->
+      <div v-if="loadState === 'ready'" class="sg-bottom sg-hud">
+        <GameConnectedPlayersPanel
+          :isMJ="isMJ"
+          :speakingUserIds="speakingUserIds"
+          :micEnabled="micEnabled"
+          :availableDevices="availableDevices"
+          :selectedDeviceId="selectedDeviceId"
+          @toggle-mic="handleToggleMic"
+          @device-change="(id) => void setDevice(id)"
+        />
+        <div class="sg-bottom-fill">
+          <GameTokenBar
+            :token="selectedToken"
+            :stageTokens="tokens"
+            :isMJ="isMJ"
+            :currentUserId="currentUserId"
+            :inCombat="combatStore.hasActiveSession"
+            :diceOff="!isMJ && !canRollDice()"
+            @openSheet="(tab) => { sheetStartTab = tab; sheetPanelOpen = true; }"
+            @openConditions="(pos) => { if (selectedToken) radialMenu = { token: selectedToken, position: pos }; }"
+            @openWardrobe="(pos) => { if (selectedToken) onOpenWardrobe(selectedToken.id, pos); }"
+            @openCombat="activePanel = 'combat'"
+            @remove="() => { if (selectedToken) void handleDelete(selectedToken.id); }"
+          />
+        </div>
+        <div class="sg-mapctl sg-surface" role="group" :aria-label="t('game.zoom.label')">
+          <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('game.zoom.in')" @click="zoomIn">
+            <q-icon name="mdi-plus" size="18px" />
+            <q-tooltip class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ t('game.zoom.in') }}</q-tooltip>
+          </button>
+          <span class="sg-zoom-pct">{{ Math.round(scale * 100) }} %</span>
+          <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('game.zoom.out')" @click="zoomOut">
+            <q-icon name="mdi-minus" size="18px" />
+            <q-tooltip class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ t('game.zoom.out') }}</q-tooltip>
+          </button>
+          <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('game.zoom.fit')" @click="fitToView">
+            <q-icon name="mdi-fit-to-screen-outline" size="18px" />
+            <q-tooltip class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ t('game.zoom.fit') }}</q-tooltip>
+          </button>
+        </div>
       </div>
 
       <!-- Right: fixed tab rail + the open panel (the chat is a tab) -->
@@ -289,6 +325,7 @@
       :in-combat="combatStore.hasActiveSession"
       :is-my-turn="isSelectedTokenTurn"
       :target="combatTarget"
+      :start-tab="sheetStartTab"
     />
 
     <TokenRadialMenu
@@ -358,16 +395,6 @@
       @dismiss="dismissChatToast"
     />
 
-    <GameConnectedPlayersPanel
-      v-if="loadState === 'ready'"
-      class="sg-hud"
-      :speakingUserIds="speakingUserIds"
-      :micEnabled="micEnabled"
-      :availableDevices="availableDevices"
-      :selectedDeviceId="selectedDeviceId"
-      @toggle-mic="handleToggleMic"
-      @device-change="(id) => void setDevice(id)"
-    />
     <button v-if="uiHidden" type="button" class="sg-btn sg-show-ui" :aria-label="t('game.toolbar.showUi')" @click="uiHidden = false">
       <q-icon name="mdi-eye-outline" size="20px" />
     </button>
@@ -438,6 +465,8 @@ import GameToolbar from 'src/components/game/GameToolbar.vue';
 import GameToolDock from 'src/components/game/GameToolDock.vue';
 import 'src/css/seuil-game.css';
 import GameSidebar from 'src/components/game/GameSidebar.vue';
+import GameTokenBar from 'src/components/game/GameTokenBar.vue';
+import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
 import ChatMessageToast from 'src/components/game/ChatMessageToast.vue';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -508,8 +537,9 @@ const { campaignStatus, campaignStatusLabel, changeStatus } = useCampaignStatus(
 });
 // GM's "prepare" mode (tool dock): building tools, editable portals / pins / spawn point.
 // A campaign in preparation starts in it; the GM can prepare during a session too.
-const prepMode = ref(campaignStatus.value === 'Preparation');
-watch(campaignStatus, (s) => { if (s === 'Preparation') prepMode.value = true; });
+// (The raw status: `campaignStatus` reads "Preparation" until the campaign is loaded.)
+const prepMode = ref(false);
+watch(() => campaign.currentCampaign?.status, (s) => { if (s === 'Preparation') prepMode.value = true; }, { immediate: true });
 const buildMode = computed(() => isMJ.value && prepMode.value);
 
 // Map dimensions
@@ -520,6 +550,14 @@ const SHOW_GRID = computed(() => map.showGrid);
 const mapUrl = computed(() => map.mapUrl);
 // Interface hidden (button of the bar): the map alone.
 const uiHidden = ref(false);
+// Selected token bar: dice turned off for the players, tab the sheet opens on.
+const { canRollDice } = useCampaignPermissions();
+const sheetStartTab = ref<'sheet' | 'inventory'>('sheet');
+// "Fit" button of the map view: the whole level in the canvas.
+function fitToView() {
+  const el = canvasContainerRef.value;
+  if (el) fitView(el.clientWidth, el.clientHeight);
+}
 const loadScreen = computed<'error' | 'forbidden' | 'noMap' | null>(() => {
   if (loadState.value === 'error' || loadState.value === 'forbidden') return loadState.value;
   if (loadState.value === 'ready' && !map.currentStage) return 'noMap';

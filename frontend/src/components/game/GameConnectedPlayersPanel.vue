@@ -1,100 +1,93 @@
 <template>
-  <div class="connected-players-panel" :class="{ 'connected-players-panel--collapsed': collapsed }">
-    <div class="connected-players-panel__header" @click="collapsed = !collapsed">
-      <q-icon name="mdi-account-group" size="16px" />
-      <span class="connected-players-panel__title">{{ $t('game.connectedPlayers.title') }}</span>
-      <span class="connected-players-panel__count">({{ connectedCount }}/{{ players.length }})</span>
-      <button
-        class="mic-btn"
-        :class="{ 'mic-btn--active': micEnabled }"
-        type="button"
-        :aria-label="micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable')"
-        :aria-pressed="micEnabled"
-        @click.stop="emit('toggleMic')"
+  <section class="sg-party sg-surface" :aria-label="$t('game.connectedPlayers.title')">
+    <button
+      type="button"
+      class="party-head"
+      :aria-expanded="!collapsed"
+      @click="collapsed = !collapsed"
+    >
+      <q-icon name="mdi-account-group" size="18px" class="party-head-icon" />
+      <span class="party-title">{{ $t('game.connectedPlayers.title') }}</span>
+      <span class="party-count">{{ connectedCount }} / {{ players.length }}</span>
+      <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18px" class="party-muted" />
+    </button>
+
+    <ul v-if="!collapsed" class="party-list">
+      <li
+        v-for="m in members"
+        :key="m.id"
+        class="member"
+        :class="{ 'member--off': !m.online, 'member--talk': m.speaking }"
       >
-        <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="14px" />
-        <q-tooltip anchor="center right" self="center left" :delay="400">
+        <span class="member-p" :style="{ '--c': m.color }" aria-hidden="true">
+          <img v-if="m.portrait" :src="m.portrait" alt="" />
+          <span v-else>{{ m.initials }}</span>
+        </span>
+        <span class="member-text">
+          <span class="member-name">
+            <q-icon v-if="m.isGm" name="mdi-crown" size="14px" class="member-gm" />
+            {{ m.title }}
+            <small>{{ m.subtitle }}</small>
+          </span>
+          <span v-if="m.hp" class="member-hp" :title="`${m.hp.current} / ${m.hp.max}`">
+            <span class="hp" :class="m.hp.tone"><i :style="{ width: m.hp.pct + '%' }" /></span>
+            <span class="hp-num">{{ m.hp.current }}/{{ m.hp.max }}</span>
+          </span>
+        </span>
+        <span class="sr-only">{{ m.online ? $t('game.connectedPlayers.online') : $t('game.connectedPlayers.offline') }}</span>
+        <q-icon v-if="m.speaking" name="mdi-microphone" size="14px" class="member-talk-icon" :aria-label="$t('game.connectedPlayers.speaking')" />
+      </li>
+      <li v-if="players.length === 0" class="party-empty">{{ $t('game.connectedPlayers.empty') }}</li>
+    </ul>
+
+    <footer v-if="!collapsed" class="party-foot">
+      <button
+        type="button"
+        class="sg-btn sg-btn--sm"
+        :aria-pressed="!!micEnabled"
+        :aria-label="micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable')"
+        @click="emit('toggleMic')"
+      >
+        <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="18px" />
+        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]">
           {{ micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable') }}
         </q-tooltip>
       </button>
-      <button
-        type="button"
-        class="collapse-btn"
-        :aria-label="$t('game.connectedPlayers.title')"
-        :aria-expanded="!collapsed"
-        @click.stop="collapsed = !collapsed"
+      <select
+        v-if="availableDevices && availableDevices.length > 1"
+        class="party-device"
+        :aria-label="$t('game.connectedPlayers.micDevice')"
+        :value="selectedDeviceId"
+        @change="emit('deviceChange', ($event.target as HTMLSelectElement).value)"
       >
-        <q-icon :name="collapsed ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16px" />
-      </button>
-    </div>
-
-    <transition name="panel-slide">
-      <div v-if="!collapsed" class="connected-players-panel__list">
-        <div v-if="availableDevices && availableDevices.length > 1" class="device-row">
-          <q-icon name="mdi-microphone-settings" size="12px" class="device-row__icon" />
-          <select
-            class="device-select"
-            :aria-label="$t('game.connectedPlayers.micDevice')"
-            :value="selectedDeviceId"
-            @change="emit('deviceChange', ($event.target as HTMLSelectElement).value)"
-          >
-            <option
-              v-for="dev in availableDevices"
-              :key="dev.deviceId"
-              :value="dev.deviceId"
-            >
-              {{ dev.label || $t('game.connectedPlayers.micFallback', { n: availableDevices.indexOf(dev) + 1 }) }}
-            </option>
-          </select>
-        </div>
-        <div
-          v-for="player in players"
-          :key="player.id ?? ''"
-          class="connected-player"
-        >
-          <div
-            class="connected-player__avatar"
-            :style="{ background: player.color ?? '#607080' }"
-            :class="{ 'connected-player__avatar--speaking': isSpeaking(player.id) }"
-          >
-            {{ initials(player) }}
-          </div>
-          <div class="connected-player__info">
-            <span class="connected-player__pseudo">{{ player.pseudo ?? '—' }}</span>
-            <span v-if="player.pronouns" class="connected-player__pronouns">({{ player.pronouns }})</span>
-            <span class="connected-player__token">{{ characterNameFor(player.id) }}</span>
-          </div>
-          <q-icon
-            v-if="isSpeaking(player.id)"
-            name="mdi-microphone"
-            size="12px"
-            class="connected-player__speaking-icon"
-          />
-          <span
-            class="connected-player__dot"
-            :class="isConnected(player.id) ? 'connected-player__dot--on' : 'connected-player__dot--off'"
-            role="img"
-            :aria-label="isConnected(player.id) ? $t('game.connectedPlayers.online') : $t('game.connectedPlayers.offline')"
-            :title="isConnected(player.id) ? $t('game.connectedPlayers.online') : $t('game.connectedPlayers.offline')"
-          />
-        </div>
-        <div v-if="players.length === 0" class="connected-player__empty">{{ $t('game.connectedPlayers.empty') }}</div>
-      </div>
-    </transition>
-  </div>
+        <option v-for="(dev, i) in availableDevices" :key="dev.deviceId" :value="dev.deviceId">
+          {{ dev.label || $t('game.connectedPlayers.micFallback', { n: i + 1 }) }}
+        </option>
+      </select>
+      <span v-else class="party-muted party-mic-label">{{ micEnabled ? $t('game.connectedPlayers.micOn') : $t('game.connectedPlayers.micOff') }}</span>
+    </footer>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
+import session from 'src/plugin/localStorage';
+import { mediaUrl } from 'src/utils/mediaUrl';
 
+/**
+ * Party frames of the game HUD (bottom left): one line per member — the
+ * player's character, their name, HP, who is online and who speaks — and the
+ * microphone.
+ */
 const props = defineProps<{
   speakingUserIds?: Set<string>;
   micEnabled?: boolean;
   availableDevices?: MediaDeviceInfo[];
   selectedDeviceId?: string;
+  isMJ?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -102,270 +95,129 @@ const emit = defineEmits<{
   deviceChange: [deviceId: string];
 }>();
 
-const { t: $t } = useI18n();
-
 const campaign = CampaignStore();
 const characterStore = CharacterStore();
+const currentUserId = session.getUser()?.id ?? '';
 
 const collapsed = ref(false);
-
 const players = computed(() => campaign.currentPlayers);
-const connectedCount = computed(
-  () => players.value.filter((p) => campaign.connectedUserIds.includes(p.id ?? '')).length,
-);
+const connectedCount = computed(() => players.value.filter((p) => campaign.connectedUserIds.includes(p.id ?? '')).length);
 
-function isConnected(userId: string | null | undefined): boolean {
-  return !!userId && campaign.connectedUserIds.includes(userId);
-}
+// Players see the others' HP only when the campaign shows HP to players (combat setting).
+const showHpToPlayers = computed(() => {
+  const s = campaign.currentCampaign?.settingsJson;
+  if (!s) return true;
+  try { return JSON.parse(s)?.combat?.showHpToPlayers ?? true; } catch { return true; }
+});
 
-function isSpeaking(userId: string | null | undefined): boolean {
-  return !!userId && (props.speakingUserIds?.has(userId) ?? false);
-}
-
-function initials(player: { pseudo?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined }): string {
-  const p = player.pseudo ?? player.firstName ?? player.lastName ?? '?';
-  return p.slice(0, 2).toUpperCase();
-}
-
-function characterNameFor(userId: string | null | undefined): string {
-  if (!userId) return '—';
-  const char = characterStore.currentCharacters.find((c) => c.owner?.id === userId);
-  return char?.name ?? '—';
-}
+const members = computed(() => {
+  const adapter = gameSystemRegistry.get(campaign.currentCampaign?.gameSystemKey ?? '')?.adapter;
+  const list = players.value.map((p) => {
+    const id = p.id ?? '';
+    const isGm = p.campaignRole === 'GameMaster' || p.campaignRole === 'Owner';
+    const character = isGm ? undefined : characterStore.currentCharacters.find((c) => c.owner?.id === id);
+    const pseudo = p.pseudo ?? '—';
+    const pronouns = p.pronouns ? ` (${p.pronouns})` : '';
+    let hp: { current: number; max: number; pct: number; tone: string } | null = null;
+    const hpAllowed = props.isMJ || id === currentUserId || showHpToPlayers.value;
+    if (character && adapter && hpAllowed) {
+      const v = adapter.getHp(character.sheetData ?? '');
+      if (v.max > 0) {
+        const pct = Math.max(0, Math.min(100, Math.round((v.current / v.max) * 100)));
+        hp = { current: v.current, max: v.max, pct, tone: pct <= 25 ? 'low' : pct <= 50 ? 'mid' : '' };
+      }
+    }
+    return {
+      id,
+      isGm,
+      color: p.color ?? '#AEB9D3',
+      title: character?.name ?? pseudo,
+      subtitle: character ? `${pseudo}${pronouns}` : `${isGm ? 'MJ' : ''}${pronouns}`,
+      initials: (character?.name ?? pseudo).slice(0, 2).toUpperCase(),
+      portrait: character?.mediaFileId ? mediaUrl(character.mediaFileId, true) : null,
+      online: campaign.connectedUserIds.includes(id),
+      speaking: props.speakingUserIds?.has(id) ?? false,
+      hp,
+    };
+  });
+  // The GM first, then the players.
+  return list.sort((a, b) => Number(b.isGm) - Number(a.isGm));
+});
 </script>
 
-<style scoped lang="scss">
-.connected-players-panel {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  z-index: 10;
-  background: rgba(18, 18, 28, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  min-width: 190px;
-  max-width: 240px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  user-select: none;
-
-  &--collapsed {
-    min-width: unset;
-  }
-}
-
-.connected-players-panel__header {
+<style scoped>
+.sg-party {
+  width: 232px;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-
-  &:hover {
-    color: #fff;
-  }
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
 }
-
-.collapse-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover { background: rgba(255, 255, 255, 0.08); }
-  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 1px; }
-}
-
-.connected-players-panel__count {
-  color: rgba(255, 255, 255, 0.65);
-  font-weight: 400;
-}
-
-.mic-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #A5B4FC;
-  cursor: pointer;
-  transition: background 140ms, color 140ms;
-  flex-shrink: 0;
-  margin-left: auto;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: rgba(238, 242, 255, 0.9);
-  }
-
-  &--active {
-    background: rgba(74, 222, 128, 0.18) !important;
-    color: #4ade80 !important;
-    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.3);
-  }
-}
-
-.connected-players-panel__list {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 6px 0;
-}
-
-.connected-player {
+.party-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px;
-
-  &__avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    font-weight: 700;
-    color: rgba(0, 0, 0, 0.75);
-    flex-shrink: 0;
-    transition: box-shadow 200ms;
-
-    &--speaking {
-      box-shadow: 0 0 0 2px #4ade80, 0 0 8px rgba(74, 222, 128, 0.5);
-      animation: speaking-pulse 1s ease-in-out infinite;
-    }
-  }
-
-  &__info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    gap: 1px;
-  }
-
-  &__pseudo {
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__pronouns {
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.35);
-  }
-
-  &__token {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.7);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__speaking-icon {
-    color: #4ade80;
-    flex-shrink: 0;
-    animation: speaking-pulse 1s ease-in-out infinite;
-  }
-
-  &__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-
-    &--on {
-      background: #4caf50;
-      box-shadow: 0 0 4px rgba(76, 175, 80, 0.7);
-    }
-
-    &--off {
-      background: rgba(255, 255, 255, 0.2);
-    }
-  }
-
-  &__empty {
-    padding: 6px 10px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.3);
-  }
-}
-
-.device-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-
-  &__icon {
-    color: rgba(165, 180, 252, 0.4);
-    flex-shrink: 0;
-  }
-}
-
-.device-select {
-  flex: 1;
-  min-width: 0;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 5px;
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 10px;
-  padding: 3px 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
   cursor: pointer;
-  outline: none;
-  appearance: none;
-  -webkit-appearance: none;
-
-  &:focus {
-    border-color: rgba(99, 102, 241, 0.5);
-    color: #fff;
-  }
-
-  option {
-    background: #1a1a2e;
-    color: rgba(255, 255, 255, 0.85);
-  }
+  text-align: left;
 }
+.party-head:hover { background: var(--night-2); }
+.party-head:focus-visible { outline: none; box-shadow: var(--sg-focus); }
+.party-head-icon { color: var(--gold); }
+.party-title { flex: 1; font-family: var(--font-display); font-size: 1.05rem; }
+.party-count { font-size: 0.6875rem; color: var(--ink-muted); }
+.party-muted { color: var(--ink-muted); }
 
-@keyframes speaking-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-.panel-slide-enter-active,
-.panel-slide-leave-active {
-  transition: all 0.18s ease;
+.party-list { list-style: none; margin: 0; padding: 0 6px 6px; display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
+.member { display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 6px; }
+.member--off { opacity: 0.55; }
+.member-p {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  display: grid;
+  place-items: center;
+  background: var(--night-0);
+  color: var(--c);
+  font-size: 0.75rem;
   overflow: hidden;
 }
+.member-p img { width: 100%; height: 100%; object-fit: cover; }
+.member--talk .member-p { box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.6); }
+.member-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.member-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-family: var(--font-display); font-size: 1rem; line-height: 1.1; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.member-name small { font-family: var(--font-mono); font-size: 0.625rem; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; }
+.member-gm { color: var(--gold); align-self: center; }
+.member-hp { display: flex; align-items: center; gap: 6px; }
+.hp { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.hp > i { display: block; height: 100%; background: linear-gradient(90deg, #16A34A, #4ADE80); }
+.hp.mid > i { background: linear-gradient(90deg, #B45309, #FBBF24); }
+.hp.low > i { background: linear-gradient(90deg, #991B1B, #F87171); }
+.hp-num { font-size: 0.625rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.member-talk-icon { color: var(--ok); }
+.party-empty { padding: 8px; color: var(--ink-muted); }
 
-.panel-slide-enter-from,
-.panel-slide-leave-to {
-  opacity: 0;
-  max-height: 0;
+.party-foot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--line-soft); }
+.party-mic-label { font-size: 0.6875rem; }
+.party-device {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--night-0);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
 }
-
-.panel-slide-enter-to,
-.panel-slide-leave-from {
-  opacity: 1;
-  max-height: 300px;
-}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

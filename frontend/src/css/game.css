@@ -46,16 +46,6 @@
   transform: translateX(-50%);
   z-index: 1000;
 }
-.overlay-bottom-right {
-  position: absolute;
-  right: calc(12px * 2 + 52px);
-  bottom: 12px;
-  z-index: 1000;
-}
-/* A sidebar panel is open (52 px rail + 8 + 372 px panel): the zoom moves to its left. */
-.sg-panel-open .overlay-bottom-right {
-  right: calc(12px * 2 + 52px + 8px + 372px);
-}
 
 /* Side dialogs */
 .side-panel {

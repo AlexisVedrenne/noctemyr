@@ -920,7 +920,10 @@ export default {
       actions: 'Actions du dossier « {name} »',
     },
     connectedPlayers: {
-      title: 'Joueurs',
+      title: 'Groupe',
+      speaking: 'Parle',
+      micOn: 'Micro actif',
+      micOff: 'Micro coupé',
       micDisable: 'Désactiver le micro',
       micEnable: 'Activer le micro',
       micFallback: 'Micro {n}',
@@ -1060,6 +1063,20 @@ export default {
         confirmBtn: 'Terminer',
         loadingMsg: 'Fin du combat...',
       },
+    },
+    tokenBar: {
+      label: 'Jeton sélectionné : {name}',
+      defense: 'Défense {n}',
+      roll: 'Lancer un dé',
+      rollDie: 'Lancer 1d{n}',
+      secret: 'Jet secret',
+      chatHint: 'Dans le chat :',
+      sheet: 'Fiche',
+      inventory: 'Inventaire',
+      conditions: 'États',
+      hp: 'Dégâts / soins (combat)',
+      wardrobe: 'Garde-robe',
+      remove: 'Retirer de la carte',
     },
     sidebar: {
       tabsLabel: 'Panneaux de la partie',
@@ -1474,6 +1491,8 @@ export default {
     zoom: {
       in: 'Zoom avant',
       out: 'Zoom arrière',
+      label: 'Vue de la carte',
+      fit: 'Tout voir',
     },
     portal: {
       tooltipUse: 'Cliquer pour y emmener votre jeton',

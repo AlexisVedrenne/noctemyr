@@ -919,7 +919,10 @@ export default {
       actions: 'Folder “{name}” actions',
     },
     connectedPlayers: {
-      title: 'Players',
+      title: 'Party',
+      speaking: 'Speaking',
+      micOn: 'Microphone on',
+      micOff: 'Microphone off',
       micDisable: 'Disable microphone',
       micEnable: 'Enable microphone',
       micFallback: 'Mic {n}',
@@ -1059,6 +1062,20 @@ export default {
         confirmBtn: 'End',
         loadingMsg: 'Ending combat...',
       },
+    },
+    tokenBar: {
+      label: 'Selected token: {name}',
+      defense: 'Defense {n}',
+      roll: 'Roll a die',
+      rollDie: 'Roll 1d{n}',
+      secret: 'Secret roll',
+      chatHint: 'In the chat:',
+      sheet: 'Sheet',
+      inventory: 'Inventory',
+      conditions: 'Conditions',
+      hp: 'Damage / healing (combat)',
+      wardrobe: 'Wardrobe',
+      remove: 'Remove from the map',
     },
     sidebar: {
       tabsLabel: 'Game panels',
@@ -1473,6 +1490,8 @@ export default {
     zoom: {
       in: 'Zoom in',
       out: 'Zoom out',
+      label: 'Map view',
+      fit: 'Fit to screen',
     },
     portal: {
       tooltipUse: 'Click to take your token there',

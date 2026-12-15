@@ -87,6 +87,8 @@ const props = defineProps<{
   inCombat?: boolean;
   isMyTurn?: boolean;
   target?: CombatTarget | null;
+  /** Tab shown first: "inventory" from the HUD's inventory button. */
+  startTab?: 'sheet' | 'inventory';
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
@@ -142,6 +144,7 @@ const bodyProps = computed(() => ({
   canEditInventory: canEditInventory.value,
   sheetLocked: sheetLocked.value,
   canGive: props.campaignCharacters.length > 1,
+  startTab: props.startTab,
 }));
 
 function close() {

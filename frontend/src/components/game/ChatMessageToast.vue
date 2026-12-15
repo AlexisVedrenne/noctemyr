@@ -137,9 +137,9 @@ defineEmits<{ open: []; dismiss: [id: string] }>()
 <style>
 .chat-toasts-container {
   position: fixed;
-  bottom: 20px;
-  /* left of the sidebar rail (52 px) and of the zoom buttons */
-  right: 128px;
+  /* top right, under the bar and left of the sidebar rail: the bottom row is the HUD's */
+  top: 64px;
+  right: 76px;
   z-index: 99999;
   display: flex;
   flex-direction: column;
