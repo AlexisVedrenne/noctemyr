@@ -87,7 +87,7 @@ Ordre : 1. météo et jour / nuit communs aux niveaux → 2. générateur d'imag
 - **2. Générateur de jeton** (fait déc. 2026, `95938cc` ; faille d'écriture des médias corrigée au passage, `68821a8`) — toujours un **cercle** (choix de l'utilisateur, l'ovale a été refusé) : sur un jeton non carré, l'image garde le format du jeton (800 × 400 pour 2 × 1) avec un cercle centré et des côtés transparents, la carte l'étire sans la déformer ; PNG rangé dans le dossier de la garde-robe s'il est réglé, sinon dans un dossier « Jetons » des médias du personnage ; posé dans le formulaire, gardé avec « Enregistrer ».
 - **3. Personnages partagés** (fait le 10 déc. 2026 ; remplace « réimporter / copier ») — **pas de copie** : un seul personnage (fiche, inventaire, images, lore, propriétaire) présent dans plusieurs campagnes du même univers, pour que le lore et ce qu'écrit un joueur ne soient jamais en double. Modèle : `Character.Campaign` = campagne d'origine + table de participation `CampaignCharacter` (campagne, personnage, dossier du panneau Acteurs) ; une seule migration, données existantes inchangées. Même système de jeu obligatoire (fiche partagée). Ajout par le MJ de la campagne cible, parmi les campagnes de l'univers qu'il gère aussi. Propre à chaque campagne : jetons, dossier, combat, exploration, chat. Temps réel diffusé à toutes ses campagnes (snapshots invalidés partout). « Retirer de cette campagne » ≠ « Supprimer partout » ; supprimer la campagne d'origine fait passer le personnage dans une autre de ses campagnes. Gros chantier (~75 usages de `Character.Campaign`, 24 fichiers) : analyse complète avant de coder, étapes commitées une à une.
 
-### Refonte « Le Seuil » + ambiances de campagne (en cours, déc. 2026)
+### Refonte « Le Seuil » + ambiances de campagne (hors partie : terminée, déc. 2026)
 
 Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : scène animée de la dernière table, pellicule des tables, onglets Je mène / Je joue, musique générative, sons). Règles : `documents/design/direction-le-seuil.md`. Plan et avancement : `documents/feature-le-seuil.md`. Décisions de l'utilisateur : « Le Seuil » sur toute l'appli hors partie (thème sombre uniquement) ; **catalogue d'ambiances** (décor animé + musique + sons) choisi à la création de la campagne, présélection par le système de jeu, image de couverture par-dessus ; 8 ambiances de départ.
 
@@ -98,6 +98,24 @@ Maquette validée : `documents/maquettes/accueil-v3.html` (accueil immersif : sc
 - [x] **5. Le Seuil** (écran d'entrée, une fois par session), réglage « Animations réduites » dans le profil, tests e2e de l'accueil (`0e71b38`, `5c148d5`) ; 60 images/s sur la carte graphique
 - [x] **6. Pages une par une** — ordre : porte ✅ (connexion `5e76b91`, inscription / mot de passe / rejoindre avec le décor de la campagne `637e66b`), campagnes ✅ `223fdc8`, univers ✅ (liste `176937a`, page d'un univers `188ba64` : scène avec la musique de sa dernière campagne, chronologie alternée), personnages ✅ (`bd5ae76`, `d34239a` : galerie de portraits, fiche en scène avec la musique de sa campagne), fenêtres communes + profil ✅ (`121df27`, `28ff684`, `9eb1c2e` : socle `.seuil-dialog` global, même look en partie), administration ✅ (`d263aed` : une page à onglets, invitations avec les comptes)
 - [x] **7. Nettoyage** — ancienne identité (« Arcane Studio ») retirée hors partie, `design-system.md` archivé (`2d4fcf1` → `5570d6f` : CSS morts, clés i18n mortes, 404, Inter local)
+
+### « Le Seuil » en partie (en cours, déc. 2026)
+
+La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'utilisateur et liste « rien d'oublié » de chaque lot : `documents/feature-seuil-partie.md`. Maquette validée : `documents/maquettes/partie-v2.html`. Méthode par lot : liste « rien d'oublié », proposition courte (recommandation en premier), code, captures, docs, commits. Économie : tests e2e de la partie à la fin du chantier.
+
+- [x] **1. Mise en page** (15 déc.) — barre du haut, rail d'onglets + panneau (le chat devient un onglet), outils à gauche + mode Jouer / Préparer local au MJ, groupe / barre du jeton / vue de la carte en bas, ordre du tour, bandeaux, raccourcis (`d56f469` → `2147dc9`, serveur `01417b0` : un joueur termine son tour) ; passe de relecture (`68efcb3`) ; mouvement du HUD, 60 images/s (`4bb09de`)
+- [x] **2. Chat** — cartes de jet, filtres (+ Secrets), « En tant que » (serveur : un joueur ne parle qu'au nom de ses personnages), bouton Dés, regroupement, « n nouveaux messages » (`c88d406`, `661f60d`)
+- [x] **3. Acteurs** — dossiers ouverts / fermés mémorisés sur l'appareil, « Tout replier / déplier », actions au survol / clavier ; panneaux Acteurs et Épingles réservés au MJ (`95f92b9`, `9ad7237`)
+- [x] **4. Personnage et jeton** — configuration réorganisée (aperçu du jeton), confirmation « Le Seuil », création avec dossier + « Créer et configurer », menu radial = barre du jeton + Configurer (`8dafe68`, `ad1c669`)
+- [x] **5. Fiche et inventaire** — fiche opaque dans ses 3 modes, thème de fiche `--sh-*` surchargeable par système, « Modifier » un objet, image d'objet gardée au changement de quantité (`9e980ce`)
+- [ ] **5 bis. Traduction des fiches** (textes en dur des 3 fiches et des données des systèmes)
+- [ ] **6. Combat** — panneau d'initiative, lignes des participants, fenêtres PV / rejoindre / ajout groupé
+- [ ] **7. Cartes** — panneau Cartes, formulaires et configuration carte / niveau, export
+- [ ] **8. Épingles et éléments de carte** — épingles, portails, lumières, portes
+- [ ] **9. Journal** · [ ] **10. Rencontres** · [ ] **11. Musique et son** · [ ] **12. Médias**
+- [ ] **13. Nettoyage final** — ancienne identité retirée de la partie, `plugin/dialog` remplacé par la confirmation « Le Seuil » partout
+- [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
+- [ ] À décider : fenêtres « larges » (paramètres de campagne…) plafonnées à 560 px par Quasar
 
 ---
 
