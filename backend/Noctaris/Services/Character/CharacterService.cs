@@ -136,6 +136,15 @@ namespace Noctaris.Services.CharacterService
                 character.Owner = null; // aucun joueur associé
             }
 
+            // --- Dossier Acteurs facultatif (un dossier de cette campagne) ---
+            if (characterDto.FolderId.HasValue)
+            {
+                var folder = await _characterRepository.FetchFolderByIdAsync(characterDto.FolderId.Value);
+                if (folder == null || folder.CampaignId != campaign.Id)
+                    throw new AppException("Dossier introuvable dans cette campagne.", 404);
+                character.FolderId = folder.Id;
+            }
+
             // --- Création ---
             Character characterCreated = await _characterRepository.CreateCharacterAsync(character);
             CharacterDto chDto = _mapper.Map<CharacterDto>(character);

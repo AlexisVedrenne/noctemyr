@@ -142,6 +142,13 @@ check('Folder set from B: B has it', (await inList(B, hero.id, gm2)).folderId ==
 check('Folder set from B: A keeps its own (none)', (await inList(A, hero.id)).folderId == null);
 check('GM of B configures without campaignId (origin): 403', (await st('PUT', '/character', gm2.token, { ...heroInB, type: { id: typeId } })) === 403);
 
+// Created straight into an Actors folder ("New character here"); a folder of another campaign is refused.
+const scout = (await must('POST', '/character', owner.token, { name: 'Scout', type: { id: typeId }, campaign: { id: B.id }, folderId: folderB.id }, CLIENT)).dto;
+check('Create in a folder: the character is in it', (await inList(B, scout.id, gm2)).folderId === folderB.id);
+check('Create with a folder of another campaign: 404',
+  (await st('POST', '/character', owner.token, { name: 'Lost', type: { id: typeId }, campaign: { id: A.id }, folderId: folderB.id })) === 404);
+await must('DELETE', `/character/${scout.id}`, owner.token, undefined, CLIENT);
+
 // Tokens stay per campaign.
 await must('POST', `/token/${hero.id}/${stageB}`, gm2.token, { positionX: 0, positionY: 0, rotation: 0 }, CLIENT);
 await must('POST', `/token/${hero.id}/${stageA}`, owner.token, { positionX: 0, positionY: 0, rotation: 0 }, CLIENT);
