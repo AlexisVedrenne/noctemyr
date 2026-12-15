@@ -434,7 +434,21 @@ namespace Noctaris.Services.Combat
 
         public async Task<CombatSessionDto> AdvanceTurnAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string clientId)
         {
-            var session = await LoadSessionAsGmAsync(campaignId, sessionId, requestingUserId);
+            var session = await _repo.FetchByIdAsync(sessionId);
+            if (session is null || session.CampaignId != campaignId)
+                throw new AppException("Session de combat introuvable.", 404);
+            if (session.Status != CombatStatus.Active)
+                throw new AppException("La session de combat n'est plus active.", 409);
+
+            // The GM moves the turn on; a player only ends the turn of their own character
+            // (owner of the current participant's character, campaign in play).
+            if (!await _access.IsGameMasterAsync(campaignId, requestingUserId))
+            {
+                var current = session.Participants.OrderBy(p => p.Order).ElementAtOrDefault(session.CurrentTurnIndex);
+                if (current?.CharacterId is not Guid characterId)
+                    throw new AppException("Seul le MJ peut passer ce tour.", 403);
+                await _access.EnsureCanControlCharacterAsync(characterId, requestingUserId, PlayerActionScope.Map, campaignId);
+            }
 
             var participantCount = session.Participants.Count;
 

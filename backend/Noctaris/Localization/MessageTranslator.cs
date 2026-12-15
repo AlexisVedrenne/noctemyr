@@ -160,6 +160,7 @@ namespace Noctaris.Localization
             ["La scène cible doit appartenir à la même campagne."] = "The target scene must be in the same campaign.",
             ["La scène n'existe pas."] = "The scene does not exist.",
             ["La session de combat n'est plus active."] = "The combat session is no longer active.",
+            ["Seul le MJ peut passer ce tour."] = "Only the GM can end this turn.",
             ["Le MJ a désactivé le déplacement des jetons par les joueurs."] = "The GM has turned off token movement for players.",
             ["Le contenu du message ne peut pas être vide."] = "The message cannot be empty.",
             ["Le destinataire doit être dans la même campagne."] = "The recipient must be in the same campaign.",
