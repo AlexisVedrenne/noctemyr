@@ -69,7 +69,30 @@
               <span class="mf-drop-label">{{ t('map.form.pickImage') }}</span>
             </template>
           </button>
-          <p class="seuil-dialog-hint">{{ imageId ? t('map.form.imageSize', { w: imageSize.w, h: imageSize.h }) : t('map.form.imageHint') }}</p>
+          <!-- Size: filled from the image, always adjustable -->
+          <div v-if="imageId" class="mf-row">
+            <q-input
+              v-model.number="imageSize.w"
+              type="number"
+              :label="t('map.stageForm.widthInput')"
+              outlined dense
+              class="mf-grow"
+              :rules="[(val) => stageSideRule(val, t, false)]"
+            >
+              <template #prepend><q-icon name="mdi-arrow-expand-horizontal" size="18px" /></template>
+            </q-input>
+            <q-input
+              v-model.number="imageSize.h"
+              type="number"
+              :label="t('map.stageForm.heightInput')"
+              outlined dense
+              class="mf-grow"
+              :rules="[(val) => stageSideRule(val, t, false)]"
+            >
+              <template #prepend><q-icon name="mdi-arrow-expand-vertical" size="18px" /></template>
+            </q-input>
+          </div>
+          <p class="seuil-dialog-hint">{{ imageId ? t('map.stageForm.sizeFromImage') : t('map.form.imageHint') }}</p>
 
           <div v-if="error" class="dialog-error" role="alert">
             <q-icon name="mdi-alert-circle-outline" size="16px" />
@@ -81,7 +104,7 @@
           <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('map.form.later')" :disable="loading" @click="onDialogOK(createdId)" />
           <q-btn
             unelevated no-caps class="seuil-dialog-ok" icon="mdi-check"
-            :label="t('map.form.useImage')" :disable="!imageId" :loading="loading"
+            :label="t('map.form.useImage')" :disable="!imageId || !sizeValid" :loading="loading"
             @click="saveImage"
           />
         </div>
@@ -100,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
@@ -110,7 +133,7 @@ import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
-import { gridSizeRule } from 'src/components/map/mapRules';
+import { gridSizeRule, stageSideRule } from 'src/components/map/mapRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
@@ -140,6 +163,7 @@ const folders = ref<MediaFolder[]>([]);
 const creatingFolder = ref<CreatingFolder>({ entityId: '', entityType: 'Map', name: null, parentId: null });
 const imageId = ref<string | null>(null);
 const imageSize = ref({ w: 0, h: 0 });
+const sizeValid = computed(() => stageSideRule(imageSize.value.w, t, false) === true && stageSideRule(imageSize.value.h, t, false) === true);
 
 /** Once the map exists, closing keeps it (the GM is taken to it). */
 function close() {
@@ -192,10 +216,12 @@ async function saveImage() {
   error.value = '';
   loading.value = true;
   try {
+    const w = Number(imageSize.value.w) || 0;
+    const h = Number(imageSize.value.h) || 0;
     await mapStore.saveStageConfig({
       ...stage,
       mediaFileId: imageId.value,
-      ...(imageSize.value.w > 0 ? { width: imageSize.value.w, height: imageSize.value.h } : {}),
+      ...(w > 0 && h > 0 ? { width: w, height: h } : {}),
     }, campaignId);
     onDialogOK(createdId.value);
   } catch (e) {
@@ -230,4 +256,6 @@ async function saveImage() {
 .mf-drop:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 .mf-drop-label { font-family: var(--sd-display); font-size: 1.05rem; }
 .mf-preview { width: 100%; height: 100%; object-fit: cover; }
+.mf-row { display: flex; gap: 8px; align-items: flex-start; }
+.mf-grow { flex: 1; min-width: 0; }
 </style>

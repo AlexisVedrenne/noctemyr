@@ -45,20 +45,18 @@
             </template>
           </button>
           <div v-if="form.mediaFileId" class="sf-image-row">
-            <span class="seuil-dialog-hint">{{ t('map.form.imageSize', { w: form.width, h: form.height }) }}</span>
             <q-btn flat dense no-caps icon="mdi-close" :label="t('map.stageForm.removeImage')" class="sf-remove" @click="form.mediaFileId = null" />
           </div>
 
-          <!-- Size without image -->
-          <template v-else>
-            <div class="sf-row">
+          <!-- Size: filled from the image when there is one, always adjustable -->
+          <div class="sf-row">
               <q-input
                 v-model.number="form.width"
                 type="number"
                 :label="t('map.stageForm.widthInput')"
                 outlined dense
                 class="sf-grow"
-                :rules="[(val) => stageSideRule(val, t, true)]"
+                :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
               >
                 <template #prepend><q-icon name="mdi-arrow-expand-horizontal" size="18px" /></template>
               </q-input>
@@ -68,13 +66,12 @@
                 :label="t('map.stageForm.heightInput')"
                 outlined dense
                 class="sf-grow"
-                :rules="[(val) => stageSideRule(val, t, true)]"
+                :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
               >
                 <template #prepend><q-icon name="mdi-arrow-expand-vertical" size="18px" /></template>
               </q-input>
-            </div>
-            <p class="seuil-dialog-hint">{{ t('map.stageForm.sizeNote') }}</p>
-          </template>
+          </div>
+          <p class="seuil-dialog-hint">{{ form.mediaFileId ? t('map.stageForm.sizeFromImage') : t('map.stageForm.sizeNote') }}</p>
 
           <div v-if="error" class="dialog-error" role="alert">
             <q-icon name="mdi-alert-circle-outline" size="16px" />
@@ -214,6 +211,6 @@ async function submitForm() {
 .sf-drop:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 .sf-drop-label { font-family: var(--sd-display); font-size: 1.05rem; }
 .sf-preview { width: 100%; height: 100%; object-fit: cover; }
-.sf-image-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -8px; }
+.sf-image-row { display: flex; justify-content: flex-end; margin-top: -8px; }
 .sf-remove { color: #FCA5A5 !important; font-family: inherit !important; font-size: 0.75rem; }
 </style>
