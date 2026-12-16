@@ -26,19 +26,15 @@
           class="sound-toggle"
           @update:model-value="setEnabled"
         />
-        <div v-for="s in sliders" :key="s.key" class="sound-slider">
-          <div class="sound-slider-head">
-            <span>{{ s.label }}</span>
-            <span>{{ Math.round(s.model.value * 100) }} %</span>
-          </div>
-          <q-slider
+        <div class="sound-knobs">
+          <SeuilKnob
+            v-for="s in sliders"
+            :key="s.key"
             :model-value="s.model.value"
-            :min="0"
-            :max="1"
-            :step="0.05"
-            :aria-label="s.label"
-            color="primary"
-            @update:model-value="(v) => { if (v !== null) s.model.value = v; }"
+            :label="s.label"
+            :default-value="s.def"
+            :size="60"
+            @update:model-value="(v) => { s.model.value = v; }"
             @change="onChange(s.key)"
           />
         </div>
@@ -53,6 +49,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import SeuilKnob from 'src/components/seuil/SeuilKnob.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { useThreshold } from 'src/composables/useThreshold';
@@ -80,9 +77,9 @@ function replayThreshold() {
 }
 
 const sliders = computed(() => [
-  { key: 'music', label: t('sound.music'), model: musicVolume },
-  { key: 'ambient', label: t('sound.ambient'), model: ambientVolume },
-  { key: 'sfx', label: t('sound.effects'), model: sfxVolume },
+  { key: 'music', label: t('sound.music'), model: musicVolume, def: 1 },
+  { key: 'ambient', label: t('sound.ambient'), model: ambientVolume, def: 1 },
+  { key: 'sfx', label: t('sound.effects'), model: sfxVolume, def: 0.7 },
 ]);
 
 /** The effects level is heard with a short tick when released. */
@@ -140,12 +137,7 @@ const tooltipSelf = computed(() => (props.placement === 'right' ? 'center left' 
   color: var(--ink);
 }
 .sound-toggle :deep(.q-toggle__label) { flex: 1; }
-.sound-slider-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-}
+.sound-knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .sound-hint {
   margin: 0;
   font-size: 0.75rem;

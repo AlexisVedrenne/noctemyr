@@ -7,18 +7,15 @@
       <q-icon name="mdi-chevron-down" size="18px" class="vm-chevron" :class="{ 'vm-chevron--open': isOpen }" />
     </button>
     <div v-if="isOpen" :id="bodyId" class="vm-body">
-      <div v-for="ch in channels" :key="ch.key" class="vm-row">
-        <q-icon :name="ch.icon" size="16px" class="vm-icon" />
-        <span class="vm-label">{{ ch.label }}</span>
-        <q-slider
-          :model-value="ch.model.value"
-          :aria-label="ch.label"
-          :min="0" :max="1" :step="0.05"
-          color="primary"
-          class="vm-slider"
-          @update:model-value="(v) => { if (v !== null) ch.model.value = v; }"
+      <div class="vm-knobs">
+        <SeuilKnob
+          v-for="ch in channels"
+          :key="ch.key"
+          v-model="ch.model.value"
+          :label="ch.label"
+          :icon="ch.icon"
+          :default-value="ch.def"
         />
-        <span class="vm-val">{{ Math.round(ch.model.value * 100) }} %</span>
       </div>
       <p class="vm-hint">{{ t('game.playlistPanel.volumesHint') }}</p>
     </div>
@@ -29,6 +26,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import SeuilKnob from 'src/components/seuil/SeuilKnob.vue';
 
 /**
  * Local (this device) volume of each audio layer, saved by useLocalAudioMix (the same as the
@@ -49,10 +47,10 @@ function toggle() {
 const bodyId = `vm-${Math.random().toString(36).slice(2, 8)}`;
 
 const channels = computed(() => [
-  { key: 'music', icon: 'mdi-music-note', label: t('game.playlistPanel.volumeMusic'), model: musicVolume },
-  { key: 'ambient', icon: 'mdi-weather-windy', label: t('game.playlistPanel.volumeAmbient'), model: ambientVolume },
-  { key: 'weather', icon: 'mdi-weather-lightning-rainy', label: t('game.playlistPanel.volumeWeather'), model: weatherVolume },
-  { key: 'sfx', icon: 'mdi-bell-ring-outline', label: t('game.playlistPanel.volumeSfx'), model: sfxVolume },
+  { key: 'music', icon: 'mdi-music-note', label: t('game.playlistPanel.volumeMusic'), model: musicVolume, def: 1 },
+  { key: 'ambient', icon: 'mdi-weather-windy', label: t('game.playlistPanel.volumeAmbient'), model: ambientVolume, def: 1 },
+  { key: 'weather', icon: 'mdi-weather-lightning-rainy', label: t('game.playlistPanel.volumeWeather'), model: weatherVolume, def: 0.7 },
+  { key: 'sfx', icon: 'mdi-bell-ring-outline', label: t('game.playlistPanel.volumeSfx'), model: sfxVolume, def: 0.7 },
 ]);
 /** Closed: the music volume, the one changed most. */
 const summary = computed(() => `${t('game.playlistPanel.volumeMusic')} ${Math.round(musicVolume.value * 100)} %`);
@@ -88,11 +86,7 @@ const summary = computed(() => `${t('game.playlistPanel.volumeMusic')} ${Math.ro
 .vm-head-sum { color: var(--ink-muted); font-size: 0.75rem; }
 .vm-chevron { color: var(--ink-muted); transform: rotate(-90deg); transition: transform var(--sg-quick) var(--sg-ease); }
 .vm-chevron--open { transform: none; }
-.vm-body { padding: 4px 12px 10px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 2px; }
-.vm-row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.vm-icon { color: var(--ink-muted); flex-shrink: 0; }
-.vm-label { width: 66px; flex-shrink: 0; color: var(--ink-muted); font-size: 0.75rem; }
-.vm-slider { flex: 1; }
-.vm-val { width: 44px; flex-shrink: 0; text-align: right; color: var(--gold); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.vm-hint { margin: 4px 0 0; color: var(--ink-muted); font-size: 0.6875rem; }
+.vm-body { padding: 12px 8px 10px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 6px; }
+.vm-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.vm-hint { margin: 4px 4px 0; text-align: center; color: var(--ink-muted); font-size: 0.6875rem; }
 </style>

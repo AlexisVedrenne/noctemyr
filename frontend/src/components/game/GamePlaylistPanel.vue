@@ -88,9 +88,11 @@
                   @keydown.alt.down.prevent="move(pl.id, track.id, idx + 1)"
                 >
                   <span class="mp-src" :class="{ 'mp-src--yt': track.sourceType === 'youtube' }">
-                    <q-icon :name="isCurrent(track) ? 'mdi-volume-high' : track.sourceType === 'youtube' ? 'mdi-youtube' : 'mdi-music-note'" size="15px" />
+                    <q-icon :name="isCurrent(track) ? 'mdi-volume-high' : track.sourceType === 'youtube' ? 'mdi-youtube' : 'mdi-music-note'" size="15px" class="mp-src-icon" />
+                    <q-icon name="mdi-play" size="16px" class="mp-src-play" />
                   </span>
                   <span class="mp-track-title">{{ trackTitle(track) }}</span>
+                  <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 4]" :delay="500">{{ t('game.playlistPanel.playAlone') }}</q-tooltip>
                 </button>
                 <div class="mp-acts mp-acts--track">
                   <button type="button" class="mp-act" :aria-label="t('game.playlistPanel.editTrackName', { name: trackTitle(track) })" @click="openTrackDialog(pl.id, track)">
@@ -164,9 +166,10 @@ function toggle(id: string) {
 }
 
 // ── Play ──
+/** This track alone (the list does not follow; "Play the list through" turns it back on). */
 async function onPlay(track: PlaylistTrackDto) {
   const cid = campaignStore.currentCampaignId;
-  if (cid) await playlistStore.broadcastPlay(cid, track.id, playlistStore.loopTrack, playlistStore.loopPlaylist);
+  if (cid) await playlistStore.broadcastPlay(cid, track.id, playlistStore.loopTrack, false);
 }
 /** First track, the next ones following (loop playlist on). */
 async function onPlayList(pl: PlaylistDto) {
@@ -391,6 +394,11 @@ function onDragEnd() {
 .mp-src { width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #04080F; border: 1px solid var(--line-soft); color: var(--gold); }
 .mp-src--yt { color: #F87171; }
 .mp-track--current .mp-src { border-color: var(--gold); color: var(--gold); }
+/* Hover / focus: the source icon becomes "play" */
+.mp-src-play { display: none; }
+.mp-track-main:hover .mp-src, .mp-track-main:focus-visible .mp-src { border-color: var(--gold); background: var(--gold); color: #111827; }
+.mp-track-main:hover .mp-src-icon, .mp-track-main:focus-visible .mp-src-icon { display: none; }
+.mp-track-main:hover .mp-src-play, .mp-track-main:focus-visible .mp-src-play { display: inline-flex; }
 .mp-track-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-track--current .mp-track-title { color: var(--gold); }
 
