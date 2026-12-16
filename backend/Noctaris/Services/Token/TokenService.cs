@@ -102,16 +102,6 @@ namespace Noctaris.Services.TokenService
                 await _realtime.BroadcastTokenUpdated(token.StageId.ToString(), payload, originClientId);
             }
         }
-        public async Task SetBossAsync(Guid id, bool isBoss, string originClientId)
-        {
-            var token = await _tokenRepository.FetchTokenByIdAsync(id)
-                ?? throw new AppException("Token introuvable.", 404);
-            if (token.IsBoss == isBoss) return;
-            token.IsBoss = isBoss;
-            await _tokenRepository.UpdateTokenAsync(token);
-            await _realtime.BroadcastTokenBossChanged(token.StageId.ToString(), token.Id.ToString(), isBoss, originClientId);
-        }
-
         public async Task DeleteToken(Guid id, string originClientId, Guid userId)
         {
             var token = await _tokenRepository.FetchTokenByIdAsync(id)

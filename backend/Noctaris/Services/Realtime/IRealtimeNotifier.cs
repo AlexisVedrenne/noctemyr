@@ -17,7 +17,6 @@ namespace Noctaris.Services.Realtime
         Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId);
         Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId);
         Task BroadcastTokenSheetUpdated(string stageId, string tokenId, string? sheetData, string originClientId);
-        Task BroadcastTokenBossChanged(string stageId, string tokenId, bool isBoss, string originClientId);
 
         //Character
         Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId);

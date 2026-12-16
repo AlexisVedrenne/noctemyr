@@ -108,10 +108,11 @@ test('combat: the turn mark shows for the GM; a torch seen only at 1 cell stays 
   await expect(player.locator('.cp-round b')).toHaveText('2');
 });
 
-test('torch and boss: the player lights up from the token bar and with L, the GM marks a boss the player sees', async ({ gm, player, data }) => {
+test('torch and boss: the player lights up from the token bar and with L; a boss bar shows only once its token is in the combat', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   const cast = await data.cast(c);
   await data.updateCharacter(cast.aria.id, { lightEnabled: false, lightRangeMeters: 3, lightColorHex: '#ffaa44', lightIntensity: 1 });
+  await data.updateCharacter(cast.goblin.id, { isBoss: true });
   await openGame(gm, c.id, { tokens: 3 });
   await openGame(player, c.id, { tokens: 3 });
   const gmLit = async () => ((await tokenOf(gm, cast.ariaToken))?.character as { lightEnabled?: boolean } | undefined)?.lightEnabled;
@@ -127,10 +128,10 @@ test('torch and boss: the player lights up from the token bar and with L, the GM
   await player.keyboard.press('l');
   await expect.poll(gmLit, { timeout: 15_000 }).toBe(false);
 
-  // The GM marks goblin 1 as a boss from its radial menu: its bar shows on both sides.
-  const g = await mapPoint(gm, 325, 125);
-  await gm.mouse.click(g.x, g.y, { button: 'right' });
-  await gm.locator('.radial-item[aria-label="Marquer comme Boss"]').click();
+  // The goblin is a boss, but no combat yet: no bar. Goblin 1 joins a fight: its bar only.
+  await expect(player.locator('.sg-boss')).toHaveCount(0);
+  const fight = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  await gmApi.must('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: cast.goblin1, initiative: 10 });
   await expect(player.locator('.sg-boss')).toHaveCount(1, { timeout: 15_000 });
   await expect(player.locator('.sg-boss-name')).toContainText('Gobelin 1');
   await expect(player.locator('.sg-boss-bar')).toHaveCount(1);

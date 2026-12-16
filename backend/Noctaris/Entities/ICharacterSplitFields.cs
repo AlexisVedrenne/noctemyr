@@ -28,6 +28,7 @@ namespace Noctaris.Entities
         string LightAnimation { get; set; }
         double LightVisibilityRange { get; set; }
         bool HideNameForPlayers { get; set; }
+        bool IsBoss { get; set; }
         bool TokensShareSheet { get; set; }
         bool TokensShareInventory { get; set; }
     }
@@ -57,6 +58,7 @@ namespace Noctaris.Entities
             to.LightAnimation = from.LightAnimation;
             to.LightVisibilityRange = from.LightVisibilityRange;
             to.HideNameForPlayers = from.HideNameForPlayers;
+            to.IsBoss = from.IsBoss;
             to.TokensShareSheet = from.TokensShareSheet;
             to.TokensShareInventory = from.TokensShareInventory;
         }

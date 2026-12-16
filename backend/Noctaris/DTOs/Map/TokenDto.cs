@@ -23,8 +23,6 @@ namespace Noctaris.DTOs.Map
         // Fiche propre au token ; null = utiliser Character.SheetData.
         [JsonPropertyName("sheetData")]
         public string? SheetData { get; set; }
-        [JsonPropertyName("isBoss")]
-        public bool IsBoss { get; set; }
         [JsonPropertyName("conditions")]
         public ICollection<TokenConditionDto> Conditions { get; set; } = new List<TokenConditionDto>();
         [JsonPropertyName("updatedAt")]

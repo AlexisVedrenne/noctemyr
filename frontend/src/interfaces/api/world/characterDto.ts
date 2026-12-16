@@ -40,6 +40,8 @@ export const CharacterDtoSchema = z.object({
   lightIntensity: z.number().optional(),
   lightAnimation: z.enum(["none", "torch", "fire", "flicker", "pulse", "breathe", "magic", "strobe", "emergency"]).optional(),
   lightVisibilityRange: z.number().optional(),
+  // Boss: big health bar while one of its tokens is in the combat.
+  isBoss: z.boolean().optional(),
   isLore: z.boolean().optional(),
   hideNameForPlayers: z.boolean().optional(),
   folderId: z.string().nullable().optional(),

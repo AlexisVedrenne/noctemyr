@@ -847,7 +847,7 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/campaign/${pc.id}`, gm.token);
 }
 
-// ---------- torch switch and boss mark ----------
+// ---------- torch switch and boss characters ----------
 {
   const tc = await must('POST', '/campaign', gm.token, { name: 'SvTorch ' + run, description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr' });
   await must('POST', '/campaign/player', gm.token, { idCampaign: tc.id, idPlayer: player.user.id, role: 'Player' });
@@ -865,15 +865,17 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('PUT', `/character/${hero.id}/light`, gm.token, { enabled: false });
   check('Torch: GM puts it out', (await lit()) === false);
 
-  await must('POST', `/token/${hero.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
-  const tok = async () => (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === hero.id);
-  const t0 = await tok();
-  check('Boss: off by default', t0.isBoss === false);
-  check('Boss: player cannot mark (403)', (await st('PUT', `/token/${t0.id}/boss`, player.token, { isBoss: true })) === 403);
-  await must('PUT', `/token/${t0.id}/boss`, gm.token, { isBoss: true });
-  check('Boss: GM marks it, players read it', (await must('GET', `/token/all/stage/${stageId}`, player.token)).find((t) => t.id === t0.id)?.isBoss === true);
-  await must('PUT', `/token/${t0.id}/boss`, gm.token, { isBoss: false });
-  check('Boss: GM unmarks it', (await tok()).isBoss === false);
+  // Boss: a setting of the character (config, General), read on its tokens.
+  const ogre = (await must('POST', '/character', gm.token, { name: 'SvOgre', type: { id: typeId }, campaign: { id: tc.id } })).dto;
+  await must('POST', `/token/${ogre.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const ogreToken = async (token) => (await must('GET', `/token/all/stage/${stageId}`, token)).find((t) => t.character?.id === ogre.id);
+  check('Boss: off by default', (await ogreToken(gm.token)).character.isBoss === false);
+  const ogreDto = await must('GET', `/character/${ogre.id}?campaignId=${tc.id}`, gm.token);
+  check('Boss: player cannot set it (403)', (await st('PUT', '/character', player.token, { ...ogreDto, type: { id: typeId }, isBoss: true })) === 403);
+  await must('PUT', '/character', gm.token, { ...ogreDto, type: { id: typeId }, isBoss: true });
+  check('Boss: GM sets it, players read it on the token', (await ogreToken(player.token)).character.isBoss === true);
+  await must('PUT', '/character', gm.token, { ...ogreDto, type: { id: typeId }, isBoss: false });
+  check('Boss: GM clears it', (await must('GET', `/character/${ogre.id}?campaignId=${tc.id}`, gm.token)).isBoss === false);
   await must('DELETE', `/campaign/${tc.id}`, gm.token);
 }
 

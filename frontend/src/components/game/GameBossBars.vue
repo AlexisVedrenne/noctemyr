@@ -28,29 +28,31 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
+import { CombatStore } from 'src/stores/combat';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { useHpFlash } from 'src/composables/useHpFlash';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { bossTokensInCombat } from 'src/utils/bossTokens';
 
 /**
- * Health bars of the tokens the GM marked as bosses: shown while the token is on the
- * displayed level and seen by the viewer (the GM sees them all), in combat or not.
- * Only a share of the HP, never the numbers; a name hidden on the map stays hidden.
+ * Health bars of the boss characters' tokens (character config, General) taking part in the
+ * running combat, in turn order, one per token, seen or not. Only a share of the HP, never
+ * the numbers; a name hidden on the map stays hidden; at 0 HP the bar stays, empty.
  */
 const props = defineProps<{
+  /** Tokens of the displayed level. */
   tokens: TokenDto[];
-  visibleTokenIds: Set<string>;
   isMJ: boolean;
 }>();
 
 const { t } = useI18n();
 const campaign = CampaignStore();
+const combat = CombatStore();
 const adapter = computed(() => gameSystemRegistry.get(campaign.currentCampaign?.gameSystemKey ?? '')?.adapter);
 
-const bosses = computed(() => props.tokens
-  .filter((tk) => tk.isBoss && tk.character && (props.isMJ || props.visibleTokenIds.has(tk.id)))
+const bosses = computed(() => bossTokensInCombat(combat.orderedParticipants, props.tokens)
   .map((tk) => {
     const hp = adapter.value?.getHp(tokenSheet(tk) ?? '');
     const pct = hp && hp.max > 0 ? Math.max(0, Math.min(100, Math.round((hp.current / hp.max) * 100))) : null;

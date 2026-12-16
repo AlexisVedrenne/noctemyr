@@ -90,6 +90,8 @@ namespace Noctaris.DTOs.World
         // Affichage
         [JsonPropertyName("hideNameForPlayers")]
         public bool HideNameForPlayers { get; set; } = false;
+        [JsonPropertyName("isBoss")]
+        public bool IsBoss { get; set; } = false;
 
         // Fiche de personnage
         [JsonPropertyName("sheetData")]

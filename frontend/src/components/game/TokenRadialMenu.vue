@@ -56,7 +56,7 @@ import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDef
 
 /**
  * Right click on a token: the same actions as the selected token's bar (sheet, inventory, states,
- * HP in combat, torch, wardrobe, remove), plus "Boss" and "Configure" for the GM.
+ * HP in combat, torch, wardrobe, remove), plus "Configure" for the GM.
  */
 const props = defineProps<{
   token: TokenDto;
@@ -81,7 +81,6 @@ const emit = defineEmits<{
   (e: 'openCombat', tokenId: string): void;
   (e: 'configure', tokenId: string): void;
   (e: 'toggleTorch', tokenId: string): void;
-  (e: 'toggleBoss', tokenId: string): void;
 }>();
 
 const { t } = useI18n();
@@ -143,7 +142,6 @@ const menuItems = computed<MenuItem[]>(() => {
   }
   if (props.isMJ) {
     items.push(
-      { key: 'boss', label: t(props.token.isBoss ? 'game.tokenBar.bossOff' : 'game.tokenBar.bossOn'), icon: 'mdi-crown-outline', on: !!props.token.isBoss, action: () => { emit('toggleBoss', id); emit('close'); } },
       { key: 'configure', label: t('game.tokenBar.configure'), icon: 'mdi-cog-outline', action: () => { emit('configure', id); emit('close'); } },
       { key: 'delete', label: t('game.tokenBar.remove'), icon: 'mdi-delete-outline', danger: true, action: () => { emit('deleteToken', id); emit('close'); } },
     );

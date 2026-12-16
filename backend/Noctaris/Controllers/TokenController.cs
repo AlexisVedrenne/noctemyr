@@ -86,17 +86,6 @@ public class TokenController : ControllerBase
         return Ok(new { message = "Jeton supprimé." });
     }
 
-    /// <summary>Mark or unmark a token as a boss (health bar shown to players). GM only.</summary>
-    [HttpPut("{id}/boss")]
-    [Authorize]
-    public async Task<IActionResult> SetBoss([FromRoute] Guid id, [FromBody] SetTokenBossDto body)
-    {
-        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        await _access.EnsureTokenGameMasterAsync(id, GetUserId());
-        await _tokenService.SetBossAsync(id, body.IsBoss, originClientId);
-        return Ok(new { isBoss = body.IsBoss });
-    }
-
     [HttpPost("{id}/conditions")]
     [Authorize]
     public async Task<IActionResult> AddCondition([FromRoute] Guid id, [FromBody] AddTokenConditionDto dto)

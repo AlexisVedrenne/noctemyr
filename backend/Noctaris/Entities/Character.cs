@@ -50,6 +50,8 @@ namespace Noctaris.Entities
 
         // Affichage
         public bool HideNameForPlayers { get; set; } = false;
+        // Boss: a health bar at the top of the screen while one of its tokens is in the combat.
+        public bool IsBoss { get; set; } = false;
 
         // Organisation (dossier optionnel dans la liste des personnages)
         public Guid? FolderId { get; set; }

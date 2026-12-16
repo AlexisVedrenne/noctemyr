@@ -757,6 +757,8 @@ export default {
         loreToggle: "Fait partie de l'histoire",
         hideNameDesc: 'Si activé, le nom du personnage est masqué pour les joueurs.',
         hideNameToggle: 'Masquer le nom aux joueurs',
+        bossToggle: 'Boss',
+        bossDesc: 'Pendant un combat, ses jetons ont une grande barre de vie en haut de l\'écran, visible des joueurs (sans les chiffres).',
         shareSheetDesc: "Activé : tous les jetons de ce personnage partagent la même fiche (PJ). Désactivé : chaque jeton posé reçoit sa propre copie (ex. 5 gobelins = 5 fiches, PV et stats indépendants).",
         shareSheetToggle: 'Tous les jetons partagent la fiche',
         shareSheetConfirmTitle: 'Synchroniser les fiches ?',
@@ -1143,8 +1145,6 @@ export default {
       configure: 'Configurer le personnage',
       torchOn: 'Allumer la lumière',
       torchOff: 'Éteindre la lumière',
-      bossOn: 'Marquer comme Boss',
-      bossOff: 'Ne plus marquer comme Boss',
     },
     initiative: {
       label: 'Ordre du tour',

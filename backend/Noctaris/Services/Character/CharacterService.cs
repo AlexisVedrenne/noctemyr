@@ -229,6 +229,7 @@ namespace Noctaris.Services.CharacterService
             var version = await _views.ForCampaignAsync(character, campaignId);
             var v = version.Fields;
             v.HideNameForPlayers = characterDto.HideNameForPlayers;
+            v.IsBoss = characterDto.IsBoss;
             var sheetLinkChanged = characterDto.TokensShareSheet.HasValue
                 && characterDto.TokensShareSheet.Value != v.TokensShareSheet;
             if (sheetLinkChanged)

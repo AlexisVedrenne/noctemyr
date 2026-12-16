@@ -109,6 +109,9 @@ namespace Noctaris.Migrations
                     b.Property<bool>("HideNameForPlayers")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsBoss")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsSynced")
                         .HasColumnType("boolean");
 
@@ -284,6 +287,9 @@ namespace Noctaris.Migrations
                     b.Property<string>("Inventory")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsBoss")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsLore")
                         .HasColumnType("boolean");
@@ -1865,9 +1871,6 @@ namespace Noctaris.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsBoss")
-                        .HasColumnType("boolean");
 
                     b.Property<float>("PositionX")
                         .HasColumnType("real");

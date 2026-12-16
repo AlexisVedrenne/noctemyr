@@ -31,6 +31,7 @@ export interface CharacterConfigForm {
   lightVisibilityRange: number;
   isLore: boolean;
   hideNameForPlayers: boolean;
+  isBoss: boolean;
   tokensShareSheet: boolean;
   tokensShareInventory: boolean;
   wardrobeFolderId: string | null;
@@ -63,6 +64,7 @@ export function formFromCharacter(c: CharacterDto): CharacterConfigForm {
     lightVisibilityRange: c.lightVisibilityRange ?? 0,
     isLore: c.isLore ?? false,
     hideNameForPlayers: c.hideNameForPlayers ?? false,
+    isBoss: c.isBoss ?? false,
     tokensShareSheet: c.tokensShareSheet ?? true,
     tokensShareInventory: c.tokensShareInventory ?? true,
     wardrobeFolderId: c.wardrobeFolderId || null,
@@ -97,6 +99,7 @@ export function payloadFromForm(character: CharacterDto, f: CharacterConfigForm,
     lightVisibilityRange: f.lightVisibilityRange,
     isLore: f.isLore,
     hideNameForPlayers: f.hideNameForPlayers,
+    isBoss: f.isBoss,
     tokensShareSheet: f.tokensShareSheet,
     tokensShareInventory: f.tokensShareInventory,
     wardrobeFolderId: f.wardrobeFolderId || undefined,

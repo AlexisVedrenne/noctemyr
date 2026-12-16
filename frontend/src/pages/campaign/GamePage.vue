@@ -250,7 +250,7 @@
 
       <!-- Top centre, one column: turn order while a combat runs, then the GM's notices -->
       <TransitionGroup v-if="loadState === 'ready'" tag="div" name="sg-banner" class="sg-top-center sg-hud">
-        <GameBossBars v-if="tokens.some((tk) => tk.isBoss)" key="bosses" :tokens="tokens" :visibleTokenIds="visibleTokenIds" :isMJ="isMJ" />
+        <GameBossBars v-if="bossInCombat" key="bosses" :tokens="tokens" :isMJ="isMJ" />
         <GameInitiativeStrip v-if="combatStore.hasActiveSession" key="initiative" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
         <!-- Spawning an encounter / giving an item: the next click on the map, Escape or the button cancels -->
         <div v-if="spawningTemplateId" key="spawn" class="mode-banner mode-banner--action spawn-banner" role="status">
@@ -385,7 +385,6 @@
       @openCombat="() => { activePanel = 'combat'; }"
       @configure="onConfigureToken"
       @toggleTorch="(id) => void toggleTorch(tokens.find((tk) => tk.id === id))"
-      @toggleBoss="onToggleBoss"
     />
 
     <WardrobePanel
@@ -516,6 +515,7 @@ import GameTokenBar from 'src/components/game/GameTokenBar.vue';
 import GameInitiativeStrip from 'src/components/game/GameInitiativeStrip.vue';
 import GameBossBars from 'src/components/game/GameBossBars.vue';
 import { useTokenTorch } from 'src/composables/useTokenTorch';
+import { bossTokensInCombat } from 'src/utils/bossTokens';
 import GameShortcutsDialog from 'src/components/game/GameShortcutsDialog.vue';
 import { useHudShortcuts } from 'src/composables/useHudShortcuts';
 import { useQuasar } from 'quasar';
@@ -976,17 +976,10 @@ function onWardrobeSkinSet() {
   wardrobeState.value.token = null;
 }
 
-// Torch (owner or GM) and boss mark (GM)
+// Torch: owner or GM
 const { toggleTorch } = useTokenTorch();
-async function onToggleBoss(tokenId: string) {
-  const stageId = map.currentStage?.id;
-  if (!stageId) return;
-  try {
-    await tokenStore.toggleBoss(stageId, tokenId);
-  } catch (e: unknown) {
-    notify.errorNotify(apiErrorMessage(e));
-  }
-}
+// Boss bars: only while a boss character's token is in the running combat
+const bossInCombat = computed(() => combatStore.hasActiveSession && bossTokensInCombat(combatStore.orderedParticipants, tokens.value).length > 0);
 
 // Map stage style
 const mapStageStyle = computed(() => ({

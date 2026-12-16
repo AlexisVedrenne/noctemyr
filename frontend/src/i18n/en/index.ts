@@ -756,6 +756,8 @@ export default {
         loreToggle: 'Part of the story',
         hideNameDesc: 'If enabled, the character name is hidden from players.',
         hideNameToggle: 'Hide name from players',
+        bossToggle: 'Boss',
+        bossDesc: 'During a combat, its tokens get a big health bar at the top of the screen, seen by the players (without numbers).',
         shareSheetDesc: 'On: every token of this character shares the same sheet (PCs). Off: each placed token gets its own copy (e.g. 5 goblins = 5 sheets, independent HP and stats).',
         shareSheetToggle: 'All tokens share the sheet',
         shareSheetConfirmTitle: 'Sync sheets?',
@@ -1142,8 +1144,6 @@ export default {
       configure: 'Configure the character',
       torchOn: 'Light up',
       torchOff: 'Put out the light',
-      bossOn: 'Mark as boss',
-      bossOff: 'Unmark as boss',
     },
     initiative: {
       label: 'Turn order',

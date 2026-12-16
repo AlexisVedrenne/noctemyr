@@ -53,6 +53,7 @@ namespace Noctaris.Entities
         public double LightVisibilityRange { get; set; } = 0;
 
         public bool HideNameForPlayers { get; set; } = false;
+        public bool IsBoss { get; set; } = false;
 
         public bool TokensShareSheet { get; set; } = true;
         public bool TokensShareInventory { get; set; } = true;

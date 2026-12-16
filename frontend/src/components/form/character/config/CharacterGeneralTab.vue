@@ -96,6 +96,13 @@
       </div>
       <div class="cc-switch">
         <div class="cc-switch-text">
+          <span class="cc-switch-label">{{ t('character.configDialog.general.bossToggle') }}</span>
+          <span class="cc-hint">{{ t('character.configDialog.general.bossDesc') }}</span>
+        </div>
+        <q-toggle v-model="form.isBoss" dark color="primary" :aria-label="t('character.configDialog.general.bossToggle')" />
+      </div>
+      <div class="cc-switch">
+        <div class="cc-switch-text">
           <span class="cc-switch-label">{{ t('character.configDialog.general.loreToggle') }}</span>
           <span class="cc-hint">{{ t('character.configDialog.general.loreDesc') }}</span>
         </div>
