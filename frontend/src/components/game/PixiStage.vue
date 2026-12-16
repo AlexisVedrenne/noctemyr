@@ -134,6 +134,7 @@ const gridOverlayStyle = computed(() => {
 
 const {
   explorationHistory,
+  explorationByCharacter,
   accumulateExploration,
   saveAllCharacterExplorations,
   loadExplorationForAllTokens,
@@ -256,6 +257,13 @@ async function loadFogForTokens(): Promise<void> {
     props.currentUserId ?? null,
   );
   updateFog();
+  warmExplorationPolygons();
+}
+
+/** Every loaded character's circles, wall-clipped in the background (see FogLayer.warmPolygons). */
+function warmExplorationPolygons(): void {
+  if (!props.fogConfig?.fogExplorationEnabled) return;
+  fogLayer.value?.warmPolygons([...explorationByCharacter.value.values()].flat(), props.walls ?? []);
 }
 
 defineExpose<{
@@ -636,6 +644,7 @@ watch(
         fogLayer.value?.invalidateExplorationMask();
         fogLayer.value?.buildBaseFog(props.fogConfig, explorationHistory.value, props.walls ?? []);
         fogLayer.value?.updateCurrentVision(props.visionShapes ?? [], []);
+        warmExplorationPolygons();
       }
     }
   },

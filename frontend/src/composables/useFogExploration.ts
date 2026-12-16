@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { VisionShape, LightShape } from 'src/composables/useVision';
 import type { ExplorationCircle } from 'src/pixi/FogLayer';
@@ -7,44 +7,69 @@ import type { ExplorationHistoryDto } from 'src/interfaces/api/exploration/explo
 
 type TokenPreviousPosition = { tokenId: string; cx: number; cy: number };
 
+/** Same circle (2 px / 1 px grid): a token standing still adds nothing. */
+const circleKey = (c: ExplorationCircle) =>
+  `${Math.round(c.cx / 2)}:${Math.round(c.cy / 2)}:${Math.round(c.radius)}`;
+
 export function useFogExploration() {
   const explorationHistoryStore = ExplorationHistoryStore();
 
-  const explorationHistory = ref<ExplorationCircle[]>([]);
-  const explorationByCharacter = ref<Map<string, ExplorationCircle[]>>(new Map());
-  const previousTokenPositions = ref<Map<string, TokenPreviousPosition>>(new Map());
+  // Not deep-reactive on purpose: thousands of circles after a long session, read by the fog only.
+  // `explorationHistory` = circles shown (selected character, or all); a new array = another view.
+  const explorationHistory = shallowRef<ExplorationCircle[]>([]);
+  const explorationByCharacter = shallowRef<Map<string, ExplorationCircle[]>>(new Map());
+  const previousTokenPositions = new Map<string, TokenPreviousPosition>();
+  // Keys of each character's circles (duplicate check without scanning the whole list).
+  const keysByCharacter = new Map<string, Set<string>>();
+  // Characters with circles not saved yet: the autosave sends only those.
+  const dirtyCharacters = new Set<string>();
+
+  function keysOf(characterId: string): Set<string> {
+    let keys = keysByCharacter.get(characterId);
+    if (!keys) {
+      keys = new Set((explorationByCharacter.value.get(characterId) ?? []).map(circleKey));
+      keysByCharacter.set(characterId, keys);
+    }
+    return keys;
+  }
+
+  function setCharacterCircles(characterId: string, circles: ExplorationCircle[]): void {
+    explorationByCharacter.value.set(characterId, circles);
+    keysByCharacter.delete(characterId);
+  }
 
   function addCircleForCharacter(characterId: string, circle: ExplorationCircle): void {
-    const exists = explorationHistory.value.some(
-      (h) =>
-        Math.abs(h.cx - circle.cx) < 2 &&
-        Math.abs(h.cy - circle.cy) < 2 &&
-        Math.abs(h.radius - circle.radius) < 1,
-    );
-    if (exists) return;
+    const keys = keysOf(characterId);
+    const key = circleKey(circle);
+    if (keys.has(key)) return;
+    keys.add(key);
 
-    explorationHistory.value.push(circle);
-
-    if (!explorationByCharacter.value.has(characterId)) {
-      explorationByCharacter.value.set(characterId, []);
+    let list = explorationByCharacter.value.get(characterId);
+    if (!list) {
+      list = [];
+      explorationByCharacter.value.set(characterId, list);
     }
-    explorationByCharacter.value.get(characterId)!.push(circle);
+    list.push(circle);
+    // The shown list is always a separate array (copy or union): add the circle there too.
+    explorationHistory.value.push(circle);
+    dirtyCharacters.add(characterId);
   }
 
   function accumulateExploration(visionShapes: VisionShape[], lightShapes: LightShape[]): void {
-    const stepDistance = 30;
-
     for (const shape of visionShapes) {
       const characterId = shape.token.character?.id;
       if (!characterId) continue;
 
       const currentPos = { tokenId: shape.token.id, cx: shape.cx, cy: shape.cy };
-      const prevPos = previousTokenPositions.value.get(shape.token.id);
+      const prevPos = previousTokenPositions.get(shape.token.id);
 
       if (prevPos) {
         const dx = currentPos.cx - prevPos.cx;
         const dy = currentPos.cy - prevPos.cy;
         const distance = Math.sqrt(dx * dx + dy * dy);
+        // A circle every quarter of the vision radius (at least 30 px): the union looks the same,
+        // with far fewer circles to bake after a long session (every 30 px before: thousands).
+        const stepDistance = Math.max(30, shape.radius / 4);
         const steps = Math.max(1, Math.ceil(distance / stepDistance));
 
         for (let step = 0; step <= steps; step++) {
@@ -72,7 +97,7 @@ export function useFogExploration() {
         addCircleForCharacter(characterId, c);
       }
 
-      previousTokenPositions.value.set(shape.token.id, currentPos);
+      previousTokenPositions.set(shape.token.id, currentPos);
     }
 
     for (const shape of lightShapes) {
@@ -90,14 +115,17 @@ export function useFogExploration() {
 
   // canSave: exploration of every visible token is loaded for display, but only
   // characters the user controls may be written back (the server refuses the others).
+  // Only characters with new circles are sent (the whole history of everyone was sent before).
   async function saveAllCharacterExplorations(
     mapStageId: string,
     canSave: (characterId: string) => boolean = () => true,
   ): Promise<void> {
-    if (explorationByCharacter.value.size === 0) return;
+    if (dirtyCharacters.size === 0) return;
 
     const now = new Date().toISOString();
-    for (const [characterId, circles] of explorationByCharacter.value.entries()) {
+    for (const characterId of [...dirtyCharacters]) {
+      dirtyCharacters.delete(characterId);
+      const circles = explorationByCharacter.value.get(characterId) ?? [];
       if (circles.length === 0 || !canSave(characterId)) continue;
 
       const payload: ExplorationHistoryDto = {
@@ -120,14 +148,37 @@ export function useFogExploration() {
     }
   }
 
+  function toCircles(dto: ExplorationHistoryDto | null | undefined): ExplorationCircle[] {
+    if (!dto?.explorationCircles?.length) return [];
+    return [...dto.explorationCircles]
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map((c) => {
+        const circle: ExplorationCircle = {
+          cx: c.centerX,
+          cy: c.centerY,
+          radius: c.radius,
+          startRad: c.startRadians,
+          endRad: c.endRadians,
+        };
+        if (c.polygonPoints) circle.polygon = c.polygonPoints;
+        return circle;
+      });
+  }
+
+  function forgetAll(): void {
+    explorationByCharacter.value = new Map();
+    keysByCharacter.clear();
+    dirtyCharacters.clear();
+  }
+
   async function loadExplorationForAllTokens(
     tokens: TokenDto[],
     mapStageId: string,
     isMJ: boolean,
     currentUserId: string | null,
   ): Promise<void> {
-    explorationHistory.value = [];
-    explorationByCharacter.value = new Map();
+    forgetAll();
+    const shown: ExplorationCircle[] = [];
 
     const relevantTokens = isMJ
       ? tokens
@@ -137,25 +188,13 @@ export function useFogExploration() {
       const characterId = token.character?.id;
       if (!characterId) continue;
 
-      const data = await explorationHistoryStore.fetchExploration(characterId, mapStageId);
-
-      if (data?.explorationCircles?.length) {
-        const sorted = [...data.explorationCircles].sort((a, b) => a.orderIndex - b.orderIndex);
-        const circles: ExplorationCircle[] = sorted.map((c) => {
-          const circle: ExplorationCircle = {
-            cx: c.centerX,
-            cy: c.centerY,
-            radius: c.radius,
-            startRad: c.startRadians,
-            endRad: c.endRadians,
-          };
-          if (c.polygonPoints) circle.polygon = c.polygonPoints;
-          return circle;
-        });
-        explorationHistory.value.push(...circles);
-        explorationByCharacter.value.set(characterId, circles);
+      const circles = toCircles(await explorationHistoryStore.fetchExploration(characterId, mapStageId));
+      if (circles.length) {
+        shown.push(...circles);
+        setCharacterCircles(characterId, circles);
       }
     }
+    explorationHistory.value = shown;
   }
 
   async function loadExplorationForSelectedToken(
@@ -171,24 +210,12 @@ export function useFogExploration() {
         : null;
 
       if (ownedSelected?.character?.id) {
-        const data = await explorationHistoryStore.fetchExploration(
-          ownedSelected.character.id,
-          mapStageId,
+        const circles = toCircles(
+          await explorationHistoryStore.fetchExploration(ownedSelected.character.id, mapStageId),
         );
-        explorationHistory.value = [];
-        explorationByCharacter.value = new Map();
-        if (data?.explorationCircles?.length) {
-          const sorted = [...data.explorationCircles].sort((a, b) => a.orderIndex - b.orderIndex);
-          const circles = sorted.map((c) => ({
-            cx: c.centerX,
-            cy: c.centerY,
-            radius: c.radius,
-            startRad: c.startRadians,
-            endRad: c.endRadians,
-          }));
-          explorationHistory.value = circles;
-          explorationByCharacter.value.set(ownedSelected.character.id, circles);
-        }
+        forgetAll();
+        if (circles.length) setCharacterCircles(ownedSelected.character.id, circles);
+        explorationHistory.value = [...circles];
         return;
       }
 
@@ -207,25 +234,9 @@ export function useFogExploration() {
       return;
     }
 
-    const data = await explorationHistoryStore.fetchExploration(
-      selectedToken.character.id,
-      mapStageId,
+    explorationHistory.value = toCircles(
+      await explorationHistoryStore.fetchExploration(selectedToken.character.id, mapStageId),
     );
-    explorationHistory.value = data?.explorationCircles?.length
-      ? [...data.explorationCircles]
-          .sort((a, b) => a.orderIndex - b.orderIndex)
-          .map((c): ExplorationCircle => {
-            const circle: ExplorationCircle = {
-              cx: c.centerX,
-              cy: c.centerY,
-              radius: c.radius,
-              startRad: c.startRadians,
-              endRad: c.endRadians,
-            };
-            if (c.polygonPoints) circle.polygon = c.polygonPoints;
-            return circle;
-          })
-      : [];
   }
 
   // Rebuild explorationHistory from in-memory explorationByCharacter — no API call.
@@ -264,16 +275,17 @@ export function useFogExploration() {
 
   function clearCharacterExploration(characterId: string): void {
     explorationByCharacter.value.delete(characterId);
-    explorationHistory.value = [];
-    for (const circles of explorationByCharacter.value.values()) {
-      explorationHistory.value.push(...circles);
-    }
+    keysByCharacter.delete(characterId);
+    dirtyCharacters.delete(characterId);
+    const shown: ExplorationCircle[] = [];
+    for (const circles of explorationByCharacter.value.values()) shown.push(...circles);
+    explorationHistory.value = shown;
   }
 
   function resetExploration(): void {
     explorationHistory.value = [];
-    explorationByCharacter.value = new Map();
-    previousTokenPositions.value.clear();
+    forgetAll();
+    previousTokenPositions.clear();
   }
 
   return {

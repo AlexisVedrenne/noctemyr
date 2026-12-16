@@ -60,6 +60,15 @@ export class FogLayer {
   // Pre-baked mask: white circles on transparent, accumulated incrementally.
   private explorationMask: RenderTexture | null = null;
   private explorationMaskCount = 0;
+  // List baked into the mask: another array (selection changed) = full re-bake, never a mix.
+  private explorationMaskList: ExplorationCircle[] | null = null;
+  // Mask to re-bake once the fog shows again (circles came while it was hidden).
+  private explorationMaskStale = false;
+  // Wall-clipped polygon of each circle, computed once (walls changed = cache dropped).
+  // Re-baking after a selection change only redraws, it no longer raycasts thousands of circles.
+  private polygonCache = new WeakMap<ExplorationCircle, { x: number; y: number }[]>();
+  // Background warm-up of that cache (bumped = the running one stops).
+  private warmGeneration = 0;
 
   private cachedConfig: FogRenderConfig | null = null;
   private cachedVisionShapes: VisionShape[] = [];
@@ -94,6 +103,17 @@ export class FogLayer {
     this.explorationMask?.destroy(true);
     this.explorationMask = RenderTexture.create({ width: this._rtSize(w), height: this._rtSize(h) });
     this.explorationMaskCount = 0;
+    this.explorationMaskList = null;
+  }
+
+  private _polygonOf(c: ExplorationCircle, walls: WallDto[]): { x: number; y: number }[] {
+    if (walls.length === 0) return [];
+    let poly = this.polygonCache.get(c);
+    if (!poly) {
+      poly = computeVisionPolygon(c.cx, c.cy, c.radius, c.startRad, c.endRad, walls);
+      this.polygonCache.set(c, poly);
+    }
+    return poly;
   }
 
   setSize(width: number, height: number): void {
@@ -123,26 +143,34 @@ export class FogLayer {
     const g = new Graphics();
     g.scale.set(RT_SCALE);
     for (const c of newCircles) {
-      const poly = walls.length > 0
-        ? computeVisionPolygon(c.cx, c.cy, c.radius, c.startRad, c.endRad, walls)
-        : [];
-      fillVisionShape(g, poly, c.cx, c.cy, c.radius, c.startRad, c.endRad);
+      fillVisionShape(g, this._polygonOf(c, walls), c.cx, c.cy, c.radius, c.startRad, c.endRad);
     }
     // clear: false → accumulate onto existing mask content
     this.app.renderer.render({ container: g, target: this.explorationMask, clear: false });
     g.destroy();
     this.explorationMaskCount = circles.length;
+    this.explorationMaskList = circles;
   }
 
   buildBaseFog(config: FogRenderConfig, explorationHistory: ExplorationCircle[], walls: WallDto[] = []): void {
     this.cachedConfig = config;
 
-    // Full rebuild if circle count decreased (reset) or mask doesn't exist yet.
+    // Hidden (GM without a selected token): nothing to show, bake when it shows again.
+    if (!this.fogSprite.visible) {
+      this.explorationMaskStale = true;
+      return;
+    }
+
+    // Full rebuild if the mask doesn't exist yet, the list was reset / shortened, another list is
+    // shown (selection changed: appending its tail would mix two characters), or it went stale.
     if (
       !this.explorationMask ||
-      explorationHistory.length < this.explorationMaskCount
+      this.explorationMaskStale ||
+      explorationHistory.length < this.explorationMaskCount ||
+      (this.explorationMaskList !== null && this.explorationMaskList !== explorationHistory)
     ) {
       this._createExplorationMask(this.mapWidth, this.mapHeight);
+      this.explorationMaskStale = false;
     }
 
     this._updateExplorationMask(explorationHistory, walls);
@@ -203,7 +231,26 @@ export class FogLayer {
   }
 
   // Force full re-bake of exploration mask on next buildBaseFog (e.g. walls changed).
+  /**
+   * Computes the circles' polygons in the background, ~8 ms at a time, so the first selection of a
+   * character after loading only redraws (a long session = thousands of circles, ~1 s of raycasting).
+   */
+  warmPolygons(circles: ExplorationCircle[], walls: WallDto[]): void {
+    const generation = ++this.warmGeneration;
+    if (walls.length === 0 || circles.length === 0) return;
+    let i = 0;
+    const slice = () => {
+      if (generation !== this.warmGeneration) return;
+      const end = performance.now() + 8;
+      while (i < circles.length && performance.now() < end) this._polygonOf(circles[i++]!, walls);
+      if (i < circles.length) setTimeout(slice, 16);
+    };
+    setTimeout(slice, 300);
+  }
+
   invalidateExplorationMask(): void {
+    this.warmGeneration++;
+    this.polygonCache = new WeakMap();
     this._createExplorationMask(this.mapWidth, this.mapHeight);
   }
 
@@ -213,6 +260,9 @@ export class FogLayer {
     this.explorationMask?.destroy(true);
     this.explorationMask = null;
     this.explorationMaskCount = 0;
+    this.explorationMaskList = null;
+    this.warmGeneration++;
+    this.polygonCache = new WeakMap();
     this._render();
   }
 
