@@ -34,9 +34,10 @@ export const GameStore = defineStore('game', {
 
     /**
      * Reloads what realtime events would have changed while the connection was down.
-     * The GM keeps the map / stage they were looking at; a player follows the active stage.
+     * The GM keeps the map / stage they were looking at; a player follows the active stage,
+     * or `preferStageId` (their own level) when given.
      */
-    async resync(campaignId: string, keepCurrentStage: boolean) {
+    async resync(campaignId: string, keepCurrentStage: boolean, preferStageId: string | null = null) {
       const campaignStore = CampaignStore();
       const mapStore = MapStore();
       try {
@@ -45,7 +46,7 @@ export const GameStore = defineStore('game', {
         return; // still unreachable: the next reconnection tries again
       }
       await campaignStore.fetchMyRole(campaignId);
-      await mapStore.fetchAll(campaignId, { followActive: !keepCurrentStage });
+      await mapStore.fetchAll(campaignId, { followActive: !keepCurrentStage, preferStageId });
       await CharacterStore().fetchAllByCampaign(campaignId);
       // Types offered for its characters: those of its world's owner.
       await CharacterTypeStore().fetchForCampaign(campaignId);

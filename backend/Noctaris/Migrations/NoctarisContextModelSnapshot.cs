@@ -28,6 +28,9 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ActiveStageChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("ActiveStageId")
                         .HasColumnType("uuid");
 

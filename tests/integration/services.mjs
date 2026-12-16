@@ -818,6 +818,35 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Map delete: players moved to another map', activeAfterMap.length === 1 && activeAfterMap[0] !== lvl0.id, JSON.stringify(activeAfterMap));
 }
 
+// ---------- a player's own level when the game opens (my-stage) ----------
+{
+  const pc = await must('POST', '/campaign', gm.token, { name: 'SvStage ' + run, description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: pc.id, idPlayer: player.user.id, role: 'Player' });
+  const mk = async (name) => (await must('POST', '/map', gm.token, { name, description: '', gridSize: 50, showGrid: true, campaign: { id: pc.id } })).id;
+  const [ma, mb] = [await mk('SvA'), await mk('SvB')];
+  const levels = await must('GET', `/map/${pc.id}/all`, gm.token);
+  const sa = levels.find((m) => m.id === ma).stages[0].id;
+  const sb = levels.find((m) => m.id === mb).stages[0].id;
+  const myStage = async () => (await must('GET', `/token/campaign/${pc.id}/my-stage`, player.token)).stageId ?? null;
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvWanderer', type: { id: typeId }, campaign: { id: pc.id }, owner: { id: player.user.id } })).dto;
+  const tokenOn = async (stageId) => (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === hero.id);
+
+  await must('POST', `/map/stage/${sa}/activate`, gm.token);
+  check('My level: no token = the players\' level', (await myStage()) === sa);
+  await must('POST', `/token/${hero.id}/${sa}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  await sleep(20);
+  await must('POST', `/map/stage/${sb}/activate`, gm.token);
+  check('My level: a token left on an old map does not pull the player back', (await myStage()) === sb);
+  await sleep(20);
+  const old = await tokenOn(sa);
+  await must('PUT', '/token', gm.token, { ...old, positionX: 100 });
+  check('My level: token moved after the GM chose the level = its level', (await myStage()) === sa);
+  await must('POST', `/token/${hero.id}/${sb}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  await must('PUT', '/token', gm.token, { ...old, positionX: 150 });
+  check('My level: a token on the players\' level always wins', (await myStage()) === sb);
+  await must('DELETE', `/campaign/${pc.id}`, gm.token);
+}
+
 // ---------- weather / day-night shared by the levels of a map ----------
 {
   const made = await must('POST', '/map', gm.token, { name: 'SvTour ' + run, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id } });

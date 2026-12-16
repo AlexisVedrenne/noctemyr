@@ -20,6 +20,8 @@
         public string? AmbianceKey { get; set; }
         public string? SettingsJson { get; set; }
         public Guid? ActiveStageId { get; set; }
+        /// <summary>When the GM last changed the players' level: a player's token moved after it (portal) wins over it.</summary>
+        public DateTime? ActiveStageChangedAt { get; set; }
         public CampaignStatus Status { get; set; } = CampaignStatus.Preparation;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

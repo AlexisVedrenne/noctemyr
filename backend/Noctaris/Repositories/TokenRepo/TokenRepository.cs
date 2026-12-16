@@ -109,12 +109,31 @@ namespace Noctaris.Repositories.TokenRepo
 
         public async Task<Guid?> FindPlayerTokenStageAsync(Guid campaignId, Guid userId)
         {
-            return await _context.Tokens
+            // The players' level, unless the player's token went elsewhere (portal, placed by the GM)
+            // after the GM chose it. A token left on an old map never pulls the player back there.
+            var campaign = await _context.Campaigns
+                .Where(c => c.Id == campaignId)
+                .Select(c => new { c.ActiveStageId, c.ActiveStageChangedAt })
+                .FirstOrDefaultAsync();
+            if (campaign == null) return null;
+
+            var tokens = await _context.Tokens
                 .Where(t => t.Character.Owner != null &&
                             t.Character.Owner.Id == userId &&
                             t.Stage.Map.Campaign.Id == campaignId)
-                .Select(t => (Guid?)t.StageId)
-                .FirstOrDefaultAsync();
+                .Select(t => new { t.StageId, t.UpdatedAt })
+                .ToListAsync();
+
+            if (campaign.ActiveStageId is { } active && tokens.Any(t => t.StageId == active))
+                return active;
+
+            var latest = tokens.OrderByDescending(t => t.UpdatedAt).FirstOrDefault();
+            if (latest == null) return campaign.ActiveStageId;
+            if (campaign.ActiveStageId == null) return latest.StageId;
+            // Unknown activation date (set before it was recorded): follow the players' level.
+            if (campaign.ActiveStageChangedAt is { } changedAt && latest.UpdatedAt > changedAt)
+                return latest.StageId;
+            return campaign.ActiveStageId;
         }
     }
 }

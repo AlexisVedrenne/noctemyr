@@ -84,8 +84,9 @@ export const MapStore = defineStore('map', {
      * Loads the campaign's maps. The view stays on the map / level being looked at while it still
      * exists (saving a level must not move the GM elsewhere). Otherwise, or with `followActive`
      * (a player coming back), it goes to the players' level, else to the first map.
+     * `preferStageId` (a player's own level, see `token/campaign/{id}/my-stage`) wins when it exists.
      */
-    async fetchAll(campaignId: string, options: { followActive?: boolean } = {}) {
+    async fetchAll(campaignId: string, options: { followActive?: boolean; preferStageId?: string | null } = {}) {
       try {
         const { data } = await api.get(`${baseUrl}/${campaignId}/all`);
         this.maps = data;
@@ -102,7 +103,15 @@ export const MapStore = defineStore('map', {
         const viewStillExists = this.maps.some(
           (m) => m.id === this.currentMapId && m.stages?.some((s) => (s.level ?? 0) === this.currentStageLevel),
         );
-        if (active && (options.followActive || !viewStillExists)) {
+        const preferred = options.preferStageId
+          ? this.maps
+            .map((m) => ({ m, s: m.stages?.find((st) => st.id === options.preferStageId) }))
+            .find((x) => x.s)
+          : undefined;
+        if (preferred?.s) {
+          this.currentMapId = preferred.m.id;
+          this.currentStageLevel = preferred.s.level ?? 0;
+        } else if (active && (options.followActive || !viewStillExists)) {
           this.currentMapId = active.mapId;
           this.currentStageLevel = active.level;
         } else if (!viewStillExists) {

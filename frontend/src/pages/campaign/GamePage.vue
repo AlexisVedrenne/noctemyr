@@ -1058,7 +1058,9 @@ const {
 watch(realtime.resyncs, async () => {
   const id = campaign.currentCampaignId;
   if (!id || loadState.value !== 'ready') return;
-  await game.resync(id, isMJ.value);
+  // A player goes back to their own level (same rule as when the page opens), in one view change.
+  const playerStageId = isMJ.value ? null : await fetchPlayerStageId(id);
+  await game.resync(id, isMJ.value, playerStageId);
   const stageId = map.currentStage?.id;
   if (stageId) {
     void realtime.requestStageSnapshot(stageId);
@@ -1067,31 +1069,31 @@ watch(realtime.resyncs, async () => {
   notify.infoNotify(t('game.connection.restored'));
 });
 
-// Player only: open the stage of their own token (DB is the source of truth, localStorage
-// is the fallback when the backend cannot answer). The GM keeps the active stage.
+/**
+ * The level a player belongs on: the players' level, unless their token went elsewhere after the GM
+ * chose it (server rule, `token/campaign/{id}/my-stage`). The device's last level is the fallback
+ * when the server cannot answer.
+ */
+async function fetchPlayerStageId(id: string): Promise<string | null> {
+  try {
+    const { data } = await api.get(`token/campaign/${id}/my-stage`);
+    return data?.stageId ?? null;
+  } catch {
+    return localStorage.getItem(`noctaris:player-stage:${id}`);
+  }
+}
+
+// Player only: open their own level. Only the view moves: the players' level (`activatedStageId`)
+// stays the one the GM chose. The GM keeps the active stage.
 async function restorePlayerStage(id: string) {
-  if (!isMJ.value) {
-    // Priorité : scène du token du joueur en DB (source de vérité)
-    let targetStageId: string | null = null;
-    try {
-      const { data } = await api.get(`token/campaign/${id}/my-stage`);
-      targetStageId = data?.stageId ?? null;
-    } catch {
-      // Fallback localStorage si le backend est inaccessible
-      targetStageId = localStorage.getItem(`noctaris:player-stage:${id}`);
-    }
-    if (targetStageId && targetStageId !== map.currentStage?.id) {
-      for (const m of map.maps) {
-        const stage = m.stages?.find((s) => s.id === targetStageId);
-        if (stage) {
-          map.$patch({
-            currentMapId: m.id,
-            currentStageLevel: stage.level ?? 0,
-            activatedStageId: stage.id,
-          });
-          break;
-        }
-      }
+  if (isMJ.value) return;
+  const targetStageId = await fetchPlayerStageId(id);
+  if (!targetStageId || targetStageId === map.currentStage?.id) return;
+  for (const m of map.maps) {
+    const stage = m.stages?.find((s) => s.id === targetStageId);
+    if (stage) {
+      map.$patch({ currentMapId: m.id, currentStageLevel: stage.level ?? 0 });
+      break;
     }
   }
 }
