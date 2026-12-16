@@ -75,13 +75,15 @@ namespace Noctaris.Services.Realtime
         /// <summary>Tells the user's open tabs to sign out, then closes their realtime connections.</summary>
         Task DisconnectUserAsync(string userId);
         //Combat
-        Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId);
+        // playersView: the same data with the HP players may not see removed. Null = everyone gets `session`
+        // (campaign group); otherwise the GMs get `session` and the players' group gets `playersView`.
+        Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null);
         Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId);
-        Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId);
-        Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId);
+        Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId, CombatParticipantDto? playersView = null);
+        Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId, CombatParticipantDto? playersView = null);
         Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId);
-        Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId);
-        Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId);
+        Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null);
+        Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null);
         //Inventory
         Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId);
         Task BroadcastInventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId);

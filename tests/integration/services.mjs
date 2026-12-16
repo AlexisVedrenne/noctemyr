@@ -747,6 +747,15 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Combat HP: hidden log: author sees own, not the GM one',
     JSON.stringify(logs(await msgs(player.token), 5)) === JSON.stringify(['1 dégâts : SvHero (17 → 16)']), JSON.stringify(logs(await msgs(player.token), 5)));
   check('Combat HP: hidden log not seen by another player', logs(await msgs(player2.token), 5).length === 0);
+  // Hidden HP never leave the server for players (the screen hiding them protects nothing).
+  const hpPair = (sess, id) => { const x = sess.participants.find((q) => q.id === id); return `${x.currentHp}/${x.maxHp}`; };
+  const gmView = await must('GET', CB, gm.token);
+  check('Combat HP hidden: GM still gets every HP', hpPair(gmView, orcId) === '4/10' && hpPair(gmView, heroP).startsWith('16/'), `${hpPair(gmView, orcId)} ${hpPair(gmView, heroP)}`);
+  const plView = await must('GET', CB, player.token);
+  check('Combat HP hidden: player gets no NPC HP, keeps their own', hpPair(plView, orcId) === '0/0' && hpPair(plView, heroP).startsWith('16/'), `${hpPair(plView, orcId)} ${hpPair(plView, heroP)}`);
+  check('Combat HP hidden: another player gets no HP of that character', hpPair(await must('GET', CB, player2.token), heroP) === '0/0');
+  r = await http('POST', HP, player.token, hpBody([heroP], 1, 'heal'));
+  check('Combat HP hidden: answer to a player has no NPC HP', r.status === 200 && hpPair(r.data, orcId) === '0/0' && hpPair(r.data, heroP).startsWith('17/'), r.status + ' ' + JSON.stringify(r.data?.participants?.map((x) => [x.name, x.currentHp])));
   await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(true));
   await must('DELETE', `${CB}/${fightHp.id}`, gm.token);
 }

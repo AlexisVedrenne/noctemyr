@@ -4,7 +4,8 @@ namespace Noctaris.Services.Combat
 {
     public interface ICombatService
     {
-        Task<CombatSessionDto?> GetActiveSessionAsync(Guid campaignId);
+        /// <summary>Running fight as <paramref name="viewerId"/> may see it (hidden HP removed for a player).</summary>
+        Task<CombatSessionDto?> GetActiveSessionAsync(Guid campaignId, Guid viewerId);
         Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, string userPseudo, CreateCombatSessionDto dto, string clientId);
         Task EndSessionAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string clientId);
         Task<CombatParticipantDto> AddParticipantAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, AddCombatParticipantDto dto, string clientId);

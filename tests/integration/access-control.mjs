@@ -55,7 +55,7 @@ async function connect(token, label) {
   const events = [];
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
-    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged']) {
+    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -381,6 +381,22 @@ check('Combat join twice with the same token: refused', (await join(player.token
 check('Combat join through another campaign route: refused', [403, 404].includes(await join(player.token, fCamp.id, fight.id, pcToken.id)));
 check('Combat session of another campaign via own route: GM refused', (await st('POST', `/campaign/${camp.id}/combat/${fFight.id}/next-turn`, gm.token)) === 404);
 check('Combat add participant with foreign character: refused', (await st('POST', `/campaign/${camp.id}/combat/${fight.id}/participants`, gm.token, { characterId: fChar.id, name: 'x', initiative: 1, currentHp: 1, maxHp: 1, hpVisible: true })) === 400);
+// HP hidden from players (combat setting): the GMs' group gets them, the players' group never does.
+{
+  const before = (await must('GET', '/campaign/all', gm.token)).owned.find((c) => c.id === camp.id).settingsJson;
+  const kept = before ? JSON.parse(before) : {};
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { ...kept, combat: { ...(kept.combat ?? {}), initiativeMode: kept.combat?.initiativeMode ?? 'auto', showHpToPlayers: false } });
+  const npcP = afterJoin.participants.find((p) => p.tokenId === npcToken.id);
+  const mark = cGm.events.length; const markPl = cPl2.events.length;
+  await must('POST', `/campaign/${camp.id}/combat/${fight.id}/hp`, gm.token, { participantIds: [npcP.id], amount: 1, kind: 'damage' });
+  await sleep(400);
+  const lastOf = (c, from) => c.events.slice(from).filter((e) => e.ev === 'CombatSessionUpdated').map((e) => e.args[1]).pop();
+  const npcIn = (sess) => sess?.participants.find((p) => p.id === npcP.id);
+  check('Combat HP hidden: GM connection gets the NPC HP', npcIn(lastOf(cGm, mark))?.maxHp > 0, JSON.stringify(npcIn(lastOf(cGm, mark))));
+  check('Combat HP hidden: player connection gets no NPC HP', npcIn(lastOf(cPl2, markPl)) && npcIn(lastOf(cPl2, markPl)).maxHp === 0 && npcIn(lastOf(cPl2, markPl)).currentHp === 0,
+    JSON.stringify(npcIn(lastOf(cPl2, markPl))));
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, kept);
+}
 await must('DELETE', `/campaign/${camp.id}/combat/${fight.id}`, gm.token);
 await must('DELETE', `/campaign/${fCamp.id}/combat/${fFight.id}`, admin.token);
 

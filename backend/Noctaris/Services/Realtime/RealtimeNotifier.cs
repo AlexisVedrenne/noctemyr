@@ -263,26 +263,36 @@ namespace Noctaris.Services.Realtime
             => _hub.Clients.All.ConditionDefinitionDeleted(definitionId.ToString());
 
         //Combat
-        public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatStarted(campaignId, session, originClientId);
+        // Hidden HP: GMs get the full data, the players' group the view without them (never the campaign group).
+        private Task ToCampaignSplit<T>(Guid campaignId, T full, T? playersView, Func<IGameClient, T, Task> send) where T : class
+        {
+            var id = campaignId.ToString();
+            if (playersView is null) return send(_hub.Clients.Group(HubGroups.Campaign(id)), full);
+            return Task.WhenAll(
+                send(_hub.Clients.Group(HubGroups.CampaignGm(id)), full),
+                send(_hub.Clients.Group(HubGroups.CampaignPlayers(id)), playersView));
+        }
+
+        public Task BroadcastCombatStarted(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null)
+            => ToCampaignSplit(campaignId, session, playersView, (c, s) => c.CombatStarted(campaignId, s, originClientId));
 
         public Task BroadcastCombatEnded(Guid campaignId, Guid sessionId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatEnded(campaignId, sessionId, originClientId);
 
-        public Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantAdded(campaignId, participant, originClientId);
+        public Task BroadcastCombatParticipantAdded(Guid campaignId, CombatParticipantDto participant, string originClientId, CombatParticipantDto? playersView = null)
+            => ToCampaignSplit(campaignId, participant, playersView, (c, p) => c.CombatParticipantAdded(campaignId, p, originClientId));
 
-        public Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantUpdated(campaignId, participant, originClientId);
+        public Task BroadcastCombatParticipantUpdated(Guid campaignId, CombatParticipantDto participant, string originClientId, CombatParticipantDto? playersView = null)
+            => ToCampaignSplit(campaignId, participant, playersView, (c, p) => c.CombatParticipantUpdated(campaignId, p, originClientId));
 
         public Task BroadcastCombatParticipantRemoved(Guid campaignId, Guid participantId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatParticipantRemoved(campaignId, participantId, originClientId);
 
-        public Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatSessionUpdated(campaignId, session, originClientId);
+        public Task BroadcastCombatSessionUpdated(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null)
+            => ToCampaignSplit(campaignId, session, playersView, (c, s) => c.CombatSessionUpdated(campaignId, s, originClientId));
 
-        public Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId.ToString())).CombatTurnAdvanced(campaignId, session, originClientId);
+        public Task BroadcastCombatTurnAdvanced(Guid campaignId, CombatSessionDto session, string originClientId, CombatSessionDto? playersView = null)
+            => ToCampaignSplit(campaignId, session, playersView, (c, s) => c.CombatTurnAdvanced(campaignId, s, originClientId));
 
         //Inventory
         public Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId)

@@ -64,10 +64,61 @@ namespace Noctaris.Services.Combat
             return session;
         }
 
-        public async Task<CombatSessionDto?> GetActiveSessionAsync(Guid campaignId)
+        // ── Hidden HP ────────────────────────────────────────────────────────────
+        // "Players see HP" off (campaign settings, combat tab) or a participant's own flag: players never
+        // receive those HP (filtering on screen protects nothing). GMs get everything; a player gets the
+        // HP of their own characters in answers to them, none in the players' group broadcasts (their
+        // sheet carries them).
+
+        private async Task<bool> HpHiddenAsync(Guid campaignId)
+            => !CampaignSettingsHelper.Parse(await _campaigns.GetSettingsJsonAsync(campaignId)).Combat.ShowHpToPlayers;
+
+        /// <summary>Whether <paramref name="viewerId"/> (null = the players' group) may not see this participant's HP.</summary>
+        private static bool HidesHp(CombatParticipant p, bool hidden, Guid? viewerId)
+            => (hidden || !p.HpVisible) && (viewerId is not Guid viewer || p.Character?.Owner?.Id != viewer);
+
+        private static CombatParticipantDto WithoutHp(CombatParticipantDto p) => new()
+        {
+            Id = p.Id,
+            CombatSessionId = p.CombatSessionId,
+            TokenId = p.TokenId,
+            CharacterId = p.CharacterId,
+            Name = p.Name,
+            Initiative = p.Initiative,
+            CurrentHp = 0,
+            MaxHp = 0,
+            HpVisible = false,
+            Order = p.Order,
+        };
+
+        /// <summary>The session as players see it, or null when nothing is hidden (everyone gets the same).</summary>
+        private static CombatSessionDto? PlayersView(CombatSession session, CombatSessionDto dto, bool hidden, Guid? viewerId = null)
+        {
+            var masked = session.Participants.Where(p => HidesHp(p, hidden, viewerId)).Select(p => p.Id).ToHashSet();
+            if (masked.Count == 0) return null;
+            return new CombatSessionDto
+            {
+                Id = dto.Id,
+                CampaignId = dto.CampaignId,
+                MapStageId = dto.MapStageId,
+                Status = dto.Status,
+                CurrentTurnIndex = dto.CurrentTurnIndex,
+                RoundNumber = dto.RoundNumber,
+                CreatedAt = dto.CreatedAt,
+                UpdatedAt = dto.UpdatedAt,
+                Participants = dto.Participants.Select(p => masked.Contains(p.Id) ? WithoutHp(p) : p).ToList(),
+            };
+        }
+
+        /// <summary>Answer to the user who asked: everything for a GM, their own view for a player.</summary>
+        private async Task<CombatSessionDto> ForViewerAsync(Guid campaignId, CombatSession session, CombatSessionDto dto, bool hidden, Guid viewerId)
+            => await _access.IsGameMasterAsync(campaignId, viewerId) ? dto : PlayersView(session, dto, hidden, viewerId) ?? dto;
+
+        public async Task<CombatSessionDto?> GetActiveSessionAsync(Guid campaignId, Guid viewerId)
         {
             var session = await _repo.FetchActiveByCampaignIdAsync(campaignId);
-            return session is null ? null : _mapper.Map<CombatSessionDto>(session);
+            if (session is null) return null;
+            return await ForViewerAsync(campaignId, session, _mapper.Map<CombatSessionDto>(session), await HpHiddenAsync(campaignId), viewerId);
         }
 
         public async Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, string userPseudo, CreateCombatSessionDto dto, string clientId)
@@ -112,7 +163,8 @@ namespace Noctaris.Services.Combat
             }
 
             var result = _mapper.Map<CombatSessionDto>(created);
-            await _realtime.BroadcastCombatStarted(campaignId, result, clientId);
+            await _realtime.BroadcastCombatStarted(campaignId, result, clientId,
+                PlayersView(created, result, !settings.Combat.ShowHpToPlayers));
             return result;
         }
 
@@ -154,7 +206,8 @@ namespace Noctaris.Services.Combat
 
             var created = await _repo.AddParticipantAsync(participant);
             var result = _mapper.Map<CombatParticipantDto>(created);
-            await _realtime.BroadcastCombatParticipantAdded(session.CampaignId, result, clientId);
+            var hideAdded = !created.HpVisible || await HpHiddenAsync(campaignId);
+            await _realtime.BroadcastCombatParticipantAdded(session.CampaignId, result, clientId, hideAdded ? WithoutHp(result) : null);
             return result;
         }
 
@@ -177,7 +230,8 @@ namespace Noctaris.Services.Combat
 
             var updated = await _repo.UpdateParticipantAsync(participant);
             var result = _mapper.Map<CombatParticipantDto>(updated);
-            await _realtime.BroadcastCombatParticipantUpdated(session.CampaignId, result, clientId);
+            var hideUpdated = !updated.HpVisible || await HpHiddenAsync(campaignId);
+            await _realtime.BroadcastCombatParticipantUpdated(session.CampaignId, result, clientId, hideUpdated ? WithoutHp(result) : null);
             return result;
         }
 
@@ -210,7 +264,9 @@ namespace Noctaris.Services.Combat
 
             await _repo.RemoveParticipantAsync(session, removed);
             await _realtime.BroadcastCombatParticipantRemoved(session.CampaignId, participantId, clientId);
-            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, _mapper.Map<CombatSessionDto>(session), clientId);
+            var afterRemove = _mapper.Map<CombatSessionDto>(session);
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, afterRemove, clientId,
+                PlayersView(session, afterRemove, await HpHiddenAsync(campaignId)));
         }
 
         /// <summary>
@@ -238,8 +294,13 @@ namespace Noctaris.Services.Combat
             var roll = await AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), requestingUserId, userPseudo, clientId);
 
             var updatedSession = _mapper.Map<CombatSessionDto>(session);
-            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId);
-            return new JoinCombatResultDto { Session = updatedSession, Roll = roll };
+            var hidden = !CampaignSettingsHelper.Parse(campaign.SettingsJson).Combat.ShowHpToPlayers;
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId, PlayersView(session, updatedSession, hidden));
+            return new JoinCombatResultDto
+            {
+                Session = await ForViewerAsync(campaignId, session, updatedSession, hidden, requestingUserId),
+                Roll = roll,
+            };
         }
 
         /// <summary>
@@ -338,7 +399,8 @@ namespace Noctaris.Services.Combat
 
             var updated = await _repo.UpdateAsync(session);
             var result = _mapper.Map<CombatSessionDto>(updated);
-            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, result, clientId);
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, result, clientId,
+                PlayersView(updated, result, await HpHiddenAsync(campaignId)));
             return result;
         }
 
@@ -412,15 +474,16 @@ namespace Noctaris.Services.Combat
 
             var updated = await _repo.UpdateAsync(session);
             var result = _mapper.Map<CombatSessionDto>(updated);
-            await _realtime.BroadcastCombatSessionUpdated(campaignId, result, clientId);
+            var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
+            var hidden = !settings.Combat.ShowHpToPlayers;
+            await _realtime.BroadcastCombatSessionUpdated(campaignId, result, clientId, PlayersView(updated, result, hidden));
 
             // Hidden HP (campaign setting or participant flag): the log goes to the GMs and the author only.
-            var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
-            var gmOnly = !settings.Combat.ShowHpToPlayers || targets.Any(p => !p.HpVisible);
+            var gmOnly = hidden || targets.Any(p => !p.HpVisible);
             var what = heal ? $"{dto.Amount} PV soignés" : $"{dto.Amount} dégâts";
             await _chat.PostCombatLogAsync(campaignId, requestingUserId, userPseudo, $"{what} : {string.Join(", ", lines)}", gmOnly, clientId);
 
-            return result;
+            return await ForViewerAsync(campaignId, updated, result, hidden, requestingUserId);
         }
 
         /// <summary>Sheet the token reads: its own one for an unlinked character, else the character's
@@ -464,8 +527,9 @@ namespace Noctaris.Services.Combat
 
             var updated = await _repo.UpdateAsync(session);
             var result = _mapper.Map<CombatSessionDto>(updated);
-            await _realtime.BroadcastCombatTurnAdvanced(session.CampaignId, result, clientId);
-            return result;
+            var hidden = await HpHiddenAsync(campaignId);
+            await _realtime.BroadcastCombatTurnAdvanced(session.CampaignId, result, clientId, PlayersView(updated, result, hidden));
+            return await ForViewerAsync(campaignId, updated, result, hidden, requestingUserId);
         }
     }
 }

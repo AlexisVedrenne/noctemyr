@@ -28,7 +28,7 @@ namespace Noctaris.Controllers
             if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
                 return Unauthorized();
             await _access.EnsureMemberAsync(campaignId, userId);
-            var result = await _combatService.GetActiveSessionAsync(campaignId);
+            var result = await _combatService.GetActiveSessionAsync(campaignId, userId);
             if (result is null) return NoContent();
             return Ok(result);
         }

@@ -18,6 +18,7 @@ namespace Noctaris.Repositories.CombatRepo
             return await _context.CombatSessions
                 .Include(s => s.Participants)
                     .ThenInclude(p => p.Character)
+                        .ThenInclude(c => c!.Owner)
                 .Where(s => s.CampaignId == campaignId && s.Status == CombatStatus.Active)
                 .SingleOrDefaultAsync();
         }
@@ -27,6 +28,7 @@ namespace Noctaris.Repositories.CombatRepo
             return await _context.CombatSessions
                 .Include(s => s.Participants)
                     .ThenInclude(p => p.Character)
+                        .ThenInclude(c => c!.Owner)
                 .SingleOrDefaultAsync(s => s.Id == id);
         }
 
@@ -37,6 +39,7 @@ namespace Noctaris.Repositories.CombatRepo
             return await _context.CombatSessions
                 .Include(s => s.Participants)
                     .ThenInclude(p => p.Character)
+                        .ThenInclude(c => c!.Owner)
                 .SingleAsync(s => s.Id == session.Id);
         }
 
@@ -48,6 +51,7 @@ namespace Noctaris.Repositories.CombatRepo
             return await _context.CombatSessions
                 .Include(s => s.Participants)
                     .ThenInclude(p => p.Character)
+                        .ThenInclude(c => c!.Owner)
                 .SingleAsync(s => s.Id == session.Id);
         }
 
