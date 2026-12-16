@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Dialog, type QSelect } from 'quasar';
+import { useQuasar, type QSelect } from 'quasar';
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
@@ -86,6 +86,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 
 const { t } = useI18n();
+const $q = useQuasar();
 const typeStore = CharacterTypeStore();
 const campaignStore = CampaignStore();
 const selectRef = ref<QSelect | null>(null);
@@ -112,7 +113,7 @@ async function reloadCharacters() {
 
 function onRename(opt: TypeOption) {
   selectRef.value?.hidePopup();
-  Dialog.create({ component: CharacterTypeRenameDialog, componentProps: { typeId: opt.value, currentName: opt.label } })
+  $q.dialog({ component: CharacterTypeRenameDialog, componentProps: { typeId: opt.value, currentName: opt.label } })
     .onOk(() => {
       notify.doneNotify(t('characterTypes.renamed'));
       void reloadCharacters();
@@ -135,13 +136,13 @@ function onDelete(opt: TypeOption) {
   selectRef.value?.hidePopup();
   if (opt.count > 0) {
     const others = typeStore.getCharacterTypes.filter((ct) => ct.id !== opt.value);
-    Dialog.create({
+    $q.dialog({
       component: CharacterTypeDeleteDialog,
       componentProps: { type: { id: opt.value, name: opt.label, characterCount: opt.count }, others },
     }).onOk((replacementId: string) => { void remove(opt, replacementId); });
     return;
   }
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('characterTypes.deleteTitle'),

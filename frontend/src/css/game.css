@@ -3,9 +3,6 @@
   flex-direction: column;
   min-height: 0;
 }
-.game-toolbar {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
 
 /* Canvas */
 .canvas-container {
@@ -39,31 +36,11 @@
   will-change: transform;
 }
 
-.overlay-top-center {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-}
-
-/* Side dialogs */
-.side-panel {
-  width: 380px;
-  max-width: 90vw;
-}
-
 /* Chat dialog */
 .chat-panel {
   width: 380px;
   max-width: 95vw;
 }
-
-.chat-messages {
-  height: 50vh;
-}
-
-.token { position: absolute; }
 
 /* Quasar (2.35, CSS anchor positioning in Chromium) mounts the menus of a seamless dialog in
    <body>, and Chromium refuses an anchor inside the dialog's fixed inner box: every menu or list

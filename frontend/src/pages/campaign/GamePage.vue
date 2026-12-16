@@ -221,7 +221,6 @@
         @deletePortal="onDeletePortal"
         @editPortal="onEditPortal"
         @portalPlacementClick="onPortalPlacementClick"
-        @cancelAddPortal="addingPortal = false"
         @cancelPortalDialog="editingPortal = null; portalDialog = false"
         @confirmCreatePortal="onConfirmCreatePortal"
         @update:portalDialog="portalDialog = $event"
@@ -464,7 +463,6 @@ import { EncounterStore } from 'src/stores/encounterTemplate';
 import { ConditionStore } from 'src/stores/condition';
 import { MapPinStore } from 'src/stores/mapPin';
 import session from 'src/plugin/localStorage';
-import dialog from 'src/plugin/dialog';
 import { useGridSnap } from 'src/composables/useGridSnap';
 import { useReducedMotion } from 'src/composables/useReducedMotion';
 import { usePanZoom } from 'src/composables/usePanZoom';
@@ -996,14 +994,14 @@ function toggleFullscreen() {
 // Configuration of the level being looked at (from the "no image" notice).
 function openCurrentStageConfig() {
   if (!map.currentStage) return;
-  dialog.showDialogComponent(MapStageConfigDialog, () => {}, { stage: map.currentStage, idMap: map.currentMapId ?? undefined });
+  $q.dialog({ component: MapStageConfigDialog, componentProps: { stage: map.currentStage, idMap: map.currentMapId ?? undefined } });
 }
 
 // Campaign settings
 function openCampaignSettings() {
-  dialog.showDialogComponent(CampaignSettingsDialog, () => {}, {
+  $q.dialog({ component: CampaignSettingsDialog, componentProps: {
     campaignId: campaign.currentCampaignId,
-  });
+  } });
 }
 
 // Cancel in-progress wall drawing when Ctrl is released mid-draw

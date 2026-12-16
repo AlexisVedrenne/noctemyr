@@ -1,7 +1,6 @@
 <template>
   <q-layout view="hHh LpR lFf" class="layout-noctaris">
     <a href="#main-content" class="skip-link" @click.prevent="focusMain">{{ $t('layout.skipToContent') }}</a>
-    <div class="bg-fracture"></div>
 
     <!-- Rail (desktop) : icônes, nom au survol, profil et déconnexion en bas -->
     <q-drawer v-if="!isMobile" :model-value="true" :width="80" :breakpoint="0" class="rail" behavior="desktop">

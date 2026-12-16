@@ -46,29 +46,16 @@
   }
 }
 
-/* Fond décoratif fixe — deux halos indigo discrets */
-.bg-fracture {
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 55% 40% at 15% 25%, rgba(99, 102, 241, 0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 45% 35% at 85% 75%, rgba(167, 139, 250, 0.05) 0%, transparent 55%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Transition de route */
-.fade-slide-enter-active {
-  transition: opacity 300ms ease, transform 300ms cubic-bezier(0.25, 1, 0.3, 1);
-}
+/* Route transition */
+.fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity 200ms ease, transform 200ms ease;
+  transition: all 0.4s cubic-bezier(0.25, 1, 0.3, 1);
 }
 .fade-slide-enter-from {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(15px);
 }
 .fade-slide-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-15px);
 }

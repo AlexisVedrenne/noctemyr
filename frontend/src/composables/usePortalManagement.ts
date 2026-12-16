@@ -2,7 +2,7 @@ import { ref, computed } from 'vue';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { Dialog } from 'quasar';
+import { useQuasar } from 'quasar';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { t } from 'src/plugin/i18n';
 import { MapStore } from 'src/stores/map';
@@ -25,6 +25,7 @@ export function usePortalManagement(
   getCampaignStatus: () => string,
   getContainerRef: () => HTMLElement | null,
 ) {
+  const $q = useQuasar();
   const map = MapStore();
   const campaign = CampaignStore();
   const tokenStore = TokenStore();
@@ -123,7 +124,7 @@ export function usePortalManagement(
   function onDeletePortal(portal: StagePortalDto) {
     const stageId = map.currentStage?.id;
     if (!stageId) return;
-    Dialog.create({
+    $q.dialog({
       component: ConfirmDeleteDialog,
       componentProps: {
         title: t('game.portal.deleteTitle'),

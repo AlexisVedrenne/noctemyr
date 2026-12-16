@@ -129,7 +129,6 @@ body.seuil .q-drawer {
 }
 
 /* --- Fond décoratif de la mise en page (remplace les halos indigo) --- */
-body.seuil .bg-fracture { background: none; }
 
 /* --- Boutons --- */
 body.seuil .q-btn {

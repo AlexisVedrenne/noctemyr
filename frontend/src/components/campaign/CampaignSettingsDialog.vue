@@ -53,7 +53,7 @@ import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import { parseCampaignSettings } from 'src/interfaces/api/world/campaignSettings';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import CampaignGeneralTab from './settings/CampaignGeneralTab.vue';
 import CampaignPlayersTab from './settings/CampaignPlayersTab.vue';
@@ -90,19 +90,23 @@ async function saveSettings() {
   }
 }
 
-const confirming = ref(false);
+const { confirm, open: confirming } = useSeuilConfirm();
 /** The cross or Escape: asks first when a tab holds changes that were not saved. */
-function requestClose() {
+async function requestClose() {
+  if (confirming.value) return;
   if (!generalDirty.value && !settingsDirty.value) { dialogRef.value?.hide(); return; }
-  confirming.value = true;
-  dialog.showDialog($t('common.discardTitle'), $t('common.discardMsg'), $t('common.discardBtn'),
-    () => { confirming.value = false; dialogRef.value?.hide(); }, undefined, $t('common.cancel'),
-    () => { confirming.value = false; });
+  if (await confirm({
+    title: $t('common.discardTitle'),
+    message: $t('common.discardMsg'),
+    confirmLabel: $t('common.discardBtn'),
+    cancelLabel: $t('common.cancel'),
+    danger: true,
+  })) dialogRef.value?.hide();
 }
 
 // Escape (the dialog is persistent): only when this dialog is the top one (no list, confirmation
 // or rules sheet open above it).
-useEscapeToCancel(requestClose, () => {
+useEscapeToCancel(() => { void requestClose(); }, () => {
   if (confirming.value || document.querySelector('.q-menu')) return true;
   const dialogs = document.querySelectorAll('.q-dialog');
   const top = dialogs[dialogs.length - 1];

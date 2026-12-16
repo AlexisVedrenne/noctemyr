@@ -87,7 +87,6 @@ import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
-import dialog from 'src/plugin/dialog';
 import CharacterConfigDialog from 'src/components/form/character/CharacterConfigDialog.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
@@ -158,7 +157,7 @@ function onDragStart(e: DragEvent) {
 }
 
 function onConfigure() {
-  dialog.showDialogComponent(CharacterConfigDialog, () => {}, { character: props.character });
+  $q.dialog({ component: CharacterConfigDialog, componentProps: { character: props.character } });
 }
 
 async function removeFromFolder() {

@@ -1,9 +1,6 @@
 <template>
   <Transition name="stage-fade">
     <div v-if="visible" class="stage-loading-overlay">
-      <div class="orb orb-a" />
-      <div class="orb orb-b" />
-
       <div class="loader-center">
         <div class="spinner-wrap">
           <div class="spinner-track" />
@@ -30,28 +27,6 @@ defineProps<{ visible: boolean }>();
   align-items: center;
   justify-content: center;
   overflow: hidden;
-}
-
-/* Atmospheric orbs — matching hero section style from design system */
-.orb {
-  display: none;
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.orb-a {
-  top: 20%;
-  right: 15%;
-  width: 420px;
-  height: 340px;
-  background: radial-gradient(ellipse, rgba(99, 102, 241, 0.10) 0%, transparent 70%);
-}
-.orb-b {
-  bottom: 15%;
-  left: 10%;
-  width: 300px;
-  height: 240px;
-  background: radial-gradient(ellipse, rgba(167, 139, 250, 0.08) 0%, transparent 70%);
 }
 
 /* Centered content */

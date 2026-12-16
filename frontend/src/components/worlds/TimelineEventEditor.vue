@@ -121,7 +121,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
@@ -160,18 +160,23 @@ let baselineHtml: string | null = null;
 const baseline = JSON.stringify({ d: form.value.fictiveDate, t: form.value.title, p: form.value.isPublic });
 watch(editor, (e) => { if (e && baselineHtml === null) baselineHtml = e.getHTML(); }, { immediate: true });
 
-function requestCancel() {
+const { confirm, open: confirming } = useSeuilConfirm();
+async function requestCancel() {
+  if (confirming.value) return;
   const now = JSON.stringify({ d: form.value.fictiveDate, t: form.value.title, p: form.value.isPublic });
   const dirty = now !== baseline || (editor.value?.getHTML() ?? '') !== (baselineHtml ?? '');
   if (!dirty) { emit('cancel'); return; }
-  confirming = true;
-  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'), () => emit('cancel'),
-    undefined, undefined, () => { confirming = false; });
+  if (await confirm({
+    title: t('common.discardTitle'),
+    message: t('common.discardMsg'),
+    confirmLabel: t('common.discardBtn'),
+    cancelLabel: t('common.cancel'),
+    danger: true,
+  })) emit('cancel');
 }
 
 // Escape asks too (Quasar keeps it from a persistent dialog); not while the confirmation is open.
-let confirming = false;
-useEscapeToCancel(requestCancel, () => confirming);
+useEscapeToCancel(() => { void requestCancel(); }, () => confirming.value);
 
 
 function onSubmit() {

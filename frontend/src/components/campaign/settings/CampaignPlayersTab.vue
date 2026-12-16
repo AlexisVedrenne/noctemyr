@@ -177,10 +177,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Dialog, useQuasar } from 'quasar';
+import { useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { colorFor, initialOf } from 'src/components/home/homeModel';
@@ -193,6 +193,7 @@ const emit = defineEmits<{ 'save-settings': [] }>();
 const { t } = useI18n();
 const $t = t;
 const $q = useQuasar();
+const { confirm } = useSeuilConfirm();
 const campaignStore = CampaignStore();
 
 const players = computed<CampaignPlayerDto[]>(() => campaignStore.currentPlayers ?? []);
@@ -242,30 +243,29 @@ const newPseudo = ref('');
 const newPlayerRole = ref('Player');
 const addingPlayer = ref(false);
 
-function addPlayer() {
+async function addPlayer() {
   if (!props.campaignId || !newPseudo.value.trim()) return;
-  dialog.showDialog(
-    t('campaignSettings.players.addConfirmTitle'),
-    t('campaignSettings.players.addConfirmMsg'),
-    t('campaignSettings.players.addConfirmBtn'),
-    async () => {
-      if (!props.campaignId) return;
-      addingPlayer.value = true;
-      try {
-        await campaignStore.addPlayer(props.campaignId, newPseudo.value.trim(), newPlayerRole.value);
-        if (players.value.some((p) => p.pseudo === newPseudo.value.trim())) newPseudo.value = '';
-      } finally {
-        addingPlayer.value = false;
-      }
-    },
-  );
+  const ok = await confirm({
+    title: t('campaignSettings.players.addConfirmTitle'),
+    message: t('campaignSettings.players.addConfirmMsg'),
+    confirmLabel: t('campaignSettings.players.addConfirmBtn'),
+    icon: 'mdi-account-plus-outline',
+  });
+  if (!ok || !props.campaignId) return;
+  addingPlayer.value = true;
+  try {
+    await campaignStore.addPlayer(props.campaignId, newPseudo.value.trim(), newPlayerRole.value);
+    if (players.value.some((p) => p.pseudo === newPseudo.value.trim())) newPseudo.value = '';
+  } finally {
+    addingPlayer.value = false;
+  }
 }
 
 function removePlayer(player: CampaignPlayerDto) {
   const campaignId = props.campaignId;
   if (!campaignId || !player.id) return;
   const playerId = player.id;
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('campaignSettings.players.removeConfirmTitle'),

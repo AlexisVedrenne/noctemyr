@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
@@ -80,7 +81,6 @@ import RoleTabs from 'src/components/campaign/RoleTabs.vue';
 import TableRow from 'src/components/campaign/TableRow.vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
-import dialog from 'src/plugin/dialog';
 import notify from 'src/plugin/notify';
 import { useTables } from 'src/composables/useTables';
 import { useCampaignActions } from 'src/composables/useCampaignActions';
@@ -93,6 +93,7 @@ const STATUS_FILTERS: StatusFilter[] = ['all', 'active', 'prep', 'paused', 'ende
 const STATUS_ORDER: Record<TableStatus, number> = { active: 0, paused: 1, prep: 2, ended: 3 };
 
 const { t } = useI18n();
+const $q = useQuasar();
 const router = useRouter();
 const campaignStore = CampaignStore();
 const worldStore = WorldStore();
@@ -146,7 +147,7 @@ function createCampaign() {
     void router.push({ name: 'world' });
     return;
   }
-  dialog.showDialogComponent(CampaignForm, () => campaignStore.fetchAll());
+  $q.dialog({ component: CampaignForm, componentProps: {} }).onOk(() => { void campaignStore.fetchAll(); });
 }
 </script>
 

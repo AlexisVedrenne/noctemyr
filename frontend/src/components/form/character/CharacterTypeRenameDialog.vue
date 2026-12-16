@@ -1,25 +1,25 @@
 <template>
   <q-dialog ref="dialogRef" @hide="onDialogHide">
-    <div class="rename-dialog" role="dialog" :aria-label="t('characterTypes.renameTitle')">
-      <h2 class="rename-title">{{ t('characterTypes.renameTitle') }}</h2>
-      <q-form class="rename-form" @submit="submit">
-        <q-input
-          v-model="name"
-          :label="t('characterTypes.renameInput')"
-          outlined dense dark autofocus
-          color="primary"
-          maxlength="50"
-        />
-        <div v-if="error" class="dialog-error" role="alert">
-          <q-icon name="mdi-alert-circle-outline" size="16px" />
-          <span>{{ error }}</span>
+    <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead :title="t('characterTypes.renameTitle')" icon="mdi-pencil-outline" :title-id="titleId" @close="onDialogCancel" />
+      <q-form class="seuil-dialog-form" @submit="submit">
+        <div class="seuil-dialog-body">
+          <q-input
+            v-model="name"
+            :label="t('characterTypes.renameInput')"
+            outlined dense stack-label autofocus
+            maxlength="50"
+          />
+          <div v-if="error" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="16px" />
+            <span>{{ error }}</span>
+          </div>
         </div>
-        <div class="rename-actions">
-          <button type="button" class="btn-cancel" :disabled="saving" @click="onDialogCancel">{{ t('common.cancel') }}</button>
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" :disable="saving" @click="onDialogCancel" />
           <q-btn
-            type="submit"
-            no-caps unelevated rounded
-            color="primary"
+            unelevated no-caps type="submit"
+            class="seuil-dialog-ok"
             :label="t('characterTypes.renameBtn')"
             :loading="saving"
             :disable="!name.trim()"
@@ -36,12 +36,14 @@ import { useI18n } from 'vue-i18n';
 import { useDialogPluginComponent } from 'quasar';
 import { CharacterTypeStore } from 'src/stores/characterType';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 /** Renames one of the user's character types; a refusal is shown here and the name kept. */
 const props = defineProps<{ typeId: string; currentName: string }>();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 const { t } = useI18n();
+const titleId = `ctr-${Math.random().toString(36).slice(2, 8)}`;
 const store = CharacterTypeStore();
 
 const name = ref(props.currentName);
@@ -63,42 +65,3 @@ async function submit() {
   }
 }
 </script>
-
-<style scoped>
-.rename-dialog {
-  width: 380px;
-  max-width: 94vw;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  background: rgba(20, 17, 56, 0.95);
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  border-radius: 16px;
-  color: #EEF2FF;
-}
-.rename-title { margin: 0; font-family: 'Gloock', serif; font-size: 1.1rem; font-weight: 400; }
-.rename-form { display: flex; flex-direction: column; gap: 12px; }
-.dialog-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-}
-.rename-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  color: rgba(199, 210, 254, 0.8);
-  padding: 6px 12px;
-  border-radius: 6px;
-}
-.btn-cancel:hover { color: #EEF2FF; background: rgba(99, 102, 241, 0.12); }
-</style>

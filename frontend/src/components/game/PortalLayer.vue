@@ -211,7 +211,6 @@ const emit = defineEmits<{
   deletePortal: [portal: StagePortalDto];
   editPortal: [portal: StagePortalDto];
   portalPlacementClick: [e: MouseEvent];
-  cancelAddPortal: [];
   cancelPortalDialog: [];
   confirmCreatePortal: [];
   'update:portalDialog': [v: boolean];

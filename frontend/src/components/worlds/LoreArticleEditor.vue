@@ -94,7 +94,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
@@ -142,16 +142,21 @@ function isDirty(): boolean {
   return now !== baseline || !!tagInput.value.trim() || (editor.value?.getHTML() ?? '') !== (baselineHtml ?? '');
 }
 
-function requestCancel() {
+const { confirm, open: confirming } = useSeuilConfirm();
+async function requestCancel() {
+  if (confirming.value) return;
   if (!isDirty()) { emit('cancel'); return; }
-  confirming = true;
-  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'), () => emit('cancel'),
-    undefined, undefined, () => { confirming = false; });
+  if (await confirm({
+    title: t('common.discardTitle'),
+    message: t('common.discardMsg'),
+    confirmLabel: t('common.discardBtn'),
+    cancelLabel: t('common.cancel'),
+    danger: true,
+  })) emit('cancel');
 }
 
 // Escape asks too (Quasar keeps it from a persistent dialog); not while the confirmation is open.
-let confirming = false;
-useEscapeToCancel(requestCancel, () => confirming);
+useEscapeToCancel(() => { void requestCancel(); }, () => confirming.value);
 
 
 function addTag() {

@@ -6,10 +6,9 @@ import { CharacterStore } from 'src/stores/character';
 import { ExplorationHistoryStore } from 'src/stores/explorationHistory';
 import { CampaignStore } from 'src/stores/campaign';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
-import dialog from 'src/plugin/dialog';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
-import { Dialog } from 'quasar';
+import { useQuasar } from 'quasar';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import CharacterSheetDialog from 'src/components/game/CharacterSheetDialog.vue';
@@ -52,6 +51,8 @@ export function useTokenInteraction(
   getSnapEnabled: () => boolean = () => true,
   onPlayerDropped?: (x: number, y: number, wCells: number, hCells: number) => void,
 ) {
+  // Called during the game page's setup: Quasar's dialog plugin through useQuasar.
+  const $q = useQuasar();
   const map = MapStore();
   const tokenStore = TokenStore();
   const characterStore = CharacterStore();
@@ -226,7 +227,7 @@ export function useTokenInteraction(
     if (!stageId || !token || !getIsMJ()) return Promise.resolve();
     const name = tokenLabel(token, getTokens());
     return new Promise((resolve) => {
-      Dialog.create({
+      $q.dialog({
         component: ConfirmDeleteDialog,
         componentProps: {
           title: t('game.token.deleteTitle'),
@@ -377,13 +378,13 @@ export function useTokenInteraction(
     if (!token?.character) return;
     const character = token.character;
     if (!getIsMJ() && character.owner?.id !== getCurrentUserId()) return;
-    dialog.showDialogComponent(CharacterSheetDialog, () => {}, {
+    $q.dialog({ component: CharacterSheetDialog, componentProps: {
       character,
       isMJ: getIsMJ(),
       currentUserId: getCurrentUserId(),
       campaignCharacters: characterStore.getCharacters,
       gameSystemKey: campaignStore.currentCampaign?.gameSystemKey ?? null,
-    });
+    } });
   }
 
   return {

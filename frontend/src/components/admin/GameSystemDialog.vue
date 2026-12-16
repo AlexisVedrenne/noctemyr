@@ -84,7 +84,7 @@ import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { markdownToHtml } from 'src/utils/markdownToHtml';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 
@@ -131,15 +131,20 @@ function isDirty(): boolean {
   return JSON.stringify(form.value) !== baseline || (rulesEditor.value?.getHTML() ?? '') !== baselineHtml;
 }
 
-let confirming = false;
-function requestCancel() {
+const { confirm, open: confirming } = useSeuilConfirm();
+async function requestCancel() {
+  if (confirming.value) return;
   if (!isDirty()) { onDialogCancel(); return; }
-  confirming = true;
-  dialog.showDialog(t('common.discardTitle'), t('common.discardMsg'), t('common.discardBtn'), () => onDialogCancel(),
-    undefined, undefined, () => { confirming = false; });
+  if (await confirm({
+    title: t('common.discardTitle'),
+    message: t('common.discardMsg'),
+    confirmLabel: t('common.discardBtn'),
+    cancelLabel: t('common.cancel'),
+    danger: true,
+  })) onDialogCancel();
 }
 // Quasar keeps Escape from a persistent dialog: ask the same question.
-useEscapeToCancel(requestCancel, () => confirming);
+useEscapeToCancel(() => { void requestCancel(); }, () => confirming.value);
 
 async function save() {
   errorMsg.value = '';

@@ -21,7 +21,7 @@ const rules = computed(() => PASSWORD_RULES.map((r) => ({ key: r.key, ok: r.test
 <style scoped>
 .pwd-rules {
   margin: 2px 0 6px;
-  font-family: 'Inter', sans-serif;
+  font-family: inherit;
   font-size: 12.5px;
   color: #4B5563;
 }

@@ -59,13 +59,13 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
+import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import { CharacterStore } from 'src/stores/character';
 import session from 'src/plugin/localStorage';
-import dialog from 'src/plugin/dialog';
 import notify from 'src/plugin/notify';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
@@ -88,6 +88,7 @@ import { useCampaignActions } from 'src/composables/useCampaignActions';
 import { useWorlds } from 'src/composables/useWorlds';
 
 const { t } = useI18n();
+const $q = useQuasar();
 const router = useRouter();
 const campaignStore = CampaignStore();
 const worldStore = WorldStore();
@@ -225,12 +226,12 @@ function newCampaign() {
     newWorld();
     return;
   }
-  dialog.showDialogComponent(CampaignForm, () => campaignStore.fetchAll());
+  $q.dialog({ component: CampaignForm, componentProps: {} }).onOk(() => { void campaignStore.fetchAll(); });
 }
 
 function newWorld() {
   play('tick');
-  dialog.showDialogComponent(WorldForm, () => worldStore.fetchAll());
+  $q.dialog({ component: WorldForm, componentProps: {} }).onOk(() => { void worldStore.fetchAll(); });
 }
 
 // --- Sections appear as they scroll into view ------------------------------
