@@ -1,53 +1,33 @@
 <template>
   <q-dialog v-model="open" persistent>
-    <div class="combat-dialog combat-dialog--batch">
-      <div class="header-bar" />
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-account-multiple-plus-outline" size="15px" />
-        </div>
-        <div class="header-title">{{ $t('game.combatPanel.batch.title') }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="$t('common.close')" @click="open = false" />
-      </div>
+    <div class="seuil-dialog seuil-dialog--narrow cb-batch" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="t('game.combatPanel.batch.title')"
+        :subtitle="t('game.combatPanel.batch.hint')"
+        icon="mdi-account-multiple-plus-outline"
+        :title-id="titleId"
+        @close="open = false"
+      />
 
-      <div class="dialog-body">
-        <div v-if="batchItems.length === 0" class="no-participants text-center">
-          {{ $t('game.combatPanel.batch.allJoined') }}
-        </div>
+      <div class="seuil-dialog-body">
+        <p v-if="batchItems.length === 0" class="cb-empty">{{ t('game.combatPanel.batch.allJoined') }}</p>
         <template v-else>
-          <div class="batch-hint">{{ $t('game.combatPanel.batch.hint') }}</div>
-          <div class="batch-select-all">
-            <q-checkbox
-              dense dark
-              :model-value="batchAllSelected"
-              :indeterminate="batchSomeSelected && !batchAllSelected"
-              @update:model-value="toggleBatchAll"
-              :label="$t('game.combatPanel.batch.selectAll')"
-              color="primary"
-              class="text-caption"
-            />
-          </div>
-          <q-separator dark style="border-color: rgba(167,139,250,0.12); margin-bottom:6px" />
-          <div class="batch-list">
-            <div
-              v-for="item in batchItems"
-              :key="item.token.id"
-              class="batch-row"
-              :class="{ 'batch-row--selected': item.selected }"
-              @click="item.selected = !item.selected"
-            >
-              <q-checkbox dense dark v-model="item.selected" color="primary" :aria-label="item.label" @click.stop />
-              <q-avatar size="30px" :color="avatarColor(item.token.character.name)">
-                <img
-                  v-if="item.token.character.mediaFileId"
-                  :src="mediaUrl(item.token.character.mediaFileId, true)"
-                  alt=""
-                />
-                <span v-else class="avatar-letter-sm">{{ item.token.character.name.charAt(0).toUpperCase() }}</span>
-              </q-avatar>
-              <span class="col batch-name ellipsis">{{ item.label }}</span>
-            </div>
-          </div>
+          <q-checkbox
+            dense
+            :model-value="batchAllSelected ? true : batchSomeSelected ? null : false"
+            :label="t('game.combatPanel.batch.selectAll')"
+            class="cb-all"
+            @update:model-value="toggleBatchAll(!batchAllSelected)"
+          />
+          <ul class="cb-list">
+            <li v-for="item in batchItems" :key="item.token.id">
+              <label class="cb-row" :class="{ 'cb-row--on': item.selected }">
+                <q-checkbox v-model="item.selected" dense :aria-label="item.label" />
+                <CombatPortrait :character="item.token.character" :name="item.token.character.name" :size="30" />
+                <span class="cb-name">{{ item.label }}</span>
+              </label>
+            </li>
+          </ul>
         </template>
 
         <div v-if="failures.length" class="dialog-error" role="alert">
@@ -58,14 +38,12 @@
         </div>
       </div>
 
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" @click="open = false">{{ $t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" @click="open = false" />
         <q-btn
           v-if="batchItems.length > 0"
-          :label="$t('game.combatPanel.batch.addBtn', { count: batchSelectedCount })"
-          icon="mdi-dice-d20"
-          no-caps
-          class="btn-submit"
+          unelevated no-caps class="seuil-dialog-ok" icon="mdi-dice-d20"
+          :label="t('game.combatPanel.batch.addBtn', { count: batchSelectedCount })"
           :disable="batchSelectedCount === 0 || batchLoading"
           :loading="batchLoading"
           @click="onBatchJoin"
@@ -82,18 +60,19 @@ import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
-import { mediaUrl } from 'src/utils/mediaUrl';
-import { avatarColor } from 'src/utils/avatarColor';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
+import CombatPortrait from './CombatPortrait.vue';
 
-const { t: $t } = useI18n();
+const { t } = useI18n();
 
 /** GM: bring the level's tokens not yet in the fight; the server rolls each one's initiative. */
 const props = defineProps<{ stageId: string | null }>();
 const open = defineModel<boolean>({ required: true });
 
+const titleId = `cb-batch-${Math.random().toString(36).slice(2, 8)}`;
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const tokenStore = TokenStore();
@@ -116,11 +95,12 @@ watch(open, (isOpen) => {
   const stageTokens = tokenStore.getTokensByStage(props.stageId);
   const labels = tokenLabels(stageTokens);
   batchItems.value = stageTokens
-    .filter((t) => !joinedTokenIds.has(t.id))
-    .map((t) => ({ token: t, label: labels.get(t.id) ?? t.character.name, selected: true }));
+    .filter((x) => !joinedTokenIds.has(x.id))
+    .map((x) => ({ token: x, label: labels.get(x.id) ?? x.character.name, selected: true }));
 });
 
-useEscapeToCancel(() => { if (open.value && !batchLoading.value) open.value = false; }, () => !!document.querySelector('.q-menu'));
+// Mounted with the panel even when closed: takes the key only while open (otherwise Escape is lost for the whole page).
+useEscapeToCancel(() => { if (!batchLoading.value) open.value = false; }, () => !open.value || !!document.querySelector('.q-menu'));
 
 function toggleBatchAll(val: boolean) {
   batchItems.value.forEach((i) => { i.selected = val; });
@@ -140,7 +120,7 @@ async function onBatchJoin() {
         await combatStore.joinWithToken(campaignStore.currentCampaignId, combatStore.session.id, { tokenId: item.token.id });
         done.add(item.token.id);
       } catch (e: unknown) {
-        failures.value.push($t('game.combatPanel.batch.failed', { name: item.label, reason: apiErrorMessage(e) }));
+        failures.value.push(t('game.combatPanel.batch.failed', { name: item.label, reason: apiErrorMessage(e) }));
       }
     }
     batchItems.value = batchItems.value.filter((i) => !done.has(i.token.id));
@@ -151,42 +131,20 @@ async function onBatchJoin() {
 }
 </script>
 
-<style scoped lang="scss">
-@use './combat-dialog';
-
-/* ── Batch dialog internals ─────────────────────────────── */
-.batch-select-all {
-  padding: 0 4px 2px;
-  color: rgba(165, 180, 252, 0.55);
-}
-
-.batch-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 300px;
-  overflow-y: auto;
-
-  &::-webkit-scrollbar { width: 3px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
-}
-
-.batch-row {
+<style scoped>
+.cb-empty { margin: 0; padding: 16px 0; text-align: center; font-size: 0.8125rem; color: var(--sd-ink-muted); }
+.cb-all { color: var(--sd-ink-muted); font-size: 0.8125rem; }
+.cb-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--sd-line-soft); padding-top: 6px; }
+.cb-row {
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 4px;
   cursor: pointer;
-  transition: background 120ms ease;
-  gap: 6px;
-
-  &:hover { background: rgba(99, 102, 241, 0.06); }
-  &--selected { background: rgba(99, 102, 241, 0.08); }
+  transition: background 0.12s;
 }
-
-.batch-name {
-  font-size: 12px;
-  color: #EEF2FF;
-}
+.cb-row:hover { background: rgba(16, 33, 74, 0.7); }
+.cb-row--on { background: rgba(253, 200, 0, 0.06); }
+.cb-name { flex: 1; min-width: 0; font-size: 0.8125rem; color: var(--sd-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

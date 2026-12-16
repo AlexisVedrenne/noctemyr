@@ -1,116 +1,80 @@
 <template>
-  <div class="combat-panel">
-    <!-- Header -->
-    <div class="panel-header">
-      <q-icon name="mdi-sword-cross" color="primary" size="18px" />
-      <div class="panel-title">
-        <span v-if="combatStore.hasActiveSession">
-          {{ $t('game.combatPanel.roundTitle', { round: combatStore.session?.roundNumber ?? 1 }) }}
-        </span>
-        <span v-else>{{ $t('game.combatPanel.title') }}</span>
-      </div>
-      <template v-if="isMJ && combatStore.hasActiveSession">
-        <q-btn
-          v-if="stageId"
-          dense flat round size="sm"
-          icon="group_add" color="primary"
-          :aria-label="$t('game.combatPanel.tooltipAddParticipants')"
-          @click="batchDialogOpen = true"
-        >
-          <q-tooltip>{{ $t('game.combatPanel.tooltipAddParticipants') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          dense flat round size="sm"
-          icon="skip_next" color="amber-4"
-          :aria-label="$t('game.combatPanel.tooltipNextTurn')"
-          :loading="combatStore.loading"
+  <div class="cp">
+    <!-- No fight -->
+    <div v-if="!fight" class="cp-empty">
+      <q-icon name="mdi-sword-cross" size="40px" class="cp-empty-icon" aria-hidden="true" />
+      <p class="cp-empty-title">{{ t('game.combatPanel.emptyTitle') }}</p>
+      <p class="cp-empty-text">{{ isMJ ? t('game.combatPanel.emptyGm') : t('game.combatPanel.emptyPlayer') }}</p>
+      <button v-if="isMJ" type="button" class="cp-gold" :disabled="combatStore.loading" @click="onStartCombat">
+        <q-icon name="mdi-sword" size="18px" />{{ t('game.combatPanel.startCombatBtn') }}
+      </button>
+    </div>
+
+    <template v-else>
+      <!-- Round, whose turn, next turn -->
+      <header class="cp-head">
+        <div class="cp-round">
+          <span class="cp-kicker">{{ t('game.initiative.round') }}</span>
+          <b>{{ fight.roundNumber }}</b>
+        </div>
+        <div class="cp-now">
+          <span class="cp-kicker">{{ t('game.combatPanel.turnOf') }}</span>
+          <span class="cp-now-name">{{ activeParticipant?.name ?? '—' }}</span>
+        </div>
+        <button
+          v-if="isMJ || myTurn"
+          type="button" class="cp-gold" :disabled="combatStore.loading"
           @click="onNextTurn"
         >
-          <q-tooltip>{{ $t('game.combatPanel.tooltipNextTurn') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          dense flat round size="sm"
-          icon="stop_circle" color="red-4"
-          :aria-label="$t('game.combatPanel.tooltipEndCombat')"
-          :loading="combatStore.loading"
-          @click="onEndCombat"
+          <q-icon :name="isMJ ? 'mdi-skip-next' : 'mdi-check'" size="18px" />
+          {{ isMJ ? t('game.combatPanel.tooltipNextTurn') : t('game.initiative.endTurn') }}
+        </button>
+      </header>
+
+      <!-- GM tools -->
+      <div v-if="isMJ" class="cp-tools">
+        <button type="button" class="cp-tool" :disabled="!stageId" @click="batchDialogOpen = true">
+          <q-icon name="mdi-account-multiple-plus-outline" size="16px" />{{ t('game.combatPanel.tooltipAddParticipants') }}
+        </button>
+        <button
+          type="button" class="cp-tool cp-tool--danger cp-tool--end" :disabled="combatStore.loading"
+          :aria-label="t('game.combatPanel.tooltipEndCombat')" @click="onEndCombat"
         >
-          <q-tooltip>{{ $t('game.combatPanel.tooltipEndCombat') }}</q-tooltip>
-        </q-btn>
-      </template>
-      <q-btn
-        v-else-if="isMJ && !combatStore.hasActiveSession"
-        dense no-caps unelevated
-        icon="mdi-sword" :label="$t('game.combatPanel.startBtn')"
-        size="sm"
-        :loading="combatStore.loading"
-        class="btn-start"
-        @click="onStartCombat"
-      />
-    </div>
-
-    <!-- Empty state -->
-    <div v-if="!combatStore.hasActiveSession" class="empty-state">
-      <q-icon name="mdi-sword-cross" size="44px" class="empty-icon" />
-      <div class="empty-text">{{ $t('game.combatPanel.emptyText') }}</div>
-      <q-btn
-        v-if="isMJ"
-        no-caps unelevated
-        icon="mdi-sword" :label="$t('game.combatPanel.startCombatBtn')"
-        :loading="combatStore.loading"
-        class="btn-create-first"
-        @click="onStartCombat"
-      />
-    </div>
-
-    <!-- Active combat -->
-    <template v-else>
-      <!-- Join strip — visible when a token is selected and not yet in combat -->
-      <div v-if="selectedToken && !tokenAlreadyJoined" class="join-strip">
-        <q-avatar size="34px" :color="avatarColor(selectedToken.character.name)">
-          <img
-            v-if="selectedToken.character.mediaFileId"
-            :src="mediaUrl(selectedToken.character.mediaFileId, true)"
-          />
-          <span v-else class="avatar-letter-sm">{{ selectedToken.character.name.charAt(0).toUpperCase() }}</span>
-        </q-avatar>
-        <span class="col join-strip-name ellipsis">{{ selectedTokenName }}</span>
-        <q-btn
-          dense no-caps unelevated size="sm"
-          icon="mdi-dice-d20" :label="$t('game.combatPanel.joinBtn')"
-          class="btn-join"
-          @click="joinDialogOpen = true"
-        />
+          <q-icon name="mdi-stop-circle-outline" size="16px" />{{ t('game.combatPanel.endShort') }}
+          <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.combatPanel.tooltipEndCombat') }}</q-tooltip>
+        </button>
       </div>
 
-      <!-- Already joined badge -->
-      <div v-else-if="selectedToken && tokenAlreadyJoined" class="joined-badge">
-        <q-icon name="mdi-check-circle-outline" color="green-4" size="14px" />
-        <span class="joined-text">{{ $t('game.combatPanel.alreadyJoined', { name: selectedTokenName }) }}</span>
+      <!-- Join: the selected token is not in the fight yet (GM: any token, player: their own) -->
+      <div v-if="selectedToken && canJoin && !tokenAlreadyJoined" class="cp-join">
+        <CombatPortrait :character="selectedToken.character" :name="selectedToken.character.name" :size="32" />
+        <span class="cp-join-name">{{ selectedTokenName }}</span>
+        <button type="button" class="cp-join-btn" @click="joinDialogOpen = true">
+          <q-icon name="mdi-dice-d20" size="16px" />{{ t('game.combatPanel.joinBtn') }}
+        </button>
+      </div>
+      <div v-else-if="selectedToken && tokenAlreadyJoined" class="cp-joined">
+        <q-icon name="mdi-check-circle-outline" size="14px" />
+        <span>{{ t('game.combatPanel.alreadyJoined', { name: selectedTokenName }) }}</span>
       </div>
 
       <!-- Grouped damage / heal on the ticked participants -->
-      <div v-if="selectedParticipants.length > 0" class="selection-bar">
-        <span class="selection-count">{{ $t('game.combatPanel.hp.selected', { count: selectedParticipants.length }) }}</span>
-        <q-btn
-          no-caps unelevated dense icon="mdi-heart-pulse" class="selection-btn"
-          :label="$t('game.combatPanel.hp.groupBtn')"
-          @click="openHpDialogForSelection"
-        />
-        <q-btn flat round dense size="sm" icon="mdi-close" color="blue-grey-4" :aria-label="$t('game.combatPanel.hp.clearSelection')" @click="selectedIds = []">
-          <q-tooltip>{{ $t('game.combatPanel.hp.clearSelection') }}</q-tooltip>
-        </q-btn>
-      </div>
-
-      <!-- Participants list -->
-      <div class="participants-list">
-        <div
-          v-if="combatStore.orderedParticipants.length === 0"
-          class="no-participants"
-        >
-          {{ $t('game.combatPanel.noParticipants') }}
+      <Transition name="sg-rise">
+        <div v-if="selectedParticipants.length > 0" class="cp-selection">
+          <span class="cp-selection-count">{{ t('game.combatPanel.hp.selected', { count: selectedParticipants.length }) }}</span>
+          <button type="button" class="cp-tool" @click="openHpDialogForSelection">
+            <q-icon name="mdi-heart-pulse" size="16px" />{{ t('game.combatPanel.hp.groupBtn') }}
+          </button>
+          <button type="button" class="cp-icon" :aria-label="t('game.combatPanel.hp.clearSelection')" @click="selectedIds = []">
+            <q-icon name="mdi-close" size="16px" />
+            <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.combatPanel.hp.clearSelection') }}</q-tooltip>
+          </button>
         </div>
+      </Transition>
 
+      <!-- Turn order -->
+      <p v-if="combatStore.orderedParticipants.length === 0" class="cp-none">{{ t('game.combatPanel.noParticipants') }}</p>
+      <ol v-else class="cp-list" :aria-label="t('game.initiative.label')">
         <CombatParticipantRow
           v-for="(p, index) in combatStore.orderedParticipants"
           :key="p.id"
@@ -127,14 +91,15 @@
           }"
           @edit-hp="openHpDialog"
           @toggle-select="toggleSelect"
+          @focus="emit('focus', $event)"
           @dragstart="onDragStart($event, p.id)"
           @dragover="onDragOver($event, index)"
           @dragleave="onDragLeave(index)"
           @drop="onDrop"
           @dragend="onDragEnd"
         />
-      </div>
-
+      </ol>
+      <p v-if="isMJ && combatStore.orderedParticipants.length > 1" class="cp-hint">{{ t('game.combatPanel.dragHint') }}</p>
     </template>
 
     <CombatBatchDialog v-model="batchDialogOpen" :stage-id="stageId" />
@@ -142,7 +107,6 @@
     <CombatJoinDialog v-model="joinDialogOpen" :token="selectedToken" />
 
     <CombatHpDialog v-model="hpDialogOpen" :participants="hpTargets" :is-m-j="isMJ" @applied="onHpApplied" />
-
   </div>
 </template>
 
@@ -152,23 +116,33 @@ import { useI18n } from 'vue-i18n';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
+import { CharacterStore } from 'src/stores/character';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
-import dialog from 'src/plugin/dialog';
-import { mediaUrl } from 'src/utils/mediaUrl';
-import { avatarColor } from 'src/utils/avatarColor';
+import localSession from 'src/plugin/localStorage';
 import { tokenLabel } from 'src/utils/tokenLabel';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import CombatParticipantRow from './combat/CombatParticipantRow.vue';
+import CombatPortrait from './combat/CombatPortrait.vue';
 import CombatBatchDialog from './combat/CombatBatchDialog.vue';
 import CombatJoinDialog from './combat/CombatJoinDialog.vue';
 import CombatHpDialog from './combat/CombatHpDialog.vue';
 
 const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
+/** `focus`: centre the map on a fighter's token (same as the initiative strip). */
+const emit = defineEmits<{ focus: [tokenId: string] }>();
 
-const { t: $t } = useI18n();
+const { t } = useI18n();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const tokenStore = TokenStore();
+const characterStore = CharacterStore();
+const { confirm } = useSeuilConfirm();
+
+const currentUserId = localSession.getUser()?.id ?? null;
+const fight = computed(() => (combatStore.hasActiveSession ? combatStore.session : null));
+const activeParticipant = computed(() => combatStore.activeParticipant);
+const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ?? 0);
 
 const showHpToPlayers = computed(() => {
   const s = campaignStore.currentCampaign?.settingsJson;
@@ -176,11 +150,18 @@ const showHpToPlayers = computed(() => {
   try { return JSON.parse(s)?.combat?.showHpToPlayers ?? true; } catch { return true; }
 });
 
+// A player ends the turn of their own character (the server checks it too).
+const myTurn = computed(() => {
+  const a = activeParticipant.value;
+  if (!a?.characterId || !currentUserId) return false;
+  return characterStore.getCharacters.find((c) => c.id === a.characterId)?.owner?.id === currentUserId;
+});
+
 // Selected token from map
 const selectedToken = computed(() => {
   const { stageId, tokenId } = tokenStore.selected;
   if (!stageId || !tokenId) return null;
-  return tokenStore.getTokensByStage(stageId).find((t) => t.id === tokenId) ?? null;
+  return tokenStore.getTokensByStage(stageId).find((x) => x.id === tokenId) ?? null;
 });
 
 // "Gobelin 2": same name as on the map and in the participants list.
@@ -188,12 +169,14 @@ const selectedTokenName = computed(() => (selectedToken.value
   ? tokenLabel(selectedToken.value, tokenStore.getTokensByStage(selectedToken.value.stageId))
   : ''));
 
+// The server lets a player bring only their own characters in.
+const canJoin = computed(() => props.isMJ
+  || (!!currentUserId && selectedToken.value?.character?.owner?.id === currentUserId));
+
 const tokenAlreadyJoined = computed(() => {
   if (!selectedToken.value || !combatStore.session) return false;
   return combatStore.session.participants.some((p) => p.tokenId === selectedToken.value!.id);
 });
-
-const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ?? 0);
 
 const batchDialogOpen = ref(false);
 const joinDialogOpen = ref(false);
@@ -283,178 +266,153 @@ async function onStartCombat() {
   await combatStore.startSession(campaignStore.currentCampaignId, props.stageId ?? undefined);
 }
 
-function onEndCombat() {
+async function onEndCombat() {
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
-  dialog.showDialog(
-    $t('game.combatPanel.endDialog.title'),
-    $t('game.combatPanel.endDialog.msg'),
-    $t('game.combatPanel.endDialog.confirmBtn'),
-    async () => {
-      await combatStore.endSession(campaignStore.currentCampaignId!, combatStore.session!.id);
-    },
-    $t('game.combatPanel.endDialog.loadingMsg'),
-  );
+  const ok = await confirm({
+    title: t('game.combatPanel.endDialog.title'),
+    message: t('game.combatPanel.endDialog.msg'),
+    confirmLabel: t('game.combatPanel.endDialog.confirmBtn'),
+    icon: 'mdi-stop-circle-outline',
+    danger: true,
+  });
+  if (!ok || !campaignStore.currentCampaignId || !combatStore.session) return;
+  await combatStore.endSession(campaignStore.currentCampaignId, combatStore.session.id);
 }
 
+// GM: next turn; player: ends their own turn.
 async function onNextTurn() {
   if (!campaignStore.currentCampaignId || !combatStore.session) return;
   await combatStore.advanceTurn(campaignStore.currentCampaignId, combatStore.session.id);
 }
+
 </script>
 
-<style scoped lang="scss">
-/* ── Panel ───────────────────────────────────────────────── */
-.combat-panel {
+<style scoped>
+.cp {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(15, 14, 26, 0.85);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink);
 }
 
-.panel-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.14);
+/* Shared buttons */
+.cp-gold {
+  height: 36px;
   flex-shrink: 0;
-}
-
-.panel-title {
-  flex: 1;
-  font-size: 13px;
-  font-weight: 600;
-  color: #EEF2FF;
-  letter-spacing: 0.01em;
-}
-
-.btn-start {
-  background: rgba(99, 102, 241, 0.15) !important;
-  color: #818CF8 !important;
-  border: 1px solid rgba(99, 102, 241, 0.30) !important;
-  border-radius: 6px !important;
-  font-size: 11px !important;
-}
-
-/* ── Empty state ────────────────────────────────────────── */
-.empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 32px;
-  gap: 10px;
-}
-
-.empty-icon { color: rgba(99, 102, 241, 0.30); }
-
-.empty-text {
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.40);
-}
-
-.btn-create-first {
-  background: rgba(99, 102, 241, 0.15) !important;
-  color: #818CF8 !important;
-  border: 1px solid rgba(99, 102, 241, 0.30) !important;
-  border-radius: 8px !important;
-  font-size: 12px !important;
-  padding: 6px 14px !important;
-  margin-top: 4px;
-}
-
-/* ── Join strip ─────────────────────────────────────────── */
-.join-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(99, 102, 241, 0.06);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.14);
-}
-
-.join-strip-name {
-  font-size: 12px;
-  color: #EEF2FF;
-}
-
-.btn-join {
-  background: rgba(99, 102, 241, 0.18) !important;
-  color: #818CF8 !important;
-  border: 1px solid rgba(99, 102, 241, 0.30) !important;
-  border-radius: 6px !important;
-  font-size: 11px !important;
-}
-
-.joined-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  background: rgba(52, 211, 153, 0.06);
-  border-bottom: 1px solid rgba(52, 211, 153, 0.14);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #111827;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--gold-line);
+  cursor: pointer;
+  transition: background 0.12s, transform 80ms var(--sg-ease);
 }
-
-.joined-text {
-  font-size: 11px;
-  color: rgba(52, 211, 153, 0.80);
+.cp-gold:hover:not(:disabled) { background: var(--gold-hover); }
+.cp-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold-line); }
+.cp-gold:disabled { opacity: 0.6; cursor: default; }
+.cp-tool {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--night-0);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, transform 80ms var(--sg-ease);
 }
+.cp-tool:hover:not(:disabled) { color: var(--gold); border-color: var(--line); }
+.cp-tool--danger:hover:not(:disabled) { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); }
+.cp-tool:active:not(:disabled) { transform: scale(0.97); }
+.cp-tool:disabled { opacity: 0.45; cursor: default; }
+.cp-tool--end { margin-left: auto; }
+.cp-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.cp-icon:hover { color: var(--ink); background: var(--night-0); }
+.cp-gold:focus-visible, .cp-tool:focus-visible, .cp-icon:focus-visible, .cp-join-btn:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 
-/* ── Participants list ──────────────────────────────────── */
-.selection-bar {
+/* Empty */
+.cp-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 24px; text-align: center; }
+.cp-empty-icon { color: var(--gold-line); opacity: 0.7; }
+.cp-empty-title { margin: 4px 0 0; font-family: var(--font-display); font-size: 1.25rem; color: var(--ink); }
+.cp-empty-text { margin: 0 0 8px; max-width: 280px; font-size: 0.75rem; line-height: 1.5; color: var(--ink-muted); }
+
+/* Head */
+.cp-head { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 14px; flex-shrink: 0; }
+.cp-kicker { display: block; font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+.cp-round { flex-shrink: 0; text-align: center; line-height: 1.1; padding-right: 12px; border-right: 1px solid var(--line-soft); }
+.cp-round b { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+.cp-now { flex: 1; min-width: 0; line-height: 1.25; }
+.cp-now-name { display: block; font-family: var(--font-display); font-size: 1.1rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cp-tools { display: flex; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
+
+/* Join */
+.cp-join {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
-  background: rgba(99, 102, 241, 0.06);
+  margin: 10px 12px 0;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(253, 200, 0, 0.05);
+  flex-shrink: 0;
 }
-
-.selection-count {
-  flex: 1;
-  font-size: 12px;
-  color: #C7D2FE;
-}
-
-.selection-btn {
-  background: rgba(99, 102, 241, 0.22);
-  color: #E0E7FF;
-  border-radius: 8px;
+.cp-join-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-join-btn {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 0 10px;
-}
-
-.participants-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 4px 0;
-
-  .row-dragging { opacity: 0.4; }
-  .drop-before { box-shadow: inset 0 2px 0 rgba(165, 180, 252, 0.8); }
-  .drop-after { box-shadow: inset 0 -2px 0 rgba(165, 180, 252, 0.8); }
-
-  &::-webkit-scrollbar { width: 3px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 2px; }
-}
-
-.no-participants {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.35);
-  text-align: center;
-  padding: 24px 16px;
-}
-
-.avatar-letter-sm {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #f0e4d2;
-}
-
-.ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border: 1px solid var(--gold-line);
+  border-radius: 4px;
+  background: none;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s;
 }
+.cp-join-btn:hover { background: rgba(253, 200, 0, 0.12); }
+.cp-joined { display: flex; align-items: center; gap: 6px; margin: 10px 12px 0; font-size: 0.75rem; color: var(--ok); flex-shrink: 0; }
+
+/* Selection */
+.cp-selection { display: flex; align-items: center; gap: 6px; margin: 10px 12px 0; padding: 6px 6px 6px 10px; border-radius: 6px; background: var(--night-2); flex-shrink: 0; }
+.cp-selection-count { flex: 1; font-size: 0.75rem; color: var(--ink); }
+
+/* List */
+.cp-list { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line-soft); }
+.cp-list .row-dragging { opacity: 0.4; }
+.cp-list .drop-before { box-shadow: inset 0 2px 0 var(--gold); }
+.cp-list .drop-after { box-shadow: inset 0 -2px 0 var(--gold); }
+.cp-none { margin: 0; padding: 28px 20px; text-align: center; font-size: 0.75rem; line-height: 1.5; color: var(--ink-muted); }
+.cp-hint { margin: 0; padding: 8px 12px; font-size: 0.6875rem; color: var(--ink-muted); border-top: 1px solid var(--line-soft); flex-shrink: 0; }
 </style>

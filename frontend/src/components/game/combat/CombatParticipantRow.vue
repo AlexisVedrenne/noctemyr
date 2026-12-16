@@ -1,102 +1,103 @@
 <template>
-  <div
-    class="participant-row"
-    :class="{ 'participant-row--active': active }"
+  <li
+    class="cr"
+    :class="{ 'cr--now': active, 'cr--down': down, 'cr--selected': selected, 'cr--target': targeted }"
+    :aria-current="active ? 'step' : undefined"
   >
-    <!-- Turn indicator -->
-    <div class="turn-col">
-      <q-icon
-        v-if="active"
-        name="mdi-crown" color="amber-4" size="13px"
-      />
-      <q-icon
-        v-else-if="isMJ"
-        name="mdi-drag-vertical" size="14px" class="drag-handle"
-      />
-    </div>
+    <span v-if="isMJ" class="cr-grip" aria-hidden="true"><q-icon name="mdi-drag-vertical" size="16px" /></span>
 
     <!-- Selection (participants whose HP this user may change) -->
     <q-checkbox
       v-if="canEdit"
-      :model-value="selected"
-      :aria-label="$t('game.combatPanel.selectName', { name: p.name })"
-      dense size="xs" color="primary" class="select-col"
+      :model-value="!!selected"
+      :aria-label="t('game.combatPanel.selectName', { name: p.name })"
+      dense size="xs" class="cr-check"
       @update:model-value="emit('toggle-select', p.id)"
       @click.stop
     />
 
-    <!-- Portrait -->
-    <q-avatar size="34px" :color="avatarColor(p.name)" class="portrait-col">
-      <img
-        v-if="p.characterId && getCharacterImage(p.characterId)"
-        :src="getCharacterImage(p.characterId) ?? undefined"
-      />
-      <span v-else class="avatar-letter-sm">{{ p.name.charAt(0).toUpperCase() }}</span>
-    </q-avatar>
-
-    <!-- Name -->
-    <div class="info-col col">
-      <div class="participant-name">{{ p.name }}</div>
-    </div>
-
-    <!-- Initiative badge -->
-    <div class="init-badge" :class="{ 'init-badge--active': active }">
-      <q-icon name="mdi-dice-d20" size="10px" />
-      <span class="init-val">{{ p.initiative }}</span>
-    </div>
-
-    <!-- HP -->
-    <div v-if="isMJ || showHp || canEdit" class="hp-col" @click.stop>
-      <div class="hp-bar-track">
-        <div class="hp-bar-fill" :style="hpBarStyle(p)" />
-      </div>
-      <div
-        v-if="participantHp(p).max > 0"
-        class="hp-text row items-center justify-center q-gutter-xs no-wrap"
-      >
-        <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" color="red-4"
-          :aria-label="$t('game.combatPanel.hpLess', { name: p.name })"
-          @click="applyHp([p.id], 1, 'damage')" :disable="participantHp(p).current <= 0" />
-        <button
-          v-if="canEdit"
-          type="button"
-          class="hp-val hp-val-btn"
-          :aria-label="$t('game.combatPanel.hpOf', { name: p.name, current: participantHp(p).current, max: participantHp(p).max })"
-          @click="emit('edit-hp', p)"
-        >{{ participantHp(p).current }}/{{ participantHp(p).max }}</button>
-        <span v-else class="hp-val">{{ participantHp(p).current }}/{{ participantHp(p).max }}</span>
-        <q-btn v-if="canEdit" flat round dense size="xs" icon="add" color="green-4"
-          :aria-label="$t('game.combatPanel.hpMore', { name: p.name })"
-          @click="applyHp([p.id], 1, 'heal')" :disable="participantHp(p).current >= participantHp(p).max" />
-      </div>
-      <button
-        v-else-if="canEdit"
-        type="button"
-        class="hp-text text-center hp-val hp-val-btn"
-        :aria-label="$t('game.combatPanel.hp.title', { name: p.name })"
-        @click="emit('edit-hp', p)"
-      >—</button>
-      <div v-else class="hp-text text-center hp-val">—</div>
-    </div>
-
-    <!-- Target button -->
-    <q-btn
-      flat round dense size="xs"
-      :icon="combatStore.targetParticipantId === p.id ? 'mdi-target' : 'mdi-target-variant'"
-      :color="combatStore.targetParticipantId === p.id ? 'red-4' : 'blue-grey-6'"
-      :aria-label="combatStore.targetParticipantId === p.id ? $t('game.combatPanel.untargetName', { name: p.name }) : $t('game.combatPanel.targetName', { name: p.name })"
-      @click.stop="combatStore.setTarget(combatStore.targetParticipantId === p.id ? null : p.id)"
+    <!-- Portrait: a click centres the map on the token -->
+    <component
+      :is="p.tokenId ? 'button' : 'span'"
+      :type="p.tokenId ? 'button' : undefined"
+      class="cr-focus"
+      :aria-label="p.tokenId ? t('game.combatPanel.focusName', { name: p.name }) : undefined"
+      @click="p.tokenId && emit('focus', p.tokenId)"
     >
-      <q-tooltip>{{ combatStore.targetParticipantId === p.id ? $t('game.combatPanel.tooltipUntarget') : $t('game.combatPanel.tooltipTarget') }}</q-tooltip>
-    </q-btn>
+      <CombatPortrait :character="character" :name="p.name" :size="36" class="cr-portrait" />
+    </component>
 
-    <!-- MJ controls -->
-    <div v-if="isMJ" class="mj-col">
-      <q-btn flat round dense size="xs" icon="mdi-close" color="blue-grey-5" :aria-label="$t('game.combatPanel.removeName', { name: p.name })" @click.stop="onRemove">
-        <q-tooltip>{{ $t('game.combatPanel.tooltipRemove') }}</q-tooltip>
-      </q-btn>
+    <!-- Name, then HP (bar, value, -1 / +1 for whoever may change them) -->
+    <div class="cr-text">
+      <div class="cr-line">
+        <component
+          :is="p.tokenId ? 'button' : 'span'"
+          :type="p.tokenId ? 'button' : undefined"
+          class="cr-name"
+          tabindex="-1"
+          :title="p.name"
+          @click="p.tokenId && emit('focus', p.tokenId)"
+        >{{ p.name }}</component>
+        <span v-if="down" class="cr-down">{{ t('game.combatPanel.down') }}</span>
+      </div>
+      <div v-if="showHpCol" class="cr-hp" @click.stop>
+        <template v-if="hp.max > 0">
+          <button
+            v-if="canEdit" type="button" class="cr-step" :disabled="hp.current <= 0"
+            :aria-label="t('game.combatPanel.hpLess', { name: p.name })"
+            @click="applyHp([p.id], 1, 'damage')"
+          ><q-icon name="mdi-minus" size="14px" /></button>
+          <span class="cr-bar" :class="flashes[p.id] ? `hp--${flashes[p.id]}` : null">
+            <span class="cr-fill" :class="`cr-fill--${hpLevel}`" :style="{ transform: `scaleX(${hpPct})` }" />
+          </span>
+          <button
+            v-if="canEdit" type="button" class="cr-step" :disabled="hp.current >= hp.max"
+            :aria-label="t('game.combatPanel.hpMore', { name: p.name })"
+            @click="applyHp([p.id], 1, 'heal')"
+          ><q-icon name="mdi-plus" size="14px" /></button>
+          <button
+            v-if="canEdit" type="button" class="cr-hp-val cr-hp-val--btn"
+            :aria-label="t('game.combatPanel.hpOf', { name: p.name, current: hp.current, max: hp.max })"
+            @click="emit('edit-hp', p)"
+          >{{ hp.current }}/{{ hp.max }}</button>
+          <span v-else class="cr-hp-val">{{ hp.current }}/{{ hp.max }}</span>
+        </template>
+        <button
+          v-else-if="canEdit" type="button" class="cr-hp-val cr-hp-val--btn"
+          :aria-label="t('game.combatPanel.hp.title', { name: p.name })"
+          @click="emit('edit-hp', p)"
+        >{{ t('game.combatPanel.hp.noHp') }}</button>
+      </div>
     </div>
-  </div>
+
+    <span class="cr-init" :title="t('game.combatPanel.initiativeOf', { n: p.initiative })">
+      <q-icon name="mdi-dice-d20" size="12px" aria-hidden="true" />
+      <span :aria-label="t('game.combatPanel.initiativeOf', { n: p.initiative })">{{ p.initiative }}</span>
+    </span>
+
+    <!-- Row actions: shown on hover / focus (the target stays shown while aimed) -->
+    <div class="cr-actions">
+      <button
+        type="button" class="cr-act cr-act--target"
+        :aria-pressed="targeted"
+        :aria-label="targeted ? t('game.combatPanel.untargetName', { name: p.name }) : t('game.combatPanel.targetName', { name: p.name })"
+        @click.stop="combatStore.setTarget(targeted ? null : p.id)"
+      >
+        <q-icon :name="targeted ? 'mdi-target' : 'mdi-target-variant'" size="16px" />
+        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">
+          {{ targeted ? t('game.combatPanel.tooltipUntarget') : t('game.combatPanel.tooltipTarget') }}
+        </q-tooltip>
+      </button>
+      <button
+        v-if="isMJ" type="button" class="cr-act cr-act--remove"
+        :aria-label="t('game.combatPanel.removeName', { name: p.name })"
+        @click.stop="onRemove"
+      >
+        <q-icon name="mdi-close" size="16px" />
+        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.combatPanel.tooltipRemove') }}</q-tooltip>
+      </button>
+    </div>
+  </li>
 </template>
 
 <script setup lang="ts">
@@ -106,13 +107,12 @@ import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
-import { mediaUrl } from 'src/utils/mediaUrl';
-import { avatarColor } from 'src/utils/avatarColor';
 import { useCombatRules } from 'src/composables/useCombatRules';
-import { Dialog } from 'quasar';
-import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import { useHpFlash } from 'src/composables/useHpFlash';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import CombatPortrait from './CombatPortrait.vue';
 
-const { t: $t } = useI18n();
+const { t } = useI18n();
 
 const props = defineProps<{
   participant: CombatParticipantDto;
@@ -124,152 +124,156 @@ const props = defineProps<{
   /** Ticked for a grouped damage / heal. */
   selected?: boolean;
 }>();
-const emit = defineEmits<{ 'edit-hp': [participant: CombatParticipantDto]; 'toggle-select': [participantId: string] }>();
+const emit = defineEmits<{
+  'edit-hp': [participant: CombatParticipantDto];
+  'toggle-select': [participantId: string];
+  focus: [tokenId: string];
+}>();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const characterStore = CharacterStore();
 const { participantHp, canEditHp, applyHp } = useCombatRules();
+const { confirm } = useSeuilConfirm();
 
 const p = computed(() => props.participant);
 const canEdit = computed(() => canEditHp(p.value, props.isMJ));
+const showHpCol = computed(() => props.isMJ || props.showHp || canEdit.value);
+const targeted = computed(() => combatStore.targetParticipantId === p.value.id);
+const character = computed(() => (p.value.characterId
+  ? characterStore.getCharacters.find((c) => c.id === p.value.characterId) ?? null
+  : null));
 
-function getCharacterImage(characterId: string): string | null {
-  const character = characterStore.getCharacters.find((c) => c.id === characterId);
-  if (!character?.mediaFileId) return null;
-  return mediaUrl(character.mediaFileId, true);
-}
-
-function hpBarStyle(participant: CombatParticipantDto) {
-  const hp = participantHp(participant);
-  if (hp.max <= 0) return { width: '0%', background: '#555' };
-  const pct = Math.max(0, Math.min(1, hp.current / hp.max));
-  const r = Math.round(179 - pct * (179 - 125));
-  const g = Math.round(38 + pct * (166 - 38));
-  const b = Math.round(30 + pct * (63 - 30));
-  return { width: `${Math.round(pct * 100)}%`, background: `rgb(${r}, ${g}, ${b})` };
-}
+const hp = computed(() => participantHp(p.value));
+const hpPct = computed(() => (hp.value.max > 0 ? Math.max(0, Math.min(1, hp.value.current / hp.value.max)) : 0));
+const hpLevel = computed(() => (hpPct.value > 0.5 ? 'ok' : hpPct.value > 0.25 ? 'warn' : 'low'));
+const down = computed(() => hp.value.max > 0 && hp.value.current <= 0);
+const flashes = useHpFlash(() => ({ [p.value.id]: hp.value.max > 0 ? hp.value.current : null }));
 
 // Confirmed first: the participant's initiative is lost (it would have to roll again).
-function onRemove() {
-  Dialog.create({
-    component: ConfirmDeleteDialog,
-    componentProps: {
-      title: $t('game.combatPanel.removeDialog.title'),
-      message: $t('game.combatPanel.removeDialog.msg', { name: p.value.name }),
-      confirmLabel: $t('game.combatPanel.removeDialog.confirmBtn'),
-    },
-  }).onOk(() => {
-    if (!campaignStore.currentCampaignId || !combatStore.session) return;
-    void combatStore.removeParticipant(campaignStore.currentCampaignId, combatStore.session.id, p.value.id);
+async function onRemove() {
+  const ok = await confirm({
+    title: t('game.combatPanel.removeDialog.title'),
+    message: t('game.combatPanel.removeDialog.msg', { name: p.value.name }),
+    confirmLabel: t('game.combatPanel.removeDialog.confirmBtn'),
+    icon: 'mdi-account-remove-outline',
+    danger: true,
   });
+  if (!ok || !campaignStore.currentCampaignId || !combatStore.session) return;
+  await combatStore.removeParticipant(campaignStore.currentCampaignId, combatStore.session.id, p.value.id);
 }
 </script>
 
-<style scoped lang="scss">
-@use './combat-dialog';
-
-.participant-row {
+<style scoped>
+.cr {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.06);
-  transition: background 150ms ease;
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.04);
-    .mj-col { opacity: 1; }
-  }
-
-  &--active {
-    background: rgba(99, 102, 241, 0.10);
-    border-left: 2px solid rgba(99, 102, 241, 0.60);
-    padding-left: 10px;
-    box-shadow: inset 0 0 16px rgba(99, 102, 241, 0.08);
-  }
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background 0.12s;
 }
+.cr:hover, .cr:focus-within { background: rgba(16, 33, 74, 0.6); }
+.cr--selected { background: rgba(253, 200, 0, 0.05); }
+/* Current turn: gold edge, gold name */
+.cr--now { background: var(--night-2); }
+.cr--now::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--gold); }
+.cr--now .cr-name { color: var(--gold); }
+.cr--down .cr-portrait { filter: grayscale(1); opacity: 0.5; }
+.cr--down .cr-name { color: var(--ink-muted); text-decoration: line-through; text-decoration-color: rgba(248, 113, 113, 0.6); }
 
-.turn-col {
-  width: 16px;
-  flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-}
+.cr-grip { flex-shrink: 0; width: 12px; margin-left: -6px; display: grid; place-items: center; color: var(--ink-muted); opacity: 0.45; cursor: grab; }
+.cr:hover .cr-grip { opacity: 1; }
+.cr-check { flex-shrink: 0; margin: 0 -6px; }
 
-.drag-handle {
-  color: rgba(165, 180, 252, 0.35);
-  cursor: grab;
-}
-
-.portrait-col { flex-shrink: 0; }
-
-.select-col { flex-shrink: 0; margin: 0 -4px; }
-
-.info-col { min-width: 0; }
-
-.participant-name {
-  font-size: 12px;
+.cr-focus { flex-shrink: 0; display: grid; padding: 0; border: 0; border-radius: 50%; background: none; }
+button.cr-focus { cursor: pointer; transition: transform 80ms var(--sg-ease); }
+button.cr-focus:hover { transform: scale(1.06); }
+.cr--now .cr-portrait { box-shadow: 0 0 0 2px var(--night-2), 0 0 0 4px var(--gold); }
+.cr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cr-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.cr-name {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
   font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #EEF2FF;
 }
+button.cr-name { cursor: pointer; }
+button.cr-name:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.cr--down button.cr-name:hover { text-decoration: line-through; }
+.cr-down { flex-shrink: 0; font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--danger); }
 
-.hp-col {
+.cr-init {
   flex-shrink: 0;
-  width: 64px;
-}
-
-.hp-bar-track {
-  width: 100%;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.hp-bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 350ms ease, background 350ms ease;
-}
-
-.hp-text {
-  text-align: center;
-  margin-top: 3px;
-  white-space: nowrap;
-}
-
-.hp-val {
-  font-size: 10px;
-  color: rgba(165, 180, 252, 0.55);
-}
-
-.mj-col {
-  display: flex;
-  gap: 0;
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-
-.avatar-letter-sm {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #f0e4d2;
-}
-.hp-val-btn {
-  border: none;
-  background: transparent;
-  font: inherit;
-  padding: 0 2px;
-  cursor: pointer;
+  min-width: 34px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
   border-radius: 4px;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
-.hp-val-btn:focus-visible {
-  outline: 2px solid #A5B4FC;
-  outline-offset: 1px;
+
+.cr-hp { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.cr-bar { position: relative; flex: 1; min-width: 40px; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.cr-fill { position: absolute; inset: 0; transform-origin: left center; transition: transform 350ms var(--sg-ease); }
+.cr-fill--ok { background: var(--ok); }
+.cr-fill--warn { background: var(--warn); }
+.cr-fill--low { background: var(--danger); }
+.cr-step {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
 }
+.cr-step:hover:not(:disabled) { color: var(--ink); background: var(--night-0); }
+.cr-step:disabled { opacity: 0.3; cursor: default; }
+.cr-hp-val { flex-shrink: 0; min-width: 44px; text-align: right; font-size: 0.6875rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.cr-hp-val--btn { padding: 0 2px; border: 0; border-radius: 3px; background: none; font-family: inherit; cursor: pointer; }
+.cr-hp-val--btn:hover { color: var(--gold); }
+
+.cr-actions { flex-shrink: 0; display: flex; gap: 2px; }
+.cr-act {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+.cr:hover .cr-act, .cr:focus-within .cr-act, .cr-act[aria-pressed='true'] { opacity: 1; }
+.cr-act:hover { background: var(--night-0); color: var(--ink); }
+.cr-act--target[aria-pressed='true'] { color: var(--danger); }
+.cr-act--remove:hover { color: var(--danger); }
+/* Touch screens: no hover, the actions stay shown */
+@media (hover: none) { .cr-act { opacity: 1; } }
+
+.cr-focus:focus-visible, .cr-step:focus-visible, .cr-hp-val--btn:focus-visible, .cr-act:focus-visible { outline: none; box-shadow: var(--sg-focus); opacity: 1; }
 </style>

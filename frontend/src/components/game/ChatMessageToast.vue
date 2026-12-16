@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <!-- sg-pop: the game's tokens (the toasts are attached to <body>) -->
-    <TransitionGroup name="ct-slide" tag="div" class="chat-toasts-container sg-pop" aria-live="polite">
+    <TransitionGroup name="ct-slide" tag="div" class="chat-toasts-container sg-pop" :class="{ 'chat-toasts-container--beside': panelOpen, 'chat-toasts-container--low': combat || panelOpen }" aria-live="polite">
       <div
         v-for="toast in toasts"
         :key="toast.id"
@@ -54,7 +54,12 @@ import { isCrit, isFumble, isPoolRoll, rollLabel, rollResult } from 'src/utils/c
 import type { ChatToast } from 'src/composables/useChatToasts';
 
 /** New chat messages while the chat is closed (top right of the map); a click opens the chat. */
-defineProps<{ toasts: ChatToast[] }>();
+/**
+ * `panelOpen`: a side panel is open, the toasts move to its left (they would cover its head).
+ * `combat` or `panelOpen`: the top of the map holds the turn order and the banners, the toasts
+ * stack up from above the bottom row instead.
+ */
+defineProps<{ toasts: ChatToast[]; panelOpen?: boolean; combat?: boolean }>();
 const emit = defineEmits<{ open: []; dismiss: [id: string] }>();
 const { t } = useI18n();
 
@@ -76,6 +81,10 @@ function truncate(text: string): string {
   gap: 8px;
   pointer-events: none;
 }
+/* Rail (46) + gaps + panel: same offset as the HUD's centre column (seuil-game.css) */
+.chat-toasts-container--beside { right: calc(70px + 8px + var(--sg-panel, 372px)); }
+/* Above the bottom row of the HUD (token bar, zoom column), newest at the bottom */
+.chat-toasts-container--low { top: auto; bottom: 140px; }
 
 .chat-toast {
   pointer-events: auto;

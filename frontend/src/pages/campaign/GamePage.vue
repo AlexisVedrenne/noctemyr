@@ -321,6 +321,7 @@
         @close="closePanel"
         @startPlacingPin="placingPin = true; closePanel()"
         @startSpawning="onStartSpawning"
+        @focus="focusToken"
       />
     </div>
 
@@ -409,6 +410,8 @@
 
     <ChatMessageToast
       :toasts="chatToasts"
+      :panelOpen="!!activePanel"
+      :combat="combatStore.hasActiveSession"
       @open="activePanel = 'chat'"
       @dismiss="dismissChatToast"
     />
@@ -583,7 +586,8 @@ const sheetStartTab = ref<'sheet' | 'inventory'>('sheet');
 // Turn order: a portrait selects its token and brings it to the centre.
 function focusToken(tokenId: string) {
   const tok = tokens.value.find((x) => x.id === tokenId);
-  if (!tok) return;
+  // A token this user does not see stays hidden (no selection, no camera move).
+  if (!tok || !visibleTokenIds.value.has(tokenId)) return;
   handleSelect(tokenId);
   const g = GRID_SIZE.value;
   const el = canvasContainerRef.value;
