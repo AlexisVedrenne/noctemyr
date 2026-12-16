@@ -110,7 +110,7 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **5. Fiche et inventaire** — fiche opaque dans ses 3 modes, thème de fiche `--sh-*` surchargeable par système, « Modifier » un objet, image d'objet gardée au changement de quantité (`9e980ce`)
 - [ ] **5 bis. Traduction des fiches** (textes en dur des 3 fiches et des données des systèmes)
 - [x] **6. Combat** — panneau réorganisé (round, au tour de, tour suivant), lignes avec PV et « À terre », clic = centrer la carte, fenêtres sur le socle, marques de carte sans flou animé ; Échap rendu à la page, notifications du chat hors du panneau (`a7a76aa`)
-- [x] **7. Cartes** — panneau réorganisé (cartes en blocs, niveaux en étages, « Montrer aux joueurs »), création de carte avec l'image du premier niveau, fenêtres de carte / niveau / export sur le socle, fenêtres larges à 720 px (`749564d`)
+- [x] **7. Cartes** — panneau réorganisé (cartes en blocs, niveaux en étages, « Montrer aux joueurs »), création de carte avec l'image du premier niveau, fenêtres de carte / niveau / export sur le socle, fenêtres larges à 720 px (`749564d`) ; dimensions d'un niveau toujours modifiables (`f556e7e`)
 - [ ] **8. Épingles et éléments de carte** — épingles, portails, lumières, portes
 - [ ] **9. Journal** · [ ] **10. Rencontres** · [ ] **11. Musique et son** · [ ] **12. Médias**
 - [ ] **13. Nettoyage final** — ancienne identité retirée de la partie, `plugin/dialog` remplacé par la confirmation « Le Seuil » partout
