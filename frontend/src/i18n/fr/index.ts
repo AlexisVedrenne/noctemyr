@@ -1141,6 +1141,10 @@ export default {
       wardrobe: 'Garde-robe',
       remove: 'Retirer de la carte',
       configure: 'Configurer le personnage',
+      torchOn: 'Allumer la lumière',
+      torchOff: 'Éteindre la lumière',
+      bossOn: 'Marquer comme Boss',
+      bossOff: 'Ne plus marquer comme Boss',
     },
     initiative: {
       label: 'Ordre du tour',
@@ -1164,6 +1168,7 @@ export default {
       encounters: 'Rencontres (MJ)',
       play: 'Mode Jouer (MJ)',
       prep: 'Mode Préparer (MJ)',
+      torch: 'Allumer / éteindre la lumière du jeton',
       hideUi: "Masquer l'interface",
       help: 'Cette aide',
       move: 'Déplacer le jeton sélectionné',
@@ -1172,6 +1177,11 @@ export default {
     },
     sidebar: {
       tabsLabel: 'Panneaux de la partie',
+    },
+    boss: {
+      label: 'Boss en vue',
+      hp: 'Santé de {name}',
+      unknown: '???',
     },
     toolbar: {
       chat: 'Chat',

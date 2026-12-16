@@ -1140,6 +1140,10 @@ export default {
       wardrobe: 'Wardrobe',
       remove: 'Remove from the map',
       configure: 'Configure the character',
+      torchOn: 'Light up',
+      torchOff: 'Put out the light',
+      bossOn: 'Mark as boss',
+      bossOff: 'Unmark as boss',
     },
     initiative: {
       label: 'Turn order',
@@ -1163,6 +1167,7 @@ export default {
       encounters: 'Encounters (GM)',
       play: 'Play mode (GM)',
       prep: 'Prepare mode (GM)',
+      torch: "Turn the token's light on / off",
       hideUi: 'Hide the interface',
       help: 'This help',
       move: 'Move the selected token',
@@ -1171,6 +1176,11 @@ export default {
     },
     sidebar: {
       tabsLabel: 'Game panels',
+    },
+    boss: {
+      label: 'Bosses in sight',
+      hp: "{name}'s health",
+      unknown: '???',
     },
     toolbar: {
       chat: 'Chat',

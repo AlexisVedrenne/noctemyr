@@ -50,6 +50,10 @@ export function useGameRealtimeHandlers(
       if (originClientId === clientId) return;
       tokenStore.setTokenSheet(stageId, tokenId, sheetData);
     },
+    onTokenBossChanged: (stageId, tokenId, isBoss, originClientId) => {
+      if (originClientId === clientId) return;
+      tokenStore.setTokenBoss(stageId, tokenId, isBoss);
+    },
     onConditionAdded: (stageId, tokenId, condition, originClientId) => {
       if (originClientId === clientId) return;
       tokenStore.addTokenCondition(stageId, tokenId, condition);

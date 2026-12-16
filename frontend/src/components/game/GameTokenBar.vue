@@ -46,6 +46,7 @@
         type="button"
         class="sg-btn"
         :aria-label="a.label"
+        :aria-pressed="a.pressed === undefined ? undefined : a.pressed"
         @click="a.run($event)"
       >
         <q-icon :name="a.icon" size="18px" />
@@ -79,6 +80,7 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { useHpFlash } from 'src/composables/useHpFlash';
+import { hasTorch } from 'src/composables/useTokenTorch';
 import GameDiceTray from 'src/components/game/dice/GameDiceTray.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -101,6 +103,7 @@ const emit = defineEmits<{
   openSheet: [tab: 'sheet' | 'inventory'];
   openConditions: [position: { x: number; y: number }];
   openWardrobe: [position: { x: number; y: number }];
+  toggleTorch: [];
   openCombat: [];
   remove: [];
   configure: [];
@@ -151,12 +154,16 @@ function anchorOf(e: MouseEvent) {
 }
 
 const actions = computed(() => {
-  const list: { key: string; icon: string; label: string; run: (e: MouseEvent) => void }[] = [
+  const list: { key: string; icon: string; label: string; pressed?: boolean; run: (e: MouseEvent) => void }[] = [
     { key: 'sheet', icon: 'mdi-card-account-details-outline', label: t('game.tokenBar.sheet'), run: () => emit('openSheet', 'sheet') },
     { key: 'inventory', icon: 'mdi-bag-personal-outline', label: t('game.tokenBar.inventory'), run: () => emit('openSheet', 'inventory') },
     { key: 'conditions', icon: 'mdi-shield-star-outline', label: t('game.tokenBar.conditions'), run: (e) => emit('openConditions', anchorOf(e)) },
   ];
   if (props.inCombat) list.push({ key: 'hp', icon: 'mdi-heart-half-full', label: t('game.tokenBar.hp'), run: () => emit('openCombat') });
+  if (hasTorch(props.token)) {
+    const lit = !!props.token?.character?.lightEnabled;
+    list.push({ key: 'torch', icon: 'mdi-torch', label: t(lit ? 'game.tokenBar.torchOff' : 'game.tokenBar.torchOn'), pressed: lit, run: () => emit('toggleTorch') });
+  }
   if (props.token?.character?.wardrobeFolderId) {
     list.push({ key: 'wardrobe', icon: 'mdi-tshirt-crew-outline', label: t('game.tokenBar.wardrobe'), run: (e) => emit('openWardrobe', anchorOf(e)) });
   }

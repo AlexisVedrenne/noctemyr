@@ -523,6 +523,21 @@ namespace Noctaris.Services.CharacterService
             return dto;
         }
 
+        public async Task<CharacterDto> SetLightEnabledAsync(Guid characterId, bool enabled, Guid campaignId, string? originClientId)
+        {
+            var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
+                ?? throw new AppException("Personnage introuvable.", 404);
+            var version = await _views.ForCampaignAsync(character, campaignId);
+            version.Fields.LightEnabled = enabled;
+            character.UpdatedAt = DateTime.UtcNow;
+            await _views.SaveAsync(version);
+            if (version.Link != null) await _characterRepository.UpdateCharacterAsync(character);
+            await BroadcastUpdatedAsync(character, await _views.CampaignIdsAsync(version), originClientId);
+            var dto = _mapper.Map<CharacterDto>(character);
+            await _views.ApplyAsync([dto], campaignId);
+            return dto;
+        }
+
         public async Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId)
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId)

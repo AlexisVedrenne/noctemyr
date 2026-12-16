@@ -12,6 +12,8 @@
         // Fiche propre au token (JSONB). Null = le token utilise Character.SheetData.
         // Renseignée seulement quand Character.TokensShareSheet = false.
         public string? SheetData { get; set; }
+        // Marked by the GM: players see a boss health bar at the top of the screen while it is in sight.
+        public bool IsBoss { get; set; } = false;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public ICollection<TokenCondition> Conditions { get; set; } = new List<TokenCondition>();

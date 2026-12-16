@@ -62,6 +62,8 @@ export const TokenDtoSchema = z.object({
   character: z.lazy(() => CharacterLightDtoSchema),
   // Fiche propre au token (perso non lié). Lire via tokenSheet(), jamais directement.
   sheetData: z.string().nullable().optional(),
+  // Marked by the GM: players see its health bar at the top of the screen.
+  isBoss: z.boolean().optional(),
   conditions: z.array(z.any()).optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

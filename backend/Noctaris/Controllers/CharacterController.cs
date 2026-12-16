@@ -110,6 +110,17 @@ public class CharacterController : ControllerBase
         return Ok(dto);
     }
 
+    /// <summary>Torch: turn the character's light on or off. GM, or the player who owns it (even when sheet editing is off).</summary>
+    [HttpPut("{id}/light")]
+    [Authorize]
+    public async Task<IActionResult> SetLight([FromRoute] Guid id, [FromBody] SetCharacterLightDto body, [FromQuery] Guid? campaignId)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        var contextId = await _access.EnsureCanControlCharacterAsync(id, UserId, campaignId: campaignId);
+        var dto = await _characterService.SetLightEnabledAsync(id, body.Enabled, contextId, originClientId);
+        return Ok(dto);
+    }
+
     /// <summary>Shared character: this campaign uses the shared version (true) or its own copy (false). GM.</summary>
     [HttpPut("{id}/sync")]
     [Authorize]

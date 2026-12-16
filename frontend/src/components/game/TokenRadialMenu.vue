@@ -51,11 +51,12 @@
 import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { hasTorch } from 'src/composables/useTokenTorch';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 /**
  * Right click on a token: the same actions as the selected token's bar (sheet, inventory, states,
- * HP in combat, wardrobe, remove), plus "Configure" for the GM.
+ * HP in combat, torch, wardrobe, remove), plus "Boss" and "Configure" for the GM.
  */
 const props = defineProps<{
   token: TokenDto;
@@ -79,6 +80,8 @@ const emit = defineEmits<{
   (e: 'openSheet', tokenId: string, tab: 'sheet' | 'inventory'): void;
   (e: 'openCombat', tokenId: string): void;
   (e: 'configure', tokenId: string): void;
+  (e: 'toggleTorch', tokenId: string): void;
+  (e: 'toggleBoss', tokenId: string): void;
 }>();
 
 const { t } = useI18n();
@@ -130,12 +133,17 @@ const menuItems = computed<MenuItem[]>(() => {
     if (props.inCombat) {
       items.push({ key: 'hp', label: t('game.tokenBar.hp'), icon: 'mdi-heart-half-full', action: () => { emit('openCombat', id); emit('close'); } });
     }
+    if (hasTorch(props.token)) {
+      const lit = !!props.token.character?.lightEnabled;
+      items.push({ key: 'torch', label: t(lit ? 'game.tokenBar.torchOff' : 'game.tokenBar.torchOn'), icon: 'mdi-torch', on: lit, action: () => { emit('toggleTorch', id); emit('close'); } });
+    }
     if (hasWardrobe.value) {
       items.push({ key: 'wardrobe', label: t('game.tokenBar.wardrobe'), icon: 'mdi-tshirt-crew-outline', action: () => { emit('openWardrobe', id, props.position); emit('close'); } });
     }
   }
   if (props.isMJ) {
     items.push(
+      { key: 'boss', label: t(props.token.isBoss ? 'game.tokenBar.bossOff' : 'game.tokenBar.bossOn'), icon: 'mdi-crown-outline', on: !!props.token.isBoss, action: () => { emit('toggleBoss', id); emit('close'); } },
       { key: 'configure', label: t('game.tokenBar.configure'), icon: 'mdi-cog-outline', action: () => { emit('configure', id); emit('close'); } },
       { key: 'delete', label: t('game.tokenBar.remove'), icon: 'mdi-delete-outline', danger: true, action: () => { emit('deleteToken', id); emit('close'); } },
     );

@@ -1,5 +1,5 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
-// (opening, the players' level, moves, chat and dice, combat, light-limited visibility, no freeze).
+// (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -106,6 +106,35 @@ test('combat: the turn mark shows for the GM; a torch seen only at 1 cell stays 
   await gm.locator('.cp-head .cp-gold').click();
   await expect(gm.locator('.cp-round b')).toHaveText('2');
   await expect(player.locator('.cp-round b')).toHaveText('2');
+});
+
+test('torch and boss: the player lights up from the token bar and with L, the GM marks a boss the player sees', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  const cast = await data.cast(c);
+  await data.updateCharacter(cast.aria.id, { lightEnabled: false, lightRangeMeters: 3, lightColorHex: '#ffaa44', lightIntensity: 1 });
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  const gmLit = async () => ((await tokenOf(gm, cast.ariaToken))?.character as { lightEnabled?: boolean } | undefined)?.lightEnabled;
+
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar button[aria-label="Allumer la lumière"]').click();
+  await expect(player.locator('.sg-tokenbar button[aria-label="Éteindre la lumière"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(gmLit, { timeout: 15_000 }).toBe(true);
+  await player.keyboard.press('l');
+  await expect.poll(gmLit, { timeout: 15_000 }).toBe(false);
+
+  // The GM marks goblin 1 as a boss from its radial menu: its bar shows on both sides.
+  const g = await mapPoint(gm, 325, 125);
+  await gm.mouse.click(g.x, g.y, { button: 'right' });
+  await gm.locator('.radial-item[aria-label="Marquer comme Boss"]').click();
+  await expect(player.locator('.sg-boss')).toHaveCount(1, { timeout: 15_000 });
+  await expect(player.locator('.sg-boss-name')).toContainText('Gobelin 1');
+  await expect(player.locator('.sg-boss-bar')).toHaveCount(1);
+  await expect(gm.locator('.sg-boss')).toHaveCount(1);
 });
 
 test('GM: selecting and deselecting tokens does not freeze the page after a long exploration', async ({ gm, data, gmApi }) => {

@@ -13,6 +13,7 @@ export const HUD_SHORTCUTS = [
   { key: 'e', action: 'encounters', label: 'game.shortcuts.encounters', gmOnly: true },
   { key: '1', action: 'play', label: 'game.shortcuts.play', gmOnly: true },
   { key: '2', action: 'prep', label: 'game.shortcuts.prep', gmOnly: true },
+  { key: 'l', action: 'torch', label: 'game.shortcuts.torch', gmOnly: false },
   { key: 'h', action: 'hideUi', label: 'game.shortcuts.hideUi', gmOnly: false },
   { key: '?', action: 'help', label: 'game.shortcuts.help', gmOnly: false },
 ] as const;

@@ -1866,6 +1866,9 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsBoss")
+                        .HasColumnType("boolean");
+
                     b.Property<float>("PositionX")
                         .HasColumnType("real");
 

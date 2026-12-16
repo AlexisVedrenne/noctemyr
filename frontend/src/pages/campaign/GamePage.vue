@@ -250,6 +250,7 @@
 
       <!-- Top centre, one column: turn order while a combat runs, then the GM's notices -->
       <TransitionGroup v-if="loadState === 'ready'" tag="div" name="sg-banner" class="sg-top-center sg-hud">
+        <GameBossBars v-if="tokens.some((tk) => tk.isBoss)" key="bosses" :tokens="tokens" :visibleTokenIds="visibleTokenIds" :isMJ="isMJ" />
         <GameInitiativeStrip v-if="combatStore.hasActiveSession" key="initiative" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
         <!-- Spawning an encounter / giving an item: the next click on the map, Escape or the button cancels -->
         <div v-if="spawningTemplateId" key="spawn" class="mode-banner mode-banner--action spawn-banner" role="status">
@@ -306,6 +307,7 @@
             @openSheet="(tab) => { sheetStartTab = tab; sheetPanelOpen = true; }"
             @openConditions="(pos) => { if (selectedToken) radialMenu = { token: selectedToken, position: pos, conditionsOnly: true }; }"
             @openWardrobe="(pos) => { if (selectedToken) onOpenWardrobe(selectedToken.id, pos); }"
+            @toggleTorch="() => void toggleTorch(selectedToken)"
             @openCombat="activePanel = 'combat'"
             @remove="() => { if (selectedToken) void handleDelete(selectedToken.id); }"
             @configure="() => { if (selectedToken) onConfigureToken(selectedToken.id); }"
@@ -382,6 +384,8 @@
       @openWardrobe="onOpenWardrobe"
       @openCombat="() => { activePanel = 'combat'; }"
       @configure="onConfigureToken"
+      @toggleTorch="(id) => void toggleTorch(tokens.find((tk) => tk.id === id))"
+      @toggleBoss="onToggleBoss"
     />
 
     <WardrobePanel
@@ -510,6 +514,8 @@ import 'src/css/seuil-game.css';
 import GameSidebar from 'src/components/game/GameSidebar.vue';
 import GameTokenBar from 'src/components/game/GameTokenBar.vue';
 import GameInitiativeStrip from 'src/components/game/GameInitiativeStrip.vue';
+import GameBossBars from 'src/components/game/GameBossBars.vue';
+import { useTokenTorch } from 'src/composables/useTokenTorch';
 import GameShortcutsDialog from 'src/components/game/GameShortcutsDialog.vue';
 import { useHudShortcuts } from 'src/composables/useHudShortcuts';
 import { useQuasar } from 'quasar';
@@ -970,6 +976,18 @@ function onWardrobeSkinSet() {
   wardrobeState.value.token = null;
 }
 
+// Torch (owner or GM) and boss mark (GM)
+const { toggleTorch } = useTokenTorch();
+async function onToggleBoss(tokenId: string) {
+  const stageId = map.currentStage?.id;
+  if (!stageId) return;
+  try {
+    await tokenStore.toggleBoss(stageId, tokenId);
+  } catch (e: unknown) {
+    notify.errorNotify(apiErrorMessage(e));
+  }
+}
+
 // Map stage style
 const mapStageStyle = computed(() => ({
   ...stageStyle.value,
@@ -1199,6 +1217,7 @@ useHudShortcuts(() => isMJ.value, (action) => {
     case 'play': prepMode.value = false; break;
     case 'prep': prepMode.value = true; break;
     case 'hideUi': uiHidden.value = !uiHidden.value; break;
+    case 'torch': if (selectedToken.value && (isMJ.value || selectedToken.value.character?.owner?.id === currentUserId.value)) void toggleTorch(selectedToken.value); break;
     case 'help': openShortcuts(); break;
   }
 });

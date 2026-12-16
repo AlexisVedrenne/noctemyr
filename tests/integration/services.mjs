@@ -847,6 +847,36 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/campaign/${pc.id}`, gm.token);
 }
 
+// ---------- torch switch and boss mark ----------
+{
+  const tc = await must('POST', '/campaign', gm.token, { name: 'SvTorch ' + run, description: 'd', world: { id: world.id }, worldId: world.id, tags: '', gameSystemKey: 'simple-jdr' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: tc.id, idPlayer: player.user.id, role: 'Player' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: tc.id, idPlayer: player2.user.id, role: 'Player' });
+  await must('PUT', `/campaign/${tc.id}/status`, gm.token, { status: 'Active' });
+  const mapId = (await must('POST', '/map', gm.token, { name: 'SvTorchMap', description: '', gridSize: 50, showGrid: true, campaign: { id: tc.id } })).id;
+  const stageId = (await must('GET', `/map/${tc.id}/all`, gm.token)).find((m) => m.id === mapId).stages[0].id;
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvTorchBearer', type: { id: typeId }, campaign: { id: tc.id }, owner: { id: player.user.id } })).dto;
+  const lit = async () => (await must('GET', `/character/${hero.id}?campaignId=${tc.id}`, gm.token)).lightEnabled;
+
+  const mine = await http('PUT', `/character/${hero.id}/light`, player.token, { enabled: true });
+  check('Torch: owner lights it', mine.status === 200 && (await lit()) === true, String(mine.status));
+  check('Torch: another player cannot (403)', (await st('PUT', `/character/${hero.id}/light`, player2.token, { enabled: false })) === 403);
+  check('Torch: outsider cannot (403)', (await st('PUT', `/character/${hero.id}/light`, outsider.token, { enabled: false })) === 403);
+  await must('PUT', `/character/${hero.id}/light`, gm.token, { enabled: false });
+  check('Torch: GM puts it out', (await lit()) === false);
+
+  await must('POST', `/token/${hero.id}/${stageId}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const tok = async () => (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === hero.id);
+  const t0 = await tok();
+  check('Boss: off by default', t0.isBoss === false);
+  check('Boss: player cannot mark (403)', (await st('PUT', `/token/${t0.id}/boss`, player.token, { isBoss: true })) === 403);
+  await must('PUT', `/token/${t0.id}/boss`, gm.token, { isBoss: true });
+  check('Boss: GM marks it, players read it', (await must('GET', `/token/all/stage/${stageId}`, player.token)).find((t) => t.id === t0.id)?.isBoss === true);
+  await must('PUT', `/token/${t0.id}/boss`, gm.token, { isBoss: false });
+  check('Boss: GM unmarks it', (await tok()).isBoss === false);
+  await must('DELETE', `/campaign/${tc.id}`, gm.token);
+}
+
 // ---------- weather / day-night shared by the levels of a map ----------
 {
   const made = await must('POST', '/map', gm.token, { name: 'SvTour ' + run, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id } });

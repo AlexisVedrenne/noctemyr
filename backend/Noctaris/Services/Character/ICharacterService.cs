@@ -26,6 +26,7 @@ namespace Noctaris.Services.CharacterService
         Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, Guid? campaignId, string patchJson, Guid userId, string? originClientId);
         Task<ICollection<MediaFileDto>> GetWardrobeImages(Guid characterId, Guid campaignId);
         Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, Guid campaignId, string? originClientId);
+        Task<CharacterDto> SetLightEnabledAsync(Guid characterId, bool enabled, Guid campaignId, string? originClientId);
         /// <summary>Turns the sync of a shared character on / off in a campaign other than its origin.</summary>
         Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId);
 

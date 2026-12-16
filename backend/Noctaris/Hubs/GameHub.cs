@@ -25,6 +25,8 @@ namespace Noctaris.Hubs
         Task TokenDeleted(string stageId, string tokenId, string originClientId);
         // Fiche propre au token (perso non lié). sheetData null = le token repasse sur la fiche du perso.
         Task TokenSheetUpdated(string stageId, string tokenId, string? sheetData, string originClientId);
+        // Boss mark set or cleared by the GM.
+        Task TokenBossChanged(string stageId, string tokenId, bool isBoss, string originClientId);
         Task StageSnapshot(string stageId, StageSnapshotPayload payload);
         //Character
         Task CharacterCreated(string campaignId, CharacterDto character, string originClientId);

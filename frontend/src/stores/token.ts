@@ -65,6 +65,23 @@ export const TokenStore = defineStore('token', {
       const t = (this.tokensByStage[stageId] || []).find((k) => k.id === tokenId);
       if (t) t.sheetData = sheetData;
     },
+    setTokenBoss(stageId: string, tokenId: string, isBoss: boolean) {
+      const t = (this.tokensByStage[stageId] || []).find((k) => k.id === tokenId);
+      if (t) t.isBoss = isBoss;
+    },
+    /** GM: marks or unmarks a boss. Shown at once, put back when the server refuses. */
+    async toggleBoss(stageId: string, tokenId: string) {
+      const t = (this.tokensByStage[stageId] || []).find((k) => k.id === tokenId);
+      if (!t) return;
+      const next = !t.isBoss;
+      this.setTokenBoss(stageId, tokenId, next);
+      try {
+        await api.put(`token/${tokenId}/boss`, { isBoss: next });
+      } catch (e) {
+        this.setTokenBoss(stageId, tokenId, !next);
+        throw e;
+      }
+    },
     addTokenCondition(stageId: string, tokenId: string, condition: TokenConditionDto) {
       const arr = this.tokensByStage[stageId] || [];
       const t = arr.find((k) => k.id === tokenId);
