@@ -116,7 +116,9 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **10. Rencontres** — blocs avec portraits, Invoquer visible, Dupliquer, fenêtre sur le socle (liste cherchable, − / +), case visée en or pendant l'invocation, bandeaux d'invocation / de don centrés sur la carte visible (`c1b826c`)
 - [x] **11. Musique et son** — carte lecteur (précédente / stop / suivante, boucles), fin de piste sans boucle = arrêt pour tous, « Mes volumes » repliable, listes en blocs, pistes réordonnables et modifiables, fenêtres sur le socle (`8675487`)
 - [x] **12. Médias** — sélecteur sur le socle large (même fenêtre en partie et hors partie), zone de dépôt, « Actuel », Écouter, ressources retirables sur place, images par défaut dans les ressources (`704d8f3`)
-- [ ] **13. Nettoyage final** — ancienne identité retirée de la partie, `plugin/dialog` remplacé par la confirmation « Le Seuil » partout
+- [x] **13. Nettoyage final** — `plugin/dialog` supprimé (confirmation « Le Seuil » partout), `Dialog.create` → `$q.dialog`, `animations.css` et règles mortes retirés, `<p>` plus forcés en gris, 13 clés mortes (`3e5b866`)
+- [ ] **5 bis. Traduction des fiches** · [ ] **0. Tests e2e de la partie**
+- [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e) — refonte « Le Seuil » + traduction (textes en dur)
 - [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
 
 ---
