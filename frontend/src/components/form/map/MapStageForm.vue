@@ -1,139 +1,101 @@
 <template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <div class="stage-dialog">
-      <div class="header-bar" />
+    <div class="seuil-dialog seuil-dialog--narrow stage-form" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="t('map.stageForm.title')"
+        :subtitle="mapName"
+        icon="mdi-layers-plus"
+        :title-id="titleId"
+        @close="onDialogCancel"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-layers-plus" size="16px" />
-        </div>
-        <div class="header-title">{{ t('map.stageForm.title') }}</div>
-        <button type="button" class="header-close" :aria-label="t('common.close')" @click="onDialogCancel">
-          <q-icon name="mdi-close" size="16px" />
-        </button>
-      </div>
-
-      <q-form @submit="submitForm">
-        <div class="dialog-body">
-
-          <q-input
-            v-model="form.name"
-            :label="t('map.stageForm.nameInput')"
-            outlined dense dark color="primary"
-            class="dialog-input"
-            maxlength="100"
-            autofocus
-            :rules="[(val) => !!val?.trim() || t('map.stageForm.nameRequired')]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-map-marker-radius-outline" color="primary" size="18px" />
-            </template>
-          </q-input>
-
-          <q-input
-            v-model.number="form.level"
-            type="number"
-            :label="t('map.stageForm.levelInput')"
-            outlined dense dark color="primary"
-            class="dialog-input"
-            :hint="t('map.stageForm.levelHint')"
-            :rules="[(val) => levelRule(val, takenLevels, t)]"
-          >
-            <template #prepend>
-              <q-icon name="mdi-stairs-up" color="primary" size="18px" />
-            </template>
-          </q-input>
-
-          <div class="dims-row">
+      <q-form class="seuil-dialog-form" @submit="submitForm">
+        <div class="seuil-dialog-body">
+          <div class="sf-row">
             <q-input
-              v-model.number="form.width"
-              type="number"
-              :label="t('map.stageForm.widthInput')"
-              outlined dense dark color="primary"
-              class="dialog-input"
-              :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
+              v-model="form.name"
+              :label="t('map.stageForm.nameInput')"
+              outlined dense
+              maxlength="100"
+              autofocus
+              class="sf-grow"
+              :rules="[(val) => !!val?.trim() || t('map.stageForm.nameRequired')]"
             >
-              <template #prepend>
-                <q-icon name="mdi-arrow-expand-horizontal" color="primary" size="18px" />
-              </template>
+              <template #prepend><q-icon name="mdi-map-marker-radius-outline" size="18px" /></template>
             </q-input>
-
             <q-input
-              v-model.number="form.height"
+              v-model.number="form.level"
               type="number"
-              :label="t('map.stageForm.heightInput')"
-              outlined dense dark color="primary"
-              class="dialog-input"
-              :rules="[(val) => stageSideRule(val, t, !form.mediaFileId)]"
+              :label="t('map.stageForm.levelInput')"
+              outlined dense
+              class="sf-level"
+              :rules="[(val) => levelRule(val, takenLevels, t)]"
             >
-              <template #prepend>
-                <q-icon name="mdi-arrow-expand-vertical" color="primary" size="18px" />
-              </template>
+              <template #prepend><q-icon name="mdi-stairs-up" size="18px" /></template>
             </q-input>
           </div>
+          <p class="seuil-dialog-hint">{{ t('map.stageForm.levelHint') }}</p>
 
-          <div v-if="!form.mediaFileId" class="form-note">{{ t('map.stageForm.sizeNote') }}</div>
-
-          <!-- Image de fond -->
-          <div class="media-section">
-            <div class="media-label">
-              <q-icon name="mdi-image-outline" size="14px" class="media-label-icon" />
-              {{ t('map.stageForm.bgImageLabel') }}
-            </div>
-
-            <div v-if="form.mediaFileId" class="media-preview">
-              <q-img
-                :src="mediaUrl(form.mediaFileId, true)"
-                class="preview-img"
-                ratio="1"
-              />
-              <div class="preview-info">
-                <span class="preview-dims">{{ form.width }} × {{ form.height }} px</span>
-                <button type="button" class="preview-remove" @click="form.mediaFileId = null">
-                  <q-icon name="mdi-close" size="14px" />
-                  {{ t('map.stageForm.removeImage') }}
-                </button>
-              </div>
-            </div>
-
-            <button type="button" class="btn-media" @click="openMediaExplorer = true">
-              <q-icon name="mdi-image-search-outline" size="16px" />
-              {{ form.mediaFileId ? t('map.stageForm.changeImage') : t('map.stageForm.chooseImage') }}
-            </button>
-          </div>
-        </div>
-
-        <div v-if="error" class="dialog-error" role="alert">
-          <q-icon name="mdi-alert-circle-outline" size="16px" />
-          <span>{{ error }}</span>
-        </div>
-
-        <div class="dialog-footer">
-          <button type="button" class="btn-cancel" :disabled="loading" @click="onDialogCancel">
-            {{ t('common.cancel') }}
+          <!-- Background image: the level takes its size -->
+          <button type="button" class="sf-drop" @click="pickerOpen = true">
+            <img v-if="form.mediaFileId" :src="mediaUrl(form.mediaFileId, true)" alt="" class="sf-preview" />
+            <template v-else>
+              <q-icon name="mdi-image-plus" size="28px" />
+              <span class="sf-drop-label">{{ t('map.stageForm.chooseImage') }}</span>
+            </template>
           </button>
-          <q-btn
-            type="submit"
-            :label="t('map.stageForm.submitBtn')"
-            no-caps
-            :loading="loading"
-            class="btn-submit"
-          />
+          <div v-if="form.mediaFileId" class="sf-image-row">
+            <span class="seuil-dialog-hint">{{ t('map.form.imageSize', { w: form.width, h: form.height }) }}</span>
+            <q-btn flat dense no-caps icon="mdi-close" :label="t('map.stageForm.removeImage')" class="sf-remove" @click="form.mediaFileId = null" />
+          </div>
+
+          <!-- Size without image -->
+          <template v-else>
+            <div class="sf-row">
+              <q-input
+                v-model.number="form.width"
+                type="number"
+                :label="t('map.stageForm.widthInput')"
+                outlined dense
+                class="sf-grow"
+                :rules="[(val) => stageSideRule(val, t, true)]"
+              >
+                <template #prepend><q-icon name="mdi-arrow-expand-horizontal" size="18px" /></template>
+              </q-input>
+              <q-input
+                v-model.number="form.height"
+                type="number"
+                :label="t('map.stageForm.heightInput')"
+                outlined dense
+                class="sf-grow"
+                :rules="[(val) => stageSideRule(val, t, true)]"
+              >
+                <template #prepend><q-icon name="mdi-arrow-expand-vertical" size="18px" /></template>
+              </q-input>
+            </div>
+            <p class="seuil-dialog-hint">{{ t('map.stageForm.sizeNote') }}</p>
+          </template>
+
+          <div v-if="error" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="16px" />
+            <span>{{ error }}</span>
+          </div>
+        </div>
+
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="t('common.cancel')" :disable="loading" @click="onDialogCancel" />
+          <q-btn type="submit" unelevated no-caps class="seuil-dialog-ok" icon="mdi-layers-plus" :label="t('map.stageForm.submitBtn')" :loading="loading" />
         </div>
       </q-form>
     </div>
 
-    <!-- Media explorer dialog -->
-    <q-dialog v-model="openMediaExplorer">
-      <div class="media-explorer-card">
-        <MediaExplorer
-          :modelValue="folders"
-          :creatFolder="creatingFolder"
-          @refresh="refresh"
-          @select:file="selectFile"
-        />
-      </div>
-    </q-dialog>
+    <MediaPickerDialog
+      v-model="pickerOpen"
+      :folders="folders"
+      :creat-folder="creatingFolder"
+      @refresh="refresh"
+      @select="selectFile"
+    />
   </q-dialog>
 </template>
 
@@ -144,52 +106,42 @@ import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
-import MediaExplorer from 'src/components/media/MediaExplorer.vue';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { levelRule, stageSideRule } from 'src/components/map/mapRules';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
+import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
+import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const props = defineProps<{ idMap: string }>();
 
 const { t } = useI18n();
-
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
 
+const titleId = `stage-form-${Math.random().toString(36).slice(2, 8)}`;
 const mapStore = MapStore();
 const campaignStore = CampaignStore();
 const mediaStore = MediaStore();
 const loading = ref(false);
 const error = ref('');
-const openMediaExplorer = ref(false);
+const pickerOpen = ref(false);
 
-// Escape closes the form, or only the media explorer when it is open on top.
-useEscapeToCancel(() => { if (!loading.value) onDialogCancel(); }, () => openMediaExplorer.value);
+// Escape closes the form, or only the media picker when it is open on top.
+useEscapeToCancel(() => { if (!loading.value) onDialogCancel(); }, () => pickerOpen.value);
 
+const mapName = computed(() => mapStore.maps.find((m) => m.id === props.idMap)?.name ?? null);
 // Levels already used on this map: a level number must be unique (the server checks it too).
 const takenLevels = computed(() =>
   (mapStore.maps.find((m) => m.id === props.idMap)?.stages ?? []).map((s) => s.level ?? 0),
 );
 
-const folders = ref([]);
-const creatingFolder = ref({
-  entityId: '',
-  entityType: '',
-  name: null,
-  parentId: null,
-});
+const folders = ref<MediaFolder[]>([]);
+const creatingFolder = ref<CreatingFolder>({ entityId: props.idMap, entityType: 'Map', name: null, parentId: null });
 
-onMounted(async () => {
-  await refresh();
-  creatingFolder.value = {
-    entityId: props.idMap,
-    entityType: 'Map',
-    name: null,
-    parentId: null,
-  };
-});
+onMounted(refresh);
 
 async function refresh() {
   folders.value = await mediaStore.fetchAllFolder('Map', props.idMap);
@@ -199,13 +151,13 @@ const form = ref({
   name: '',
   width: 0,
   height: 0,
+  // Next floor up by default
   level: takenLevels.value.length ? Math.max(...takenLevels.value) + 1 : 0,
   mediaFileId: null as string | null,
 });
 
 function selectFile(mediaFileId: string) {
   form.value.mediaFileId = mediaFileId;
-  openMediaExplorer.value = false;
   const img = new Image();
   img.onload = () => {
     form.value.width = img.naturalWidth;
@@ -236,261 +188,32 @@ async function submitForm() {
 </script>
 
 <style scoped>
-.stage-dialog {
-  width: 480px;
-  max-width: 96vw;
+.sf-row { display: flex; gap: 8px; align-items: flex-start; }
+.sf-grow { flex: 1; min-width: 0; }
+.sf-level { width: 120px; flex-shrink: 0; }
+.seuil-dialog-body > .seuil-dialog-hint { margin-top: -10px; }
+.sf-drop {
+  width: 100%;
+  aspect-ratio: 16 / 9;
   display: flex;
   flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
   align-items: center;
   justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-}
-
-.header-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.45);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.header-close:hover {
-  background: rgba(99, 102, 241, 0.15);
-  color: #A5B4FC;
-}
-
-.dialog-body {
-  flex: 1;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* Largeur + Hauteur côte à côte */
-.dims-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-/* ─── Section image ──────────────────────────────────── */
-.media-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  background: rgba(99, 102, 241, 0.05);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 10px;
-}
-
-.media-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: rgba(165, 180, 252, 0.55);
-}
-.media-label-icon { color: #818CF8; }
-
-.media-preview {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.preview-img {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  flex-shrink: 0;
-  object-fit: cover;
-}
-.preview-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.preview-dims {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.60);
-}
-.preview-remove {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(248, 113, 113, 0.70);
-  padding: 0;
-  transition: color 120ms;
-}
-.preview-remove:hover { color: #F87171; }
-
-.btn-media {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(99, 102, 241, 0.10);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  color: #A5B4FC;
-  cursor: pointer;
-  transition: background 150ms, border-color 150ms;
-  align-self: flex-start;
-}
-.btn-media:hover {
-  background: rgba(99, 102, 241, 0.18);
-  border-color: rgba(167, 139, 250, 0.40);
-}
-
-/* ─── Footer ─────────────────────────────────────────── */
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: 'Inter', sans-serif;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-}
-.btn-cancel:hover:not([disabled]) {
-  color: rgba(165, 180, 252, 0.90);
-  background: rgba(255, 255, 255, 0.05);
-}
-.btn-cancel[disabled] { opacity: 0.4; cursor: not-allowed; }
-
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-}
-.btn-submit:hover:not([disabled]) {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
-}
-
-/* ─── Media explorer dialog ──────────────────────────── */
-.media-explorer-card {
-  width: 90rem;
-  max-width: 80vw;
-}
-
-/* ─── Input overrides ────────────────────────────────── */
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.20);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
-  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
-  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
-}
-
-.dialog-error {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  margin: 0 20px 4px;
-  padding: 8px 12px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px dashed var(--sd-gold-line);
   border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
+  background: rgba(4, 8, 15, 0.45);
+  color: var(--sd-gold);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
 }
-
-.form-note {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #A5B4FC;
-}
+.sf-drop:hover { background: rgba(253, 200, 0, 0.06); border-color: var(--sd-gold); }
+.sf-drop:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
+.sf-drop-label { font-family: var(--sd-display); font-size: 1.05rem; }
+.sf-preview { width: 100%; height: 100%; object-fit: cover; }
+.sf-image-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -8px; }
+.sf-remove { color: #FCA5A5 !important; font-family: inherit !important; font-size: 0.75rem; }
 </style>

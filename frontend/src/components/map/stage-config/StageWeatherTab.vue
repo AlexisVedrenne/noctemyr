@@ -86,9 +86,8 @@ const weatherTypeOptions = computed(() => [
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  color: rgba(165, 180, 252, 0.30);
-  font-size: 14px;
-  font-family: 'Inter', sans-serif;
+  color: var(--sd-ink-muted);
+  font-size: 0.875rem;
   text-align: center;
 }
 </style>

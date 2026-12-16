@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
-import dialog from 'src/plugin/dialog';
+import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import type { StageConfigForm } from './stageConfigForm';
 import StageColorField from './StageColorField.vue';
 
@@ -64,16 +64,18 @@ const { t } = useI18n();
 const $t = t;
 const mapStore = MapStore();
 
-function onResetFog() {
-  dialog.showDialog(
-    t('map.stageConfig.resetTitle'),
-    t('map.stageConfig.resetMsg', { name: form.value.name }),
-    t('map.stageConfig.resetConfirm'),
-    async () => {
-      await mapStore.resetExploration(form.value.id);
-    },
-    t('map.stageConfig.resetHeader'),
-  );
+const { confirm } = useSeuilConfirm();
+
+/** The level's explored areas are forgotten for everyone (asked first). */
+async function onResetFog() {
+  const ok = await confirm({
+    title: t('map.stageConfig.resetTitle'),
+    message: t('map.stageConfig.resetMsg', { name: form.value.name }),
+    confirmLabel: t('map.stageConfig.resetConfirm'),
+    icon: 'mdi-weather-fog',
+    danger: true,
+  });
+  if (ok) await mapStore.resetExploration(form.value.id);
 }
 </script>
 
@@ -86,21 +88,18 @@ function onResetFog() {
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  background: rgba(239, 68, 68, 0.06);
-  border: 1px solid rgba(239, 68, 68, 0.18);
-  border-radius: 10px;
+  background: rgba(127, 29, 29, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 8px;
 }
 .danger-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: #F87171;
-  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  color: #FCA5A5;
 }
 .btn-danger {
-  background: rgba(239, 68, 68, 0.12) !important;
-  border: 1px solid rgba(239, 68, 68, 0.30) !important;
-  color: #F87171 !important;
-  border-radius: 8px !important;
-  &:hover:not([disabled]) { background: rgba(239, 68, 68, 0.22) !important; border-color: rgba(239, 68, 68, 0.50) !important; }
+  border: 1px solid rgba(248, 113, 113, 0.45) !important;
+  color: #FCA5A5 !important;
+  border-radius: 4px !important;
+  &:hover:not([disabled]) { background: rgba(185, 28, 28, 0.3) !important; }
 }
 </style>

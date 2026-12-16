@@ -73,18 +73,18 @@ const { t: $t } = useI18n();
 @use './stage-form';
 
 .media-thumb {
-  border-radius: 12px;
-  border: 1px solid rgba(167, 139, 250, 0.20);
+  border-radius: 8px;
+  border: 1px solid var(--sd-line-soft);
   flex-shrink: 0;
 }
 .media-empty {
   width: 9rem;
   height: 9rem;
-  border-radius: 12px;
-  border: 1px dashed rgba(167, 139, 250, 0.22);
+  border-radius: 8px;
+  border: 1px dashed var(--sd-gold-line);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(165, 180, 252, 0.25);
+  color: var(--sd-ink-muted);
 }
 </style>

@@ -1,142 +1,105 @@
 <template>
   <q-dialog ref="dialogRef" persistent @hide="onDialogHide">
-    <div class="export-dialog">
-      <div class="header-bar" />
+    <div class="seuil-dialog map-export" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="$t('map.exportDialog.title')"
+        :subtitle="campaign.currentCampaign?.name ?? null"
+        icon="mdi-swap-vertical"
+        :title-id="titleId"
+        @close="close"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-map-outline" size="16px" />
-        </div>
-        <div class="header-info">
-          <div class="header-title">{{ $t('map.exportDialog.title') }}</div>
-          <div class="header-subtitle">{{ campaign.currentCampaign?.name }}</div>
-        </div>
-        <q-btn flat round dense icon="mdi-close" color="purple-3" size="sm" class="close-btn" :aria-label="$t('common.close')" @click="close" />
-      </div>
+      <q-tabs v-model="tab" dense align="left" no-caps class="me-tabs" @update:model-value="error = ''">
+        <q-tab name="export" icon="mdi-export" :label="$t('map.exportDialog.tabExport')" />
+        <q-tab name="import" icon="mdi-import" :label="$t('map.exportDialog.tabImport')" />
+      </q-tabs>
 
-      <div class="dialog-tabs">
-        <q-tabs v-model="tab" dense @update:model-value="error = ''" align="left" active-color="primary" indicator-color="primary" no-caps>
-          <q-tab name="export" icon="mdi-export" :label="$t('map.exportDialog.tabExport')" />
-          <q-tab name="import" icon="mdi-import" :label="$t('map.exportDialog.tabImport')" />
-        </q-tabs>
-      </div>
-
-      <div class="dialog-body">
-        <q-tab-panels v-model="tab" animated>
-
-          <!-- ── Export ── -->
-          <q-tab-panel name="export">
-            <div class="section-hint">
-              {{ $t('map.exportDialog.exportHint') }}
-            </div>
-
-            <div class="map-list">
-              <label
-                v-for="m in mapStore.maps"
-                :key="m.id"
-                class="map-row"
-                :class="{ 'map-row--selected': selectedMapIds.includes(m.id) }"
-              >
-                <q-checkbox
-                  :model-value="selectedMapIds.includes(m.id)"
-                  color="primary"
-                  dark
-                  dense
-                  @update:model-value="toggleMap(m.id)"
-                />
-                <div class="map-thumb-small">
-                  <q-img
-                    v-if="m.stages?.[0]?.mediaFileId"
-                    :src="mediaUrl(m.stages[0].mediaFileId, true)"
-                    ratio="1"
-                    class="thumb-img"
-                  />
-                  <q-icon v-else name="mdi-map" size="14px" class="thumb-icon" />
-                </div>
-                <div class="map-name">{{ m.name }}</div>
-                <div class="map-stages">{{ $t('map.exportDialog.stageCount', m.stages?.length ?? 0) }}</div>
+      <!-- Export: the chosen maps, with their levels, walls, lights, portals and images, in a .zip -->
+      <template v-if="tab === 'export'">
+        <div class="seuil-dialog-body">
+          <p class="seuil-dialog-hint">{{ $t('map.exportDialog.exportHint') }}</p>
+          <div class="me-select">
+            <button type="button" class="me-link" @click="selectAll">{{ $t('map.exportDialog.selectAll') }}</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="me-link" @click="selectNone">{{ $t('map.exportDialog.selectNone') }}</button>
+            <span class="me-count">{{ selectedMapIds.length }} / {{ mapStore.maps.length }}</span>
+          </div>
+          <ul class="me-list">
+            <li v-for="m in mapStore.maps" :key="m.id">
+              <label class="me-row" :class="{ 'me-row--on': selectedMapIds.includes(m.id) }">
+                <q-checkbox dense :model-value="selectedMapIds.includes(m.id)" :aria-label="m.name" @update:model-value="toggleMap(m.id)" />
+                <span class="me-thumb">
+                  <img v-if="m.stages?.[0]?.mediaFileId" :src="mediaUrl(m.stages[0].mediaFileId, true)" alt="" />
+                  <q-icon v-else name="mdi-map-outline" size="16px" />
+                </span>
+                <span class="me-name">{{ m.name }}</span>
+                <span class="me-meta">{{ $t('map.exportDialog.stageCount', m.stages?.length ?? 0) }}</span>
               </label>
+            </li>
+            <li v-if="!mapStore.maps.length" class="me-empty">{{ $t('map.exportDialog.noMaps') }}</li>
+          </ul>
+          <div v-if="error" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="16px" />
+            <span>{{ error }}</span>
+          </div>
+        </div>
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('map.exportDialog.cancel')" @click="onDialogCancel" />
+          <q-btn
+            unelevated no-caps class="seuil-dialog-ok" icon="mdi-download"
+            :label="$t('map.exportDialog.tabExport')"
+            :disable="selectedMapIds.length === 0 || exportLoading" :loading="exportLoading"
+            @click="doExport"
+          />
+        </div>
+      </template>
 
-              <div v-if="!mapStore.maps.length" class="empty-hint">{{ $t('map.exportDialog.noMaps') }}</div>
+      <!-- Import: a .zip exported from Noctaris, recreated in this campaign -->
+      <template v-else>
+        <div class="seuil-dialog-body">
+          <p class="seuil-dialog-hint" v-html="$t('map.exportDialog.importHint')" />
+          <button
+            type="button"
+            class="me-drop"
+            :class="{ 'me-drop--over': dragOver, 'me-drop--file': importFile }"
+            @dragenter.prevent="dragOver = true"
+            @dragleave="dragOver = false"
+            @dragover.prevent
+            @drop.prevent="onDrop"
+            @click="fileInput?.click()"
+          >
+            <q-icon :name="importFile ? 'mdi-zip-box-outline' : 'mdi-file-import-outline'" size="32px" />
+            <span class="me-drop-label">{{ importFile ? importFile.name : $t('map.exportDialog.dropLabel') }}</span>
+          </button>
+          <input ref="fileInput" type="file" accept=".zip" class="me-hidden" @change="onFileChange" />
+
+          <section v-if="importResult" class="seuil-dialog-section me-result" role="status">
+            <div><q-icon name="mdi-map-outline" size="16px" /> {{ $t('map.exportDialog.resultMaps', importResult.mapsImported) }}</div>
+            <div><q-icon name="mdi-layers-outline" size="16px" /> {{ $t('map.exportDialog.resultStages', importResult.stagesImported) }}</div>
+            <div><q-icon name="mdi-wall" size="16px" /> {{ $t('map.exportDialog.resultWalls', importResult.wallsImported) }}</div>
+            <div><q-icon name="mdi-lightbulb-outline" size="16px" /> {{ $t('map.exportDialog.resultLights', importResult.lightsImported) }}</div>
+            <div><q-icon name="mdi-image-outline" size="16px" /> {{ $t('map.exportDialog.resultMedia', importResult.mediaFilesImported) }}</div>
+            <div v-for="w in importResult.warnings" :key="w" class="me-warning">
+              <q-icon name="mdi-alert-outline" size="16px" /> {{ w }}
             </div>
+          </section>
 
-            <div class="select-row">
-              <button class="link-btn" @click="selectAll">{{ $t('map.exportDialog.selectAll') }}</button>
-              <span class="sep">·</span>
-              <button class="link-btn" @click="selectNone">{{ $t('map.exportDialog.selectNone') }}</button>
-              <span class="count">{{ selectedMapIds.length }} / {{ mapStore.maps.length }}</span>
-            </div>
-
-            <div v-if="error" class="dialog-error" role="alert">
-              <q-icon name="mdi-alert-circle-outline" size="16px" />
-              <span>{{ error }}</span>
-            </div>
-
-            <div class="actions">
-              <button class="btn-cancel" @click="onDialogCancel">{{ $t('map.exportDialog.cancel') }}</button>
-              <button
-                class="btn-submit"
-                :disabled="selectedMapIds.length === 0 || exportLoading"
-                @click="doExport"
-              >
-                <q-spinner v-if="exportLoading" size="14px" />
-                <q-icon v-else name="mdi-download" size="16px" />
-                {{ $t('map.exportDialog.tabExport') }}
-              </button>
-            </div>
-          </q-tab-panel>
-
-          <!-- ── Import ── -->
-          <q-tab-panel name="import">
-            <div class="section-hint" v-html="$t('map.exportDialog.importHint')" />
-
-            <div class="dropzone" :class="{ 'dropzone--over': dragOver }"
-              @dragenter.prevent="dragOver = true"
-              @dragleave="dragOver = false"
-              @dragover.prevent
-              @drop.prevent="onDrop"
-              @click="fileInput?.click()"
-            >
-              <q-icon name="mdi-file-import-outline" size="32px" class="drop-icon" />
-              <div class="drop-label">{{ $t('map.exportDialog.dropLabel') }}</div>
-              <div v-if="importFile" class="drop-file">{{ importFile.name }}</div>
-            </div>
-            <input ref="fileInput" type="file" accept=".zip" class="hidden-input" @change="onFileChange" />
-
-            <!-- Result -->
-            <div v-if="importResult" class="import-result">
-              <div class="result-row"><q-icon name="mdi-map-outline" size="14px" /> {{ $t('map.exportDialog.resultMaps', importResult.mapsImported) }}</div>
-              <div class="result-row"><q-icon name="mdi-layers-outline" size="14px" /> {{ $t('map.exportDialog.resultStages', importResult.stagesImported) }}</div>
-              <div class="result-row"><q-icon name="mdi-wall" size="14px" /> {{ $t('map.exportDialog.resultWalls', importResult.wallsImported) }}</div>
-              <div class="result-row"><q-icon name="mdi-lightbulb-outline" size="14px" /> {{ $t('map.exportDialog.resultLights', importResult.lightsImported) }}</div>
-              <div class="result-row"><q-icon name="mdi-image-outline" size="14px" /> {{ $t('map.exportDialog.resultMedia', importResult.mediaFilesImported) }}</div>
-              <div v-for="w in importResult.warnings" :key="w" class="result-warning">
-                <q-icon name="mdi-alert-outline" size="13px" /> {{ w }}
-              </div>
-            </div>
-
-            <div v-if="error" class="dialog-error" role="alert">
-              <q-icon name="mdi-alert-circle-outline" size="16px" />
-              <span>{{ error }}</span>
-            </div>
-
-            <div class="actions">
-              <button class="btn-cancel" @click="close">{{ importResult ? $t('map.exportDialog.close') : $t('map.exportDialog.cancel') }}</button>
-              <button
-                v-if="!importResult"
-                class="btn-submit"
-                :disabled="!importFile || importLoading"
-                @click="doImport"
-              >
-                <q-spinner v-if="importLoading" size="14px" />
-                <q-icon v-else name="mdi-upload" size="16px" />
-                {{ $t('map.exportDialog.tabImport') }}
-              </button>
-            </div>
-          </q-tab-panel>
-
-        </q-tab-panels>
-      </div>
+          <div v-if="error" class="dialog-error" role="alert">
+            <q-icon name="mdi-alert-circle-outline" size="16px" />
+            <span>{{ error }}</span>
+          </div>
+        </div>
+        <div class="seuil-dialog-foot">
+          <q-btn flat no-caps class="seuil-dialog-cancel" :label="importResult ? $t('map.exportDialog.close') : $t('map.exportDialog.cancel')" @click="close" />
+          <q-btn
+            v-if="!importResult"
+            unelevated no-caps class="seuil-dialog-ok" icon="mdi-upload"
+            :label="$t('map.exportDialog.tabImport')"
+            :disable="!importFile || importLoading" :loading="importLoading"
+            @click="doImport"
+          />
+        </div>
+      </template>
     </div>
   </q-dialog>
 </template>
@@ -151,6 +114,7 @@ import { exportMaps, importMaps, mapExportErrorMessage } from 'src/api/mapExport
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogOK, onDialogCancel } = useDialogPluginComponent();
@@ -159,6 +123,7 @@ const { t } = useI18n();
 const mapStore = MapStore();
 const campaign = CampaignStore();
 
+const titleId = `map-export-${Math.random().toString(36).slice(2, 8)}`;
 const tab = ref<'export' | 'import'>('export');
 const error = ref('');
 
@@ -236,230 +201,46 @@ async function doImport() {
 </script>
 
 <style scoped>
-.dialog-error {
+.map-export { width: 520px; }
+.me-tabs { padding: 0 12px; flex-shrink: 0; }
+.me-select { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--sd-ink-muted); }
+.me-link { padding: 0; border: 0; background: none; color: var(--sd-gold); font: inherit; cursor: pointer; }
+.me-link:hover { text-decoration: underline; }
+.me-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.me-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; margin: 0; padding: 6px 0 0; list-style: none; border-top: 1px solid var(--sd-line-soft); }
+.me-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 4px; cursor: pointer; transition: background 0.12s; }
+.me-row:hover { background: rgba(16, 33, 74, 0.7); }
+.me-row--on { background: rgba(253, 200, 0, 0.06); }
+.me-thumb { width: 48px; height: 30px; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--sd-line-soft); border-radius: 4px; background: #04080F; color: var(--sd-ink-muted); }
+.me-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.me-name { flex: 1; min-width: 0; color: var(--sd-ink); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-meta { flex-shrink: 0; font-size: 0.75rem; color: var(--sd-ink-muted); }
+.me-empty { padding: 16px 8px; text-align: center; font-size: 0.8125rem; color: var(--sd-ink-muted); }
+.me-drop {
+  width: 100%;
+  min-height: 140px;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin: 12px 0 0;
-  padding: 8px 12px;
+  padding: 16px;
+  border: 1px dashed var(--sd-gold-line);
   border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-}
-
-.export-dialog {
-  position: relative;
-  width: 520px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
-
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-.header-icon {
-  width: 30px; height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex; align-items: center; justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-.header-title {
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-  flex: 1;
-}
-.close-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-}
-.header-subtitle { font-size: 11px; color: rgba(165, 180, 252, 0.55); margin-top: 1px; }
-
-.dialog-tabs {
-  border-bottom: 1px solid rgba(99, 102, 241, 0.18);
-  padding: 0 16px;
-  flex-shrink: 0;
-  background: rgba(99, 102, 241, 0.04);
-
-  :deep(.q-tab) { color: rgba(165, 180, 252, 0.55); font-size: 13px; min-height: 40px; }
-  :deep(.q-tab--active) { color: #A78BFA; }
-  :deep(.q-tabs__content) { gap: 4px; }
-}
-
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  max-height: 480px;
-}
-
-:deep(.q-tab-panel) {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.section-hint {
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.55);
-  line-height: 1.5;
-}
-
-/* Map list */
-.map-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.map-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  background: rgba(4, 8, 15, 0.45);
+  color: var(--sd-gold);
+  font: inherit;
   cursor: pointer;
-  transition: background 120ms;
-  border: 1px solid transparent;
+  transition: background 0.12s, border-color 0.12s;
 }
-.map-row:hover { background: rgba(255,255,255,0.04); }
-.map-row--selected { border-color: rgba(99,102,241,0.35); background: rgba(99,102,241,0.07); }
-
-.map-thumb-small {
-  width: 24px; height: 24px;
-  border-radius: 4px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: rgba(255,255,255,0.06);
-  display: flex; align-items: center; justify-content: center;
-}
-.thumb-img { width: 100%; height: 100%; object-fit: cover; }
-.thumb-icon { color: rgba(165, 180, 252, 0.4); }
-
-.map-name { flex: 1; font-size: 13px; color: #EEF2FF; }
-.map-stages { font-size: 11px; color: rgba(165,180,252,0.45); flex-shrink: 0; }
-
-.empty-hint { font-size: 12px; color: rgba(165,180,252,0.4); text-align: center; padding: 12px 0; }
-
-.select-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-.link-btn {
-  background: none; border: none; cursor: pointer;
-  color: rgba(139, 92, 246, 0.75); font-size: 12px;
-  padding: 0; transition: color 120ms;
-}
-.link-btn:hover { color: #A78BFA; }
-.sep { color: rgba(165,180,252,0.3); }
-.count { margin-left: auto; color: rgba(165,180,252,0.45); }
-
-/* Dropzone */
-.dropzone {
-  border: 2px dashed rgba(99,102,241,0.3);
-  border-radius: 10px;
-  padding: 28px 20px;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 150ms, background 150ms;
-}
-.dropzone:hover, .dropzone--over {
-  border-color: rgba(99,102,241,0.65);
-  background: rgba(99,102,241,0.06);
-}
-.drop-icon { color: rgba(139,92,246,0.5); margin-bottom: 8px; }
-.drop-label { font-size: 13px; color: rgba(165,180,252,0.6); }
-.drop-file { font-size: 12px; color: #A78BFA; margin-top: 6px; font-weight: 500; }
-.hidden-input { display: none; }
-
-/* Import result */
-.import-result {
-  background: rgba(16,185,129,0.07);
-  border: 1px solid rgba(16,185,129,0.2);
-  border-radius: 8px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.result-row {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; color: rgba(165,180,252,0.75);
-}
-.result-warning {
-  display: flex; align-items: flex-start; gap: 6px;
-  font-size: 11px; color: #fbbf24; margin-top: 4px;
-}
-
-/* Actions */
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-}
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-}
-.btn-cancel:hover { color: rgba(165, 180, 252, 0.90); background: rgba(255,255,255,0.05); }
-.btn-submit {
-  display: flex; align-items: center; gap: 6px;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  border: none;
-  border-radius: 8px !important;
-  padding: 6px 20px !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-  transition: box-shadow 150ms, transform 150ms;
-}
-.btn-submit:not(:disabled):hover {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
-}
-.btn-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+.me-drop:hover, .me-drop--over { background: rgba(253, 200, 0, 0.06); border-color: var(--sd-gold); }
+.me-drop:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
+.me-drop-label { font-size: 0.875rem; color: var(--sd-ink); overflow-wrap: anywhere; }
+.me-drop--file .me-drop-label { font-family: var(--sd-display); font-size: 1.05rem; }
+.me-hidden { display: none; }
+.me-result { display: flex; flex-direction: column; gap: 6px; font-size: 0.8125rem; color: var(--sd-ink); }
+.me-result .q-icon { color: var(--sd-gold); }
+.me-warning { color: #FBBF24; }
+.me-warning .q-icon { color: #FBBF24; }
+:deep(code) { padding: 0 4px; border-radius: 3px; background: rgba(4, 8, 15, 0.6); color: var(--sd-gold); }
 </style>

@@ -397,6 +397,9 @@ html.reduce-motion body.seuil *::after {
 .seuil-dialog > * { position: relative; z-index: 1; }
 .seuil-dialog--wide { width: 720px; }
 .seuil-dialog--narrow { width: 440px; }
+/* Quasar caps a dialog at 560 px (q-dialog__inner--minimized > div): a wide window keeps its 720 px
+   (smaller screen: the whole width, minus a margin). */
+.q-dialog__inner--minimized > .seuil-dialog--wide { max-width: calc(100vw - 32px); }
 
 .seuil-dialog-head {
   display: flex; align-items: flex-start; gap: 12px;

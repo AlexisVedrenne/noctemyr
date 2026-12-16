@@ -88,7 +88,7 @@
             <q-list dense style="min-width: 260px">
               <q-item-label header>{{ $t('game.scene.levelSelect') }}</q-item-label>
               <q-item
-                v-for="s in mapStore.sortedStages"
+                v-for="s in levelsTopDown"
                 :key="s.id"
                 v-close-popup
                 clickable
@@ -273,6 +273,8 @@ const activatedStage = computed(() => {
   return null;
 });
 const playersHere = computed(() => activatedStage.value?.stage.id === mapStore.currentStage?.id);
+// Levels like a building's floors: the highest on top (same order as the Maps panel).
+const levelsTopDown = computed(() => [...mapStore.sortedStages].reverse());
 const playersStageLabel = computed(() => {
   const a = activatedStage.value;
   if (!a || playersHere.value) return '';
