@@ -257,6 +257,47 @@ html.reduce-motion .chat-toasts-container * {
 /* Qui parle : anneau fixe au lieu de pulser */
 html.reduce-motion .seuil-game .sg-hud .member-ring { animation: none !important; opacity: 0.8; transform: none; }
 
+/* Buttons set on the map (doors, windows, portals, lights, spawn point): an opaque night disc
+   with a coloured rim and a dark halo, readable on any map image. Colour = --mb-c (default gold). */
+.seuil-game .sg-mapbtn {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #04080F;
+  border: 2px solid var(--mb-c, var(--gold));
+  color: var(--mb-c, var(--gold));
+  box-shadow: 0 0 0 2px rgba(4, 8, 15, 0.55), 0 3px 10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform var(--sg-quick) var(--sg-ease), opacity var(--sg-quick) var(--sg-ease);
+}
+.seuil-game .sg-mapbtn:hover,
+.seuil-game .sg-mapbtn:focus-visible { transform: translate(-50%, -50%) scale(1.12); }
+.seuil-game .sg-mapbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.seuil-game .sg-mapbtn--square { border-radius: 7px; }
+.seuil-game .sg-mapbtn--dashed { border-style: dashed; }
+.seuil-game .sg-mapbtn--muted { opacity: 0.6; }
+.seuil-game .sg-mapbtn--muted:hover { opacity: 0.9; }
+/* Small mark in the corner (lock, ...) */
+.seuil-game .sg-mapbtn-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #04080F;
+  border: 1.5px solid var(--mb-c, var(--gold));
+  color: var(--mb-c, var(--gold));
+}
+html.reduce-motion .seuil-game .sg-mapbtn { transition: none; }
+
 /* Wide windows of the game (character settings, token stamp): Quasar caps a dialog at 560 px.
    (.seuil-dialog--wide never got wider than that either.) */
 .q-dialog__inner--minimized > .char-config,

@@ -62,6 +62,7 @@
           :stageId="stageId"
           :isMJ="isMJ"
           @startPlacingPin="emit('startPlacingPin')"
+          @focusPoint="(x: number, y: number) => emit('focusPoint', x, y)"
         />
         <GameJournalPanel v-else-if="shown === 'journal'" :isMJ="isMJ" />
         <GameCombatPanel v-else-if="shown === 'combat'" :isMJ="isMJ" :stageId="stageId || null" @focus="emit('focus', $event)" />
@@ -111,6 +112,7 @@ const emit = defineEmits<{
   startSpawning: [templateId: string];
   /** Centre the map on a token (combat panel). */
   focus: [tokenId: string];
+  focusPoint: [x: number, y: number];
 }>();
 
 const { t } = useI18n();

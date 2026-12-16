@@ -2,10 +2,10 @@
   <div
     v-for="light in lights"
     :key="'light-' + light.id"
-    class="light-marker"
+    class="sg-mapbtn light-marker"
     :class="{
       'light-marker--inactive': !light.isActive,
-      'light-marker--editing': placingLight,
+      'sg-mapbtn--dashed': placingLight,
       'light-marker--dragging': draggingLight?.id === light.id,
     }"
     :style="{
@@ -21,8 +21,8 @@
     @keydown.enter.prevent="emit('edit', light)"
     @contextmenu.stop.prevent="onLightRightClick(light)"
   >
-    <q-icon name="mdi-lightbulb" size="16px" />
-    <q-tooltip :delay="300">{{ markerLabel(light) }}<br>{{ t('game.lightMarker.hint') }}</q-tooltip>
+    <q-icon :name="light.isActive ? 'mdi-lightbulb-on' : 'mdi-lightbulb-off-outline'" size="16px" />
+    <q-tooltip class="sg-pop" :delay="300">{{ markerLabel(light) }}<br>{{ t('game.lightMarker.hint') }}</q-tooltip>
   </div>
 </template>
 
@@ -121,34 +121,15 @@ function onLightPointerDown(e: PointerEvent, light: LightSourceDto) {
 </script>
 
 <style scoped lang="scss">
+/* Look: .sg-mapbtn (seuil-game.css), rim in the lamp's colour; off = grey and faded. */
 .light-marker {
-  position: absolute;
-  transform: translate(-50%, -50%);
+  --mb-c: var(--light-color, #ffc864);
   z-index: 25;
-  cursor: pointer;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1.5px solid var(--light-color, #ffc864);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--light-color, #ffc864);
-  transition: background 0.15s, transform 0.15s;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.75);
-    transform: translate(-50%, -50%) scale(1.15);
-  }
 
   &.light-marker--inactive {
-    opacity: 0.4;
-    filter: grayscale(0.6);
-  }
-
-  &.light-marker--editing {
-    border-style: dashed;
+    --mb-c: #9AA3B5;
+    opacity: 0.6;
+    &:hover { opacity: 0.9; }
   }
 
   &.light-marker--dragging {

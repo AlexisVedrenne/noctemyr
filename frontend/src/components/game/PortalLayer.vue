@@ -2,7 +2,7 @@
   <!-- Portals -->
   <template v-for="portal in portals" :key="portal.id">
     <div
-      class="stage-portal"
+      class="sg-mapbtn sg-mapbtn--square stage-portal"
       :class="{
         'stage-portal--editable': isMJ && isPreparation,
         'stage-portal--dragging': draggingPortalId === portal.id,
@@ -19,50 +19,43 @@
       @pointerdown.stop="isMJ && isPreparation ? emit('portalPointerDown', $event, portal) : undefined"
       @contextmenu.stop.prevent="isMJ ? emit('editPortal', portal) : undefined"
     >
-      <q-icon :name="portal.icon || 'mdi-elevator'" size="20px" color="white" />
-      <q-btn
+      <q-icon :name="portal.icon || 'mdi-elevator'" size="17px" />
+      <button
         v-if="isMJ && isPreparation"
-        class="portal-delete-btn"
-        flat round dense size="xs"
-        icon="delete" color="negative"
+        type="button"
+        class="portal-delete"
         :aria-label="$t('game.portal.deleteBtn')"
+        @pointerdown.stop
         @click.stop="emit('deletePortal', portal)"
-      />
-      <q-tooltip>{{ portalName(portal) }}<br>{{ isMJ ? $t('game.portal.gmHint') : $t('game.portal.tooltipUse') }}</q-tooltip>
+      >
+        <q-icon name="mdi-close" size="12px" />
+      </button>
+      <q-tooltip class="sg-pop">{{ portalName(portal) }}<br>{{ isMJ ? $t('game.portal.gmHint') : $t('game.portal.tooltipUse') }}</q-tooltip>
     </div>
   </template>
 
-  <!-- Portal placement overlay -->
-  <div v-if="addingPortal && isMJ" class="spawn-overlay" @click="emit('portalPlacementClick', $event)">
-    <q-icon name="mdi-door-open" size="48px" color="cyan-4" class="q-mb-sm" />
-    <div class="text-body2 text-cream">{{ $t('game.portal.placementText') }}</div>
-    <q-btn flat dense :label="$t('common.cancel')" color="grey-5" class="q-mt-sm" @click.stop="emit('cancelAddPortal')" />
-  </div>
+  <!-- Placing a portal: the whole map takes the click (the notice is in the top column of the page) -->
+  <div v-if="addingPortal && isMJ" class="portal-placing" @click="emit('portalPlacementClick', $event)" />
 
-  <!-- Portal creation dialog -->
-  <q-dialog :model-value="portalDialog" @update:model-value="emit('update:portalDialog', $event)" persistent>
-    <div class="portal-dialog">
-      <div class="header-bar" />
+  <!-- Portal creation / edition -->
+  <q-dialog :model-value="portalDialog" persistent @update:model-value="emit('update:portalDialog', $event)">
+    <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="editingPortal ? $t('game.portal.titleEdit') : $t('game.portal.titleCreate')"
+        :subtitle="$t('game.portal.subtitle')"
+        icon="mdi-stairs"
+        :title-id="titleId"
+        @close="emit('cancelPortalDialog')"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-door-open" size="16px" />
-        </div>
-        <div class="header-title">{{ editingPortal ? $t('game.portal.titleEdit') : $t('game.portal.titleCreate') }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="emit('cancelPortalDialog')" />
-      </div>
-
-      <div class="dialog-body">
+      <div class="seuil-dialog-body">
         <q-input
           :model-value="portalForm.label"
           :label="$t('game.portal.labelInput')"
-          outlined dense dark color="primary"
-          class="dialog-input"
-          @update:model-value="emit('update:portalForm', { ...portalForm, label: String($event) })"
+          outlined dense stack-label autofocus
+          @update:model-value="emit('update:portalForm', { ...portalForm, label: String($event ?? '') })"
         >
-          <template #prepend>
-            <q-icon name="mdi-tag-outline" color="primary" size="18px" />
-          </template>
+          <template #prepend><q-icon name="mdi-tag-outline" size="18px" /></template>
         </q-input>
 
         <q-select
@@ -72,13 +65,12 @@
           option-label="label"
           emit-value map-options
           :label="$t('game.portal.targetStageLabel')"
-          outlined dense dark color="primary"
-          class="dialog-input"
+          :hint="portalTargetOptions.length === 0 ? $t('game.portal.noTarget') : undefined"
+          outlined dense stack-label
+          popup-content-class="sg-pop"
           @update:model-value="emit('update:portalForm', { ...portalForm, targetStageId: String($event), returnPortalId: '' })"
         >
-          <template #prepend>
-            <q-icon name="mdi-layers-outline" color="primary" size="18px" />
-          </template>
+          <template #prepend><q-icon name="mdi-layers-outline" size="18px" /></template>
         </q-select>
 
         <q-select
@@ -89,46 +81,42 @@
           emit-value map-options clearable
           :label="$t('game.portal.returnPortalLabel')"
           :hint="$t('game.portal.returnPortalHint')"
-          outlined dense dark color="primary"
-          class="dialog-input"
+          outlined dense stack-label
+          popup-content-class="sg-pop"
           :disable="!portalForm.targetStageId || portalReturnOptions.length === 0"
           @update:model-value="emit('update:portalForm', { ...portalForm, returnPortalId: String($event ?? '') })"
         >
-          <template #prepend>
-            <q-icon name="mdi-arrow-u-left-top" color="primary" size="18px" />
-          </template>
+          <template #prepend><q-icon name="mdi-arrow-u-left-top" size="18px" /></template>
         </q-select>
 
-        <q-select
-          :model-value="portalForm.icon"
-          :options="portalIconOptions"
-          option-value="value"
-          option-label="label"
-          emit-value map-options
-          :label="$t('game.portal.iconLabel')"
-          outlined dense dark color="primary"
-          class="dialog-input"
-          @update:model-value="emit('update:portalForm', { ...portalForm, icon: String($event) })"
-        >
-          <template #prepend>
-            <q-icon name="mdi-emoticon-outline" color="primary" size="18px" />
-          </template>
-          <template #option="scope">
-            <q-item v-bind="scope.itemProps">
-              <q-item-section avatar><q-icon :name="scope.opt.value" /></q-item-section>
-              <q-item-section>{{ scope.opt.label }}</q-item-section>
-            </q-item>
-          </template>
-        </q-select>
+        <div>
+          <p class="portal-field-label">{{ $t('game.portal.iconLabel') }}</p>
+          <div class="portal-icons" role="radiogroup" :aria-label="$t('game.portal.iconLabel')">
+            <button
+              v-for="opt in portalIconOptions"
+              :key="opt.value"
+              type="button"
+              role="radio"
+              class="portal-icon"
+              :class="{ 'portal-icon--on': portalForm.icon === opt.value }"
+              :aria-checked="portalForm.icon === opt.value"
+              :aria-label="iconLabel(opt)"
+              @click="emit('update:portalForm', { ...portalForm, icon: opt.value })"
+            >
+              <q-icon :name="opt.value" size="20px" />
+              <q-tooltip class="sg-pop" :delay="300">{{ iconLabel(opt) }}</q-tooltip>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="dialog-footer">
-        <button class="btn-cancel" @click="emit('cancelPortalDialog')">{{ $t('common.cancel') }}</button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" @click="emit('cancelPortalDialog')" />
         <q-btn
+          unelevated no-caps
+          class="seuil-dialog-ok"
           :label="editingPortal ? $t('game.portal.editBtn') : $t('game.portal.createBtn')"
           :icon="editingPortal ? 'mdi-content-save-outline' : 'mdi-plus'"
-          no-caps
-          class="btn-submit"
           :disable="!portalForm.targetStageId || !portalForm.label"
           @click="emit('confirmCreatePortal')"
         />
@@ -138,12 +126,15 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
 import { MapStore } from 'src/stores/map';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 const { t } = useI18n();
 const map = MapStore();
+const titleId = `portal-${Math.random().toString(36).slice(2, 8)}`;
 
 /** "Portal “Stairs” to Dungeon › Cave": what it is called and where it leads. */
 function portalName(portal: StagePortalDto): string {
@@ -158,7 +149,12 @@ function portalName(portal: StagePortalDto): string {
   return t('game.portal.named', { name: portal.label || t('game.portal.unnamed'), target });
 }
 
-defineProps<{
+/** Icon name, translated (game.portal.icons.<mdi name>). */
+function iconLabel(opt: { value: string }): string {
+  return t(`game.portal.icons.${opt.value.replace(/^mdi-/, '')}`);
+}
+
+const props = defineProps<{
   portals: StagePortalDto[];
   isMJ: boolean;
   isPreparation: boolean;
@@ -183,6 +179,20 @@ defineProps<{
   portalReturnOptions: { id: string; label: string }[];
   portalIconOptions: { value: string; label: string }[];
 }>();
+
+// The window is `persistent` (Quasar only shakes it on Escape): Escape cancels by hand,
+// unless a list of the window is open (Quasar closes that first).
+function onEscapeKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || document.querySelector('.q-menu')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  emit('cancelPortalDialog');
+}
+watch(() => props.portalDialog, (isOpen) => {
+  if (isOpen) window.addEventListener('keydown', onEscapeKey, true);
+  else window.removeEventListener('keydown', onEscapeKey, true);
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onEscapeKey, true));
 
 type PortalForm = {
   label: string;
@@ -210,182 +220,65 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
-/* ── Dialog ─────────────────────────────────────────────── */
-.portal-dialog {
-  width: 440px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
+/* ── Marker: .sg-mapbtn (seuil-game.css), blue square ─────── */
+.stage-portal {
+  --mb-c: #93B8F5;
+  z-index: 500;
 
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
+  &.stage-portal--editable { cursor: grab; }
+  &.stage-portal--dragging {
+    cursor: grabbing;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
 }
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
-
-.header-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-}
-
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
+/* GM in "prepare": delete, shown on hover / focus */
+.portal-delete {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid #F87171;
+  border-radius: 50%;
+  background: #04080F;
+  color: #F87171;
   cursor: pointer;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-  font-family: 'Inter', sans-serif;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.90);
-    background: rgba(255, 255, 255, 0.05);
-  }
+  opacity: 0;
+  transition: opacity var(--sg-quick) var(--sg-ease);
 }
+.stage-portal:hover .portal-delete,
+.stage-portal:focus-within .portal-delete { opacity: 1; }
+.portal-delete:hover { background: #B91C1C; color: #FFF; }
 
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
-}
-
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.20);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
-  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
-  :deep(.q-field__bottom) { color: rgba(165, 180, 252, 0.40); font-family: 'Inter', sans-serif; font-size: 11px; }
-  :deep(.q-select__dropdown-icon) { color: rgba(165, 180, 252, 0.45); }
-}
-
-/* ── GamePage overlays ───────────────────────────────────── */
-.spawn-overlay {
+/* ── Placing: crosshair over the map ────────────────────── */
+.portal-placing {
   position: absolute;
   inset: 0;
   z-index: 100;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
   cursor: crosshair;
-
-  .text-cream { color: #f0e4d2; }
 }
 
-.stage-portal {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 500;
-  pointer-events: all;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  background: rgba(20, 20, 25, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+/* ── Window ─────────────────────────────────────────────── */
+.portal-field-label { margin: 0 0 6px; font-size: 0.8125rem; color: var(--sd-ink-muted); }
+.portal-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.portal-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--sd-line-soft);
   border-radius: 6px;
-  padding: 6px 8px;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  background: rgba(4, 8, 15, 0.6);
+  color: var(--sd-ink-muted);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
 
-  .portal-delete-btn {
-    opacity: 0;
-    transition: opacity 120ms;
-    position: absolute;
-    top: -8px;
-    right: -8px;
-  }
-
-  &.stage-portal--editable {
-    cursor: grab;
-    &:hover { border-color: rgba(255, 255, 255, 0.4); }
-    &:hover .portal-delete-btn { opacity: 1; }
-  }
-
-  &.stage-portal--dragging {
-    cursor: grabbing;
-    border-color: rgba(255, 255, 255, 0.6);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
-  }
+  &:hover { color: var(--sd-ink); border-color: rgba(253, 200, 0, 0.45); }
+  &.portal-icon--on { color: var(--sd-gold); border-color: var(--sd-gold); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 }
 </style>

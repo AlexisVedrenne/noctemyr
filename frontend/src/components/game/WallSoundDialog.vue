@@ -1,65 +1,79 @@
 <template>
   <q-dialog v-model="open">
-    <div class="wall-sound-dialog">
-      <div class="header-bar" />
+    <div class="seuil-dialog seuil-dialog--narrow" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="isWindow ? t('game.door.sound.titleWindow') : t('game.door.sound.titleDoor')"
+        :subtitle="t('game.door.sound.subtitle')"
+        :icon="isWindow ? 'mdi-window-closed-variant' : 'mdi-door'"
+        :title-id="titleId"
+        @close="open = false"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon :name="wall?.type === 'window' ? 'mdi-window-closed-variant' : 'mdi-door'" size="16px" />
-        </div>
-        <div class="header-title">Son — {{ wall?.type === 'window' ? 'Fenêtre' : 'Porte' }}</div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" @click="open = false" />
-      </div>
-
-      <div class="dialog-body">
-        <div class="preset-grid">
-          <button
-            v-for="preset in SOUND_PRESETS"
-            :key="String(preset.value)"
-            class="preset-btn"
-            :class="{ 'preset-btn--active': (wall?.soundPreset ?? null) === preset.value }"
-            @click="select(preset.value)"
-          >
-            <q-icon
-              :name="preset.value ? 'mdi-volume-high' : 'mdi-volume-off'"
-              size="18px"
-              :class="preset.value ? 'icon--teal' : 'icon--grey'"
-            />
-            <span>{{ preset.label }}</span>
-          </button>
-        </div>
+      <div class="seuil-dialog-body">
+        <ul class="ws-list" role="radiogroup" :aria-label="t('game.door.sound.choose')">
+          <li v-for="preset in presets" :key="String(preset.value)" class="ws-row" :class="{ 'ws-row--on': current === preset.value }">
+            <button
+              type="button"
+              role="radio"
+              class="ws-pick"
+              :aria-checked="current === preset.value"
+              @click="select(preset.value)"
+            >
+              <q-icon :name="current === preset.value ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'" size="18px" class="ws-radio" />
+              <span>{{ preset.label }}</span>
+            </button>
+            <button
+              v-if="preset.value"
+              type="button"
+              class="ws-listen"
+              :aria-label="t('game.door.sound.listen', { name: preset.label })"
+              @click="listen(preset.value)"
+            >
+              <q-icon name="mdi-play" size="16px" />{{ t('game.door.sound.listenShort') }}
+            </button>
+          </li>
+        </ul>
       </div>
     </div>
   </q-dialog>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import { useDoorSound } from 'src/composables/useDoorSound';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
-const props = defineProps<{
-  modelValue: boolean;
-  wall: WallDto | null;
-}>();
+/** Sound of a door / window (GM, "prepare" mode, double-click on its button). */
+const props = defineProps<{ wall: WallDto | null }>();
+const emit = defineEmits<{ updateSound: [wallId: string, preset: string | null] }>();
+const open = defineModel<boolean>({ required: true });
 
-const emit = defineEmits<{
-  'update:modelValue': [val: boolean];
-  updateSound: [wallId: string, preset: string | null];
-}>();
+const { t } = useI18n();
+const { playDoorSound } = useDoorSound();
+const titleId = `ws-${Math.random().toString(36).slice(2, 8)}`;
 
-const open = computed({
-  get: () => props.modelValue,
-  set: (v) => emit('update:modelValue', v),
-});
+const isWindow = computed(() => props.wall?.type === 'window');
+const current = computed(() => props.wall?.soundPreset ?? null);
 
-const SOUND_PRESETS = [
-  { value: null, label: 'Aucun' },
-  { value: 'wood', label: 'Bois' },
-  { value: 'metal', label: 'Métal' },
-  { value: 'stone', label: 'Pierre' },
-  { value: 'magic', label: 'Magique' },
-  { value: 'cell', label: 'Cellule' },
-];
+const presets = computed(() => [
+  { value: null, label: t('game.toolDock.sound.none') },
+  { value: 'wood', label: t('game.toolDock.sound.wood') },
+  { value: 'metal', label: t('game.toolDock.sound.metal') },
+  { value: 'stone', label: t('game.toolDock.sound.stone') },
+  { value: 'magic', label: t('game.toolDock.sound.magic') },
+  { value: 'cell', label: t('game.toolDock.sound.cell') },
+]);
+
+// Listen: opening, then closing a moment later.
+let closeTimer: ReturnType<typeof setTimeout> | null = null;
+function listen(preset: string) {
+  if (closeTimer) clearTimeout(closeTimer);
+  playDoorSound(preset, true);
+  closeTimer = setTimeout(() => { closeTimer = null; playDoorSound(preset, false); }, 1100);
+}
+onBeforeUnmount(() => { if (closeTimer) clearTimeout(closeTimer); });
 
 function select(preset: string | null): void {
   if (!props.wall) return;
@@ -69,82 +83,54 @@ function select(preset: string | null): void {
 </script>
 
 <style scoped lang="scss">
-.wall-sound-dialog {
-  background: #1a1a2e;
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 12px;
-  overflow: hidden;
-  min-width: 260px;
-}
-
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #26a69a, #00bcd4);
-}
-
-.dialog-header {
+.ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px 12px;
-  border-bottom: 1px solid rgba(255,255,255,0.07);
-
-  .header-icon {
-    width: 28px;
-    height: 28px;
-    background: rgba(38, 166, 154, 0.15);
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #26a69a;
-  }
-
-  .header-title {
-    flex: 1;
-    font-size: 13px;
-    font-weight: 600;
-    color: #e0e0e0;
-    letter-spacing: 0.02em;
-  }
-}
-
-.dialog-body {
-  padding: 12px;
-}
-
-.preset-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.preset-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid transparent;
+  gap: 8px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--sd-line-soft);
   border-radius: 6px;
-  color: #b0b0b0;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  background: rgba(4, 8, 15, 0.35);
+  transition: border-color 0.12s;
 
-  &:hover {
-    background: rgba(255,255,255,0.07);
-    color: #e0e0e0;
-  }
-
-  &--active {
-    background: rgba(38, 166, 154, 0.12);
-    border-color: rgba(38, 166, 154, 0.4);
-    color: #26a69a;
-  }
+  &:hover { border-color: rgba(253, 200, 0, 0.35); }
+  &.ws-row--on { border-color: var(--sd-gold); }
 }
+.ws-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-radio { color: var(--sd-ink-muted); }
+.ws-row--on .ws-radio { color: var(--sd-gold); }
+.ws-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 4px;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
 
-.icon--teal { color: #26a69a; }
-.icon--grey { color: #666; }
+  &:hover { color: var(--sd-gold); border-color: var(--sd-gold); }
+}
+.ws-pick:focus-visible,
+.ws-listen:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 </style>

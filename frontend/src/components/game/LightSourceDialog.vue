@@ -1,95 +1,100 @@
 <template>
   <q-dialog v-model="open" persistent>
-    <div class="light-dialog">
-      <div class="header-bar" />
+    <div class="seuil-dialog seuil-dialog--narrow light-dialog" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="isEdit ? $t('game.lightDialog.titleEdit') : $t('game.lightDialog.titleCreate')"
+        :subtitle="$t('game.lightDialog.subtitle')"
+        icon="mdi-lightbulb-on-outline"
+        :title-id="titleId"
+        @close="onCancel"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-lightbulb-on-outline" size="16px" />
+      <div class="seuil-dialog-body">
+        <!-- What it looks like: the lamp's colour, faded when off -->
+        <div class="ld-preview" :class="{ 'ld-preview--off': !form.isActive }" :style="{ '--ld-c': form.colorHex }" aria-hidden="true">
+          <span class="ld-glow" :style="{ opacity: 0.25 + Math.min(form.intensity, 2) * 0.35 }" />
+          <q-icon :name="form.isActive ? 'mdi-lightbulb-on' : 'mdi-lightbulb-off-outline'" size="22px" class="ld-bulb" />
         </div>
-        <div class="header-title">
-          {{ isEdit ? $t('game.lightDialog.titleEdit') : $t('game.lightDialog.titleCreate') }}
-        </div>
-        <q-btn flat round dense icon="mdi-close" color="white" size="sm" :aria-label="$t('common.close')" @click="onCancel" />
-      </div>
 
-      <div class="dialog-body">
         <q-input
           v-model="form.label"
           :label="$t('game.lightDialog.labelInput')"
-          outlined dense dark color="primary"
-          class="dialog-input"
-          clearable
+          outlined dense stack-label clearable autofocus
         >
-          <template #prepend>
-            <q-icon name="mdi-tag-outline" color="primary" size="18px" />
-          </template>
+          <template #prepend><q-icon name="mdi-tag-outline" size="18px" /></template>
         </q-input>
 
-        <div class="color-row">
-          <q-input
-            v-model="form.colorHex"
-            :label="$t('game.lightDialog.colorLabel')"
-            outlined dense dark color="primary"
-            class="dialog-input color-input"
-          >
-            <template #prepend>
-              <div class="color-swatch" :style="{ background: form.colorHex }" />
-            </template>
-          </q-input>
-          <input type="color" v-model="form.colorHex" class="color-picker" />
+        <div class="form-section">
+          <span class="field-label">{{ $t('game.lightDialog.colorLabel') }}</span>
+          <label class="color-picker-row">
+            <span class="color-swatch" :style="{ background: form.colorHex }" />
+            <span class="color-value">{{ form.colorHex }}</span>
+            <input v-model="form.colorHex" type="color" class="ld-color-native" :aria-label="$t('game.lightDialog.colorLabel')" />
+            <q-icon name="mdi-eyedropper" size="18px" class="color-trigger" />
+          </label>
         </div>
 
-        <div class="field-group">
-          <div class="field-label">{{ $t('game.lightDialog.rangeLabel') }} — {{ rangeCells.toFixed(1) }} {{ $t('game.lightDialog.cellUnit', Math.round(rangeCells)) }}</div>
-          <q-slider v-model="rangeCells" :min="1" :max="30" :step="0.5" dark color="primary" />
+        <div class="form-section">
+          <span class="field-label">{{ $t('game.lightDialog.rangeLabel') }}</span>
+          <div class="slider-row">
+            <q-slider v-model="rangeCells" :min="1" :max="30" :step="0.5" class="slider-track" :aria-label="$t('game.lightDialog.rangeLabel')" />
+            <span class="slider-val ld-val">{{ rangeCells.toFixed(1) }} {{ $t('game.lightDialog.cellUnit', Math.round(rangeCells)) }}</span>
+          </div>
         </div>
 
-        <div class="field-group">
-          <div class="field-label">{{ $t('game.lightDialog.intensityLabel') }} — {{ form.intensity.toFixed(1) }}</div>
-          <q-slider v-model="form.intensity" :min="0" :max="2" :step="0.1" dark color="secondary" />
+        <div class="form-section">
+          <span class="field-label">{{ $t('game.lightDialog.intensityLabel') }}</span>
+          <div class="slider-row">
+            <q-slider v-model="form.intensity" :min="0" :max="2" :step="0.1" class="slider-track" :aria-label="$t('game.lightDialog.intensityLabel')" />
+            <span class="slider-val">{{ form.intensity.toFixed(1) }}</span>
+          </div>
         </div>
 
-        <div class="field-group">
-          <div class="field-label">{{ $t('game.lightDialog.animationLabel') }}</div>
-          <div class="anim-chips">
+        <div class="form-section">
+          <span class="field-label">{{ $t('game.lightDialog.animationLabel') }}</span>
+          <div class="ld-anims" role="radiogroup" :aria-label="$t('game.lightDialog.animationLabel')">
             <button
               v-for="a in ANIMATIONS"
               :key="a.value"
-              class="anim-chip"
-              :class="{ active: form.animation === a.value }"
+              type="button"
+              role="radio"
+              class="ld-anim"
+              :class="{ 'ld-anim--on': form.animation === a.value }"
+              :aria-checked="form.animation === a.value"
               @click="form.animation = a.value"
             >{{ a.label }}</button>
           </div>
         </div>
 
-        <div class="toggle-row">
-          <span class="field-label" style="margin-bottom:0">{{ $t('game.lightDialog.activeLabel') }}</span>
-          <q-toggle v-model="form.isActive" color="primary" dense />
+        <label class="toggle-row">
+          <span class="field-label">{{ $t('game.lightDialog.activeLabel') }}</span>
+          <q-toggle v-model="form.isActive" dense />
+        </label>
+
+        <div v-if="error" class="dialog-error" role="alert">
+          <q-icon name="mdi-alert-circle-outline" size="16px" />
+          <span>{{ error }}</span>
         </div>
       </div>
 
-      <div v-if="error" class="dialog-error" role="alert">
-        <q-icon name="mdi-alert-circle-outline" size="16px" />
-        <span>{{ error }}</span>
-      </div>
-
-      <div class="dialog-footer">
+      <div class="seuil-dialog-foot">
         <q-btn
           v-if="isEdit"
-          flat icon="mdi-delete-outline"
-          no-caps :label="$t('game.lightDialog.deleteBtn')"
-          :loading="saving"
-          class="btn-delete"
+          flat no-caps
+          icon="mdi-delete-outline"
+          :label="$t('game.lightDialog.deleteBtn')"
+          :disable="saving"
+          class="ld-delete"
           @click="onDelete"
         />
-        <div style="flex:1" />
-        <button class="btn-cancel" :disabled="saving" @click="onCancel">{{ $t('common.cancel') }}</button>
+        <span class="ld-spacer" />
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" :disable="saving" @click="onCancel" />
         <q-btn
+          unelevated no-caps
+          class="seuil-dialog-ok"
           :label="isEdit ? $t('game.lightDialog.saveBtn') : $t('game.lightDialog.createBtn')"
           :icon="isEdit ? 'mdi-content-save-outline' : 'mdi-plus'"
-          no-caps :loading="saving"
-          class="btn-submit"
+          :loading="saving"
           @click="onSubmit"
         />
       </div>
@@ -102,11 +107,14 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { LightSourceStore } from 'src/stores/lightSource';
-import { Dialog } from 'quasar';
+import { useQuasar } from 'quasar';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
 const { t } = useI18n();
+const $q = useQuasar();
+const titleId = `ld-${Math.random().toString(36).slice(2, 8)}`;
 
 const PPM = 50;
 
@@ -238,7 +246,7 @@ function onDelete() {
   const light = props.light;
   if (!light) return;
   confirming = true;
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('game.lightDialog.deleteTitle'),
@@ -269,230 +277,54 @@ function onCancel() {
 </script>
 
 <style scoped lang="scss">
-.light-dialog {
-  width: 440px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+@use '../map/stage-config/stage-form.scss';
+
+.ld-preview {
+  position: relative;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 8px;
+  background: #04080F;
   overflow: hidden;
-  color: #EEF2FF;
 }
-
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
+.ld-glow {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ld-c) 0%, transparent 65%);
+  transition: opacity 0.2s;
 }
+.ld-bulb { position: relative; color: var(--ld-c); }
+.ld-preview--off .ld-glow { opacity: 0 !important; }
+.ld-preview--off .ld-bulb { color: #9AA3B5; }
 
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
-}
+.color-picker-row { position: relative; cursor: pointer; }
+.ld-color-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ld-val { width: auto; min-width: 64px; }
 
-.header-icon {
-  width: 30px;
+.ld-anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.ld-anim {
   height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-}
-
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.dialog-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 20px 4px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  background: rgba(127, 29, 29, 0.35);
-  color: #FECACA;
-  font-size: 13px;
-}
-
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.field-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(165, 180, 252, 0.55);
-  margin-bottom: 4px;
-}
-
-.field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.color-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.color-input {
-  flex: 1;
-}
-
-.color-swatch {
-  width: 20px;
-  height: 20px;
+  padding: 0 10px;
+  border: 1px solid var(--sd-line-soft);
   border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.20);
-}
-
-.color-picker {
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(4, 8, 15, 0.6);
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
   cursor: pointer;
-  border-radius: 8px;
-  padding: 2px;
-  flex-shrink: 0;
+  transition: color 0.12s, border-color 0.12s;
+
+  &:hover { color: var(--sd-ink); border-color: rgba(253, 200, 0, 0.45); }
+  &.ld-anim--on { color: var(--sd-gold); border-color: var(--sd-gold); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 }
+.toggle-row { cursor: pointer; }
 
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 2px;
-}
-
-.anim-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.anim-chip {
-  padding: 4px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(165, 180, 252, 0.60);
-  transition: all 150ms;
-  font-family: 'Inter', sans-serif;
-
-  &:hover {
-    border-color: rgba(99, 102, 241, 0.50);
-    color: #A78BFA;
-    background: rgba(99, 102, 241, 0.10);
-  }
-
-  &.active {
-    background: rgba(99, 102, 241, 0.20);
-    border-color: rgba(99, 102, 241, 0.50);
-    color: #818CF8;
-  }
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-  font-family: 'Inter', sans-serif;
-
-  &:hover {
-    color: rgba(165, 180, 252, 0.90);
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  &:disabled {
-    opacity: 0.40;
-    cursor: not-allowed;
-  }
-}
-
-.btn-delete {
-  color: #F87171 !important;
-  font-size: 13px !important;
-}
-
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-    transform: translateY(-1px);
-  }
-}
-
-.dialog-input {
-  :deep(.q-field__control) {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined .q-field__control:before) {
-    border-color: rgba(167, 139, 250, 0.20);
-    border-radius: 8px;
-  }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
-  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
-}
+.ld-spacer { flex: 1; }
+.seuil-dialog .ld-delete { min-height: 40px; color: #F87171 !important; }
+.seuil-dialog .ld-delete:hover { color: #FCA5A5 !important; }
 </style>

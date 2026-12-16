@@ -467,7 +467,7 @@ html.reduce-motion body.seuil *::after {
 
 /* Sections inside a window (a card of settings). */
 .seuil-dialog .seuil-dialog-section { padding: 16px; border: 1px solid var(--sd-line-soft); border-radius: 8px; background: rgba(4, 8, 15, 0.35); }
-.seuil-dialog .seuil-dialog-section-title { margin: 0 0 4px; font-family: var(--sd-display); font-weight: 400; font-size: 1.15rem; color: var(--sd-ink); }
+.seuil-dialog .seuil-dialog-section-title { margin: 0 0 4px; font-family: var(--sd-display); font-weight: 400; font-size: 1.15rem; line-height: 1.3; letter-spacing: normal; color: var(--sd-ink); }
 .seuil-dialog .seuil-dialog-hint { margin: 0; font-size: 0.75rem; color: var(--sd-ink-muted); line-height: 1.5; }
 
 @media (max-width: 600px) {

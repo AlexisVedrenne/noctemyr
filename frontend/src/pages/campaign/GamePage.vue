@@ -184,16 +184,18 @@
       <!-- Spawn point marker — preparation only -->
       <div
         v-if="buildMode && map.currentStage"
-        class="spawn-point-marker"
+        class="sg-mapbtn sg-mapbtn--square spawn-point-marker"
         :class="{ dragging: draggingSpawn }"
+        role="img"
+        :aria-label="t('game.overlay.spawnMarkerTooltip')"
         :style="{
           left: (pan.x + (tempSpawnX ?? map.currentStage.spawnPointX ?? 0) * scale) + 'px',
           top: (pan.y + (tempSpawnY ?? map.currentStage.spawnPointY ?? 0) * scale) + 'px',
         }"
         @pointerdown.stop="onSpawnPointerDown"
       >
-        <q-icon name="mdi-map-marker-star" size="28px" color="yellow" />
-        <q-tooltip>{{ $t('game.overlay.spawnMarkerTooltip') }}</q-tooltip>
+        <q-icon name="mdi-map-marker-star" size="18px" />
+        <q-tooltip class="sg-pop">{{ $t('game.overlay.spawnMarkerTooltip') }}</q-tooltip>
       </div>
 
       <PortalLayer
@@ -251,6 +253,10 @@
         <div v-if="isMJ && placingPin" key="pin" class="mode-banner" role="status">
           <q-icon name="mdi-map-marker-plus" size="16px" />
           {{ t('game.pinsPanel.placingBanner') }}
+        </div>
+        <div v-if="isMJ && addingPortal" key="portal" class="mode-banner" role="status">
+          <q-icon name="mdi-stairs" size="16px" />
+          {{ t('game.portal.placingBanner') }}
         </div>
         <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
         <div v-if="isMJ && wallMode && wallMode !== 'select'" key="walls" class="mode-banner" role="status">
@@ -322,6 +328,7 @@
         @startPlacingPin="placingPin = true; closePanel()"
         @startSpawning="onStartSpawning"
         @focus="focusToken"
+        @focusPoint="focusPoint"
       />
     </div>
 
@@ -590,10 +597,17 @@ function focusToken(tokenId: string) {
   if (!tok || !visibleTokenIds.value.has(tokenId)) return;
   handleSelect(tokenId);
   const g = GRID_SIZE.value;
-  const el = canvasContainerRef.value;
   const w = (tok.character?.tokenWidthCells ?? 1) * g;
   const h = (tok.character?.tokenHeightCells ?? 1) * g;
-  smoothCenterOn(tok.positionX + w / 2, tok.positionY + h / 2, el?.clientWidth ?? window.innerWidth, el?.clientHeight ?? window.innerHeight);
+  focusPoint(tok.positionX + w / 2, tok.positionY + h / 2);
+}
+/** Centre the map on a point of the level, in the part left visible by an open side panel. */
+function focusPoint(x: number, y: number) {
+  const el = canvasContainerRef.value;
+  let width = el?.clientWidth ?? window.innerWidth;
+  const side = activePanel.value ? document.querySelector('.sg-sidebar') : null;
+  if (el && side) width = Math.max(200, side.getBoundingClientRect().left - el.getBoundingClientRect().left);
+  smoothCenterOn(x, y, width, el?.clientHeight ?? window.innerHeight);
 }
 // "?" and the bar's keyboard button: the shortcuts window.
 const $q = useQuasar();
@@ -839,6 +853,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
     if (spawningTemplateId.value) { cancelSpawning(); return; }
     if (giveModeState.value) { cancelGive(); return; }
     if (placingPin.value) { cancelPlacingPin(); return; }
+    if (addingPortal.value) { addingPortal.value = false; return; }
     if (exitTool()) return;
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) handleSmartDeselect();
@@ -1210,17 +1225,14 @@ useHudShortcuts(() => isMJ.value, (action) => {
 }
 
 .spawn-point-marker {
-  position: absolute;
-  transform: translate(-50%, -100%);
+  /* Look: .sg-mapbtn (seuil-game.css), green square like the mock-up */
+  --mb-c: #4ADE80;
   cursor: grab;
   z-index: 500;
-  pointer-events: all;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
-  transition: transform 80ms;
 
   &.dragging {
     cursor: grabbing;
-    filter: drop-shadow(0 4px 8px rgba(255, 220, 0, 0.5));
+    transform: translate(-50%, -50%) scale(1.15);
   }
 }
 
@@ -1231,13 +1243,13 @@ useHudShortcuts(() => isMJ.value, (action) => {
   pointer-events: none;
 
   &.pin-radius--approach {
-    background: rgba(255, 160, 0, 0.09);
-    border: 1.5px solid rgba(255, 160, 0, 0.7);
+    background: rgba(251, 146, 60, 0.09);
+    border: 1.5px solid rgba(251, 146, 60, 0.75);
   }
 
   &.pin-radius--click {
-    background: rgba(100, 181, 246, 0.09);
-    border: 1.5px solid rgba(100, 181, 246, 0.7);
+    background: rgba(253, 200, 0, 0.07);
+    border: 1.5px solid rgba(253, 200, 0, 0.7);
   }
 }
 

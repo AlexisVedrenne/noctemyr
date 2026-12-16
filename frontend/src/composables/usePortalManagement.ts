@@ -50,7 +50,7 @@ export function usePortalManagement(
     return map.maps.flatMap((m) =>
       (m.stages ?? [])
         .filter((s) => s.id !== currentStageId)
-        .map((s) => ({ id: s.id, label: `${m.name} — ${s.name}` })),
+        .map((s) => ({ id: s.id, label: s.name && s.name !== m.name ? `${m.name} › ${s.name}` : (m.name ?? '') })),
     );
   });
 

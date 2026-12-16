@@ -24,10 +24,18 @@ const PIN_ICONS: Record<string, string> = {
 
 export const PIN_HIT_RADIUS = 22;
 
+/** Same palette as the buttons set on the map (.sg-mapbtn): gold = seen by players, orange = triggers on approach, grey = hidden. */
+const PIN_GOLD = 0xfdc800;
+const PIN_APPROACH = 0xfb923c;
+const PIN_HIDDEN = 0x9aa3b5;
+const NIGHT = 0x04080f;
+const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+
 class PinSprite extends Container {
   private bodyGfx: Graphics;
   private iconText: Text;
   private badgeGfx: Graphics;
+  private badgeText: Text;
   private labelText: Text;
 
   constructor() {
@@ -35,18 +43,24 @@ class PinSprite extends Container {
     this.bodyGfx = new Graphics();
     this.iconText = new Text({
       text: '',
-      style: new TextStyle({ fontFamily: '"Material Design Icons"', fontSize: 18, fill: '#81D4FA' }),
+      style: new TextStyle({ fontFamily: '"Material Design Icons"', fontSize: 18, fill: hex(PIN_GOLD) }),
     });
     this.iconText.anchor.set(0.5, 0.5);
     this.badgeGfx = new Graphics();
+    this.badgeText = new Text({
+      text: '',
+      style: new TextStyle({ fontFamily: '"Material Design Icons"', fontSize: 10, fill: hex(PIN_HIDDEN) }),
+    });
+    this.badgeText.anchor.set(0.5, 0.5);
+    this.badgeText.position.set(14, -14);
     this.labelText = new Text({
       text: '',
       style: new TextStyle({
         fontFamily: 'sans-serif',
         fontSize: 30,
-        fill: '#ffffff',
+        fill: '#F3F5FA',
         fontWeight: '700',
-        stroke: { color: 0x000000, width: 3 },
+        stroke: { color: NIGHT, width: 5 },
       }),
     });
     this.labelText.anchor.set(0.5, 1);
@@ -56,6 +70,7 @@ class PinSprite extends Container {
     this.addChild(this.bodyGfx);
     this.addChild(this.iconText);
     this.addChild(this.badgeGfx);
+    this.addChild(this.badgeText);
     this.addChild(this.labelText);
   }
 
@@ -63,30 +78,31 @@ class PinSprite extends Container {
     this.position.set(pin.posX, pin.posY);
 
     const hidden = isMJ && !pin.isVisibleToPlayers;
-    const borderColor = pin.triggerOnApproach ? 0xffb300 : pin.isVisibleToPlayers ? 0x81d4fa : 0x616161;
-    const iconColor = pin.triggerOnApproach ? '#FFB300' : pin.isVisibleToPlayers ? '#81D4FA' : '#9E9E9E';
-    this.alpha = hidden ? 0.5 : 1;
+    const color = hidden ? PIN_HIDDEN : pin.triggerOnApproach ? PIN_APPROACH : PIN_GOLD;
+    this.alpha = hidden ? 0.75 : 1;
 
-    // Body: circle + nib
+    // Body: dark halo (readable on light maps), opaque night disc + nib, coloured rim
     this.bodyGfx.clear();
+    this.bodyGfx.circle(0, 0, 23).fill({ color: NIGHT, alpha: 0.5 });
+    this.bodyGfx.poly([-7, 13, 7, 13, 0, 27]).fill({ color: color, alpha: 1 });
     this.bodyGfx
-      .poly([-6, 14, 6, 14, 0, 26])
-      .fill({ color: 0x0f0f19, alpha: 0.9 });
-    this.bodyGfx
-      .circle(0, 0, 20)
-      .fill({ color: 0x0f0f19, alpha: 0.9 })
-      .stroke({ color: borderColor, width: 2, alpha: 0.9 });
+      .circle(0, 0, 19)
+      .fill({ color: NIGHT, alpha: 0.96 })
+      .stroke({ color, width: 2.5, alpha: 1 });
 
     // Icon
     const iconName = PIN_ICONS[pin.type] ?? 'mdi-map-marker';
     this.iconText.text = getMdiChar(iconName);
-    this.iconText.style.fill = iconColor;
+    this.iconText.style.fill = hex(color);
     this.iconText.position.set(0, 0);
 
-    // Hidden badge (small dark dot, eye-off char)
+    // Hidden from players (GM only): eye-off mark in the corner
     this.badgeGfx.clear();
     if (hidden) {
-      this.badgeGfx.circle(13, -13, 7).fill({ color: 0x212121, alpha: 1 });
+      this.badgeGfx.circle(14, -14, 8).fill({ color: NIGHT, alpha: 1 }).stroke({ color: PIN_HIDDEN, width: 1.5 });
+      this.badgeText.text = getMdiChar('mdi-eye-off');
+    } else {
+      this.badgeText.text = '';
     }
 
     // Label (title)

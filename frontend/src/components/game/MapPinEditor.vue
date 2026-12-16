@@ -1,181 +1,137 @@
 <template>
   <q-dialog v-model="open" persistent>
-    <div class="pin-dialog">
-      <div class="header-bar" />
+    <div class="seuil-dialog seuil-dialog--wide pin-editor" role="dialog" :aria-labelledby="titleId">
+      <SeuilDialogHead
+        :title="isEdit ? $t('game.mapPinEditor.titleEdit') : $t('game.mapPinEditor.titleCreate')"
+        :subtitle="$t('game.mapPinEditor.subtitle')"
+        icon="mdi-map-marker-plus-outline"
+        :title-id="titleId"
+        @close="onCancel"
+      />
 
-      <div class="dialog-header">
-        <div class="header-icon">
-          <q-icon name="mdi-map-marker-plus" size="16px" />
+      <div class="seuil-dialog-body">
+        <div class="pe-two">
+          <q-input
+            v-model="form.title"
+            :label="$t('game.mapPinEditor.titleLabel')"
+            :placeholder="$t('game.mapPinEditor.titlePlaceholder')"
+            outlined dense stack-label autofocus
+          >
+            <template #prepend><q-icon name="mdi-map-marker-outline" size="18px" /></template>
+          </q-input>
+
+          <!-- Folder: the ones already used on this level are offered, a new name can still be typed -->
+          <q-select
+            :model-value="form.folder ?? null"
+            :options="folderOptions"
+            :label="$t('game.mapPinEditor.folderLabel')"
+            :placeholder="form.folder ? undefined : $t('game.mapPinEditor.folderPlaceholder')"
+            :hint="$t('game.mapPinEditor.folderHint')"
+            outlined dense stack-label clearable
+            use-input fill-input hide-selected
+            input-debounce="0"
+            popup-content-class="sg-pop"
+            @filter="filterFolders"
+            @input-value="(v: string) => { form.folder = v || undefined; }"
+            @update:model-value="(v: string | null) => { form.folder = v || undefined; }"
+          >
+            <template #prepend><q-icon name="mdi-folder-outline" size="18px" /></template>
+          </q-select>
         </div>
-        <div class="header-title">{{ isEdit ? $t('game.mapPinEditor.titleEdit') : $t('game.mapPinEditor.titleCreate') }}</div>
-        <button class="header-close" @click="onCancel">
-          <q-icon name="mdi-close" size="16px" />
-        </button>
-      </div>
 
-      <!-- Body -->
-      <div class="dialog-body">
-
-        <!-- Titre -->
-        <q-input
-          v-model="form.title"
-          :label="$t('game.mapPinEditor.titleLabel')"
-          :placeholder="$t('game.mapPinEditor.titlePlaceholder')"
-          outlined dense dark autofocus color="primary"
-          class="dialog-input"
-        >
-          <template #prepend>
-            <q-icon name="mdi-map-marker-outline" color="primary" size="16px" />
-          </template>
-        </q-input>
-
-        <!-- Dossier -->
-        <q-input
-          v-model="form.folder"
-          :label="$t('game.mapPinEditor.folderLabel')"
-          :placeholder="$t('game.mapPinEditor.folderPlaceholder')"
-          outlined dense dark color="primary"
-          clearable
-          class="dialog-input"
-        >
-          <template #prepend>
-            <q-icon name="mdi-folder-outline" color="primary" size="16px" />
-          </template>
-        </q-input>
-
-        <!-- Type selector -->
-        <div>
-          <div class="field-label">{{ $t('game.mapPinEditor.contentTypeLabel') }}</div>
-          <div class="type-selector">
-            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Text' }" @click="form.type = 'Text'">
-              <q-icon name="mdi-text-box-outline" size="15px" />
-              {{ $t('game.mapPinEditor.typeText') }}
-            </button>
-            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'Image' }" @click="form.type = 'Image'">
-              <q-icon name="mdi-image-outline" size="15px" />
-              {{ $t('game.mapPinEditor.typeImage') }}
-            </button>
-            <button type="button" class="type-btn" :class="{ 'type-btn--active': form.type === 'PDF' }" @click="form.type = 'PDF'">
-              <q-icon name="mdi-file-pdf-box" size="15px" />
-              {{ $t('game.mapPinEditor.typePdf') }}
+        <!-- Content type -->
+        <div class="form-section">
+          <span class="field-label">{{ $t('game.mapPinEditor.contentTypeLabel') }}</span>
+          <div class="pe-types" role="radiogroup" :aria-label="$t('game.mapPinEditor.contentTypeLabel')">
+            <button
+              v-for="ty in TYPES"
+              :key="ty.value"
+              type="button"
+              role="radio"
+              class="pe-type"
+              :class="{ 'pe-type--on': form.type === ty.value }"
+              :aria-checked="form.type === ty.value"
+              @click="form.type = ty.value"
+            >
+              <q-icon :name="ty.icon" size="18px" />{{ $t(ty.label) }}
             </button>
           </div>
         </div>
 
-        <!-- TipTap editor -->
-        <template v-if="form.type === 'Text'">
-          <div>
-            <div class="field-label">{{ $t('game.mapPinEditor.contentLabel') }}</div>
-            <div class="tiptap-wrapper">
-              <div v-if="editor" class="tiptap-toolbar">
-                <button
-                  v-for="action in toolbarActions"
-                  :key="action.icon"
-                  type="button"
-                  class="toolbar-btn"
-                  :class="{ 'toolbar-btn--active': action.active?.() }"
-                  :title="action.label"
-                  @click="action.command()"
-                >
-                  <q-icon :name="action.icon" size="15px" />
-                </button>
-              </div>
-              <editor-content v-if="editor" :editor="editor" class="tiptap-editor" />
+        <!-- Text -->
+        <div v-if="form.type === 'Text'" class="form-section">
+          <span class="field-label">{{ $t('game.mapPinEditor.contentLabel') }}</span>
+          <div class="pe-editor">
+            <div v-if="editor" class="pe-toolbar">
+              <button
+                v-for="action in toolbarActions"
+                :key="action.icon"
+                type="button"
+                class="pe-tool"
+                :class="{ 'pe-tool--on': action.active?.() }"
+                :aria-label="action.label"
+                :title="action.label"
+                @click="action.command()"
+              >
+                <q-icon :name="action.icon" size="16px" />
+              </button>
             </div>
+            <editor-content v-if="editor" :editor="editor" class="pe-content" />
           </div>
-        </template>
+        </div>
 
-        <!-- Image / PDF uploader -->
-        <template v-else>
-          <div>
-            <div class="field-label">{{ form.type }}</div>
-            <div class="upload-wrapper">
-              <MediaUploader
-                ref="mediaUploaderRef"
-                :type-media="form.type === 'PDF' ? '.pdf' : 'image/*'"
-                entity-type="MapPin"
-                :media-id="form.mediaFileId"
-                @update:media-id="form.mediaFileId = $event"
-              />
-            </div>
+        <!-- Image / PDF -->
+        <div v-else class="form-section">
+          <span class="field-label">{{ form.type === 'PDF' ? $t('game.mapPinEditor.typePdf') : $t('game.mapPinEditor.typeImage') }}</span>
+          <div class="pe-upload">
+            <MediaUploader
+              ref="mediaUploaderRef"
+              :type-media="form.type === 'PDF' ? '.pdf' : 'image/*'"
+              entity-type="MapPin"
+              :media-id="form.mediaFileId"
+              @update:media-id="form.mediaFileId = $event"
+            />
           </div>
-        </template>
+        </div>
 
-        <!-- Comportement -->
-        <div class="behavior-block">
-          <div class="behavior-header">
-            <q-icon name="mdi-tune-variant" size="13px" class="behavior-header-icon" />
-            <span class="behavior-header-title">{{ $t('game.mapPinEditor.behaviorLabel') }}</span>
-          </div>
+        <!-- Behaviour -->
+        <section class="seuil-dialog-section pe-behavior">
+          <h3 class="seuil-dialog-section-title">{{ $t('game.mapPinEditor.behaviorLabel') }}</h3>
+          <label v-for="row in BEHAVIOR" :key="row.key" class="toggle-row">
+            <span class="pe-row-text">
+              <span class="field-label">{{ $t(row.name) }}</span>
+              <span class="field-hint">{{ $t(row.desc) }}</span>
+            </span>
+            <q-toggle v-model="form[row.key]" dense />
+          </label>
 
-          <div class="behavior-rows">
-            <div class="behavior-row">
-              <div class="behavior-row-info">
-                <div class="behavior-row-name">{{ $t('game.mapPinEditor.visibleName') }}</div>
-                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.visibleDesc') }}</div>
-              </div>
-              <q-toggle v-model="form.isVisibleToPlayers" color="primary" dense />
-            </div>
-
-            <div class="behavior-row">
-              <div class="behavior-row-info">
-                <div class="behavior-row-name">{{ $t('game.mapPinEditor.clickableName') }}</div>
-                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.clickableDesc') }}</div>
-              </div>
-              <q-toggle v-model="form.isClickable" color="primary" dense />
-            </div>
-
-            <div class="behavior-row">
-              <div class="behavior-row-info">
-                <div class="behavior-row-name">{{ $t('game.mapPinEditor.pickupName') }}</div>
-                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.pickupDesc') }}</div>
-              </div>
-              <q-toggle v-model="form.isPickupable" color="amber-5" dense />
-            </div>
-
-            <div class="behavior-row">
-              <div class="behavior-row-info">
-                <div class="behavior-row-name">{{ $t('game.mapPinEditor.approachName') }}</div>
-                <div class="behavior-row-desc">{{ $t('game.mapPinEditor.approachDesc') }}</div>
-              </div>
-              <q-toggle v-model="form.triggerOnApproach" color="primary" dense />
-            </div>
-          </div>
-
-          <div class="trigger-row">
+          <div class="pe-two">
             <q-input
               v-model.number="form.triggerRadius"
               :label="$t('game.mapPinEditor.radiusLabel')"
               type="number" min="0.5" step="0.5"
-              outlined dense dark color="primary"
-              class="dialog-input trigger-input"
+              outlined dense stack-label
             />
-            <transition name="fade-slide">
-              <q-input
-                v-if="form.triggerOnApproach"
-                v-model.number="form.triggerMaxCountInput"
-                :label="$t('game.mapPinEditor.maxTriggerLabel')"
-                type="number" min="1"
-                :placeholder="$t('game.mapPinEditor.maxTriggerPlaceholder')"
-                outlined dense dark clearable color="primary"
-                class="dialog-input trigger-input"
-              />
-            </transition>
+            <q-input
+              v-if="form.triggerOnApproach"
+              v-model.number="form.triggerMaxCountInput"
+              :label="$t('game.mapPinEditor.maxTriggerLabel')"
+              type="number" min="1"
+              :placeholder="$t('game.mapPinEditor.maxTriggerPlaceholder')"
+              outlined dense stack-label clearable
+            />
           </div>
-        </div>
-
+        </section>
       </div>
 
-      <!-- Footer -->
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" :disabled="saving" @click="onCancel">
-          {{ $t('common.cancel') }}
-        </button>
+      <div class="seuil-dialog-foot">
+        <q-btn flat no-caps class="seuil-dialog-cancel" :label="$t('common.cancel')" :disable="saving" @click="onCancel" />
         <q-btn
+          unelevated no-caps
+          class="seuil-dialog-ok"
+          :icon="isEdit ? 'mdi-content-save-outline' : 'mdi-plus'"
           :label="isEdit ? $t('game.mapPinEditor.saveBtn') : $t('game.mapPinEditor.createBtn')"
-          no-caps
           :loading="saving"
-          class="btn-submit"
           @click="onSubmit"
         />
       </div>
@@ -190,6 +146,7 @@ import { useRichTextEditor } from 'src/composables/useRichTextEditor';
 import type { MapPinDto, CreateMapPinDto, UpdateMapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
 import MediaUploader from '../media/MediaUploader.vue';
+import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 
 type MediaUploaderInstance = InstanceType<typeof MediaUploader>;
@@ -209,10 +166,38 @@ const emit = defineEmits<{
 
 const pinStore = MapPinStore();
 const saving = ref(false);
+const titleId = `pe-${Math.random().toString(36).slice(2, 8)}`;
+
+const TYPES = [
+  { value: 'Text' as const, icon: 'mdi-text-box-outline', label: 'game.mapPinEditor.typeText' },
+  { value: 'Image' as const, icon: 'mdi-image-outline', label: 'game.mapPinEditor.typeImage' },
+  { value: 'PDF' as const, icon: 'mdi-file-pdf-box', label: 'game.mapPinEditor.typePdf' },
+];
+const BEHAVIOR = [
+  { key: 'isVisibleToPlayers' as const, name: 'game.mapPinEditor.visibleName', desc: 'game.mapPinEditor.visibleDesc' },
+  { key: 'isClickable' as const, name: 'game.mapPinEditor.clickableName', desc: 'game.mapPinEditor.clickableDesc' },
+  { key: 'isPickupable' as const, name: 'game.mapPinEditor.pickupName', desc: 'game.mapPinEditor.pickupDesc' },
+  { key: 'triggerOnApproach' as const, name: 'game.mapPinEditor.approachName', desc: 'game.mapPinEditor.approachDesc' },
+];
+
+// Folders already used on this level, offered while typing (avoids "Tresor" next to "Trésor").
+const stageFolders = computed(() =>
+  [...new Set(pinStore.getPinsByStage(props.stageId).map((p) => p.folder).filter((f): f is string => !!f))]
+    .sort((a, b) => a.localeCompare(b)),
+);
+const folderOptions = ref<string[]>([]);
+function filterFolders(val: string, update: (fn: () => void) => void) {
+  update(() => {
+    const q = val.toLowerCase().trim();
+    folderOptions.value = q ? stageFolders.value.filter((f) => f.toLowerCase().includes(q)) : stageFolders.value;
+  });
+}
 
 // `persistent` swallows Escape: close by hand while the editor is open.
 function onEscapeKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !open.value || saving.value) return;
+  // A list is open (folder suggestions): Quasar closes it, the editor stays.
+  if (document.querySelector('.q-menu')) return;
   e.preventDefault();
   e.stopPropagation();
   onCancel();
@@ -344,341 +329,87 @@ function onCancel() {
 
 </script>
 
-<style scoped>
-/* ─── Dialog container ───────────────────────────────── */
-.pin-dialog {
-  width: 580px;
-  max-width: 96vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: rgba(20, 17, 56, 0.82);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 20px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  color: #EEF2FF;
-}
+<style scoped lang="scss">
+@use '../map/stage-config/stage-form.scss';
 
-/* ─── Header ─────────────────────────────────────────── */
-.header-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  flex-shrink: 0;
-}
+.pe-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 560px) { .pe-two { grid-template-columns: 1fr; } }
 
-.dialog-header {
-  display: flex;
+.pe-types { display: flex; gap: 6px; flex-wrap: wrap; }
+.pe-type {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(99, 102, 241, 0.08);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  flex-shrink: 0;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 4px;
+  background: rgba(4, 8, 15, 0.6);
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+
+  &:hover { color: var(--sd-ink); border-color: rgba(253, 200, 0, 0.45); }
+  &.pe-type--on { color: var(--sd-gold); border-color: var(--sd-gold); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
 }
 
-.header-icon {
+/* Rich text editor */
+.pe-editor {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: rgba(4, 8, 15, 0.6);
+  overflow: hidden;
+  transition: border-color 0.12s;
+
+  &:focus-within { border-color: var(--sd-gold); }
+}
+.pe-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--sd-line-soft); }
+.pe-tool {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #A78BFA;
-  flex-shrink: 0;
-}
-
-.header-title {
-  flex: 1;
-  font-family: 'Gloock', serif;
-  font-size: 1rem;
-  color: #EEF2FF;
-}
-
-.header-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--sd-ink-muted);
   cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.header-close:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
 
-/* ─── Body ───────────────────────────────────────────── */
-.dialog-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  max-height: calc(90vh - 135px);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  &:hover { color: var(--sd-ink); background: rgba(255, 255, 255, 0.06); }
+  &.pe-tool--on { color: var(--sd-gold); background: rgba(253, 200, 0, 0.1); }
 }
-.dialog-body::-webkit-scrollbar { width: 4px; }
-.dialog-body::-webkit-scrollbar-track { background: transparent; }
-.dialog-body::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.18); border-radius: 4px; }
-
-/* ─── Field label ────────────────────────────────────── */
-.field-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(165, 180, 252, 0.55);
-  margin-bottom: 8px;
-}
-
-/* ─── Type selector ──────────────────────────────────── */
-.type-selector {
-  display: flex;
-  gap: 6px;
-  padding: 4px;
-  background: rgba(99, 102, 241, 0.05);
-  border: 1px solid rgba(167, 139, 250, 0.14);
-  border-radius: 10px;
-}
-
-.type-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 150ms ease;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.45);
-}
-.type-btn:hover {
-  color: rgba(165, 180, 252, 0.80);
-  background: rgba(99, 102, 241, 0.08);
-}
-.type-btn--active {
-  background: rgba(99, 102, 241, 0.18) !important;
-  color: #818CF8 !important;
-  border-color: rgba(99, 102, 241, 0.35) !important;
-}
-
-/* ─── TipTap ─────────────────────────────────────────── */
-.tiptap-wrapper {
-  border: 1px solid rgba(167, 139, 250, 0.18);
-  border-radius: 10px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
-  transition: border-color 150ms;
-}
-.tiptap-wrapper:focus-within {
-  border-color: rgba(99, 102, 241, 0.50);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.10);
-}
-
-.tiptap-toolbar {
-  display: flex;
-  gap: 2px;
-  padding: 6px 8px;
-  background: rgba(99, 102, 241, 0.05);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.10);
-  flex-wrap: wrap;
-}
-
-.toolbar-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.45);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-.toolbar-btn:hover { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
-.toolbar-btn--active { background: rgba(99, 102, 241, 0.22) !important; color: #818CF8 !important; }
-
-.tiptap-editor :deep(.ProseMirror) {
+.pe-content :deep(.ProseMirror) {
   min-height: 160px;
   padding: 12px 14px;
   outline: none;
-  color: rgba(238, 242, 255, 0.90);
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
+  color: var(--sd-ink);
+  font-size: 0.875rem;
   line-height: 1.65;
 }
-.tiptap-editor :deep(.ProseMirror p) { margin: 0 0 8px 0; }
-.tiptap-editor :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
-.tiptap-editor :deep(.ProseMirror h1) { font-size: 1.4em; font-weight: 700; color: #EEF2FF; margin: 12px 0 6px; }
-.tiptap-editor :deep(.ProseMirror h2) { font-size: 1.2em; font-weight: 600; color: #EEF2FF; margin: 10px 0 5px; }
-.tiptap-editor :deep(.ProseMirror ul),
-.tiptap-editor :deep(.ProseMirror ol) { padding-left: 20px; }
-.tiptap-editor :deep(.ProseMirror li) { margin-bottom: 3px; }
-.tiptap-editor :deep(.ProseMirror blockquote) {
-  border-left: 3px solid rgba(167, 139, 250, 0.40);
-  padding-left: 14px;
-  color: rgba(165, 180, 252, 0.70);
-  margin: 8px 0;
-  font-style: italic;
-}
-.tiptap-editor :deep(.ProseMirror hr) {
-  border: none;
-  border-top: 1px solid rgba(167, 139, 250, 0.15);
-  margin: 14px 0;
-}
-.tiptap-editor :deep(.ProseMirror p.is-editor-empty:first-child::before) {
+.pe-content :deep(.ProseMirror p) { margin: 0 0 8px; }
+.pe-content :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
+.pe-content :deep(.ProseMirror h1),
+.pe-content :deep(.ProseMirror h2),
+.pe-content :deep(.ProseMirror h3) { font-family: var(--sd-display); font-weight: 400; color: var(--sd-gold); margin: 12px 0 6px; }
+.pe-content :deep(.ProseMirror ul),
+.pe-content :deep(.ProseMirror ol) { padding-left: 20px; }
+.pe-content :deep(.ProseMirror blockquote) { margin: 8px 0; padding-left: 14px; border-left: 3px solid var(--sd-gold-line); color: var(--sd-ink-muted); font-style: italic; }
+.pe-content :deep(.ProseMirror hr) { border: 0; border-top: 1px solid var(--sd-line); margin: 14px 0; }
+.pe-content :deep(.ProseMirror p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
-  color: rgba(165, 180, 252, 0.25);
-  pointer-events: none;
   float: left;
   height: 0;
+  color: var(--sd-ink-muted);
+  pointer-events: none;
 }
 
-/* ─── Upload wrapper ─────────────────────────────────── */
-.upload-wrapper {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(167, 139, 250, 0.14);
-  border-radius: 10px;
-  padding: 12px;
-}
+.pe-upload { padding: 12px; border: 1px dashed var(--sd-gold-line); border-radius: 6px; background: rgba(4, 8, 15, 0.35); }
 
-/* ─── Behavior block ─────────────────────────────────── */
-.behavior-block {
-  background: rgba(99, 102, 241, 0.04);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 12px;
-}
-
-.behavior-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
-}
-.behavior-header-icon { color: rgba(165, 180, 252, 0.50); }
-.behavior-header-title {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(165, 180, 252, 0.50);
-}
-
-.behavior-rows { display: flex; flex-direction: column; }
-
-.behavior-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.06);
-  transition: background 150ms;
-}
-.behavior-row:last-child { border-bottom: none; }
-.behavior-row:hover { background: rgba(99, 102, 241, 0.05); }
-
-.behavior-row-info { display: flex; flex-direction: column; gap: 2px; }
-.behavior-row-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  color: #EEF2FF;
-}
-.behavior-row-desc {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(165, 180, 252, 0.45);
-}
-
-.trigger-row {
-  display: flex;
-  gap: 12px;
-  padding: 12px 14px;
-  border-top: 1px solid rgba(167, 139, 250, 0.08);
-  flex-wrap: wrap;
-  align-items: flex-end;
-}
-.trigger-input { max-width: 180px; }
-
-/* ─── Footer ─────────────────────────────────────────── */
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid rgba(167, 139, 250, 0.10);
-  flex-shrink: 0;
-}
-
-.btn-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: 'Inter', sans-serif;
-  color: rgba(165, 180, 252, 0.55);
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: color 150ms, background 150ms;
-}
-.btn-cancel:hover:not([disabled]) { color: rgba(165, 180, 252, 0.90); background: rgba(255, 255, 255, 0.05); }
-.btn-cancel[disabled] { opacity: 0.4; cursor: not-allowed; }
-
-.btn-submit {
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
-  color: #fff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 20px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.40) !important;
-}
-.btn-submit:hover:not([disabled]) {
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.55) !important;
-  transform: translateY(-1px);
-}
-
-/* ─── Transitions ────────────────────────────────────── */
-.fade-slide-enter-active, .fade-slide-leave-active {
-  transition: opacity 200ms ease, transform 200ms ease;
-}
-.fade-slide-enter-from, .fade-slide-leave-to { opacity: 0; transform: translateY(-4px); }
-
-/* ─── Input overrides ────────────────────────────────── */
-.dialog-input {
-  :deep(.q-field__control) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
-  :deep(.q-field--outlined .q-field__control:before) { border-color: rgba(167, 139, 250, 0.20); border-radius: 8px; }
-  :deep(.q-field--outlined.q-field--focused .q-field__control:after) {
-    border-color: rgba(99, 102, 241, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-  :deep(.q-field__label) { color: rgba(165, 180, 252, 0.55); font-family: 'Inter', sans-serif; }
-  :deep(.q-field__native), :deep(.q-field__input) { color: #EEF2FF; font-family: 'Inter', sans-serif; font-size: 14px; }
-  :deep(.q-field__native::placeholder) { color: rgba(165, 180, 252, 0.28); }
-  :deep(.q-field--error .q-field__bottom) { color: #F87171; font-family: 'Inter', sans-serif; font-size: 11px; }
-}
+.pe-behavior { display: flex; flex-direction: column; gap: 8px; }
+.toggle-row { cursor: pointer; }
+.pe-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 </style>

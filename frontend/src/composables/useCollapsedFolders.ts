@@ -1,11 +1,11 @@
 import { ref, watch } from 'vue';
 
-const keyOf = (campaignId: string) => `noctaris_actor_folders_${campaignId}`;
+const keyOf = (campaignId: string, kind: string) => `noctaris_${kind}_folders_${campaignId}`;
 
-function read(campaignId: string | null): string[] {
+function read(campaignId: string | null, kind: string): string[] {
   if (!campaignId) return [];
   try {
-    const v = JSON.parse(localStorage.getItem(keyOf(campaignId)) ?? '[]') as unknown;
+    const v = JSON.parse(localStorage.getItem(keyOf(campaignId, kind)) ?? '[]') as unknown;
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
@@ -13,18 +13,19 @@ function read(campaignId: string | null): string[] {
 }
 
 /**
- * Folders of the Actors panel that are closed, remembered per campaign on this
+ * Folders of a panel (Actors, Pins) that are closed, remembered per campaign on this
  * device: the panel is unmounted each time it closes, and a long list must not
  * reopen every folder. A new folder is open (it is not in the set).
+ * `kind` keeps each panel's folders apart ('actor' = the Actors panel, its stored key).
  */
-export function useCollapsedFolders(campaignId: () => string | null) {
-  const collapsed = ref<Set<string>>(new Set(read(campaignId())));
+export function useCollapsedFolders(campaignId: () => string | null, kind = 'actor') {
+  const collapsed = ref<Set<string>>(new Set(read(campaignId(), kind)));
 
-  watch(campaignId, (id) => { collapsed.value = new Set(read(id)); });
+  watch(campaignId, (id) => { collapsed.value = new Set(read(id, kind)); });
   watch(collapsed, (set) => {
     const id = campaignId();
     if (!id) return;
-    try { localStorage.setItem(keyOf(id), JSON.stringify([...set])); } catch { /* private mode: kept for this visit */ }
+    try { localStorage.setItem(keyOf(id, kind), JSON.stringify([...set])); } catch { /* private mode: kept for this visit */ }
   });
 
   /** Forgets folders that no longer exist (deleted, other campaign). */
