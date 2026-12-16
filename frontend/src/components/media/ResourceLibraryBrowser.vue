@@ -1,75 +1,58 @@
 <template>
   <div class="resource-browser">
     <div class="browser-toolbar">
-      <q-input
-        v-model="search"
-        :placeholder="$t('media.resourceBrowser.search')"
-        outlined dense dark color="primary"
-        class="browser-search"
-      >
-        <template #prepend>
-          <q-icon name="mdi-magnify" size="15px" color="primary" />
-        </template>
-      </q-input>
-      <button class="action-btn" @click="load">
+      <h3 class="section-label">
+        <q-icon name="mdi-star-outline" size="14px" />
+        {{ t('media.resourceBrowser.title') }}
+        <span class="section-count">{{ resources.length }}</span>
+      </h3>
+      <label class="mini-search browser-search">
+        <q-icon name="mdi-magnify" size="16px" />
+        <input v-model="search" type="search" :placeholder="t('media.resourceBrowser.search')" :aria-label="t('media.resourceBrowser.search')" />
+      </label>
+      <button type="button" class="action-btn" :aria-label="t('media.resourceBrowser.refresh')" @click="load">
         <q-icon name="mdi-refresh" size="16px" />
-        <q-tooltip>{{ $t('media.resourceBrowser.refresh') }}</q-tooltip>
+        <q-tooltip class="mt-pop">{{ t('media.resourceBrowser.refresh') }}</q-tooltip>
       </button>
     </div>
+    <p class="browser-hint">{{ t('media.resourceBrowser.hint') }}</p>
 
     <div class="browser-content">
       <div v-if="loading" class="browser-empty">
         <q-spinner color="primary" size="28px" />
       </div>
-
-      <div v-else-if="!filtered.length" class="browser-empty">
-        <q-icon name="mdi-star-off-outline" size="28px" class="empty-icon" />
-        <span>{{ $t('media.resourceBrowser.empty') }}</span>
-        <span class="empty-hint">{{ $t('media.resourceBrowser.emptyHint') }}</span>
+      <div v-else-if="!resources.length" class="browser-empty">
+        <q-icon name="mdi-star-off-outline" size="34px" class="empty-icon" />
+        <span class="empty-title">{{ t('media.resourceBrowser.empty') }}</span>
+        <span class="empty-hint">{{ t('media.resourceBrowser.emptyHint') }}</span>
       </div>
-
-      <div v-else class="file-grid">
-        <div
-          v-for="f in filtered"
-          :key="f.id!"
-          class="file-card"
-          @click="$emit('select:file', f.id!)"
-        >
-          <div class="file-thumb">
-            <div v-if="isAudio(f)" class="file-thumb-audio">
-              <q-icon name="mdi-music-note" size="30px" />
-            </div>
-            <q-img
-              v-else
-              :src="mediaUrl(f.id, true)"
-              class="file-thumb-img"
-            />
-          </div>
-          <div class="file-info">
-            <div class="file-name" :title="f.name ?? ''">{{ f.name }}</div>
-            <div class="file-size">{{ humanSize(f.size ?? 0) }}</div>
-          </div>
-        </div>
+      <div v-else-if="!tiles.length" class="browser-empty">
+        <span class="empty-hint">{{ t('media.explorer.noMatch') }}</span>
       </div>
+      <MediaTiles
+        v-else
+        :files="tiles"
+        :current-id="currentId"
+        :deletable="false"
+        @select="emit('select:file', $event)"
+        @toggle-resource="onUnpin"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { MediaStore } from 'src/stores/media';
-import { mediaUrl } from 'src/utils/mediaUrl';
-import { humanSize, isAudio } from 'src/utils/mediaFile';
 import type { MediaFileDto } from 'src/interfaces/api/media/MediaFileDto';
+import MediaTiles, { type MediaTile } from './MediaTiles.vue';
 
-const props = defineProps<{
-  accept?: string;
-}>();
+/** The user's resource library (starred files of all their media): pick, listen, unstar. */
+const props = withDefaults(defineProps<{ accept?: string; currentId?: string | null | undefined }>(), { currentId: null });
+const emit = defineEmits<{ 'select:file': [id: string] }>();
 
-defineEmits<{
-  (e: 'select:file', id: string): void;
-}>();
-
+const { t } = useI18n();
 const mediaStore = MediaStore();
 const search = ref('');
 const loading = ref(false);
@@ -78,148 +61,46 @@ const resources = ref<MediaFileDto[]>([]);
 const mimeTypePrefix = computed(() => {
   if (!props.accept) return undefined;
   const first = props.accept.split(',')[0]!.trim();
-  if (first.endsWith('/*')) return first.slice(0, -2) + '/';
-  return undefined;
+  return first.endsWith('/*') ? first.slice(0, -2) + '/' : undefined;
 });
 
-const filtered = computed(() => {
-  if (!search.value) return resources.value;
-  const q = search.value.toLowerCase();
-  return resources.value.filter((f) => (f.name ?? '').toLowerCase().includes(q));
+const tiles = computed<MediaTile[]>(() => {
+  const q = search.value.toLowerCase().trim();
+  return resources.value
+    .filter((f): f is MediaFileDto & { id: string } => !!f.id)
+    .filter((f) => !q || (f.name ?? '').toLowerCase().includes(q))
+    .map((f) => ({ id: f.id, name: f.name ?? '', size: f.size, mimeType: f.mimeType, isResource: true }));
 });
 
 async function load() {
   loading.value = true;
   try {
-    const data = await mediaStore.fetchResources(mimeTypePrefix.value);
-    resources.value = data ?? [];
+    resources.value = (await mediaStore.fetchResources(mimeTypePrefix.value)) ?? [];
   } finally {
     loading.value = false;
   }
 }
-
 onMounted(load);
+
+/** Unstar: the file leaves the library (it stays in its folder); put back on refusal. */
+async function onUnpin(id: string) {
+  const idx = resources.value.findIndex((f) => f.id === id);
+  if (idx === -1) return;
+  const [removed] = resources.value.splice(idx, 1);
+  if (!(await mediaStore.toggleResource(id, false)) && removed) resources.value.splice(idx, 0, removed);
+}
 </script>
 
-<style scoped>
-.resource-browser {
-  background: rgba(14, 12, 28, 0.98);
-  color: #EEF2FF;
-  display: flex;
-  flex-direction: column;
-  min-height: 50vh;
-}
+<style scoped lang="scss">
+@use './media-ui';
 
-.browser-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 14px 10px;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.08);
-}
-
-.browser-search { flex: 1; }
-
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: rgba(165, 180, 252, 0.45);
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-  flex-shrink: 0;
-}
-.action-btn:hover { background: rgba(99, 102, 241, 0.12); color: #A5B4FC; }
-
-.browser-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px;
-}
-
-.browser-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 48px 24px;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.40);
-  text-align: center;
-}
-.empty-icon { color: rgba(165, 180, 252, 0.18); margin-bottom: 4px; }
-.empty-hint { font-size: 11px; color: rgba(165, 180, 252, 0.25); max-width: 260px; }
-
-.file-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
-}
-
-.file-card {
-  display: flex;
-  flex-direction: column;
-  background: rgba(30, 27, 75, 0.50);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 10px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: background 150ms, border-color 150ms, transform 150ms;
-}
-.file-card:hover {
-  background: rgba(99, 102, 241, 0.12);
-  border-color: rgba(99, 102, 241, 0.35);
-  transform: translateY(-2px);
-}
-
-.file-thumb {
-  height: 90px;
-  background: rgba(99, 102, 241, 0.06);
-  overflow: hidden;
-}
-.file-thumb-img { width: 100%; height: 100%; }
-.file-thumb-audio {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(167, 139, 250, 0.50);
-  background: rgba(99, 102, 241, 0.08);
-}
-
-.file-info {
-  padding: 7px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.file-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(238, 242, 255, 0.80);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.file-size {
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  color: rgba(165, 180, 252, 0.40);
-}
-
-.browser-content::-webkit-scrollbar { width: 4px; }
-.browser-content::-webkit-scrollbar-track { background: transparent; }
-.browser-content::-webkit-scrollbar-thumb {
-  background: rgba(167, 139, 250, 0.18);
-  border-radius: 4px;
-}
+.resource-browser { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--sd-ink); }
+.browser-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 6px; }
+.browser-search { flex: 1; max-width: 360px; margin-left: auto; }
+.browser-hint { margin: 0; padding: 0 16px 10px; border-bottom: 1px solid var(--sd-line-soft); color: var(--sd-ink-muted); font-size: 0.75rem; }
+.browser-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.browser-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 48px 24px; text-align: center; }
+.empty-icon { color: var(--sd-gold-line); }
+.empty-title { font-family: var(--sd-display); font-size: 1.15rem; color: var(--sd-ink); }
+.empty-hint { max-width: 320px; font-size: 0.75rem; color: var(--sd-ink-muted); }
 </style>

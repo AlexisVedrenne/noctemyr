@@ -50,6 +50,7 @@
 
     <MediaPickerDialog
       v-model="openImagePicker"
+      :current-id="form.mediaFileId"
       :folders="folders"
       :creat-folder="creatingFolder"
       @refresh="refresh"
@@ -58,6 +59,7 @@
 
     <MediaPickerDialog
       v-model="openAudioPicker"
+      :current-id="form.ambientAudioFileId"
       :folders="folders"
       :creat-folder="creatingFolder"
       accept="audio/*"

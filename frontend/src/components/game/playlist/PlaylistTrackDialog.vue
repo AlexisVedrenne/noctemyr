@@ -97,6 +97,7 @@
 
     <MediaPickerDialog
       v-model="pickerOpen"
+      :current-id="form.mediaFileId"
       :folders="folders"
       :creat-folder="creatingFolder"
       accept="audio/*"

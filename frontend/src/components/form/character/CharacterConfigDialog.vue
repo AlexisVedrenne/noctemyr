@@ -83,6 +83,7 @@
 
   <MediaPickerDialog
     v-model="pickerOpen"
+    :current-id="pickerTarget === 'token' ? form.tokenMediaFileId : form.mediaFileId"
     :folders="folders"
     :creat-folder="creatingFolder"
     @refresh="refresh"

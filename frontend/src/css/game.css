@@ -65,51 +65,6 @@
 
 .token { position: absolute; }
 
-/* ── Picker tabs (media/resources dans dialogs jeu) ─────────────── */
-.picker-tabs {
-  background: rgba(20, 17, 56, 0.95);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.12);
-  min-height: 42px;
-}
-
-.picker-tabs .q-tab {
-  color: rgba(165, 180, 252, 0.45);
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  min-height: 42px;
-  padding: 0 16px;
-  gap: 6px;
-  border-radius: 0;
-  transition: color 150ms, background 150ms;
-}
-
-.picker-tabs .q-tab:hover {
-  color: rgba(165, 180, 252, 0.80);
-  background: rgba(99, 102, 241, 0.06);
-}
-
-.picker-tabs .q-tab--active {
-  color: #EEF2FF;
-}
-
-.picker-tabs .q-tab__indicator {
-  background: linear-gradient(90deg, #6366F1 0%, #A78BFA 55%, #F59E0B 100%);
-  height: 2px;
-}
-
-.picker-tabs .q-tab__icon {
-  font-size: 16px;
-}
-
-/* Reset panel background */
-.picker-tabs + .q-tab-panels,
-.picker-tabs ~ .q-tab-panels {
-  background: transparent;
-}
-
 /* Quasar (2.35, CSS anchor positioning in Chromium) mounts the menus of a seamless dialog in
    <body>, and Chromium refuses an anchor inside the dialog's fixed inner box: every menu or list
    opened from a side panel or a character sheet landed below the screen. Absolute gives the same

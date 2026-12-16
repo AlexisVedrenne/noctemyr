@@ -1,9 +1,7 @@
 <template>
   <div class="media-explorer">
-
-    <q-splitter v-model="split" :limits="[15, 85]" unit="%" dark class="explorer-splitter">
-
-      <!-- ── Panneau gauche : arbre des dossiers ── -->
+    <q-splitter v-model="split" :limits="[18, 45]" unit="%" dark class="explorer-splitter">
+      <!-- Left: folder tree -->
       <template #before>
         <MediaFolderTree
           v-model:selected="selectedFolderId"
@@ -16,7 +14,7 @@
         />
       </template>
 
-      <!-- ── Panneau droit : contenu du dossier ── -->
+      <!-- Right: the folder's content; files dropped from the system land in it -->
       <template #after>
         <div
           class="right-pane"
@@ -26,81 +24,92 @@
           @dragleave="onDragLeave"
           @drop="onDrop"
         >
-
-          <!-- Barre breadcrumb + actions -->
           <div class="right-toolbar">
-            <div class="breadcrumb-row">
-              <q-icon name="mdi-folder-outline" size="14px" class="breadcrumb-root-icon" />
+            <nav class="breadcrumb-row" :aria-label="t('media.explorer.path')">
+              <q-icon name="mdi-folder-outline" size="16px" class="breadcrumb-root-icon" />
               <template v-for="(crumb, idx) in breadcrumbs" :key="crumb.id">
-                <span class="breadcrumb-sep" v-if="idx > 0">/</span>
+                <q-icon v-if="idx > 0" name="mdi-chevron-right" size="14px" class="breadcrumb-sep" />
                 <button
+                  type="button"
                   class="breadcrumb-item"
                   :class="{ 'breadcrumb-item--active': idx === breadcrumbs.length - 1 }"
+                  :aria-current="idx === breadcrumbs.length - 1 ? 'location' : undefined"
                   @click="selectFolder(crumb.id)"
                 >{{ crumb.name }}</button>
               </template>
-            </div>
+            </nav>
 
             <button
               type="button"
               class="btn-upload"
               :disabled="!selectedFolderId"
-              :title="selectedFolderId ? undefined : $t('media.explorer.importNoFolder')"
               @click="pickFiles"
             >
-              <q-icon name="mdi-upload" size="15px" />
-              {{ $t('media.explorer.importBtn') }}
-              <q-tooltip v-if="selectedFolderId" :delay="400">
-                {{ $t('media.explorer.importInto', { name: currentFolder?.name }) }}
+              <q-icon name="mdi-upload" size="18px" />
+              {{ t('media.explorer.importBtn') }}
+              <q-tooltip class="mt-pop" :delay="400">
+                {{ selectedFolderId ? t('media.explorer.importInto', { name: currentFolder?.name }) : t('media.explorer.importNoFolder') }}
               </q-tooltip>
             </button>
           </div>
 
-          <div class="right-separator" />
-
           <div class="content-area">
-
-            <!-- Sous-dossiers -->
-            <div v-if="currentFolder?.subFolders?.length" class="content-section">
-              <div class="section-label">
-                <q-icon name="mdi-folder-multiple-outline" size="13px" />
-                {{ $t('media.explorer.folders') }}
-              </div>
+            <!-- Subfolders -->
+            <section v-if="currentFolder?.subFolders?.length" class="content-section">
+              <h3 class="section-label">
+                <q-icon name="mdi-folder-multiple-outline" size="14px" />
+                {{ t('media.explorer.folders') }}
+              </h3>
               <div class="folder-grid">
-                <div
+                <button
                   v-for="sf in currentFolder.subFolders"
                   :key="sf.id"
+                  type="button"
                   class="folder-card"
                   @click="selectFolder(sf.id)"
                 >
-                  <q-icon name="mdi-folder" size="22px" class="folder-card-icon" />
+                  <q-icon name="mdi-folder-outline" size="22px" class="folder-card-icon" />
                   <span class="folder-card-name">{{ sf.name }}</span>
-                </div>
+                  <span class="folder-card-count">{{ sf.files?.length ?? 0 }}</span>
+                </button>
               </div>
-            </div>
+            </section>
 
-            <!-- Fichiers -->
+            <!-- Files -->
             <MediaFileGrid
-              :files="currentFolder?.files ?? []"
+              v-if="currentFolder"
+              :files="currentFolder.files ?? []"
+              :current-id="currentId"
               @select="emit('select:file', $event)"
               @toggle-resource="onToggleResource"
               @delete="onDeleteFile"
-            />
-
+            >
+              <template #empty>
+                <button type="button" class="drop-zone" @click="pickFiles">
+                  <q-icon name="mdi-cloud-upload-outline" size="34px" />
+                  <span class="drop-zone-title">{{ t('media.explorer.dropHere') }}</span>
+                  <span class="drop-zone-hint">{{ t('media.explorer.dropHint', { types: acceptLabel }) }}</span>
+                </button>
+              </template>
+            </MediaFileGrid>
+            <div v-else class="drop-zone drop-zone--static">
+              <q-icon name="mdi-folder-plus-outline" size="34px" />
+              <span class="drop-zone-title">{{ t('media.explorer.noFolder') }}</span>
+              <span class="drop-zone-hint">{{ t('media.explorer.noFolderHint') }}</span>
+            </div>
           </div>
-          <!-- Drop overlay -->
+
           <div v-if="isDragOver" class="drop-overlay">
             <q-icon name="mdi-cloud-upload-outline" size="44px" class="drop-overlay-icon" />
             <i18n-t keypath="media.explorer.dropInto" tag="span" class="drop-overlay-label">
               <template #name><strong>{{ currentFolder?.name }}</strong></template>
             </i18n-t>
           </div>
-
         </div>
       </template>
     </q-splitter>
 
-    <!-- Input upload caché -->
+    <!-- Hidden upload input -->
     <input
       ref="fileInput"
       type="file"
@@ -133,7 +142,6 @@
       :error="createDialog.error"
       @submit="confirmCreate"
     />
-
   </div>
 </template>
 
@@ -141,7 +149,7 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MediaStore } from 'src/stores/media';
-import { Dialog } from 'quasar';
+import { useQuasar } from 'quasar';
 import loading from 'src/plugin/loading';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
@@ -160,6 +168,8 @@ const props = defineProps<{
   creatFolder: CreatingFolder;
   /** `accept` of the upload input, "image/*" by default. */
   accept?: string;
+  /** File already chosen in the form: marked "Current". */
+  currentId?: string | null | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -169,12 +179,18 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const $q = useQuasar();
 const mediaStore = MediaStore();
 
-const split = ref(25);
+const split = ref(26);
 const selectedFolderId = ref<string | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 const acceptAttr = computed(() => props.accept ?? 'image/*');
+const acceptLabel = computed(() => {
+  if (acceptAttr.value.startsWith('audio')) return t('media.explorer.typeAudio');
+  if (acceptAttr.value.startsWith('image')) return t('media.explorer.typeImage');
+  return acceptAttr.value;
+});
 
 // ── Folder navigation ──────────────────────────────────────
 
@@ -314,7 +330,7 @@ async function onFileSelected(e: Event) {
 // ── Delete / resource ──────────────────────────────────────
 
 function confirmDelete(title: string, message: string, loadingMessage: string, action: () => Promise<unknown>) {
-  Dialog.create({
+  $q.dialog({
     component: ConfirmDeleteDialog,
     componentProps: { title, message, confirmLabel: t('media.explorer.delete') },
   }).onOk(() => {
@@ -354,41 +370,115 @@ async function onToggleResource(file: MediaFile) {
 <style scoped lang="scss">
 @use './media-ui';
 
-/* ─── Root ───────────────────────────────────────────── */
-.media-explorer {
-  background: rgba(14, 12, 28, 0.98);
-  color: #EEF2FF;
-  min-height: 50vh;
-  display: flex;
-  flex-direction: column;
+.media-explorer { height: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--sd-ink); }
+.explorer-splitter { flex: 1; min-height: 0; }
+.explorer-splitter :deep(.q-splitter__separator) { background: var(--sd-line-soft) !important; width: 1px !important; }
+.explorer-splitter :deep(.q-splitter__separator-area) { width: 9px; }
+
+.right-pane { position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.right-pane--drag-over { outline: 2px dashed var(--sd-gold); outline-offset: -4px; }
+.right-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--sd-line-soft); }
+
+.breadcrumb-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow: hidden; }
+.breadcrumb-root-icon { color: var(--sd-gold); flex-shrink: 0; margin-right: 4px; }
+.breadcrumb-sep { color: var(--sd-ink-muted); flex-shrink: 0; }
+.breadcrumb-item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover { color: var(--sd-ink); background: rgba(255, 255, 255, 0.05); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: -2px; }
+  &--active { color: var(--sd-ink); font-family: var(--sd-display); font-size: 1rem; cursor: default; }
+  &--active:hover { background: none; }
 }
 
-/* ─── Splitter overrides ─────────────────────────────── */
-.explorer-splitter {
-  flex: 1;
-  min-height: 50vh;
-}
-:deep(.q-splitter__separator) {
-  background: rgba(167, 139, 250, 0.12) !important;
-  width: 1px !important;
-}
-:deep(.q-splitter__separator-area) {
-  width: 9px;
+.btn-upload {
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--sd-gold);
+  color: #111827;
+  font-family: var(--sd-display);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--sd-gold-line);
+  cursor: pointer;
+  transition: background 0.12s, transform 80ms ease;
+
+  &:hover:not(:disabled) { background: var(--sd-gold-hover); }
+  &:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sd-gold-line); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 3px; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
-/* ─── Right pane ─────────────────────────────────────── */
-.right-pane {
+.content-area { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.folder-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--sd-line-soft);
+  border-radius: 6px;
+  background: rgba(4, 8, 15, 0.45);
+  color: var(--sd-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s;
+
+  &:hover { border-color: var(--sd-gold-line); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
+}
+.folder-card-icon { color: var(--sd-gold); flex-shrink: 0; }
+.folder-card-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; }
+.folder-card-count { color: var(--sd-ink-muted); font-size: 0.6875rem; }
+
+/* Empty folder: the drop zone, also a button for the file picker */
+.drop-zone {
+  width: 100%;
+  min-height: 200px;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 50vh;
-  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  border: 2px dashed var(--sd-gold-line);
+  border-radius: 8px;
+  background: rgba(253, 200, 0, 0.03);
+  color: var(--sd-gold);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+
+  &:hover { background: rgba(253, 200, 0, 0.07); border-color: var(--sd-gold); }
+  &:focus-visible { outline: 2px solid var(--sd-gold); outline-offset: 2px; }
+  &--static { cursor: default; color: var(--sd-ink-muted); border-color: var(--sd-line-soft); }
+  &--static:hover { background: rgba(253, 200, 0, 0.03); border-color: var(--sd-line-soft); }
 }
-.right-pane--drag-over {
-  outline: 2px dashed rgba(99, 102, 241, 0.55);
-  outline-offset: -3px;
-  border-radius: 0 0 4px 4px;
-}
+.drop-zone-title { font-family: var(--sd-display); font-size: 1.15rem; color: var(--sd-ink); }
+.drop-zone-hint { font-size: 0.75rem; color: var(--sd-ink-muted); }
+
+/* Dragging files over the pane (opaque: no blur over the content) */
 .drop-overlay {
   position: absolute;
   inset: 0;
@@ -398,128 +488,10 @@ async function onToggleResource(file: MediaFile) {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgba(14, 12, 28, 0.80);
-  backdrop-filter: blur(4px);
+  background: rgba(4, 8, 15, 0.9);
   pointer-events: none;
 }
-.drop-overlay-icon { color: #818CF8; }
-.drop-overlay-label {
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  color: rgba(165, 180, 252, 0.85);
-  text-align: center;
-}
-.drop-overlay-label strong { color: #A5B4FC; }
-.right-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  gap: 10px;
-}
-
-/* Breadcrumb */
-.breadcrumb-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.breadcrumb-root-icon { color: rgba(165, 180, 252, 0.35); flex-shrink: 0; }
-.breadcrumb-sep {
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.25);
-  flex-shrink: 0;
-}
-.breadcrumb-item {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  color: rgba(165, 180, 252, 0.50);
-  padding: 2px 4px;
-  border-radius: 4px;
-  transition: color 120ms, background 120ms;
-  white-space: nowrap;
-}
-.breadcrumb-item:hover { color: #A5B4FC; background: rgba(99, 102, 241, 0.10); }
-.breadcrumb-item--active { color: #818CF8; font-weight: 500; cursor: default; }
-.breadcrumb-item--active:hover { background: none; }
-
-/* Upload btn */
-.btn-upload {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(99, 102, 241, 0.10);
-  border: 1px solid rgba(167, 139, 250, 0.20);
-  border-radius: 8px;
-  padding: 5px 12px;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  color: #A5B4FC;
-  cursor: pointer;
-  transition: background 150ms, border-color 150ms;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.btn-upload:hover:not([disabled]) {
-  background: rgba(99, 102, 241, 0.18);
-  border-color: rgba(167, 139, 250, 0.40);
-}
-.btn-upload[disabled] { opacity: 0.35; cursor: not-allowed; }
-.right-separator {
-  height: 1px;
-  background: rgba(167, 139, 250, 0.08);
-  flex-shrink: 0;
-}
-
-/* ─── Content area ───────────────────────────────────── */
-.content-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-/* ─── Folder grid ────────────────────────────────────── */
-.folder-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
-}
-.folder-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 8px;
-  background: rgba(30, 27, 75, 0.50);
-  border: 1px solid rgba(167, 139, 250, 0.12);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 150ms, border-color 150ms, transform 150ms;
-}
-.folder-card:hover {
-  background: rgba(99, 102, 241, 0.12);
-  border-color: rgba(167, 139, 250, 0.28);
-  transform: translateY(-2px);
-}
-.folder-card-icon { color: #FBBF24; }
-.folder-card-name {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  color: rgba(238, 242, 255, 0.75);
-  text-align: center;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  width: 100%;
-}
+.drop-overlay-icon { color: var(--sd-gold); }
+.drop-overlay-label { font-size: 0.875rem; color: var(--sd-ink-muted); text-align: center; }
+.drop-overlay-label strong { color: var(--sd-gold); font-weight: 400; }
 </style>

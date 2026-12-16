@@ -114,6 +114,7 @@
     <MediaPickerDialog
       v-if="createdId"
       v-model="pickerOpen"
+      :current-id="imageId"
       :folders="folders"
       :creat-folder="creatingFolder"
       @refresh="refreshFolders"
