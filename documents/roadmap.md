@@ -112,7 +112,8 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **6. Combat** — panneau réorganisé (round, au tour de, tour suivant), lignes avec PV et « À terre », clic = centrer la carte, fenêtres sur le socle, marques de carte sans flou animé ; Échap rendu à la page, notifications du chat hors du panneau (`a7a76aa`)
 - [x] **7. Cartes** — panneau réorganisé (cartes en blocs, niveaux en étages, « Montrer aux joueurs »), création de carte avec l'image du premier niveau, fenêtres de carte / niveau / export sur le socle, fenêtres larges à 720 px (`749564d`) ; dimensions d'un niveau toujours modifiables (`f556e7e`)
 - [x] **8. Épingles et éléments de carte** — boutons de carte lisibles sur toute image, panneau Épingles (clic = centrer, dossiers mémorisés), fenêtres épingle / lecteur / lumière / portail / son de porte sur le socle, « Écouter » un son de porte ; ramassage refusé : l'épingle reste (`6f2d0d4`)
-- [ ] **9. Journal** · [ ] **10. Rencontres** · [ ] **11. Musique et son** · [ ] **12. Médias**
+- [x] **9. Journal** — recherche + filtre MJ, page de lecture dans le panneau, « Nouveau » pour les joueurs (appareil), fenêtre d'entrée sur le socle (`cc47021`)
+- [ ] **10. Rencontres** · [ ] **11. Musique et son** · [ ] **12. Médias**
 - [ ] **13. Nettoyage final** — ancienne identité retirée de la partie, `plugin/dialog` remplacé par la confirmation « Le Seuil » partout
 - [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
 
@@ -165,6 +166,7 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 
 ### Futur
 
+- [ ] **Notes des joueurs** (idée de l'utilisateur, 16 déc. 2026, lot 9) : un outil natif « comme l'inventaire » (par personnage / joueur), plutôt que d'ouvrir le journal du MJ à l'écriture — à concevoir
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
