@@ -40,19 +40,17 @@ export const PlaylistStore = defineStore('playlist', {
       }
     },
 
+    // create / rename / addTrack / updateTrack throw on failure: the dialog shows the error
+    // and keeps what was entered.
     async createPlaylist(campaignId: string, name: string) {
-      try {
-        const { data } = await api.post(`${baseUrl}/campaign/${campaignId}`, { name });
-        if (data?.dto) this.playlists.push(data.dto as PlaylistDto);
-        return data?.dto as PlaylistDto;
-      } catch (e) { handleApiError(e); }
+      const { data } = await api.post(`${baseUrl}/campaign/${campaignId}`, { name });
+      if (data?.dto) this.playlists.push(data.dto as PlaylistDto);
+      return data?.dto as PlaylistDto;
     },
 
     async renamePlaylist(id: string, name: string) {
-      try {
-        const { data } = await api.put(`${baseUrl}/${id}`, { name });
-        if (data?.dto) this.replacePlaylist(data.dto as PlaylistDto);
-      } catch (e) { handleApiError(e); }
+      const { data } = await api.put(`${baseUrl}/${id}`, { name });
+      if (data?.dto) this.replacePlaylist(data.dto as PlaylistDto);
     },
 
     async deletePlaylist(id: string) {
@@ -63,27 +61,26 @@ export const PlaylistStore = defineStore('playlist', {
     },
 
     async addTrack(playlistId: string, track: Omit<PlaylistTrackDto, 'id' | 'playlistId' | 'order'>) {
-      try {
-        const { data } = await api.post(`${baseUrl}/${playlistId}/tracks`, track);
-        if (data?.dto) {
-          const pl = this.playlists.find((p) => p.id === playlistId);
-          if (pl) pl.tracks.push(data.dto as PlaylistTrackDto);
-        }
-        return data?.dto as PlaylistTrackDto;
-      } catch (e) { handleApiError(e); }
+      const { data } = await api.post(`${baseUrl}/${playlistId}/tracks`, track);
+      if (data?.dto) {
+        const pl = this.playlists.find((p) => p.id === playlistId);
+        if (pl) pl.tracks.push(data.dto as PlaylistTrackDto);
+      }
+      return data?.dto as PlaylistTrackDto;
     },
 
     async updateTrack(playlistId: string, trackId: string, track: Partial<PlaylistTrackDto>) {
-      try {
-        const { data } = await api.put(`${baseUrl}/${playlistId}/tracks/${trackId}`, track);
-        if (data?.dto) {
-          const pl = this.playlists.find((p) => p.id === playlistId);
-          if (pl) {
-            const idx = pl.tracks.findIndex((t) => t.id === trackId);
-            if (idx !== -1) pl.tracks[idx] = data.dto as PlaylistTrackDto;
-          }
+      const { data } = await api.put(`${baseUrl}/${playlistId}/tracks/${trackId}`, track);
+      if (data?.dto) {
+        const updated = data.dto as PlaylistTrackDto;
+        const pl = this.playlists.find((p) => p.id === playlistId);
+        if (pl) {
+          const idx = pl.tracks.findIndex((t) => t.id === trackId);
+          if (idx !== -1) pl.tracks[idx] = updated;
         }
-      } catch (e) { handleApiError(e); }
+        // The track being played keeps its new title in the player.
+        if (this.currentTrack?.id === trackId) this.currentTrack = { ...this.currentTrack, title: updated.title };
+      }
     },
 
     async deleteTrack(playlistId: string, trackId: string) {
@@ -94,18 +91,29 @@ export const PlaylistStore = defineStore('playlist', {
       } catch (e) { handleApiError(e); }
     },
 
-    async reorderTracks(playlistId: string, orders: { id: string; order: number }[]) {
+    /**
+     * Moves a track to `toIndex` in its playlist (shown at once); a failure is shown and the
+     * server's order reloaded.
+     */
+    async moveTrack(playlistId: string, trackId: string, toIndex: number) {
+      const pl = this.playlists.find((p) => p.id === playlistId);
+      if (!pl) return;
+      const sorted = [...pl.tracks].sort((a, b) => a.order - b.order);
+      const from = sorted.findIndex((t) => t.id === trackId);
+      const to = Math.max(0, Math.min(sorted.length - 1, toIndex));
+      if (from === -1 || from === to) return;
+      const [moved] = sorted.splice(from, 1);
+      sorted.splice(to, 0, moved!);
+      const orders = sorted.map((t, i) => ({ id: t.id, order: i }));
+      sorted.forEach((t, i) => { t.order = i; });
+      pl.tracks = sorted;
       try {
         await api.post(`${baseUrl}/${playlistId}/tracks/reorder`, orders);
-        const pl = this.playlists.find((p) => p.id === playlistId);
-        if (pl) {
-          orders.forEach(({ id, order }) => {
-            const t = pl.tracks.find((t) => t.id === id);
-            if (t) t.order = order;
-          });
-          pl.tracks.sort((a, b) => a.order - b.order);
-        }
-      } catch (e) { handleApiError(e); }
+      } catch (e) {
+        handleApiError(e);
+        const cid = pl.campaignId;
+        if (cid) await this.fetchByCampaign(cid);
+      }
     },
 
     async broadcastPlay(campaignId: string, trackId: string, loopTrack: boolean, loopPlaylist: boolean) {
@@ -161,6 +169,20 @@ export const PlaylistStore = defineStore('playlist', {
     setLoopFlags(loopTrack: boolean, loopPlaylist: boolean) {
       this.loopTrack = loopTrack;
       this.loopPlaylist = loopPlaylist;
+    },
+
+    /** Playlist holding a track (GM: playlists loaded). */
+    playlistOf(trackId: string): PlaylistDto | null {
+      return this.playlists.find((p) => p.tracks.some((t) => t.id === trackId)) ?? null;
+    },
+
+    /** Track before (-1) or after (+1) `trackId` in its playlist, wrapping around; null if alone. */
+    neighbour(trackId: string, delta: 1 | -1): PlaylistTrackDto | null {
+      const pl = this.playlistOf(trackId);
+      if (!pl || pl.tracks.length < 2) return null;
+      const sorted = [...pl.tracks].sort((a, b) => a.order - b.order);
+      const idx = sorted.findIndex((t) => t.id === trackId);
+      return sorted[(idx + delta + sorted.length) % sorted.length] ?? null;
     },
 
     replacePlaylist(pl: PlaylistDto) {

@@ -91,26 +91,23 @@ export function useGameAudio(isMJ: () => boolean) {
     playThunder(stage.weatherSoundVolume ?? 0.5, localWeatherVolume.value);
   }
 
-  // Playlist auto-advance (MJ only): when track ends with loopPlaylist, broadcast next
+  // End of a track (never with "loop track": the audio loops itself). "Loop playlist" = the GM
+  // plays the next one (after the last, the first); otherwise the music stops for everyone.
   async function onPlaylistTrackEnded() {
-    if (!isMJ() || !playlistStore.loopPlaylist || !playlistStore.currentTrack) return;
     const track = playlistStore.currentTrack;
-    // After a reload the GM's playlists are not loaded until the panel opens.
-    if (playlistStore.playlists.length === 0 && campaign.currentCampaignId) await playlistStore.fetchByCampaign(campaign.currentCampaignId);
-    const pl = playlistStore.playlists
-      .find((p) => p.tracks.some((t) => t.id === track.id));
-    if (!pl) return;
-    const sorted = [...pl.tracks].sort((a, b) => a.order - b.order);
-    const idx = sorted.findIndex((t) => t.id === track.id);
-    const next = sorted[(idx + 1) % sorted.length];
-    if (next && campaign.currentCampaignId) {
-      void playlistStore.broadcastPlay(
-        campaign.currentCampaignId,
-        next.id,
-        playlistStore.loopTrack,
-        playlistStore.loopPlaylist,
-      );
+    if (!track) return;
+    if (!isMJ()) {
+      // The GM's stop (or next track) follows; without a GM nothing would clear the player.
+      if (!playlistStore.loopPlaylist) playlistStore.setStopped();
+      return;
     }
+    const cid = campaign.currentCampaignId;
+    if (!cid) return;
+    if (!playlistStore.loopPlaylist) { void playlistStore.broadcastStop(cid); return; }
+    // After a reload the GM's playlists are not loaded until the panel opens.
+    if (playlistStore.playlists.length === 0) await playlistStore.fetchByCampaign(cid);
+    const next = playlistStore.neighbour(track.id, 1) ?? track;
+    void playlistStore.broadcastPlay(cid, next.id, playlistStore.loopTrack, playlistStore.loopPlaylist);
   }
 
   // PlaylistPlay / PlaylistStop SignalR
