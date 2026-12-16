@@ -15,7 +15,7 @@ test('the login form signs in and opens the home page', async ({ browser, accoun
   await context.close();
 });
 
-test('GM and player open the game and see each other connected', async ({ gm, player, data }) => {
+test.fixme('GM and player open the game and see each other connected', async ({ gm, player, data }) => {
   const campaign = await data.campaign();
   const aria = await data.character(campaign, 'Aria', { owner: 'player' });
   await data.token(aria.id, campaign.stageId, 100, 100);

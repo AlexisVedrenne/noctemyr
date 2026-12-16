@@ -3,7 +3,9 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 /** Opens the game page of the campaign and waits until the level is shown. */
 export async function openGame(page: Page, campaignId: string, opts: { tokens?: number } = {}): Promise<void> {
   await page.goto(`/#/game/${campaignId}`);
-  await expect(page.locator('.scene-title')).toBeVisible({ timeout: 20_000 });
+  // Top bar of the game, then the map of the level (the page shows it once loaded).
+  await expect(page.locator('.sg-topbar')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.map-stage')).toBeVisible({ timeout: 20_000 });
   if (opts.tokens) {
     await expect.poll(() => pinia<number>(page, 'Object.values(s.token.tokensByStage).flat().length'), { timeout: 15_000 })
       .toBeGreaterThanOrEqual(opts.tokens);
@@ -68,15 +70,16 @@ export async function closeNotes(page: Page): Promise<void> {
   for (const b of await page.locator('.q-notification button').all()) await b.click({ timeout: 1_000 }).catch(() => {});
 }
 
-/** Opens a side panel of the game toolbar (Acteurs, Cartes, ...). */
+/** Opens a panel of the game's side rail (Acteurs, Cartes, Chat, Combat...). */
 export async function openPanel(page: Page, name: string): Promise<void> {
-  await page.locator(`.panel-btn[aria-label="${name}"]`).click();
-  await expect(page.locator('.side-panel')).toBeVisible();
+  const tab = page.locator(`.sg-sidebar [role="tab"][aria-label="${name}"]`);
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+  await expect(page.locator('.sg-sidebar [role="tabpanel"]')).toBeVisible();
 }
 
 /** Row of a character in the actors panel. */
 export const actorRow = (page: Page, name: string): Locator =>
-  page.locator('.actor-item', { has: page.locator('.actor-name', { hasText: new RegExp(`^${name}$`) }) });
+  page.locator('.ar', { has: page.locator('.ar-name', { hasText: new RegExp(`^${name}$`) }) });
 
 /** Clicks an option of the open list (q-select / q-menu). */
 export async function pickOption(page: Page, text: string | RegExp): Promise<void> {

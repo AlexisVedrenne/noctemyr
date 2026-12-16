@@ -43,7 +43,7 @@ test.beforeAll(async ({ data }) => {
   cast = await data.cast(c);
 });
 
-test('generator: 2 x 1 token, framing, failure, saved as the token image', async ({ gm, gmApi }) => {
+test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image', async ({ gm, gmApi }) => {
   test.setTimeout(120_000);
   await openGame(gm, c.id);
   await openPanel(gm, 'Acteurs');

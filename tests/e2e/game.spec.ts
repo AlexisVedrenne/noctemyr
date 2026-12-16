@@ -1,0 +1,164 @@
+// The game, GM and player at the same table: the short safety net of what would break a session
+// (opening, the players' level, moves, chat and dice, combat, light-limited visibility, no freeze).
+import { test, expect } from './fixtures/test';
+import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
+import { unique } from './fixtures/data';
+
+type Tok = { id: string; positionX: number; positionY: number; character?: { id: string } } & Record<string, unknown>;
+
+/** A token of the page's store, by id (null when the page does not have it). */
+const tokenOf = (page: import('@playwright/test').Page, id: string) =>
+  pinia<Tok | null>(page, `Object.values(s.token.tokensByStage).flat().find(t => t.id === ${JSON.stringify(id)}) ?? null`);
+
+test('GM and player open the game: each their own rail, both connected', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+
+  await expect(gm.locator('.sg-sidebar [role="tab"][aria-label="Acteurs"]')).toHaveCount(1);
+  // The actors and pins panels are the GM's: the player's rail has chat, combat, journal, music.
+  await expect(player.locator('.sg-sidebar [role="tab"][aria-label="Acteurs"]')).toHaveCount(0);
+  await expect(player.locator('.sg-sidebar [role="tab"][aria-label="Chat"]')).toHaveCount(1);
+  // The party panel: nobody shown offline once both pages are in.
+  await expect(gm.locator('.member--off')).toHaveCount(0, { timeout: 15_000 });
+  await expect(player.locator('.member--off')).toHaveCount(0, { timeout: 15_000 });
+});
+
+test("a token left on an old map does not pull the player away from the players' level", async ({ player, data, gmApi }) => {
+  const c = await data.campaign();
+  const aria = await data.character(c, 'Aria', { owner: 'player' });
+  await data.token(aria.id, c.stageId, 100, 100);
+  // The GM moves the table to another map afterwards (activating it does not move tokens).
+  await gmApi.must('POST', '/map', { name: unique('Ailleurs'), description: 'e2e', gridSize: 50, showGrid: true, campaign: { id: c.id } });
+  const maps = await gmApi.must<{ id: string; stages: { id: string }[] }[]>('GET', `/map/${c.id}/all`);
+  const other = maps.find((m) => m.id !== c.mapId)!;
+  await gmApi.must('POST', `/map/stage/${other.stages[0]!.id}/activate`);
+
+  await openGame(player, c.id);
+  await expect.poll(() => pinia<string | null>(player, 's.map.currentMapId')).toBe(other.id);
+  expect(await pinia<string | null>(player, 's.map.activatedStageId')).toBe(other.stages[0]!.id);
+});
+
+test('a token moved by the player is seen by the GM', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  const cast = await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+
+  // Aria: top-left (100, 100), one 50 px cell.
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.keyboard.press('ArrowRight');
+
+  await expect.poll(async () => (await tokenOf(gm, cast.ariaToken))?.positionX, { timeout: 15_000 }).toBe(150);
+});
+
+test('chat: a message and a dice roll of the player reach the GM', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  await openPanel(gm, 'Chat');
+  await openPanel(player, 'Chat');
+
+  const say = async (text: string) => {
+    await player.locator('.chat-input textarea').fill(text);
+    await player.locator('.chat-input textarea').press('Enter');
+  };
+  const hello = unique('Bonsoir la table');
+  await say(hello);
+  await expect(gm.locator('.chat-msgs')).toContainText(hello);
+  await say('/r 1d20');
+  await expect(gm.locator('.chat-msgs')).toContainText('1d20');
+});
+
+test('combat: the turn mark shows for the GM; a torch seen only at 1 cell stays hidden from afar', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const aria = await data.character(c, 'Aria', { owner: 'player' });
+  // Aria sees the whole level: only the torch's own limit can hide the bearer.
+  await data.updateCharacter(aria.id, { visionEnabled: true, visionRangeMeters: 40 });
+  await data.token(aria.id, c.stageId, 100, 100);
+  const bearer = await data.character(c, 'Porteur');
+  await data.updateCharacter(bearer.id, { lightEnabled: true, lightRangeMeters: 3, lightColorHex: '#ffaa44', lightIntensity: 1, lightVisibilityRange: 1 });
+  const bearerToken = await data.token(bearer.id, c.stageId, 1200, 700);
+  // A fight with the bearer alone: its turn, its mark.
+  const fight = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  await gmApi.must('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: bearerToken, initiative: 10 });
+
+  await openGame(gm, c.id, { tokens: 2 });
+  await openGame(player, c.id, { tokens: 2 });
+  await expect(gm.locator('.cbo-ring')).toHaveCount(1);
+  await expect(player.locator('.cbo-ring'), 'bearer 20 cells away: hidden').toHaveCount(0);
+
+  // The GM brings the bearer next to Aria: now seen.
+  const tokens = await gmApi.must<Tok[]>('GET', `/token/all/stage/${c.stageId}`);
+  const t = tokens.find((k) => k.id === bearerToken)!;
+  await gmApi.must('PUT', '/token', { ...t, positionX: 150, positionY: 100 });
+  await expect(player.locator('.cbo-ring'), 'bearer next to Aria: seen').toHaveCount(1, { timeout: 15_000 });
+
+  // Next turn (a single fighter): round 2 on both sides.
+  await openPanel(gm, 'Combat');
+  await openPanel(player, 'Combat');
+  await gm.locator('.cp-head .cp-gold').click();
+  await expect(gm.locator('.cp-round b')).toHaveText('2');
+  await expect(player.locator('.cp-round b')).toHaveText('2');
+});
+
+test('GM: selecting and deselecting tokens does not freeze the page after a long exploration', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign();
+  const stage = (await gmApi.must<{ id: string; stages: Record<string, unknown>[] }[]>('GET', `/map/${c.id}/all`))[0]!.stages[0]!;
+  await gmApi.must('PUT', '/map/stage/save/config', { ...stage, fogEnabled: true, fogExplorationEnabled: true });
+  // Walls to clip the explored areas against (what made each re-bake expensive).
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 120; i++) {
+    const x = Math.round(rnd() * 1400), y = Math.round(rnd() * 900);
+    await gmApi.must('POST', `/map/stage/${c.stageId}/walls`, {
+      mapStageId: c.stageId, x1: x, y1: y, x2: x + Math.round(rnd() * 160 - 80), y2: y + Math.round(rnd() * 160 - 80),
+      type: 'solid', isDoorOpen: false, isDoorLocked: false,
+    });
+  }
+  const cast = await data.cast(c);
+  // A long session: 1 500 circles for each of two characters, like the client saves them.
+  for (const characterId of [cast.aria.id, cast.goblin.id]) {
+    let x = 700, y = 500, a = rnd() * 6.28;
+    const circles = Array.from({ length: 1500 }, (_, i) => {
+      a += (rnd() - 0.5) * 0.6; x = Math.min(1400, Math.max(100, x + Math.cos(a) * 30)); y = Math.min(900, Math.max(100, y + Math.sin(a) * 30));
+      return { centerX: x, centerY: y, radius: 300, startRadians: -Math.PI, endRadians: Math.PI, orderIndex: i };
+    });
+    await gmApi.must('POST', '/exploration-history/save', { characterId, mapStageId: c.stageId, explorationCircles: circles });
+  }
+
+  await openGame(gm, c.id, { tokens: 3 });
+  await gm.waitForTimeout(3_000); // exploration loaded, polygons warmed in the background
+  const { worst: longest, worstDeselect, steps } = await gm.evaluate(async ({ stageId, ids }) => {
+    const store = (document.querySelector('#q-app') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { select(s: string, t: string): void; deselect(): void }> } } } } })
+      .__vue_app__.config.globalProperties.$pinia._s.get('token')!;
+    let times: number[] = [];
+    const steps: string[] = [];
+    const obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => times.push(e.duration)));
+    obs.observe({ type: 'longtask' });
+    let worst = 0;
+    let worstDeselect = 0;
+    for (const id of [...ids, null, ids[0], null, ids[1], null]) {
+      times = [];
+      if (id) store.select(stageId, id); else store.deselect();
+      await new Promise((r) => setTimeout(r, 400));
+      const m = Math.max(0, ...times);
+      steps.push(`${id ? id.slice(-4) : 'none'}:${Math.round(m)}`);
+      worst = Math.max(worst, m);
+      if (!id) worstDeselect = Math.max(worstDeselect, m);
+    }
+    obs.disconnect();
+    return { worst, worstDeselect, steps: steps.join(' ') };
+  }, { stageId: c.stageId, ids: [cast.ariaToken, cast.goblin1] });
+  // Before the fix, a click in the void (fog hidden for the GM) re-baked every circle of every
+  // character with raycasting: seconds. Now nothing. A selection redraws the explored area:
+  // ~50 ms on a GPU, a few hundred ms in CI's software rendering.
+  expect(worstDeselect, `deselect: ${Math.round(worstDeselect)} ms (${steps})`).toBeLessThan(200);
+  expect(longest, `longest blocking task: ${Math.round(longest)} ms (${steps})`).toBeLessThan(1_500);
+});

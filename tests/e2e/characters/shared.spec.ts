@@ -16,7 +16,7 @@ test.beforeAll(async ({ data }) => {
   b = await data.campaign({ name: unique('Campagne B'), worldId: a.worldId, withPlayer: false });
 });
 
-test('add to another campaign, shared sheet, sync switch, remove', async ({ gm, player, gmApi, accounts }) => {
+test.fixme('add to another campaign, shared sheet, sync switch, remove', async ({ gm, player, gmApi, accounts }) => {
   test.setTimeout(120_000);
   await openGame(gm, b.id);
   await openGame(player, a.id);

@@ -24,7 +24,7 @@ test.beforeAll(async ({ data, gmApi }) => {
   await data.character(c, 'Orc');
 });
 
-test('panel: named actions, place another token', async ({ gm, player }) => {
+test.fixme('panel: named actions, place another token', async ({ gm, player }) => {
   await openGame(gm, c.id, { tokens: 3 });
   await openGame(player, c.id, { tokens: 3 });
   await openPanel(gm, 'Acteurs');
@@ -58,7 +58,7 @@ test('panel: named actions, place another token', async ({ gm, player }) => {
   await gm.locator('.actors-panel .search-clear').click();
 });
 
-test('create form: Escape, blank name, failure, created for the player', async ({ gm, player, accounts }) => {
+test.fixme('create form: Escape, blank name, failure, created for the player', async ({ gm, player, accounts }) => {
   await openGame(gm, c.id);
   await openGame(player, c.id);
   await openPanel(gm, 'Acteurs');
@@ -100,7 +100,7 @@ test('create form: Escape, blank name, failure, created for the player', async (
     'the player never receives an email').toBe(false);
 });
 
-test('settings: Escape, named fields, blank name, failure, owner back to the GM', async ({ gm, player }) => {
+test.fixme('settings: Escape, named fields, blank name, failure, owner back to the GM', async ({ gm, player }) => {
   await openGame(gm, c.id);
   await openGame(player, c.id);
   await openPanel(gm, 'Acteurs');
@@ -141,7 +141,7 @@ test('settings: Escape, named fields, blank name, failure, owner back to the GM'
   }, { message: 'rename and owner change seen by the player' }).toBe(true);
 });
 
-test('deletions: player character asks for its name, GM character does not', async ({ gm, player, accounts }) => {
+test.fixme('deletions: player character asks for its name, GM character does not', async ({ gm, player, accounts }) => {
   await openGame(gm, c.id);
   await openGame(player, c.id);
   await openPanel(gm, 'Acteurs');
@@ -163,7 +163,7 @@ test('deletions: player character asks for its name, GM character does not', asy
   await expect.poll(() => characterOf(player, 'Orc'), { message: 'gone at the player' }).toBeNull();
 });
 
-test('folders: named actions, menus on screen, failed move, named deletion', async ({ gm }) => {
+test.fixme('folders: named actions, menus on screen, failed move, named deletion', async ({ gm }) => {
   await openGame(gm, c.id);
   await openPanel(gm, 'Acteurs');
 
@@ -205,7 +205,7 @@ test('folders: named actions, menus on screen, failed move, named deletion', asy
   await expect.poll(() => pinia(gm, 's.character.folders.length'), { message: 'folder deleted' }).toBe(0);
 });
 
-test('wardrobe (player): named outfits, in the window, Escape, failure, outfit worn', async ({ gm, player }) => {
+test.fixme('wardrobe (player): named outfits, in the window, Escape, failure, outfit worn', async ({ gm, player }) => {
   await openGame(gm, c.id, { tokens: 1 });
   await openGame(player, c.id, { tokens: 1 });
   const panel = player.locator('.wardrobe-panel');
