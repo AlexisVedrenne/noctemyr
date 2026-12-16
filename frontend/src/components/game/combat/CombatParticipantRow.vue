@@ -119,8 +119,6 @@ const props = defineProps<{
   /** Whose turn it is. */
   active: boolean;
   isMJ: boolean;
-  /** Campaign setting: players see HP bars. */
-  showHp: boolean;
   /** Ticked for a grouped damage / heal. */
   selected?: boolean;
 }>();
@@ -133,12 +131,13 @@ const emit = defineEmits<{
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
 const characterStore = CharacterStore();
-const { participantHp, canEditHp, applyHp } = useCombatRules();
+const { participantHp, canEditHp, applyHp, canSeeHp } = useCombatRules();
 const { confirm } = useSeuilConfirm();
 
 const p = computed(() => props.participant);
 const canEdit = computed(() => canEditHp(p.value, props.isMJ));
-const showHpCol = computed(() => props.isMJ || props.showHp || canEdit.value);
+// Hidden HP (campaign setting): no bar, no value and no "down" either (it would give the 0 away).
+const showHpCol = computed(() => canSeeHp(p.value, props.isMJ));
 const targeted = computed(() => combatStore.targetParticipantId === p.value.id);
 const character = computed(() => (p.value.characterId
   ? characterStore.getCharacters.find((c) => c.id === p.value.characterId) ?? null
@@ -147,7 +146,7 @@ const character = computed(() => (p.value.characterId
 const hp = computed(() => participantHp(p.value));
 const hpPct = computed(() => (hp.value.max > 0 ? Math.max(0, Math.min(1, hp.value.current / hp.value.max)) : 0));
 const hpLevel = computed(() => (hpPct.value > 0.5 ? 'ok' : hpPct.value > 0.25 ? 'warn' : 'low'));
-const down = computed(() => hp.value.max > 0 && hp.value.current <= 0);
+const down = computed(() => showHpCol.value && hp.value.max > 0 && hp.value.current <= 0);
 const flashes = useHpFlash(() => ({ [p.value.id]: hp.value.max > 0 ? hp.value.current : null }));
 
 // Confirmed first: the participant's initiative is lost (it would have to roll again).

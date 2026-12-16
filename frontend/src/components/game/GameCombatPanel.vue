@@ -81,7 +81,6 @@
           :participant="p"
           :active="index === currentTurnIndex"
           :is-m-j="isMJ"
-          :show-hp="showHpToPlayers"
           :selected="selectedIds.includes(p.id)"
           :draggable="isMJ"
           :class="{
@@ -143,12 +142,6 @@ const currentUserId = localSession.getUser()?.id ?? null;
 const fight = computed(() => (combatStore.hasActiveSession ? combatStore.session : null));
 const activeParticipant = computed(() => combatStore.activeParticipant);
 const currentTurnIndex = computed(() => combatStore.session?.currentTurnIndex ?? 0);
-
-const showHpToPlayers = computed(() => {
-  const s = campaignStore.currentCampaign?.settingsJson;
-  if (!s) return true;
-  try { return JSON.parse(s)?.combat?.showHpToPlayers ?? true; } catch { return true; }
-});
 
 // A player ends the turn of their own character (the server checks it too).
 const myTurn = computed(() => {

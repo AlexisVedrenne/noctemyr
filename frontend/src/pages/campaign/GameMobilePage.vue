@@ -58,7 +58,7 @@
                 <div class="combat-name">{{ p.name }}</div>
                 <div class="combat-init">Init. {{ p.initiative }}</div>
               </div>
-              <div v-if="p.hpVisible" class="combat-hp-ro">
+              <div v-if="canSeeHp(p, false)" class="combat-hp-ro">
                 <div class="hp-bar-track">
                   <div class="hp-bar-fill" :style="{ width: hpPercent(p) + '%' }" />
                 </div>
@@ -206,6 +206,7 @@ import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import { ChatStore } from 'src/stores/chat';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { useCombatRules } from 'src/composables/useCombatRules';
 
 const route = useRoute();
 const router = useRouter();
@@ -225,6 +226,8 @@ const campaign = CampaignStore();
 const map = MapStore();
 const tokenStore = TokenStore();
 const characterStore = CharacterStore();
+// Player view: HP follow the campaign setting (hidden = own characters only), like the desktop page.
+const { canSeeHp } = useCombatRules();
 const combatStore = CombatStore();
 const conditionStore = ConditionStore();
 const chatStore = ChatStore();

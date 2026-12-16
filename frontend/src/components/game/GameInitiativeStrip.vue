@@ -51,6 +51,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useCombatRules } from 'src/composables/useCombatRules';
 
 /** Turn order of the running combat, top centre of the game HUD. */
 const props = defineProps<{ isMJ: boolean; currentUserId: string | null }>();
@@ -60,6 +61,7 @@ const { t } = useI18n();
 const combat = CombatStore();
 const campaign = CampaignStore();
 const characters = CharacterStore();
+const { canSeeHp } = useCombatRules();
 const busy = ref(false);
 
 const session = computed(() => (combat.hasActiveSession ? combat.session : null));
@@ -75,7 +77,8 @@ const participants = computed(() => combat.orderedParticipants.map((p) => {
     initiative: p.initiative,
     portrait: character?.mediaFileId ? mediaUrl(character.mediaFileId, true) : null,
     color: ownerColor ?? (character?.owner ? '#93B8F5' : '#FCA5A5'),
-    down: p.maxHp > 0 && p.currentHp <= 0,
+    // Hidden HP: a greyed portrait would tell the player the fighter is at 0.
+    down: canSeeHp(p, props.isMJ) && p.maxHp > 0 && p.currentHp <= 0,
   };
 }));
 

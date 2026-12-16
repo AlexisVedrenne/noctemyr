@@ -2,6 +2,7 @@ import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
+import { computed } from 'vue';
 import session from 'src/plugin/localStorage';
 import type { CombatHpKind } from 'src/interfaces/api/combat/applyCombatHpDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
@@ -68,6 +69,21 @@ export function useCombatRules() {
     return ownerId === userId;
   }
 
+  /** Campaign setting "players see HP" (combat tab of the campaign settings). */
+  const showHpToPlayers = computed(() => {
+    const s = campaignStore.currentCampaign?.settingsJson;
+    if (!s) return true;
+    try { return (JSON.parse(s) as { combat?: { showHpToPlayers?: boolean } })?.combat?.showHpToPlayers ?? true; } catch { return true; }
+  });
+
+  /**
+   * HP of this participant may be shown (bar, value, "down"): GM, the player's own characters,
+   * otherwise only when the setting allows it and the participant's HP are not hidden.
+   */
+  function canSeeHp(p: CombatParticipantDto, isMJ: boolean): boolean {
+    return isMJ || isOwnParticipant(p) || (showHpToPlayers.value && p.hpVisible !== false);
+  }
+
   /** GM: any participant; player: their own characters (same rule as the server). */
   function canEditHp(p: CombatParticipantDto, isMJ: boolean): boolean {
     return isMJ || isOwnParticipant(p);
@@ -79,5 +95,5 @@ export function useCombatRules() {
     return combatStore.applyHp(campaignStore.currentCampaignId, combatStore.session.id, { participantIds, amount, kind });
   }
 
-  return { isSheetBacked, participantHp, setParticipantHp, canEditHp, applyHp };
+  return { isSheetBacked, participantHp, setParticipantHp, canEditHp, applyHp, showHpToPlayers, canSeeHp };
 }
