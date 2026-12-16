@@ -117,11 +117,31 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **11. Musique et son** — carte lecteur (précédente / stop / suivante, boucles), fin de piste sans boucle = arrêt pour tous, « Mes volumes » repliable, listes en blocs, pistes réordonnables et modifiables, fenêtres sur le socle (`8675487`)
 - [x] **12. Médias** — sélecteur sur le socle large (même fenêtre en partie et hors partie), zone de dépôt, « Actuel », Écouter, ressources retirables sur place, images par défaut dans les ressources (`704d8f3`)
 - [x] **13. Nettoyage final** — `plugin/dialog` supprimé (confirmation « Le Seuil » partout), `Dialog.create` → `$q.dialog`, `animations.css` et règles mortes retirés, `<p>` plus forcés en gris, 13 clés mortes (`3e5b866`)
-- [ ] **5 bis. Traduction des fiches** · [ ] **0. Tests e2e de la partie**
 - [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e) — refonte « Le Seuil » + traduction (textes en dur)
 - [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
 
 ---
+
+### Retours de la première session de campagne (notés le 16 déc. 2026)
+
+Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). Rien n'est encore analysé : les « pistes » sont des hypothèses à vérifier avant de corriger (méthode : analyse complète avant de toucher au code).
+
+**Bugs**
+- [ ] **Freezes du MJ en manipulant les jetons** — quasiment à chaque fois : passer d'un jeton de PNJ sélectionné à un autre, sélectionner un jeton pour le faire parler ou le déplacer, cliquer dans le vide pour désélectionner. Piste : ce que la sélection recalcule (vision / brouillard du jeton sélectionné, polygones de vision, `visibleTokenIds`, anneau de parole) ; à mesurer sur la carte graphique avec le profileur, sur une carte de session réelle (murs, lumières, jetons).
+- [ ] **Joueur sur une autre carte que la carte active des joueurs** — vu deux fois ; réglé en déplaçant tout le monde sur une autre carte puis en revenant ; la carte active était pourtant bien celle des autres joueurs. Piste : le retour automatique d'un joueur sur le niveau de son jeton à la reconnexion (`GET token/campaign/{id}/my-stage`) ou le niveau mémorisé sur l'appareil, qui peuvent l'emporter sur `StageActivated` ; une reconnexion SignalR pendant un changement de niveau.
+- [ ] **Distance de visibilité de la lumière d'un jeton sans effet** — un personnage qui tient une torche, réglé pour n'être visible des autres joueurs qu'à 1 case, reste visible sur toute la carte (`Character.LightVisibilityRange`, migration `AddLightVisibilityRange`).
+
+**Performances et latence**
+- [ ] **Latence de la détection vocale** — l'anneau de parole autour du jeton arrive en retard, surtout côté MJ (`useMicDetection`, `SendSpeaking` / `PlayerSpeaking`, `useSpeakingIndicators`). Ajouté aux freezes, la partie paraît peu fluide.
+
+**Améliorations de l'existant**
+- [ ] **Bouton rapide « Allumer / éteindre la torche » pour les joueurs** — une lumière déjà configurée sur le jeton s'allume ou s'éteint d'un clic (barre du jeton ou menu radial), sans passer par la configuration du personnage.
+- [ ] **Effets météo plus beaux** — pluie plus réaliste, neige plus travaillée, effets plus immersifs en général (`WeatherLayer`, Pixi). Secondaire : meilleur rendu lumineux du cycle jour / nuit (`DayNightLayer`).
+
+**Nouvelles fonctionnalités**
+- [ ] **Jetons « Boss »** — un personnage ou un jeton marqué Boss affiche une grande barre de vie en haut de l'écran, comme dans un jeu vidéo ; visible des joueurs **même quand les PV sont masqués**, mais sans le nombre exact de PV (barre seule). Attention : aujourd'hui le serveur envoie aux joueurs des PV à 0/0 quand ils sont masqués (`CombatService.PlayersView`) ; il faudra envoyer une proportion seulement.
+- [ ] **Nuages dynamiques liés au jour / nuit** — nuages qui traversent la carte et l'assombrissent en passant devant le soleil ; densité et vitesse réglables ; synchronisés avec le cycle jour / nuit (et la synchro des niveaux d'une carte).
+- [ ] **Toits / zones couvertes** — pluie, neige et ombres des nuages absentes (ou différentes) sous un toit. Deux approches : détection automatique des pièces fermées à partir des murs, ou (plus simple) un outil « Toit » pour dessiner les zones couvertes à la main.
 
 ### Feature i18n ⏸ EN PAUSE (depuis nov. 2026)
 
