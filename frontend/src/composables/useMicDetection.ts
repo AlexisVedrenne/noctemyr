@@ -4,6 +4,21 @@ const RMS_THRESHOLD = 15;
 const SILENCE_DELAY_MS = 500;
 const LS_DEVICE_KEY = 'noctaris_mic_device_id';
 
+// Beat of the detection: an AudioWorklet posts a message every ~21 ms from the audio thread.
+// requestAnimationFrame stops when the window is minimised or hidden (Discord in front), and
+// stalls whenever the page is busy: speech was then announced late, or not at all.
+const PULSE_WORKLET = `
+class MicPulse extends AudioWorkletProcessor {
+  constructor() { super(); this.n = 0; }
+  process() {
+    this.n += 128;
+    if (this.n >= 1024) { this.n = 0; this.port.postMessage(0); }
+    return true;
+  }
+}
+registerProcessor('noctaris-mic-pulse', MicPulse);
+`;
+
 export function useMicDetection() {
   const micEnabled = ref(false);
   const availableDevices = ref<MediaDeviceInfo[]>([]);
@@ -12,6 +27,7 @@ export function useMicDetection() {
   let audioCtx: AudioContext | null = null;
   let stream: MediaStream | null = null;
   let rafId: number | null = null;
+  let pulse: AudioWorkletNode | null = null;
   let silenceTimer: ReturnType<typeof setTimeout> | null = null;
   let speaking = false;
   let savedOnSpeaking: (() => void) | null = null;
@@ -43,7 +59,7 @@ export function useMicDetection() {
 
       const data = new Uint8Array(analyser.frequencyBinCount);
 
-      function tick() {
+      function measure() {
         analyser.getByteFrequencyData(data);
         let sum = 0;
         for (let i = 0; i < data.length; i++) sum += data[i]! * data[i]!;
@@ -62,11 +78,23 @@ export function useMicDetection() {
             onSilence();
           }, SILENCE_DELAY_MS);
         }
-
-        rafId = requestAnimationFrame(tick);
       }
 
-      rafId = requestAnimationFrame(tick);
+      // Silent sink: the graph must reach the destination for the worklet to run.
+      try {
+        const url = URL.createObjectURL(new Blob([PULSE_WORKLET], { type: 'application/javascript' }));
+        await audioCtx.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+        pulse = new AudioWorkletNode(audioCtx, 'noctaris-mic-pulse');
+        const mute = audioCtx.createGain();
+        mute.gain.value = 0;
+        source.connect(pulse).connect(mute).connect(audioCtx.destination);
+        pulse.port.onmessage = measure;
+      } catch {
+        // No AudioWorklet (old browser): animation frames, as before.
+        const tick = () => { measure(); rafId = requestAnimationFrame(tick); };
+        rafId = requestAnimationFrame(tick);
+      }
       micEnabled.value = true;
       // Labels only available after permission granted
       await loadDevices();
@@ -78,6 +106,7 @@ export function useMicDetection() {
 
   function disable(onSilence?: () => void): void {
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    if (pulse) { pulse.port.onmessage = null; pulse.disconnect(); pulse = null; }
     if (silenceTimer !== null) { clearTimeout(silenceTimer); silenceTimer = null; }
     if (speaking && onSilence) onSilence();
     speaking = false;
