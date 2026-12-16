@@ -828,7 +828,7 @@ export default {
         animStrobe: 'Strobe',
         animEmergency: 'Alarm',
         visibilityLabel: 'Light visibility range (cells)',
-        visibilityDesc: 'Distance from which this token is visible thanks to its light, even beyond vision range. 0 = disabled.',
+        visibilityDesc: 'With its light on, other players see this token only within this distance (walls block it). 0 = no limit.',
       },
       saveBtn: 'Save',
     },

@@ -829,7 +829,7 @@ export default {
         animStrobe: 'Éclair',
         animEmergency: 'Alarme',
         visibilityLabel: 'Portée de visibilité par lumière (cases)',
-        visibilityDesc: 'Distance depuis laquelle ce jeton est visible grâce à sa lumière, même hors portée de vision. 0 = désactivé.',
+        visibilityDesc: 'Lumière allumée, les autres joueurs ne voient ce jeton qu\'à cette distance (les murs la coupent). 0 = pas de limite.',
       },
       saveBtn: 'Enregistrer',
     },

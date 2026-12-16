@@ -17,7 +17,7 @@ import { Viewport } from 'pixi-viewport';
 import { usePixiApp } from 'src/composables/usePixiApp';
 import { BackgroundLayer } from 'src/pixi/BackgroundLayer';
 import { PixiTokenLayer } from 'src/pixi/PixiTokenLayer';
-import { LightLayer } from 'src/pixi/LightLayer';
+import { LightLayer, lightHiddenWithToken } from 'src/pixi/LightLayer';
 import { PinLayer } from 'src/pixi/PinLayer';
 import { FogLayer } from 'src/pixi/FogLayer';
 import type { FogRenderConfig } from 'src/pixi/FogLayer';
@@ -333,7 +333,10 @@ function syncDayNight(): void {
     dl.darkSprite.visible = false;
     return;
   }
-  const tokenLightsAll = (props.tokens ?? []).filter((t) => t.character?.lightEnabled);
+  const visibleIds = props.visibleTokenIds ?? new Set<string>();
+  const tokenLightsAll = (props.tokens ?? []).filter(
+    (t) => t.character?.lightEnabled && !lightHiddenWithToken(t, visibleIds),
+  );
   dl.update(
     props.timeOfDay ?? 12,
     tokenLightsAll,
@@ -665,9 +668,9 @@ watch(
   },
 );
 
-// DayNight — re-render when time, lights or walls change
+// DayNight — re-render when time, lights, walls or the tokens seen change (limited lights hide)
 watch(
-  () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens] as const,
+  () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens, props.visibleTokenIds] as const,
   () => {
     syncDayNight();
     if (props.dayNightEnabled) {

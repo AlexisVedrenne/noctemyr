@@ -39,13 +39,15 @@ export function useVision(
       if (selId) return all.filter((t) => t.id === selId);
       return all;
     }
-    // Player: full vision only for selected owned token
+    // Player: the selected owned token sees; without one, all their tokens see together
+    // (otherwise every token on the map would be visible to a player who selected nothing).
     const selId = selectedTokenId();
+    const userId = currentUserId();
     if (selId) {
-      const sel = all.find((t) => t.id === selId && t.character?.owner?.id === currentUserId());
+      const sel = all.find((t) => t.id === selId && t.character?.owner?.id === userId);
       if (sel) return [sel];
     }
-    return [];
+    return all.filter((t) => t.character?.owner?.id === userId);
   });
 
   // All tokens owned by the current player (used for presence radius)
@@ -149,47 +151,42 @@ export function useVision(
     // Owned tokens always visible to the player (they can always see + select their own tokens)
     for (const t of ownedTokens.value) visible.add(t.id);
 
+    // A lit token with a light visibility range is seen only from that close (walls block),
+    // whatever the viewers' vision: "visible at 1 cell" means hidden farther away.
+    const allViewers = [...viewerTokens.value, ...ownedTokens.value];
+    const lightCapPx = (t: TokenDto): number =>
+      t.character?.lightEnabled ? (t.character.lightVisibilityRange ?? 0) * gridSize() : 0;
+    // Half a cell of tolerance: "1 cell" includes the diagonal neighbours.
+    const seenWithin = (tx: number, ty: number, rangePx: number, viewers: TokenDto[]) =>
+      viewers.some((v) => {
+        const vx = v.positionX + half;
+        const vy = v.positionY + half;
+        return Math.hypot(tx - vx, ty - vy) <= rangePx && !isVisionOccluded(vx, vy, tx, ty, walls());
+      });
+
     const visionViewers = viewerTokens.value.filter(
       (t) => t.character?.visionEnabled && (t.character.visionRangeMeters ?? 0) > 0,
     );
 
-    if (visionViewers.length === 0) {
-      for (const t of tokens()) visible.add(t.id);
-      return visible;
-    }
-
     for (const target of tokens()) {
       if (visible.has(target.id)) continue;
       const tx = target.positionX + half;
       const ty = target.positionY + half;
 
-      for (const viewer of visionViewers) {
-        const vx = viewer.positionX + half;
-        const vy = viewer.positionY + half;
-        const range = (viewer.character?.visionRangeMeters ?? 0) * PPM;
-        const dist = Math.sqrt((tx - vx) ** 2 + (ty - vy) ** 2);
-        if (dist <= range && !isVisionOccluded(vx, vy, tx, ty, walls())) {
-          visible.add(target.id);
-          break;
-        }
+      const cap = lightCapPx(target);
+      if (cap > 0) {
+        if (seenWithin(tx, ty, cap + half, allViewers)) visible.add(target.id);
+        continue;
       }
-    }
 
-    // Light-based visibility: a token emitting light is visible to any viewer within its LightVisibilityRange (cells)
-    const allViewers = [...viewerTokens.value, ...ownedTokens.value];
-    for (const target of tokens()) {
-      if (visible.has(target.id)) continue;
-      if (!target.character?.lightEnabled) continue;
-      const lightVisRangePx = (target.character.lightVisibilityRange ?? 0) * gridSize();
-      if (lightVisRangePx <= 0) continue;
-
-      const tx = target.positionX + half;
-      const ty = target.positionY + half;
-
-      for (const viewer of allViewers) {
-        const vx = viewer.positionX + half;
-        const vy = viewer.positionY + half;
-        if (Math.sqrt((tx - vx) ** 2 + (ty - vy) ** 2) <= lightVisRangePx) {
+      // No viewer with a vision set: everything is seen.
+      if (visionViewers.length === 0) {
+        visible.add(target.id);
+        continue;
+      }
+      for (const viewer of visionViewers) {
+        const range = (viewer.character?.visionRangeMeters ?? 0) * PPM;
+        if (seenWithin(tx, ty, range, [viewer])) {
           visible.add(target.id);
           break;
         }

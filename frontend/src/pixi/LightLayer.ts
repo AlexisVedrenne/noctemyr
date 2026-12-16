@@ -131,6 +131,11 @@ const ANIMATIONS: Record<string, (entry: LightEntry, sprite: Sprite) => () => vo
   },
 };
 
+/** True for a lit token limited by its light visibility range that the viewer does not see. */
+export function lightHiddenWithToken(t: TokenDto, visibleIds: Set<string>): boolean {
+  return (t.character?.lightVisibilityRange ?? 0) > 0 && !visibleIds.has(t.id);
+}
+
 export class LightLayer {
   readonly lightContainer: Container;
   readonly visionContainer: Container;
@@ -150,11 +155,13 @@ export class LightLayer {
     parent.addChild(this.visionContainer);
   }
 
-  setLights(tokens: TokenDto[], _visibleIds: Set<string>, gridSize: number, walls: WallDto[] = []): void {
+  setLights(tokens: TokenDto[], visibleIds: Set<string>, gridSize: number, walls: WallDto[] = []): void {
     const half = gridSize / 2;
     const items: LightParams[] = [];
     for (const t of tokens) {
       if (!t.character?.lightEnabled) continue;
+      // A light is seen from afar, except one limited by its visibility range: hidden with its token.
+      if (lightHiddenWithToken(t, visibleIds)) continue;
       const range = (t.character.lightRangeMeters ?? 0) * PPM;
       if (range <= 0) continue;
       const intensity = t.character.lightIntensity ?? 1;
