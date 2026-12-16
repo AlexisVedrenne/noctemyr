@@ -1,19 +1,17 @@
 <template>
-  <!-- Spawn mode: the map stays visible, the click places the encounter; a banner says what to do -->
-  <div v-if="spawnTemplateName !== null" class="give-catcher" @click="emit('spawnClick', $event)" />
-  <div v-if="spawnTemplateName !== null" class="give-banner" role="status">
-    <q-icon name="mdi-shield-sword" size="16px" />
-    <span>{{ $t('game.spawn.banner', { name: spawnTemplateName }) }}</span>
-    <button type="button" class="give-cancel" @click.stop="emit('cancelSpawn')">{{ $t('common.cancel') }}</button>
-  </div>
+  <!-- Spawn mode: the map stays visible, the click places the encounter (banner: GamePage, top centre) -->
+  <div
+    v-if="spawnTemplateName !== null"
+    class="give-catcher"
+    @click="emit('spawnClick', $event)"
+    @mousemove="onSpawnMove"
+    @mouseleave="hoverCell = null"
+  />
+  <!-- Cell under the pointer: the tokens are laid out around it -->
+  <div v-if="spawnTemplateName !== null && cellStyle" class="spawn-cell" :style="cellStyle" aria-hidden="true" />
 
-  <!-- Give mode: the map stays visible, clicks go to the receiving token; a banner says what to do -->
+  <!-- Give mode: the map stays visible, clicks go to the receiving token (banner: GamePage) -->
   <div v-if="giveItemName !== null" class="give-catcher" @click="emit('giveClick', $event)" />
-  <div v-if="giveItemName !== null" class="give-banner" role="status">
-    <q-icon name="mdi-account-arrow-right" size="16px" />
-    <span>{{ $t('game.giveMode.banner', { item: giveItemName }) }}</span>
-    <button type="button" class="give-cancel" @click.stop="emit('cancelGive')">{{ $t('common.cancel') }}</button>
-  </div>
 
   <!-- Preparation overlay (joueurs uniquement) -->
   <div v-if="campaignStatus === 'Preparation' && !isMJ" class="status-overlay">
@@ -41,23 +39,55 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+
 // Full-canvas overlays: interaction modes (encounter spawn, item give) and
 // campaign status screens shown to players (preparation / pause / ended).
-defineProps<{
+const props = withDefaults(defineProps<{
   campaignStatus: string;
   isMJ: boolean;
   /** Encounter waiting for its click on the map, or null when spawn mode is off. */
   spawnTemplateName: string | null;
-  /** Item being given ("2 × Corde"), or null when give mode is off. */
+  /** Item being given, or null when give mode is off. */
   giveItemName: string | null;
-}>();
+  /** Map view and level size, to outline the cell under the pointer in spawn mode. */
+  pan?: { x: number; y: number };
+  scale?: number;
+  gridSize?: number;
+  stageWidth?: number;
+  stageHeight?: number;
+}>(), { pan: () => ({ x: 0, y: 0 }), scale: 1, gridSize: 0, stageWidth: 0, stageHeight: 0 });
 
 const emit = defineEmits<{
   spawnClick: [e: MouseEvent];
-  cancelSpawn: [];
   giveClick: [e: MouseEvent];
-  cancelGive: [];
 }>();
+
+/** Cell (in grid units) under the pointer while an encounter waits for its click. */
+const hoverCell = ref<{ cx: number; cy: number } | null>(null);
+watch(() => props.spawnTemplateName, (name) => { if (name === null) hoverCell.value = null; });
+
+function onSpawnMove(e: MouseEvent) {
+  const g = props.gridSize;
+  if (!g) return;
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const x = (e.clientX - rect.left - props.pan.x) / props.scale;
+  const y = (e.clientY - rect.top - props.pan.y) / props.scale;
+  const inside = x >= 0 && y >= 0 && (!props.stageWidth || x < props.stageWidth) && (!props.stageHeight || y < props.stageHeight);
+  hoverCell.value = inside ? { cx: Math.floor(x / g), cy: Math.floor(y / g) } : null;
+}
+
+const cellStyle = computed(() => {
+  const c = hoverCell.value;
+  const g = props.gridSize;
+  if (!c || !g) return null;
+  const size = g * props.scale;
+  return {
+    transform: `translate(${props.pan.x + c.cx * size}px, ${props.pan.y + c.cy * size}px)`,
+    width: `${size}px`,
+    height: `${size}px`,
+  };
+});
 </script>
 
 <style scoped lang="scss">
@@ -100,45 +130,22 @@ const emit = defineEmits<{
   &__sub { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
 }
 
+.spawn-cell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 101;
+  border: 2px solid var(--gold);
+  border-radius: 3px;
+  background: rgba(253, 200, 0, 0.12);
+  box-shadow: 0 0 0 1px rgba(4, 8, 15, 0.7), 0 0 14px rgba(253, 200, 0, 0.35);
+  pointer-events: none;
+}
+
 .give-catcher {
   position: absolute;
   inset: 0;
   z-index: 100;
   cursor: crosshair;
-}
-
-/* Mode banner (encounter, give): same look as the other HUD banners. */
-.give-banner {
-  position: absolute;
-  top: var(--sg-banner-top, 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1300;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--sg-surface);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  .q-icon { color: var(--gold); }
-}
-
-.give-cancel {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 4px;
-  background: var(--night-0);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  &:hover { border-color: var(--gold); }
-  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 }
 </style>

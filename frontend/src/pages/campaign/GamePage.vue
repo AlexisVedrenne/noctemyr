@@ -69,11 +69,14 @@
         :campaignStatus="campaignStatus"
         :isMJ="isMJ"
         :spawnTemplateName="spawningTemplateId ? (spawningTemplateName ?? '') : null"
-        :giveItemName="giveModeState ? (giveModeState.quantity > 1 ? `${giveModeState.quantity} × ${giveModeState.itemName}` : giveModeState.itemName) : null"
+        :pan="pan"
+        :scale="scale"
+        :gridSize="GRID_SIZE"
+        :stageWidth="map.currentStage?.width ?? 0"
+        :stageHeight="map.currentStage?.height ?? 0"
+        :giveItemName="giveItemName"
         @spawnClick="onSpawnClick"
-        @cancelSpawn="cancelSpawning"
         @giveClick="onGiveClick"
-        @cancelGive="cancelGive"
       />
 
       <PixiStage
@@ -249,6 +252,17 @@
       <!-- Top centre, one column: turn order while a combat runs, then the GM's notices -->
       <TransitionGroup v-if="loadState === 'ready'" tag="div" name="sg-banner" class="sg-top-center sg-hud">
         <GameInitiativeStrip v-if="combatStore.hasActiveSession" key="initiative" :isMJ="isMJ" :currentUserId="currentUserId" @focus="focusToken" @openCombat="activePanel = 'combat'" />
+        <!-- Spawning an encounter / giving an item: the next click on the map, Escape or the button cancels -->
+        <div v-if="spawningTemplateId" key="spawn" class="mode-banner mode-banner--action spawn-banner" role="status">
+          <q-icon name="mdi-shield-sword" size="16px" />
+          <span class="mode-banner-text">{{ t('game.spawn.banner', { name: spawningTemplateName ?? '', tokens: t('game.encounterPanel.tokenCount', spawningTokenCount) }) }}</span>
+          <button type="button" class="mode-banner-cancel" @click.stop="cancelSpawning">{{ t('common.cancel') }}</button>
+        </div>
+        <div v-if="giveItemName !== null" key="give" class="mode-banner mode-banner--action give-banner" role="status">
+          <q-icon name="mdi-account-arrow-right" size="16px" />
+          <span class="mode-banner-text">{{ t('game.giveMode.banner', { item: giveItemName }) }}</span>
+          <button type="button" class="mode-banner-cancel" @click.stop="cancelGive">{{ t('common.cancel') }}</button>
+        </div>
         <!-- Placing a pin: the panel closed, say what to do -->
         <div v-if="isMJ && placingPin" key="pin" class="mode-banner" role="status">
           <q-icon name="mdi-map-marker-plus" size="16px" />
@@ -323,10 +337,12 @@
         :isMJ="isMJ"
         :stageId="map.currentStage?.id ?? ''"
         :chatBadge="chatToasts.length"
+        :spawningId="spawningTemplateId"
         @select="openPanel"
         @close="closePanel"
         @startPlacingPin="placingPin = true; closePanel()"
         @startSpawning="onStartSpawning"
+        @cancelSpawning="cancelSpawning"
         @focus="focusToken"
         @focusPoint="focusPoint"
       />
@@ -712,7 +728,7 @@ const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePi
 );
 
 const {
-  spawningTemplateId, spawningTemplateName, cancelSpawning,
+  spawningTemplateId, spawningTemplateName, spawningTokenCount, cancelSpawning,
   draggingSpawn, tempSpawnX, tempSpawnY, onStartSpawning, onSpawnClick, onSpawnPointerDown,
 } = useSpawnSystem(() => pan, () => scale.value, () => canvasContainerRef.value);
 
@@ -754,6 +770,12 @@ const selectedWall = computed(() =>
 );
 
 const { giveModeState, cancelGive } = useGiveMode();
+/** Item being given ("2 × Rope"), or null when give mode is off. */
+const giveItemName = computed(() => {
+  const g = giveModeState.value;
+  if (!g) return null;
+  return g.quantity > 1 ? `${g.quantity} × ${g.itemName}` : g.itemName;
+});
 
 // Ruler + drawing tools (mutual exclusion watchers registered here)
 const {
@@ -1221,7 +1243,28 @@ useHudShortcuts(() => isMJ.value, (action) => {
   font-size: 0.8125rem;
   pointer-events: none;
   white-space: nowrap;
-  .q-icon { color: var(--gold); }
+  .q-icon { color: var(--gold); flex-shrink: 0; }
+}
+/* Banner with a Cancel button (spawn, give) */
+.mode-banner--action {
+  max-width: 100%;
+  padding: 6px 6px 6px 14px;
+  gap: 10px;
+  pointer-events: auto;
+}
+.mode-banner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mode-banner-cancel {
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--night-0);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  &:hover { border-color: var(--gold); }
+  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
 }
 
 .spawn-point-marker {

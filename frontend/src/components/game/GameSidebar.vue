@@ -70,7 +70,9 @@
         <GameEncounterPanel
           v-else-if="shown === 'encounter'"
           :stageId="stageId || null"
+          :spawningId="spawningId"
           @startSpawning="emit('startSpawning', $event)"
+          @cancelSpawning="emit('cancelSpawning')"
         />
         <GamePlaylistPanel v-else-if="shown === 'playlist'" :isMJ="isMJ" />
         </Transition>
@@ -105,6 +107,8 @@ const props = defineProps<{
   stageId: string;
   /** Unread chat messages (notifications shown while the chat is closed). */
   chatBadge: number;
+  /** Encounter template waiting for its click on the map, if any. */
+  spawningId: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -112,6 +116,7 @@ const emit = defineEmits<{
   close: [];
   startPlacingPin: [];
   startSpawning: [templateId: string];
+  cancelSpawning: [];
   /** Centre the map on a token (combat panel). */
   focus: [tokenId: string];
   focusPoint: [x: number, y: number];

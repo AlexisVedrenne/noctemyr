@@ -26,6 +26,12 @@ export function useSpawnSystem(
     encounterStore.templates.find((t) => t.id === spawningTemplateId.value)?.name ?? null,
   );
 
+  /** Tokens the waiting template will place (banner). */
+  const spawningTokenCount = computed(() =>
+    encounterStore.templates.find((t) => t.id === spawningTemplateId.value)?.entries
+      .reduce((s, e) => s + (e.count ?? 1), 0) ?? 0,
+  );
+
   function onStartSpawning(templateId: string) {
     spawningTemplateId.value = templateId;
   }
@@ -106,6 +112,7 @@ export function useSpawnSystem(
   return {
     spawningTemplateId,
     spawningTemplateName,
+    spawningTokenCount,
     cancelSpawning,
     draggingSpawn,
     tempSpawnX,
