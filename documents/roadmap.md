@@ -114,7 +114,8 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **8. Épingles et éléments de carte** — boutons de carte lisibles sur toute image, panneau Épingles (clic = centrer, dossiers mémorisés), fenêtres épingle / lecteur / lumière / portail / son de porte sur le socle, « Écouter » un son de porte ; ramassage refusé : l'épingle reste (`6f2d0d4`)
 - [x] **9. Journal** — recherche + filtre MJ, page de lecture dans le panneau, « Nouveau » pour les joueurs (appareil), fenêtre d'entrée sur le socle (`cc47021`)
 - [x] **10. Rencontres** — blocs avec portraits, Invoquer visible, Dupliquer, fenêtre sur le socle (liste cherchable, − / +), case visée en or pendant l'invocation, bandeaux d'invocation / de don centrés sur la carte visible (`c1b826c`)
-- [ ] **11. Musique et son** · [ ] **12. Médias**
+- [x] **11. Musique et son** — carte lecteur (précédente / stop / suivante, boucles), fin de piste sans boucle = arrêt pour tous, « Mes volumes » repliable, listes en blocs, pistes réordonnables et modifiables, fenêtres sur le socle (`8675487`)
+- [ ] **12. Médias**
 - [ ] **13. Nettoyage final** — ancienne identité retirée de la partie, `plugin/dialog` remplacé par la confirmation « Le Seuil » partout
 - [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
 
