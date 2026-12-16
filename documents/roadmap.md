@@ -109,7 +109,7 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **4. Personnage et jeton** — configuration réorganisée (aperçu du jeton), confirmation « Le Seuil », création avec dossier + « Créer et configurer », menu radial = barre du jeton + Configurer (`8dafe68`, `ad1c669`)
 - [x] **5. Fiche et inventaire** — fiche opaque dans ses 3 modes, thème de fiche `--sh-*` surchargeable par système, « Modifier » un objet, image d'objet gardée au changement de quantité (`9e980ce`)
 - [ ] **5 bis. Traduction des fiches** (textes en dur des 3 fiches et des données des systèmes)
-- [ ] **6. Combat** — panneau d'initiative, lignes des participants, fenêtres PV / rejoindre / ajout groupé
+- [x] **6. Combat** — panneau réorganisé (round, au tour de, tour suivant), lignes avec PV et « À terre », clic = centrer la carte, fenêtres sur le socle, marques de carte sans flou animé ; Échap rendu à la page, notifications du chat hors du panneau (`a7a76aa`)
 - [ ] **7. Cartes** — panneau Cartes, formulaires et configuration carte / niveau, export
 - [ ] **8. Épingles et éléments de carte** — épingles, portails, lumières, portes
 - [ ] **9. Journal** · [ ] **10. Rencontres** · [ ] **11. Musique et son** · [ ] **12. Médias**
