@@ -24,7 +24,17 @@ export function groupByMonth(entries: JournalEntryDto[], locale: string): Journa
     }
     map.get(key)!.entries.push(entry);
   }
+  // Inside a month: newest session first, then newest written.
+  const when = (e: JournalEntryDto) => (e.sessionDate ?? e.createdAt).substring(0, 10);
+  for (const g of map.values()) {
+    g.entries.sort((x, y) => when(y).localeCompare(when(x)) || y.createdAt.localeCompare(x.createdAt));
+  }
   return [...map.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([, v]) => v);
+}
+
+/** Plain text of an entry (search, excerpt). */
+export function journalText(content: string): string {
+  return content.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 }
 
 export function formatSessionDate(dateStr: string, locale: string): string {

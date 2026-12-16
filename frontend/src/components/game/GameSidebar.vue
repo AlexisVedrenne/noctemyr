@@ -23,6 +23,7 @@
       >
         <q-icon :name="tab.icon" size="20px" />
         <span v-if="tab.name === 'chat' && chatBadge > 0" :key="chatBadge" class="sg-tab-badge" aria-hidden="true">{{ chatBadge > 9 ? '9+' : chatBadge }}</span>
+        <span v-if="tab.name === 'journal' && journalNew > 0" :key="'j' + journalNew" class="sg-tab-badge" aria-hidden="true">{{ journalNew > 9 ? '9+' : journalNew }}</span>
         <q-tooltip v-if="activePanel !== tab.name" class="sg-pop" anchor="center left" self="center right" :offset="[8, 0]">{{ tab.label }}</q-tooltip>
       </button>
       <!-- Gold edge of the open tab: glides from one tab to the next -->
@@ -87,6 +88,7 @@ import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
 import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
+import { useJournalSeen } from 'src/composables/useJournalSeen';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
@@ -116,6 +118,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+// Players: journal entries not read yet (remembered on this device).
+const { newCount } = useJournalSeen();
+const journalNew = computed(() => (props.isMJ ? 0 : newCount.value));
 const panelId = `sg-panel-${Math.random().toString(36).slice(2, 8)}`;
 const railRef = ref<HTMLElement | null>(null);
 

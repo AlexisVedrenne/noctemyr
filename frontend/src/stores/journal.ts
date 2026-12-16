@@ -11,6 +11,8 @@ export const JournalStore = defineStore('journal', {
   state: () => ({
     entries: [] as JournalEntryDto[],
     loading: false,
+    /** Campaign whose entries are in `entries` (set once loaded). */
+    loadedCampaignId: null as string | null,
   }),
 
   getters: {
@@ -23,6 +25,7 @@ export const JournalStore = defineStore('journal', {
       try {
         const { data } = await api.get(`${baseUrl}/campaign/${campaignId}`);
         this.entries = data as JournalEntryDto[];
+        this.loadedCampaignId = campaignId;
       } catch (error: unknown) {
         handleApiError(error);
       } finally {
