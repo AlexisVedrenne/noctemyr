@@ -118,7 +118,8 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **12. Médias** — sélecteur sur le socle large (même fenêtre en partie et hors partie), zone de dépôt, « Actuel », Écouter, ressources retirables sur place, images par défaut dans les ressources (`704d8f3`)
 - [x] **13. Nettoyage final** — `plugin/dialog` supprimé (confirmation « Le Seuil » partout), `Dialog.create` → `$q.dialog`, `animations.css` et règles mortes retirés, `<p>` plus forcés en gris, 13 clés mortes (`3e5b866`)
 - [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e) — **compagnon sans carte** (joueur : fiche, dés, chat, combat, journal, musique ; MJ : tableau de bord), refonte « Le Seuil » + traduction ; plan : `documents/plan-session-1-et-mobile.md` partie C
-- [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
+- [x] **0. Filet de sécurité — version courte** (16 déc. 2026, choix de l'utilisateur : pas la suite complète) — `tests/e2e/game.spec.ts`, 6 tests MJ + joueur (ouverture, niveau d'un joueur, déplacement, chat + dés, combat + torche limitée, pas de gel) ; fonctions communes de la partie mises à jour
+- [ ] **Réécrire les anciens tests e2e qui ouvrent la partie** (16 ignorés par `test.fixme` le 16 déc. 2026, choix de l'utilisateur : plus tard) — `characters/` (acteurs, partagés, fiche / inventaire, générateur de jeton, types) et `smoke.spec.ts` visent l'interface d'avant la refonte « Le Seuil » de la partie
 
 ---
 
