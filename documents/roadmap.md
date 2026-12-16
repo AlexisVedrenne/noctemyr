@@ -117,14 +117,14 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **11. Musique et son** — carte lecteur (précédente / stop / suivante, boucles), fin de piste sans boucle = arrêt pour tous, « Mes volumes » repliable, listes en blocs, pistes réordonnables et modifiables, fenêtres sur le socle (`8675487`)
 - [x] **12. Médias** — sélecteur sur le socle large (même fenêtre en partie et hors partie), zone de dépôt, « Actuel », Écouter, ressources retirables sur place, images par défaut dans les ressources (`704d8f3`)
 - [x] **13. Nettoyage final** — `plugin/dialog` supprimé (confirmation « Le Seuil » partout), `Dialog.create` → `$q.dialog`, `animations.css` et règles mortes retirés, `<p>` plus forcés en gris, 13 clés mortes (`3e5b866`)
-- [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e) — refonte « Le Seuil » + traduction (textes en dur)
+- [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e) — **compagnon sans carte** (joueur : fiche, dés, chat, combat, journal, musique ; MJ : tableau de bord), refonte « Le Seuil » + traduction ; plan : `documents/plan-session-1-et-mobile.md` partie C
 - [ ] **0. Filet de sécurité** (reporté à la fin) — tests e2e de la partie (MJ + joueur)
 
 ---
 
 ### Retours de la première session de campagne (notés le 16 déc. 2026)
 
-Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). Rien n'est encore analysé : les « pistes » sont des hypothèses à vérifier avant de corriger (méthode : analyse complète avant de toucher au code).
+Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Plan : `documents/plan-session-1-et-mobile.md`** (choix du 16 déc. 2026 : bugs d'abord, puis 5 bis + e2e, puis page mobile, puis améliorations et nouveautés). Les « pistes » sont des hypothèses à vérifier avant de corriger (méthode : analyse complète avant de toucher au code). Mauvaise carte : cause presque sûre trouvée (`FindPlayerTokenStageAsync` prend le premier jeton venu du joueur, sans préférer le niveau actif).
 
 **Bugs**
 - [ ] **Freezes du MJ en manipulant les jetons** — quasiment à chaque fois : passer d'un jeton de PNJ sélectionné à un autre, sélectionner un jeton pour le faire parler ou le déplacer, cliquer dans le vide pour désélectionner. Piste : ce que la sélection recalcule (vision / brouillard du jeton sélectionné, polygones de vision, `visibleTokenIds`, anneau de parole) ; à mesurer sur la carte graphique avec le profileur, sur une carte de session réelle (murs, lumières, jetons).
@@ -160,7 +160,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). Rien
 ### Mobile
 
 - [x] Responsive sur toutes les pages (`GamePage` exclue)
-- [ ] `GameMobilePage` : Joueur = fiche perso (HP temps réel + actions) ; MJ = dashboard (initiative, HP tokens, switch scène, ambiance/playlist)
+- [ ] `GameMobilePage` : compagnon sans carte, voir `documents/plan-session-1-et-mobile.md` partie C
 
 ---
 
