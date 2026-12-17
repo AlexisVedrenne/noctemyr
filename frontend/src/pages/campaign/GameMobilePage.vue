@@ -12,6 +12,31 @@
           {{ location }}
         </div>
       </div>
+      <!-- GM: the campaign status, changed from the table (pause…) -->
+      <button
+        v-if="loadState === 'ready' && isMJ"
+        type="button"
+        class="cmp-status"
+        :aria-label="t('game.toolbar.status', { status: campaignStatusLabel })"
+      >
+        <span class="sg-chip" :class="`sg-chip--${campaignStatus}`"><span class="dot" />{{ campaignStatusLabel }}</span>
+        <q-menu class="sg-pop" anchor="bottom right" self="top right" :offset="[0, 6]">
+          <q-list style="min-width: 220px">
+            <q-item
+              v-for="s in STATUSES"
+              :key="s.value"
+              v-close-popup
+              clickable
+              :class="{ 'sg-current': campaignStatus === s.value }"
+              style="min-height: 48px"
+              @click="changeStatus(s.value)"
+            >
+              <q-item-section avatar><q-icon :name="s.icon" size="20px" /></q-item-section>
+              <q-item-section>{{ t(s.label) }}</q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </button>
       <span
         class="cmp-conn"
         :class="`cmp-conn--${realtime.status.value}`"
@@ -38,7 +63,7 @@
       @back="goBack"
     />
     <template v-else>
-      <CompanionGmLegacy v-if="isMJ" />
+      <CompanionGm v-if="isMJ" v-model:tab="gmTab" :currentUserId="currentUserId" :chatUnread="chatToasts.length" />
       <CompanionPlayer v-else v-model:tab="tab" :currentUserId="currentUserId" :chatUnread="chatToasts.length" />
     </template>
 
@@ -84,12 +109,11 @@ import { useCampaignStatus } from 'src/composables/useCampaignStatus';
 import GameConnectionBanner from 'src/components/game/GameConnectionBanner.vue';
 import GameLoadState from 'src/components/game/GameLoadState.vue';
 import CompanionPlayer, { type CompanionTab } from 'src/components/companion/CompanionPlayer.vue';
-import CompanionGmLegacy from 'src/components/companion/CompanionGmLegacy.vue';
+import CompanionGm, { type CompanionGmTab } from 'src/components/companion/CompanionGm.vue';
 
 /**
  * The game without the map ("companion"): phones and touch tablets open it, any device can
- * switch to it from the game page. Player view = `CompanionPlayer`; the GM keeps the former
- * mobile view (`CompanionGmLegacy`) until its own lot.
+ * switch to it from the game page. Player view = `CompanionPlayer`, GM view = `CompanionGm`.
  */
 const route = useRoute();
 const router = useRouter();
@@ -119,6 +143,14 @@ const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === '
 const loadState = ref<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
 const loadError = ref('');
 const tab = ref<CompanionTab>('sheet');
+const gmTab = ref<CompanionGmTab>('party');
+
+const STATUSES = [
+  { value: 'Preparation', label: 'campaign.card.statusPrep', icon: 'mdi-hammer-wrench' },
+  { value: 'Active', label: 'campaign.card.statusActive', icon: 'mdi-play-circle-outline' },
+  { value: 'Paused', label: 'campaign.card.statusPaused', icon: 'mdi-pause-circle-outline' },
+  { value: 'Ended', label: 'campaign.card.statusEnded', icon: 'mdi-stop-circle-outline' },
+] as const;
 
 // Where the table is: map › level
 const location = computed(() => {
@@ -129,7 +161,7 @@ const location = computed(() => {
 });
 
 // Realtime: the same composables as the game page (order kept), no map layers.
-const { campaignStatus } = useCampaignStatus({ isMJ: () => isMJ.value, isReady: () => loadState.value === 'ready' });
+const { campaignStatus, campaignStatusLabel, changeStatus } = useCampaignStatus({ isMJ: () => isMJ.value, isReady: () => loadState.value === 'ready' });
 const { startStageAudio, resumePlaylist, stopAllAudio } = useGameAudio(() => isMJ.value);
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
 useRealtimeCampaign(() => campaign.currentCampaignId);
@@ -138,7 +170,7 @@ useRealtimeCombat(() => campaign.currentCampaignId);
 useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ.value);
 useGameRealtimeHandlers(ref(null), () => {}, () => {}, () => {}, () => {});
 // Chat: stored with the dice sound; the tab counts what arrived while hidden.
-const chatOpen = computed(() => isMJ.value || tab.value === 'chat');
+const chatOpen = computed(() => (isMJ.value ? gmTab.value : tab.value) === 'chat');
 const { chatToasts } = useChatToasts(chatOpen);
 
 const { restorePlayerStage, rememberPlayerStage } = usePlayerStage();
@@ -170,6 +202,7 @@ async function enterGame(id: string) {
     rememberPlayerStage(id);
   }
   tab.value = 'sheet';
+  gmTab.value = 'party';
   loadState.value = 'ready';
   try {
     await realtime.start();
@@ -257,6 +290,15 @@ onBeforeUnmount(() => {
   overflow: hidden;
   white-space: nowrap;
   .q-icon { color: var(--gold); }
+}
+.cmp-status {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  &:focus-visible { outline: none; box-shadow: var(--sg-focus); border-radius: 6px; }
 }
 .cmp-conn {
   width: 10px;

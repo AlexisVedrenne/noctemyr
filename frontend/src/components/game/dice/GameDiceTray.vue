@@ -43,12 +43,12 @@ import { useI18n } from 'vue-i18n';
  * Dice tray of the game HUD (token bar, chat): one die in a click, any formula,
  * secret roll. Emits the formula; the caller sends it to the chat.
  */
-defineProps<{ diceOff?: boolean }>();
+const props = defineProps<{ diceOff?: boolean; /** "Secret roll" ticked at first (GM companion). */ secretByDefault?: boolean }>();
 const emit = defineEmits<{ roll: [formula: string, secret: boolean] }>();
 const { t } = useI18n();
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
-const secret = ref(false);
+const secret = ref(!!props.secretByDefault);
 const count = ref(2);
 const sides = ref(6);
 const modifier = ref(0);

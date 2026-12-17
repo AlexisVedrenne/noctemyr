@@ -4,11 +4,11 @@ import { test, expect } from './fixtures/test';
 import { openGame, openPanel } from './fixtures/helpers';
 import { authFile, FRONT, LOCALE } from './fixtures/env';
 
-/** The player on a phone (touch, no mouse). */
-async function phone(browser: Browser, pageErrors: string[]) {
-  const context = await browser.newContext({ ...devices['iPhone 13'], storageState: authFile('player'), locale: LOCALE, baseURL: FRONT });
+/** A member on a phone (touch, no mouse). */
+async function phone(browser: Browser, pageErrors: string[], role: 'player' | 'gm' = 'player') {
+  const context = await browser.newContext({ ...devices['iPhone 13'], storageState: authFile(role), locale: LOCALE, baseURL: FRONT });
   const page = await context.newPage();
-  page.on('pageerror', (e) => pageErrors.push(`phone: ${e.message}`));
+  page.on('pageerror', (e) => pageErrors.push(`${role} phone: ${e.message}`));
   return { context, page };
 }
 
@@ -56,4 +56,39 @@ test('a computer keeps the map and can switch to the companion', async ({ player
   await player.getByRole('button', { name: 'Vue compagnon (sans carte)' }).click();
   await expect(player).toHaveURL(/\/mobile$/);
   await expect(player.locator('.cmp-tabs')).toBeVisible({ timeout: 20_000 });
+});
+
+test('the GM on a phone: the party with its HP, players sent to a level, secret dice, the campaign paused', async ({ browser, data, gmApi, pageErrors }) => {
+  const c = await data.campaign();
+  const cast = await data.cast(c);
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { pvCurrent: 6 });
+  const tower = await gmApi.must<{ id: string }>('POST', '/map', { name: 'Tour du mage', description: 'e2e', gridSize: 50, showGrid: true, campaign: { id: c.id } });
+  const { context, page } = await phone(browser, pageErrors, 'gm');
+
+  await page.goto(`/#/game/${c.id}`);
+  await expect(page.locator('.cmp-tabs')).toBeVisible({ timeout: 20_000 });
+  // Party: the player's character and its HP; a tap opens its sheet.
+  await expect(page.locator('.cmp-member', { hasText: 'Aria' })).toContainText('6 / 20');
+  await page.locator('.cmp-member', { hasText: 'Aria' }).click();
+  await expect(page.locator('.cmp-back')).toBeVisible();
+
+  // Levels: send the players to the tower.
+  await page.locator('.cmp-tab', { hasText: 'Niveaux' }).click();
+  await page.locator('.cmp-map', { hasText: 'Tour du mage' }).getByRole('button', { name: 'Y envoyer les joueurs' }).click();
+  await expect(page.locator('.cmp-map', { hasText: 'Tour du mage' }).locator('.cmp-here')).toBeVisible();
+  await expect.poll(async () => {
+    const maps = await gmApi.must<{ id: string; stages: { isActive: boolean }[] }[]>('GET', `/map/${c.id}/all`);
+    return maps.find((m) => m.id === tower.id)?.stages[0]?.isActive;
+  }).toBe(true);
+
+  // Dice: secret at first for the GM.
+  await page.locator('.cmp-dice-fab').click();
+  await expect(page.locator('.cmp-dice .dt-secret input')).toBeChecked();
+  await page.keyboard.press('Escape');
+
+  // Status from the header: paused.
+  await page.locator('.cmp-status').click();
+  await page.locator('.sg-pop .q-item', { hasText: 'En pause' }).click();
+  await expect.poll(async () => (await gmApi.must<{ status: string }>('GET', `/campaign/${c.id}`)).status).toBe('Paused');
+  await context.close();
 });

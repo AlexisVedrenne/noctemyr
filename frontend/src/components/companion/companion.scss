@@ -1,0 +1,56 @@
+// Shared look of the companion views (player and GM): tab content, empty states, turn banner.
+.cmp {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cmp-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--gold);
+  color: #111827;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.cmp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cmp-sheet, .cmp-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+// Shared panels fill the tab and scroll themselves; room under the last lines for the dice button.
+.cmp-panel > :deep(:last-child) { flex: 1; min-height: 0; overflow-y: auto; }
+.cmp-panel:not(.cmp-panel--chat) > :deep(:last-child) { padding-bottom: 84px; }
+.cmp-bosses { flex-shrink: 0; width: auto; margin: 10px 12px 0; }
+// The sheet fills what is left under the picker / back bar (its own 100 % height would overflow).
+.cmp-sheet > .cmp-sheet-body { flex: 1; min-height: 0; height: auto; }
+.cmp-sheet-body :deep(.panel-scroll .q-scrollarea__content) { padding-bottom: 84px; }
+
+.cmp-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-muted);
+  .q-icon { color: var(--gold-line); margin-bottom: 6px; }
+}
+.cmp-empty-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.15rem; }
+.cmp-empty-sub { margin: 0; font-size: 0.875rem; max-width: 280px; }

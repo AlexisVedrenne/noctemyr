@@ -67,52 +67,9 @@
       </section>
     </main>
 
-    <!-- Dice: always at hand, above the tabs (the chat has its own dice button) -->
-    <button
-      v-if="tab !== 'chat'"
-      type="button"
-      class="cmp-dice-fab"
-      :aria-label="t('game.companion.dice')"
-      :disabled="diceOff"
-      @click="diceOpen = true"
-    >
-      <q-icon name="mdi-dice-d20-outline" size="28px" />
-    </button>
-    <q-dialog v-model="diceOpen" position="bottom" class="cmp-dice-dialog">
-      <div class="seuil-game cmp-dice-wrap">
-      <div class="cmp-dice sg-surface sg-surface--gold" role="dialog" :aria-label="t('game.companion.dice')">
-        <header class="cmp-dice-head">
-          <q-icon name="mdi-dice-d20-outline" size="20px" />
-          <span>{{ character ? t('game.companion.diceAs', { name: character.name }) : t('game.companion.dice') }}</span>
-          <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('common.close')" @click="diceOpen = false">
-            <q-icon name="mdi-close" size="18px" />
-          </button>
-        </header>
-        <GameDiceTray :diceOff="diceOff" @roll="roll" />
-      </div>
-      </div>
-    </q-dialog>
-
-    <!-- Tabs, thumb side -->
-    <nav class="cmp-tabs" role="tablist" :aria-label="t('game.companion.tabsLabel')">
-      <button
-        v-for="tb in tabs"
-        :key="tb.name"
-        type="button"
-        role="tab"
-        class="cmp-tab"
-        :class="{ 'cmp-tab--on': tab === tb.name }"
-        :aria-selected="tab === tb.name"
-        @click="emit('update:tab', tb.name)"
-      >
-        <span class="cmp-tab-icon">
-          <q-icon :name="tb.icon" size="22px" />
-          <span v-if="tb.badge" class="cmp-badge">{{ tb.badge > 9 ? '9+' : tb.badge }}</span>
-          <span v-else-if="tb.dot" class="cmp-dot" aria-hidden="true" />
-        </span>
-        <span class="cmp-tab-label">{{ tb.label }}</span>
-      </button>
-    </nav>
+    <!-- The chat has its own dice button -->
+    <CompanionDice v-if="tab !== 'chat'" :diceOff="!canRollDice()" :authorId="character?.id ?? null" :asName="character?.name ?? null" />
+    <CompanionTabs :tabs="tabs" :modelValue="tab" @update:modelValue="(n) => emit('update:tab', n as CompanionTab)" />
   </div>
 </template>
 
@@ -122,7 +79,6 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { CombatStore } from 'src/stores/combat';
-import { ChatStore } from 'src/stores/chat';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { useJournalSeen } from 'src/composables/useJournalSeen';
@@ -135,7 +91,8 @@ import GameChatPanel from 'src/components/game/GameChatPanel.vue';
 import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
 import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 import GameBossBars from 'src/components/game/GameBossBars.vue';
-import GameDiceTray from 'src/components/game/dice/GameDiceTray.vue';
+import CompanionDice from 'src/components/companion/CompanionDice.vue';
+import CompanionTabs from 'src/components/companion/CompanionTabs.vue';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 
 export type CompanionTab = 'sheet' | 'combat' | 'chat' | 'journal' | 'music';
@@ -156,7 +113,6 @@ const { t } = useI18n();
 const campaign = CampaignStore();
 const characterStore = CharacterStore();
 const combat = CombatStore();
-const chat = ChatStore();
 const map = MapStore();
 const tokenStore = TokenStore();
 const { newCount } = useJournalSeen();
@@ -192,64 +148,16 @@ const myTurn = computed(() => {
 const bossInCombat = computed(() => combat.hasActiveSession && bossTokensInCombat(combat.orderedParticipants, tokens.value).length > 0);
 
 const tabs = computed(() => [
-  { name: 'sheet' as const, icon: 'mdi-card-account-details-outline', label: t('game.companion.tabs.sheet'), badge: 0, dot: false },
-  { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.companion.tabs.combat'), badge: 0, dot: combat.hasActiveSession },
-  { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.companion.tabs.chat'), badge: props.tab === 'chat' ? 0 : props.chatUnread, dot: false },
-  { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.companion.tabs.journal'), badge: newCount.value, dot: false },
-  { name: 'music' as const, icon: 'mdi-music-note-outline', label: t('game.companion.tabs.music'), badge: 0, dot: false },
+  { name: 'sheet', icon: 'mdi-card-account-details-outline', label: t('game.companion.tabs.sheet') },
+  { name: 'combat', icon: 'mdi-sword-cross', label: t('game.companion.tabs.combat'), dot: combat.hasActiveSession },
+  { name: 'chat', icon: 'mdi-forum-outline', label: t('game.companion.tabs.chat'), badge: props.tab === 'chat' ? 0 : props.chatUnread },
+  { name: 'journal', icon: 'mdi-book-open-page-variant-outline', label: t('game.companion.tabs.journal'), badge: newCount.value },
+  { name: 'music', icon: 'mdi-music-note-outline', label: t('game.companion.tabs.music') },
 ]);
-
-// Dice: sent to the chat as the character shown (the server checks it is the player's).
-const diceOpen = ref(false);
-const diceOff = computed(() => !canRollDice());
-async function roll(formula: string, secret: boolean) {
-  const campaignId = campaign.currentCampaignId;
-  if (!campaignId) return;
-  await chat.sendMessage(`${secret ? '/sr' : '/r'} ${formula}`, campaignId, character.value?.id ?? null, null);
-  diceOpen.value = false;
-}
 </script>
 
 <style scoped lang="scss">
-.cmp {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.cmp-turn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--gold);
-  color: #111827;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-.cmp-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.cmp-sheet, .cmp-panel {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-/* Shared panels fill the tab and scroll themselves */
-.cmp-panel > :deep(:last-child) { flex: 1; min-height: 0; overflow-y: auto; }
-.cmp-bosses { flex-shrink: 0; width: auto; margin: 10px 12px 0; }
-.cmp-sheet-body { flex: 1; min-height: 0; overflow-y: auto; }
-/* Room under the last lines for the dice button */
-.cmp-sheet-body :deep(.panel-scroll), .cmp-panel:not(.cmp-panel--chat) > :deep(:last-child) { padding-bottom: 84px; }
+@use './companion';
 
 .cmp-pick {
   display: flex;
@@ -286,115 +194,5 @@ async function roll(formula: string, secret: boolean) {
   place-items: center;
   background: var(--night-0);
   img { width: 100%; height: 100%; object-fit: cover; }
-}
-
-.cmp-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 24px;
-  text-align: center;
-  color: var(--ink-muted);
-  .q-icon { color: var(--gold-line); margin-bottom: 6px; }
-}
-.cmp-empty-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.15rem; }
-.cmp-empty-sub { margin: 0; font-size: 0.875rem; max-width: 280px; }
-
-.cmp-dice-fab {
-  position: absolute;
-  right: 14px;
-  bottom: calc(64px + 14px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 1px solid var(--gold-line);
-  background: var(--gold);
-  color: #111827;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-  transition: transform 80ms var(--sg-ease);
-  &:active:not(:disabled) { transform: scale(0.94); }
-  &:disabled { opacity: 0.4; cursor: default; }
-  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
-}
-
-.cmp-tabs {
-  display: flex;
-  flex-shrink: 0;
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--night-1);
-  border-top: 1px solid var(--line);
-}
-.cmp-tab {
-  flex: 1;
-  min-width: 44px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  &:focus-visible { outline: none; box-shadow: inset var(--sg-focus); }
-}
-.cmp-tab--on { color: var(--gold); }
-.cmp-tab-icon { position: relative; display: grid; place-items: center; }
-.cmp-badge {
-  position: absolute;
-  top: -6px;
-  right: -12px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--gold);
-  color: #111827;
-  font-size: 0.6875rem;
-  line-height: 18px;
-  text-align: center;
-}
-.cmp-dot {
-  position: absolute;
-  top: -2px;
-  right: -6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger);
-}
-</style>
-
-<style lang="scss">
-/* Dice sheet: a Quasar dialog, attached to <body> */
-.cmp-dice-dialog .q-dialog__inner--bottom { padding: 0; }
-.cmp-dice {
-  width: 100vw;
-  max-width: 560px;
-  border-radius: 16px 16px 0 0;
-  padding: 0 0 env(safe-area-inset-bottom, 0px);
-  color: var(--ink);
-}
-.cmp-dice-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 8px 8px 16px;
-  border-bottom: 1px solid var(--line-soft);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  .q-icon { color: var(--gold); }
-  span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 </style>
