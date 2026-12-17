@@ -406,11 +406,6 @@ onMounted(async () => {
   const pl = new PinLayer(vp);
   pinLayer.value = pl;
 
-  // Cloud shadows: above the tokens (the shade falls on them too), below the night darkness.
-  const cl = new CloudLayer(vp, application.ticker);
-  cl.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64);
-  cloudLayer.value = cl;
-  syncClouds();
 
   // Render order: bg → walls → tokens → pins → daynight (darkness, multiply) → lights (glow, add) → fog → vfx → ruler
   // Ruler must be topmost viewport layer so it's visible above fog, daynight and lights.
@@ -424,6 +419,13 @@ onMounted(async () => {
 
   const ll = new LightLayer(application, vp, application.ticker);
   lightLayer.value = ll;
+
+  // Cloud shadows: above the tokens and the light halos (an added halo would wash the shade
+  // out), below the fog. Night = no clouds, so they never darken the darkness.
+  const cl = new CloudLayer(vp, application.ticker);
+  cl.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64);
+  cloudLayer.value = cl;
+  syncClouds();
 
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
   fogLayer.value = fl;
