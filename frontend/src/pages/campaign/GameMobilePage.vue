@@ -106,6 +106,7 @@ import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers
 import { useChatToasts } from 'src/composables/useChatToasts';
 import { useGameAudio } from 'src/composables/useGameAudio';
 import { useCampaignStatus } from 'src/composables/useCampaignStatus';
+import { useViewportFitCover } from 'src/composables/useViewportFitCover';
 import GameConnectionBanner from 'src/components/game/GameConnectionBanner.vue';
 import GameLoadState from 'src/components/game/GameLoadState.vue';
 import CompanionPlayer, { type CompanionTab } from 'src/components/companion/CompanionPlayer.vue';
@@ -232,6 +233,9 @@ watch(realtime.resyncs, async () => {
   await loadStageTokens(map.currentStage?.id);
   notify.infoNotify(t('game.connection.restored'));
 });
+
+// Edges of the phone (notch, rounded corners, home bar): the header and the tabs pad themselves.
+useViewportFitCover();
 
 onMounted(() => {
   if (wantsCompanion.value) void enterGame(route.params.id as string);

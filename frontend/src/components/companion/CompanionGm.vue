@@ -5,16 +5,16 @@
       <section v-if="tab === 'party'" class="cmp-sheet" :aria-label="t('game.companion.tabs.party')">
         <template v-if="opened">
           <header class="cmp-back">
-            <button type="button" class="sg-btn" :aria-label="t('game.companion.backToParty')" @click="openedId = null">
+            <button type="button" class="sg-btn" :aria-label="t('game.companion.backToParty')" @click="openedKey = null">
               <q-icon name="mdi-arrow-left" size="20px" />
             </button>
             <span>{{ t('game.companion.tabs.party') }}</span>
           </header>
           <CharacterSheetDialog
-            :key="opened.id"
+            :key="opened.key"
             :page="true"
-            :character="opened"
-            :token="tokenOf(opened.id)"
+            :character="opened.character"
+            :token="opened.token"
             :is-m-j="true"
             :current-user-id="currentUserId"
             :campaign-characters="characterStore.getCharacters"
@@ -25,29 +25,41 @@
             class="cmp-sheet-body"
           />
         </template>
-        <ul v-else-if="party.length" class="cmp-party" role="list">
-          <li v-for="m in party" :key="m.character.id">
-            <button type="button" class="cmp-member" :aria-label="t('game.companion.openSheet', { name: m.character.name })" @click="openedId = m.character.id">
-              <span class="cmp-face" aria-hidden="true">
-                <img v-if="m.face" :src="m.face" alt="" />
-                <q-icon v-else name="mdi-account" size="20px" />
-              </span>
-              <span class="cmp-member-text">
-                <span class="cmp-member-name">{{ m.character.name }}</span>
-                <span class="cmp-member-meta">
-                  <span class="cmp-online" :class="{ 'cmp-online--on': m.online }" />
-                  {{ m.character.owner?.pseudo }}
-                  <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="c.conditionDefinition.label" />
-                </span>
-                <span v-if="m.hp" class="cmp-hp">
-                  <span class="cmp-hp-bar" :class="m.hp.tone"><i :style="{ transform: `scaleX(${m.hp.pct / 100})` }" /></span>
-                  <b>{{ m.hp.current }} / {{ m.hp.max }}</b>
-                </span>
-              </span>
-              <q-icon name="mdi-chevron-right" size="20px" class="cmp-chev" />
+        <!-- Tokens of the players' level by character type, then the players' characters elsewhere -->
+        <div v-else-if="groups.length" class="cmp-party">
+          <section v-for="g in groups" :key="g.id" class="cmp-group" :class="{ 'cmp-group--away': g.elsewhere }">
+            <button type="button" class="cmp-group-head" :aria-expanded="isOpen(g)" @click="toggleGroup(g)">
+              <q-icon :name="isOpen(g) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20px" />
+              <span class="cmp-group-name">{{ g.name }}</span>
+              <span class="cmp-group-count">{{ g.rows.length }}</span>
             </button>
-          </li>
-        </ul>
+            <ul v-if="isOpen(g)" class="cmp-group-list" role="list">
+              <li v-for="m in g.rows" :key="m.key">
+                <button type="button" class="cmp-member" :aria-label="t('game.companion.openSheet', { name: m.label })" @click="openedKey = m.key">
+                  <span class="cmp-face" aria-hidden="true">
+                    <img v-if="m.face" :src="m.face" alt="" />
+                    <q-icon v-else name="mdi-account" size="20px" />
+                  </span>
+                  <span class="cmp-member-text">
+                    <span class="cmp-member-name">{{ m.label }}</span>
+                    <span v-if="m.player || m.conditions.length" class="cmp-member-meta">
+                      <template v-if="m.player">
+                        <span class="cmp-online" :class="{ 'cmp-online--on': m.online }" />
+                        {{ m.player }}
+                      </template>
+                      <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="c.conditionDefinition.label" />
+                    </span>
+                    <span v-if="m.hp" class="cmp-hp">
+                      <span class="cmp-hp-bar" :class="m.hp.tone"><i :style="{ transform: `scaleX(${m.hp.pct / 100})` }" /></span>
+                      <b>{{ m.hp.current }} / {{ m.hp.max }}</b>
+                    </span>
+                  </span>
+                  <q-icon name="mdi-chevron-right" size="20px" class="cmp-chev" />
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
         <div v-else class="cmp-empty">
           <q-icon name="mdi-account-group-outline" size="44px" />
           <p class="cmp-empty-title">{{ t('game.companion.noParty') }}</p>
@@ -105,6 +117,11 @@ import { CharacterStore } from 'src/stores/character';
 import { CombatStore } from 'src/stores/combat';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
+import { CharacterTypeStore } from 'src/stores/characterType';
+import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
+import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { useCollapsedFolders } from 'src/composables/useCollapsedFolders';
+import { tokenLabels } from 'src/utils/tokenLabel';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { readSheet } from 'src/game-systems/core/sheetAccess';
 import { bossTokensInCombat } from 'src/utils/bossTokens';
@@ -121,7 +138,7 @@ import CompanionTabs from 'src/components/companion/CompanionTabs.vue';
 export type CompanionGmTab = 'party' | 'combat' | 'levels' | 'chat' | 'journal' | 'music';
 
 /**
- * The GM's companion (no map): the party with their HP and sheets, the full combat, sending the
+ * The GM's companion (no map): the tokens of the players' level by type, with their HP and sheets, the full combat, sending the
  * players to a level, chat, journal and music. Reuses the panels of the game page.
  */
 const props = defineProps<{
@@ -137,32 +154,82 @@ const characterStore = CharacterStore();
 const combat = CombatStore();
 const map = MapStore();
 const tokenStore = TokenStore();
+const typeStore = CharacterTypeStore();
 
 const stageId = computed(() => map.currentStage?.id ?? null);
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
-const tokenOf = (characterId: string) => tokens.value.find((tk) => tk.character?.id === characterId) ?? null;
 const bossInCombat = computed(() => combat.hasActiveSession && bossTokensInCombat(combat.orderedParticipants, tokens.value).length > 0);
 
-// Party: characters owned by another member (the players'), with HP read from their sheet.
+// Party: every token of the players' level, one line each ("Gobelin 2"), grouped by character
+// type (types holding a player's character first, then the campaign's order); then the players'
+// characters that have no token there.
 const adapter = computed(() => gameSystemRegistry.get(campaign.currentCampaign?.gameSystemKey ?? '')?.adapter);
-const party = computed(() => (characterStore.currentCharacters ?? [])
-  .filter((c) => !!c.owner && c.owner.id !== props.currentUserId)
-  .map((c) => {
-    const token = tokenOf(c.id);
-    const v = adapter.value?.getHp(readSheet({ characterId: c.id, tokenId: token?.id ?? null }) ?? '');
-    const pct = v && v.max > 0 ? Math.max(0, Math.min(100, Math.round((v.current / v.max) * 100))) : 0;
-    const faceId = c.mediaFileId ?? c.tokenMediaFileId;
-    return {
-      character: c,
-      face: faceId ? mediaUrl(faceId, true) : null,
-      online: !!c.owner?.id && campaign.connectedUserIds.includes(c.owner.id),
-      conditions: token?.conditions ?? [],
-      hp: v && v.max > 0 ? { current: v.current, max: v.max, pct, tone: pct <= 25 ? 'low' : pct <= 50 ? 'mid' : '' } : null,
-    };
-  })
-  .sort((a, b) => a.character.name.localeCompare(b.character.name)));
-const openedId = ref<string | null>(null);
-const opened = computed(() => party.value.find((m) => m.character.id === openedId.value)?.character ?? null);
+const labels = computed(() => tokenLabels(tokens.value));
+const byId = computed(() => new Map((characterStore.currentCharacters ?? []).map((c) => [c.id, c])));
+const isPlayers = (c: CharacterDto) => !!c.owner && c.owner.id !== props.currentUserId;
+function rowOf(c: CharacterDto, token: TokenDto | null) {
+  const v = adapter.value?.getHp(readSheet({ characterId: c.id, tokenId: token?.id ?? null }) ?? '');
+  const pct = v && v.max > 0 ? Math.max(0, Math.min(100, Math.round((v.current / v.max) * 100))) : 0;
+  const faceId = c.mediaFileId ?? c.tokenMediaFileId;
+  return {
+    key: token?.id ?? `c:${c.id}`,
+    character: c,
+    token,
+    label: token ? labels.value.get(token.id) ?? c.name : c.name,
+    face: faceId ? mediaUrl(faceId, true) : null,
+    player: isPlayers(c) ? c.owner?.pseudo ?? null : null,
+    online: !!c.owner?.id && campaign.connectedUserIds.includes(c.owner.id),
+    conditions: token?.conditions ?? [],
+    hp: v && v.max > 0 ? { current: v.current, max: v.max, pct, tone: pct <= 25 ? 'low' : pct <= 50 ? 'mid' : '' } : null,
+  };
+}
+type PartyRow = ReturnType<typeof rowOf>;
+interface PartyGroup { id: string; name: string; rows: PartyRow[]; elsewhere: boolean }
+const NO_TYPE = 'none';
+const byLabel = (a: PartyRow, b: PartyRow) => a.label.localeCompare(b.label, undefined, { numeric: true });
+const groups = computed<PartyGroup[]>(() => {
+  const found = new Map<string, PartyGroup>();
+  for (const tk of tokens.value) {
+    const c = tk.character ? byId.value.get(tk.character.id) : undefined;
+    if (!c) continue;
+    const id = c.type?.id ?? NO_TYPE;
+    let g = found.get(id);
+    if (!g) {
+      g = { id, name: c.type?.name ?? t('game.companion.noType'), rows: [], elsewhere: false };
+      found.set(id, g);
+    }
+    g.rows.push(rowOf(c, tk));
+  }
+  const order = typeStore.campaignTypes.map((ty) => ty.id);
+  const hasPlayer = (g: PartyGroup) => g.rows.some((r) => !!r.player);
+  const rank = (id: string) => {
+    const i = order.indexOf(id);
+    return i >= 0 ? i : order.length + (id === NO_TYPE ? 1 : 0);
+  };
+  const list = [...found.values()]
+    .sort((a, b) => Number(hasPlayer(b)) - Number(hasPlayer(a)) || rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
+    .map((g) => ({ ...g, rows: g.rows.sort(byLabel) }));
+  const here = new Set(tokens.value.map((tk) => tk.character?.id));
+  const away = (characterStore.currentCharacters ?? []).filter((c) => isPlayers(c) && !here.has(c.id)).map((c) => rowOf(c, null)).sort(byLabel);
+  if (away.length) list.push({ id: 'elsewhere', name: t('game.companion.elsewhere'), rows: away, elsewhere: true });
+  return list;
+});
+// Closed type groups remembered on this device; "not on this level" starts closed each visit.
+const { collapsed } = useCollapsedFolders(() => campaign.currentCampaignId, 'companion-party');
+const awayOpen = ref(false);
+const isOpen = (g: PartyGroup) => (g.elsewhere ? awayOpen.value : !collapsed.value.has(g.id));
+function toggleGroup(g: PartyGroup) {
+  if (g.elsewhere) {
+    awayOpen.value = !awayOpen.value;
+    return;
+  }
+  const next = new Set(collapsed.value);
+  if (next.has(g.id)) next.delete(g.id);
+  else next.add(g.id);
+  collapsed.value = next;
+}
+const openedKey = ref<string | null>(null);
+const opened = computed(() => groups.value.flatMap((g) => g.rows).find((r) => r.key === openedKey.value) ?? null);
 
 // Levels: maps in their order, levels from the top floor down (as on the computer).
 const maps = computed(() => map.maps.map((m) => ({
@@ -208,7 +275,29 @@ const tabs = computed(() => [
   .sg-btn { width: 44px; height: 44px; }
 }
 
-.cmp-party { list-style: none; margin: 0; padding: 8px 12px 84px; overflow-y: auto; flex: 1; }
+.cmp-party { padding: 4px 12px 84px; overflow-y: auto; flex: 1; }
+.cmp-group { margin-bottom: 6px; }
+.cmp-group-list { list-style: none; margin: 0; padding: 0; }
+.cmp-group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible { outline: none; box-shadow: var(--sg-focus); border-radius: 6px; }
+}
+.cmp-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-group-count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
+.cmp-group--away .cmp-group-head { color: var(--ink-muted); }
 .cmp-member {
   width: 100%;
   display: flex;

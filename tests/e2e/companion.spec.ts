@@ -58,19 +58,31 @@ test('a computer keeps the map and can switch to the companion', async ({ player
   await expect(player.locator('.cmp-tabs')).toBeVisible({ timeout: 20_000 });
 });
 
-test('the GM on a phone: the party with its HP, players sent to a level, secret dice, the campaign paused', async ({ browser, data, gmApi, pageErrors }) => {
-  const c = await data.campaign();
+test('the GM on a phone: the level by type with HP, a sheet that fits, players sent to a level, secret dice, the campaign paused', async ({ browser, data, gmApi, pageErrors }) => {
+  // Vestigia: its sheet used to be wider than a phone.
+  const c = await data.campaign({ gameSystemKey: 'vestigia' });
   const cast = await data.cast(c);
+  await data.character(c, 'Bram', { owner: 'player' });
   await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { pvCurrent: 6 });
   const tower = await gmApi.must<{ id: string }>('POST', '/map', { name: 'Tour du mage', description: 'e2e', gridSize: 50, showGrid: true, campaign: { id: c.id } });
   const { context, page } = await phone(browser, pageErrors, 'gm');
 
   await page.goto(`/#/game/${c.id}`);
   await expect(page.locator('.cmp-tabs')).toBeVisible({ timeout: 20_000 });
-  // Party: the player's character and its HP; a tap opens its sheet.
-  await expect(page.locator('.cmp-member', { hasText: 'Aria' })).toContainText('6 / 20');
+  // Party: the tokens of the level by type, the player's type first, one line per token.
+  await expect(page.locator('.cmp-group').first().locator('.cmp-member', { hasText: 'Aria' })).toContainText('6 / 30');
+  await expect(page.locator('.cmp-member-name')).toContainText(['Aria', 'Gobelin 1', 'Gobelin 2']);
+  // A player's character without a token here: in "not on this level", closed at first.
+  const away = page.locator('.cmp-group', { hasText: 'Pas sur ce niveau' });
+  await expect(away.locator('.cmp-member')).toHaveCount(0);
+  await away.locator('.cmp-group-head').click();
+  await expect(away.locator('.cmp-member', { hasText: 'Bram' })).toBeVisible();
+  // A tap opens the sheet, never wider than the phone.
   await page.locator('.cmp-member', { hasText: 'Aria' }).click();
   await expect(page.locator('.cmp-back')).toBeVisible();
+  await expect(page.locator('.cmp-sheet-body .stat-row').first()).toBeVisible();
+  const [scrollW, clientW] = await page.locator('.cmp-sheet-body .q-scrollarea__content').evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(scrollW).toBeLessThanOrEqual(clientW);
 
   // Levels: send the players to the tower.
   await page.locator('.cmp-tab', { hasText: 'Niveaux' }).click();

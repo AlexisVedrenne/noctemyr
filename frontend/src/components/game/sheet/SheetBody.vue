@@ -193,7 +193,10 @@ const itemCount = computed(() => inventoryStore.items[inventoryKey(inventory.val
 /* Scroll areas */
 .dialog-scroll { height: 60vh; max-height: 60vh; }
 .panel-scroll { flex: 1; min-height: 0; }
-.sh-panel { padding: 10px 12px 16px; }
+/* Never sideways: the content takes the width of the area (Quasar sizes it to its content),
+   and the sheets lay themselves out by that width (@container sheet, narrow on a phone). */
+.sheet-skin :deep(.q-scrollarea__content) { width: 100%; }
+.sh-panel { padding: 10px 12px 16px; container: sheet / inline-size; }
 
 :deep(.q-tab-panels), :deep(.q-tab-panel) { background: transparent; color: inherit; }
 /* Badges inside a section title keep the text font, not the title one */

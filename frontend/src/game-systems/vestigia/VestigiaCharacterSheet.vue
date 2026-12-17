@@ -727,6 +727,18 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
   text-align: center;
 }
 
+// Narrow sheet (phone, combat side panel): name and covered actions on one line, dice / dots /
+// − + below, bigger dots for a finger.
+@container sheet (max-width: 440px) {
+  .stat-row { flex-wrap: wrap; row-gap: 6px; }
+  .stat-info { flex-basis: 100%; }
+  .stat-cover { white-space: normal; }
+  .stat-right { width: 100%; justify-content: flex-end; gap: 6px; }
+  .stat-pip-row { gap: 6px; }
+  .stat-pip { width: 14px; height: 14px; }
+  .weapon-type-select { width: auto; flex: 1; }
+}
+
 // --- Affinité ---
 .affinity-section {
   margin-bottom: 4px;

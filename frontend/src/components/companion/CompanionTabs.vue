@@ -43,8 +43,9 @@ const { t } = useI18n();
 .cmp-tabs {
   display: flex;
   flex-shrink: 0;
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* clear of the home bar and the rounded corners of the screen */
+  height: calc(64px + max(6px, env(safe-area-inset-bottom, 0px)));
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   background: var(--night-1);
   border-top: 1px solid var(--line);
 }
