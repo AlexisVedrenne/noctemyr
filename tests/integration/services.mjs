@@ -899,6 +899,31 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/campaign/${tc.id}`, gm.token);
 }
 
+// ---------- character notes (sheet "Notes" tab): private / shared, author only edits ----------
+{
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvNoteHero', type: { id: typeId }, campaign: { id: camp.id }, owner: { id: player.user.id } })).dto;
+  const N = `/character/${hero.id}/notes?campaignId=${camp.id}`;
+  check('Notes: empty title refused (400)', (await st('POST', N, player.token, { title: '  ', isShared: false })) === 400);
+  check('Notes: too long refused (400)', (await st('POST', N, player.token, { title: 'x', content: 'a'.repeat(100001) })) === 400);
+  const priv = (await must('POST', N, player.token, { title: ' Privée ', content: '<p>secret</p>', isShared: false })).note;
+  check('Notes: title trimmed, author and pseudo set', priv.title === 'Privée' && priv.authorId === player.user.id && priv.authorPseudo === P('player'), JSON.stringify(priv));
+  const shared = (await must('POST', N, player.token, { title: 'Partagée', content: '<p>indice</p>', isShared: true })).note;
+  const pinned = (await must('POST', N, player.token, { title: 'Épinglée', isShared: true, isPinned: true })).note;
+  const forOther = await must('GET', N, player2.token);
+  check('Notes: another player reads shared notes only', forOther.some((n) => n.id === shared.id) && !forOther.some((n) => n.id === priv.id));
+  const forAuthor = await must('GET', N, player.token);
+  check('Notes: pinned first for the author, private ones included', forAuthor[0]?.id === pinned.id && forAuthor.some((n) => n.id === priv.id));
+  check('Notes: GM reads every note', (await must('GET', N, gm.token)).length === 3);
+  check('Notes: another player cannot edit (403)', (await st('PUT', `/character/notes/${shared.id}`, player2.token, { title: 'x', isShared: true })) === 403);
+  check('Notes: the GM cannot edit a player note (403)', (await st('PUT', `/character/notes/${shared.id}`, gm.token, { title: 'x', isShared: true })) === 403);
+  check('Notes: another player cannot write on this character (403)', (await st('POST', N, player2.token, { title: 'x' })) === 403);
+  const edited = (await must('PUT', `/character/notes/${priv.id}`, player.token, { title: 'Privée 2', content: '<p>v2</p>', isShared: true, isPinned: false })).note;
+  check('Notes: author edits title, content and sharing', edited.title === 'Privée 2' && edited.isShared === true && edited.content === '<p>v2</p>');
+  check('Notes: unknown note (404)', (await st('DELETE', `/character/notes/00000000-0000-0000-0000-000000000001`, player.token)) === 404);
+  for (const n of [priv, shared, pinned]) await must('DELETE', `/character/notes/${n.id}`, player.token);
+  check('Notes: author deletes', (await must('GET', N, gm.token)).length === 0);
+}
+
 // ---------- roofs (covered areas: no rain / snow under them) ----------
 {
   const R = `/map/stage/${stageId}/roofs`;

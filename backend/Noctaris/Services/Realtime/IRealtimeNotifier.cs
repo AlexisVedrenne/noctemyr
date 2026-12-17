@@ -1,4 +1,5 @@
 ﻿using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
@@ -94,6 +95,10 @@ namespace Noctaris.Services.Realtime
         Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallDeleted(string stageId, string wallId, string originClientId);
         //Roof (all the stage: the players' weather needs them)
+        //Character notes: a private note never reaches the other players
+        Task BroadcastCharacterNoteSaved(string campaignId, CharacterNoteDto note, string originClientId, bool authorIsGm);
+        Task BroadcastCharacterNoteDeleted(string campaignId, string characterId, string noteId, string originClientId);
+
         Task BroadcastRoofCreated(string stageId, RoofDto roof, string originClientId);
         Task BroadcastRoofUpdated(string stageId, RoofDto roof, string originClientId);
         Task BroadcastRoofDeleted(string stageId, string roofId, string originClientId);

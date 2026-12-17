@@ -55,7 +55,8 @@ async function connect(token, label) {
   const events = [];
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
-    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated']) {
+    'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
+    'CharacterNoteSaved', 'CharacterNoteDeleted']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -439,6 +440,36 @@ await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { pl
   check('Level sync: GM gets it without being on that level', received(cGm, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').length >= 1);
   await must('PUT', '/map/save/config', gm.token, { id: mapId, name: mapRow.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, syncWeather: false });
   await must('DELETE', `/map/stage/${upper.id}`, gm.token);
+}
+
+// ---------- character notes: a private note never reaches another player's socket ----------
+{
+  const N = (id) => `/character/${id}/notes?campaignId=${camp.id}`;
+  const SECRET_NOTE = 'GM-PRIVATE-NOTE-' + Date.now();
+  const gmNote = (await must('POST', N(npc.id), gm.token, { title: SECRET_NOTE, content: SECRET_NOTE, isShared: false }, 'gm-client')).note;
+  await sleep(400);
+  check('Notes: private GM note reaches the GM socket', received(cGm, 'CharacterNoteSaved', (a) => a[1].id === gmNote.id).length === 1);
+  check('Notes: private GM note never reaches the player socket', !rawPayloads(cPl2).includes(SECRET_NOTE));
+  const plNote = (await must('POST', N(pc.id), player.token, { title: 'Mes soupçons', content: '<p>Le maire ment</p>', isShared: false })).note;
+  await sleep(400);
+  check('Notes: player private note reaches the GM socket', received(cGm, 'CharacterNoteSaved', (a) => a[1].id === plNote.id).length === 1);
+  check('Notes: player cannot write on an NPC (403)', is403(await st('POST', N(npc.id), player.token, { title: 'x', isShared: true })));
+  check('Notes: outsider cannot read (403)', is403(await st('GET', N(pc.id), outsider.token)));
+  check('Notes: player cannot change the GM note (403)', is403(await st('PUT', `/character/notes/${gmNote.id}`, player.token, { title: 'x' })));
+  check('Notes: player cannot delete the GM note (403)', is403(await st('DELETE', `/character/notes/${gmNote.id}`, player.token)));
+  const npcForPlayer = await must('GET', N(npc.id), player.token);
+  check('Notes: REST list hides the GM private note from the player', !npcForPlayer.some((n) => n.id === gmNote.id));
+  check('Notes: GM reads the player private note', (await must('GET', N(pc.id), gm.token)).some((n) => n.id === plNote.id));
+  await must('PUT', `/character/notes/${gmNote.id}`, gm.token, { title: 'Shared now', content: 'ok', isShared: true }, 'gm-client');
+  await sleep(400);
+  check('Notes: made shared, the player gets it', received(cPl2, 'CharacterNoteSaved', (a) => a[1].id === gmNote.id && a[1].isShared).length === 1);
+  const SECRET2 = 'PRIVATE-AGAIN-' + Date.now();
+  await must('PUT', `/character/notes/${gmNote.id}`, gm.token, { title: SECRET2, content: SECRET2, isShared: false }, 'gm-client');
+  await sleep(400);
+  check('Notes: made private again, the player drops it without its content',
+    received(cPl2, 'CharacterNoteDeleted', (a) => a[2] === gmNote.id).length >= 1 && !rawPayloads(cPl2).includes(SECRET2));
+  await must('DELETE', `/character/notes/${plNote.id}`, player.token);
+  await must('DELETE', `/character/notes/${gmNote.id}`, gm.token);
 }
 
 // ---------- membership changes reach open games ----------

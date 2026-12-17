@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
@@ -325,6 +326,27 @@ namespace Noctaris.Services.Realtime
             await _snapshotCache.InvalidateAsync(stageId);
             await _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
         }
+
+        //Character notes — private ones go to the GMs and their author only.
+        public async Task BroadcastCharacterNoteSaved(string campaignId, CharacterNoteDto note, string originClientId, bool authorIsGm)
+        {
+            if (note.IsShared)
+            {
+                await _hub.Clients.Group(HubGroups.Campaign(campaignId)).CharacterNoteSaved(campaignId, note, originClientId);
+                return;
+            }
+            // It may have just been made private: the players drop it (no content sent), then the GMs and
+            // its author get it (sent after, so the author ends up with the note).
+            await _hub.Clients.Group(HubGroups.CampaignPlayers(campaignId))
+                .CharacterNoteDeleted(campaignId, note.CharacterId.ToString(), note.Id.ToString(), originClientId);
+            await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).CharacterNoteSaved(campaignId, note, originClientId);
+            // A GM author already got it with the GMs.
+            if (!authorIsGm)
+                await _hub.Clients.Group(HubGroups.User(note.AuthorId.ToString())).CharacterNoteSaved(campaignId, note, originClientId);
+        }
+
+        public Task BroadcastCharacterNoteDeleted(string campaignId, string characterId, string noteId, string originClientId)
+            => _hub.Clients.Group(HubGroups.Campaign(campaignId)).CharacterNoteDeleted(campaignId, characterId, noteId, originClientId);
 
         //Roof (not in the stage snapshot: no cache to clear)
         public Task BroadcastRoofCreated(string stageId, RoofDto roof, string originClientId)

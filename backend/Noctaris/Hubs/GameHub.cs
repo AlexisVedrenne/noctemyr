@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Noctaris.DTOs.Combat;
+using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.Map;
@@ -57,6 +58,9 @@ namespace Noctaris.Hubs
         Task JournalEntryCreated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryUpdated(string campaignId, JournalEntryDto entry, string originClientId);
         Task JournalEntryDeleted(string campaignId, string entryId, string originClientId);
+        //Character notes (private ones: GMs + their author only)
+        Task CharacterNoteSaved(string campaignId, CharacterNoteDto note, string originClientId);
+        Task CharacterNoteDeleted(string campaignId, string characterId, string noteId, string originClientId);
         //MapPin
         Task MapPinCreated(string stageId, MapPinDto pin, string originClientId);
         Task MapPinUpdated(string stageId, MapPinDto pin, string originClientId);

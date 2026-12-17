@@ -436,6 +436,53 @@ namespace Noctaris.Migrations
                     b.ToTable("CharacterFolders");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.CharacterNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsShared")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("CharacterId", "CampaignId");
+
+                    b.ToTable("CharacterNotes");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2258,6 +2305,33 @@ namespace Noctaris.Migrations
                     b.Navigation("Campaign");
 
                     b.Navigation("ParentFolder");
+                });
+
+            modelBuilder.Entity("Noctaris.Entities.CharacterNote", b =>
+                {
+                    b.HasOne("Noctaris.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Noctaris.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Character");
                 });
 
             modelBuilder.Entity("Noctaris.Entities.CharacterType", b =>

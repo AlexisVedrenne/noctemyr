@@ -42,6 +42,7 @@ namespace Noctaris.Data
         public DbSet<InventoryItem> InventoryItems { get; set; }
         public DbSet<Wall> Walls { get; set; }
         public DbSet<Roof> Roofs { get; set; }
+        public DbSet<CharacterNote> CharacterNotes { get; set; }
         public DbSet<LightSource> LightSources { get; set; }
         public DbSet<Playlist> Playlists { get; set; }
         public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
@@ -397,6 +398,15 @@ namespace Noctaris.Data
                 .WithMany(s => s.Walls)
                 .HasForeignKey(w => w.MapStageId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CharacterNote>(note =>
+            {
+                note.HasOne(n => n.Character).WithMany().HasForeignKey(n => n.CharacterId).OnDelete(DeleteBehavior.Cascade);
+                note.HasOne(n => n.Campaign).WithMany().HasForeignKey(n => n.CampaignId).OnDelete(DeleteBehavior.Cascade);
+                note.HasOne(n => n.Author).WithMany().HasForeignKey(n => n.AuthorId).OnDelete(DeleteBehavior.Cascade);
+                note.Property(n => n.Title).HasMaxLength(200);
+                note.HasIndex(n => new { n.CharacterId, n.CampaignId });
+            });
 
             modelBuilder.Entity<Roof>(roof =>
             {
