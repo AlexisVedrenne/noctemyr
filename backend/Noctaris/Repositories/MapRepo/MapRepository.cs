@@ -152,6 +152,31 @@ namespace Noctaris.Repositories.MapRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task<ICollection<Roof>> FetchRoofsByStageAsync(Guid stageId)
+            => await _context.Roofs.Where(r => r.MapStageId == stageId).OrderBy(r => r.CreatedAt).ToListAsync();
+
+        public async Task<Roof?> FetchRoofByIdAsync(Guid id)
+            => await _context.Roofs.SingleOrDefaultAsync(r => r.Id == id);
+
+        public async Task<Roof> CreateRoofAsync(Roof roof)
+        {
+            _context.Roofs.Add(roof);
+            await _context.SaveChangesAsync();
+            return roof;
+        }
+
+        public async Task UpdateRoofAsync(Roof roof)
+        {
+            _context.Roofs.Update(roof);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteRoofAsync(Roof roof)
+        {
+            _context.Roofs.Remove(roof);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<ICollection<LightSource>> FetchLightSourcesByStageAsync(Guid stageId)
         {
             return await _context.LightSources

@@ -1769,6 +1769,28 @@ namespace Noctaris.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.Roof", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MapStageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapStageId");
+
+                    b.ToTable("Roofs");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.StagePortal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2593,6 +2615,42 @@ namespace Noctaris.Migrations
                     b.Navigation("Playlist");
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.Roof", b =>
+                {
+                    b.HasOne("Noctaris.Entities.MapStage", "MapStage")
+                        .WithMany("Roofs")
+                        .HasForeignKey("MapStageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Noctaris.Entities.RoofPoint", "Points", b1 =>
+                        {
+                            b1.Property<Guid>("RoofId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<float>("X");
+
+                            b1.Property<float>("Y");
+
+                            b1.HasKey("RoofId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Roofs");
+
+                            b1
+                                .ToJson("Points")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RoofId");
+                        });
+
+                    b.Navigation("MapStage");
+
+                    b.Navigation("Points");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.StagePortal", b =>
                 {
                     b.HasOne("Noctaris.Entities.StagePortal", "ReturnPortal")
@@ -2782,6 +2840,8 @@ namespace Noctaris.Migrations
                     b.Navigation("LightSources");
 
                     b.Navigation("Portals");
+
+                    b.Navigation("Roofs");
 
                     b.Navigation("Tokens");
 

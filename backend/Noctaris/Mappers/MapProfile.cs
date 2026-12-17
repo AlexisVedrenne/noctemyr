@@ -19,6 +19,8 @@ namespace Noctaris.Mappers
             CreateMap<StagePortal, StagePortalDto>().ReverseMap();
 
             CreateMap<Wall, WallDto>().ReverseMap();
+            CreateMap<RoofPoint, RoofPointDto>().ReverseMap();
+            CreateMap<Roof, RoofDto>();
 
             CreateMap<LightSource, LightSourceDto>().ReverseMap();
 

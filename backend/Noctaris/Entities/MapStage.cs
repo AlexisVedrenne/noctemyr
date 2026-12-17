@@ -15,6 +15,7 @@
         public ICollection<Token> Tokens { get; set; } = new List<Token>();
         public ICollection<StagePortal> Portals { get; set; } = new List<StagePortal>();
         public ICollection<Wall> Walls { get; set; } = new List<Wall>();
+        public ICollection<Roof> Roofs { get; set; } = new List<Roof>();
         public ICollection<LightSource> LightSources { get; set; } = new List<LightSource>();
 
         // --- Média ---

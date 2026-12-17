@@ -16,9 +16,11 @@ public class MapController : ControllerBase
     private readonly IPortalService _portalService;
     private readonly IWallService _wallService;
     private readonly ILightService _lightService;
+    private readonly IRoofService _roofService;
     private readonly ICampaignAccessService _access;
-    public MapController(IMapService mapService, IPortalService portalService, IWallService wallService, ILightService lightService, ICampaignAccessService access)
+    public MapController(IMapService mapService, IPortalService portalService, IWallService wallService, ILightService lightService, IRoofService roofService, ICampaignAccessService access)
     {
+        _roofService = roofService;
         _mapService = mapService;
         _portalService = portalService;
         _wallService = wallService;
@@ -183,6 +185,43 @@ public class MapController : ControllerBase
         await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForWallAsync(wallId), UserId);
         await _wallService.DeleteWall(wallId, originClientId);
         return Ok(new { message = "Mur supprimé." });
+    }
+
+    // Roofs: every member reads them (their weather is masked), only the GM draws them.
+    [HttpGet("stage/{stageId}/roofs")]
+    [Authorize]
+    public async Task<IActionResult> GetRoofs([FromRoute] Guid stageId)
+    {
+        await _access.EnsureStageMemberAsync(stageId, UserId);
+        return Ok(await _roofService.GetRoofs(stageId));
+    }
+
+    [HttpPost("stage/{stageId}/roofs")]
+    [Authorize]
+    public async Task<IActionResult> CreateRoof([FromRoute] Guid stageId, [FromBody] RoofDto dto)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureStageGameMasterAsync(stageId, UserId);
+        return Ok(await _roofService.CreateRoof(stageId, dto, originClientId));
+    }
+
+    [HttpPut("stage/{stageId}/roofs/{roofId}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateRoof([FromRoute] Guid stageId, [FromRoute] Guid roofId, [FromBody] RoofDto dto)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForRoofAsync(roofId), UserId);
+        return Ok(await _roofService.UpdateRoof(roofId, dto, originClientId));
+    }
+
+    [HttpDelete("stage/{stageId}/roofs/{roofId}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteRoof([FromRoute] Guid stageId, [FromRoute] Guid roofId)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureStageGameMasterAsync(await _access.GetStageIdForRoofAsync(roofId), UserId);
+        await _roofService.DeleteRoof(roofId, originClientId);
+        return Ok(new { message = "Toit supprimé." });
     }
 
     [HttpGet("stage/{stageId}/lights")]

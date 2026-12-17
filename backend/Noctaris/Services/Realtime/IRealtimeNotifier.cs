@@ -93,6 +93,10 @@ namespace Noctaris.Services.Realtime
         Task BroadcastWallCreated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId);
         Task BroadcastWallDeleted(string stageId, string wallId, string originClientId);
+        //Roof (all the stage: the players' weather needs them)
+        Task BroadcastRoofCreated(string stageId, RoofDto roof, string originClientId);
+        Task BroadcastRoofUpdated(string stageId, RoofDto roof, string originClientId);
+        Task BroadcastRoofDeleted(string stageId, string roofId, string originClientId);
         //LightSource
         Task BroadcastLightCreated(string stageId, LightSourceDto light, string originClientId);
         Task BroadcastLightUpdated(string stageId, LightSourceDto light, string originClientId);

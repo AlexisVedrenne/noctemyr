@@ -43,6 +43,8 @@ namespace Noctaris.Services.MapExport
                 .Include(m => m.Stages)
                     .ThenInclude(s => s.Walls)
                 .Include(m => m.Stages)
+                    .ThenInclude(s => s.Roofs)
+                .Include(m => m.Stages)
                     .ThenInclude(s => s.LightSources)
                 .Include(m => m.Stages)
                     .ThenInclude(s => s.Portals)
@@ -115,6 +117,13 @@ namespace Noctaris.Services.MapExport
                     )))
                     .ToList());
 
+                // data/roofs.json
+                await WriteJson(zip, "data/roofs.json", allStages
+                    .SelectMany(s => s.Roofs.Select(r => new ExportRoof(
+                        r.MapStageId, r.Points.Select(pt => new ExportPoint(pt.X, pt.Y)).ToList()
+                    )))
+                    .ToList());
+
                 // data/lightsources.json
                 await WriteJson(zip, "data/lightsources.json", allStages
                     .SelectMany(s => s.LightSources.Select(l => new ExportLight(
@@ -182,6 +191,8 @@ namespace Noctaris.Services.MapExport
             var mapsRaw    = await ReadJson<List<ExportMap>>(zip, "data/maps.json") ?? [];
             var stagesRaw  = await ReadJson<List<ExportStage>>(zip, "data/stages.json") ?? [];
             var wallsRaw   = await ReadJson<List<ExportWall>>(zip, "data/walls.json") ?? [];
+            // Absent from archives made before roofs existed.
+            var roofsRaw   = await ReadJson<List<ExportRoof>>(zip, "data/roofs.json") ?? [];
             var lightsRaw  = await ReadJson<List<ExportLight>>(zip, "data/lightsources.json") ?? [];
             var portalsRaw = await ReadJson<List<ExportPortal>>(zip, "data/portals.json") ?? [];
             var mediaIndex = await ReadJson<Dictionary<string, ExportMediaRef>>(zip, "media/index.json") ?? [];
@@ -354,6 +365,18 @@ namespace Noctaris.Services.MapExport
                     });
                 }
 
+                // Create roofs (same limits as the API)
+                foreach (var r in roofsRaw)
+                {
+                    if (!stageRemap.TryGetValue(r.MapStageId, out var newStageId)) continue;
+                    if (r.Points is null || r.Points.Count < Noctaris.Services.MapService.RoofService.MinPoints || r.Points.Count > Noctaris.Services.MapService.RoofService.MaxPoints) continue;
+                    _context.Roofs.Add(new Roof
+                    {
+                        MapStageId = newStageId,
+                        Points = r.Points.Select(pt => new RoofPoint { X = pt.X, Y = pt.Y }).ToList(),
+                    });
+                }
+
                 // Create light sources
                 foreach (var l in lightsRaw)
                 {
@@ -427,6 +450,7 @@ namespace Noctaris.Services.MapExport
                 MapsImported: mapsRaw.Count,
                 StagesImported: stagesRaw.Count,
                 WallsImported: wallsRaw.Count,
+                RoofsImported: roofsRaw.Count,
                 LightsImported: lightsRaw.Count,
                 MediaFilesImported: mediaCount,
                 Warnings: warnings
@@ -473,6 +497,10 @@ namespace Noctaris.Services.MapExport
         private sealed record ExportWall(
             Guid Id, Guid MapStageId, float X1, float Y1, float X2, float Y2,
             string Type, bool IsDoorOpen, bool IsDoorLocked, string? SoundPreset);
+
+        private sealed record ExportRoof(Guid MapStageId, List<ExportPoint> Points);
+
+        private sealed record ExportPoint(float X, float Y);
 
         private sealed record ExportLight(
             Guid Id, Guid MapStageId, float PositionX, float PositionY,

@@ -41,6 +41,7 @@ namespace Noctaris.Data
         public DbSet<StagePortal> StagePortals { get; set; }
         public DbSet<InventoryItem> InventoryItems { get; set; }
         public DbSet<Wall> Walls { get; set; }
+        public DbSet<Roof> Roofs { get; set; }
         public DbSet<LightSource> LightSources { get; set; }
         public DbSet<Playlist> Playlists { get; set; }
         public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
@@ -396,6 +397,16 @@ namespace Noctaris.Data
                 .WithMany(s => s.Walls)
                 .HasForeignKey(w => w.MapStageId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Roof>(roof =>
+            {
+                roof.HasOne(r => r.MapStage)
+                    .WithMany(s => s.Roofs)
+                    .HasForeignKey(r => r.MapStageId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                // The polygon's corners: one JSON column.
+                roof.OwnsMany(r => r.Points, p => p.ToJson());
+            });
 
             modelBuilder.Entity<LightSource>()
                 .HasOne(l => l.MapStage)

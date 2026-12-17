@@ -879,6 +879,26 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/campaign/${tc.id}`, gm.token);
 }
 
+// ---------- roofs (covered areas: no rain / snow under them) ----------
+{
+  const R = `/map/stage/${stageId}/roofs`;
+  const square = [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 150 }, { x: 0, y: 150 }];
+  check('Roofs: player cannot draw one (403)', (await st('POST', R, player.token, { points: square })) === 403);
+  check('Roofs: 2 points refused (400)', (await st('POST', R, gm.token, { points: square.slice(0, 2) })) === 400);
+  const roof = await must('POST', R, gm.token, { points: square });
+  check('Roofs: GM draws one, corners kept in order', roof.points.length === 4 && roof.points[2].x === 200 && roof.points[2].y === 150, JSON.stringify(roof.points));
+  const seen = await must('GET', R, player.token);
+  check('Roofs: players read them (their weather is cut)', seen.some((r) => r.id === roof.id));
+  check('Roofs: outsider cannot read (403)', (await st('GET', R, outsider.token)) === 403);
+  check('Roofs: player cannot move one (403)', (await st('PUT', `${R}/${roof.id}`, player.token, { points: square })) === 403);
+  const moved = await must('PUT', `${R}/${roof.id}`, gm.token, { points: [...square, { x: -50, y: 75 }] });
+  check('Roofs: GM reshapes it', moved.points.length === 5);
+  check('Roofs: player cannot delete (403)', (await st('DELETE', `${R}/${roof.id}`, player.token)) === 403);
+  await must('DELETE', `${R}/${roof.id}`, gm.token);
+  check('Roofs: GM deletes it', !(await must('GET', R, gm.token)).some((r) => r.id === roof.id));
+  check('Roofs: unknown roof (404)', (await st('DELETE', `${R}/${roof.id}`, gm.token)) === 404);
+}
+
 // ---------- weather / day-night shared by the levels of a map ----------
 {
   const made = await must('POST', '/map', gm.token, { name: 'SvTour ' + run, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id } });

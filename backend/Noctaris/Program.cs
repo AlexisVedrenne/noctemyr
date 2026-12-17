@@ -154,6 +154,7 @@ builder.Services.AddScoped<IMediaService, MediaService>();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<IPortalService, PortalService>();
 builder.Services.AddScoped<IWallService, WallService>();
+builder.Services.AddScoped<IRoofService, RoofService>();
 builder.Services.AddScoped<ILightService, LightService>();
 builder.Services.AddScoped<IMapExportService, MapExportService>();
 builder.Services.AddScoped<ITokenService, TokenService>();

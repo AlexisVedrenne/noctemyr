@@ -28,6 +28,7 @@ namespace Noctaris.Services.Access
 
         // Resource -> stage resolvers (404 when the resource does not exist).
         Task<Guid> GetStageIdForWallAsync(Guid wallId);
+        Task<Guid> GetStageIdForRoofAsync(Guid roofId);
         Task<Guid> GetStageIdForLightAsync(Guid lightId);
         Task<Guid> GetStageIdForPortalAsync(Guid portalId);
 
@@ -137,6 +138,10 @@ namespace Noctaris.Services.Access
         public async Task<Guid> GetStageIdForWallAsync(Guid wallId)
             => await _context.Walls.Where(w => w.Id == wallId).Select(w => (Guid?)w.MapStageId).SingleOrDefaultAsync()
                ?? throw new AppException("Mur introuvable.", 404);
+
+        public async Task<Guid> GetStageIdForRoofAsync(Guid roofId)
+            => await _context.Roofs.Where(r => r.Id == roofId).Select(r => (Guid?)r.MapStageId).SingleOrDefaultAsync()
+               ?? throw new AppException("Toit introuvable.", 404);
 
         public async Task<Guid> GetStageIdForLightAsync(Guid lightId)
             => await _context.LightSources.Where(l => l.Id == lightId).Select(l => (Guid?)l.MapStageId).SingleOrDefaultAsync()

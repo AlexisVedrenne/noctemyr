@@ -4,6 +4,7 @@ namespace Noctaris.DTOs.Map
         int MapsImported,
         int StagesImported,
         int WallsImported,
+        int RoofsImported,
         int LightsImported,
         int MediaFilesImported,
         List<string> Warnings
