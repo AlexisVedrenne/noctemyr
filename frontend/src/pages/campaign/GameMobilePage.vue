@@ -100,6 +100,7 @@ import { fetchPlayerStageId, usePlayerStage } from 'src/composables/usePlayerSta
 import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
 import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
 import { useRealtimeJournal } from 'src/composables/useRealtimeJournal';
+import { useRealtimeNotes } from 'src/composables/useRealtimeNotes';
 import { useRealtimeTokens } from 'src/composables/useRealtimeTokens';
 import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 import { useGameRealtimeHandlers } from 'src/composables/useGameRealtimeHandlers';
@@ -171,6 +172,7 @@ useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 useRealtimeCombat(() => campaign.currentCampaignId);
 useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ.value);
+useRealtimeNotes(() => campaign.currentCampaignId);
 useGameRealtimeHandlers(ref(null), () => {}, () => {}, () => {}, () => {});
 // Chat: stored with the dice sound; the tab counts what arrived while hidden.
 const chatOpen = computed(() => (isMJ.value ? gmTab.value : tab.value) === 'chat');

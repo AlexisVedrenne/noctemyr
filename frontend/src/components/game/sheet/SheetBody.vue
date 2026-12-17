@@ -1,7 +1,8 @@
 <template>
   <div class="sheet-skin" :style="themeVars">
-    <div v-if="gameSystemKey && !fixedTab" class="sh-tabs" role="tablist" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
+    <div v-if="(gameSystemKey || notesOn) && !fixedTab" class="sh-tabs" role="tablist" @keydown.left.prevent="switchTab(-1, $event)" @keydown.right.prevent="switchTab(1, $event)">
       <button
+        v-if="gameSystemKey"
         type="button"
         role="tab"
         class="sh-tab"
@@ -25,6 +26,20 @@
         <q-icon name="mdi-bag-personal-outline" size="16px" />
         <span>{{ t('game.characterSheet.tabInventory') }}</span>
         <span v-if="itemCount" class="sh-tab-count">{{ itemCount }}</span>
+      </button>
+      <button
+        v-if="notesOn"
+        type="button"
+        role="tab"
+        class="sh-tab"
+        :class="{ 'sh-tab--active': tab === 'notes' }"
+        :aria-selected="tab === 'notes'"
+        :tabindex="tab === 'notes' ? 0 : -1"
+        @click="tab = 'notes'"
+      >
+        <q-icon name="mdi-notebook-outline" size="16px" />
+        <span>{{ t('game.characterSheet.tabNotes') }}</span>
+        <span v-if="noteCount" class="sh-tab-count">{{ noteCount }}</span>
       </button>
     </div>
 
@@ -61,6 +76,10 @@
             @give-started="emit('give-started')"
           />
         </q-tab-panel>
+
+        <q-tab-panel v-if="notesOn" name="notes" class="sh-panel">
+          <SheetNotes :character-id="character.id" :campaign-id="notesCampaignId!" :can-write="canEditInventory" />
+        </q-tab-panel>
       </q-tab-panels>
     </q-scroll-area>
   </div>
@@ -77,6 +96,9 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { InventoryStore, inventoryKey, inventoryRef } from 'src/stores/inventory';
 import { sheetThemeVars } from 'src/game-systems/core/sheetTheme';
 import SheetInventory from './SheetInventory.vue';
+import SheetNotes from './SheetNotes.vue';
+import { CharacterNoteStore, noteKey } from 'src/stores/characterNote';
+import { campaignParams } from 'src/utils/campaignContext';
 
 /** Sheet / inventory tabs, shared by the three display modes of CharacterSheetDialog. */
 const props = defineProps<{
@@ -96,19 +118,30 @@ const props = defineProps<{
   /** Shows only this part, without the inner tab bar (the page around has its own tabs). */
   fixedTab?: 'sheet' | 'inventory' | undefined;
   /** Tab shown first (the HUD's "Inventory" button opens on it). */
-  startTab?: 'sheet' | 'inventory' | undefined;
+  startTab?: 'sheet' | 'inventory' | 'notes' | undefined;
 }>();
 
 const emit = defineEmits<{ 'give-started': [] }>();
 
 const { t } = useI18n();
 
-const tab = ref(props.fixedTab ?? props.startTab ?? (props.gameSystemKey ? 'sheet' : 'inventory'));
+type SheetTab = 'sheet' | 'inventory' | 'notes';
+// Notes live in a campaign: the game's (campaign of the action, as the inventory), never the
+// character's origin. Shown in the game only (not on the Characters page, which has its own tabs).
+const notesCampaignId = computed(() => campaignParams(props.character.id)?.campaignId ?? null);
+const notesOn = computed(() => !!notesCampaignId.value && !props.fixedTab);
+const tab = ref<SheetTab>(props.fixedTab ?? props.startTab ?? (props.gameSystemKey ? 'sheet' : 'inventory'));
 watch(() => props.fixedTab, (v) => { if (v) tab.value = v; });
-// Left / right arrows move between the two tabs (WAI-ARIA tabs pattern).
-function switchTab(e: KeyboardEvent) {
+const tabs = computed<SheetTab[]>(() => [
+  ...(props.gameSystemKey ? ['sheet' as const] : []),
+  'inventory',
+  ...(notesOn.value ? ['notes' as const] : []),
+]);
+// Left / right arrows move between the tabs (WAI-ARIA tabs pattern).
+function switchTab(step: number, e: KeyboardEvent) {
   const list = e.currentTarget as HTMLElement | null;
-  tab.value = tab.value === 'sheet' ? 'inventory' : 'sheet';
+  const i = tabs.value.indexOf(tab.value);
+  tab.value = tabs.value[(i + step + tabs.value.length) % tabs.value.length]!;
   void nextTick(() => list?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
 }
 
@@ -127,6 +160,9 @@ const inventory = computed(() => inventoryRef(props.character, props.token));
 // Number of objects on the Inventory tab, once the inventory has been loaded.
 const inventoryStore = InventoryStore();
 const itemCount = computed(() => inventoryStore.items[inventoryKey(inventory.value)]?.length ?? 0);
+// Number of notes on the Notes tab, once they have been loaded (opening the tab loads them).
+const noteStore = CharacterNoteStore();
+const noteCount = computed(() => (notesCampaignId.value ? noteStore.byKey[noteKey(props.character.id, notesCampaignId.value)]?.length ?? 0 : 0));
 </script>
 
 <style scoped>

@@ -13,6 +13,7 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
+import type { CharacterNoteDto } from 'src/interfaces/api/character/characterNoteDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
@@ -63,6 +64,8 @@ type Handlers = {
   onJournalEntryCreated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryUpdated?: (campaignId: string, entry: JournalEntryDto, originClientId: string) => void;
   onJournalEntryDeleted?: (campaignId: string, entryId: string, originClientId: string) => void;
+  onCharacterNoteSaved?: (campaignId: string, note: CharacterNoteDto, originClientId: string) => void;
+  onCharacterNoteDeleted?: (campaignId: string, characterId: string, noteId: string, originClientId: string) => void;
   onMapPinCreated?: (stageId: string, pin: MapPinDto, originClientId: string) => void;
   onMapPinUpdated?: (stageId: string, pin: MapPinDto, originClientId: string) => void;
   onMapPinDeleted?: (stageId: string, pinId: string, originClientId: string) => void;
@@ -364,6 +367,19 @@ class RealtimeClient {
       'JournalEntryDeleted',
       (campaignId: string, entryId: string, originClientId: string) => {
         this.emit('onJournalEntryDeleted', campaignId, entryId, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'CharacterNoteSaved',
+      (campaignId: string, note: CharacterNoteDto, originClientId: string) => {
+        this.emit('onCharacterNoteSaved', campaignId, note, originClientId);
+      },
+    );
+    this.connection.on(
+      'CharacterNoteDeleted',
+      (campaignId: string, characterId: string, noteId: string, originClientId: string) => {
+        this.emit('onCharacterNoteDeleted', campaignId, characterId, noteId, originClientId);
       },
     );
 

@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs, clouds, day / night, light animations).
+// roofs, clouds, day / night, light animations, notes).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -262,9 +262,12 @@ test('day / night: an hour set by the GM reaches the player, map and clock of th
   await openGame(gm, c.id);
   await openGame(player, c.id);
   await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('12h00');
-  await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 21 });
-  // Before: the player's map changed but the clock of the bar kept the old hour.
-  await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('21h00');
+  // Before: the player's map changed but the clock of the bar kept the old hour. Sent again until it
+  // arrives: the player may still be joining the level's realtime group right after opening the page.
+  await expect(async () => {
+    await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 21 });
+    await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('21h00', { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 });
 
 test('lights: the GM picks a new animation with its speed in the light dialog, saved for everyone', async ({ gm, player, data, gmApi }) => {
@@ -292,4 +295,40 @@ test('lights: the GM picks a new animation with its speed in the light dialog, s
   expect(saved.animation).toBe('waves');
   expect(saved.animationSpeed).toBeCloseTo(0.7, 5);
   await expect.poll(() => pinia<string | null>(player, `(s.lightSource.lightsByStage?.[${JSON.stringify(c.stageId)}] ?? []).find(l => l.id === ${JSON.stringify(light.id)})?.animation ?? null`)).toBe('waves');
+});
+
+test('notes: the player writes a private note in the Notes tab of the sheet, then shares it from the edit dialog', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const cast = await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar button[aria-label="Fiche"]').click();
+  await player.locator('[role=tab]', { hasText: 'Notes' }).click();
+  await player.getByRole('button', { name: 'Nouvelle note' }).click();
+  const dialog = player.locator('.note-dialog');
+  await dialog.getByLabel('Titre').fill('Le maire ment');
+  await dialog.locator('.ProseMirror').fill('Il cache une clé.');
+  await dialog.getByRole('button', { name: 'Créer la note' }).click();
+  await expect(dialog).toHaveCount(0);
+  const note = player.locator('.nt-note', { hasText: 'Le maire ment' });
+  await expect(note).toBeVisible();
+  await expect(note.locator('.nt-chip')).toContainText('Privée');
+  await note.locator('.nt-title-row').click();
+  await expect(note.locator('.nt-text')).toContainText('Il cache une clé.');
+
+  const N = `/character/${cast.aria.id}/notes?campaignId=${c.id}`;
+  const saved = await gmApi.must<{ id: string; title: string; isShared: boolean }[]>('GET', N);
+  expect(saved.map((n) => [n.title, n.isShared])).toEqual([['Le maire ment', false]]);
+
+  // Shared from the edit dialog.
+  await note.getByRole('button', { name: 'Modifier' }).click();
+  await dialog.getByRole('switch', { name: 'Partagée avec le groupe' }).click();
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(note.locator('.nt-chip')).toContainText('Partagée');
+  await expect.poll(async () => (await gmApi.must<{ isShared: boolean }[]>('GET', N))[0]?.isShared).toBe(true);
 });

@@ -498,6 +498,7 @@ import { useRealtimeCampaign } from 'src/composables/useRealtimeCampaign';
 import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
 import { useRealtimeJournal } from 'src/composables/useRealtimeJournal';
+import { useRealtimeNotes } from 'src/composables/useRealtimeNotes';
 import { usePingSystem } from 'src/composables/usePingSystem';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
@@ -967,6 +968,7 @@ useRealtimeCampaign(() => campaign.currentCampaignId);
 useRealtimeStageUpdates(() => map.currentStage?.id ?? null, map);
 useRealtimeCombat(() => campaign.currentCampaignId);
 useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ.value);
+useRealtimeNotes(() => campaign.currentCampaignId);
 
 // Panel state
 const activePanel = ref<Panel>(null);
