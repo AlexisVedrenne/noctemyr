@@ -17,6 +17,7 @@ namespace Noctaris.Services.MapService
         Task<LightSourceDto> CreateLightSource(Guid stageId, LightSourceDto dto, string? originClientId);
         Task<LightSourceDto> UpdateLightSource(Guid lightId, LightSourceDto dto, string? originClientId);
         Task DeleteLightSource(Guid lightId, string? originClientId);
+        Task<ICollection<LightSourceDto>> SetAnimations(Guid mapId, LightAnimationBatchDto dto, string? originClientId);
     }
 
     public class LightService : ILightService
@@ -93,6 +94,51 @@ namespace Noctaris.Services.MapService
 
             if (originClientId != null)
                 await _realtime.BroadcastLightUpdated(light.MapStageId.ToString(), result, originClientId);
+
+            return result;
+        }
+
+        /// <summary>Animations known by the client (pixi/lightAnimations.ts, LIGHT_ANIMATIONS).</summary>
+        public static readonly IReadOnlySet<string> KnownAnimations = new HashSet<string>
+        {
+            "none", "torch", "fire", "flicker", "pulse", "breathe", "magic", "strobe", "emergency", "waves", "chroma", "ghost",
+        };
+
+        public const int MaxBatchSize = 1000;
+
+        public async Task<ICollection<LightSourceDto>> SetAnimations(Guid mapId, LightAnimationBatchDto dto, string? originClientId)
+        {
+            var items = dto.Items ?? new();
+            if (items.Count == 0)
+                throw new AppException("Aucune lumière à modifier.", 400);
+            if (items.Count > MaxBatchSize)
+                throw new AppException("Trop de lumières en une fois.", 400);
+            if (items.Any(i => !KnownAnimations.Contains(i.Animation ?? "")))
+                throw new AppException("Animation inconnue.", 400);
+
+            var lights = await _mapRepository.FetchLightSourcesByMapAsync(mapId);
+            var byId = lights.ToDictionary(l => l.Id);
+            if (items.Any(i => !byId.ContainsKey(i.LightId)))
+                throw new AppException("Source lumineuse introuvable.", 404);
+
+            var changed = new List<LightSource>();
+            var now = DateTime.UtcNow;
+            foreach (var item in items)
+            {
+                var light = byId[item.LightId];
+                light.Animation = item.Animation;
+                light.AnimationSpeed = Math.Clamp(item.AnimationSpeed, 0f, 1f);
+                light.AnimationIntensity = Math.Clamp(item.AnimationIntensity, 0f, 1f);
+                light.UpdatedAt = now;
+                changed.Add(light);
+            }
+
+            await _mapRepository.SaveChangesAsync();
+            var result = _mapper.Map<ICollection<LightSourceDto>>(changed);
+
+            if (originClientId != null)
+                foreach (var light in result)
+                    await _realtime.BroadcastLightUpdated(light.MapStageId.ToString(), light, originClientId);
 
             return result;
         }

@@ -425,6 +425,29 @@ check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, 
   await must('PUT', `${L}/${waves.id}`, gm.token, { ...waves, animation: 'chroma', animationSpeed: 0.9 });
   const after = (await must('GET', L, gm.token)).find((l) => l.id === waves.id);
   check('Light: update saves animation and speed', after?.animation === 'chroma' && Math.abs(after.animationSpeed - 0.9) < 1e-6, JSON.stringify(after));
+
+  // Batch: animations of many lights of a map in one request (lights placed before animations existed)
+  const mapId = (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.stages.some((s) => s.id === stageId)).id;
+  const fMapId = (await must('GET', `/map/${fCamp.id}/all`, admin.token))[0].id;
+  const fLight = await must('POST', `/map/stage/${fStageId}/lights`, admin.token, { ...base, mapStageId: fStageId, animation: 'none' });
+  const B = `/map/${mapId}/lights/animations`;
+  const item = (l, animation = 'torch') => ({ lightId: l.id, animation, animationSpeed: 0.6, animationIntensity: 1.5 });
+  check('Light batch: player refused (403)', (await st('PUT', B, player.token, { items: [item(plain)] })) === 403);
+  check('Light batch: unknown animation refused (400)', (await st('PUT', B, gm.token, { items: [item(plain, 'disco')] })) === 400);
+  check('Light batch: empty list refused (400)', (await st('PUT', B, gm.token, { items: [] })) === 400);
+  check('Light batch: light of another map refused (404)', (await st('PUT', B, gm.token, { items: [item(plain), item(fLight)] })) === 404);
+  check('Light batch: GM of another campaign refused on this map (403)', (await st('PUT', `/map/${fMapId}/lights/animations`, gm.token, { items: [item(fLight)] })) === 403);
+  check('Light batch: refused batch changes nothing', (await must('GET', L, gm.token)).find((l) => l.id === plain.id)?.animationSpeed === 0.5);
+  const done = await must('PUT', B, gm.token, { items: [item(plain, 'fire'), item(waves, 'ghost')] });
+  const now = await must('GET', L, gm.token);
+  const p2 = now.find((l) => l.id === plain.id); const w2 = now.find((l) => l.id === waves.id);
+  check('Light batch: animations saved, speed kept, strength clamped, colour untouched',
+    done.length === 2 && p2?.animation === 'fire' && w2?.animation === 'ghost'
+    && Math.abs(p2.animationSpeed - 0.6) < 1e-6 && p2.animationIntensity === 1 && p2.colorHex === '#ffaa00',
+    JSON.stringify([done.length, p2, w2]));
+  const enBatch = await fetch(BASE + B, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' }, body: JSON.stringify({ items: [item(plain, 'disco')] }) });
+  check('Light batch: message translated', enBatch.status === 400 && (await enBatch.json()).message === 'Unknown animation.');
+  await must('DELETE', `/map/stage/${fStageId}/lights/${fLight.id}`, admin.token);
   for (const l of [plain, waves]) await must('DELETE', `${L}/${l.id}`, gm.token);
 }
 

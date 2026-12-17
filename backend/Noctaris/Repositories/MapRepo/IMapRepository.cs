@@ -30,6 +30,9 @@ namespace Noctaris.Repositories.MapRepo
         Task UpdateRoofAsync(Roof roof);
         Task DeleteRoofAsync(Roof roof);
         Task<ICollection<LightSource>> FetchLightSourcesByStageAsync(Guid stageId);
+        /// <summary>Lights of every stage of a map (tracked: change them, then <see cref="SaveChangesAsync"/>).</summary>
+        Task<ICollection<LightSource>> FetchLightSourcesByMapAsync(Guid mapId);
+        Task SaveChangesAsync();
         Task<LightSource?> FetchLightSourceByIdAsync(Guid id);
         Task<LightSource> CreateLightSourceAsync(LightSource light);
         Task UpdateLightSourceAsync(LightSource light);

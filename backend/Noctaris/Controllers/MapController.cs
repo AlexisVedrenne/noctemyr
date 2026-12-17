@@ -253,6 +253,17 @@ public class MapController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Animations of many lights of the map at once (GM).</summary>
+    [HttpPut("{mapId}/lights/animations")]
+    [Authorize]
+    public async Task<IActionResult> SetLightAnimations([FromRoute] Guid mapId, [FromBody] LightAnimationBatchDto dto)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        await _access.EnsureMapGameMasterAsync(mapId, UserId);
+        var result = await _lightService.SetAnimations(mapId, dto, originClientId);
+        return Ok(result);
+    }
+
     [HttpDelete("stage/{stageId}/lights/{lightId}")]
     [Authorize]
     public async Task<IActionResult> DeleteLightSource([FromRoute] Guid stageId, [FromRoute] Guid lightId)

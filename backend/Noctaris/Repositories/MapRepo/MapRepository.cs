@@ -184,6 +184,18 @@ namespace Noctaris.Repositories.MapRepo
                 .ToListAsync();
         }
 
+        public async Task<ICollection<LightSource>> FetchLightSourcesByMapAsync(Guid mapId)
+        {
+            return await _context.LightSources
+                .Where(l => l.MapStage.Map.Id == mapId)
+                .ToListAsync();
+        }
+
+        public async Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<LightSource?> FetchLightSourceByIdAsync(Guid id)
         {
             return await _context.LightSources.SingleOrDefaultAsync(l => l.Id == id);
