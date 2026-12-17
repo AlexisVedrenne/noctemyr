@@ -161,7 +161,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 ### Mobile
 
 - [x] Responsive sur toutes les pages (`GamePage` exclue)
-- [ ] `GameMobilePage` : compagnon sans carte, voir `documents/plan-session-1-et-mobile.md` partie C — joueur et MJ faits (17 déc. 2026 : bascule tactile ≤ 1366 px + bouton dans les deux sens, fiche au choix, dés flottants ; MJ : groupe, combat, niveaux, chat, journal, musique, statut) ; finitions (C4) à faire
+- [ ] `GameMobilePage` : compagnon sans carte, voir `documents/plan-session-1-et-mobile.md` partie C — joueur et MJ faits (17 déc. 2026 : bascule tactile ≤ 1366 px + bouton dans les deux sens, fiche au choix, dés flottants ; MJ : groupe, combat, niveaux, chat, journal, musique, statut ; retours iPhone corrigés : onglets coupés, fiche Vestigia trop large, groupe = jetons du niveau des joueurs par type) ; finitions (C4) à faire
 
 ---
 
