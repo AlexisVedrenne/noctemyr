@@ -90,17 +90,19 @@ export class CloudLayer {
   }
 
   private makeSheet(density: number, instant: boolean): Sheet {
-    // Coverage: lower threshold = more of the sky is cloud.
-    const lo = 0.6 - 0.3 * density;
-    const texBig = noiseTexture(TEX_SIZE, lo, lo + 0.2);
-    const texSmall = noiseTexture(TEX_SIZE, lo + 0.05, lo + 0.25);
+    // Coverage: lower threshold = more of the sky is cloud. Capped near half the map at full
+    // density: a sky fully covered would be a flat dim, with no cloud to see. Narrow edge band:
+    // crisp shapes stay readable on busy, lit textures (a blurry shade vanishes there).
+    const lo = 0.62 - 0.16 * density;
+    const texBig = noiseTexture(TEX_SIZE, lo, lo + 0.08);
+    const texSmall = noiseTexture(TEX_SIZE, lo + 0.04, lo + 0.14);
     const root = new Container();
     const big = new TilingSprite({ texture: texBig, width: 1, height: 1 });
     const small = new TilingSprite({ texture: texSmall, width: 1, height: 1 });
     big.tint = SHADOW_TINT;
     small.tint = SHADOW_TINT;
-    big.alpha = 0.2 + 0.18 * density;
-    small.alpha = 0.1 + 0.1 * density;
+    big.alpha = 0.3 + 0.25 * density;
+    small.alpha = 0.06 + 0.06 * density;
     // Random start so two levels never look the same.
     big.tilePosition.set(Math.random() * TEX_SIZE * 4, Math.random() * TEX_SIZE * 4);
     small.tilePosition.set(Math.random() * TEX_SIZE * 4, Math.random() * TEX_SIZE * 4);
