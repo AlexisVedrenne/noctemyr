@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages, jour / nuit plus beau ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
+> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages, jour / nuit plus beau, animations des lumières ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
 
 ---
 
@@ -193,7 +193,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 
 ### Futur
 
-- [ ] **Animations des lumières posées à améliorer** (demande de l'utilisateur, 17 déc. 2026, en refusant un vacillement ajouté par le jour / nuit : les lumières ont leur propre animation, « on va d'ailleurs les améliorer ») — à concevoir (recherches par thème : flamme, magie, néon…)
+- [x] **Animations des lumières améliorées** (fait le 17 déc. 2026, migration 60 `AddLightAnimationSettings`, 4 recommandations retenues) — 8 animations refaites (bruit doux, temps réel, flammes qui changent de chaleur, gyrophare qui tourne), 3 nouvelles (ondes, arc-en-ciel, lueur spectrale ; « bougie » existait déjà), vitesse et force par lumière, aperçu animé dans les fenêtres
 - [ ] **Notes des joueurs** (idée de l'utilisateur, 16 déc. 2026, lot 9) : un outil natif « comme l'inventaire » (par personnage / joueur), plutôt que d'ouvrir le journal du MJ à l'écriture — à concevoir
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
