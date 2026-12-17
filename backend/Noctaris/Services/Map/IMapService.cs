@@ -15,6 +15,7 @@ namespace Noctaris.Services.MapService
         Task SaveMapStageConfig(MapStageDto mapStageDto,string originClientId);
         Task<MapStageDto> ActivateStage(Guid stageId, string? originClientId);
         Task UpdateTimeOfDay(Guid stageId, float timeOfDay, string? originClientId);
-        Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId);
+        Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId,
+            float? cloudDensity = null, float? cloudSpeed = null);
     }
 }

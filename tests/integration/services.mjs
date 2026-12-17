@@ -908,6 +908,7 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   let [l0, l1, l2] = await levels();
   const tour = await mapOf();
   check('Sync: off by default', tour.syncWeather === false && tour.syncDayNight === false);
+  check('Clouds: none by default, medium speed', l0.cloudDensity === 0 && l0.cloudSpeed === 0.5, JSON.stringify([l0.cloudDensity, l0.cloudSpeed]));
   await must('PUT', '/map/stage/save/config', gm.token, { ...l0, weatherType: 'rain_heavy', weatherIntensity: 0.9 });
   [l0, l1, l2] = await levels();
   check('Sync off: levels keep their own weather', l0.weatherType === 'rain_heavy' && l1.weatherType === 'none' && l2.weatherType === 'none');
@@ -924,6 +925,16 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('PUT', `/map/stage/${l0.id}/weather`, gm.token, { weatherType: 'snow', weatherIntensity: 0.4, windAngle: null });
   [l0, l1, l2] = await levels();
   check('Sync: weather route applies to all levels', [l0, l1, l2].every((l) => l.weatherType === 'snow' && l.weatherIntensity === 0.4));
+  await must('PUT', '/map/stage/save/config', gm.token, { ...l1, cloudDensity: 2, cloudSpeed: 0.8 });
+  [l0, l1, l2] = await levels();
+  check('Clouds: level config clamps and syncs to all levels', [l0, l1, l2].every((l) => l.cloudDensity === 1 && Math.abs(l.cloudSpeed - 0.8) < 1e-6), JSON.stringify([l0, l1, l2].map((l) => [l.cloudDensity, l.cloudSpeed])));
+  await must('PUT', `/map/stage/${l2.id}/weather`, gm.token, { weatherType: 'snow', weatherIntensity: 0.4, windAngle: null, cloudDensity: 0.4 });
+  [l0, l1, l2] = await levels();
+  check('Clouds: weather route sets density, keeps speed, on all levels', [l0, l1, l2].every((l) => Math.abs(l.cloudDensity - 0.4) < 1e-6 && Math.abs(l.cloudSpeed - 0.8) < 1e-6));
+  await must('PUT', `/map/stage/${l2.id}/weather`, gm.token, { weatherType: 'snow', weatherIntensity: 0.4, windAngle: null });
+  [l0] = await levels();
+  check('Clouds: weather route without them keeps them', Math.abs(l0.cloudDensity - 0.4) < 1e-6);
+  check('Clouds: player cannot change them (403)', (await st('PUT', `/map/stage/${l0.id}/weather`, player.token, { weatherType: 'snow', weatherIntensity: 0.4, cloudDensity: 0 })) === 403);
   await must('PUT', '/map/stage/save/config', gm.token, { ...l0, dayNightEnabled: true, timeOfDay: 21 });
   await must('PUT', '/map/save/config', gm.token, mapCfg({ syncWeather: true, syncDayNight: true }));
   [l0, l1, l2] = await levels();

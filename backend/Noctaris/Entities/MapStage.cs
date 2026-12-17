@@ -60,6 +60,12 @@
         public float WeatherSoundVolume { get; set; } = 0.5f;
         public float? WeatherWindAngle { get; set; } = null;
 
+        // --- Nuages (ombres qui traversent la carte) ---
+        /// <summary>0 = pas de nuages, 1 = ciel très chargé.</summary>
+        public float CloudDensity { get; set; } = 0f;
+        /// <summary>0 = immobiles, 1 = rapides.</summary>
+        public float CloudSpeed { get; set; } = 0.5f;
+
         // --- Point d'apparition joueurs ---
         public float SpawnPointX { get; set; } = 0;
         public float SpawnPointY { get; set; } = 0;

@@ -159,6 +159,7 @@ const snapTokens = snap?.[1]?.tokens ?? [];
 check('Stage snapshot includes token sheetData', snapTokens.some((t) => t.character?.id === goblin.id && pv(t.sheetData) === 20));
 
 // ---------- map export -> import round trip (import runs in one transaction) ----------
+await must('PUT', `/map/stage/${stageId}/weather`, gm.token, { weatherType: 'none', weatherIntensity: 0.5, windAngle: null, cloudDensity: 0.7, cloudSpeed: 0.2 });
 const exportRes = await fetch(`${BASE}/campaign/${camp.id}/maps/export`, { headers: { Authorization: `Bearer ${gm.token}` } });
 check('Export: ZIP returned', exportRes.status === 200);
 const form = new FormData();
@@ -168,6 +169,8 @@ const imported = await importRes.json().catch(() => null);
 check('Import: maps re-created', importRes.status === 200 && (imported?.mapsImported ?? imported?.MapsImported) >= 1, `status ${importRes.status}`);
 const mapsAfter = await must('GET', `/map/${camp.id}/all`, gm.token);
 check('Import: campaign now has the imported map too', mapsAfter.length >= 2);
+const cloudy = mapsAfter.flatMap((m) => m.stages ?? []).filter((s) => Math.abs(s.cloudDensity - 0.7) < 1e-6 && Math.abs(s.cloudSpeed - 0.2) < 1e-6);
+check('Import: level clouds kept', cloudy.length >= 2, `${cloudy.length} cloudy levels`);
 const badForm = new FormData();
 badForm.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'application/zip' }), 'bad.zip');
 const badRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: badForm });

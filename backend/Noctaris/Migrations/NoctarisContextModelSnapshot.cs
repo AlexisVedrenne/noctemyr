@@ -1398,6 +1398,12 @@ namespace Noctaris.Migrations
                     b.Property<double>("AmbientVolume")
                         .HasColumnType("double precision");
 
+                    b.Property<float>("CloudDensity")
+                        .HasColumnType("real");
+
+                    b.Property<float>("CloudSpeed")
+                        .HasColumnType("real");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 

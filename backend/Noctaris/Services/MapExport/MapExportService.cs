@@ -105,6 +105,7 @@ namespace Noctaris.Services.MapExport
                         WeatherType: s.WeatherType, WeatherIntensity: s.WeatherIntensity,
                         WeatherSoundEnabled: s.WeatherSoundEnabled, WeatherSoundVolume: s.WeatherSoundVolume,
                         WeatherWindAngle: s.WeatherWindAngle,
+                        CloudDensity: s.CloudDensity, CloudSpeed: s.CloudSpeed,
                         SpawnPointX: s.SpawnPointX, SpawnPointY: s.SpawnPointY
                     )))
                     .ToList());
@@ -343,6 +344,9 @@ namespace Noctaris.Services.MapExport
                             WeatherSoundEnabled = rawStage.WeatherSoundEnabled,
                             WeatherSoundVolume = rawStage.WeatherSoundVolume,
                             WeatherWindAngle = rawStage.WeatherWindAngle,
+                            // Older archives have no clouds.
+                            CloudDensity = Math.Clamp(rawStage.CloudDensity ?? 0f, 0f, 1f),
+                            CloudSpeed = Math.Clamp(rawStage.CloudSpeed ?? 0.5f, 0f, 1f),
                             SpawnPointX = rawStage.SpawnPointX,
                             SpawnPointY = rawStage.SpawnPointY,
                         });
@@ -492,6 +496,7 @@ namespace Noctaris.Services.MapExport
             string FogColorHex, int FogResolution,
             bool DayNightEnabled, float TimeOfDay, float DayNightSpeed, bool DayNightAffectsVision, float NightVisionMultiplier,
             string WeatherType, float WeatherIntensity, bool WeatherSoundEnabled, float WeatherSoundVolume, float? WeatherWindAngle,
+            float? CloudDensity, float? CloudSpeed,
             float SpawnPointX, float SpawnPointY);
 
         private sealed record ExportWall(

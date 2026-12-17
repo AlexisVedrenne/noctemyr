@@ -254,12 +254,15 @@ namespace Noctaris.Services.MapService
         {
             var changed = to.WeatherType != from.WeatherType || to.WeatherIntensity != from.WeatherIntensity
                 || to.WeatherWindAngle != from.WeatherWindAngle || to.WeatherSoundEnabled != from.WeatherSoundEnabled
-                || to.WeatherSoundVolume != from.WeatherSoundVolume;
+                || to.WeatherSoundVolume != from.WeatherSoundVolume
+                || to.CloudDensity != from.CloudDensity || to.CloudSpeed != from.CloudSpeed;
             to.WeatherType = from.WeatherType;
             to.WeatherIntensity = from.WeatherIntensity;
             to.WeatherWindAngle = from.WeatherWindAngle;
             to.WeatherSoundEnabled = from.WeatherSoundEnabled;
             to.WeatherSoundVolume = from.WeatherSoundVolume;
+            to.CloudDensity = from.CloudDensity;
+            to.CloudSpeed = from.CloudSpeed;
             return changed;
         }
 
@@ -360,6 +363,8 @@ namespace Noctaris.Services.MapService
             mapStage.WeatherSoundEnabled = mapStageDto.WeatherSoundEnabled;
             mapStage.WeatherSoundVolume = Math.Clamp(mapStageDto.WeatherSoundVolume, 0f, 1f);
             mapStage.WeatherWindAngle = mapStageDto.WeatherWindAngle;
+            mapStage.CloudDensity = Math.Clamp(mapStageDto.CloudDensity, 0f, 1f);
+            mapStage.CloudSpeed = Math.Clamp(mapStageDto.CloudSpeed, 0f, 1f);
 
             // --- Point d'apparition ---
             mapStage.SpawnPointX = mapStageDto.SpawnPointX;
@@ -411,7 +416,8 @@ namespace Noctaris.Services.MapService
                 await SyncFromLevelAsync(stage.Map.Id, stage, originClientId);
         }
 
-        public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId)
+        public async Task UpdateWeather(Guid stageId, string weatherType, float intensity, float? windAngle, string? originClientId,
+            float? cloudDensity = null, float? cloudSpeed = null)
         {
             var stage = await _mapRepository.FetchMapStageAsync(stageId)
                 ?? throw new AppException("Stage introuvable.", 404);
@@ -419,6 +425,9 @@ namespace Noctaris.Services.MapService
             stage.WeatherType = string.IsNullOrWhiteSpace(weatherType) ? "none" : weatherType;
             stage.WeatherIntensity = Math.Clamp(intensity, 0f, 1f);
             stage.WeatherWindAngle = windAngle;
+            // Clouds: absent = kept.
+            if (cloudDensity.HasValue) stage.CloudDensity = Math.Clamp(cloudDensity.Value, 0f, 1f);
+            if (cloudSpeed.HasValue) stage.CloudSpeed = Math.Clamp(cloudSpeed.Value, 0f, 1f);
             stage.UpdatedAt = DateTime.UtcNow;
             await _mapRepository.UpdateMapStageAsync(stage);
 

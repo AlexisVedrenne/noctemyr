@@ -269,7 +269,8 @@ public class MapController : ControllerBase
     {
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureStageGameMasterAsync(stageId, UserId);
-        await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, request.WindAngle, originClientId);
+        await _mapService.UpdateWeather(stageId, request.WeatherType, request.WeatherIntensity, request.WindAngle, originClientId,
+            request.CloudDensity, request.CloudSpeed);
         return Ok(new { message = "Météo mise à jour." });
     }
 
@@ -310,5 +311,9 @@ public class UpdateWeatherRequest
     public string WeatherType { get; set; } = "none";
     public float WeatherIntensity { get; set; } = 0.5f;
     public float? WindAngle { get; set; } = null;
+    /// <summary>Absent = kept.</summary>
+    public float? CloudDensity { get; set; } = null;
+    /// <summary>Absent = kept.</summary>
+    public float? CloudSpeed { get; set; } = null;
 }
 

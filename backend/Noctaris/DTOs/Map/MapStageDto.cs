@@ -112,6 +112,12 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("weatherWindAngle")]
         public float? WeatherWindAngle { get; set; } = null;
 
+        [JsonPropertyName("cloudDensity")]
+        public float CloudDensity { get; set; } = 0f;
+
+        [JsonPropertyName("cloudSpeed")]
+        public float CloudSpeed { get; set; } = 0.5f;
+
         // --- Point d'apparition joueurs ---
         [JsonPropertyName("spawnPointX")]
         public float SpawnPointX { get; set; } = 0;
