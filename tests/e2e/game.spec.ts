@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs, clouds).
+// roofs, clouds, day / night).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -253,4 +253,16 @@ test('clouds: the GM sets them in the weather pop-over, the player gets them liv
   await expect.poll(playerDensity).toBeCloseTo(0.2, 5);
   // The wind compass shows for clouds even in clear weather.
   await expect(gm.getByRole('button', { name: "Vent vers l'est" })).toBeVisible();
+});
+
+test('day / night: an hour set by the GM reaches the player, map and clock of the bar', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const stage = async () => (await gmApi.must<{ stages: Record<string, unknown>[] }[]>('GET', `/map/${c.id}/all`)).flatMap((m) => m.stages).find((s) => s.id === c.stageId)!;
+  await gmApi.must('PUT', '/map/stage/save/config', { ...(await stage()), dayNightEnabled: true, timeOfDay: 12 });
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('12h00');
+  await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 21 });
+  // Before: the player's map changed but the clock of the bar kept the old hour.
+  await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('21h00');
 });

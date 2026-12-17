@@ -35,6 +35,7 @@ import { WallStore } from 'src/stores/wall';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import type { VisionShape, LightShape } from 'src/composables/useVision';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 const props = defineProps<{
   // Map / background
   mapUrl?: string;
@@ -120,6 +121,7 @@ const fogLayer = shallowRef<FogLayer | null>(null);
 const wallLayer = shallowRef<WallLayer | null>(null);
 const dayNightLayer = shallowRef<DayNightLayer | null>(null);
 const cloudLayer = shallowRef<CloudLayer | null>(null);
+const { reduced: reducedMotion } = useReducedMotion();
 const vfxLayer = shallowRef<VFXLayer | null>(null);
 const weatherLayer = shallowRef<WeatherLayer | null>(null);
 
@@ -341,19 +343,22 @@ function syncLights(): void {
   ll.setStaticLights(props.staticLights ?? [], props.walls ?? []);
 }
 
+/** Level the sky was last drawn for: a new level shows its hour at once (no time-lapse). */
+let skyStageId: string | null | undefined;
 function syncDayNight(): void {
   const dl = dayNightLayer.value;
   if (!dl) return;
-  if (!props.dayNightEnabled) {
-    dl.darkSprite.visible = false;
-    return;
-  }
+  const instant = skyStageId !== props.mapStageId;
+  skyStageId = props.mapStageId;
+  dl.reducedMotion = reducedMotion.value;
+  dl.setEnabled(!!props.dayNightEnabled, instant);
+  if (!props.dayNightEnabled) return;
+  dl.setTime(props.timeOfDay ?? 12, instant);
   const visibleIds = props.visibleTokenIds ?? new Set<string>();
   const tokenLightsAll = (props.tokens ?? []).filter(
     (t) => t.character?.lightEnabled && !lightHiddenWithToken(t, visibleIds),
   );
   dl.update(
-    props.timeOfDay ?? 12,
     tokenLightsAll,
     props.staticLights ?? [],
     props.walls ?? [],
@@ -425,6 +430,8 @@ onMounted(async () => {
   const cl = new CloudLayer(vp, application.ticker);
   cl.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64);
   cloudLayer.value = cl;
+  // Clouds follow the hour on screen (also during a time-lapse); null = no day / night cycle.
+  dl.onTime = (hour) => cl.setTimeOfDay(hour);
   syncClouds();
 
   const fl = new FogLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
@@ -749,10 +756,9 @@ function syncClouds(): void {
   if (!cl) return;
   const type = (props.weatherType ?? 'none') as WeatherType;
   cl.setClouds(props.cloudDensity ?? 0, props.cloudSpeed ?? 0.5, props.weatherWindAngle ?? DEFAULT_WIND_ANGLE[type] ?? 0);
-  cl.setTimeOfDay(props.dayNightEnabled ? (props.timeOfDay ?? 12) : null);
 }
 watch(
-  () => [props.cloudDensity, props.cloudSpeed, props.weatherType, props.weatherWindAngle, props.dayNightEnabled, props.timeOfDay] as const,
+  () => [props.cloudDensity, props.cloudSpeed, props.weatherType, props.weatherWindAngle] as const,
   syncClouds,
 );
 watch(() => props.gridSize, () => cloudLayer.value?.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64));
