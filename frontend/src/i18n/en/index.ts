@@ -1177,6 +1177,19 @@ export default {
     sidebar: {
       tabsLabel: 'Game panels',
     },
+    companion: {
+      loading: 'Loading the game',
+      viewMap: 'See the map',
+      tabsLabel: 'Companion sections',
+      tabs: { sheet: 'Sheet', combat: 'Combat', chat: 'Chat', journal: 'Journal', music: 'Music' },
+      yourTurn: 'Your turn',
+      chooseCharacter: 'Character shown',
+      noCharacter: 'No character',
+      noCharacterSub: 'The GM has not given you a character in this campaign yet.',
+      dice: 'Roll dice',
+      diceAs: 'Roll as {name}',
+      connection: { idle: 'Connecting', connected: 'Connected', reconnecting: 'Reconnecting…', disconnected: 'Disconnected' },
+    },
     boss: {
       label: 'Bosses in sight',
       hp: "{name}'s health",
@@ -1199,6 +1212,7 @@ export default {
       skyByGm: 'The GM sets the time and the weather.',
       hideUi: 'Hide the interface',
       showUi: 'Show the interface',
+      companion: 'Companion view (no map)',
     },
     mapPinViewer: {
       noTitle: 'Untitled',

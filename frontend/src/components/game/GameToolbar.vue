@@ -169,6 +169,10 @@
           <q-icon name="mdi-keyboard-outline" size="20px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.shortcuts.title') }} (?)</q-tooltip>
         </button>
+        <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.companion')" @click="emit('companion')">
+          <q-icon name="mdi-cellphone-text" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.companion') }}</q-tooltip>
+        </button>
         <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.hideUi')" @click="emit('toggleUi')">
           <q-icon name="mdi-eye-off-outline" size="20px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.hideUi') }} (H)</q-tooltip>
@@ -219,6 +223,7 @@ const emit = defineEmits<{
   toggleFullscreen: [];
   toggleUi: [];
   shortcuts: [];
+  companion: [];
 }>();
 
 const { t } = useI18n();

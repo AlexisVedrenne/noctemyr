@@ -1178,6 +1178,19 @@ export default {
     sidebar: {
       tabsLabel: 'Panneaux de la partie',
     },
+    companion: {
+      loading: 'Chargement de la partie',
+      viewMap: 'Voir la carte',
+      tabsLabel: 'Sections du compagnon',
+      tabs: { sheet: 'Fiche', combat: 'Combat', chat: 'Chat', journal: 'Journal', music: 'Musique' },
+      yourTurn: "C'est votre tour",
+      chooseCharacter: 'Personnage affiché',
+      noCharacter: 'Aucun personnage',
+      noCharacterSub: "Le MJ ne vous a pas encore confié de personnage dans cette campagne.",
+      dice: 'Lancer les dés',
+      diceAs: 'Lancer en tant que {name}',
+      connection: { idle: 'Connexion en cours', connected: 'Connecté', reconnecting: 'Reconnexion…', disconnected: 'Déconnecté' },
+    },
     boss: {
       label: 'Boss en vue',
       hp: 'Santé de {name}',
@@ -1200,6 +1213,7 @@ export default {
       skyByGm: "Le MJ règle l'heure et la météo.",
       hideUi: "Masquer l'interface",
       showUi: "Afficher l'interface",
+      companion: 'Vue compagnon (sans carte)',
     },
     mapPinViewer: {
       noTitle: 'Sans titre',

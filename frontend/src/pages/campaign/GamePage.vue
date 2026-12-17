@@ -26,6 +26,7 @@
       @openPanel="openPanel"
       @openSettings="openCampaignSettings"
       @toggleFullscreen="toggleFullscreen"
+      @companion="openCompanion"
     />
 
     <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode }">
@@ -451,9 +452,9 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { useScreen } from 'src/composables/useScreen';
+import { useGameView } from 'src/composables/useGameView';
+import { fetchPlayerStageId, usePlayerStage } from 'src/composables/usePlayerStage';
 import axios from 'axios';
-import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { GameStore } from 'src/stores/game';
@@ -567,14 +568,15 @@ const { t } = useI18n();
 // Route / router
 const route = useRoute();
 const router = useRouter();
-const { isMobile } = useScreen();
-
-if (isMobile.value) {
+// Phones and touch tablets open the companion (no map), unless this device chose the map.
+const { wantsCompanion, choose: chooseView } = useGameView();
+function openCompanion() {
+  chooseView('companion');
   void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
 }
-watch(isMobile, (val) => {
-  if (val) void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
-});
+if (wantsCompanion.value) {
+  void router.replace({ name: 'gameCampaignMobile', params: { id: route.params.id } });
+}
 
 // Identity
 const isMJ = computed(() => campaign.myRole === 'Owner' || campaign.myRole === 'GameMaster');
@@ -1080,44 +1082,10 @@ watch(realtime.resyncs, async () => {
   notify.infoNotify(t('game.connection.restored'));
 });
 
-/**
- * The level a player belongs on: the players' level, unless their token went elsewhere after the GM
- * chose it (server rule, `token/campaign/{id}/my-stage`). The device's last level is the fallback
- * when the server cannot answer.
- */
-async function fetchPlayerStageId(id: string): Promise<string | null> {
-  try {
-    const { data } = await api.get(`token/campaign/${id}/my-stage`);
-    return data?.stageId ?? null;
-  } catch {
-    return localStorage.getItem(`noctaris:player-stage:${id}`);
-  }
-}
-
-// Player only: open their own level. Only the view moves: the players' level (`activatedStageId`)
-// stays the one the GM chose. The GM keeps the active stage.
+// Player: their own level at opening (`usePlayerStage`); the GM keeps the active stage.
+const { restorePlayerStage: restoreOwnStage, rememberPlayerStage } = usePlayerStage();
 async function restorePlayerStage(id: string) {
-  if (isMJ.value) return;
-  const targetStageId = await fetchPlayerStageId(id);
-  if (!targetStageId || targetStageId === map.currentStage?.id) return;
-  for (const m of map.maps) {
-    const stage = m.stages?.find((s) => s.id === targetStageId);
-    if (stage) {
-      map.$patch({ currentMapId: m.id, currentStageLevel: stage.level ?? 0 });
-      break;
-    }
-  }
-}
-
-// Remember the player's stage for the localStorage fallback above.
-// ⚠️ Must be registered AFTER restorePlayerStage, otherwise it overwrites the saved stage.
-function rememberPlayerStage(id: string) {
-  watch(
-    () => map.currentStage?.id,
-    (stageId) => {
-      if (stageId) localStorage.setItem(`noctaris:player-stage:${id}`, stageId);
-    },
-  );
+  if (!isMJ.value) await restoreOwnStage(id);
 }
 
 /** Loads the campaign; on failure the page shows why (with "Retry" when it can help). */
