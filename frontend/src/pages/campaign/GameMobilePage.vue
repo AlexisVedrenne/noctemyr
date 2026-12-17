@@ -107,6 +107,8 @@ import { useChatToasts } from 'src/composables/useChatToasts';
 import { useGameAudio } from 'src/composables/useGameAudio';
 import { useCampaignStatus } from 'src/composables/useCampaignStatus';
 import { useViewportFitCover } from 'src/composables/useViewportFitCover';
+import { useWakeLock } from 'src/composables/useWakeLock';
+import { useReducedMotion } from 'src/composables/useReducedMotion';
 import GameConnectionBanner from 'src/components/game/GameConnectionBanner.vue';
 import GameLoadState from 'src/components/game/GameLoadState.vue';
 import CompanionPlayer, { type CompanionTab } from 'src/components/companion/CompanionPlayer.vue';
@@ -236,6 +238,10 @@ watch(realtime.resyncs, async () => {
 
 // Edges of the phone (notch, rounded corners, home bar): the header and the tabs pad themselves.
 useViewportFitCover();
+// Screen kept on while the companion is open and in view (the browser drops it when hidden).
+useWakeLock();
+// "Reduced motion" (system or profile) → html.reduce-motion: the companion goes still.
+useReducedMotion();
 
 onMounted(() => {
   if (wantsCompanion.value) void enterGame(route.params.id as string);

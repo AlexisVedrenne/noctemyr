@@ -20,11 +20,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { ChatStore } from 'src/stores/chat';
 import GameDiceTray from 'src/components/game/dice/GameDiceTray.vue';
+import { useBackLayer } from 'src/composables/useBackLayer';
 
 /**
  * Floating dice button of the companion and its bottom sheet. The roll goes to the chat,
@@ -40,7 +41,12 @@ const props = defineProps<{
 const { t } = useI18n();
 const campaign = CampaignStore();
 const chat = ChatStore();
-const open = ref(false);
+// Open in the address (?dice=1): the back gesture closes the bottom sheet, not the page.
+const layer = useBackLayer('dice');
+const open = computed({
+  get: () => layer.value.value !== null,
+  set: (v: boolean) => (v ? layer.open('1') : layer.close()),
+});
 
 async function roll(formula: string, secret: boolean) {
   const campaignId = campaign.currentCampaignId;

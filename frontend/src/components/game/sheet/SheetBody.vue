@@ -197,6 +197,13 @@ const itemCount = computed(() => inventoryStore.items[inventoryKey(inventory.val
    and the sheets lay themselves out by that width (@container sheet, narrow on a phone). */
 .sheet-skin :deep(.q-scrollarea__content) { width: 100%; }
 .sh-panel { padding: 10px 12px 16px; container: sheet / inline-size; }
+/* A finger on a narrow sheet: the small round − / + / × of the sheets become 40 px targets
+   (Quasar's `size` is an inline font-size, hence !important). Mouse and wide sheets unchanged. */
+@media (pointer: coarse) {
+  @container sheet (max-width: 440px) {
+    .sheet-skin :deep(.q-btn--round.q-btn--dense) { min-width: 40px; min-height: 40px; font-size: 11px !important; }
+  }
+}
 
 :deep(.q-tab-panels), :deep(.q-tab-panel) { background: transparent; color: inherit; }
 /* Badges inside a section title keep the text font, not the title one */

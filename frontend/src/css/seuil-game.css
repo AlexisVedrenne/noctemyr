@@ -246,7 +246,14 @@ html.reduce-motion .seuil-game .sg-hud *::after,
 html.reduce-motion .sg-pop,
 html.reduce-motion .sg-pop *,
 html.reduce-motion .chat-toasts-container,
-html.reduce-motion .chat-toasts-container * {
+html.reduce-motion .chat-toasts-container *,
+/* compagnon (page sans carte) : toute la page et le volet des dés */
+html.reduce-motion .companion-page,
+html.reduce-motion .companion-page *,
+html.reduce-motion .companion-page *::before,
+html.reduce-motion .companion-page *::after,
+html.reduce-motion .cmp-dice-dialog,
+html.reduce-motion .cmp-dice-dialog * {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   animation-delay: 0s !important;

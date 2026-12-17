@@ -5,7 +5,7 @@
       <section v-if="tab === 'party'" class="cmp-sheet" :aria-label="t('game.companion.tabs.party')">
         <template v-if="opened">
           <header class="cmp-back">
-            <button type="button" class="sg-btn" :aria-label="t('game.companion.backToParty')" @click="openedKey = null">
+            <button type="button" class="sg-btn" :aria-label="t('game.companion.backToParty')" @click="sheetLayer.close()">
               <q-icon name="mdi-arrow-left" size="20px" />
             </button>
             <span>{{ t('game.companion.tabs.party') }}</span>
@@ -35,7 +35,7 @@
             </button>
             <ul v-if="isOpen(g)" class="cmp-group-list" role="list">
               <li v-for="m in g.rows" :key="m.key">
-                <button type="button" class="cmp-member" :aria-label="t('game.companion.openSheet', { name: m.label })" @click="openedKey = m.key">
+                <button type="button" class="cmp-member" :aria-label="t('game.companion.openSheet', { name: m.label })" @click="sheetLayer.open(m.key)">
                   <span class="cmp-face" aria-hidden="true">
                     <img v-if="m.face" :src="m.face" alt="" />
                     <q-icon v-else name="mdi-account" size="20px" />
@@ -121,6 +121,7 @@ import { CharacterTypeStore } from 'src/stores/characterType';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { useCollapsedFolders } from 'src/composables/useCollapsedFolders';
+import { useBackLayer } from 'src/composables/useBackLayer';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { readSheet } from 'src/game-systems/core/sheetAccess';
@@ -228,8 +229,9 @@ function toggleGroup(g: PartyGroup) {
   else next.add(g.id);
   collapsed.value = next;
 }
-const openedKey = ref<string | null>(null);
-const opened = computed(() => groups.value.flatMap((g) => g.rows).find((r) => r.key === openedKey.value) ?? null);
+// The opened sheet lives in the address (?sheet=<token or c:character>): the back gesture closes it.
+const sheetLayer = useBackLayer('sheet');
+const opened = computed(() => groups.value.flatMap((g) => g.rows).find((r) => r.key === sheetLayer.value.value) ?? null);
 
 // Levels: maps in their order, levels from the top floor down (as on the computer).
 const maps = computed(() => map.maps.map((m) => ({
