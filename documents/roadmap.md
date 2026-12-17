@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
+> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages, jour / nuit plus beau ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
 
 ---
 
@@ -117,7 +117,7 @@ La partie (`GamePage`) passe à son tour en « Le Seuil ». Plan, choix de l'uti
 - [x] **11. Musique et son** — carte lecteur (précédente / stop / suivante, boucles), fin de piste sans boucle = arrêt pour tous, « Mes volumes » repliable, listes en blocs, pistes réordonnables et modifiables, fenêtres sur le socle (`8675487`)
 - [x] **12. Médias** — sélecteur sur le socle large (même fenêtre en partie et hors partie), zone de dépôt, « Actuel », Écouter, ressources retirables sur place, images par défaut dans les ressources (`704d8f3`)
 - [x] **13. Nettoyage final** — `plugin/dialog` supprimé (confirmation « Le Seuil » partout), `Dialog.create` → `$q.dialog`, `animations.css` et règles mortes retirés, `<p>` plus forcés en gris, 13 clés mortes (`3e5b866`)
-- [ ] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e ; **vues joueur et MJ faites le 17 déc. 2026**, restent les finitions) — **compagnon sans carte** (joueur : fiche, dés, chat, combat, journal, musique ; MJ : tableau de bord), refonte « Le Seuil » + traduction ; plan : `documents/plan-session-1-et-mobile.md` partie C
+- [x] **Page mobile de la partie** (`GameMobilePage`, décision du 16 déc. 2026 : lot à part, après les tests e2e ; **vues joueur et MJ et finitions faites le 17 déc. 2026**) — **compagnon sans carte** (joueur : fiche, dés, chat, combat, journal, musique ; MJ : tableau de bord), refonte « Le Seuil » + traduction ; plan : `documents/plan-session-1-et-mobile.md` partie C
 - [x] **0. Filet de sécurité — version courte** (16 déc. 2026, choix de l'utilisateur : pas la suite complète) — `tests/e2e/game.spec.ts`, 6 tests MJ + joueur (ouverture, niveau d'un joueur, déplacement, chat + dés, combat + torche limitée, pas de gel) ; fonctions communes de la partie mises à jour
 - [ ] **Réécrire les anciens tests e2e qui ouvrent la partie** (16 ignorés par `test.fixme` le 16 déc. 2026, choix de l'utilisateur : plus tard) — `characters/` (acteurs, partagés, fiche / inventaire, générateur de jeton, types) et `smoke.spec.ts` visent l'interface d'avant la refonte « Le Seuil » de la partie
 
@@ -138,7 +138,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 **Améliorations de l'existant**
 - [x] **Bouton rapide « Allumer / éteindre la torche » pour les joueurs** (fait le 16 déc. 2026 : barre du jeton, menu radial, touche L ; joueur sur ses personnages même si les fiches sont verrouillées) — une lumière déjà configurée sur le jeton s'allume ou s'éteint d'un clic (barre du jeton ou menu radial), sans passer par la configuration du personnage.
 - [x] **Effets météo plus beaux** (fait le 17 déc. 2026, D3 du plan `plan-session-1-et-mobile.md`) — profondeur, rafales, rideaux et ronds de pluie, éclairs ramifiés, brouillard en nappes de bruit fractal, neige qui se balance, blizzard et sable en voiles étirés, feuilles au vent, cendre et braises ; fondu enchaîné de 1,5 s entre deux météos ; éclair toujours dessiné, avec traînée d'une demi-seconde.
-- [ ] Secondaire : meilleur rendu lumineux du cycle jour / nuit (`DayNightLayer`).
+- [x] Secondaire : meilleur rendu lumineux du cycle jour / nuit (`DayNightLayer`) — fait le 17 déc. 2026 : le temps défile (3 s par les heures intermédiaires), nuit bleu lune lisible, heure dorée, aube rose, crépuscule violet.
 
 **Nouvelles fonctionnalités**
 - [x] **Jetons « Boss »** (fait le 16 déc. 2026, migrations 56-57 : case « Boss » dans la configuration du personnage, onglet Général ; barre en haut au centre seulement quand un de ses jetons est dans le combat, une par jeton ; proportion lue dans la fiche, nom masqué = « ??? ») — un personnage ou un jeton marqué Boss affiche une grande barre de vie en haut de l'écran, comme dans un jeu vidéo ; visible des joueurs **même quand les PV sont masqués**, mais sans le nombre exact de PV (barre seule). Attention : aujourd'hui le serveur envoie aux joueurs des PV à 0/0 quand ils sont masqués (`CombatService.PlayersView`) ; il faudra envoyer une proportion seulement.
@@ -163,7 +163,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 ### Mobile
 
 - [x] Responsive sur toutes les pages (`GamePage` exclue)
-- [ ] `GameMobilePage` : compagnon sans carte, voir `documents/plan-session-1-et-mobile.md` partie C — joueur et MJ faits (17 déc. 2026 : bascule tactile ≤ 1366 px + bouton dans les deux sens, fiche au choix, dés flottants ; MJ : groupe, combat, niveaux, chat, journal, musique, statut ; retours iPhone corrigés : onglets coupés, fiche Vestigia trop large, groupe = jetons du niveau des joueurs par type) ; finitions C4 faites (écran allumé page visible, retour = fermer fiche / dés, −/+ de 40 px, animations réduites)
+- [x] `GameMobilePage` : compagnon sans carte, voir `documents/plan-session-1-et-mobile.md` partie C — joueur et MJ faits (17 déc. 2026 : bascule tactile ≤ 1366 px + bouton dans les deux sens, fiche au choix, dés flottants ; MJ : groupe, combat, niveaux, chat, journal, musique, statut ; retours iPhone corrigés : onglets coupés, fiche Vestigia trop large, groupe = jetons du niveau des joueurs par type) ; finitions C4 faites (écran allumé page visible, retour = fermer fiche / dés, −/+ de 40 px, animations réduites)
 
 ---
 
@@ -193,6 +193,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 
 ### Futur
 
+- [ ] **Animations des lumières posées à améliorer** (demande de l'utilisateur, 17 déc. 2026, en refusant un vacillement ajouté par le jour / nuit : les lumières ont leur propre animation, « on va d'ailleurs les améliorer ») — à concevoir (recherches par thème : flamme, magie, néon…)
 - [ ] **Notes des joueurs** (idée de l'utilisateur, 16 déc. 2026, lot 9) : un outil natif « comme l'inventaire » (par personnage / joueur), plutôt que d'ouvrir le journal du MJ à l'écriture — à concevoir
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
