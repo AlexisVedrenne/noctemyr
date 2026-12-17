@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 10 déc. 2026 (audit UX de la partie F1–F14 terminé, synchro météo des niveaux, générateur de jeton, faille d'écriture des médias, collisions jetons / murs revues, personnages partagés entre campagnes, types de personnage par compte)
+> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
 
 ---
 
