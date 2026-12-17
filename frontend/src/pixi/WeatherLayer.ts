@@ -59,7 +59,7 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
  * (fBm). Scrolled as a tiling sprite it gives drifting fog banks, dust clouds, whiteout.
  * `lo` / `hi` set the contrast: below `lo` clear, above `hi` thick.
  */
-function noiseTexture(size: number, lo: number, hi: number): Texture {
+export function noiseTexture(size: number, lo: number, hi: number): Texture {
   const out = new Float32Array(size * size);
   let amp = 1;
   let total = 0;

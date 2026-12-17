@@ -36,6 +36,8 @@ export const MapStageDtoSchema = z.object({
   weatherSoundEnabled: z.boolean().optional(),
   weatherSoundVolume: z.number().optional(),
   weatherWindAngle: z.number().nullish(),
+  cloudDensity: z.number().optional(),
+  cloudSpeed: z.number().optional(),
   spawnPointX: z.number().optional(),
   spawnPointY: z.number().optional(),
   // Cycle jour/nuit

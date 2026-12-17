@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs).
+// roofs, clouds).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -229,4 +229,28 @@ test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Del
   // Escape leaves the tool.
   await gm.keyboard.press('Escape');
   await expect(gm.locator('.mode-banner', { hasText: 'Toits' })).toHaveCount(0);
+});
+
+test('clouds: the GM sets them in the weather pop-over, the player gets them live', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  const stageClouds = async () => {
+    const maps = await gmApi.must<{ stages: { id: string; cloudDensity: number; cloudSpeed: number }[] }[]>('GET', `/map/${c.id}/all`);
+    return maps.flatMap((m) => m.stages).find((s) => s.id === c.stageId)!;
+  };
+  const playerDensity = () => pinia<number>(player, `s.map.maps.flatMap(m => m.stages ?? []).find(st => st.id === ${JSON.stringify(c.stageId)})?.cloudDensity ?? 0`);
+
+  await gm.getByRole('button', { name: 'Heure et météo' }).click();
+  const density = gm.getByRole('slider', { name: 'Densité' });
+  await expect(density).toBeVisible();
+  // No clouds yet: no speed slider.
+  await expect(gm.getByRole('slider', { name: 'Vitesse' })).toHaveCount(0);
+  await density.focus();
+  for (let i = 0; i < 4; i++) await gm.keyboard.press('ArrowRight');
+  await expect(gm.getByRole('slider', { name: 'Vitesse' })).toBeVisible();
+  await expect.poll(async () => (await stageClouds()).cloudDensity).toBeCloseTo(0.2, 5);
+  await expect.poll(playerDensity).toBeCloseTo(0.2, 5);
+  // The wind compass shows for clouds even in clear weather.
+  await expect(gm.getByRole('button', { name: "Vent vers l'est" })).toBeVisible();
 });

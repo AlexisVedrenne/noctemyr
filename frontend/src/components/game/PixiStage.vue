@@ -25,7 +25,8 @@ import { WallLayer } from 'src/pixi/WallLayer';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
 import { DayNightLayer } from 'src/pixi/DayNightLayer';
 import { VFXLayer } from 'src/pixi/VFXLayer';
-import { WeatherLayer } from 'src/pixi/WeatherLayer';
+import { WeatherLayer, DEFAULT_WIND_ANGLE } from 'src/pixi/WeatherLayer';
+import { CloudLayer } from 'src/pixi/CloudLayer';
 import type { WeatherType } from 'src/pixi/WeatherLayer';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import { useFogExploration } from 'src/composables/useFogExploration';
@@ -80,6 +81,9 @@ const props = defineProps<{
   weatherType?: string;
   weatherIntensity?: number;
   weatherWindAngle?: number | null | undefined;
+  /** Cloud shadows: 0 = none … 1 = heavy sky; speed 0 = still … 1 = fast. */
+  cloudDensity?: number;
+  cloudSpeed?: number;
   /** Covered areas (map pixels): no rain, snow, dust or leaves under them. */
   roofs?: { points: { x: number; y: number }[] }[];
   // Grid
@@ -115,6 +119,7 @@ const pinLayer = shallowRef<PinLayer | null>(null);
 const fogLayer = shallowRef<FogLayer | null>(null);
 const wallLayer = shallowRef<WallLayer | null>(null);
 const dayNightLayer = shallowRef<DayNightLayer | null>(null);
+const cloudLayer = shallowRef<CloudLayer | null>(null);
 const vfxLayer = shallowRef<VFXLayer | null>(null);
 const weatherLayer = shallowRef<WeatherLayer | null>(null);
 
@@ -401,6 +406,12 @@ onMounted(async () => {
   const pl = new PinLayer(vp);
   pinLayer.value = pl;
 
+  // Cloud shadows: above the tokens (the shade falls on them too), below the night darkness.
+  const cl = new CloudLayer(vp, application.ticker);
+  cl.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64);
+  cloudLayer.value = cl;
+  syncClouds();
+
   // Render order: bg → walls → tokens → pins → daynight (darkness, multiply) → lights (glow, add) → fog → vfx → ruler
   // Ruler must be topmost viewport layer so it's visible above fog, daynight and lights.
   const dl = new DayNightLayer(application, vp, props.mapWidth ?? 0, props.mapHeight ?? 0);
@@ -430,6 +441,10 @@ onMounted(async () => {
   roofMask = new Graphics();
   roofMask.label = 'RoofMask';
   vp.addChild(roofMask);
+  // A mask serves one target: the clouds get their own copy of the roofs.
+  cloudRoofMask = new Graphics();
+  cloudRoofMask.label = 'CloudRoofMask';
+  vp.addChild(cloudRoofMask);
   syncRoofs();
 
   await loadBackground(bg);
@@ -474,6 +489,8 @@ onBeforeUnmount(() => {
   vfxLayer.value = null;
   weatherLayer.value?.destroy();
   weatherLayer.value = null;
+  cloudLayer.value?.destroy();
+  cloudLayer.value = null;
   viewport.value?.destroy();
   viewport.value = null;
   destroyApp();
@@ -495,6 +512,7 @@ watch(
     fogLayer.value?.setSize(w, h);
     wallLayer.value?.setSize(w, h);
     dayNightLayer.value?.setSize(w, h);
+    cloudLayer.value?.setSize(w, h, props.gridSize ?? 64);
     updateFog();
     syncViewport();
     _stageReadyFlags.bg = true;
@@ -701,12 +719,17 @@ watch(
 
 // Roofs → mask of the falling weather
 let roofMask: Graphics | null = null;
+let cloudRoofMask: Graphics | null = null;
 function syncRoofs(): void {
   if (!roofMask) return;
-  roofMask.clear();
   const polys = (props.roofs ?? []).filter((r) => r.points.length >= 3);
-  for (const r of polys) roofMask.poly(r.points.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+  for (const g of [roofMask, cloudRoofMask]) {
+    if (!g) continue;
+    g.clear();
+    for (const r of polys) g.poly(r.points.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+  }
   weatherLayer.value?.setRoofMask(polys.length ? roofMask : null);
+  cloudLayer.value?.setRoofMask(polys.length ? cloudRoofMask : null);
 }
 watch(() => props.roofs, syncRoofs, { deep: true });
 
@@ -717,6 +740,20 @@ watch(
     weatherLayer.value?.setWeather((type ?? 'none') as WeatherType, intensity ?? 0.5, windAngle);
   },
 );
+
+// Clouds: direction = the weather wind; shade fades out at night (only with a day / night cycle)
+function syncClouds(): void {
+  const cl = cloudLayer.value;
+  if (!cl) return;
+  const type = (props.weatherType ?? 'none') as WeatherType;
+  cl.setClouds(props.cloudDensity ?? 0, props.cloudSpeed ?? 0.5, props.weatherWindAngle ?? DEFAULT_WIND_ANGLE[type] ?? 0);
+  cl.setTimeOfDay(props.dayNightEnabled ? (props.timeOfDay ?? 12) : null);
+}
+watch(
+  () => [props.cloudDensity, props.cloudSpeed, props.weatherType, props.weatherWindAngle, props.dayNightEnabled, props.timeOfDay] as const,
+  syncClouds,
+);
+watch(() => props.gridSize, () => cloudLayer.value?.setSize(props.mapWidth ?? 0, props.mapHeight ?? 0, props.gridSize ?? 64));
 
 // Fog — reset and reload on stage change
 watch(

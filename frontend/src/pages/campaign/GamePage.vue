@@ -141,6 +141,8 @@
         :weatherType="map.currentStage?.weatherType ?? 'none'"
         :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
         :weatherWindAngle="map.currentStage?.weatherWindAngle"
+        :cloudDensity="map.currentStage?.cloudDensity ?? 0"
+        :cloudSpeed="map.currentStage?.cloudSpeed ?? 0.5"
         :roofs="stageRoofs"
         :speakingTokenIds="speakingTokenIds"
         @thunder="onThunder"

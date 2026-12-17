@@ -37,10 +37,50 @@
         :min="0" :max="1" :step="0.05"
         dark color="primary"
         class="intensity-slider"
+        :aria-label="$t('game.weather.intensityLabel')"
         @update:model-value="setIntensity"
       />
+    </template>
 
-      <!-- Wind direction compass -->
+    <!-- Clouds: shadows drifting across the map, independent of the weather type -->
+    <div class="clouds">
+      <div class="clouds-head">
+        <q-icon name="mdi-weather-cloudy" size="14px" class="weather-icon" />
+        <span class="clouds-title">{{ $t('game.weather.cloudsTitle') }}</span>
+        <q-icon name="mdi-information-outline" size="13px" class="clouds-info" :aria-label="$t('game.weather.cloudsHint')">
+          <q-tooltip :delay="300" max-width="240px">{{ $t('game.weather.cloudsHint') }}</q-tooltip>
+        </q-icon>
+      </div>
+      <div class="intensity-row">
+        <span class="intensity-label">{{ $t('game.weather.cloudDensity') }}</span>
+        <span class="intensity-val">{{ localCloudDensity > 0 ? `${Math.round(localCloudDensity * 100)}%` : $t('game.weather.cloudsNone') }}</span>
+      </div>
+      <q-slider
+        :model-value="localCloudDensity"
+        :min="0" :max="1" :step="0.05"
+        dark color="primary"
+        class="intensity-slider cloud-density"
+        :aria-label="$t('game.weather.cloudDensity')"
+        @update:model-value="setCloudDensity"
+      />
+      <template v-if="localCloudDensity > 0">
+        <div class="intensity-row">
+          <span class="intensity-label">{{ $t('game.weather.cloudSpeed') }}</span>
+          <span class="intensity-val">{{ Math.round(localCloudSpeed * 100) }}%</span>
+        </div>
+        <q-slider
+          :model-value="localCloudSpeed"
+          :min="0" :max="1" :step="0.05"
+          dark color="primary"
+          class="intensity-slider cloud-speed"
+          :aria-label="$t('game.weather.cloudSpeed')"
+          @update:model-value="setCloudSpeed"
+        />
+      </template>
+    </div>
+
+    <!-- Wind direction compass (weather and clouds) -->
+    <template v-if="localType !== 'none' || localCloudDensity > 0">
       <div class="direction-label">{{ $t('game.weather.directionLabel') }}</div>
       <div class="compass-grid">
         <button
@@ -111,10 +151,14 @@ const synced = computed(() => !!mapStore.currentMap?.syncWeather);
 const localType      = ref<WeatherType>((mapStore.currentStage?.weatherType as WeatherType) ?? 'none');
 const localIntensity = ref(mapStore.currentStage?.weatherIntensity ?? 0.5);
 const localWindAngle = ref<number | null>(mapStore.currentStage?.weatherWindAngle ?? null);
+const localCloudDensity = ref(mapStore.currentStage?.cloudDensity ?? 0);
+const localCloudSpeed = ref(mapStore.currentStage?.cloudSpeed ?? 0.5);
 
 watch(() => mapStore.currentStage?.weatherType,      (v) => { if (v !== undefined) localType.value = v as WeatherType; });
 watch(() => mapStore.currentStage?.weatherIntensity, (v) => { if (v !== undefined) localIntensity.value = v; });
 watch(() => mapStore.currentStage?.weatherWindAngle, (v) => { localWindAngle.value = v ?? null; });
+watch(() => mapStore.currentStage?.cloudDensity, (v) => { localCloudDensity.value = v ?? 0; });
+watch(() => mapStore.currentStage?.cloudSpeed, (v) => { localCloudSpeed.value = v ?? 0.5; });
 
 const currentOption = computed(
   () => OPTIONS.value.find((o) => o.value === localType.value) ?? OPTIONS.value[0]!,
@@ -125,7 +169,8 @@ let debounce: ReturnType<typeof setTimeout> | null = null;
 function pushToServer() {
   const stage = mapStore.currentStage;
   if (!stage) return;
-  mapStore.patchStageWeather(stage.id, localType.value, localIntensity.value, localWindAngle.value);
+  mapStore.patchStageWeather(stage.id, localType.value, localIntensity.value, localWindAngle.value,
+    { density: localCloudDensity.value, speed: localCloudSpeed.value });
   if (debounce) clearTimeout(debounce);
   debounce = setTimeout(() => {
     debounce = null;
@@ -136,6 +181,8 @@ function pushToServer() {
       weatherType: localType.value,
       weatherIntensity: localIntensity.value,
       weatherWindAngle: localWindAngle.value,
+      cloudDensity: localCloudDensity.value,
+      cloudSpeed: localCloudSpeed.value,
     }).catch(async (e: unknown) => {
       // Not saved: say so and show the weather the players really have.
       notify.errorNotify(apiErrorMessage(e));
@@ -154,6 +201,18 @@ function setType(type: WeatherType) {
 function setIntensity(v: number | null) {
   if (v === null) return;
   localIntensity.value = v;
+  pushToServer();
+}
+
+function setCloudDensity(v: number | null) {
+  if (v === null) return;
+  localCloudDensity.value = v;
+  pushToServer();
+}
+
+function setCloudSpeed(v: number | null) {
+  if (v === null) return;
+  localCloudSpeed.value = v;
   pushToServer();
 }
 
@@ -189,5 +248,9 @@ function resetWindAngle() {
 .intensity-label, .direction-label { font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
 .intensity-val { font-size: 0.75rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .intensity-slider { padding: 0 4px; }
+.clouds { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.clouds-head { display: flex; align-items: center; gap: 6px; }
+.clouds-title { font-size: 0.8125rem; color: var(--ink); }
+.clouds-info { color: var(--ink-muted); margin-left: auto; cursor: help; }
 .compass-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 132px; }
 </style>

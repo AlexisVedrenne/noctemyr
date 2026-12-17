@@ -264,13 +264,20 @@ export const MapStore = defineStore('map', {
         if (stage) { stage.timeOfDay = timeOfDay; return; }
       }
     },
-    patchStageWeather(stageId: string, weatherType: string, weatherIntensity: number, weatherWindAngle?: number | null) {
+    patchStageWeather(
+      stageId: string, weatherType: string, weatherIntensity: number, weatherWindAngle?: number | null,
+      clouds?: { density: number; speed: number },
+    ) {
       for (const m of this.maps) {
         const stage = m.stages?.find((s) => s.id === stageId);
         if (stage) {
           stage.weatherType = weatherType;
           stage.weatherIntensity = weatherIntensity;
           if (weatherWindAngle !== undefined) stage.weatherWindAngle = weatherWindAngle;
+          if (clouds) {
+            stage.cloudDensity = clouds.density;
+            stage.cloudSpeed = clouds.speed;
+          }
           return;
         }
       }
