@@ -137,7 +137,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 
 **Améliorations de l'existant**
 - [x] **Bouton rapide « Allumer / éteindre la torche » pour les joueurs** (fait le 16 déc. 2026 : barre du jeton, menu radial, touche L ; joueur sur ses personnages même si les fiches sont verrouillées) — une lumière déjà configurée sur le jeton s'allume ou s'éteint d'un clic (barre du jeton ou menu radial), sans passer par la configuration du personnage.
-- [x] **Effets météo plus beaux** (fait le 17 déc. 2026, D3 du plan `plan-session-1-et-mobile.md`) — profondeur, rafales, rideaux et ronds de pluie, éclairs ramifiés, brouillard en nappes de bruit fractal, neige qui se balance, blizzard et sable en voiles étirés, feuilles au vent, cendre et braises ; fondu enchaîné de 1,5 s entre deux météos.
+- [x] **Effets météo plus beaux** (fait le 17 déc. 2026, D3 du plan `plan-session-1-et-mobile.md`) — profondeur, rafales, rideaux et ronds de pluie, éclairs ramifiés, brouillard en nappes de bruit fractal, neige qui se balance, blizzard et sable en voiles étirés, feuilles au vent, cendre et braises ; fondu enchaîné de 1,5 s entre deux météos ; éclair toujours dessiné, avec traînée d'une demi-seconde.
 - [ ] Secondaire : meilleur rendu lumineux du cycle jour / nuit (`DayNightLayer`).
 
 **Nouvelles fonctionnalités**
