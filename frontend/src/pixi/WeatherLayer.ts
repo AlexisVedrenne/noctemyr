@@ -228,9 +228,9 @@ interface SceneEnv {
  * lightning with glow and return strokes. Drawn from textures made once by the layer.
  */
 class WeatherScene {
-  /** What stays under a roof: dim veil, fog, smoke. */
+  /** What stays under a roof: dim veil (except fog's), ash smoke. */
   readonly air = new Container();
-  /** What falls or flies (rain, snow, dust, leaves, ash): masked under the roofs. */
+  /** What falls, flies or drifts (rain, snow, dust, leaves, ash, fog): masked under the roofs. */
   readonly fall = new Container();
   /** Above everything: lightning flash and bolt (light comes in through the windows). */
   readonly top = new Container();
@@ -316,7 +316,8 @@ class WeatherScene {
 
     const dim = DIM[this.currentType];
     if (dim) {
-      this.air.addChild(new Graphics()
+      // Fog's pale veil is the fog itself: cut under the roofs like it (the user's choice).
+      (this.currentType === 'fog' ? this.fall : this.air).addChild(new Graphics()
         .rect(0, 0, this.W, this.H)
         .fill({ color: dim.color, alpha: dim.maxAlpha * this.currentIntensity }));
     }
@@ -342,8 +343,8 @@ class WeatherScene {
         const soft = this._tex('noise-fog', () => noiseTexture(256, 0.36, 0.82));
         const fine = this._tex('noise-fine', () => noiseTexture(256, 0.42, 0.86));
         const drift = 0.25 + 0.35 * I;
-        this._sheet(soft, 0xdfe7ec, 0.2 + 0.3 * I, dx * drift * 0.6, dy * drift * 0.6, 0, { x: 3.2, y: 3.2 }, 0.12, true, true);
-        this._sheet(fine, 0xe9eff2, 0.1 + 0.2 * I, -dy * drift * 0.4 + dx * drift, dx * drift * 0.4 + dy * drift, 0, { x: 1.7, y: 1.7 }, 0.18, true, true);
+        this._sheet(soft, 0xdfe7ec, 0.2 + 0.3 * I, dx * drift * 0.6, dy * drift * 0.6, 0, { x: 3.2, y: 3.2 }, 0.12, true);
+        this._sheet(fine, 0xe9eff2, 0.1 + 0.2 * I, -dy * drift * 0.4 + dx * drift, dx * drift * 0.4 + dy * drift, 0, { x: 1.7, y: 1.7 }, 0.18, true);
         break;
       }
       case 'wind': {
