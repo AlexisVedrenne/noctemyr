@@ -406,6 +406,26 @@ check('Encounter: delete unknown (404)', (await st('DELETE', `${ENC}/${tplId}`, 
   check('Token DTO: character carries visionMode and lightVisibilityRange',
     tok?.character?.visionMode === 'darkvision' && tok?.character?.lightVisibilityRange === 4,
     JSON.stringify({ visionMode: tok?.character?.visionMode, lightVisibilityRange: tok?.character?.lightVisibilityRange }));
+  check('Character light: animation speed / strength default to normal (0.5)', c.lightAnimationSpeed === 0.5 && c.lightAnimationIntensity === 0.5, JSON.stringify([c.lightAnimationSpeed, c.lightAnimationIntensity]));
+  await must('PUT', '/character', gm.token, { ...body, lightAnimation: 'ghost', lightAnimationSpeed: 0.8, lightAnimationIntensity: 3 });
+  const tok2 = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === goblin.id);
+  check('Character light: speed saved, strength clamped, carried by the token', tok2?.character?.lightAnimation === 'ghost'
+    && Math.abs(tok2.character.lightAnimationSpeed - 0.8) < 1e-6 && tok2.character.lightAnimationIntensity === 1,
+    JSON.stringify([tok2?.character?.lightAnimation, tok2?.character?.lightAnimationSpeed, tok2?.character?.lightAnimationIntensity]));
+}
+
+// ---------- placed lights: animation speed / strength ----------
+{
+  const L = `/map/stage/${stageId}/lights`;
+  const base = { mapStageId: stageId, positionX: 10, positionY: 10, colorHex: '#ffaa00', rangeMeters: 5, attenuationMeters: 0, intensity: 1, isActive: true };
+  const plain = await must('POST', L, gm.token, { ...base, animation: 'torch' });
+  check('Light: speed / strength default to normal (0.5)', plain.animationSpeed === 0.5 && plain.animationIntensity === 0.5, JSON.stringify([plain.animationSpeed, plain.animationIntensity]));
+  const waves = await must('POST', L, gm.token, { ...base, animation: 'waves', animationSpeed: -1, animationIntensity: 0.25 });
+  check('Light: new animation kept, speed clamped to 0 (paused)', waves.animation === 'waves' && waves.animationSpeed === 0 && waves.animationIntensity === 0.25);
+  await must('PUT', `${L}/${waves.id}`, gm.token, { ...waves, animation: 'chroma', animationSpeed: 0.9 });
+  const after = (await must('GET', L, gm.token)).find((l) => l.id === waves.id);
+  check('Light: update saves animation and speed', after?.animation === 'chroma' && Math.abs(after.animationSpeed - 0.9) < 1e-6, JSON.stringify(after));
+  for (const l of [plain, waves]) await must('DELETE', `${L}/${l.id}`, gm.token);
 }
 
 // ---------- character name, type and owner ----------

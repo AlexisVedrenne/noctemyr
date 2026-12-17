@@ -50,6 +50,8 @@ namespace Noctaris.Entities
         public string LightColorHex { get; set; } = "#ffffff";
         public double LightIntensity { get; set; } = 1;
         public string LightAnimation { get; set; } = "none";
+        public double LightAnimationSpeed { get; set; } = 0.5;
+        public double LightAnimationIntensity { get; set; } = 0.5;
         public double LightVisibilityRange { get; set; } = 0;
 
         public bool HideNameForPlayers { get; set; } = false;

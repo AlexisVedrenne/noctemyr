@@ -261,6 +261,8 @@ namespace Noctaris.Services.CharacterService
             v.LightColorHex = characterDto.LightColorHex ?? "#ffffff";
             v.LightIntensity = characterDto.LightIntensity;
             v.LightAnimation = characterDto.LightAnimation ?? "none";
+            v.LightAnimationSpeed = Math.Clamp(characterDto.LightAnimationSpeed, 0, 1);
+            v.LightAnimationIntensity = Math.Clamp(characterDto.LightAnimationIntensity, 0, 1);
             v.LightVisibilityRange = characterDto.LightVisibilityRange;
 
             // --- Mise à jour timestamp ---

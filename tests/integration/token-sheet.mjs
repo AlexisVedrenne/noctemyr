@@ -160,6 +160,7 @@ check('Stage snapshot includes token sheetData', snapTokens.some((t) => t.charac
 
 // ---------- map export -> import round trip (import runs in one transaction) ----------
 await must('PUT', `/map/stage/${stageId}/weather`, gm.token, { weatherType: 'none', weatherIntensity: 0.5, windAngle: null, cloudDensity: 0.7, cloudSpeed: 0.2 });
+await must('POST', `/map/stage/${stageId}/lights`, gm.token, { mapStageId: stageId, positionX: 5, positionY: 5, colorHex: '#ffaa00', rangeMeters: 4, attenuationMeters: 0, intensity: 1, animation: 'ghost', animationSpeed: 0.3, animationIntensity: 0.9, isActive: true });
 const exportRes = await fetch(`${BASE}/campaign/${camp.id}/maps/export`, { headers: { Authorization: `Bearer ${gm.token}` } });
 check('Export: ZIP returned', exportRes.status === 200);
 const form = new FormData();
@@ -171,6 +172,12 @@ const mapsAfter = await must('GET', `/map/${camp.id}/all`, gm.token);
 check('Import: campaign now has the imported map too', mapsAfter.length >= 2);
 const cloudy = mapsAfter.flatMap((m) => m.stages ?? []).filter((s) => Math.abs(s.cloudDensity - 0.7) < 1e-6 && Math.abs(s.cloudSpeed - 0.2) < 1e-6);
 check('Import: level clouds kept', cloudy.length >= 2, `${cloudy.length} cloudy levels`);
+let ghosts = 0;
+for (const s of mapsAfter.flatMap((m) => m.stages ?? [])) {
+  ghosts += (await must('GET', `/map/stage/${s.id}/lights`, gm.token))
+    .filter((l) => l.animation === 'ghost' && Math.abs(l.animationSpeed - 0.3) < 1e-6 && Math.abs(l.animationIntensity - 0.9) < 1e-6).length;
+}
+check('Import: light animation speed / strength kept', ghosts >= 2, `${ghosts} ghost lights`);
 const badForm = new FormData();
 badForm.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'application/zip' }), 'bad.zip');
 const badRes = await fetch(`${BASE}/campaign/${camp.id}/maps/import`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: badForm });

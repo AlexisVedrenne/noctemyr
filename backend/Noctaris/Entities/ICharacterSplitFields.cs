@@ -26,6 +26,8 @@ namespace Noctaris.Entities
         string LightColorHex { get; set; }
         double LightIntensity { get; set; }
         string LightAnimation { get; set; }
+        double LightAnimationSpeed { get; set; }
+        double LightAnimationIntensity { get; set; }
         double LightVisibilityRange { get; set; }
         bool HideNameForPlayers { get; set; }
         bool IsBoss { get; set; }
@@ -56,6 +58,8 @@ namespace Noctaris.Entities
             to.LightColorHex = from.LightColorHex;
             to.LightIntensity = from.LightIntensity;
             to.LightAnimation = from.LightAnimation;
+            to.LightAnimationSpeed = from.LightAnimationSpeed;
+            to.LightAnimationIntensity = from.LightAnimationIntensity;
             to.LightVisibilityRange = from.LightVisibilityRange;
             to.HideNameForPlayers = from.HideNameForPlayers;
             to.IsBoss = from.IsBoss;

@@ -16,8 +16,12 @@ namespace Noctaris.Entities
         public float AttenuationMeters { get; set; } = 0f;
         public float Intensity { get; set; } = 1f;
 
-        // none | torch | pulse
+        // none | torch | fire | flicker | pulse | breathe | magic | strobe | emergency | waves | chroma | ghost
         public string Animation { get; set; } = "none";
+        /// <summary>0 = paused, 0.5 = normal, 1 = twice as fast.</summary>
+        public float AnimationSpeed { get; set; } = 0.5f;
+        /// <summary>0 = still, 0.5 = normal, 1 = twice as strong.</summary>
+        public float AnimationIntensity { get; set; } = 0.5f;
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

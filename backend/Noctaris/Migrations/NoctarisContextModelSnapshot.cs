@@ -122,6 +122,12 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<double>("LightAnimationIntensity")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("LightAnimationSpeed")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("LightAttenuationMeters")
                         .HasColumnType("double precision");
 
@@ -300,6 +306,12 @@ namespace Noctaris.Migrations
                     b.Property<string>("LightAnimation")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double>("LightAnimationIntensity")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("LightAnimationSpeed")
+                        .HasColumnType("double precision");
 
                     b.Property<double>("LightAttenuationMeters")
                         .HasColumnType("double precision");
@@ -1132,6 +1144,12 @@ namespace Noctaris.Migrations
                     b.Property<string>("Animation")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<float>("AnimationIntensity")
+                        .HasColumnType("real");
+
+                    b.Property<float>("AnimationSpeed")
+                        .HasColumnType("real");
 
                     b.Property<float>("AttenuationMeters")
                         .HasColumnType("real");

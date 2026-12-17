@@ -130,7 +130,7 @@ namespace Noctaris.Services.MapExport
                     .SelectMany(s => s.LightSources.Select(l => new ExportLight(
                         l.Id, l.MapStageId, l.PositionX, l.PositionY,
                         l.Label, l.ColorHex, l.RangeMeters, l.AttenuationMeters,
-                        l.Intensity, l.Animation, l.IsActive
+                        l.Intensity, l.Animation, l.IsActive, l.AnimationSpeed, l.AnimationIntensity
                     )))
                     .ToList());
 
@@ -396,6 +396,9 @@ namespace Noctaris.Services.MapExport
                         AttenuationMeters = l.AttenuationMeters,
                         Intensity = l.Intensity,
                         Animation = l.Animation,
+                        // Older archives: normal speed and strength.
+                        AnimationSpeed = Math.Clamp(l.AnimationSpeed ?? 0.5f, 0f, 1f),
+                        AnimationIntensity = Math.Clamp(l.AnimationIntensity ?? 0.5f, 0f, 1f),
                         IsActive = l.IsActive,
                     });
                 }
@@ -510,7 +513,8 @@ namespace Noctaris.Services.MapExport
         private sealed record ExportLight(
             Guid Id, Guid MapStageId, float PositionX, float PositionY,
             string? Label, string ColorHex, float RangeMeters, float AttenuationMeters,
-            float Intensity, string Animation, bool IsActive);
+            float Intensity, string Animation, bool IsActive,
+            float? AnimationSpeed, float? AnimationIntensity);
 
         private sealed record ExportPortal(
             Guid Id, Guid SourceStageId, Guid TargetStageId,

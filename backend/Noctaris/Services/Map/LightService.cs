@@ -54,6 +54,8 @@ namespace Noctaris.Services.MapService
                 AttenuationMeters = dto.AttenuationMeters,
                 Intensity = dto.Intensity,
                 Animation = string.IsNullOrWhiteSpace(dto.Animation) ? "none" : dto.Animation,
+                AnimationSpeed = Math.Clamp(dto.AnimationSpeed, 0f, 1f),
+                AnimationIntensity = Math.Clamp(dto.AnimationIntensity, 0f, 1f),
                 IsActive = dto.IsActive,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
@@ -81,6 +83,8 @@ namespace Noctaris.Services.MapService
             light.AttenuationMeters = dto.AttenuationMeters;
             light.Intensity = dto.Intensity;
             light.Animation = string.IsNullOrWhiteSpace(dto.Animation) ? "none" : dto.Animation;
+            light.AnimationSpeed = Math.Clamp(dto.AnimationSpeed, 0f, 1f);
+            light.AnimationIntensity = Math.Clamp(dto.AnimationIntensity, 0f, 1f);
             light.IsActive = dto.IsActive;
             light.UpdatedAt = DateTime.UtcNow;
 

@@ -34,6 +34,12 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("animation")]
         public string Animation { get; set; } = "none";
 
+        [JsonPropertyName("animationSpeed")]
+        public float AnimationSpeed { get; set; } = 0.5f;
+
+        [JsonPropertyName("animationIntensity")]
+        public float AnimationIntensity { get; set; } = 0.5f;
+
         [JsonPropertyName("isActive")]
         public bool IsActive { get; set; } = true;
     }
