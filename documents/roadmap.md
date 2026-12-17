@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
+> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
 
 ---
 
@@ -142,7 +142,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 
 **Nouvelles fonctionnalités**
 - [x] **Jetons « Boss »** (fait le 16 déc. 2026, migrations 56-57 : case « Boss » dans la configuration du personnage, onglet Général ; barre en haut au centre seulement quand un de ses jetons est dans le combat, une par jeton ; proportion lue dans la fiche, nom masqué = « ??? ») — un personnage ou un jeton marqué Boss affiche une grande barre de vie en haut de l'écran, comme dans un jeu vidéo ; visible des joueurs **même quand les PV sont masqués**, mais sans le nombre exact de PV (barre seule). Attention : aujourd'hui le serveur envoie aux joueurs des PV à 0/0 quand ils sont masqués (`CombatService.PlayersView`) ; il faudra envoyer une proportion seulement.
-- [ ] **Nuages dynamiques liés au jour / nuit** — nuages qui traversent la carte et l'assombrissent en passant devant le soleil ; densité et vitesse réglables ; synchronisés avec le cycle jour / nuit (et la synchro des niveaux d'une carte).
+- [x] **Nuages dynamiques liés au jour / nuit** (fait le 17 déc. 2026, migration 59 `AddStageClouds`, ombres au-dessus des jetons, réglées dans le volet Météo, absentes la nuit et sous les toits) — nuages qui traversent la carte et l'assombrissent en passant devant le soleil ; densité et vitesse réglables ; synchronisés avec le cycle jour / nuit (et la synchro des niveaux d'une carte).
 - [x] **Toits / zones couvertes** (fait le 17 déc. 2026, migration 58 `AddRoofs`) — outil « Toits » du MJ (mode Préparer) : rectangle ou polygone, aimanté aux murs et à la grille ; sous un toit, pas de pluie, neige, sable, feuilles, cendre ni brouillard ; invisibles pour les joueurs.
 - [ ] Option plus tard : « Créer un toit depuis cette pièce » (détection des pièces fermées par les murs).
 
