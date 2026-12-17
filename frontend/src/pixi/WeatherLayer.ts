@@ -204,6 +204,15 @@ interface Strike {
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** How long a bolt stays visible after its last stroke (ms). */
+const BOLT_AFTERGLOW_MS = 550;
+
+/** Colour between `a` and `b` (0xRRGGBB) at `t` 0..1. */
+function lerpColor(a: number, b: number, t: number): number {
+  const ch = (shift: number) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * t));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
 /** What a scene needs from its layer: the screen size and the shared textures. */
 interface SceneEnv {
   W: number;
@@ -607,16 +616,14 @@ class WeatherScene {
 
   /**
    * One strike: one to three return strokes in the same channel (the flicker of real
-   * lightning). Sometimes only the sky lights up (cloud lightning, no bolt).
+   * lightning), always with a visible bolt (on a map the eye must catch it: choice of the user).
    */
   private _triggerLightning(): void {
     const strokes = [0];
     const n = Math.random() < 0.35 ? 1 : Math.random() < 0.6 ? 2 : 3;
     for (let i = 1; i < n; i++) strokes.push(strokes[i - 1]! + rand(60, 140));
-    const bolt = Math.random() < 0.65;
-    this.strike = { t: 0, strokes, peak: bolt ? rand(0.35, 0.55) : rand(0.18, 0.3), bolt };
-    if (bolt) this._drawBolt();
-    else this.boltGraphics?.clear();
+    this.strike = { t: 0, strokes, peak: rand(0.35, 0.55), bolt: true };
+    this._drawBolt();
     const delay = 400 + Math.random() * 2600;
     const thunder = this.env.thunder;
     setTimeout(() => thunder(delay), delay);
@@ -646,9 +653,15 @@ class WeatherScene {
       flash = Math.max(flash, s.peak * fall * Math.exp(-e / 70));
       bolt = Math.max(bolt, fall * Math.exp(-e / 120));
     });
+    // Afterglow: once the last stroke has struck, the bolt stays about half a second, from
+    // white to pale blue, fading out (an image left on the eye) — the flash itself stays short.
+    const last = s.strokes[s.strokes.length - 1]!;
+    const u = Math.min(1, Math.max(0, (s.t - last) / BOLT_AFTERGLOW_MS));
+    if (s.t >= last) bolt = Math.max(bolt, 0.75 * Math.pow(1 - u, 1.6));
+    this.boltGraphics.tint = lerpColor(0xffffff, 0x9db8ff, u);
     this.flashOverlay.alpha = flash;
     this.boltGraphics.alpha = s.bolt ? bolt : 0;
-    if (s.t > s.strokes[s.strokes.length - 1]! + 700) {
+    if (s.t > last + BOLT_AFTERGLOW_MS + 50) {
       this.flashOverlay.alpha = 0;
       this.boltGraphics.alpha = 0;
       this.strike = null;
