@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs, clouds, day / night).
+// roofs, clouds, day / night, light animations).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -265,4 +265,31 @@ test('day / night: an hour set by the GM reaches the player, map and clock of th
   await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 21 });
   // Before: the player's map changed but the clock of the bar kept the old hour.
   await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('21h00');
+});
+
+test('lights: the GM picks a new animation with its speed in the light dialog, saved for everyone', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const L = `/map/stage/${c.stageId}/lights`;
+  const light = await gmApi.must<{ id: string }>('POST', L, {
+    mapStageId: c.stageId, positionX: 300, positionY: 300, colorHex: '#ffaa00', rangeMeters: 4, attenuationMeters: 0, intensity: 1, animation: 'none', isActive: true,
+  });
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await gm.locator('.light-marker').first().dblclick();
+  const dialog = gm.getByRole('dialog');
+  // No animation: no speed / strength sliders.
+  await expect(dialog.getByRole('slider', { name: 'Vitesse de l’animation' })).toHaveCount(0);
+  await dialog.getByRole('radio', { name: 'Ondes' }).click();
+  const speed = dialog.getByRole('slider', { name: 'Vitesse de l’animation' });
+  await expect(speed).toBeVisible();
+  await expect(dialog.locator('.lap-canvas')).toBeVisible();
+  await speed.focus();
+  for (let i = 0; i < 4; i++) await gm.keyboard.press('ArrowRight');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(dialog).toHaveCount(0);
+  const saved = (await gmApi.must<{ id: string; animation: string; animationSpeed: number }[]>('GET', L)).find((l) => l.id === light.id)!;
+  expect(saved.animation).toBe('waves');
+  expect(saved.animationSpeed).toBeCloseTo(0.7, 5);
+  await expect.poll(() => pinia<string | null>(player, `(s.lightSource.lightsByStage?.[${JSON.stringify(c.stageId)}] ?? []).find(l => l.id === ${JSON.stringify(light.id)})?.animation ?? null`)).toBe('waves');
 });

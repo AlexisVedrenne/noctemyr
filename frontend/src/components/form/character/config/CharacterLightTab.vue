@@ -76,6 +76,24 @@
           <p class="cc-hint">{{ t('character.configDialog.light.animationDesc') }}</p>
         </div>
       </div>
+      <div class="cc-anim">
+        <LightAnimationPreview
+          :color="form.lightColorHex" :animation="form.lightAnimation"
+          :speed="form.lightAnimationSpeed" :strength="form.lightAnimationIntensity"
+          :intensity="form.lightIntensity * 2" :active="!off"
+        />
+        <div v-if="form.lightAnimation !== 'none'" class="cc-anim-settings">
+          <div class="cc-fields">
+            <span class="cc-label">{{ t('character.configDialog.light.animSpeed') }}</span>
+            <q-slider v-model.number="form.lightAnimationSpeed" :aria-label="t('character.configDialog.light.animSpeed')" :disable="off" :min="0" :max="1" :step="0.05" color="primary" dark />
+          </div>
+          <div class="cc-fields">
+            <span class="cc-label">{{ t('character.configDialog.light.animStrength') }}</span>
+            <q-slider v-model.number="form.lightAnimationIntensity" :aria-label="t('character.configDialog.light.animStrength')" :disable="off" :min="0" :max="1" :step="0.05" color="primary" dark />
+          </div>
+          <p class="cc-hint">{{ t('character.configDialog.light.animSettingsDesc') }}</p>
+        </div>
+      </div>
       <div class="cc-fields">
         <span class="cc-label">{{ t('character.configDialog.light.intensityLabel') }}</span>
         <div class="cc-slider">
@@ -92,13 +110,15 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharacterConfigForm } from './characterConfigForm';
+import LightAnimationPreview from 'src/components/game/LightAnimationPreview.vue';
+import { LIGHT_ANIMATIONS } from 'src/pixi/lightAnimations';
 
 const form = defineModel<CharacterConfigForm>('form', { required: true });
 const { t } = useI18n();
 const off = computed(() => !form.value.lightEnabled);
 
 const animationOptions = computed(() =>
-  (['none', 'torch', 'fire', 'flicker', 'pulse', 'breathe', 'magic', 'strobe', 'emergency'] as const).map((value) => ({
+  LIGHT_ANIMATIONS.map((value) => ({
     value,
     label: t(`character.configDialog.light.anim${value.charAt(0).toUpperCase()}${value.slice(1)}`),
   })),
@@ -107,4 +127,7 @@ const animationOptions = computed(() =>
 
 <style scoped lang="scss">
 @use './char-form';
+
+.cc-anim { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.cc-anim-settings { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 </style>

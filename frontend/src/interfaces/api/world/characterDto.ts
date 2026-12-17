@@ -38,7 +38,9 @@ export const CharacterDtoSchema = z.object({
   lightAngleDeg: z.number().optional(),
   lightColorHex: z.string().optional(),
   lightIntensity: z.number().optional(),
-  lightAnimation: z.enum(["none", "torch", "fire", "flicker", "pulse", "breathe", "magic", "strobe", "emergency"]).optional(),
+  lightAnimation: z.enum(["none", "torch", "fire", "flicker", "pulse", "breathe", "magic", "strobe", "emergency", "waves", "chroma", "ghost"]).optional(),
+  lightAnimationSpeed: z.number().optional(),
+  lightAnimationIntensity: z.number().optional(),
   lightVisibilityRange: z.number().optional(),
   // Boss: big health bar while one of its tokens is in the combat.
   isBoss: z.boolean().optional(),

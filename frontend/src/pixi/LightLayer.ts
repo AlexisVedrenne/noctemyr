@@ -1,9 +1,12 @@
-import { Container, type RenderTexture, Sprite, type Application, type Ticker } from 'pixi.js';
+import { Container, Graphics, type RenderTexture, Sprite, type Application, type Ticker } from 'pixi.js';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRaycasting';
 import { GRADIENT_RT_SCALE, makeGradientRT, renderGradientToRT } from 'src/pixi/shaders/radialGradient';
+import {
+  WAVE_COUNT, animateLight, freshState, speedFactor, strengthFactor, type LightAnimState,
+} from 'src/pixi/lightAnimations';
 
 const PPM = 50;
 
@@ -22,8 +25,16 @@ interface LightEntry {
   wrapper: Container;
   sprite: Sprite;
   rt: RenderTexture;
-  tickFn: (() => void) | null;
-  phase: number;
+  /** Animation clock (seconds × speed) and per-light seed (two torches never flicker together). */
+  time: number;
+  seed: number;
+  speed: number;
+  strength: number;
+  state: LightAnimState;
+  /** `waves`: halo copies spreading out. `emergency`: the beam (halo copy + rotating wedge mask). */
+  waveSprites: Sprite[];
+  beamSprite: Sprite | null;
+  beamMask: Graphics | null;
   /** `${cx}|${cy}` — position in world space */
   posKey: string;
   /** Everything that affects RT content: range, colors, animation, nearby walls */
@@ -42,6 +53,9 @@ interface LightParams {
   brightPct: number;
   colorHex: string;
   animation: string;
+  /** 0..1, 0.5 = normal (see lightAnimations). */
+  speed: number;
+  strength: number;
 }
 
 interface WallsKeyCacheEntry {
@@ -67,70 +81,6 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
-// Per-animation tick factories — each returns the per-frame function.
-const ANIMATIONS: Record<string, (entry: LightEntry, sprite: Sprite) => () => void> = {
-  torch: (entry, sprite) => () => {
-    entry.phase += 0.35;
-    sprite.alpha = 0.92 + Math.sin(entry.phase) * 0.08;
-    sprite.scale.set(0.995 + Math.sin(entry.phase * 0.87 + 1.3) * 0.015);
-  },
-  pulse: (entry, sprite) => () => {
-    entry.phase += 0.052;
-    const v = (Math.sin(entry.phase) + 1) / 2;
-    sprite.alpha = 0.7 + v * 0.3;
-    sprite.scale.set(1 + v * 0.15);
-  },
-  fire: (entry, sprite) => () => {
-    entry.phase += 0.44;
-    const s1 = Math.sin(entry.phase);
-    const s2 = Math.sin(entry.phase * 2.17 + 0.9);
-    const s3 = Math.sin(entry.phase * 0.43 + 2.3);
-    sprite.alpha = 0.70 + s1 * 0.16 + s2 * 0.09 + s3 * 0.05;
-    sprite.scale.x = 0.96 + s2 * 0.055 + s3 * 0.025;
-    sprite.scale.y = 1.01 + s1 * 0.09 + s2 * 0.04;
-    sprite.rotation = s3 * 0.045;
-  },
-  flicker: (entry, sprite) => {
-    let smoothNoise = 0;
-    return () => {
-      entry.phase += 0.055;
-      smoothNoise += ((Math.random() - 0.5) * 0.18 - smoothNoise) * 0.09;
-      const s1 = Math.sin(entry.phase);
-      const s2 = Math.sin(entry.phase * 0.61 + 1.7);
-      const s3 = Math.sin(entry.phase * 1.33 + 0.5);
-      sprite.alpha = 0.83 + s1 * 0.08 + s2 * 0.045 + s3 * 0.025 + smoothNoise;
-      sprite.scale.set(0.978 + s3 * 0.022 + smoothNoise * 0.4);
-    };
-  },
-  magic: (entry, sprite) => () => {
-    entry.phase += 0.08;
-    sprite.rotation += 0.003;
-    sprite.alpha = 0.82 + Math.random() * 0.18;
-    sprite.scale.set(0.97 + Math.sin(entry.phase) * 0.05);
-  },
-  breathe: (entry, sprite) => () => {
-    entry.phase += 0.018;
-    const v = (Math.sin(entry.phase) + 1) / 2;
-    sprite.alpha = 0.35 + v * 0.50;
-  },
-  strobe: (_entry, sprite) => {
-    let timer = 0;
-    let nextFlash = 4 + Math.floor(Math.random() * 8);
-    return () => {
-      timer++;
-      if (timer >= nextFlash) {
-        sprite.visible = !sprite.visible;
-        nextFlash = 3 + Math.floor(Math.random() * 10);
-        timer = 0;
-      }
-    };
-  },
-  emergency: (entry, sprite) => () => {
-    entry.phase += 0.09;
-    sprite.alpha = Math.sin(entry.phase) > 0 ? 1.0 : 0.0;
-  },
-};
-
 /** True for a lit token limited by its light visibility range that the viewer does not see. */
 export function lightHiddenWithToken(t: TokenDto, visibleIds: Set<string>): boolean {
   return (t.character?.lightVisibilityRange ?? 0) > 0 && !visibleIds.has(t.id);
@@ -146,6 +96,10 @@ export class LightLayer {
   private ticker: Ticker;
   private app: Application;
 
+  private tickFn: (t: Ticker) => void;
+  /** Animations réduites: halos stay still. */
+  private reducedMotion = false;
+
   constructor(app: Application, parent: Container, ticker: Ticker) {
     this.app = app;
     this.ticker = ticker;
@@ -153,6 +107,55 @@ export class LightLayer {
     this.visionContainer = new Container();
     parent.addChild(this.lightContainer);
     parent.addChild(this.visionContainer);
+    this.tickFn = (t) => this._tick(t.deltaMS);
+    ticker.add(this.tickFn);
+  }
+
+  setReducedMotion(reduced: boolean): void {
+    if (reduced === this.reducedMotion) return;
+    this.reducedMotion = reduced;
+    for (const map of [this.lights, this.staticLights]) {
+      for (const e of map.values()) this._applyState(e, reduced ? null : e.state);
+    }
+  }
+
+  /** One pass for every animated light (time based: same pace whatever the frame rate). */
+  private _tick(deltaMS: number): void {
+    if (this.reducedMotion) return;
+    const dt = Math.min(deltaMS, 100) / 1000;
+    for (const map of [this.lights, this.staticLights]) {
+      for (const e of map.values()) {
+        if (e.animation === 'none' || !e.animation) continue;
+        e.time += dt * speedFactor(e.speed);
+        if (animateLight(e.animation, e.time, e.seed, strengthFactor(e.strength), e.state)) this._applyState(e, e.state);
+      }
+    }
+  }
+
+  /** Applies an animation state to a halo (`null` = at rest). */
+  private _applyState(e: LightEntry, st: LightAnimState | null): void {
+    const s = st ?? freshState();
+    const sp = e.sprite;
+    sp.alpha = s.alpha;
+    sp.scale.set(s.scaleX, s.scaleY);
+    sp.rotation = s.rotation;
+    sp.tint = s.tint;
+    // Offsets are a share of the range, in the RT's own (downscaled) pixels.
+    const r = e.range * GRADIENT_RT_SCALE;
+    sp.position.set(s.offsetX * r, s.offsetY * r);
+    for (let i = 0; i < e.waveSprites.length; i++) {
+      const w = e.waveSprites[i]!;
+      const p = s.waves?.[i];
+      w.visible = p !== undefined;
+      if (p === undefined) continue;
+      w.scale.set(0.25 + p * 0.9);
+      w.alpha = (1 - p) * (1 - p) * 0.9;
+      w.tint = s.tint;
+    }
+    if (e.beamSprite && e.beamMask) {
+      e.beamSprite.visible = s.beam !== null;
+      e.beamMask.rotation = s.beam ?? 0;
+    }
   }
 
   setLights(tokens: TokenDto[], visibleIds: Set<string>, gridSize: number, walls: WallDto[] = []): void {
@@ -174,6 +177,8 @@ export class LightLayer {
         brightPct: Math.max(0, (range - (t.character.lightAttenuationMeters ?? 0) * PPM) / range),
         colorHex: t.character.lightColorHex ?? '#ffc864',
         animation: t.character.lightAnimation ?? '',
+        speed: t.character.lightAnimationSpeed ?? 0.5,
+        strength: t.character.lightAnimationIntensity ?? 0.5,
       });
     }
     this._syncLights(this.lights, items, walls);
@@ -195,6 +200,8 @@ export class LightLayer {
         brightPct: Math.max(0, (range - (l.attenuationMeters ?? 0) * PPM) / range),
         colorHex: l.colorHex ?? '#ffc864',
         animation: l.animation ?? 'none',
+        speed: l.animationSpeed ?? 0.5,
+        strength: l.animationIntensity ?? 0.5,
       });
     }
     this._syncLights(this.staticLights, items, walls);
@@ -227,11 +234,15 @@ export class LightLayer {
     for (const p of items) {
       seen.add(p.id);
 
+      // Chroma turns the colour itself: white halo, the animation tints it.
+      if (p.animation === 'chroma') p.colorHex = '#ffffff';
       const posKey = `${p.cx.toFixed(1)}|${p.cy.toFixed(1)}`;
       const shapeKey = `${p.range}|${p.alpha.toFixed(3)}|${p.brightPct.toFixed(3)}|${p.colorHex}|${p.animation}|${this._cachedWallsKey(p.id, p.cx, p.cy, p.range, walls)}`;
 
       const existing = map.get(p.id);
       if (existing) {
+        existing.speed = p.speed;
+        existing.strength = p.strength;
         if (existing.posKey === posKey && existing.shapeKey === shapeKey) continue;
 
         if (existing.shapeKey === shapeKey) {
@@ -270,10 +281,11 @@ export class LightLayer {
 
       const entry: LightEntry = {
         wrapper, sprite, rt,
-        tickFn: null, phase: Math.random() * Math.PI * 2,
+        time: 0, seed: Math.random() * 1000, speed: p.speed, strength: p.strength, state: freshState(),
+        waveSprites: [], beamSprite: null, beamMask: null,
         posKey, shapeKey, range: p.range, animation: p.animation,
       };
-      this._attachAnimation(p.animation, entry, sprite);
+      this._attachExtras(entry);
       map.set(p.id, entry);
     }
 
@@ -331,15 +343,44 @@ export class LightLayer {
     }
   }
 
-  private _attachAnimation(animation: string, entry: LightEntry, sprite: Sprite): void {
-    const factory = ANIMATIONS[animation];
-    if (!factory) return;
-    entry.tickFn = factory(entry, sprite);
-    this.ticker.add(entry.tickFn);
+  /** Extra sprites some animations need (same RT: still clipped by the walls). */
+  private _attachExtras(entry: LightEntry): void {
+    if (entry.animation === 'waves') {
+      for (let i = 0; i < WAVE_COUNT; i++) {
+        const w = new Sprite(entry.rt);
+        w.blendMode = 'add';
+        w.anchor.set(0.5);
+        w.visible = false;
+        entry.wrapper.addChild(w);
+        entry.waveSprites.push(w);
+      }
+    }
+    if (entry.animation === 'emergency') {
+      const beam = new Sprite(entry.rt);
+      beam.blendMode = 'add';
+      beam.anchor.set(0.5);
+      // Two opposite wedges of 50°, turned by the animation.
+      const r = entry.range * GRADIENT_RT_SCALE * 1.1;
+      const half = (25 * Math.PI) / 180;
+      const mask = new Graphics();
+      for (const base of [0, Math.PI]) {
+        mask.moveTo(0, 0);
+        mask.arc(0, 0, r, base - half, base + half);
+        mask.lineTo(0, 0);
+      }
+      mask.fill({ color: 0xffffff });
+      entry.wrapper.addChild(beam, mask);
+      beam.mask = mask;
+      entry.beamSprite = beam;
+      entry.beamMask = mask;
+    }
+    if (this.reducedMotion) this._applyState(entry, null);
   }
 
   private _destroyLightEntry(entry: LightEntry): void {
-    if (entry.tickFn) this.ticker.remove(entry.tickFn);
+    for (const w of entry.waveSprites) w.destroy({ texture: false });
+    entry.beamSprite?.destroy({ texture: false });
+    entry.beamMask?.destroy();
     entry.sprite.destroy({ texture: false });
     entry.rt.destroy(true);
     entry.wrapper.removeFromParent();
@@ -347,6 +388,7 @@ export class LightLayer {
   }
 
   destroy(): void {
+    this.ticker.remove(this.tickFn);
     for (const [, entry] of this.lights) this._destroyLightEntry(entry);
     this.lights.clear();
     for (const [, entry] of this.staticLights) this._destroyLightEntry(entry);

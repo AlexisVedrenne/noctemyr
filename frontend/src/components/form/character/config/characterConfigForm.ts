@@ -3,7 +3,8 @@ import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 
 export type CharacterConfigTab = 'general' | 'apparence' | 'vision' | 'lumiere';
 export type VisionMode = 'basic' | 'darkvision' | 'blindsight' | 'truesight';
-export type LightAnimation = 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency';
+export type { LightAnimation } from 'src/pixi/lightAnimations';
+import type { LightAnimation } from 'src/pixi/lightAnimations';
 
 /** Fields edited by the character config dialog. */
 export interface CharacterConfigForm {
@@ -28,6 +29,8 @@ export interface CharacterConfigForm {
   lightColorHex: string;
   lightIntensity: number;
   lightAnimation: LightAnimation;
+  lightAnimationSpeed: number;
+  lightAnimationIntensity: number;
   lightVisibilityRange: number;
   isLore: boolean;
   hideNameForPlayers: boolean;
@@ -61,6 +64,8 @@ export function formFromCharacter(c: CharacterDto): CharacterConfigForm {
     lightColorHex: c.lightColorHex ?? '#ffffff',
     lightIntensity: c.lightIntensity ?? 1,
     lightAnimation: c.lightAnimation ?? 'none',
+    lightAnimationSpeed: c.lightAnimationSpeed ?? 0.5,
+    lightAnimationIntensity: c.lightAnimationIntensity ?? 0.5,
     lightVisibilityRange: c.lightVisibilityRange ?? 0,
     isLore: c.isLore ?? false,
     hideNameForPlayers: c.hideNameForPlayers ?? false,
@@ -96,6 +101,8 @@ export function payloadFromForm(character: CharacterDto, f: CharacterConfigForm,
     lightColorHex: f.lightColorHex,
     lightIntensity: f.lightIntensity,
     lightAnimation: f.lightAnimation,
+    lightAnimationSpeed: f.lightAnimationSpeed,
+    lightAnimationIntensity: f.lightAnimationIntensity,
     lightVisibilityRange: f.lightVisibilityRange,
     isLore: f.isLore,
     hideNameForPlayers: f.hideNameForPlayers,

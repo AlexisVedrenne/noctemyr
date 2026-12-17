@@ -10,10 +10,13 @@
       />
 
       <div class="seuil-dialog-body">
-        <!-- What it looks like: the lamp's colour, faded when off -->
-        <div class="ld-preview" :class="{ 'ld-preview--off': !form.isActive }" :style="{ '--ld-c': form.colorHex }" aria-hidden="true">
-          <span class="ld-glow" :style="{ opacity: 0.25 + Math.min(form.intensity, 2) * 0.35 }" />
-          <q-icon :name="form.isActive ? 'mdi-lightbulb-on' : 'mdi-lightbulb-off-outline'" size="22px" class="ld-bulb" />
+        <!-- What it looks like on the map: colour, strength and animation (greyed when off) -->
+        <div class="ld-preview">
+          <LightAnimationPreview
+            :color="form.colorHex" :animation="form.animation"
+            :speed="form.animationSpeed" :strength="form.animationIntensity"
+            :intensity="form.intensity" :active="form.isActive"
+          />
         </div>
 
         <q-input
@@ -66,6 +69,23 @@
           </div>
         </div>
 
+        <template v-if="form.animation !== 'none'">
+          <div class="form-section">
+            <span class="field-label">{{ $t('character.configDialog.light.animSpeed') }}</span>
+            <div class="slider-row">
+              <q-slider v-model="form.animationSpeed" :min="0" :max="1" :step="0.05" class="slider-track" :aria-label="$t('character.configDialog.light.animSpeed')" />
+              <span class="slider-val">{{ Math.round(form.animationSpeed * 200) }}%</span>
+            </div>
+          </div>
+          <div class="form-section">
+            <span class="field-label">{{ $t('character.configDialog.light.animStrength') }}</span>
+            <div class="slider-row">
+              <q-slider v-model="form.animationIntensity" :min="0" :max="1" :step="0.05" class="slider-track" :aria-label="$t('character.configDialog.light.animStrength')" />
+              <span class="slider-val">{{ Math.round(form.animationIntensity * 200) }}%</span>
+            </div>
+          </div>
+        </template>
+
         <label class="toggle-row">
           <span class="field-label">{{ $t('game.lightDialog.activeLabel') }}</span>
           <q-toggle v-model="form.isActive" dense />
@@ -110,6 +130,8 @@ import { LightSourceStore } from 'src/stores/lightSource';
 import { useQuasar } from 'quasar';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import LightAnimationPreview from 'src/components/game/LightAnimationPreview.vue';
+import { LIGHT_ANIMATIONS, type LightAnimation } from 'src/pixi/lightAnimations';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
 const { t } = useI18n();
@@ -118,19 +140,14 @@ const titleId = `ld-${Math.random().toString(36).slice(2, 8)}`;
 
 const PPM = 50;
 
-type AnimationType = 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency';
+type AnimationType = LightAnimation;
 
-const ANIMATIONS = computed<{ value: AnimationType; label: string }[]>(() => [
-  { value: 'none',      label: t('character.configDialog.light.animNone')      },
-  { value: 'torch',     label: t('character.configDialog.light.animTorch')     },
-  { value: 'fire',      label: t('character.configDialog.light.animFire')      },
-  { value: 'flicker',   label: t('character.configDialog.light.animFlicker')   },
-  { value: 'pulse',     label: t('character.configDialog.light.animPulse')     },
-  { value: 'breathe',   label: t('character.configDialog.light.animBreathe')   },
-  { value: 'magic',     label: t('character.configDialog.light.animMagic')     },
-  { value: 'strobe',    label: t('character.configDialog.light.animStrobe')    },
-  { value: 'emergency', label: t('character.configDialog.light.animEmergency') },
-]);
+const ANIMATIONS = computed<{ value: AnimationType; label: string }[]>(() =>
+  LIGHT_ANIMATIONS.map((value) => ({
+    value,
+    label: t(`character.configDialog.light.anim${value.charAt(0).toUpperCase()}${value.slice(1)}`),
+  })),
+);
 
 const open = defineModel<boolean>({ default: false });
 
@@ -178,6 +195,8 @@ const form = ref({
   rangeMeters: 6,
   intensity: 1,
   animation: 'none' as AnimationType,
+  animationSpeed: 0.5,
+  animationIntensity: 0.5,
   isActive: true,
 });
 
@@ -191,6 +210,8 @@ watch(
         rangeMeters: light.rangeMeters,
         intensity: light.intensity,
         animation: light.animation,
+        animationSpeed: light.animationSpeed ?? 0.5,
+        animationIntensity: light.animationIntensity ?? 0.5,
         isActive: light.isActive,
       };
     } else {
@@ -201,7 +222,10 @@ watch(
 );
 
 function resetForm() {
-  form.value = { label: '', colorHex: '#ffc864', rangeMeters: 6, intensity: 1, animation: 'none' as AnimationType, isActive: true };
+  form.value = {
+    label: '', colorHex: '#ffc864', rangeMeters: 6, intensity: 1,
+    animation: 'none' as AnimationType, animationSpeed: 0.5, animationIntensity: 0.5, isActive: true,
+  };
 }
 
 async function onSubmit() {
@@ -215,6 +239,8 @@ async function onSubmit() {
         rangeMeters: form.value.rangeMeters,
         intensity: form.value.intensity,
         animation: form.value.animation,
+        animationSpeed: form.value.animationSpeed,
+        animationIntensity: form.value.animationIntensity,
         isActive: form.value.isActive,
       });
       const updated = lightStore.getByStage(props.stageId).find((l) => l.id === props.light!.id);
@@ -230,6 +256,8 @@ async function onSubmit() {
         attenuationMeters: 0,
         intensity: form.value.intensity,
         animation: form.value.animation,
+        animationSpeed: form.value.animationSpeed,
+        animationIntensity: form.value.animationIntensity,
         isActive: form.value.isActive,
       });
       emit('created', created);
@@ -279,27 +307,7 @@ function onCancel() {
 <style scoped lang="scss">
 @use '../map/stage-config/stage-form.scss';
 
-.ld-preview {
-  position: relative;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--sd-line-soft);
-  border-radius: 8px;
-  background: #04080F;
-  overflow: hidden;
-}
-.ld-glow {
-  position: absolute;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--ld-c) 0%, transparent 65%);
-  transition: opacity 0.2s;
-}
-.ld-bulb { position: relative; color: var(--ld-c); }
-.ld-preview--off .ld-glow { opacity: 0 !important; }
-.ld-preview--off .ld-bulb { color: #9AA3B5; }
+.ld-preview { display: flex; justify-content: center; }
 
 .color-picker-row { position: relative; cursor: pointer; }
 .ld-color-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
