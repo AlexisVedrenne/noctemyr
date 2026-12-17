@@ -51,6 +51,7 @@
           @toggleWallSnap="toggleWallSnap"
           @toggleLightPlacement="onToggleLightPlacement"
           @toggleLightIcons="showLightIcons = !showLightIcons"
+          @animateLights="lightBatchOpen = true"
           @toggleRuler="rulerMode = !rulerMode"
           @toggleDrawing="drawingMode = !drawingMode"
           @selectHand="onSelectHand"
@@ -450,6 +451,14 @@
       @deleted="lightEditorOpen = false"
     />
 
+    <LightBatchDialog
+      v-if="map.currentStage?.id && map.currentMapId"
+      v-model="lightBatchOpen"
+      :mapId="map.currentMapId"
+      :stageId="map.currentStage.id"
+      :stages="map.sortedStages"
+    />
+
     <WallSoundDialog
       v-model="wallSoundDialogOpen"
       :wall="wallSoundDialogWall"
@@ -558,6 +567,7 @@ import WardrobePanel from 'src/components/game/WardrobePanel.vue';
 import MapPinEditor from 'src/components/game/MapPinEditor.vue';
 import MapPinViewer from 'src/components/game/MapPinViewer.vue';
 import LightSourceDialog from 'src/components/game/LightSourceDialog.vue';
+import LightBatchDialog from 'src/components/game/LightBatchDialog.vue';
 import WallSoundDialog from 'src/components/game/WallSoundDialog.vue';
 import PixiStage from 'src/components/game/PixiStage.vue';
 import StageLoadingOverlay from 'src/components/game/StageLoadingOverlay.vue';
@@ -862,6 +872,8 @@ function onWallDblClick(wallId: string): void {
 // Light placement
 const { placingLight, showLightIcons, lightEditorOpen, editingLight, pendingLightPos, onToggleLightPlacement, onLightMarkerDblClick } =
   useLightPlacement();
+/** "Animate the lights" window (lights flyout, GM). */
+const lightBatchOpen = ref(false);
 
 // DayNight
 const timeOfDay = ref<number>(map.currentStage?.timeOfDay ?? 12);

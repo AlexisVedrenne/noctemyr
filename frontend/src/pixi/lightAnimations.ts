@@ -7,6 +7,8 @@
  * temperature: whiter when they rise, deeper orange when they drop.
  */
 
+import { hexToHsl } from 'src/utils/color';
+
 export type LightAnimation =
   | 'none' | 'torch' | 'fire' | 'flicker' | 'pulse' | 'breathe' | 'magic' | 'strobe' | 'emergency'
   | 'waves' | 'chroma' | 'ghost';
@@ -14,6 +16,43 @@ export type LightAnimation =
 export const LIGHT_ANIMATIONS: LightAnimation[] = [
   'none', 'torch', 'fire', 'flicker', 'pulse', 'breathe', 'magic', 'strobe', 'emergency', 'waves', 'chroma', 'ghost',
 ];
+
+/**
+ * One-click settings of each animation (light dialog, character light tab): colour, speed, strength.
+ * Range and intensity are never touched (they depend on the room). Flame colours from blackbody
+ * values: candle ≈ 1900 K = #ff9329 / #ff8400, a match ≈ 1700 K = #ff7700. `none` keeps the colour.
+ */
+export interface LightPreset { color: string | null; speed: number; strength: number }
+
+export const LIGHT_PRESETS: Record<LightAnimation, LightPreset> = {
+  none: { color: null, speed: 0.5, strength: 0.5 },
+  torch: { color: '#ff9329', speed: 0.5, strength: 0.5 },
+  fire: { color: '#ff7a1f', speed: 0.6, strength: 0.6 },
+  flicker: { color: '#ffb45e', speed: 0.45, strength: 0.4 },
+  pulse: { color: '#ffd27a', speed: 0.4, strength: 0.5 },
+  breathe: { color: '#9fc4ff', speed: 0.3, strength: 0.45 },
+  magic: { color: '#8f7dff', speed: 0.5, strength: 0.6 },
+  strobe: { color: '#dfe8ff', speed: 0.5, strength: 0.7 },
+  emergency: { color: '#ff3b30', speed: 0.5, strength: 0.5 },
+  waves: { color: '#5fd3ff', speed: 0.4, strength: 0.5 },
+  chroma: { color: '#ffffff', speed: 0.5, strength: 0.5 },
+  ghost: { color: '#7dffc4', speed: 0.35, strength: 0.55 },
+};
+
+/**
+ * Animation that most likely suits a light of this colour (lights placed before animations existed):
+ * near white = none (lamp, daylight), red = fire, orange = torch, yellow = candle, green = ghost,
+ * blue / violet = magic.
+ */
+export function guessAnimation(hex: string): LightAnimation {
+  const { h, s, l } = hexToHsl(hex);
+  if (s < 0.2 || l > 0.92) return 'none';
+  if (h < 18 || h >= 340) return 'fire';
+  if (h < 42) return 'torch';
+  if (h < 70) return 'flicker';
+  if (h < 170) return 'ghost';
+  return 'magic';
+}
 
 /** Waves drawn by `waves` (copies of the halo spreading out). */
 export const WAVE_COUNT = 3;

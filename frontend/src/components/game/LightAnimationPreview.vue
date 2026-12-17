@@ -1,6 +1,6 @@
 <template>
-  <div class="lap" :class="{ 'lap--off': !active }" aria-hidden="true">
-    <canvas ref="canvasRef" class="lap-canvas" />
+  <div class="lap" :class="{ 'lap--off': !active }" :style="{ width: `${size}px`, height: `${size}px` }" aria-hidden="true">
+    <canvas ref="canvasRef" class="lap-canvas" :style="{ width: `${size}px`, height: `${size}px` }" />
   </div>
 </template>
 
@@ -20,9 +20,10 @@ const props = withDefaults(defineProps<{
   /** Light intensity (0..2 on placed lights, 0..1 on characters). */
   intensity?: number;
   active?: boolean;
-}>(), { speed: 0.5, strength: 0.5, intensity: 1, active: true });
+  /** Diameter in CSS pixels. */
+  size?: number;
+}>(), { speed: 0.5, strength: 0.5, intensity: 1, active: true, size: 112 });
 
-const SIZE = 112;
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const { reduced } = useReducedMotion();
 const state: LightAnimState = freshState();
@@ -42,9 +43,9 @@ function draw(): void {
   const ctx = cv?.getContext('2d');
   if (!cv || !ctx) return;
   const dpr = window.devicePixelRatio || 1;
-  if (cv.width !== SIZE * dpr) { cv.width = SIZE * dpr; cv.height = SIZE * dpr; }
+  if (cv.width !== props.size * dpr) { cv.width = props.size * dpr; cv.height = props.size * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.clearRect(0, 0, props.size, props.size);
   ctx.globalCompositeOperation = 'lighter';
 
   const s = state;
@@ -55,12 +56,12 @@ function draw(): void {
   const tb = s.tint & 255;
   const rgb = [base[0]! * tr / 255, base[1]! * tg / 255, base[2]! * tb / 255].map(Math.round);
   const strength = Math.min(1, 0.35 + Math.min(props.intensity, 2) * 0.4);
-  const R = SIZE * 0.44;
+  const R = props.size * 0.44;
 
   const halo = (scaleX: number, scaleY: number, alpha: number) => {
     if (alpha <= 0.002) return;
     ctx.save();
-    ctx.translate(SIZE / 2 + s.offsetX * R, SIZE / 2 + s.offsetY * R);
+    ctx.translate(props.size / 2 + s.offsetX * R, props.size / 2 + s.offsetY * R);
     ctx.rotate(s.rotation);
     ctx.scale(scaleX, scaleY);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
@@ -83,7 +84,7 @@ function draw(): void {
   }
   if (s.beam !== null) {
     ctx.save();
-    ctx.translate(SIZE / 2, SIZE / 2);
+    ctx.translate(props.size / 2, props.size / 2);
     ctx.beginPath();
     const half = (25 * Math.PI) / 180;
     for (const b of [0, Math.PI]) {
@@ -92,7 +93,7 @@ function draw(): void {
       ctx.closePath();
     }
     ctx.clip();
-    ctx.translate(-SIZE / 2, -SIZE / 2);
+    ctx.translate(-props.size / 2, -props.size / 2);
     halo(1, 1, 1);
     ctx.restore();
   }
@@ -127,12 +128,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
 
 <style scoped lang="scss">
 .lap {
-  width: 112px; height: 112px; flex: none;
+  flex: none;
   border-radius: 50%;
   background: radial-gradient(circle, #141a2b 0%, #070a12 75%);
   border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.08));
   display: grid; place-items: center; overflow: hidden;
 }
-.lap-canvas { width: 112px; height: 112px; display: block; }
+.lap-canvas { display: block; }
 .lap--off .lap-canvas { opacity: 0.25; filter: grayscale(1); }
 </style>

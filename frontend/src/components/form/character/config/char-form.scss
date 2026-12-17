@@ -72,13 +72,6 @@
 // (its fields dim themselves when disabled).
 .cc-off .cc-hint, .cc-off .cc-label { opacity: 0.55; }
 
-.cc-swatch {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
 @media (max-width: 600px) {
   .cc-tab { padding: 16px; }
   .cc-row { grid-template-columns: 1fr; }

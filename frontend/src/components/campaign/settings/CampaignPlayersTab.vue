@@ -85,17 +85,14 @@
                 class="dialog-input pronouns-input"
                 @update:model-value="(v) => savePlayerProfile(p.id!, p.color ?? null, v as string)"
               />
-              <div class="color-picker-wrapper">
-                <input
-                  type="color"
-                  :value="p.color ?? '#818cf8'"
-                  class="native-color-picker"
-                  :aria-label="$t('campaignSettings.players.colorName', { name: playerName(p) })"
-                  :title="$t('campaignSettings.players.colorName', { name: playerName(p) })"
-                  @change="(e) => savePlayerProfile(p.id!, (e.target as HTMLInputElement).value, p.pronouns ?? null)"
-                />
-                <q-icon name="mdi-palette" size="16px" class="color-picker-icon" :style="p.color ? { color: p.color } : {}" />
-              </div>
+              <!-- one-way value, saved on a finished choice (Enter, leaving the field, closing the picker) -->
+              <ColorField
+                :model-value="p.color ?? ''"
+                fallback="#818cf8"
+                :aria-label="$t('campaignSettings.players.colorName', { name: playerName(p) })"
+                class="player-color"
+                @change="(v) => { if (v !== p.color?.toLowerCase()) void savePlayerProfile(p.id!, v, p.pronouns ?? null); }"
+              />
               <!-- The world owner is GM of the campaign: no role to pick, cannot be removed. -->
               <span v-if="isOwner(p)" class="owner-role">{{ $t('campaignSettings.players.ownerRole') }}</span>
               <template v-else>
@@ -183,6 +180,7 @@ import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerD
 import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
+import ColorField from 'src/components/form/ColorField.vue';
 import { colorFor, initialOf } from 'src/components/home/homeModel';
 
 /** Invite link, add / edit / remove players, player permissions, board options. */
@@ -315,27 +313,7 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
 .player-pronouns {
   color: var(--sd-ink-muted);
 }
-.color-picker-wrapper {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.native-color-picker {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.color-picker-icon {
-  color: var(--sd-ink-muted);
-  pointer-events: none;
-}
+.player-color { width: 130px; }
 .btn-icon-danger {
   color: rgba(248, 113, 113, 0.55) !important;
   &:hover { color: #F87171 !important; background: rgba(239, 68, 68, 0.10) !important; }

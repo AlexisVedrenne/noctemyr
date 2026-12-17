@@ -79,20 +79,7 @@
           </section>
 
           <div class="form-row form-row--color">
-            <q-input
-              v-model="form.color"
-              :label="t('admin.conditions.dialog.color')"
-              outlined dense dark
-              :rules="[(v: string) => COLOR_RE.test(v) || t('admin.conditions.dialog.colorInvalid')]"
-              hide-bottom-space
-            />
-            <input
-              type="color"
-              :value="safeColor"
-              :aria-label="t('admin.conditions.dialog.colorPick')"
-              class="color-picker-native"
-              @input="form.color = ($event.target as HTMLInputElement).value"
-            />
+            <ColorField v-model="form.color" :label="t('admin.conditions.dialog.color')" />
           </div>
 
           <div class="form-row">
@@ -149,6 +136,7 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { conditionEffectsText, iconExists, slugifyKey } from 'src/utils/conditionDisplay';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ConditionBadge from 'src/components/admin/ConditionBadge.vue';
+import ColorField from 'src/components/form/ColorField.vue';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 const props = withDefaults(defineProps<{ condition?: ConditionDefinitionDto | undefined }>(), { condition: undefined });
@@ -240,10 +228,6 @@ async function save() {
 .form-row--color { align-items: flex-start; }
 .form-row--toggle { align-items: center; }
 .form-row--toggle > .q-toggle { flex: 0 0 auto; }
-.color-picker-native {
-  flex: 0 0 44px; width: 44px; height: 40px; padding: 0; cursor: pointer;
-  border: 1px solid var(--sd-line-soft); border-radius: 4px; background: none;
-}
 
 @media (max-width: 599px) {
   .form-row:not(.form-row--color) { flex-direction: column; align-items: stretch; }

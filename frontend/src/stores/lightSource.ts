@@ -37,6 +37,17 @@ export const LightSourceStore = defineStore('lightSource', () => {
     }
   }
 
+  /** Animations of many lights of a map in one request. Returns how many changed. */
+  async function setAnimations(
+    mapId: string,
+    items: { lightId: string; animation: LightSourceDto['animation']; animationSpeed: number; animationIntensity: number }[],
+  ): Promise<number> {
+    const { data } = await api.put<LightSourceDto[]>(`/map/${mapId}/lights/animations`, { items });
+    // Our own SignalR echo is filtered: patch the levels already loaded.
+    for (const light of data) onLightUpdated(light.mapStageId, light);
+    return data.length;
+  }
+
   function onLightCreated(stageId: string, light: LightSourceDto): void {
     const existing = lightsByStage.value[stageId] ?? [];
     if (!existing.find((l) => l.id === light.id)) {
@@ -75,6 +86,7 @@ export const LightSourceStore = defineStore('lightSource', () => {
     createLight,
     updateLight,
     deleteLight,
+    setAnimations,
     onLightCreated,
     onLightUpdated,
     onLightDeleted,

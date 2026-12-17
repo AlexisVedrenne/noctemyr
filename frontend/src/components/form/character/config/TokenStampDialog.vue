@@ -68,10 +68,7 @@
               </div>
             </div>
             <div v-if="frame !== 'none'" class="stamp-frame-opts">
-              <label class="color-field">
-                <span class="stamp-label">{{ t('tokenStamp.frameColor') }}</span>
-                <input v-model="frameColor" type="color" :aria-label="t('tokenStamp.frameColor')" />
-              </label>
+              <ColorField v-model="frameColor" :label="t('tokenStamp.frameColor')" class="stamp-color" />
               <div class="stamp-block stamp-thickness">
                 <span class="stamp-label">{{ t('tokenStamp.thickness') }}</span>
                 <q-slider v-model="thickness" :min="2" :max="40" :step="1" color="primary" dark :aria-label="t('tokenStamp.thickness')" />
@@ -79,7 +76,7 @@
             </div>
             <div class="row items-center q-gutter-sm no-wrap">
               <q-toggle v-model="withBackground" color="primary" dark :label="t('tokenStamp.background')" />
-              <input v-if="withBackground" v-model="backgroundColor" type="color" :aria-label="t('tokenStamp.backgroundColor')" />
+              <ColorField v-if="withBackground" v-model="backgroundColor" :label="t('tokenStamp.backgroundColor')" class="stamp-color" />
             </div>
             <p class="seuil-dialog-hint">{{ t('tokenStamp.savedIn', { folder: targetFolderName }) }}</p>
           </div>
@@ -115,6 +112,7 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
 import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
+import ColorField from 'src/components/form/ColorField.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
 import type { CreatingFolder, MediaFolder } from 'src/components/media/mediaTypes';
 
@@ -480,14 +478,5 @@ useEscapeToCancel(() => { void requestClose(); }, () => confirming.value || pick
 }
 .stamp-frame-opts { display: flex; align-items: flex-end; gap: 16px; }
 .stamp-thickness { flex: 1; }
-.color-field { display: flex; flex-direction: column; gap: 6px; }
-input[type='color'] {
-  width: 40px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  background: var(--sd-night-0);
-  cursor: pointer;
-}
+.stamp-color { flex: 0 0 150px; width: 150px; }
 </style>

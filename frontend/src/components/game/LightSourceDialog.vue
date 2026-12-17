@@ -28,13 +28,16 @@
         </q-input>
 
         <div class="form-section">
-          <span class="field-label">{{ $t('game.lightDialog.colorLabel') }}</span>
-          <label class="color-picker-row">
-            <span class="color-swatch" :style="{ background: form.colorHex }" />
-            <span class="color-value">{{ form.colorHex }}</span>
-            <input v-model="form.colorHex" type="color" class="ld-color-native" :aria-label="$t('game.lightDialog.colorLabel')" />
-            <q-icon name="mdi-eyedropper" size="18px" class="color-trigger" />
-          </label>
+          <ColorField v-model="form.colorHex" :label="$t('game.lightDialog.colorLabel')" />
+          <q-btn
+            v-if="previousColor && previousColor !== form.colorHex"
+            flat no-caps dense size="sm" icon="mdi-undo-variant"
+            :label="$t('game.lightDialog.previousColor')"
+            class="ld-prev-color"
+            @click="restoreColor"
+          >
+            <span class="ld-prev-swatch" :style="{ background: previousColor }" aria-hidden="true" />
+          </q-btn>
         </div>
 
         <div class="form-section">
@@ -64,9 +67,10 @@
               class="ld-anim"
               :class="{ 'ld-anim--on': form.animation === a.value }"
               :aria-checked="form.animation === a.value"
-              @click="form.animation = a.value"
+              @click="pickAnimation(a.value)"
             >{{ a.label }}</button>
           </div>
+          <p class="ld-hint">{{ $t('game.lightDialog.presetHint') }}</p>
         </div>
 
         <template v-if="form.animation !== 'none'">
@@ -131,7 +135,8 @@ import { useQuasar } from 'quasar';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import LightAnimationPreview from 'src/components/game/LightAnimationPreview.vue';
-import { LIGHT_ANIMATIONS, type LightAnimation } from 'src/pixi/lightAnimations';
+import ColorField from 'src/components/form/ColorField.vue';
+import { LIGHT_ANIMATIONS, LIGHT_PRESETS, type LightAnimation } from 'src/pixi/lightAnimations';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
 const { t } = useI18n();
@@ -182,6 +187,7 @@ function onEscapeKey(e: KeyboardEvent) {
 }
 watch(open, (isOpen) => {
   error.value = '';
+  previousColor.value = null;
   if (isOpen) window.addEventListener('keydown', onEscapeKey, true);
   else window.removeEventListener('keydown', onEscapeKey, true);
 });
@@ -200,9 +206,30 @@ const form = ref({
   isActive: true,
 });
 
+/** Colour replaced by the last preset, offered back in one click. */
+const previousColor = ref<string | null>(null);
+
+/** Picking an animation applies its preset: colour, speed, strength (range and intensity kept). */
+function pickAnimation(kind: AnimationType) {
+  const preset = LIGHT_PRESETS[kind];
+  if (preset.color && preset.color !== form.value.colorHex) {
+    previousColor.value ??= form.value.colorHex;
+    form.value.colorHex = preset.color;
+  }
+  form.value.animation = kind;
+  form.value.animationSpeed = preset.speed;
+  form.value.animationIntensity = preset.strength;
+}
+
+function restoreColor() {
+  if (previousColor.value) form.value.colorHex = previousColor.value;
+  previousColor.value = null;
+}
+
 watch(
   () => props.light,
   (light) => {
+    previousColor.value = null;
     if (light) {
       form.value = {
         label: light.label ?? '',
@@ -300,6 +327,7 @@ function onDelete() {
 
 function onCancel() {
   resetForm();
+  previousColor.value = null;
   open.value = false;
 }
 </script>
@@ -309,8 +337,9 @@ function onCancel() {
 
 .ld-preview { display: flex; justify-content: center; }
 
-.color-picker-row { position: relative; cursor: pointer; }
-.ld-color-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ld-prev-color { align-self: flex-start; margin-top: 4px; color: var(--sd-ink-muted); }
+.ld-prev-swatch { display: inline-block; width: 12px; height: 12px; margin-left: 6px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.25); }
+.ld-hint { margin: 6px 0 0; font-size: 0.75rem; color: var(--sd-ink-muted); }
 .ld-val { width: auto; min-width: 64px; }
 
 .ld-anims { display: flex; flex-wrap: wrap; gap: 6px; }

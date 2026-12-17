@@ -49,31 +49,28 @@
       </div>
       <div class="cc-row">
         <div class="cc-fields">
-          <q-input
-            v-model="form.lightColorHex" readonly :disable="off"
-            outlined dense dark color="primary"
-            :label="t('character.configDialog.light.colorLabel')"
+          <ColorField v-model="form.lightColorHex" :disable="off" :label="t('character.configDialog.light.colorLabel')" />
+          <q-btn
+            v-if="previousColor && previousColor !== form.lightColorHex"
+            flat no-caps dense size="sm" icon="mdi-undo-variant"
+            :label="t('game.lightDialog.previousColor')"
+            class="cc-prev-color"
+            @click="restoreColor"
           >
-            <template #prepend><span class="cc-swatch" :style="{ backgroundColor: form.lightColorHex }" /></template>
-            <template #append>
-              <q-btn flat round dense icon="mdi-eyedropper" :disable="off" :aria-label="t('character.configDialog.light.colorInput')">
-                <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-                  <q-color v-model="form.lightColorHex" format-model="hex" no-header dark />
-                </q-popup-proxy>
-              </q-btn>
-            </template>
-          </q-input>
+            <span class="cc-prev-swatch" :style="{ background: previousColor }" aria-hidden="true" />
+          </q-btn>
           <p class="cc-hint">{{ t('character.configDialog.light.colorDesc') }}</p>
         </div>
         <div class="cc-fields">
           <q-select
-            v-model="form.lightAnimation" :label="t('character.configDialog.light.animationLabel')" :disable="off"
+            :model-value="form.lightAnimation" :label="t('character.configDialog.light.animationLabel')" :disable="off"
             :options="animationOptions"
             emit-value map-options
             outlined dense dark color="primary"
             options-dark popup-content-class="sg-pop"
+            @update:model-value="pickAnimation"
           />
-          <p class="cc-hint">{{ t('character.configDialog.light.animationDesc') }}</p>
+          <p class="cc-hint">{{ t('character.configDialog.light.animationDesc') }} {{ t('game.lightDialog.presetHint') }}</p>
         </div>
       </div>
       <div class="cc-anim">
@@ -107,15 +104,36 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharacterConfigForm } from './characterConfigForm';
 import LightAnimationPreview from 'src/components/game/LightAnimationPreview.vue';
-import { LIGHT_ANIMATIONS } from 'src/pixi/lightAnimations';
+import ColorField from 'src/components/form/ColorField.vue';
+import { LIGHT_ANIMATIONS, LIGHT_PRESETS, type LightAnimation } from 'src/pixi/lightAnimations';
 
 const form = defineModel<CharacterConfigForm>('form', { required: true });
 const { t } = useI18n();
 const off = computed(() => !form.value.lightEnabled);
+
+/** Colour replaced by the last preset, offered back in one click. */
+const previousColor = ref<string | null>(null);
+
+/** Picking an animation applies its preset: colour, speed, strength (range and intensity kept). */
+function pickAnimation(kind: LightAnimation) {
+  const preset = LIGHT_PRESETS[kind];
+  if (preset.color && preset.color !== form.value.lightColorHex) {
+    previousColor.value ??= form.value.lightColorHex;
+    form.value.lightColorHex = preset.color;
+  }
+  form.value.lightAnimation = kind;
+  form.value.lightAnimationSpeed = preset.speed;
+  form.value.lightAnimationIntensity = preset.strength;
+}
+
+function restoreColor() {
+  if (previousColor.value) form.value.lightColorHex = previousColor.value;
+  previousColor.value = null;
+}
 
 const animationOptions = computed(() =>
   LIGHT_ANIMATIONS.map((value) => ({
@@ -129,5 +147,7 @@ const animationOptions = computed(() =>
 @use './char-form';
 
 .cc-anim { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.cc-prev-color { align-self: flex-start; color: var(--sd-ink-muted, #9aa3b5); }
+.cc-prev-swatch { display: inline-block; width: 12px; height: 12px; margin-left: 6px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.25); }
 .cc-anim-settings { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 </style>

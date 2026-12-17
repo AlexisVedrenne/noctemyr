@@ -106,6 +106,10 @@
         <q-icon name="mdi-plus-circle-outline" size="16px" />
         <span>{{ placingLight ? t('game.toolDock.lightCancel') : t('game.toolDock.lightPlace') }}</span>
       </button>
+      <button type="button" class="sg-opt" @click="emit('animateLights')">
+        <q-icon name="mdi-auto-fix" size="16px" />
+        <span>{{ t('game.toolDock.lightAnimateAll') }}</span>
+      </button>
       <button type="button" class="sg-switch-row" role="switch" :aria-checked="!!showLightIcons" @click="emit('toggleLightIcons')">
         <span>{{ t('game.toolDock.lightShowIcons') }}</span>
         <span class="sg-switch" :class="{ 'sg-switch--on': showLightIcons }" aria-hidden="true" />
@@ -148,6 +152,7 @@ const emit = defineEmits<{
   toggleWallSnap: [];
   toggleLightPlacement: [];
   toggleLightIcons: [];
+  animateLights: [];
   toggleRuler: [];
   toggleDrawing: [];
   selectHand: [];

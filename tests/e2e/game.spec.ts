@@ -291,10 +291,49 @@ test('lights: the GM picks a new animation with its speed in the light dialog, s
   for (let i = 0; i < 4; i++) await gm.keyboard.press('ArrowRight');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toHaveCount(0);
-  const saved = (await gmApi.must<{ id: string; animation: string; animationSpeed: number }[]>('GET', L)).find((l) => l.id === light.id)!;
+  const saved = (await gmApi.must<{ id: string; animation: string; animationSpeed: number; colorHex: string }[]>('GET', L)).find((l) => l.id === light.id)!;
   expect(saved.animation).toBe('waves');
-  expect(saved.animationSpeed).toBeCloseTo(0.7, 5);
+  // "Waves" preset: speed 0.4 (+ 4 steps of 0.05) and its colour.
+  expect(saved.animationSpeed).toBeCloseTo(0.6, 5);
+  expect(saved.colorHex).toBe('#5fd3ff');
   await expect.poll(() => pinia<string | null>(player, `(s.lightSource.lightsByStage?.[${JSON.stringify(c.stageId)}] ?? []).find(l => l.id === ${JSON.stringify(light.id)})?.animation ?? null`)).toBe('waves');
+});
+
+test('lights: a colour code is pasted, a preset replaces it and gives it back, then the lights are animated by colour', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const L = `/map/stage/${c.stageId}/lights`;
+  const body = { mapStageId: c.stageId, rangeMeters: 4, attenuationMeters: 0, intensity: 1, animation: 'none', isActive: true };
+  const a = await gmApi.must<{ id: string }>('POST', L, { ...body, positionX: 200, positionY: 200, colorHex: '#ff8800' });
+  await gmApi.must('POST', L, { ...body, positionX: 400, positionY: 200, colorHex: '#ff8800' });
+  await gmApi.must('POST', L, { ...body, positionX: 600, positionY: 200, colorHex: '#3355ff' });
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+
+  // Colour field: a code typed or pasted without "#" is taken.
+  await gm.locator('.light-marker').first().dblclick();
+  const dialog = gm.getByRole('dialog');
+  const color = dialog.getByRole('textbox', { name: 'Couleur' });
+  await color.fill('12ab34');
+  await color.blur();
+  await expect(color).toHaveValue('#12ab34');
+  await dialog.getByRole('radio', { name: 'Torche' }).click();
+  await expect(color).toHaveValue('#ff9329');
+  await dialog.getByRole('button', { name: "Couleur d'avant" }).click();
+  await expect(color).toHaveValue('#12ab34');
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Batch: orange group guessed as torch, blue as magic; colours kept.
+  await gm.getByRole('button', { name: 'Lumières' }).click();
+  await gm.getByRole('button', { name: 'Animer les lumières…' }).click();
+  const batch = gm.getByRole('dialog');
+  await expect(batch.locator('.lb-group')).toHaveCount(2);
+  await batch.getByRole('button', { name: 'Animer 3 lumières' }).click();
+  await expect(batch).toHaveCount(0);
+  const saved = await gmApi.must<{ id: string; animation: string; colorHex: string }[]>('GET', L);
+  expect(saved.map((l) => `${l.colorHex}:${l.animation}`).sort()).toEqual(['#3355ff:magic', '#ff8800:torch', '#ff8800:torch']);
+  await expect.poll(() => pinia<string | null>(player, `(s.lightSource.lightsByStage?.[${JSON.stringify(c.stageId)}] ?? []).find(l => l.id === ${JSON.stringify(a.id)})?.animation ?? null`)).toBe('torch');
 });
 
 test('notes: the player writes a private note in the Notes tab of the sheet, then shares it from the edit dialog', async ({ gm, player, data, gmApi }) => {
