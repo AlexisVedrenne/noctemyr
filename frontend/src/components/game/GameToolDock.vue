@@ -48,6 +48,10 @@
           <q-icon name="mdi-map-marker-plus-outline" size="18px" />
           <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.pinPlace') }}</q-tooltip>
         </button>
+        <button type="button" class="sg-btn sg-cascade" :style="{ '--i': 5 }" :aria-pressed="!!roofMode" :aria-label="t('game.toolDock.roofName')" @click="closeFlyout(); emit('toggleRoof')">
+          <q-icon name="mdi-home-roof" size="18px" />
+          <q-tooltip class="sg-pop" anchor="center right" self="center left" :offset="[10, 0]">{{ t('game.toolDock.tooltipRoof') }}</q-tooltip>
+        </button>
       </template>
     </nav>
 
@@ -133,6 +137,8 @@ const props = defineProps<{
   rulerMode?: boolean;
   drawingMode?: boolean;
   selectedWall?: WallDto | null;
+  /** Roof tool on (draws covered areas: no weather under them). */
+  roofMode?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -145,6 +151,7 @@ const emit = defineEmits<{
   toggleRuler: [];
   toggleDrawing: [];
   selectHand: [];
+  toggleRoof: [];
   updateWallSound: [wallId: string, preset: string | null];
 }>();
 
@@ -165,7 +172,7 @@ const SOUND_PRESETS = computed(() => [
 ]);
 
 const flyout = ref<'walls' | 'lights' | null>(null);
-const handActive = computed(() => !props.rulerMode && !props.drawingMode && !props.wallMode && !props.placingLight && !props.addingPortal);
+const handActive = computed(() => !props.rulerMode && !props.drawingMode && !props.wallMode && !props.placingLight && !props.addingPortal && !props.roofMode);
 
 function toggleFlyout(name: 'walls' | 'lights') {
   flyout.value = flyout.value === name ? null : name;

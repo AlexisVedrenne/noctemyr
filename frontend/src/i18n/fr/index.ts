@@ -225,6 +225,7 @@ export default {
       resultStages: '{count} niveau | {count} niveaux',
       notZip: 'Choisissez un fichier .zip exporté depuis Noctaris.',
       resultWalls: '{count} mur | {count} murs',
+      resultRoofs: '{count} toit | {count} toits',
       resultLights: '{count} lumière | {count} lumières',
       resultMedia: '{count} fichier média | {count} fichiers média',
     },
@@ -1269,6 +1270,9 @@ export default {
       enableShort: 'Jour / nuit',
       disable: 'Couper le cycle jour / nuit sur ce niveau',
     },
+    roof: {
+      deleted: 'Toit supprimé.',
+    },
     wall: {
       deleted: 'Mur supprimé.',
       undo: 'Annuler',
@@ -1342,6 +1346,9 @@ export default {
       handName: 'Main',
       rulerName: 'Règle',
       drawName: 'Dessin',
+      roofName: 'Toits',
+      tooltipRoof: 'Toits : zones couvertes, la pluie et la neige n’y tombent pas',
+      roofBanner: 'Toits : glissez pour un rectangle, ou cliquez coin par coin (double-clic ou Entrée pour fermer). Clic sur un toit : le choisir, glisser ses coins, Suppr. Alt : sans aimant. Échap pour arrêter.',
       tooltipWalls: 'Murs',
       tooltipLights: 'Lumières',
       wallSelect: 'Sélectionner',

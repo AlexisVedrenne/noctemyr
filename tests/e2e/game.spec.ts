@@ -1,5 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
-// (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze).
+// (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
+// roofs).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -191,4 +192,41 @@ test('GM: selecting and deselecting tokens does not freeze the page after a long
   // ~50 ms on a GPU, a few hundred ms in CI's software rendering.
   expect(worstDeselect, `deselect: ${Math.round(worstDeselect)} ms (${steps})`).toBeLessThan(200);
   expect(longest, `longest blocking task: ${Math.round(longest)} ms (${steps})`).toBeLessThan(1_500);
+});
+
+test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Delete removes it', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id);
+  await openGame(player, c.id);
+  const R = `/map/stage/${c.stageId}/roofs`;
+  const playerRoofs = () => pinia<number>(player, `(s.roof.roofsByStage[${JSON.stringify(c.stageId)}] ?? []).length`);
+
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await gm.getByRole('button', { name: 'Toits' }).click();
+  await expect(gm.locator('.mode-banner', { hasText: 'Toits' })).toBeVisible();
+  // A drag on the map: a rectangle snapped to the grid (cells of 50 px).
+  const a = await mapPoint(gm, 502, 298);
+  const b = await mapPoint(gm, 698, 452);
+  await gm.mouse.move(a.x, a.y);
+  await gm.mouse.down();
+  await gm.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+  await gm.mouse.move(b.x, b.y, { steps: 4 });
+  await gm.mouse.up();
+  await expect.poll(async () => (await gmApi.must<{ points: { x: number; y: number }[] }[]>('GET', R)).length).toBe(1);
+  const [roof] = await gmApi.must<{ points: { x: number; y: number }[] }[]>('GET', R);
+  expect(roof!.points).toEqual([{ x: 500, y: 300 }, { x: 700, y: 300 }, { x: 700, y: 450 }, { x: 500, y: 450 }]);
+  await expect(gm.locator('.roof-svg polygon')).toHaveCount(1);
+  await expect.poll(playerRoofs).toBe(1);
+  // The player never sees the outline (GM in "prepare" only).
+  await expect(player.locator('.roof-svg')).toHaveCount(0);
+
+  // Selected after drawing: Delete removes it (with an "Undo").
+  await gm.keyboard.press('Delete');
+  await expect.poll(async () => (await gmApi.must<unknown[]>('GET', R)).length).toBe(0);
+  await expect(gm.locator('.q-notification', { hasText: 'Toit supprimé' })).toBeVisible();
+  await expect.poll(playerRoofs).toBe(0);
+  // Escape leaves the tool.
+  await gm.keyboard.press('Escape');
+  await expect(gm.locator('.mode-banner', { hasText: 'Toits' })).toHaveCount(0);
 });

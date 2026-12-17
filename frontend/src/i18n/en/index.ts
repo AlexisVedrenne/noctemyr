@@ -224,6 +224,7 @@ export default {
       resultStages: '{count} level | {count} levels',
       notZip: 'Choose a .zip file exported from Noctaris.',
       resultWalls: '{count} wall | {count} walls',
+      resultRoofs: '{count} roof | {count} roofs',
       resultLights: '{count} light | {count} lights',
       resultMedia: '{count} media file | {count} media files',
     },
@@ -1268,6 +1269,9 @@ export default {
       enableShort: 'Day / night',
       disable: 'Turn the day / night cycle off for this level',
     },
+    roof: {
+      deleted: 'Roof deleted.',
+    },
     wall: {
       deleted: 'Wall deleted.',
       undo: 'Undo',
@@ -1341,6 +1345,9 @@ export default {
       handName: 'Hand',
       rulerName: 'Ruler',
       drawName: 'Drawing',
+      roofName: 'Roofs',
+      tooltipRoof: 'Roofs: covered areas, no rain or snow under them',
+      roofBanner: 'Roofs: drag for a rectangle, or click corner by corner (double-click or Enter to close). Click a roof: select it, drag its corners, Delete. Alt: no snapping. Esc to stop.',
       tooltipWalls: 'Walls',
       tooltipLights: 'Lights',
       wallSelect: 'Select',

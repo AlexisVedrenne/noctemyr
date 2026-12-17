@@ -29,7 +29,7 @@
       @companion="openCompanion"
     />
 
-    <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode }">
+    <div class="canvas-container" ref="canvasContainerRef" :class="{ 'cursor-draw': drawingMode || roofMode }">
       <div class="left-dock-group sg-hud">
         <GameToolDock
           :isMJ="isMJ"
@@ -43,6 +43,8 @@
           :rulerMode="rulerMode"
           :drawingMode="drawingMode"
           :selectedWall="selectedWall"
+          :roofMode="roofMode"
+          @toggleRoof="toggleRoofTool"
           @togglePortal="addingPortal = !addingPortal"
           @startPlacingPin="placingPin = true; closePanel()"
           @setWallMode="setWallMode"
@@ -63,6 +65,19 @@
         :remoteRulerSvgData="remoteRulerSvgData"
         :currentStrokeSvgPoints="currentStrokeSvgPoints"
         :strokesSvgData="strokesSvgData"
+      />
+
+      <GameRoofOverlay
+        v-if="buildMode && loadState === 'ready'"
+        :roofs="stageRoofs"
+        :active="roofMode"
+        :selectedId="selectedRoofId"
+        :dragPoints="roofDragPoints"
+        :draft="roofDraft"
+        :hover="roofHover"
+        :rect="roofRect"
+        :pan="pan"
+        :scale="scale"
       />
 
       <GameStatusOverlays
@@ -126,6 +141,7 @@
         :weatherType="map.currentStage?.weatherType ?? 'none'"
         :weatherIntensity="map.currentStage?.weatherIntensity ?? 0.5"
         :weatherWindAngle="map.currentStage?.weatherWindAngle"
+        :roofs="stageRoofs"
         :speakingTokenIds="speakingTokenIds"
         @thunder="onThunder"
         @stage-ready="onStageReady"
@@ -274,6 +290,10 @@
           {{ t('game.portal.placingBanner') }}
         </div>
         <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
+        <div v-if="isMJ && roofMode" key="roofs" class="mode-banner" role="status">
+          <q-icon name="mdi-home-roof" size="16px" />
+          {{ t('game.toolDock.roofBanner') }}
+        </div>
         <div v-if="isMJ && wallMode && wallMode !== 'select'" key="walls" class="mode-banner" role="status">
           <q-icon name="mdi-keyboard-outline" size="16px" />
           {{ t('game.toolDock.drawBanner') }}
@@ -480,6 +500,8 @@ import { usePingSystem } from 'src/composables/usePingSystem';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
 import { useWallEditor } from 'src/composables/useWallEditor';
+import { useRoofEditor } from 'src/composables/useRoofEditor';
+import { useRoofs } from 'src/composables/useRoofs';
 import { useGiveMode } from 'src/composables/useGiveMode';
 import { useRealtimeWalls } from 'src/composables/useRealtimeWalls';
 import { useRealtimeLights } from 'src/composables/useRealtimeLights';
@@ -504,6 +526,7 @@ import { realtime } from 'src/boot/realtime';
 import { isPointSeenBy } from 'src/pixi/visionRaycasting';
 import GameMapStage from 'src/components/game/GameMapStage.vue';
 import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
+import GameRoofOverlay from 'src/components/game/GameRoofOverlay.vue';
 import GameStatusOverlays from 'src/components/game/GameStatusOverlays.vue';
 import GameCombatOverlays from 'src/components/game/GameCombatOverlays.vue';
 import GameDoorButtons from 'src/components/game/GameDoorButtons.vue';
@@ -771,6 +794,28 @@ useRealtimeWalls(() => map.currentStage?.id ?? null, {
 });
 
 const walls = computed(() => wallStore.getByStage(map.currentStage?.id ?? ''));
+
+// Roofs: loaded for everyone (the weather does not fall under them), drawn by the GM ("prepare").
+useRoofs(() => map.currentStage?.id ?? null);
+const {
+  active: roofMode, draft: roofDraft, hover: roofHover, rect: roofRect, selectedId: selectedRoofId,
+  dragPoints: roofDragPoints, roofs: stageRoofs, escape: roofEscape, deleteSelected: deleteSelectedRoof,
+} = useRoofEditor({
+  container: () => canvasContainerRef.value,
+  screenToWorld,
+  getStageId: () => map.currentStage?.id ?? null,
+  gridSize: () => GRID_SIZE.value,
+  scale: () => scale.value,
+  walls: () => walls.value,
+});
+/** One tool at a time: the Roof tool stops the others, and they stop it. */
+function toggleRoofTool() {
+  const on = !roofMode.value;
+  onSelectHand();
+  addingPortal.value = false;
+  if (placingPin.value) cancelPlacingPin();
+  roofMode.value = on;
+}
 const selectedWall = computed(() =>
   selectedWallId.value ? walls.value.find((w) => w.id === selectedWallId.value) ?? null : null,
 );
@@ -795,6 +840,7 @@ function onSelectHand() {
   exitTool();
   wallMode.value = null;
   placingLight.value = false;
+  roofMode.value = false;
 }
 
 // Wall sound dialog
@@ -883,12 +929,17 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
     if (placingPin.value) { cancelPlacingPin(); return; }
     if (addingPortal.value) { addingPortal.value = false; return; }
     if (exitTool()) return;
+    if (roofEscape()) return;
     if (wallMode.value) { onWallEscape(); return; }
     if (tokenStore.selected.tokenId) handleSmartDeselect();
   },
   () => {
     if (wallMode.value === 'select' && selectedWallId.value) {
       void deleteSelectedWall();
+      return true;
+    }
+    if (roofMode.value && selectedRoofId.value) {
+      void deleteSelectedRoof();
       return true;
     }
     return false;
@@ -1029,8 +1080,14 @@ watch(buildMode, (on) => {
   if (on) return;
   if (wallMode.value) onWallEscape();
   addingPortal.value = false;
+  roofMode.value = false;
   if (placingLight.value) onToggleLightPlacement();
 });
+// Another tool on: the Roof tool stops (registered here, after every tool's state exists).
+watch(
+  () => !!wallMode.value || rulerMode.value || drawingMode.value || placingLight.value || addingPortal.value || placingPin.value,
+  (other) => { if (other) roofMode.value = false; },
+);
 
 // Stage lifecycle: loading overlay, stage switch watcher, StageSnapshot handler, auto-selection.
 // Called here, where the stage-switch watcher was, to keep watcher registration order.

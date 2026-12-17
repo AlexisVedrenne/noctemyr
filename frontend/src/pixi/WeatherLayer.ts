@@ -228,7 +228,12 @@ interface SceneEnv {
  * lightning with glow and return strokes. Drawn from textures made once by the layer.
  */
 class WeatherScene {
-  readonly container = new Container();
+  /** What stays under a roof: dim veil, fog, smoke. */
+  readonly air = new Container();
+  /** What falls or flies (rain, snow, dust, leaves, ash): masked under the roofs. */
+  readonly fall = new Container();
+  /** Above everything: lightning flash and bolt (light comes in through the windows). */
+  readonly top = new Container();
 
   private env: SceneEnv;
 
@@ -262,7 +267,14 @@ class WeatherScene {
 
   destroy(): void {
     this._clear();
-    this.container.destroy({ children: true });
+    for (const c of [this.air, this.fall, this.top]) c.destroy({ children: true });
+  }
+
+  /** Fade of the whole weather (0..1). */
+  set alpha(a: number) {
+    this.air.alpha = a;
+    this.fall.alpha = a;
+    this.top.alpha = a;
   }
 
   private _tex(key: string, make: () => Texture): Texture {
@@ -286,7 +298,9 @@ class WeatherScene {
   // ── Build ─────────────────────────────────────────────────────────────────
 
   private _clear(): void {
-    for (const child of this.container.removeChildren()) child.destroy({ children: true });
+    for (const c of [this.air, this.fall, this.top]) {
+      for (const child of c.removeChildren()) child.destroy({ children: true });
+    }
     this.sets = [];
     this.sheets = [];
     this.ripples = [];
@@ -302,7 +316,7 @@ class WeatherScene {
 
     const dim = DIM[this.currentType];
     if (dim) {
-      this.container.addChild(new Graphics()
+      this.air.addChild(new Graphics()
         .rect(0, 0, this.W, this.H)
         .fill({ color: dim.color, alpha: dim.maxAlpha * this.currentIntensity }));
     }
@@ -328,8 +342,8 @@ class WeatherScene {
         const soft = this._tex('noise-fog', () => noiseTexture(256, 0.36, 0.82));
         const fine = this._tex('noise-fine', () => noiseTexture(256, 0.42, 0.86));
         const drift = 0.25 + 0.35 * I;
-        this._sheet(soft, 0xdfe7ec, 0.2 + 0.3 * I, dx * drift * 0.6, dy * drift * 0.6, 0, { x: 3.2, y: 3.2 }, 0.12, true);
-        this._sheet(fine, 0xe9eff2, 0.1 + 0.2 * I, -dy * drift * 0.4 + dx * drift, dx * drift * 0.4 + dy * drift, 0, { x: 1.7, y: 1.7 }, 0.18, true);
+        this._sheet(soft, 0xdfe7ec, 0.2 + 0.3 * I, dx * drift * 0.6, dy * drift * 0.6, 0, { x: 3.2, y: 3.2 }, 0.12, true, true);
+        this._sheet(fine, 0xe9eff2, 0.1 + 0.2 * I, -dy * drift * 0.4 + dx * drift, dx * drift * 0.4 + dy * drift, 0, { x: 1.7, y: 1.7 }, 0.18, true, true);
         break;
       }
       case 'wind': {
@@ -428,7 +442,7 @@ class WeatherScene {
           ctx.closePath();
           ctx.fill();
         }));
-        this._sheet(this._tex('noise-soft', () => noiseTexture(256, 0.3, 0.78)), 0x3b3632, 0.12 + 0.2 * I, dx * 0.3, dy * 0.3, 0, { x: 2.8, y: 2.8 }, 0.15, true);
+        this._sheet(this._tex('noise-soft', () => noiseTexture(256, 0.3, 0.78)), 0x3b3632, 0.12 + 0.2 * I, dx * 0.3, dy * 0.3, 0, { x: 2.8, y: 2.8 }, 0.15, true, true);
         this._set(flake, Math.round(70 + 170 * I), 0.4, true, false, (z) => {
           const s = 0.4 + 1.2 * z;
           const sc = 0.6 + 1.6 * z;
@@ -486,7 +500,7 @@ class WeatherScene {
     }
     // Static properties are uploaded on update() only.
     pc.update();
-    this.container.addChild(pc);
+    this.fall.addChild(pc);
     this.sets.push({ pc, movers, gusty, flickers });
     return pc;
   }
@@ -529,14 +543,14 @@ class WeatherScene {
     }
     pc.update();
     this.rippleContainer = pc;
-    this.container.addChild(pc);
+    this.fall.addChild(pc);
   }
 
   /**
    * A tiling sheet bigger than the screen's diagonal, turned along the wind (unless `still`),
    * scrolled in its own frame: rain curtains, dust bands, whiteout, fog banks.
    */
-  private _sheet(tex: Texture, tint: number, alpha: number, sx: number, sy: number, gustAlpha: number, scale: { x: number; y: number }, breathe = 0, still = false): void {
+  private _sheet(tex: Texture, tint: number, alpha: number, sx: number, sy: number, gustAlpha: number, scale: { x: number; y: number }, breathe = 0, still = false, inAir = false): void {
     const d = Math.ceil(Math.hypot(this.W, this.H)) + 64;
     const sprite = new TilingSprite({ texture: tex, width: d, height: d });
     sprite.anchor.set(0.5);
@@ -546,7 +560,7 @@ class WeatherScene {
     sprite.alpha = alpha;
     sprite.tileScale.set(scale.x, scale.y);
     sprite.tilePosition.set(Math.random() * 256, Math.random() * 256);
-    this.container.addChild(sprite);
+    (inAir ? this.air : this.fall).addChild(sprite);
     this.sheets.push({ sprite, sx, sy, baseAlpha: alpha, gustAlpha, breathe });
   }
 
@@ -556,11 +570,11 @@ class WeatherScene {
     this.flashOverlay = new Graphics().rect(0, 0, this.W, this.H).fill({ color: 0x9fb4d8 });
     this.flashOverlay.blendMode = 'add';
     this.flashOverlay.alpha = 0;
-    this.container.addChild(this.flashOverlay);
+    this.top.addChild(this.flashOverlay);
     this.boltGraphics = new Graphics();
     this.boltGraphics.blendMode = 'add';
     this.boltGraphics.alpha = 0;
-    this.container.addChild(this.boltGraphics);
+    this.top.addChild(this.boltGraphics);
     this.lightningTimer = 0;
     this.lightningInterval = 6000 + Math.random() * 14000;
   }
@@ -752,6 +766,10 @@ export class WeatherLayer {
   readonly container: Container;
 
   private app: Application;
+  private airRoot = new Container();
+  /** Masked by the roofs (inverse mask): nothing falls under a roof. */
+  private fallRoot = new Container();
+  private topRoot = new Container();
   private scenes: { scene: WeatherScene; p: number; target: 0 | 1 }[] = [];
   private type: WeatherType = 'none';
   private intensity = 0.5;
@@ -768,8 +786,17 @@ export class WeatherLayer {
     this.app = app;
     this.container = new Container();
     this.container.label = 'WeatherLayer';
+    this.container.addChild(this.airRoot, this.fallRoot, this.topRoot);
     // Screen-space: child of stage, above viewport
     app.stage.addChild(this.container);
+  }
+
+  /**
+   * Roofs: `mask` = their polygons drawn in map space (a Graphics inside the viewport, so it
+   * follows pan and zoom); rain, snow, dust, leaves and ash are cut out under them. null = none.
+   */
+  setRoofMask(mask: Container | null): void {
+    this.fallRoot.setMask({ mask, inverse: !!mask });
   }
 
   setWeather(type: WeatherType, intensity: number, windAngle?: number | null): void {
@@ -817,8 +844,10 @@ export class WeatherLayer {
         thunder: (delay) => this.onThunder?.(delay),
       };
       const scene = new WeatherScene(env, this.type, this.intensity, this.windAngle);
-      scene.container.alpha = fade ? 0 : 1;
-      this.container.addChild(scene.container);
+      scene.alpha = fade ? 0 : 1;
+      this.airRoot.addChild(scene.air);
+      this.fallRoot.addChild(scene.fall);
+      this.topRoot.addChild(scene.top);
       this.scenes.push({ scene, p: fade ? 0 : 1, target: 1 });
     }
     this._startTick();
@@ -836,7 +865,7 @@ export class WeatherLayer {
       for (const s of [...this.scenes]) {
         if (s.p !== s.target) {
           s.p = s.target ? Math.min(1, s.p + dt / FADE_MS) : Math.max(0, s.p - dt / FADE_MS);
-          s.scene.container.alpha = s.p * s.p * (3 - 2 * s.p);
+          s.scene.alpha = s.p * s.p * (3 - 2 * s.p);
         }
         if (s.target === 0 && s.p <= 0) {
           s.scene.destroy();

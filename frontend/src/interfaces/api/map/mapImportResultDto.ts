@@ -3,6 +3,7 @@ export interface MapImportResultDto {
   mapsImported: number;
   stagesImported: number;
   wallsImported: number;
+  roofsImported?: number;
   lightsImported: number;
   mediaFilesImported: number;
   warnings: string[];

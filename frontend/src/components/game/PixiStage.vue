@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onBeforeUnmount, watch, watchEffect, nextTick, computed } from 'vue';
 import type { Application } from 'pixi.js';
-import { Container } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import type { ShallowRef } from 'vue';
 import { Viewport } from 'pixi-viewport';
 import { usePixiApp } from 'src/composables/usePixiApp';
@@ -80,6 +80,8 @@ const props = defineProps<{
   weatherType?: string;
   weatherIntensity?: number;
   weatherWindAngle?: number | null | undefined;
+  /** Covered areas (map pixels): no rain, snow, dust or leaves under them. */
+  roofs?: { points: { x: number; y: number }[] }[];
   // Grid
   showGrid?: boolean;
   // Speaking
@@ -423,6 +425,12 @@ onMounted(async () => {
   wth.onThunder = (delayMs) => emit('thunder', delayMs);
   weatherLayer.value = wth;
   wth.setWeather((props.weatherType ?? 'none') as WeatherType, props.weatherIntensity ?? 0.5, props.weatherWindAngle);
+  // Roofs: their polygons in map space (inside the viewport, so the mask follows pan and zoom),
+  // used as the inverse mask of what falls.
+  roofMask = new Graphics();
+  roofMask.label = 'RoofMask';
+  vp.addChild(roofMask);
+  syncRoofs();
 
   await loadBackground(bg);
   syncTokens();
@@ -690,6 +698,17 @@ watch(
 );
 
 // Grid show/hide toggle handled reactively by gridOverlayStyle computed
+
+// Roofs → mask of the falling weather
+let roofMask: Graphics | null = null;
+function syncRoofs(): void {
+  if (!roofMask) return;
+  roofMask.clear();
+  const polys = (props.roofs ?? []).filter((r) => r.points.length >= 3);
+  for (const r of polys) roofMask.poly(r.points.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+  weatherLayer.value?.setRoofMask(polys.length ? roofMask : null);
+}
+watch(() => props.roofs, syncRoofs, { deep: true });
 
 // Weather
 watch(

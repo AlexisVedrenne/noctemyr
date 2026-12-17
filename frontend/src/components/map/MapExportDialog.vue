@@ -77,6 +77,7 @@
             <div><q-icon name="mdi-map-outline" size="16px" /> {{ $t('map.exportDialog.resultMaps', importResult.mapsImported) }}</div>
             <div><q-icon name="mdi-layers-outline" size="16px" /> {{ $t('map.exportDialog.resultStages', importResult.stagesImported) }}</div>
             <div><q-icon name="mdi-wall" size="16px" /> {{ $t('map.exportDialog.resultWalls', importResult.wallsImported) }}</div>
+            <div v-if="importResult.roofsImported"><q-icon name="mdi-home-roof" size="16px" /> {{ $t('map.exportDialog.resultRoofs', importResult.roofsImported) }}</div>
             <div><q-icon name="mdi-lightbulb-outline" size="16px" /> {{ $t('map.exportDialog.resultLights', importResult.lightsImported) }}</div>
             <div><q-icon name="mdi-image-outline" size="16px" /> {{ $t('map.exportDialog.resultMedia', importResult.mediaFilesImported) }}</div>
             <div v-for="w in importResult.warnings" :key="w" class="me-warning">

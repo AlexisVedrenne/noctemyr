@@ -20,6 +20,7 @@ import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
+import type { RoofDto } from 'src/interfaces/api/map/roofDto';
 import type { LightSourceDto } from 'src/interfaces/api/map/lightSourceDto';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import type { StageSnapshotPayload } from 'src/interfaces/api/map/stageSnapshotPayload';
@@ -93,6 +94,10 @@ type Handlers = {
   onWallCreated?: (stageId: string, wall: WallDto, originClientId: string) => void;
   onWallUpdated?: (stageId: string, wall: WallDto, originClientId: string) => void;
   onWallDeleted?: (stageId: string, wallId: string, originClientId: string) => void;
+  // Roof events
+  onRoofCreated?: (stageId: string, roof: RoofDto, originClientId: string) => void;
+  onRoofUpdated?: (stageId: string, roof: RoofDto, originClientId: string) => void;
+  onRoofDeleted?: (stageId: string, roofId: string, originClientId: string) => void;
   // LightSource events
   onLightCreated?: (stageId: string, light: LightSourceDto, originClientId: string) => void;
   onLightUpdated?: (stageId: string, light: LightSourceDto, originClientId: string) => void;
@@ -518,6 +523,15 @@ class RealtimeClient {
         this.emit('onWallDeleted', stageId, wallId, originClientId);
       },
     );
+    this.connection.on('RoofCreated', (stageId: string, roof: RoofDto, originClientId: string) => {
+      this.emit('onRoofCreated', stageId, roof, originClientId);
+    });
+    this.connection.on('RoofUpdated', (stageId: string, roof: RoofDto, originClientId: string) => {
+      this.emit('onRoofUpdated', stageId, roof, originClientId);
+    });
+    this.connection.on('RoofDeleted', (stageId: string, roofId: string, originClientId: string) => {
+      this.emit('onRoofDeleted', stageId, roofId, originClientId);
+    });
 
     this.connection.on(
       'LightCreated',
