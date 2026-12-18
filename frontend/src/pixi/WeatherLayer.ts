@@ -228,9 +228,9 @@ interface SceneEnv {
  * lightning with glow and return strokes. Drawn from textures made once by the layer.
  */
 class WeatherScene {
-  /** What stays under a roof: dim veil (except fog's), ash smoke. */
+  /** What stays under a roof: dim veil (except fog's). */
   readonly air = new Container();
-  /** What falls, flies or drifts (rain, snow, dust, leaves, ash, fog): masked under the roofs. */
+  /** What falls, flies or drifts (rain, snow, dust, leaves, ash and its smoke, fog): masked under the roofs. */
   readonly fall = new Container();
   /** Above everything: lightning flash and bolt (light comes in through the windows). */
   readonly top = new Container();
@@ -443,7 +443,7 @@ class WeatherScene {
           ctx.closePath();
           ctx.fill();
         }));
-        this._sheet(this._tex('noise-soft', () => noiseTexture(256, 0.3, 0.78)), 0x3b3632, 0.12 + 0.2 * I, dx * 0.3, dy * 0.3, 0, { x: 2.8, y: 2.8 }, 0.15, true, true);
+        this._sheet(this._tex('noise-soft', () => noiseTexture(256, 0.3, 0.78)), 0x3b3632, 0.12 + 0.2 * I, dx * 0.3, dy * 0.3, 0, { x: 2.8, y: 2.8 }, 0.15, true);
         this._set(flake, Math.round(70 + 170 * I), 0.4, true, false, (z) => {
           const s = 0.4 + 1.2 * z;
           const sc = 0.6 + 1.6 * z;
@@ -639,7 +639,8 @@ class WeatherScene {
     for (let i = 1; i < n; i++) strokes.push(strokes[i - 1]! + rand(60, 140));
     this.strike = { t: 0, strokes, peak: rand(0.35, 0.55), bolt: true };
     this._drawBolt();
-    const delay = 400 + Math.random() * 2600;
+    // A close storm: the clap follows the flash almost at once (a long gap read as a lag).
+    const delay = 100 + Math.random() * 400;
     const thunder = this.env.thunder;
     setTimeout(() => thunder(delay), delay);
   }
