@@ -566,20 +566,23 @@ check('Game systems: public list sorted, with flags',
   Array.isArray(pub) && pub.length > 0 && pub.every((g) => typeof g.isVisible === 'boolean' && typeof g.isDeprecated === 'boolean')
   && pub.every((g, i) => i === 0 || pub[i - 1].sortOrder <= g.sortOrder));
 check('Game systems: simple-jdr has an implementation', pub.some((g) => g.key === 'simple-jdr' && g.hasImplementation === true));
+check('Game systems: one per system in the code, named by it (no stored docs)',
+  ['simple-jdr', 'vestigia', 'les-cendres'].every((k) => pub.some((g) => g.key === k))
+  && pub.find((g) => g.key === 'vestigia')?.label === 'Vestigia'
+  && pub.every((g) => !('rulesContent' in g) && !('iconUrl' in g) && !('description' in g)), JSON.stringify(pub));
 check('Game systems: admin list refused to non-SuperAdmin (403)',
   (await st('GET', '/gamesystems/admin', player.token)) === 403 && (await st('GET', '/gamesystems/admin', gm.token)) === 403);
 const all = await must('GET', '/gamesystems/admin', admin.token);
 check('Game systems: admin list contains the public ones', pub.every((g) => all.some((a) => a.id === g.id)));
 const gs = pub[0];
-const gsBody = (over) => ({ description: gs.description, rulesContent: gs.rulesContent, iconUrl: gs.iconUrl, configJson: gs.configJson,
-  isVisible: gs.isVisible, isDeprecated: gs.isDeprecated, sortOrder: gs.sortOrder, ...over });
+const gsBody = (over) => ({ isVisible: gs.isVisible, isDeprecated: gs.isDeprecated, ...over });
 check('Game systems: update refused to non-SuperAdmin (403)', (await st('PUT', `/gamesystems/${gs.id}`, gm.token, gsBody({}))) === 403);
 const gsMissing = await http('PUT', `/gamesystems/${missingId}`, admin.token, gsBody({}));
 check('Game systems: update unknown (404)', gsMissing.status === 404 && typeof gsMissing.data?.message === 'string', JSON.stringify(gsMissing));
-const hidden = await http('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ isVisible: false, description: `sv-${run}` }));
+const hidden = await http('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ isVisible: false }));
 check('Game systems: update returns the new values',
-  hidden.status === 200 && hidden.data.isVisible === false && hidden.data.description === `sv-${run}` && hidden.data.key === gs.key
-  && hidden.data.hasImplementation === gs.hasImplementation, JSON.stringify(hidden.data));
+  hidden.status === 200 && hidden.data.isVisible === false && hidden.data.key === gs.key && hidden.data.label === gs.label
+  && hidden.data.sortOrder === gs.sortOrder && hidden.data.hasImplementation === gs.hasImplementation, JSON.stringify(hidden.data));
 // Campaigns already using it must still find it: the public list keeps it, flagged.
 check('Game systems: hidden one stays in the public list, flagged',
   (await must('GET', '/gamesystems', player.token)).some((g) => g.id === gs.id && g.isVisible === false));
@@ -606,7 +609,6 @@ check('Game systems: same system on update still accepted (200)',
     && (await must('GET', `/campaign/${oc.id}`, gm.token)).gameSystemKey === other, other);
   await must('DELETE', `/campaign/${oc.id}`, gm.token);
 }
-check('Game systems: icon must be an http(s) address (400)', (await st('PUT', `/gamesystems/${gs.id}`, admin.token, gsBody({ iconUrl: 'javascript:alert(1)' }))) === 400);
 const ids = all.map((g) => g.id);
 const gsOrder = await http('PUT', '/gamesystems/order', admin.token, { ids: [...ids].reverse() });
 check('Game systems: reorder', gsOrder.status === 200 && gsOrder.data.map((g) => g.id).join() === [...ids].reverse().join(), JSON.stringify(gsOrder.data?.map?.((g) => g.key)));

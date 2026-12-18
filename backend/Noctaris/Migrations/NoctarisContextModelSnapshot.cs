@@ -972,17 +972,8 @@ namespace Noctaris.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("ConfigJson")
-                        .HasColumnType("jsonb");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("text");
-
-                    b.Property<string>("IconUrl")
-                        .HasColumnType("text");
 
                     b.Property<bool>("IsDeprecated")
                         .HasColumnType("boolean");
@@ -992,13 +983,6 @@ namespace Noctaris.Migrations
 
                     b.Property<string>("Key")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Label")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("RulesContent")
                         .HasColumnType("text");
 
                     b.Property<int>("SortOrder")
@@ -1019,11 +1003,9 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("a0000001-0000-0000-0000-000000000001"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Système généraliste minimaliste. 4 stats (Force, Agilité, Esprit, Social), pool de 12 points, PV, Mana, Défense.",
                             IsDeprecated = false,
                             IsVisible = true,
                             Key = "simple-jdr",
-                            Label = "Simple JDR",
                             SortOrder = 0,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
@@ -1031,11 +1013,9 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("a0000001-0000-0000-0000-000000000002"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Système narratif libre. 6 attributs (Force, Agilité, Intelligence, Instinct, Présence, Vitalité), pool d10, affinité tag.",
                             IsDeprecated = false,
                             IsVisible = true,
                             Key = "vestigia",
-                            Label = "Vestigia",
                             SortOrder = 1,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
@@ -1043,11 +1023,9 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("a0000001-0000-0000-0000-000000000003"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Post-apocalypse survie. 5 stats (modificateurs −1 à +3), résolution 2d6+mod. Ressources, Fatigue, Radiation et mutations permanentes.",
                             IsDeprecated = false,
                             IsVisible = true,
                             Key = "les-cendres",
-                            Label = "Les Cendres",
                             SortOrder = 2,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
@@ -1815,7 +1793,6 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111111"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Accès total : gestion des utilisateurs, invitations, tous les univers.",
                             IsEnable = true,
                             Name = "SuperAdmin",
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
@@ -1824,7 +1801,6 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("22222222-2222-2222-2222-222222222222"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Peut créer et gérer ses propres univers, campagnes et personnages.",
                             IsEnable = true,
                             Name = "Admin",
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
@@ -1833,7 +1809,6 @@ namespace Noctaris.Migrations
                         {
                             Id = new Guid("33333333-3333-3333-3333-333333333333"),
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Peut rejoindre des campagnes et consulter le lore public.",
                             IsEnable = true,
                             Name = "Player",
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)

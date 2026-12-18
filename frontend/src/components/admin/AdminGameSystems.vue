@@ -20,12 +20,13 @@
         :class="{ 'sys-row--off': !offered(sys) }"
       >
         <div class="sys-icon" aria-hidden="true">
-          <img v-if="sys.iconUrl" :src="sys.iconUrl" alt="" />
+          <img v-if="meta.logo(sys.key)" :src="meta.logo(sys.key)!" alt="" />
           <q-icon v-else name="mdi-dice-d20-outline" size="22px" />
         </div>
         <div class="sys-who">
           <h3 class="sys-label">{{ sys.label }}</h3>
           <div class="sys-key">{{ sys.key }}</div>
+          <p v-if="meta.summary(sys.key)" class="sys-summary">{{ meta.summary(sys.key) }}</p>
         </div>
 
         <p class="sys-status" :class="`sys-status--${status(sys)}`">
@@ -72,10 +73,10 @@
           </q-btn>
           <q-btn
             flat no-caps
-            icon="mdi-pencil-outline"
-            :label="t('common.tooltipEdit')"
-            :aria-label="t('admin.gameSystems.editAria', { name: sys.label })"
-            @click="openEdit(sys)"
+            icon="mdi-book-open-page-variant-outline"
+            :label="t('admin.gameSystems.docs')"
+            :aria-label="t('admin.gameSystems.docsAria', { name: sys.label })"
+            @click="openDocs(sys)"
           />
         </div>
       </li>
@@ -84,20 +85,24 @@
     <div v-else class="seuil-list-empty">
       <p>{{ t('admin.gameSystems.empty') }}</p>
     </div>
+    <GameSystemInfoDialog v-model="docsOpen" :system="docsSystem" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import GameSystemDialog from 'src/components/admin/GameSystemDialog.vue';
+import GameSystemInfoDialog from 'src/components/campaign/GameSystemInfoDialog.vue';
+import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 
-/** Game systems offered to new campaigns (admin page, "Game systems" tab). */
+/**
+ * Game systems offered to new campaigns (admin page, "Game systems" tab): offered / deprecated and
+ * order. Name, logo, summary and rules ship with each system's code (read-only here).
+ */
 defineProps<{ state: 'loading' | 'ok' | 'error'; errorMessage?: string }>();
 defineEmits<{ reload: [] }>();
 
@@ -109,8 +114,8 @@ const STATUS_ICON: Record<Status, string> = {
   noCode: 'mdi-code-tags',
 };
 
-const $q = useQuasar();
 const { t } = useI18n();
+const meta = useSystemMeta();
 const store = GameSystemStore();
 const updating = ref<string | null>(null);
 const reordering = ref(false);
@@ -130,13 +135,8 @@ async function patchField(sys: GameSystemDto, field: 'isVisible' | 'isDeprecated
   updating.value = sys.id;
   try {
     await store.update(sys.id, {
-      description: sys.description,
-      rulesContent: sys.rulesContent,
-      iconUrl: sys.iconUrl,
-      configJson: sys.configJson,
       isVisible: field === 'isVisible' ? value : sys.isVisible,
       isDeprecated: field === 'isDeprecated' ? value : sys.isDeprecated,
-      sortOrder: sys.sortOrder,
     });
   } catch (error: unknown) {
     // The toggle shows the store value, which did not change: it springs back by itself.
@@ -164,8 +164,11 @@ async function move(index: number, delta: -1 | 1) {
   }
 }
 
-function openEdit(sys: GameSystemDto) {
-  $q.dialog({ component: GameSystemDialog, componentProps: { system: sys } });
+const docsOpen = ref(false);
+const docsSystem = ref<GameSystemDto | null>(null);
+function openDocs(sys: GameSystemDto) {
+  docsSystem.value = sys;
+  docsOpen.value = true;
 }
 </script>
 
@@ -187,6 +190,7 @@ function openEdit(sys: GameSystemDto) {
 .sys-who { grid-area: who; min-width: 0; }
 .sys-label { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; line-height: 1.15; color: var(--ink); }
 .sys-key { margin-top: 2px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
+.sys-summary { margin: 6px 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-muted); }
 .sys-status {
   grid-area: status; margin: 0; display: flex; align-items: flex-start; gap: 6px;
   font-size: 0.8125rem; line-height: 1.45; color: var(--ink-muted);

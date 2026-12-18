@@ -1,13 +1,9 @@
 namespace Noctaris.DTOs.GameSystem
 {
+    /// <summary>PUT /gamesystems/{id}: offered or not, deprecated. The order has its own route.</summary>
     public class UpdateGameSystemDefinitionDto
     {
-        public string? Description { get; set; }
-        public string? RulesContent { get; set; }
-        public string? IconUrl { get; set; }
-        public string? ConfigJson { get; set; }
         public bool IsVisible { get; set; }
         public bool IsDeprecated { get; set; }
-        public int SortOrder { get; set; }
     }
 }

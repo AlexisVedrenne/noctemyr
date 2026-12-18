@@ -2,7 +2,7 @@ using Noctaris.DTOs.GameSystem;
 
 namespace Noctaris.Services.GameSystemDefinitions
 {
-    /// <summary>Game system metadata editable from the admin page (rules, icon, visibility, order).</summary>
+    /// <summary>Game systems offered on this instance (visibility, deprecation, order; admin page).</summary>
     public interface IGameSystemDefinitionService
     {
         /// <summary>
@@ -14,7 +14,7 @@ namespace Noctaris.Services.GameSystemDefinitions
         /// <summary>All systems, hidden and deprecated included (SuperAdmin).</summary>
         Task<List<GameSystemDefinitionDto>> GetAllAsync();
 
-        /// <summary>Updates the metadata; 404 if the system does not exist.</summary>
+        /// <summary>Offered / deprecated; 404 if the system does not exist.</summary>
         Task<GameSystemDefinitionDto> UpdateAsync(Guid id, UpdateGameSystemDefinitionDto dto);
 
         /// <summary>Rewrites the order from the full list of ids (400 if one is missing or unknown).</summary>
@@ -22,5 +22,11 @@ namespace Noctaris.Services.GameSystemDefinitions
 
         /// <summary>400 unless the key names a system offered for new campaigns (visible, not deprecated, with code).</summary>
         Task EnsureOfferableAsync(string key);
+
+        /// <summary>
+        /// Startup: a definition for each system that has code and none yet (offered, after the others),
+        /// so adding a system needs no migration.
+        /// </summary>
+        Task EnsureDefinitionsAsync();
     }
 }

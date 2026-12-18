@@ -6,8 +6,8 @@ namespace Noctaris.GameSystems
     public interface IGameSystem
     {
         string Key { get; }
+        /// <summary>Name (the front's game-systems/&lt;key&gt; carries the summary, logo and rules).</summary>
         string Label { get; }
-        string? Description { get; }
 
         /// <summary>
         /// Recalcule les dérivés (pvMax, defense, manaMax...) à partir des stats.

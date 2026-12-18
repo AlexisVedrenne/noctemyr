@@ -35,24 +35,12 @@ namespace Noctaris.Services.GameSystemDefinitions
             var def = await _repository.FetchByIdAsync(id)
                 ?? throw new AppException("Système de jeu introuvable.", 404);
 
-            var iconUrl = string.IsNullOrWhiteSpace(dto.IconUrl) ? null : dto.IconUrl.Trim();
-            if (iconUrl != null && (iconUrl.Length > 500
-                || !Uri.TryCreate(iconUrl, UriKind.Absolute, out var uri)
-                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)))
-                throw new AppException("L'icône doit être une adresse http(s) de 500 caractères au plus.", 400);
             // Offering a system that has no code would create campaigns nobody can play.
             if (dto.IsVisible && !dto.IsDeprecated && !_registry.Has(def.Key))
                 throw new AppException("Ce système n'a pas encore de code : il ne peut pas être proposé.", 400);
-            if (dto.SortOrder < 0)
-                throw new AppException("Ordre invalide.", 400);
 
-            def.Description = dto.Description;
-            def.RulesContent = dto.RulesContent;
-            def.IconUrl = iconUrl;
-            def.ConfigJson = dto.ConfigJson;
             def.IsVisible = dto.IsVisible;
             def.IsDeprecated = dto.IsDeprecated;
-            def.SortOrder = dto.SortOrder;
             def.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(def);
@@ -76,15 +64,24 @@ namespace Noctaris.Services.GameSystemDefinitions
                 throw new AppException("Ce système de jeu n'est pas proposé pour une nouvelle campagne.", 400);
         }
 
+        public async Task EnsureDefinitionsAsync()
+        {
+            var existing = await _repository.FetchAllAsync(includeHidden: true);
+            var known = existing.Select(d => d.Key).ToHashSet();
+            var next = existing.Count == 0 ? 0 : existing.Max(d => d.SortOrder) + 1;
+            var missing = _registry.All
+                .Where(s => !known.Contains(s.Key))
+                .OrderBy(s => s.Key, StringComparer.Ordinal)
+                .Select(s => new GameSystemDefinition { Id = Guid.NewGuid(), Key = s.Key, IsVisible = true, SortOrder = next++ })
+                .ToList();
+            if (missing.Count > 0) await _repository.AddRangeAsync(missing);
+        }
+
         private GameSystemDefinitionDto ToDto(GameSystemDefinition g) => new()
         {
             Id = g.Id,
             Key = g.Key,
-            Label = g.Label,
-            Description = g.Description,
-            RulesContent = g.RulesContent,
-            IconUrl = g.IconUrl,
-            ConfigJson = g.ConfigJson,
+            Label = _registry.Has(g.Key) ? _registry.Get(g.Key).Label : g.Key,
             IsVisible = g.IsVisible,
             IsDeprecated = g.IsDeprecated,
             SortOrder = g.SortOrder,

@@ -1,7 +1,17 @@
 import type { Component } from 'vue'
 import type { IGameSystemAdapter } from './IGameSystemAdapter'
 import type { SheetTheme } from './sheetTheme'
+import type { SupportedLocale } from 'src/i18n'
 
+/** Text given in every language of the app. */
+export type Localized<T = string> = Record<SupportedLocale, T>
+
+/**
+ * A game system as the front knows it. Everything shown about it ships with its folder
+ * (game-systems/<key>/): logo.svg, rules.fr.md / rules.en.md, short summary and genres
+ * here. The server only says whether it is offered (GameSystemDefinition: visible,
+ * deprecated, order). See game-systems-architecture.md.
+ */
 export interface GameSystemFrontend {
   key: string
   label: string
@@ -9,6 +19,14 @@ export interface GameSystemFrontend {
   adapter: IGameSystemAdapter
   /** Own look of the sheet (accent, surfaces, fonts); absent = "Le Seuil" night and gold. See sheetTheme.ts. */
   theme?: SheetTheme
+  /** Square emblem (URL of the system's logo.svg). */
+  logo: string
+  /** One or two sentences: what the system is about (picker cards, admin). */
+  summary: Localized
+  /** Short genre / feel labels (picker filters later). */
+  genres: Localized<string[]>
+  /** Full rules as Markdown, loaded on demand (its own chunk). */
+  loadRules: (locale: SupportedLocale) => Promise<string>
 }
 
 class GameSystemFrontendRegistry {
@@ -24,6 +42,10 @@ class GameSystemFrontendRegistry {
 
   get(key: string): GameSystemFrontend | undefined {
     return this.map.get(key)
+  }
+
+  all(): GameSystemFrontend[] {
+    return [...this.map.values()]
   }
 
   getLabel(key: string): string {

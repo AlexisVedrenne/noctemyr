@@ -35,9 +35,6 @@ public class GameSystemController : ControllerBase
         return Ok(await _gameSystems.GetAllAsync());
     }
 
-    /// <summary>
-    /// Mise à jour des métadonnées d'un système (admin seulement).
-    /// </summary>
     /// <summary>Nouvel ordre d'affichage : la liste complète des ids, dans l'ordre voulu.</summary>
     [HttpPut("order")]
     [Authorize(Roles = "SuperAdmin")]
@@ -46,6 +43,7 @@ public class GameSystemController : ControllerBase
         return Ok(await _gameSystems.ReorderAsync(dto.Ids));
     }
 
+    /// <summary>Proposé ou non, obsolète ou non (admin seulement). Le reste vient du code du système.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateGameSystemDefinitionDto dto)

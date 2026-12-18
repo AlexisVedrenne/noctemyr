@@ -7,7 +7,6 @@ namespace Noctaris.GameSystems
     {
         public string Key => "les-cendres";
         public string Label => "Les Cendres";
-        public string? Description => "Post-apocalypse survie. 5 stats (modificateurs), résolution 2d6+mod (10+ succès / 7-9 coût / 6- complication). Ressources, Fatigue, Radiation et mutations permanentes.";
 
         private static readonly JsonSerializerOptions _readOpts  = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonSerializerOptions _writeOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

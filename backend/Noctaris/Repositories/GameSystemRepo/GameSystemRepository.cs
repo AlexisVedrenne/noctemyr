@@ -35,6 +35,12 @@ namespace Noctaris.Repositories.GameSystemRepo
         public Task<GameSystemDefinition?> FetchByKeyAsync(string key) =>
             _context.GameSystemDefinitions.FirstOrDefaultAsync(g => g.Key == key);
 
+        public async Task AddRangeAsync(IEnumerable<GameSystemDefinition> definitions)
+        {
+            _context.GameSystemDefinitions.AddRange(definitions);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task UpdateOrderAsync(IReadOnlyList<Guid> orderedIds)
         {
             var defs = await _context.GameSystemDefinitions.ToListAsync();

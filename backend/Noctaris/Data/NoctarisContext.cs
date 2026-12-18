@@ -428,10 +428,6 @@ namespace Noctaris.Data
                 .HasIndex(g => g.Key)
                 .IsUnique();
 
-            modelBuilder.Entity<GameSystemDefinition>()
-                .Property(g => g.ConfigJson)
-                .HasColumnType("jsonb");
-
             modelBuilder.Entity<CampaignInvitation>()
                 .HasOne(i => i.Campaign)
                 .WithMany()
@@ -455,11 +451,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("a0000001-0000-0000-0000-000000000001"),
                     Key = "simple-jdr",
-                    Label = "Simple JDR",
-                    Description = "Système généraliste minimaliste. 4 stats (Force, Agilité, Esprit, Social), pool de 12 points, PV, Mana, Défense.",
-                    RulesContent = null,
-                    IconUrl = null,
-                    ConfigJson = null,
                     IsVisible = true,
                     IsDeprecated = false,
                     SortOrder = 0,
@@ -470,11 +461,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("a0000001-0000-0000-0000-000000000002"),
                     Key = "vestigia",
-                    Label = "Vestigia",
-                    Description = "Système narratif libre. 6 attributs (Force, Agilité, Intelligence, Instinct, Présence, Vitalité), pool d10, affinité tag.",
-                    RulesContent = null,
-                    IconUrl = null,
-                    ConfigJson = null,
                     IsVisible = true,
                     IsDeprecated = false,
                     SortOrder = 1,
@@ -485,11 +471,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("a0000001-0000-0000-0000-000000000003"),
                     Key = "les-cendres",
-                    Label = "Les Cendres",
-                    Description = "Post-apocalypse survie. 5 stats (modificateurs −1 à +3), résolution 2d6+mod. Ressources, Fatigue, Radiation et mutations permanentes.",
-                    RulesContent = null,
-                    IconUrl = null,
-                    ConfigJson = null,
                     IsVisible = true,
                     IsDeprecated = false,
                     SortOrder = 2,
@@ -518,7 +499,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
                     Name = "SuperAdmin",
-                    Description = "Accès total : gestion des utilisateurs, invitations, tous les univers.",
                     CreatedAt = utcDate,
                     UpdatedAt = utcDate,
                     IsEnable = true,
@@ -527,7 +507,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
                     Name = "Admin",
-                    Description = "Peut créer et gérer ses propres univers, campagnes et personnages.",
                     CreatedAt = utcDate,
                     UpdatedAt = utcDate,
                     IsEnable = true,
@@ -536,7 +515,6 @@ namespace Noctaris.Data
                 {
                     Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
                     Name = "Player",
-                    Description = "Peut rejoindre des campagnes et consulter le lore public.",
                     CreatedAt = utcDate,
                     UpdatedAt = utcDate,
                     IsEnable = true,

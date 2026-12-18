@@ -7,7 +7,6 @@ namespace Noctaris.GameSystems
     {
         public string Key => "simple-jdr";
         public string Label => "Simple JDR";
-        public string? Description => "Système générique ultra-léger. 4 stats, 1d20, parfait pour les one-shots.";
 
         private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonSerializerOptions _jsonWriteOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

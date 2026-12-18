@@ -35,6 +35,15 @@ test('super-admin: tabs with counts, accounts searched, old links open their tab
   await admin.goto('/#/admin/game-systems');
   await expect(admin.getByRole('tab', { name: /Systèmes de jeu/ })).toHaveAttribute('aria-selected', 'true');
   await expect(admin.getByRole('heading', { level: 3, name: 'Simple JDR' })).toBeVisible();
+
+  // Each system ships its docs with its code: logo, summary and rules in the window.
+  await admin.getByRole('button', { name: 'Documentation de Vestigia' }).click();
+  const docs = admin.getByRole('dialog', { name: 'Vestigia' });
+  await expect(docs.locator('.system-info-logo')).toBeVisible();
+  await expect(docs.getByRole('heading', { level: 2, name: '5. Paliers de difficulté' })).toBeVisible();
+  await expect(docs.locator('.system-info-rules table').first()).toBeVisible();
+  await admin.keyboard.press('Escape');
+  await expect(docs).toHaveCount(0);
 });
 
 test('super-admin: an invitation created shows as pending, then revoked', async ({ admin }) => {

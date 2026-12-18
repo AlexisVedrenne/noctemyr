@@ -7,7 +7,6 @@ namespace Noctaris.GameSystems
     {
         public string Key => "vestigia";
         public string Label => "Vestigia";
-        public string? Description => "Système narratif libre. 6 attributs, pool d10, 50% succès par dé. Affinité = tag narratif, pas de classe fixe.";
 
         private static readonly JsonSerializerOptions _readOpts  = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonSerializerOptions _writeOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

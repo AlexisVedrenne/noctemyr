@@ -90,8 +90,8 @@
           >
             <template #prepend>
               <img
-                v-if="selectedSystem?.iconUrl"
-                :src="selectedSystem.iconUrl"
+                v-if="meta.logo(selectedSystem?.key)"
+                :src="meta.logo(selectedSystem?.key)!"
                 class="system-option-icon"
                 alt=""
               />
@@ -101,8 +101,8 @@
               <q-item v-bind="scope.itemProps" class="system-option-item">
                 <q-item-section avatar>
                   <img
-                    v-if="scope.opt.iconUrl"
-                    :src="scope.opt.iconUrl"
+                    v-if="scope.opt.logo"
+                    :src="scope.opt.logo"
                     class="system-option-icon"
                     alt=""
                   />
@@ -182,6 +182,7 @@ import GameSystemInfoDialog from 'src/components/campaign/GameSystemInfoDialog.v
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
+import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import AmbiancePicker from 'src/components/ambiance/AmbiancePicker.vue';
@@ -206,6 +207,7 @@ const titleId = `campaign-form-${Math.random().toString(36).slice(2, 8)}`;
 const route = useRoute();
 const campaignStore = CampaignStore();
 const gameSystemStore = GameSystemStore();
+const meta = useSystemMeta();
 const loading = ref(false);
 const isEdit = computed(() => props.mode === 'edit' || !!props.campaign?.id);
 const mediaUploaderRef = ref<MediaUploaderInstance | null>(null);
@@ -222,9 +224,8 @@ const gameSystemOptions = computed(() =>
   gameSystemStore.visibleSystems.map(s => ({
     value: s.key,
     label: s.label,
-    iconUrl: s.iconUrl,
-    description: s.description,
-    rulesContent: s.rulesContent,
+    logo: meta.logo(s.key),
+    description: meta.summary(s.key),
   }))
 );
 

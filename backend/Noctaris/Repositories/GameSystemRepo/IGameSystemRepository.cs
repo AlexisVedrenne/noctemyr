@@ -11,5 +11,7 @@ namespace Noctaris.Repositories.GameSystemRepo
         Task<GameSystemDefinition?> FetchByKeyAsync(string key);
         /// <summary>Sets SortOrder = position in <paramref name="orderedIds"/> (all ids expected).</summary>
         Task UpdateOrderAsync(IReadOnlyList<Guid> orderedIds);
+        /// <summary>Adds the definitions (one SaveChanges).</summary>
+        Task AddRangeAsync(IEnumerable<GameSystemDefinition> definitions);
     }
 }

@@ -8,8 +8,8 @@
       <div class="section-block-body">
         <div class="system-display">
           <img
-            v-if="currentSystem?.iconUrl"
-            :src="currentSystem.iconUrl"
+            v-if="meta.logo(systemKey)"
+            :src="meta.logo(systemKey)!"
             class="system-icon-img"
             alt=""
           />
@@ -34,8 +34,8 @@
         </div>
 
         <!-- Description courte -->
-        <div v-if="currentSystem?.description" class="system-description">
-          {{ currentSystem.description }}
+        <div v-if="meta.summary(systemKey)" class="system-description">
+          {{ meta.summary(systemKey) }}
         </div>
 
         <GameSystemInfoDialog v-model="systemInfoOpen" :system="currentSystem" />
@@ -50,11 +50,13 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import GameSystemInfoDialog from '../GameSystemInfoDialog.vue';
+import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 
 /** Game system of the campaign (read only) and its rules. */
 const { t: $t } = useI18n();
 const campaignStore = CampaignStore();
 const gameSystemStore = GameSystemStore();
+const meta = useSystemMeta();
 
 const systemKey = computed(() => campaignStore.currentCampaign?.gameSystemKey ?? '');
 const currentSystemLabel = computed(() => gameSystemStore.getLabel(systemKey.value));

@@ -313,6 +313,8 @@ using (var scope = app.Services.CreateScope())
     // Character types from before per-account types: handed to their owners once.
     await scope.ServiceProvider.GetRequiredService<Noctaris.Repositories.CharacterTypeRepo.ICharacterTypeRepository>()
         .GiveOwnerlessTypesToOwnersAsync();
+    // A definition for each game system that has code (a new system needs no migration).
+    await scope.ServiceProvider.GetRequiredService<IGameSystemDefinitionService>().EnsureDefinitionsAsync();
     // Fresh instance: draw (or read) the first-run token now, so it is in the startup logs.
     await scope.ServiceProvider.GetRequiredService<IAuthService>().BootstrapNeeded();
 }
