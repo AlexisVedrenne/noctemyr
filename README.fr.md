@@ -81,20 +81,22 @@ Sous Windows, `.\scripts\start-local.ps1 -Build` fait la même chose (et crée `
 | Application | http://localhost:3000 |
 | API | http://localhost:8080/api |
 
-Créer le premier compte administrateur (possible seulement tant qu'aucun compte n'existe) :
+### Premier lancement
+
+Tant que l'instance n'a aucun compte, l'application affiche la page **« Premier lancement »**, où l'on crée le compte administrateur. Elle demande un **jeton de premier lancement**, pour que personne d'autre ne puisse s'approprier une instance neuve :
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/bootstrap \
-  -H "Content-Type: application/json" \
-  -d '{"token":"bootstrap","pseudo":"Admin","password":"ChangeMe1!","firstName":"Admin","lastName":"Admin"}'
+docker compose -f docker-compose.yml -f docker-compose.local.yml logs api | grep "setup?token"
+# No account yet. Create the administrator at http://localhost:3000/#/setup?token=...
 ```
 
-À faire juste après le premier démarrage : tant qu'aucun compte n'existe, toute personne qui atteint l'API peut le créer.
+Ouvrir ce lien (le jeton est déjà rempli). Le jeton est aléatoire, tiré à chaque démarrage tant qu'aucun compte n'existe, et ne sert qu'une fois. Pour le choisir soi-même (scripts) : `BOOTSTRAP_TOKEN` dans le fichier d'environnement.
+
 L'inscription se fait sur invitation : l'administrateur invite les autres depuis la page Administration.
 
 ### Production
 
-Copier `.env.example` en `.env`, le remplir, puis lancer `scripts/deploy-prod.sh` sur un serveur Linux. Traefik sert l'application en HTTPS (certificats Let's Encrypt). Les migrations de la base s'appliquent au démarrage.
+Copier `.env.example` en `.env`, le remplir, puis lancer `scripts/deploy-prod.sh --bootstrap` sur un serveur Linux (il affiche le lien du premier lancement). Traefik sert l'application en HTTPS (certificats Let's Encrypt). Les migrations de la base s'appliquent au démarrage.
 
 HTTPS est obligatoire en production : les navigateurs n'autorisent le micro (qui parle) que sur une origine sécurisée.
 
@@ -108,6 +110,7 @@ Guide complet : [documents/docker/deploiement-docker.md](documents/docker/deploi
 | `ACME_EMAIL` | Email des avis Let's Encrypt |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base de données |
 | `JWT_KEY` | Secret long et aléatoire, ex. `openssl rand -base64 64` |
+| `BOOTSTRAP_TOKEN` | Jeton de premier lancement facultatif ; vide = aléatoire, écrit dans les journaux de l'API |
 | `SMTP_*` | Serveur mail des invitations et réinitialisations de mot de passe |
 
 ### Mise à jour

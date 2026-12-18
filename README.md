@@ -81,20 +81,22 @@ On Windows, `.\scripts\start-local.ps1 -Build` does the same (and creates `.env.
 | App | http://localhost:3000 |
 | API | http://localhost:8080/api |
 
-Create the first administrator account (only works while no account exists):
+### First run
+
+While the instance has no account, the app shows the **First run** page, where you create the administrator account. It asks for a **first-run token**, so that nobody else can claim a fresh instance:
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/bootstrap \
-  -H "Content-Type: application/json" \
-  -d '{"token":"bootstrap","pseudo":"Admin","password":"ChangeMe1!","firstName":"Admin","lastName":"Admin"}'
+docker compose -f docker-compose.yml -f docker-compose.local.yml logs api | grep "setup?token"
+# No account yet. Create the administrator at http://localhost:3000/#/setup?token=...
 ```
 
-Do this right after the first start: until an account exists, anyone who can reach the API can create it.
+Open that link (the token is filled in for you). The token is random, drawn at each start while no account exists, and only works once. To choose it yourself (scripts), set `BOOTSTRAP_TOKEN` in the env file.
+
 Registration is by invitation: the administrator invites the other users from the Administration page.
 
 ### Production
 
-Copy `.env.example` to `.env`, fill it in, then run `scripts/deploy-prod.sh` on a Linux server. Traefik serves the app over HTTPS with Let's Encrypt certificates. Database migrations are applied automatically on startup.
+Copy `.env.example` to `.env`, fill it in, then run `scripts/deploy-prod.sh --bootstrap` on a Linux server (it prints the first-run link). Traefik serves the app over HTTPS with Let's Encrypt certificates. Database migrations are applied automatically on startup.
 
 HTTPS is required in production: browsers only allow the microphone (voice activity) on secure origins.
 
@@ -108,6 +110,7 @@ Full guide (French for now): [documents/docker/deploiement-docker.md](documents/
 | `ACME_EMAIL` | Email for Let's Encrypt notices |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
 | `JWT_KEY` | Long random secret, e.g. `openssl rand -base64 64` |
+| `BOOTSTRAP_TOKEN` | Optional first-run token; empty = random, written to the API logs |
 | `SMTP_*` | Mail server for invitations and password resets |
 
 ### Updating

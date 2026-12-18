@@ -27,6 +27,6 @@ Out of scope: vulnerabilities of a specific self-hosted instance caused by its o
 
 - Use long random values for `JWT_KEY` and `POSTGRES_PASSWORD`; never reuse the examples.
 - Serve Noctaris over HTTPS only (Traefik configuration provided).
-- Create the first administrator account right after the first start (the `bootstrap` call only works while no account exists).
+- Create the administrator account on the First run page right after the first start. It needs the first-run token from the API logs (or `BOOTSTRAP_TOKEN`); if you set `BOOTSTRAP_TOKEN`, use a long random value.
 - Keep the database and Redis off the public network.
 - Update regularly.

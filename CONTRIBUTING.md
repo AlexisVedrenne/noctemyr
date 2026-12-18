@@ -43,7 +43,7 @@ dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port
 dotnet run
 ```
 
-Migrations are applied on startup. Create the first account with the `bootstrap` call described in the [README](README.md#quick-start-docker).
+Migrations are applied on startup. On an empty database the backend logs a first-run link (`…/setup?token=…`): open it to create the administrator account. To use a fixed token instead: `dotnet user-secrets set Bootstrap:Token "<value>"`.
 
 ### Frontend
 
@@ -60,7 +60,7 @@ Quasar only reads `API_BASE_URL` when it is declared in `frontend/.env`.
 
 ## Tests
 
-The integration suites need a backend on an **empty** database (they create their own accounts). Never point them at real data. The header of `tests/integration/access-control.mjs` gives the exact setup; CI (`.github/workflows/ci.yml`) runs them in this order:
+The integration suites need a backend on an **empty** database (they create their own accounts), started with `Bootstrap__Token=bootstrap` (the first-run token they send). Never point them at real data. The header of `tests/integration/access-control.mjs` gives the exact setup; CI (`.github/workflows/ci.yml`) runs them in this order:
 
 ```bash
 node tests/integration/access-control.mjs
