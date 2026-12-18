@@ -1,5 +1,5 @@
+using Noctaris.Mappers;
 using System.Text.RegularExpressions;
-using AutoMapper;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -17,7 +17,6 @@ namespace Noctaris.Services.CampaignService
 {
     public class CampaignService : ICampaignService
     {
-        private readonly IMapper _mapper;
         private readonly ICampaignRepository _campaignRepository;
         private readonly IWorldRepository _worldRepository;
         private readonly IUserRepository _userRepository;
@@ -26,12 +25,11 @@ namespace Noctaris.Services.CampaignService
         private readonly IGameSystemDefinitionService _gameSystems;
         private readonly ICharacterSharingService _sharing;
 
-        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IMapper mapper, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems,
+        public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems,
             ICharacterSharingService sharing)
         {
             _sharing = sharing;
             _gameSystems = gameSystems;
-            _mapper = mapper;
             _campaignRepository = campaignRepository;
             _worldRepository = worldRepository;
             _userRepository = userRepository;
@@ -72,7 +70,7 @@ namespace Noctaris.Services.CampaignService
 
             var campaign = await _campaignRepository.FetchCampaignByIdAsync(id)
                 ?? throw new AppException("Campagne introuvable.", 404);
-            return _mapper.Map<CampaignDto>(campaign);
+            return campaign.ToCampaignDto();
         }
 
         public async Task<Guid> CreateCampaign(CampaignDto campaignDto, Guid userId)
@@ -102,8 +100,8 @@ namespace Noctaris.Services.CampaignService
             var sharedCampaign = await _campaignRepository.FetchAllSharedByIdUserAsync(id);
             return new
             {
-                owned = _mapper.Map<ICollection<CampaignDto>>(campaigns),
-                shared = _mapper.Map<ICollection<CampaignDto>>(sharedCampaign)
+                owned = campaigns.ToCampaignDtos(),
+                shared = sharedCampaign.ToCampaignDtos()
             };
         }
 

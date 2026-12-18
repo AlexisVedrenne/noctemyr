@@ -16,10 +16,10 @@
         public bool IsEnabled { get; set; } = true;
 
         // --- Relations ---
-        public ICollection<Role> Roles { get; set; } 
-        public ICollection<World> Worlds { get; set; }
-        public ICollection<Campaign> Campaigns { get; set; }
-        public ICollection<Character> Characters { get; set; }
+        public ICollection<Role> Roles { get; set; } = new List<Role>();
+        public ICollection<World> Worlds { get; set; } = new List<World>();
+        public ICollection<Campaign> Campaigns { get; set; } = new List<Campaign>();
+        public ICollection<Character> Characters { get; set; } = new List<Character>();
         public MediaFile? Picture { get; set; }
 
         // --- Dates ---

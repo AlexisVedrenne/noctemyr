@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Encounter;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
@@ -21,7 +21,6 @@ namespace Noctaris.Services.Encounter
         private const int MaxNameLength = 100;
 
         private readonly IEncounterRepository _repo;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly ICampaignAccessService _access;
         private readonly IMapRepository _maps;
@@ -30,14 +29,13 @@ namespace Noctaris.Services.Encounter
         private readonly IInventoryService _inventory;
         private readonly ICharacterViewResolver _views;
 
-        public EncounterService(IEncounterRepository repo, IMapper mapper, IRealtimeNotifier realtime,
+        public EncounterService(IEncounterRepository repo, IRealtimeNotifier realtime,
             ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens,
             IInventoryService inventory, ICharacterViewResolver views)
         {
             _views = views;
             _inventory = inventory;
             _repo = repo;
-            _mapper = mapper;
             _realtime = realtime;
             _access = access;
             _maps = maps;
@@ -81,7 +79,7 @@ namespace Noctaris.Services.Encounter
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
             var templates = await _repo.FetchByCampaignIdAsync(campaignId);
-            return _mapper.Map<IEnumerable<EncounterTemplateDto>>(templates);
+            return templates.ToEncounterTemplateDtos();
         }
 
         public async Task<EncounterTemplateDto> CreateAsync(Guid campaignId, Guid requestingUserId, CreateEncounterTemplateDto dto)
@@ -110,7 +108,7 @@ namespace Noctaris.Services.Encounter
             var reloaded = await _repo.FetchByIdAsync(created.Id)
                 ?? throw new AppException("Erreur lors de la création du template.", 500);
 
-            return _mapper.Map<EncounterTemplateDto>(reloaded);
+            return reloaded.ToEncounterTemplateDto();
         }
 
         public async Task<EncounterTemplateDto> UpdateAsync(Guid campaignId, Guid templateId, Guid requestingUserId, CreateEncounterTemplateDto dto)
@@ -133,7 +131,7 @@ namespace Noctaris.Services.Encounter
             var reloaded = await _repo.FetchByIdAsync(updated.Id)
                 ?? throw new AppException("Erreur lors de la mise à jour.", 500);
 
-            return _mapper.Map<EncounterTemplateDto>(reloaded);
+            return reloaded.ToEncounterTemplateDto();
         }
 
         public async Task DeleteAsync(Guid campaignId, Guid templateId, Guid requestingUserId)
@@ -209,7 +207,7 @@ namespace Noctaris.Services.Encounter
             foreach (var group in loaded.GroupBy(t => t.Character.Id))
                 await _inventory.CopyTemplateToTokensAsync(versions[group.Key], group.Select(t => t.Id));
 
-            var spawnedTokens = _mapper.Map<List<TokenDto>>(loaded);
+            var spawnedTokens = loaded.ToTokenDtos();
             await _views.ApplyToTokensAsync(spawnedTokens, campaignId);
             foreach (var tokenDto in spawnedTokens)
                 await _realtime.BroadcastTokenCreated(dto.StageId.ToString(), tokenDto, clientId);

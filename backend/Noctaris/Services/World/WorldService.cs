@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -12,16 +12,13 @@ namespace Noctaris.Services.WorldService
 {
     public class WorldService : IWorldService
     {
-        private readonly IMapper _mapper;
         private readonly IWorldRepository _worldRepository;
         private readonly IUserRepository _userRepository;
         private readonly ILoreRepository _loreRepository;
         private readonly ITimelineRepository _timelineRepository;
 
-        public WorldService(IWorldRepository worldRepository, IUserRepository userRepository, IMapper mapper,
-            ILoreRepository loreRepository, ITimelineRepository timelineRepository)
+        public WorldService(IWorldRepository worldRepository, IUserRepository userRepository, ILoreRepository loreRepository, ITimelineRepository timelineRepository)
         {
-            _mapper = mapper;
             _worldRepository = worldRepository;
             _userRepository = userRepository;
             _loreRepository = loreRepository;
@@ -34,7 +31,7 @@ namespace Noctaris.Services.WorldService
                 throw new AppException("Accès refusé.", 403);
 
             var world = await _worldRepository.FetchWorldByIdAsync(id);
-            WorldDto worldDto = _mapper.Map<WorldDto>(world);
+            WorldDto worldDto = world.ToWorldDto();
             if (worldDto != null)
             {
                 return worldDto;
@@ -71,8 +68,8 @@ namespace Noctaris.Services.WorldService
         {
             var worlds = await _worldRepository.FetchAllByIdUserAsync(id);
             var sharedWorld = await _worldRepository.FetchAllSharedByIdUserAsync(id);
-            var owned = _mapper.Map<ICollection<WorldDto>>(worlds);
-            var shared = _mapper.Map<ICollection<WorldDto>>(sharedWorld);
+            var owned = worlds.ToWorldDtos();
+            var shared = sharedWorld.ToWorldDtos();
             // The home page shows how much each world holds, as its reader sees it:
             // everything for its owner, public entries (and their own drafts) for the others.
             await FillCountsAsync(owned, null);
@@ -102,7 +99,7 @@ namespace Noctaris.Services.WorldService
                 ?? throw new AppException("Univers introuvable.", 404);
             if (existing.Owner.Id != userId)
                 throw new AppException("Vous ne pouvez pas modifier un univers qui ne vous appartient pas.", 403);
-            var world = _mapper.Map<Noctaris.Entities.World>(worldDto);
+            var world = new Noctaris.Entities.World { Id = worldDto.Id, Name = worldDto.Name, Description = worldDto.Description };
             await _worldRepository.UpdateWorldAsync(world);
         }
         public async Task DeleteWorld(Guid id,Guid userId)
@@ -130,7 +127,7 @@ namespace Noctaris.Services.WorldService
                 throw new AppException("Accès refusé.", 403);
 
             var users = await _worldRepository.FetchWorldPlayerAsync(idWorld);
-            return _mapper.Map<ICollection<OwnerDto>>(users);
+            return users.ToOwnerDtos();
         }
     }
 }

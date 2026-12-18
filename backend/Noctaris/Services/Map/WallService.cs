@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -23,13 +23,11 @@ namespace Noctaris.Services.MapService
 
     public class WallService : IWallService
     {
-        private readonly IMapper _mapper;
         private readonly IMapRepository _mapRepository;
         private readonly IRealtimeNotifier _realtime;
 
-        public WallService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime)
+        public WallService(IMapRepository mapRepository, IRealtimeNotifier realtime)
         {
-            _mapper = mapper;
             _mapRepository = mapRepository;
             _realtime = realtime;
         }
@@ -37,7 +35,7 @@ namespace Noctaris.Services.MapService
         public async Task<ICollection<WallDto>> GetWalls(Guid stageId)
         {
             var walls = await _mapRepository.FetchWallsByStageAsync(stageId);
-            return _mapper.Map<ICollection<WallDto>>(walls);
+            return walls.ToWallDtos();
         }
 
         public async Task<WallDto> CreateWall(Guid stageId, WallDto dto, string? originClientId)
@@ -62,7 +60,7 @@ namespace Noctaris.Services.MapService
             };
 
             var created = await _mapRepository.CreateWallAsync(wall);
-            var result = _mapper.Map<WallDto>(created);
+            var result = created.ToWallDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastWallCreated(stageId.ToString(), result, originClientId);
@@ -86,7 +84,7 @@ namespace Noctaris.Services.MapService
             wall.UpdatedAt = DateTime.UtcNow;
 
             await _mapRepository.UpdateWallAsync(wall);
-            var result = _mapper.Map<WallDto>(wall);
+            var result = wall.ToWallDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastWallUpdated(wall.MapStageId.ToString(), result, originClientId);
@@ -106,7 +104,7 @@ namespace Noctaris.Services.MapService
             wall.IsDoorOpen = isOpen;
             wall.UpdatedAt = DateTime.UtcNow;
             await _mapRepository.UpdateWallAsync(wall);
-            var result = _mapper.Map<WallDto>(wall);
+            var result = wall.ToWallDto();
             if (originClientId != null)
                 await _realtime.BroadcastWallUpdated(wall.MapStageId.ToString(), result, originClientId);
             return result;

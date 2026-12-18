@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.MapPin;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -11,14 +11,12 @@ namespace Noctaris.Services.MapPinService
     public class MapPinService : IMapPinService
     {
         private readonly IMapPinRepository _repo;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly ICampaignAccessService _access;
 
-        public MapPinService(IMapPinRepository repo, IMapper mapper, IRealtimeNotifier realtime, ICampaignAccessService access)
+        public MapPinService(IMapPinRepository repo, IRealtimeNotifier realtime, ICampaignAccessService access)
         {
             _repo = repo;
-            _mapper = mapper;
             _realtime = realtime;
             _access = access;
         }
@@ -26,7 +24,7 @@ namespace Noctaris.Services.MapPinService
         public async Task<ICollection<MapPinDto>> FetchAllByStage(Guid stageId, Guid userId)
         {
             var (_, isGm) = await _access.EnsureStageMemberAsync(stageId, userId);
-            var pins = _mapper.Map<ICollection<MapPinDto>>(await _repo.FetchAllByStageAsync(stageId));
+            var pins = (await _repo.FetchAllByStageAsync(stageId)).ToMapPinDtos();
             return isGm ? pins : pins.Where(RealtimeNotifier.IsPinSentToPlayers).ToList();
         }
 
@@ -55,7 +53,7 @@ namespace Noctaris.Services.MapPinService
             };
 
             var created = await _repo.CreateAsync(pin);
-            var payload = _mapper.Map<MapPinDto>(created);
+            var payload = created.ToMapPinDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastMapPinCreated(pin.MapStageId.ToString(), payload, originClientId);
@@ -85,7 +83,7 @@ namespace Noctaris.Services.MapPinService
             pin.UpdatedAt = DateTime.UtcNow;
 
             await _repo.UpdateAsync(pin);
-            var payload = _mapper.Map<MapPinDto>(pin);
+            var payload = pin.ToMapPinDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastMapPinUpdated(pin.MapStageId.ToString(), payload, originClientId);
@@ -117,7 +115,7 @@ namespace Noctaris.Services.MapPinService
             await _repo.UpdateAsync(pin);
 
             if (originClientId != null)
-                await _realtime.BroadcastMapPinVisibilityChanged(pin.MapStageId.ToString(), _mapper.Map<MapPinDto>(pin), originClientId);
+                await _realtime.BroadcastMapPinVisibilityChanged(pin.MapStageId.ToString(), pin.ToMapPinDto(), originClientId);
         }
 
         public async Task LogTrigger(Guid id, Guid userId)

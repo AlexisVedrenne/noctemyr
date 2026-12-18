@@ -16,7 +16,7 @@
 
         public static IEnumerable<CharacterType> DefaultsFor(User owner) =>
             DefaultNames.Select(name => new CharacterType { Id = Guid.NewGuid(), Name = name, Owner = owner });
-        public ICollection<Character> Characters { get; set; }
+        public ICollection<Character> Characters { get; set; } = new List<Character>();
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

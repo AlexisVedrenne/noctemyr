@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Inventory;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -27,11 +27,10 @@ namespace Noctaris.Services.InventoryService
         private readonly ICharacterRepository _characters;
         private readonly ICharacterViewResolver _views;
         private readonly ICampaignAccessService _access;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
 
         public InventoryService(IInventoryRepository repo, IMapPinRepository pinRepo, ITokenRepository tokenRepo, ICharacterRepository characters,
-            ICharacterViewResolver views, ICampaignAccessService access, IMapper mapper, IRealtimeNotifier realtime)
+            ICharacterViewResolver views, ICampaignAccessService access, IRealtimeNotifier realtime)
         {
             _repo = repo;
             _pinRepo = pinRepo;
@@ -39,7 +38,6 @@ namespace Noctaris.Services.InventoryService
             _characters = characters;
             _views = views;
             _access = access;
-            _mapper = mapper;
             _realtime = realtime;
         }
 
@@ -119,7 +117,7 @@ namespace Noctaris.Services.InventoryService
         {
             var scope = await ResolveScopeAsync(characterId, tokenId, campaignId);
             var items = await _repo.GetByScopeAsync(characterId, scope.TokenId, scope.LinkId);
-            return _mapper.Map<ICollection<InventoryItemDto>>(items);
+            return items.ToInventoryItemDtos();
         }
 
         public async Task<InventoryItemDto> AddItemAsync(Guid characterId, Guid? tokenId, Guid? campaignId, Guid requesterId, CreateInventoryItemDto dto, string? clientId)
@@ -140,7 +138,7 @@ namespace Noctaris.Services.InventoryService
             };
 
             var created = await _repo.CreateAsync(item);
-            var result = _mapper.Map<InventoryItemDto>(created);
+            var result = created.ToInventoryItemDto();
 
             if (clientId != null)
                 foreach (var campaign in await CampaignsOfAsync(created))
@@ -166,7 +164,7 @@ namespace Noctaris.Services.InventoryService
             item.ImageMediaFileId = dto.ImageMediaFileId;
 
             await _repo.UpdateAsync(item);
-            var result = _mapper.Map<InventoryItemDto>(item);
+            var result = item.ToInventoryItemDto();
 
             if (clientId != null)
                 foreach (var campaign in campaigns)
@@ -254,7 +252,7 @@ namespace Noctaris.Services.InventoryService
                 await _repo.UpdateAsync(item);
             }
 
-            var result = _mapper.Map<InventoryItemDto>(target);
+            var result = target.ToInventoryItemDto();
             if (clientId != null)
             {
                 foreach (var campaign in sourceCampaigns.Select(c => c.ToString()))
@@ -262,7 +260,7 @@ namespace Noctaris.Services.InventoryService
                     if (sourceRemoved)
                         await _realtime.BroadcastInventoryItemRemoved(campaign, characterId.ToString(), itemId.ToString(), clientId);
                     else
-                        await _realtime.BroadcastInventoryItemUpdated(campaign, characterId.ToString(), _mapper.Map<InventoryItemDto>(item), clientId);
+                        await _realtime.BroadcastInventoryItemUpdated(campaign, characterId.ToString(), item.ToInventoryItemDto(), clientId);
                 }
 
                 foreach (var campaign in (await CampaignsOfAsync(target)).Select(c => c.ToString()))
@@ -310,7 +308,7 @@ namespace Noctaris.Services.InventoryService
                 await _realtime.BroadcastMapPinDeleted(stageId, pinId.ToString(), clientId);
 
             var withChar = await _repo.GetByIdAsync(created.Id);
-            var result = _mapper.Map<InventoryItemDto>(withChar ?? created);
+            var result = (withChar ?? created).ToInventoryItemDto();
 
             if (clientId != null)
                 foreach (var campaign in await CampaignsOfAsync(withChar ?? created))

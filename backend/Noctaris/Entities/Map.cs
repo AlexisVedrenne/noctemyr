@@ -13,7 +13,7 @@ namespace Noctaris.Entities
         public bool SyncWeather { get; set; } = false;
         /// <summary>Day / night cycle (on/off, time, speed, vision) is the same on every level.</summary>
         public bool SyncDayNight { get; set; } = false;
-        public ICollection<MapStage> Stages { get; set; }
+        public ICollection<MapStage> Stages { get; set; } = new List<MapStage>();
         public Campaign Campaign { get; set; }
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

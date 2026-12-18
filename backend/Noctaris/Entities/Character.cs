@@ -15,8 +15,8 @@ namespace Noctaris.Entities
         public User? Owner { get; set; }
         public Campaign Campaign { get; set; } = null!;   // Origin campaign
         public ICollection<CampaignCharacter>? CampaignLinks { get; set; }   // Other campaigns it takes part in
-        public ICollection<Token>? Tokens { get; set; }
-        public ICollection<InventoryItem>? InventoryItems { get; set; }
+        public ICollection<Token>? Tokens { get; set; } = new List<Token>();
+        public ICollection<InventoryItem>? InventoryItems { get; set; } = new List<InventoryItem>();
 
         // Média
         public Guid? MediaFileId { get; set; }        // Image principale

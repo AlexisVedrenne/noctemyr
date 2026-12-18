@@ -7,10 +7,10 @@
         public string? Description { get; set; }
         public World World { get; set; }
         public Guid WorldId { get; set; }
-        public ICollection<CampaignUserRole>? CampaignUserRoles { get; set; }
-        public ICollection<Map>? Maps { get; set; }
-        public ICollection<Character>? Characters { get; set; }
-        public ICollection<ChatMessage>? Messages { get; set; }
+        public ICollection<CampaignUserRole>? CampaignUserRoles { get; set; } = new List<CampaignUserRole>();
+        public ICollection<Map>? Maps { get; set; } = new List<Map>();
+        public ICollection<Character>? Characters { get; set; } = new List<Character>();
+        public ICollection<ChatMessage>? Messages { get; set; } = new List<ChatMessage>();
         public MediaFile? Cover { get; set; }
         public Guid? CoverId { get; set; }
         public string Tags { get; set; } = string.Empty;

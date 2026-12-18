@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.Token;
 using Noctaris.Exceptions;
@@ -20,13 +20,12 @@ namespace Noctaris.Services.TokenService
         private readonly ICharacterRepository _characterRepository;
         private readonly IMapRepository _mapRepository;
         private readonly ICampaignRepository _campaignRepository;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly IInventoryService _inventoryService;
         private readonly ICharacterViewResolver _views;
         private readonly ICampaignAccessService _access;
 
-        public TokenService(ITokenRepository tokenRepository, IMapper mapper, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService,
+        public TokenService(ITokenRepository tokenRepository, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService,
             ICharacterViewResolver views, ICampaignAccessService access)
         {
             _views = views;
@@ -36,7 +35,6 @@ namespace Noctaris.Services.TokenService
             _characterRepository = characterRepository;
             _mapRepository = mapRepository;
             _campaignRepository = campaignRepository;
-            _mapper = mapper;
             _realtime = realtime;
         }
 
@@ -75,7 +73,7 @@ namespace Noctaris.Services.TokenService
             await _inventoryService.CopyTemplateToTokensAsync(version, [tokenCreated.Id]);
              if (originClientId != null)
              {
-                 TokenDto payload = _mapper.Map<TokenDto>(tokenCreated);
+                 TokenDto payload = tokenCreated.ToTokenDto();
                  await _views.ApplyToTokensAsync([payload], campaignId);
                  await _realtime.BroadcastTokenCreated(token.StageId.ToString(), payload, originClientId);
              }
@@ -116,7 +114,7 @@ namespace Noctaris.Services.TokenService
             await _tokenRepository.DeleteTokenAsync(token);
             if (originClientId != null)
             {
-                TokenDto payload = _mapper.Map<TokenDto>(token);
+                TokenDto payload = token.ToTokenDto();
                 await _realtime.BroadcastTokenDeleted(token.StageId.ToString(),id.ToString(), originClientId);
             }
         }
@@ -125,7 +123,7 @@ namespace Noctaris.Services.TokenService
             var stage = await _mapRepository.FetchMapStageAsync(stageId)
                 ?? throw new AppException("La carte est introuvable");
             var tokens = await _tokenRepository.FetchAllTokenInStageAsync(stageId);
-            var dtos = _mapper.Map<List<TokenDto>>(tokens);
+            var dtos = tokens.ToTokenDtos();
             await _views.ApplyToStageTokensAsync(dtos, stageId);
             return dtos;
         }
@@ -135,7 +133,7 @@ namespace Noctaris.Services.TokenService
             var character = await _characterRepository.FetchCharacterByIdAsync(characterId)
                 ?? throw new AppException("Le personnage est introuvable");
             var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(characterId, campaignId);
-            var dtos = _mapper.Map<List<TokenDto>>(tokens);
+            var dtos = tokens.ToTokenDtos();
             await _views.ApplyToTokensAsync(dtos, campaignId);
             return dtos;
         }

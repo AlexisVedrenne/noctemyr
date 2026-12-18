@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Playlist;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -11,14 +11,12 @@ namespace Noctaris.Services.Playlist
     {
         private readonly IPlaylistRepository _repo;
         private readonly IRealtimeNotifier _realtime;
-        private readonly IMapper _mapper;
         private readonly IPlaybackStateStore _playback;
 
-        public PlaylistService(IPlaylistRepository repo, IRealtimeNotifier realtime, IMapper mapper, IPlaybackStateStore playback)
+        public PlaylistService(IPlaylistRepository repo, IRealtimeNotifier realtime, IPlaybackStateStore playback)
         {
             _repo = repo;
             _realtime = realtime;
-            _mapper = mapper;
             _playback = playback;
         }
 
@@ -34,14 +32,14 @@ namespace Noctaris.Services.Playlist
         public async Task<ICollection<PlaylistDto>> FetchByCampaignAsync(Guid campaignId)
         {
             var playlists = await _repo.FetchByCampaignAsync(campaignId);
-            return _mapper.Map<ICollection<PlaylistDto>>(playlists);
+            return playlists.ToPlaylistDtos();
         }
 
         public async Task<PlaylistDto> CreateAsync(Guid campaignId, string name, string originClientId)
         {
             var playlist = new Entities.Playlist { CampaignId = campaignId, Name = name };
             var created = await _repo.CreateAsync(playlist);
-            return _mapper.Map<PlaylistDto>(created);
+            return created.ToPlaylistDto();
         }
 
         public async Task<PlaylistDto> RenameAsync(Guid playlistId, string name, string originClientId)
@@ -50,7 +48,7 @@ namespace Noctaris.Services.Playlist
                 ?? throw new AppException("Playlist introuvable.", 404);
             playlist.Name = name;
             var updated = await _repo.UpdateAsync(playlist);
-            return _mapper.Map<PlaylistDto>(updated);
+            return updated.ToPlaylistDto();
         }
 
         public async Task DeleteAsync(Guid playlistId, string originClientId)
@@ -80,7 +78,7 @@ namespace Noctaris.Services.Playlist
                 Order = nextOrder,
             };
             var created = await _repo.AddTrackAsync(track);
-            return _mapper.Map<PlaylistTrackDto>(created);
+            return created.ToPlaylistTrackDto();
         }
 
         public async Task<PlaylistTrackDto> UpdateTrackAsync(Guid trackId, PlaylistTrackDto dto, string originClientId)
@@ -92,7 +90,7 @@ namespace Noctaris.Services.Playlist
             track.MediaFileId = dto.MediaFileId;
             track.YoutubeUrl = dto.YoutubeUrl;
             var updated = await _repo.UpdateTrackAsync(track);
-            return _mapper.Map<PlaylistTrackDto>(updated);
+            return updated.ToPlaylistTrackDto();
         }
 
         public async Task DeleteTrackAsync(Guid trackId, string originClientId)
@@ -119,7 +117,7 @@ namespace Noctaris.Services.Playlist
         {
             var track = await _repo.FetchTrackByIdAsync(trackId)
                 ?? throw new AppException("Piste introuvable.", 404);
-            var dto = _mapper.Map<PlaylistTrackDto>(track);
+            var dto = track.ToPlaylistTrackDto();
             _playback.Set(campaignId, new PlaybackState(dto, loopTrack, loopPlaylist, DateTime.UtcNow));
             await _realtime.BroadcastPlaylistPlay(campaignId.ToString(), dto, loopTrack, loopPlaylist, originClientId);
         }

@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MapRepo;
@@ -12,15 +12,13 @@ namespace Noctaris.Services.MapService
 {
     public class MapService :IMapService
     {
-        private readonly IMapper _mapper;
         private readonly IMapRepository _mapRepository;
         private readonly ICampaignRepository _campaignRepository;
         private readonly IMediaService _mediaService;
         private readonly IRealtimeNotifier _realtime;
 
-        public MapService(IMapper mapper, IMapRepository repository, ICampaignRepository campaignRepository, IMediaService mediaService, IRealtimeNotifier realtime)
+        public MapService(IMapRepository repository, ICampaignRepository campaignRepository, IMediaService mediaService, IRealtimeNotifier realtime)
         {
-            _mapper = mapper;
             _mapRepository = repository;
             _campaignRepository = campaignRepository;
             _mediaService = mediaService;
@@ -79,7 +77,7 @@ namespace Noctaris.Services.MapService
                 .FirstOrDefault(s => !deletedStageIds.Contains(s.Id));
             await _campaignRepository.SetActiveStageAsync(campaignId, next?.Id);
             if (next == null) return;
-            var dto = _mapper.Map<MapStageDto>(next);
+            var dto = next.ToMapStageDto();
             dto.IsActive = true;
             await _realtime.BroadcastStageActivated(campaignId.ToString(), dto, originClientId);
         }
@@ -87,7 +85,7 @@ namespace Noctaris.Services.MapService
         public async Task<ICollection<MapDto>> FetchAllMapFromCampaign(Guid idCampaign)
         {
             var maps = await _mapRepository.FetchAllMapFromCampaignAsync(idCampaign);
-            var dtos = _mapper.Map<ICollection<MapDto>>(maps);
+            var dtos = maps.ToMapDtos();
             var campaign = await _campaignRepository.FetchCampaignByIdAsync(idCampaign);
             if (campaign?.ActiveStageId.HasValue == true)
             {
@@ -132,7 +130,7 @@ namespace Noctaris.Services.MapService
             var createdMap = await _mapRepository.CreateMapAsync(map);
              if(originClientId != null)
              {
-                 var dto = _mapper.Map<MapDto>(createdMap);
+                 var dto = createdMap.ToMapDto();
                  await _realtime.BroadcastMapCreated(createdMap.Campaign.Id.ToString(), dto, originClientId);
              }
              return createdMap.Id;
@@ -190,7 +188,7 @@ namespace Noctaris.Services.MapService
             var stageCreated = await _mapRepository.CreateMapStageAsync(stage);
             if(originClientId != null)
             {
-                var dto = _mapper.Map<MapStageDto>(stageCreated);
+                var dto = stageCreated.ToMapStageDto();
                 await _realtime.BroadcastStageCreated(stageCreated.Map.Campaign.Id.ToString(),stageCreated.Map.Id.ToString(), dto, originClientId);
             }
         }
@@ -236,7 +234,7 @@ namespace Noctaris.Services.MapService
             await _mapRepository.UpdateMapAsync(map);
             if (originClientId != null)
             {
-                var updatedMap = _mapper.Map<MapDto>(map);
+                var updatedMap = map.ToMapDto();
                 await _realtime.BroadcastMapUpdated(map.Campaign.Id.ToString(), updatedMap, originClientId);
             }
 
@@ -294,7 +292,7 @@ namespace Noctaris.Services.MapService
                 level.UpdatedAt = DateTime.UtcNow;
                 await _mapRepository.UpdateMapStageAsync(level);
                 await _realtime.BroadcastLevelSynced(map.Campaign.Id.ToString(), level.Id.ToString(),
-                    _mapper.Map<MapStageDto>(level), originClientId ?? string.Empty);
+                    level.ToMapStageDto(), originClientId ?? string.Empty);
             }
         }
 
@@ -377,7 +375,7 @@ namespace Noctaris.Services.MapService
 
             if (originClientId != null)
             {
-                var updatedStage = _mapper.Map<MapStageDto>(mapStage);
+                var updatedStage = mapStage.ToMapStageDto();
                 await _realtime.BroadcastStageUpdated(mapStage.Id.ToString(), updatedStage, originClientId);
             }
 
@@ -395,7 +393,7 @@ namespace Noctaris.Services.MapService
             var campaignId = stage.Map.Campaign.Id;
             await _campaignRepository.SetActiveStageAsync(campaignId, stageId);
 
-            var dto = _mapper.Map<MapStageDto>(stage);
+            var dto = stage.ToMapStageDto();
             dto.IsActive = true;
             await _realtime.BroadcastStageActivated(campaignId.ToString(), dto, originClientId);
             return dto;

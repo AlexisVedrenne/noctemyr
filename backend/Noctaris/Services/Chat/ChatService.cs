@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -15,18 +15,16 @@ namespace Noctaris.Services.ChatService
     public class ChatService : IChatService
     {
         private readonly IChatRepository _chatRepository;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
         private readonly IDiceService _dice;
         private readonly ICampaignRepository _campaignRepository;
         private readonly ICampaignAccessService _access;
         private readonly ICharacterRepository _characters;
 
-        public ChatService(IChatRepository chatRepository, IMapper mapper, IRealtimeNotifier realtime, IDiceService dice,
+        public ChatService(IChatRepository chatRepository, IRealtimeNotifier realtime, IDiceService dice,
             ICampaignRepository campaignRepository, ICampaignAccessService access, ICharacterRepository characters)
         {
             _chatRepository = chatRepository;
-            _mapper = mapper;
             _realtime = realtime;
             _dice = dice;
             _campaignRepository = campaignRepository;
@@ -48,7 +46,7 @@ namespace Noctaris.Services.ChatService
                 .Where(m => m.MessageType != ChatMessageTypes.CombatLogGm || isGm || m.UserId == userId)
                 .Where(m => m.TargetUserId == null || m.UserId == userId || m.TargetUserId == userId)
                 .ToList();
-            return _mapper.Map<ICollection<ChatMessageDto>>(filtered);
+            return filtered.ToChatMessageDtos();
         }
 
         public async Task PostCombatLogAsync(Guid campaignId, Guid userId, string userPseudo, string content, bool gmOnly, string? originClientId)
@@ -65,7 +63,7 @@ namespace Noctaris.Services.ChatService
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
             });
-            var dto = _mapper.Map<ChatMessageDto>(saved);
+            var dto = saved.ToChatMessageDto();
             if (!gmOnly)
                 await _realtime.BroadcastMessageCreated(campaignId.ToString(), dto, originClientId ?? string.Empty);
             else
@@ -138,7 +136,7 @@ namespace Noctaris.Services.ChatService
                         UpdatedAt = DateTime.UtcNow,
                     };
                     var savedSecret = await _chatRepository.CreateAsync(secretMsg);
-                    var secret = _mapper.Map<ChatMessageDto>(savedSecret);
+                    var secret = savedSecret.ToChatMessageDto();
                     await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
 
                     // Notice (type 3) for the other players: a secret roll was made, result hidden. Saved, so a
@@ -157,7 +155,7 @@ namespace Noctaris.Services.ChatService
                         CreatedAt = secretMsg.CreatedAt,
                         UpdatedAt = secretMsg.UpdatedAt,
                     });
-                    await _realtime.BroadcastSecretRollNotice(dto.CampaignId.ToString(), _mapper.Map<ChatMessageDto>(notice), originClientId ?? string.Empty);
+                    await _realtime.BroadcastSecretRollNotice(dto.CampaignId.ToString(), notice.ToChatMessageDto(), originClientId ?? string.Empty);
 
                     return secret;
                 }
@@ -218,7 +216,7 @@ namespace Noctaris.Services.ChatService
             }
 
             var created = await _chatRepository.CreateAsync(message);
-            var result = _mapper.Map<ChatMessageDto>(created);
+            var result = created.ToChatMessageDto();
 
             if (dto.TargetUserId.HasValue)
                 await _realtime.BroadcastPrivateMessage(userId.ToString(), dto.TargetUserId.Value.ToString(), dto.CampaignId.ToString(), result, originClientId ?? string.Empty);

@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.User;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
@@ -37,10 +37,9 @@ namespace Noctaris.Services.CharacterService
         private readonly IEncounterRepository _encounters;
         private readonly ICharacterViewResolver _views;
         private readonly IRealtimeNotifier _realtime;
-        private readonly IMapper _mapper;
 
         public CharacterSharingService(ICharacterRepository characters, ICampaignRepository campaigns, ICampaignAccessService access,
-            ITokenRepository tokens, IEncounterRepository encounters, ICharacterViewResolver views, IRealtimeNotifier realtime, IMapper mapper)
+            ITokenRepository tokens, IEncounterRepository encounters, ICharacterViewResolver views, IRealtimeNotifier realtime)
         {
             _characters = characters;
             _campaigns = campaigns;
@@ -49,7 +48,6 @@ namespace Noctaris.Services.CharacterService
             _encounters = encounters;
             _views = views;
             _realtime = realtime;
-            _mapper = mapper;
         }
 
         public async Task<List<AvailableCharacterDto>> FetchAvailableAsync(Guid campaignId, Guid userId)
@@ -84,10 +82,10 @@ namespace Noctaris.Services.CharacterService
                 {
                     Id = character.Id,
                     Name = character.Name,
-                    Type = _mapper.Map<CharacterTypeDto>(character.Type),
+                    Type = character.Type.ToCharacterTypeDto(),
                     MediaFileId = character.MediaFileId,
                     TokenMediaFileId = character.TokenMediaFileId,
-                    Owner = character.Owner == null ? null : _mapper.Map<OwnerDto>(character.Owner),
+                    Owner = character.Owner == null ? null : character.Owner.ToOwnerDto(),
                     Campaigns = of.Select(c => new CharacterCampaignDto { Id = c.Id, Name = c.Name, IsOrigin = c.IsOrigin }).ToList(),
                     GameSystemKey = character.Campaign.GameSystemKey,
                     SameGameSystem = character.Campaign.GameSystemKey == campaign.GameSystemKey,
@@ -154,7 +152,7 @@ namespace Noctaris.Services.CharacterService
             if (playersChanged)
                 await _realtime.BroadcastCampaignPlayersChanged(campaignId.ToString());
 
-            var result = _mapper.Map<CharacterDto>(character);
+            var result = character.ToCharacterDto();
             await _views.ApplyAsync([result], campaignId);
             await _realtime.BroadcastCharacterCreated(campaignId.ToString(), result, originClientId);
             // Its other campaigns: the list of campaigns changed (shared badge).
@@ -217,7 +215,7 @@ namespace Noctaris.Services.CharacterService
         {
             foreach (var id in campaignIds.Distinct())
             {
-                var dto = _mapper.Map<CharacterDto>(character);
+                var dto = character.ToCharacterDto();
                 await _views.ApplyAsync([dto], id);
                 await _realtime.BroadcastCharacterUpdated(id.ToString(), dto, originClientId);
             }

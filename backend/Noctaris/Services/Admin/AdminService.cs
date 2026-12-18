@@ -1,4 +1,3 @@
-using AutoMapper;
 using Noctaris.DTOs.Admin;
 using Noctaris.DTOs.Auth;
 using Noctaris.DTOs.User;
@@ -18,19 +17,17 @@ namespace Noctaris.Services.Admin
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly IInvitationRepository _invitationRepository;
-        private readonly IMapper _mapper;
         private readonly IAuthService _authService;
         private readonly IUserStatusCache _userStatus;
         private readonly IRealtimeNotifier _realtime;
 
-        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IMapper mapper, IAuthService authService, IUserStatusCache userStatus, IRealtimeNotifier realtime)
+        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IAuthService authService, IUserStatusCache userStatus, IRealtimeNotifier realtime)
         {
             _realtime = realtime;
             _userStatus = userStatus;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _invitationRepository = invitationRepository;
-            _mapper = mapper;
             _authService = authService;
         }
 

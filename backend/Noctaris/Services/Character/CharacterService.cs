@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.Services.Access;
 using Noctaris.DTOs.GameSystem;
 using Noctaris.DTOs.Media;
@@ -21,7 +21,6 @@ namespace Noctaris.Services.CharacterService
 {
     public class CharacterService : ICharacterService
     {
-        private readonly IMapper _mapper;
         private readonly ICharacterRepository _characterRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICampaignRepository _campaignRepository;
@@ -35,11 +34,10 @@ namespace Noctaris.Services.CharacterService
 
         private readonly ICharacterViewResolver _views;
 
-        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IMapper mapper, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, IInventoryService inventoryService, ICharacterViewResolver views)
+        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, IInventoryService inventoryService, ICharacterViewResolver views)
         {
             _views = views;
             _inventoryService = inventoryService;
-            _mapper = mapper;
             _characterRepository = characterRepository;
             _userRepository = userRepository;
             _campaignRepository = campaignRepository;
@@ -76,7 +74,7 @@ namespace Noctaris.Services.CharacterService
         {
             var character = await _characterRepository.FetchCharacterByIdAsync(id)
                 ?? throw new AppException("Personnage introuvable.", 404);
-            CharacterDto characterDto = _mapper.Map<CharacterDto>(character);
+            CharacterDto characterDto = character.ToCharacterDto();
             await _views.ApplyAsync([characterDto], campaignId ?? character.Campaign.Id);
             return characterDto;
         }
@@ -89,7 +87,7 @@ namespace Noctaris.Services.CharacterService
         {
             foreach (var campaignId in campaignIds.Distinct())
             {
-                var dto = _mapper.Map<CharacterDto>(character);
+                var dto = character.ToCharacterDto();
                 await _views.ApplyAsync([dto], campaignId);
                 await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
             }
@@ -147,7 +145,7 @@ namespace Noctaris.Services.CharacterService
 
             // --- Création ---
             Character characterCreated = await _characterRepository.CreateCharacterAsync(character);
-            CharacterDto chDto = _mapper.Map<CharacterDto>(character);
+            CharacterDto chDto = character.ToCharacterDto();
             await _realtime.BroadcastCharacterCreated(characterCreated.Campaign.Id.ToString(), chDto, originClientId);
             return chDto;
         }
@@ -156,7 +154,7 @@ namespace Noctaris.Services.CharacterService
         public async Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id)
         {
             var characters = await _characterRepository.FetchAllByIdUserAsync(id);
-            var dtos = _mapper.Map<List<CharacterDto>>(characters);
+            var dtos = characters.ToCharacterDtos();
             // A shared character is listed once, with every campaign it takes part in.
             var campaigns = await _characterRepository.FetchCampaignsOfAsync(dtos.Select(d => d.Id));
             foreach (var dto in dtos)
@@ -336,7 +334,7 @@ namespace Noctaris.Services.CharacterService
         public async Task<ICollection<CharacterFolderDto>> FetchFoldersByCampaign(Guid campaignId)
         {
             var folders = await _characterRepository.FetchFoldersByCampaignAsync(campaignId);
-            return _mapper.Map<ICollection<CharacterFolderDto>>(folders);
+            return folders.ToCharacterFolderDtos();
         }
 
         public async Task<CharacterFolderDto> CreateFolder(CharacterFolderDto folderDto)
@@ -362,7 +360,7 @@ namespace Noctaris.Services.CharacterService
                 ParentFolderId = folderDto.ParentFolderId,
             };
             await _characterRepository.CreateFolderAsync(folder);
-            return _mapper.Map<CharacterFolderDto>(folder);
+            return folder.ToCharacterFolderDto();
         }
 
         public async Task<CharacterFolderDto> UpdateFolder(CharacterFolderDto folderDto)
@@ -397,7 +395,7 @@ namespace Noctaris.Services.CharacterService
             folder.Name = folderDto.Name.Trim();
             folder.ParentFolderId = folderDto.ParentFolderId;
             await _characterRepository.UpdateFolderAsync(folder);
-            return _mapper.Map<CharacterFolderDto>(folder);
+            return folder.ToCharacterFolderDto();
         }
 
         public async Task DeleteFolder(Guid id)
@@ -413,13 +411,13 @@ namespace Noctaris.Services.CharacterService
         public async Task<ICollection<CharacterDto>> FetchLoreByWorldAsync(Guid worldId)
         {
             var characters = await _characterRepository.FetchLoreByWorldAsync(worldId);
-            return _mapper.Map<ICollection<CharacterDto>>(characters);
+            return characters.ToCharacterDtos();
         }
 
         public async Task<ICollection<CharacterDto>> FetchAllByWorldAsync(Guid worldId)
         {
             var characters = await _characterRepository.FetchAllByWorldAsync(worldId);
-            return _mapper.Map<ICollection<CharacterDto>>(characters);
+            return characters.ToCharacterDtos();
         }
 
         public async Task<SheetUpdateResultDto> UpdateSheet(Guid characterId, Guid? tokenId, Guid? campaignId, string patchJson, Guid userId, string? originClientId)
@@ -508,7 +506,7 @@ namespace Noctaris.Services.CharacterService
             var folderId = (await _views.ForCampaignAsync(character, campaignId)).Fields.WardrobeFolderId;
             if (folderId == null) return new List<MediaFileDto>();
             var files = await _mediaRepository.FetchFilesByFolderIdAsync(folderId.Value);
-            return _mapper.Map<ICollection<MediaFileDto>>(files);
+            return files.ToMediaFileDtos();
         }
 
         public async Task<CharacterDto> SetWardrobeSkin(Guid characterId, Guid mediaFileId, Guid campaignId, string? originClientId)
@@ -521,7 +519,7 @@ namespace Noctaris.Services.CharacterService
             await _views.SaveAsync(version);
             if (version.Link != null) await _characterRepository.UpdateCharacterAsync(character);
             await BroadcastUpdatedAsync(character, await _views.CampaignIdsAsync(version), originClientId);
-            var dto = _mapper.Map<CharacterDto>(character);
+            var dto = character.ToCharacterDto();
             await _views.ApplyAsync([dto], campaignId);
             return dto;
         }
@@ -536,7 +534,7 @@ namespace Noctaris.Services.CharacterService
             await _views.SaveAsync(version);
             if (version.Link != null) await _characterRepository.UpdateCharacterAsync(character);
             await BroadcastUpdatedAsync(character, await _views.CampaignIdsAsync(version), originClientId);
-            var dto = _mapper.Map<CharacterDto>(character);
+            var dto = character.ToCharacterDto();
             await _views.ApplyAsync([dto], campaignId);
             return dto;
         }
@@ -571,7 +569,7 @@ namespace Noctaris.Services.CharacterService
                 }
             }
 
-            var dto = _mapper.Map<CharacterDto>(character);
+            var dto = character.ToCharacterDto();
             await _views.ApplyAsync([dto], campaignId);
             await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
             return dto;
@@ -601,7 +599,7 @@ namespace Noctaris.Services.CharacterService
                 throw new AppException("La campagne n'existe pas", 404);
             }
             ICollection<Character> persos = await _characterRepository.FetchAllByCampaignIdAsync(idCampaign);
-            var dtos = _mapper.Map<List<CharacterDto>>(persos);
+            var dtos = persos.ToCharacterDtos();
             // Added from another campaign: this campaign's Actors folder, and its copy when unsynced.
             await _views.ApplyAsync(dtos, idCampaign);
             return dtos;

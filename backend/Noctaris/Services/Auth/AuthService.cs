@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Noctaris.DTOs.Auth;
@@ -21,7 +21,6 @@ namespace Noctaris.Services.Auth
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly IConfiguration _config;
-        private readonly IMapper _mapper;
         private readonly IEmailService _emailService;
         private readonly IInvitationRepository _invitationRepository;
         private readonly IPasswordResetRepository _passwordResetRepository;
@@ -29,14 +28,13 @@ namespace Noctaris.Services.Auth
 
         private static readonly string[] InvitableRoles = ["SuperAdmin", "Admin", "Player"];
 
-        public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IMapper mapper, IEmailService emailService,
+        public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IEmailService emailService,
             IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger)
         {
             _logger = logger;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _config = config;
-            _mapper = mapper;
             _emailService = emailService;
             _invitationRepository = invitationRepository;
             _passwordResetRepository = passwordResetRepository;
@@ -151,7 +149,7 @@ namespace Noctaris.Services.Auth
             var tokenString = tokenHandler.WriteToken(token);
 
             // Mapping de l'entité User vers UserDto
-            var userDto = _mapper.Map<UserDto>(user);
+            var userDto = user.ToUserDto();
 
             return new
             {
@@ -165,7 +163,7 @@ namespace Noctaris.Services.Auth
         {
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
-            return _mapper.Map<UserDto>(user);
+            return user.ToUserDto();
         }
 
         public async Task UpdateProfile(Guid userId, UpdateProfileDto dto)

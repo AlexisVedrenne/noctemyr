@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -21,19 +21,17 @@ namespace Noctaris.Services.MapService
         public const int MinPoints = 3;
         public const int MaxPoints = 64;
 
-        private readonly IMapper _mapper;
         private readonly IMapRepository _mapRepository;
         private readonly IRealtimeNotifier _realtime;
 
-        public RoofService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime)
+        public RoofService(IMapRepository mapRepository, IRealtimeNotifier realtime)
         {
-            _mapper = mapper;
             _mapRepository = mapRepository;
             _realtime = realtime;
         }
 
         public async Task<ICollection<RoofDto>> GetRoofs(Guid stageId)
-            => _mapper.Map<ICollection<RoofDto>>(await _mapRepository.FetchRoofsByStageAsync(stageId));
+            => (await _mapRepository.FetchRoofsByStageAsync(stageId)).ToRoofDtos();
 
         public async Task<RoofDto> CreateRoof(Guid stageId, RoofDto dto, string originClientId)
         {
@@ -47,7 +45,7 @@ namespace Noctaris.Services.MapService
                 UpdatedAt = DateTime.UtcNow,
             };
             var created = await _mapRepository.CreateRoofAsync(roof);
-            var result = _mapper.Map<RoofDto>(created);
+            var result = created.ToRoofDto();
             await _realtime.BroadcastRoofCreated(stageId.ToString(), result, originClientId);
             return result;
         }
@@ -59,7 +57,7 @@ namespace Noctaris.Services.MapService
             roof.Points = ValidPoints(dto.Points);
             roof.UpdatedAt = DateTime.UtcNow;
             await _mapRepository.UpdateRoofAsync(roof);
-            var result = _mapper.Map<RoofDto>(roof);
+            var result = roof.ToRoofDto();
             await _realtime.BroadcastRoofUpdated(roof.MapStageId.ToString(), result, originClientId);
             return result;
         }

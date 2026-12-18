@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -22,13 +22,11 @@ namespace Noctaris.Services.MapService
 
     public class LightService : ILightService
     {
-        private readonly IMapper _mapper;
         private readonly IMapRepository _mapRepository;
         private readonly IRealtimeNotifier _realtime;
 
-        public LightService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime)
+        public LightService(IMapRepository mapRepository, IRealtimeNotifier realtime)
         {
-            _mapper = mapper;
             _mapRepository = mapRepository;
             _realtime = realtime;
         }
@@ -36,7 +34,7 @@ namespace Noctaris.Services.MapService
         public async Task<ICollection<LightSourceDto>> GetLightSources(Guid stageId)
         {
             var lights = await _mapRepository.FetchLightSourcesByStageAsync(stageId);
-            return _mapper.Map<ICollection<LightSourceDto>>(lights);
+            return lights.ToLightSourceDtos();
         }
 
         public async Task<LightSourceDto> CreateLightSource(Guid stageId, LightSourceDto dto, string? originClientId)
@@ -63,7 +61,7 @@ namespace Noctaris.Services.MapService
             };
 
             var created = await _mapRepository.CreateLightSourceAsync(light);
-            var result = _mapper.Map<LightSourceDto>(created);
+            var result = created.ToLightSourceDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastLightCreated(stageId.ToString(), result, originClientId);
@@ -90,7 +88,7 @@ namespace Noctaris.Services.MapService
             light.UpdatedAt = DateTime.UtcNow;
 
             await _mapRepository.UpdateLightSourceAsync(light);
-            var result = _mapper.Map<LightSourceDto>(light);
+            var result = light.ToLightSourceDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastLightUpdated(light.MapStageId.ToString(), result, originClientId);
@@ -134,7 +132,7 @@ namespace Noctaris.Services.MapService
             }
 
             await _mapRepository.SaveChangesAsync();
-            var result = _mapper.Map<ICollection<LightSourceDto>>(changed);
+            var result = changed.ToLightSourceDtos();
 
             if (originClientId != null)
                 foreach (var light in result)

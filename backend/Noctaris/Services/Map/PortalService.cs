@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -22,18 +22,16 @@ namespace Noctaris.Services.MapService
 
     public class PortalService : IPortalService
     {
-        private readonly IMapper _mapper;
         private readonly IMapRepository _mapRepository;
         private readonly IRealtimeNotifier _realtime;
         private readonly ITokenRepository _tokenRepository;
 
         private readonly ICharacterViewResolver _views;
 
-        public PortalService(IMapper mapper, IMapRepository mapRepository, IRealtimeNotifier realtime, ITokenRepository tokenRepository,
+        public PortalService(IMapRepository mapRepository, IRealtimeNotifier realtime, ITokenRepository tokenRepository,
             ICharacterViewResolver views)
         {
             _views = views;
-            _mapper = mapper;
             _mapRepository = mapRepository;
             _realtime = realtime;
             _tokenRepository = tokenRepository;
@@ -61,9 +59,9 @@ namespace Noctaris.Services.MapService
 
             await _mapRepository.CreatePortalAsync(portal);
             var updatedStage = await _mapRepository.FetchMapStageAsync(stageId);
-            var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+            var stageDto = updatedStage.ToMapStageDto();
             await _realtime.BroadcastStageUpdated(stageId.ToString(), stageDto, originClientId ?? string.Empty);
-            return _mapper.Map<StagePortalDto>(portal);
+            return portal.ToStagePortalDto();
         }
 
         public async Task<StagePortalDto> UpdatePortal(Guid portalId, StagePortalDto dto, string? originClientId)
@@ -83,9 +81,9 @@ namespace Noctaris.Services.MapService
 
             await _mapRepository.UpdatePortalAsync(portal);
             var updatedStage = await _mapRepository.FetchMapStageAsync(portal.SourceStageId);
-            var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+            var stageDto = updatedStage.ToMapStageDto();
             await _realtime.BroadcastStageUpdated(portal.SourceStageId.ToString(), stageDto, originClientId ?? string.Empty);
-            return _mapper.Map<StagePortalDto>(portal);
+            return portal.ToStagePortalDto();
         }
 
         public async Task DeletePortal(Guid portalId, string? originClientId)
@@ -96,7 +94,7 @@ namespace Noctaris.Services.MapService
             var sourceStageId = portal.SourceStageId;
             await _mapRepository.DeletePortalAsync(portal);
             var updatedStage = await _mapRepository.FetchMapStageAsync(sourceStageId);
-            var stageDto = _mapper.Map<MapStageDto>(updatedStage);
+            var stageDto = updatedStage.ToMapStageDto();
             await _realtime.BroadcastStageUpdated(sourceStageId.ToString(), stageDto, originClientId ?? string.Empty);
         }
 
@@ -135,7 +133,7 @@ namespace Noctaris.Services.MapService
 
             await _tokenRepository.UpdateTokenAsync(token);
             var updatedToken = await _tokenRepository.FetchTokenByIdAsync(tokenId);
-            var tokenDto = _mapper.Map<TokenDto>(updatedToken);
+            var tokenDto = updatedToken.ToTokenDto();
             await _views.ApplyToTokensAsync([tokenDto], portal.SourceStage.Map.Campaign.Id);
 
             var campaignId = portal.SourceStage.Map.Campaign.Id.ToString();

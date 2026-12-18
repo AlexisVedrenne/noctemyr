@@ -1,4 +1,3 @@
-using AutoMapper;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -13,14 +12,12 @@ namespace Noctaris.Services.Lore
         private readonly ILoreRepository _repo;
         private readonly IWorldRepository _worldRepo;
         private readonly ICharacterRepository _characterRepo;
-        private readonly IMapper _mapper;
 
-        public LoreService(ILoreRepository repo, IWorldRepository worldRepo, ICharacterRepository characterRepo, IMapper mapper)
+        public LoreService(ILoreRepository repo, IWorldRepository worldRepo, ICharacterRepository characterRepo)
         {
             _repo = repo;
             _worldRepo = worldRepo;
             _characterRepo = characterRepo;
-            _mapper = mapper;
         }
 
         public async Task<ICollection<LoreArticleDto>> FetchByWorldAsync(Guid worldId, Guid userId, bool isOwner)

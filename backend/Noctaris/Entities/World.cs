@@ -7,7 +7,7 @@ namespace Noctaris.Entities
         public string Name { get; set; }
         public string Description { get; set; }
         public User Owner { get; set; }
-        public ICollection<Campaign> Campaigns { get; set; }
+        public ICollection<Campaign> Campaigns { get; set; } = new List<Campaign>();
         public MediaFile? Cover { get; set; }
         public ICollection<LoreArticle> LoreArticles { get; set; } = new List<LoreArticle>();
         public ICollection<TimelineEvent> TimelineEvents { get; set; } = new List<TimelineEvent>();

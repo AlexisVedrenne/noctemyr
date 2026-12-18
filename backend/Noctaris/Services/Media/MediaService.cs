@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.DTOs.Media;
 using Noctaris.Entities;
@@ -18,15 +18,13 @@ namespace Noctaris.Services.MediaService
             "application/pdf"
         };
 
-        private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _env;
         private readonly IMediaRepository _mediaRepository;
 
-        public MediaService(IWebHostEnvironment env, IMediaRepository mediaRepository, IMapper mapper)
+        public MediaService(IWebHostEnvironment env, IMediaRepository mediaRepository)
         {
             _env = env;
             _mediaRepository = mediaRepository;
-            _mapper = mapper;
         }
 
 
@@ -183,7 +181,7 @@ namespace Noctaris.Services.MediaService
 
                 // --- Enregistrement final ---
                 var createdFile = await _mediaRepository.CreateMediaSingleFile(mediaFile, link);
-                return _mapper.Map<MediaFileDto>(createdFile);
+                return createdFile.ToMediaFileDto();
             }
 
     private Task DeleteFile(string path)
@@ -205,7 +203,7 @@ namespace Noctaris.Services.MediaService
             if (!System.IO.File.Exists(media.Path))
                 throw new AppException("Fichier absent du stockage.", 404);
 
-            return _mapper.Map<MediaFileDto>(media);
+            return media.ToMediaFileDto();
         }
         public async Task<MediaFolderDto> CreateFolder(Guid entityId, string entityType, string name, Guid userId, Guid? parentId)
         {
@@ -232,7 +230,7 @@ namespace Noctaris.Services.MediaService
                 folder.ParentId = parentFolder.Id;
                 // Pas de MediaLink ici, car c’est un sous-dossier
                 var createdSubFolder = await _mediaRepository.CreateSubFolder(folder);
-                return _mapper.Map<MediaFolderDto>(createdSubFolder);
+                return createdSubFolder.ToMediaFolderDto();
             }
 
             // Sinon dossier racine → lié à une entité, que l'utilisateur doit pouvoir modifier
@@ -246,7 +244,7 @@ namespace Noctaris.Services.MediaService
             };
 
             var createdFolder = await _mediaRepository.CreateFolder(folder, link);
-            return _mapper.Map<MediaFolderDto>(createdFolder);
+            return createdFolder.ToMediaFolderDto();
         }
 
 
@@ -256,7 +254,7 @@ namespace Noctaris.Services.MediaService
                 throw new AppException("Accès refusé.", 403);
 
             var dossiers = await _mediaRepository.FetchAllFolderByEntity(entityId, entityType);
-            return _mapper.Map<ICollection<MediaFolderDto>>(dossiers);
+            return dossiers.ToMediaFolderDtos();
         }
         public async Task RenameFolder(MediaFolderDto folder, Guid userId)
         {
@@ -301,7 +299,7 @@ namespace Noctaris.Services.MediaService
         public async Task<ICollection<MediaFileDto>> FetchResources(Guid userId, string? mimeTypeFilter)
         {
             var files = await _mediaRepository.FetchResourcesByUserAsync(userId, mimeTypeFilter);
-            return _mapper.Map<ICollection<MediaFileDto>>(files);
+            return files.ToMediaFileDtos();
         }
 
         public async Task DeleteMediaFile(Guid id, Guid userId)

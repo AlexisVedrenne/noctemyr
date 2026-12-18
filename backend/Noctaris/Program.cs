@@ -1,4 +1,3 @@
-using AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -104,9 +103,6 @@ builder.Services.AddControllers(opt => opt.Filters.Add<Noctaris.Localization.Loc
         opt.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
-
-// --- Mapper ---
-builder.Services.AddAutoMapper(cfg => cfg.AddMaps(typeof(Program).Assembly));
 
 // --- DbContext (PostgreSQL) ---
 builder.Services.AddDbContext<NoctarisContext>(options =>

@@ -9,7 +9,7 @@ namespace Noctaris.DTOs.Encounter
         [JsonPropertyName("characterId")]
         public Guid CharacterId { get; set; }
         [JsonPropertyName("characterName")]
-        public string CharacterName { get; set; } = string.Empty;
+        public string? CharacterName { get; set; }
         [JsonPropertyName("count")]
         public int Count { get; set; }
     }

@@ -1,4 +1,4 @@
-using AutoMapper;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Condition;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -12,18 +12,15 @@ namespace Noctaris.Services.ConditionService
     {
         private readonly IConditionRepository _conditionRepository;
         private readonly ITokenRepository _tokenRepository;
-        private readonly IMapper _mapper;
         private readonly IRealtimeNotifier _realtime;
 
         public ConditionService(
             IConditionRepository conditionRepository,
             ITokenRepository tokenRepository,
-            IMapper mapper,
             IRealtimeNotifier realtime)
         {
             _conditionRepository = conditionRepository;
             _tokenRepository = tokenRepository;
-            _mapper = mapper;
             _realtime = realtime;
         }
 
@@ -38,7 +35,7 @@ namespace Noctaris.Services.ConditionService
         {
             var definitions = await _conditionRepository.GetAllDefinitionsAsync();
             var usage = await _conditionRepository.GetUsageCountsAsync();
-            var dtos = _mapper.Map<ICollection<ConditionDefinitionDto>>(definitions);
+            var dtos = definitions.ToConditionDefinitionDtos();
             foreach (var dto in dtos)
                 dto.UsageCount = usage.GetValueOrDefault(dto.Id);
             return dtos;
@@ -79,7 +76,7 @@ namespace Noctaris.Services.ConditionService
                 UpdatedAt = DateTime.UtcNow
             };
             var created = await _conditionRepository.CreateDefinitionAsync(definition);
-            var result = _mapper.Map<ConditionDefinitionDto>(created);
+            var result = created.ToConditionDefinitionDto();
             await _realtime.BroadcastConditionDefinitionSaved(result);
             return result;
         }
@@ -109,7 +106,7 @@ namespace Noctaris.Services.ConditionService
             var placements = await _conditionRepository.GetPlacementsAsync(id);
             await _realtime.InvalidateStageSnapshotsAsync(placements.Select(p => p.StageId.ToString()).Distinct());
 
-            var result = _mapper.Map<ConditionDefinitionDto>(definition);
+            var result = definition.ToConditionDefinitionDto();
             result.UsageCount = placements.Count;
             await _realtime.BroadcastConditionDefinitionSaved(result);
             return result;
@@ -147,7 +144,7 @@ namespace Noctaris.Services.ConditionService
             };
 
             var created = await _conditionRepository.AddConditionToTokenAsync(tokenCondition);
-            var result = _mapper.Map<TokenConditionDto>(created);
+            var result = created.ToTokenConditionDto();
 
             if (originClientId != null)
                 await _realtime.BroadcastConditionAdded(token.StageId.ToString(), tokenId.ToString(), result, originClientId);

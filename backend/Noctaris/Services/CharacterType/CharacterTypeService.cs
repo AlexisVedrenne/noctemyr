@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Noctaris.Mappers;
 using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
@@ -14,13 +14,11 @@ namespace Noctaris.Services.CharacterTypeService
     public class CharacterTypeService : ICharacterTypeService
     {
         private const int MaxNameLength = 50;
-        private readonly IMapper _mapper;
         private readonly ICharacterTypeRepository _characterTypeRepository;
         private readonly ICampaignRepository _campaignRepository;
 
-        public CharacterTypeService(ICharacterTypeRepository characterTypeRepository, ICampaignRepository campaignRepository, IMapper mapper)
+        public CharacterTypeService(ICharacterTypeRepository characterTypeRepository, ICampaignRepository campaignRepository)
         {
-            _mapper = mapper;
             _characterTypeRepository = characterTypeRepository;
             _campaignRepository = campaignRepository;
         }
@@ -28,7 +26,7 @@ namespace Noctaris.Services.CharacterTypeService
         private async Task<ICollection<CharacterTypeDto>> WithCountsAsync(ICollection<CharacterType> types)
         {
             var counts = await _characterTypeRepository.GetCharacterCountsAsync(types.Select(t => t.Id));
-            var dtos = _mapper.Map<ICollection<CharacterTypeDto>>(types);
+            var dtos = types.ToCharacterTypeDtos();
             foreach (var dto in dtos)
                 dto.CharacterCount = counts.GetValueOrDefault(dto.Id);
             return dtos;
@@ -46,7 +44,7 @@ namespace Noctaris.Services.CharacterTypeService
         public async Task<CharacterTypeDto> FetchCharacterTypeById(Guid id, Guid userId)
         {
             var characterType = await FetchOwnAsync(id, userId);
-            var dto = _mapper.Map<CharacterTypeDto>(characterType);
+            var dto = characterType.ToCharacterTypeDto();
             dto.CharacterCount = await _characterTypeRepository.CountCharactersAsync(id);
             return dto;
         }
@@ -68,7 +66,7 @@ namespace Noctaris.Services.CharacterTypeService
             var name = await ValidNameAsync(characterTypeDto.Name, userId, null);
             var characterType = new CharacterType { Name = name, OwnerId = userId };
             await _characterTypeRepository.CreateCharacterTypeAsync(characterType);
-            return _mapper.Map<CharacterTypeDto>(characterType);
+            return characterType.ToCharacterTypeDto();
         }
 
         public async Task<ICollection<CharacterTypeDto>> FetchMine(Guid userId)

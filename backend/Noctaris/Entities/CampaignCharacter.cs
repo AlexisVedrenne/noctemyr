@@ -61,6 +61,6 @@ namespace Noctaris.Entities
         public bool TokensShareInventory { get; set; } = true;
 
         // Items of this campaign's own inventory (only while IsSynced is false).
-        public ICollection<InventoryItem>? InventoryItems { get; set; }
+        public ICollection<InventoryItem>? InventoryItems { get; set; } = new List<InventoryItem>();
     }
 }
