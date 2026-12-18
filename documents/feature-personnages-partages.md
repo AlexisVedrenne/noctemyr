@@ -134,7 +134,7 @@ Pour un personnage partagé, **la campagne qui compte est celle où l'action a l
 | Combat (PV, initiative), `IGameSystem.GetHp / GetInitiativeBonus` | lisent la fiche de la version de la campagne du combat |
 | `CharacterService.ApplySheetLinkToTokens`, pose de jeton (copie de fiche / inventaire) | partent de la version de la campagne du niveau |
 | `InventoryService` (résolution de l'inventaire utilisé) | jeton → participation désynchronisée → personnage |
-| Un seul service (`CharacterViewResolver`) applique la version après le mapping AutoMapper ; aucun autre code ne choisit lui-même |
+| Un seul service (`CharacterViewResolver`) applique la version après le mapping entité → DTO (`DtoMapper`) ; aucun autre code ne choisit lui-même |
 
 ### Temps réel (`RealtimeNotifier`)
 - `BroadcastCharacterCreated/Updated/Deleted(campaignId, …)` → nouvelles variantes « par personnage » : envoi à **chacune** des campagnes qui utilisent la version modifiée (identité / lore : toutes), avec le `folderId` et la version propres à chacune, et `InvalidateCampaignStagesAsync` pour chacune.

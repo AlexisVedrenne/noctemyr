@@ -45,4 +45,4 @@ Full list: `npx license-checker-rseidelsohn --production` in `frontend/` (all pr
 | MailKit | MIT |
 | StackExchange.Redis | MIT |
 | Swashbuckle.AspNetCore | MIT |
-| AutoMapper 16 | RPL-1.5 or commercial (Lucky Penny Software) — **to be replaced before the first public release**, see `documents/open-source.md` |
+| Riok.Mapperly | Apache-2.0 |
