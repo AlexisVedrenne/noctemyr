@@ -56,7 +56,7 @@ async function connect(token, label) {
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
-    'CharacterNoteSaved', 'CharacterNoteDeleted']) {
+    'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -173,12 +173,36 @@ check('REST journal: player cannot delete (403)', (await http('DELETE', `/journa
 check('REST journal: outsider cannot create (403)', (await http('POST', '/journal', outsider.token, { title: 'x', content: 'x', campaignId: camp.id, isPublic: true })).status === 403);
 
 // ---------- pings ----------
-await tryInvoke(cPl, 'SendPing', stageId, 1, 2, 'FAKE-NAME', gm.user.id);
-await tryInvoke(cOut, 'SendPing', stageId, 3, 4, 'OUTSIDER', outsider.user.id);
+await tryInvoke(cPl, 'SendPing', stageId, 1, 2, 'focus');
+await tryInvoke(cPl, 'SendPing', stageId, 5, 6, 'alert'); // < 250 ms after the first: dropped
+await tryInvoke(cOut, 'SendPing', stageId, 3, 4, 'ping');
+await tryInvoke(cGm, 'SendPing', stageId, 7, 8, 'focus');
+await sleep(400);
+await tryInvoke(cGm, 'SendPing', stageId, 9, 10, 'alert');
+await tryInvoke(cPl, 'SendPing', stageId, 11, 12, 'bogus');
 await sleep(400);
 const pings = received(cGm, 'PingReceived');
-check('Ping: sender identity comes from the server', pings.some((p) => p.args[3] === 'player' && p.args[4] === player.user.id) && !pings.some((p) => p.args[3] === 'FAKE-NAME'));
-check('Ping: outsider ping is dropped', !pings.some((p) => p.args[3] === 'outsider' || p.args[3] === 'OUTSIDER'));
+const plPing = pings.find((p) => p.args[1] === 1);
+check('Ping: sender identity comes from the server', plPing?.args[3] === 'player' && plPing?.args[4] === player.user.id);
+check('Ping: a player cannot send a focus ping (becomes a plain ping)', plPing?.args[5] === 'ping');
+check('Ping: more than one ping per 250 ms is dropped', !pings.some((p) => p.args[1] === 5));
+check('Ping: outsider ping is dropped', !pings.some((p) => p.args[1] === 3 || p.args[4] === outsider.user.id));
+check('Ping: GM focus ping reaches the players', received(cPl, 'PingReceived', (a) => a[1] === 7 && a[5] === 'focus').length === 1);
+check('Ping: GM alert ping keeps its kind', received(cPl, 'PingReceived', (a) => a[1] === 9 && a[5] === 'alert').length === 1);
+check('Ping: unknown kind becomes a plain ping', pings.some((p) => p.args[1] === 11 && p.args[5] === 'ping'));
+
+// ---------- live cursors: to the others only, throttled, the clear always goes through ----------
+await tryInvoke(cPl, 'SendCursor', stageId, 10, 20);
+await tryInvoke(cPl, 'SendCursor', stageId, 11, 21); // < 30 ms later: dropped
+await tryInvoke(cPl, 'SendCursor', stageId, null, null);
+await tryInvoke(cOut, 'SendCursor', stageId, 30, 40);
+await sleep(400);
+const cursorMoves = received(cGm, 'CursorMoved', (a) => a[1] === player.user.id);
+check('Cursor: the GM sees the player cursor', cursorMoves.some((c) => c.args[2] === 10 && c.args[3] === 20));
+check('Cursor: moves faster than 33 Hz are dropped', !cursorMoves.some((c) => c.args[2] === 11));
+check('Cursor: the clear right after a move still goes through', cursorMoves.length >= 2 && cursorMoves[cursorMoves.length - 1].args[2] === null);
+check('Cursor: never sent back to its own connection', received(cPl, 'CursorMoved', (a) => a[1] === player.user.id).length === 0);
+check('Cursor: outsider cursor is dropped', received(cGm, 'CursorMoved', (a) => a[1] === outsider.user.id).length === 0);
 
 // ---------- shared ruler: throttled while measuring, the clear always goes through ----------
 await tryInvoke(cPl, 'SendRuler', stageId, 0, 0, 100, 0, 'x', '#ff0000');
@@ -197,6 +221,7 @@ await tryInvoke(cPl2, 'JoinStage', stageId);
 const pub2 = await must('POST', '/journal', gm.token, { title: 'after-reconnect', content: 'x', campaignId: camp.id, isPublic: true }, 'gm-client');
 await sleep(400);
 check('Reconnect: player receives events again', received(cPl2, 'JournalEntryCreated', (a) => a[1].id === pub2.dto.id).length === 1);
+check('Cursor: a closed connection clears its cursor on the others', received(cGm, 'CursorMoved', (a) => a[1] === player.user.id && a[2] === null).length >= 2);
 const playerLeft = () => received(cGm, 'UserDisconnected', (a) => a[1] === player.user.id).length;
 check('Presence: last connection closed -> offline', playerLeft() === 1, String(playerLeft()));
 

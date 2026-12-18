@@ -68,8 +68,10 @@ namespace Noctaris.Hubs
         Task MapPinVisibilityChanged(string stageId, string pinId, bool isVisible, string originClientId);
         //Fog
         Task FogReset(string stageId);
-        //Ping
-        Task PingReceived(string stageId, float x, float y, string senderName, string senderId);
+        //Ping (kind: ping | alert | focus — focus = GM only, every map centres on it)
+        Task PingReceived(string stageId, float x, float y, string senderName, string senderId, string kind);
+        //Live cursor (ephemeral). x / y null = the cursor left the map.
+        Task CursorMoved(string stageId, string userId, float? x, float? y);
         //Condition
         Task ConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId);
         Task ConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId);
@@ -143,6 +145,9 @@ namespace Noctaris.Hubs
     public sealed class GameHub : Hub<IGameClient>
     {
         private static readonly ConcurrentDictionary<string, long> _lastRulerTick = new();
+        private static readonly ConcurrentDictionary<string, long> _lastCursorTick = new();
+        private static readonly ConcurrentDictionary<string, long> _lastPingTick = new();
+        private static readonly HashSet<string> PingKinds = ["ping", "alert", "focus"];
         private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
         // campaignId -> userId -> connectionIds. Several tabs = several connections: the user only
         // goes offline when the last one leaves. Each inner dictionary is locked while changed.
@@ -199,7 +204,15 @@ namespace Noctaris.Hubs
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
             _lastRulerTick.TryRemove(Context.ConnectionId, out _);
-            _connectionStages.TryRemove(Context.ConnectionId, out _);
+            _lastCursorTick.TryRemove(Context.ConnectionId, out _);
+            _lastPingTick.TryRemove(Context.ConnectionId, out _);
+            // The live cursor of this connection disappears from every level it was on.
+            if (_connectionStages.TryRemove(Context.ConnectionId, out var stagesSeen))
+            {
+                var leaver = Context.UserIdentifier ?? "";
+                foreach (var stage in stagesSeen.Keys)
+                    await Clients.OthersInGroup(HubGroups.Stage(stage.ToString())).CursorMoved(stage.ToString(), leaver, null, null);
+            }
             _contexts.TryRemove(Context.ConnectionId, out _);
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
             {
@@ -221,8 +234,12 @@ namespace Noctaris.Hubs
         public async Task LeaveStage(string stageId)
         {
             if (string.IsNullOrWhiteSpace(stageId)) return;
-            if (Guid.TryParse(stageId, out var id) && _connectionStages.TryGetValue(Context.ConnectionId, out var stages))
-                stages.TryRemove(id, out _);
+            if (Guid.TryParse(stageId, out var id) && _connectionStages.TryGetValue(Context.ConnectionId, out var stages)
+                && stages.TryRemove(id, out _))
+            {
+                // Leaving the level takes the live cursor away from the others' screens.
+                await Clients.OthersInGroup(HubGroups.Stage(stageId)).CursorMoved(stageId, Context.UserIdentifier ?? "", null, null);
+            }
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StageGm(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StagePlayers(stageId));
@@ -300,14 +317,40 @@ namespace Noctaris.Hubs
             await Clients.Caller.StageSnapshot(stageId, payload);
         }
 
-        // senderName / senderId stay in the signature for client compatibility,
-        // but the server always broadcasts the authenticated identity (no spoofing).
-        public async Task SendPing(string stageId, float x, float y, string senderName, string senderId)
+        /// <summary>
+        /// Ping on the level: "ping", "alert" or "focus" (every screen centres on it, GM only: a player's
+        /// focus becomes a plain ping). The sender is always the authenticated identity. At most one every 250 ms.
+        /// </summary>
+        public async Task SendPing(string stageId, float x, float y, string kind)
         {
-            if (await AuthorizeStageAsync(stageId) is null) return;
+            var now = Environment.TickCount64;
+            if (now - _lastPingTick.GetOrAdd(Context.ConnectionId, 0L) < 250) return;
+            _lastPingTick[Context.ConnectionId] = now;
+            var isGm = await AuthorizeStageAsync(stageId);
+            if (isGm is null) return;
+            if (!PingKinds.Contains(kind ?? "") || (kind == "focus" && isGm != true)) kind = "ping";
             var userId = Context.UserIdentifier ?? "";
-            var name = Context.User?.Identity?.Name ?? senderName;
-            await Clients.Group(HubGroups.Stage(stageId)).PingReceived(stageId, x, y, name, userId);
+            var name = Context.User?.Identity?.Name ?? "";
+            await Clients.Group(HubGroups.Stage(stageId)).PingReceived(stageId, x, y, name, userId, kind!);
+        }
+
+        /// <summary>
+        /// Live cursor on the level, sent to the others (~33 Hz max per connection; clients send at 20 Hz,
+        /// the margin absorbs network jitter). Null coordinates = the cursor left the map: always forwarded
+        /// and not counted, otherwise it would linger on the other screens or swallow the next move.
+        /// </summary>
+        public async Task SendCursor(string stageId, float? x, float? y)
+        {
+            var isClear = x is null || y is null;
+            if (!isClear)
+            {
+                var now = Environment.TickCount64;
+                if (now - _lastCursorTick.GetOrAdd(Context.ConnectionId, 0L) < 30) return;
+                _lastCursorTick[Context.ConnectionId] = now;
+            }
+            if (await AuthorizeStageAsync(stageId) is null) return;
+            await Clients.OthersInGroup(HubGroups.Stage(stageId))
+                .CursorMoved(stageId, Context.UserIdentifier ?? "", isClear ? null : x, isClear ? null : y);
         }
 
         public async Task SendRuler(string stageId, float? fromX, float? fromY, float? toX, float? toY, string senderName, string senderColor)
