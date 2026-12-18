@@ -1181,6 +1181,16 @@ export default {
       move: 'Move the selected token',
       delete: 'Delete the selection',
       escape: 'Cancel, leave a tool, close',
+      cursors: "Show / hide the others' cursors",
+      pingKey: 'Click\u00a0and\u00a0hold',
+      ping: 'Ping on the map',
+      alertKey: 'Alt + Click\u00a0and\u00a0hold',
+      alert: 'Alert ping',
+      focusKey: 'Shift + Click\u00a0and\u00a0hold',
+      focus: "Look here: centres everyone's map (GM)",
+    },
+    ping: {
+      goTo: "Go to {name}'s ping",
     },
     sidebar: {
       tabsLabel: 'Game panels',
@@ -1212,6 +1222,8 @@ export default {
     },
     toolbar: {
       chat: 'Chat',
+      cursorsShown: "Others' cursors: shown",
+      cursorsHidden: "Others' cursors: hidden",
       settings: 'Campaign settings',
       fullscreen: 'Full screen',
       exitFullscreen: 'Exit full screen',

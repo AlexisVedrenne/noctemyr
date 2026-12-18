@@ -18,6 +18,8 @@
       :isFullscreen="isFullscreen"
       :dayNightEnabled="dayNightEnabled"
       :prepMode="buildMode"
+      :showCursors="showCursors"
+      @toggleCursors="toggleCursors"
       @setPrepMode="prepMode = $event"
       @toggleUi="uiHidden = !uiHidden"
       @shortcuts="openShortcuts"
@@ -191,16 +193,19 @@
             height: (2 * Math.max(pin.triggerRadius, 0.5) * GRID_SIZE) + 'px',
           }"
         />
-
-        <div
-          v-for="ping in activePings"
-          :key="ping.id"
-          class="map-ping"
-          :style="{ left: ping.x + 'px', top: ping.y + 'px', '--ping-color': ping.color }"
-        >
-          <span class="ping-label">{{ ping.senderName }}</span>
-        </div>
       </GameMapStage>
+
+      <GameMapPings
+        :pings="activePings"
+        :charge="pingCharge"
+        :holdMs="PING_HOLD_MS"
+        :pan="pan"
+        :scale="scale"
+        :viewWidth="mapView.w"
+        :viewHeight="mapView.h"
+        @focus="focusPoint"
+      />
+      <GameLiveCursors v-if="showCursors" :cursors="liveCursors" :pan="pan" :scale="scale" />
 
       <GameCombatOverlays :tokens="tokens" :visibleTokenIds="visibleTokenIds" :pan="pan" :scale="scale" :gridSize="GRID_SIZE" />
 
@@ -508,7 +513,8 @@ import { useRealtimeStageUpdates } from 'src/composables/useRealtimeMapStages';
 import { useRealtimeCombat } from 'src/composables/useRealtimeCombat';
 import { useRealtimeJournal } from 'src/composables/useRealtimeJournal';
 import { useRealtimeNotes } from 'src/composables/useRealtimeNotes';
-import { usePingSystem } from 'src/composables/usePingSystem';
+import { usePingSystem, PING_HOLD_MS } from 'src/composables/usePingSystem';
+import { useLiveCursors } from 'src/composables/useLiveCursors';
 import { useSpawnSystem } from 'src/composables/useSpawnSystem';
 import { usePortalManagement } from 'src/composables/usePortalManagement';
 import { useWallEditor } from 'src/composables/useWallEditor';
@@ -541,6 +547,8 @@ import GameRulerOverlay from 'src/components/game/GameRulerOverlay.vue';
 import GameRoofOverlay from 'src/components/game/GameRoofOverlay.vue';
 import GameStatusOverlays from 'src/components/game/GameStatusOverlays.vue';
 import GameCombatOverlays from 'src/components/game/GameCombatOverlays.vue';
+import GameMapPings from 'src/components/game/GameMapPings.vue';
+import GameLiveCursors from 'src/components/game/GameLiveCursors.vue';
 import GameDoorButtons from 'src/components/game/GameDoorButtons.vue';
 import GameLightMarkers from 'src/components/game/GameLightMarkers.vue';
 import GameToolbar from 'src/components/game/GameToolbar.vue';
@@ -659,14 +667,38 @@ function focusToken(tokenId: string) {
   const h = (tok.character?.tokenHeightCells ?? 1) * g;
   focusPoint(tok.positionX + w / 2, tok.positionY + h / 2);
 }
-/** Centre the map on a point of the level, in the part left visible by an open side panel. */
-function focusPoint(x: number, y: number) {
+/** Width of the map left visible by an open side panel, in pixels. */
+function visibleMapWidth(): number {
   const el = canvasContainerRef.value;
   let width = el?.clientWidth ?? window.innerWidth;
   const side = activePanel.value ? document.querySelector('.sg-sidebar') : null;
   if (el && side) width = Math.max(200, side.getBoundingClientRect().left - el.getBoundingClientRect().left);
-  smoothCenterOn(x, y, width, el?.clientHeight ?? window.innerHeight);
+  return width;
 }
+/** Centre the map on a point of the level, in the part left visible by an open side panel. */
+function focusPoint(x: number, y: number) {
+  const el = canvasContainerRef.value;
+  smoothCenterOn(x, y, visibleMapWidth(), el?.clientHeight ?? window.innerHeight);
+}
+// Visible part of the map, left of the side rail (and of its panel): off-screen pings point to its edges.
+const mapView = ref({ w: window.innerWidth, h: window.innerHeight });
+function measureMapView() {
+  const el = canvasContainerRef.value;
+  let w = el?.clientWidth ?? window.innerWidth;
+  const side = document.querySelector('.sg-sidebar')?.getBoundingClientRect();
+  if (el && side && side.width > 0) w = Math.max(200, side.left - el.getBoundingClientRect().left);
+  mapView.value = { w, h: el?.clientHeight ?? window.innerHeight };
+}
+let mapViewObserver: ResizeObserver | null = null;
+let mapViewTimer: ReturnType<typeof setTimeout> | null = null;
+onMounted(() => {
+  measureMapView();
+  if (canvasContainerRef.value && typeof ResizeObserver !== 'undefined') {
+    mapViewObserver = new ResizeObserver(measureMapView);
+    mapViewObserver.observe(canvasContainerRef.value);
+  }
+});
+onBeforeUnmount(() => { mapViewObserver?.disconnect(); if (mapViewTimer) clearTimeout(mapViewTimer); });
 // "?" and the bar's keyboard button: the shortcuts window.
 const $q = useQuasar();
 function openShortcuts() {
@@ -763,11 +795,22 @@ function setSuppressNextClick(v: boolean) { suppressNextClick = v; }
 
 // Composables
 
-const { activePings, spawnPing, startPingTimer, updatePing, cancelPing } = usePingSystem(
-  () => map.currentStage?.id,
-  () => pan,
-  () => scale.value,
-);
+// Pings (hold the button: gauge, then the ping in the sender's colour; Alt = alert, Shift (GM) = look here)
+const { activePings, charge: pingCharge, receivePing, startPingTimer, updatePing, cancelPing } = usePingSystem({
+  getStageId: () => map.currentStage?.id,
+  getContainer: () => canvasContainerRef.value,
+  screenToWorld,
+  isMJ: () => isMJ.value,
+  onFocus: (x, y) => focusPoint(x, y),
+});
+// The rail appears once the game is loaded: measure the visible part again for each new ping.
+watch(() => activePings.value.length, (n, prev) => { if (n > prev) measureMapView(); });
+// Live cursors of the other members on the level (P = show / hide them on this device)
+const { cursors: liveCursors, showCursors, toggleCursors } = useLiveCursors({
+  getStageId: () => map.currentStage?.id,
+  getContainer: () => canvasContainerRef.value,
+  screenToWorld,
+});
 
 const {
   spawningTemplateId, spawningTemplateName, spawningTokenCount, cancelSpawning,
@@ -972,7 +1015,7 @@ const {
   micEnabled, availableDevices, selectedDeviceId, setDevice, handleToggleMic,
 } = useSpeakingIndicators();
 
-useGameRealtimeHandlers(pixiStageRef, spawnPing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
+useGameRealtimeHandlers(pixiStageRef, receivePing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
 
 // Realtime subscriptions
 useRealtimeTokens(() => map.currentStage?.id ?? null, tokenStore);
@@ -984,6 +1027,11 @@ useRealtimeNotes(() => campaign.currentCampaignId);
 
 // Panel state
 const activePanel = ref<Panel>(null);
+// The side panel slides in / out, the interface is hidden / shown: measure once it is in place.
+watch([activePanel, uiHidden], () => {
+  if (mapViewTimer) clearTimeout(mapViewTimer);
+  mapViewTimer = setTimeout(measureMapView, 320);
+});
 // The chat is one of the sidebar tabs.
 const chatOpen = computed(() => activePanel.value === 'chat');
 
@@ -1255,6 +1303,7 @@ useHudShortcuts(() => isMJ.value, (action) => {
     case 'play': prepMode.value = false; break;
     case 'prep': prepMode.value = true; break;
     case 'hideUi': uiHidden.value = !uiHidden.value; break;
+    case 'cursors': toggleCursors(); break;
     case 'torch': if (selectedToken.value && (isMJ.value || selectedToken.value.character?.owner?.id === currentUserId.value)) void toggleTorch(selectedToken.value); break;
     case 'help': openShortcuts(); break;
   }
@@ -1351,45 +1400,6 @@ useHudShortcuts(() => isMJ.value, (action) => {
     background: rgba(253, 200, 0, 0.07);
     border: 1.5px solid rgba(253, 200, 0, 0.7);
   }
-}
-
-.map-ping {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 9000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  animation: ping-fade 2.5s ease-out forwards;
-
-  &::before {
-    content: '';
-    width: 20rem;
-    height: 20rem;
-    border-radius: 50%;
-    border: 4px solid var(--ping-color);
-    animation: ping-ripple 2.5s ease-out forwards;
-  }
-
-  .ping-label {
-    font-size: 0.65rem;
-    color: var(--ping-color);
-    text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-    white-space: nowrap;
-  }
-}
-
-@keyframes ping-ripple {
-  0%   { transform: scale(0.3); opacity: 1; }
-  60%  { transform: scale(1.6); opacity: 0.5; }
-  100% { transform: scale(2.2); opacity: 0; }
-}
-@keyframes ping-fade {
-  0%   { opacity: 1; }
-  70%  { opacity: 1; }
-  100% { opacity: 0; }
 }
 
 // ── Drawing tool ──────────────────────────────────────────────────────

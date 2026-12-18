@@ -19,6 +19,9 @@ import type { CombatSessionDto } from 'src/interfaces/api/combat/combatSessionDt
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
+
+/** Ping kinds: plain, alert (red), focus (GM: every screen centres on it). */
+export type PingKind = 'ping' | 'alert' | 'focus';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { RoofDto } from 'src/interfaces/api/map/roofDto';
@@ -87,7 +90,9 @@ type Handlers = {
   onConditionDefinitionSaved?: (definition: ConditionDefinitionDto) => void;
   onConditionDefinitionDeleted?: (definitionId: string) => void;
   // Ping events
-  onPingReceived?: (stageId: string, x: number, y: number, senderName: string, senderId: string) => void;
+  onPingReceived?: (stageId: string, x: number, y: number, senderName: string, senderId: string, kind: PingKind) => void;
+  // Live cursor of another user on the level (x / y null = left the map)
+  onCursorMoved?: (stageId: string, userId: string, x: number | null, y: number | null) => void;
   // Inventory events
   onInventoryItemAdded?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
   onInventoryItemUpdated?: (campaignId: string, characterId: string, item: InventoryItemDto, originClientId: string) => void;
@@ -491,10 +496,13 @@ class RealtimeClient {
     });
     this.connection.on(
       'PingReceived',
-      (stageId: string, x: number, y: number, senderName: string, senderId: string) => {
-        this.emit('onPingReceived', stageId, x, y, senderName, senderId);
+      (stageId: string, x: number, y: number, senderName: string, senderId: string, kind: PingKind) => {
+        this.emit('onPingReceived', stageId, x, y, senderName, senderId, kind ?? 'ping');
       },
     );
+    this.connection.on('CursorMoved', (stageId: string, userId: string, x: number | null, y: number | null) => {
+      this.emit('onCursorMoved', stageId, userId, x ?? null, y ?? null);
+    });
 
     this.connection.on(
       'InventoryItemAdded',
@@ -766,9 +774,16 @@ class RealtimeClient {
     }
   }
 
-  async sendPing(stageId: string, x: number, y: number, senderName: string, senderId: string) {
+  async sendPing(stageId: string, x: number, y: number, kind: PingKind) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('SendPing', stageId, x, y, senderName, senderId);
+      await this.connection.invoke('SendPing', stageId, x, y, kind);
+    }
+  }
+
+  /** Live cursor (fire and forget: no answer awaited). Null coordinates = the cursor left the map. */
+  sendCursor(stageId: string, x: number | null, y: number | null) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+      void this.connection.send('SendCursor', stageId, x, y).catch(() => {});
     }
   }
 

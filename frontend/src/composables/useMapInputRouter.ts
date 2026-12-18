@@ -175,12 +175,11 @@ export function useMapInputRouter(ctx: MapInputContext) {
     const hit = hitTestToken(wx, wy);
     if (hit && isOwnerOf(hit)) { startTokenDrag(hit, e, wx, wy); return; }
 
-    const viewportEl = (e.currentTarget as HTMLElement | null)?.parentElement ?? null;
-    if (viewportEl) startPingTimer(e.clientX, e.clientY, viewportEl);
+    if (e.button === 0) startPingTimer(e);
     onPointerDown(e);
   }
   function onPointerMoveWrapped(e: MouseEvent) {
-    updatePing(e.clientX, e.clientY);
+    updatePing(e);
     const { x: wx, y: wy } = screenToWorld(e.clientX, e.clientY);
 
     if (drawingMode.value && isDrawing.value) {

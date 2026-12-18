@@ -11,10 +11,11 @@ import clientId from 'src/plugin/clientId';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
+import type { PingKind } from 'src/boot/realtime';
 
 export function useGameRealtimeHandlers(
   pixiStageRef: Ref<PixiStageApi | null>,
-  spawnPing: (x: number, y: number, senderName: string, senderId?: string) => void,
+  receivePing: (x: number, y: number, senderName: string, senderId: string, kind: PingKind) => void,
   setRemoteRuler: (senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void,
   spawnRemoteStroke: (senderId: string, senderColor: string, points: number[]) => void,
   onSpeakingChanged: (userId: string, tokenId: string, speaking: boolean) => void,
@@ -66,11 +67,11 @@ export function useGameRealtimeHandlers(
     onConditionDefinitionDeleted: (definitionId) => {
       conditionStore.removeDefinitionLocal(definitionId);
     },
-    onPingReceived: (stageId, x, y, senderName, senderId) => {
+    onPingReceived: (stageId, x, y, senderName, senderId, kind) => {
       // Our own ping is already shown (spawned locally when sent).
       if (senderId === session.getUser()?.id) return;
       if (map.currentStage?.id !== stageId) return;
-      spawnPing(x, y, senderName, senderId);
+      receivePing(x, y, senderName, senderId, kind);
     },
     onRulerUpdated: (stageId, senderId, senderName, senderColor, fromX, fromY, toX, toY) => {
       if (senderId === session.getUser()?.id) return;

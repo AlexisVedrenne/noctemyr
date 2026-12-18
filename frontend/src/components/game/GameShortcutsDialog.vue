@@ -33,6 +33,9 @@ const keys = computed(() => [
   { key: '← ↑ → ↓', label: 'game.shortcuts.move' },
   { key: 'Suppr', label: 'game.shortcuts.delete' },
   { key: 'Échap', label: 'game.shortcuts.escape' },
+  { key: t('game.shortcuts.pingKey'), label: 'game.shortcuts.ping' },
+  { key: t('game.shortcuts.alertKey'), label: 'game.shortcuts.alert' },
+  ...(props.isMJ ? [{ key: t('game.shortcuts.focusKey'), label: 'game.shortcuts.focus' }] : []),
 ]);
 </script>
 

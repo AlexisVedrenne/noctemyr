@@ -1182,6 +1182,16 @@ export default {
       move: 'Déplacer le jeton sélectionné',
       delete: 'Supprimer la sélection',
       escape: 'Annuler, quitter un outil, fermer',
+      cursors: 'Montrer / masquer les curseurs des autres',
+      pingKey: 'Clic\u00a0maintenu',
+      ping: 'Ping sur la carte',
+      alertKey: 'Alt + Clic\u00a0maintenu',
+      alert: "Ping d'alerte",
+      focusKey: 'Maj + Clic\u00a0maintenu',
+      focus: 'Regardez ici : centre la carte de tous (MJ)',
+    },
+    ping: {
+      goTo: 'Aller au ping de {name}',
     },
     sidebar: {
       tabsLabel: 'Panneaux de la partie',
@@ -1213,6 +1223,8 @@ export default {
     },
     toolbar: {
       chat: 'Chat',
+      cursorsShown: 'Curseurs des autres : affichés',
+      cursorsHidden: 'Curseurs des autres : masqués',
       settings: 'Paramètres de la campagne',
       fullscreen: 'Plein écran',
       exitFullscreen: 'Quitter le plein écran',

@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs, clouds, day / night, light animations, notes).
+// roofs, clouds, day / night, light animations, notes, pings, live cursors).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -371,3 +371,113 @@ test('notes: the player writes a private note in the Notes tab of the sheet, the
   await expect(note.locator('.nt-chip')).toContainText('Partagée');
   await expect.poll(async () => (await gmApi.must<{ isShared: boolean }[]>('GET', N))[0]?.isShared).toBe(true);
 });
+
+test('pings: a held click fills a gauge then pings for everyone; Alt = alert; the GM\'s Shift ping centres the player\'s map', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await mapSettled(gm);
+  await mapSettled(player);
+
+  // Plain ping: the gauge shows while held, the GM sees the ping with the player's name.
+  const p = await mapPoint(player, 700, 500);
+  // The gauge only lives while the button is held (< 0.5 s): watch for it.
+  await player.evaluate(() => {
+    const w = window as unknown as { gaugeSeen: boolean };
+    w.gaugeSeen = false;
+    new MutationObserver(() => { if (document.querySelector('.mp-gauge')) w.gaugeSeen = true; })
+      .observe(document.body, { childList: true, subtree: true });
+  });
+  await player.mouse.move(p.x, p.y);
+  await player.mouse.down();
+  await expect.poll(() => player.evaluate(() => (window as unknown as { gaugeSeen: boolean }).gaugeSeen)).toBe(true);
+  const ping = gm.locator('.mp-ping[data-kind="ping"]');
+  // (The ping box itself is 0 × 0: its rings, dot and label are drawn around the point.)
+  await expect(ping.locator('.mp-label')).toBeVisible();
+  await expect(ping.locator('.mp-label')).toHaveText('e2e-joueur');
+  await player.mouse.up();
+  await expect(player.locator('.mp-gauge')).toHaveCount(0);
+  await expect(ping).toHaveCount(0, { timeout: 5_000 });
+
+  // A quick click does not ping.
+  await player.mouse.click(p.x, p.y);
+  await player.waitForTimeout(700);
+  await expect(gm.locator('.mp-ping')).toHaveCount(0);
+
+  // Alt: alert ping.
+  await player.keyboard.down('Alt');
+  await player.mouse.down();
+  await expect(gm.locator('.mp-ping[data-kind="alert"] .mp-alert')).toBeVisible();
+  await player.mouse.up();
+  await player.keyboard.up('Alt');
+
+  // GM, Shift: every screen centres on the point.
+  const far = await mapPoint(gm, 1400, 950);
+  await gm.mouse.move(far.x, far.y);
+  await gm.keyboard.down('Shift');
+  await gm.mouse.down();
+  await expect(player.locator('.mp-ping[data-kind="focus"], .mp-arrow')).not.toHaveCount(0);
+  await gm.mouse.up();
+  await gm.keyboard.up('Shift');
+  await expect.poll(async () => {
+    const at = await mapPoint(player, 1400, 950);
+    const box = (await player.locator('.canvas-container').boundingBox())!;
+    return Math.hypot(at.x - (box.x + box.width / 2), at.y - (box.y + box.height / 2));
+  }, { timeout: 5_000 }).toBeLessThan(40);
+});
+
+test('live cursors: the GM sees the player\'s cursor move on the map, gone when it leaves; P hides them', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await mapSettled(gm);
+  await mapSettled(player);
+
+  // (The cursor box itself is 0 × 0: arrow and name are drawn from its point.)
+  const cursorBox = gm.locator('.lc-cursor', { hasText: 'e2e-joueur' });
+  const cursor = cursorBox.locator('.lc-name');
+  const a = await mapPoint(player, 600, 400);
+  await player.mouse.move(a.x, a.y);
+  await player.mouse.move(a.x + 40, a.y + 20, { steps: 4 });
+  await expect(cursor).toBeVisible();
+  // Drawn where the player's mouse is, on the GM's own view of the level.
+  await expect.poll(async () => {
+    const box = (await cursorBox.locator('.lc-arrow').boundingBox())!;
+    const k = await mapScale(player);
+    const at = await mapPoint(gm, 600 + 40 / k, 400 + 20 / k);
+    return Math.hypot(box.x + 2 - at.x, box.y + 2 - at.y);
+  }, { timeout: 5_000 }).toBeLessThan(30);
+
+  // Over the interface: off the map, the cursor disappears.
+  await player.locator('.sg-topbar').hover();
+  await expect(cursorBox).toHaveCount(0);
+
+  // P on the GM's page: the others' cursors are hidden (remembered on this device).
+  await player.mouse.move(a.x, a.y);
+  await expect(cursor).toBeVisible();
+  await gm.keyboard.press('p');
+  await expect(gm.locator('.live-cursors')).toHaveCount(0);
+  await expect(gm.locator('.tb-cursors')).toHaveAttribute('aria-pressed', 'false');
+  await gm.keyboard.press('p');
+  await expect(gm.locator('.tb-cursors')).toHaveAttribute('aria-pressed', 'true');
+});
+
+/** Waits until the page's map stops gliding (the camera centres on the player's token at opening). */
+async function mapSettled(page: import('@playwright/test').Page): Promise<void> {
+  const transform = () => page.evaluate(() => (document.querySelector('.map-stage') as HTMLElement).style.transform);
+  await expect(async () => {
+    const a = await transform();
+    await page.waitForTimeout(200);
+    expect(await transform()).toBe(a);
+  }).toPass({ timeout: 10_000 });
+}
+
+/** Zoom of the page's map (scale of .map-stage). */
+async function mapScale(page: import('@playwright/test').Page): Promise<number> {
+  return page.evaluate(() => {
+    const m = /scale\(([\d.]+)\)/.exec((document.querySelector('.map-stage') as HTMLElement).style.transform);
+    return m ? Number(m[1]) : 1;
+  });
+}

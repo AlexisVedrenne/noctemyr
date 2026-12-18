@@ -1,99 +1,130 @@
-import { ref, reactive } from 'vue';
-import { realtime } from 'src/boot/realtime';
+import { ref } from 'vue';
+import { realtime, type PingKind } from 'src/boot/realtime';
 import session from 'src/plugin/localStorage';
 import { CampaignStore } from 'src/stores/campaign';
+import { playerColor } from 'src/utils/playerColor';
+import { usePingSound } from './usePingSound';
 
 export interface ActivePing {
   id: string;
+  /** Point of the level (world coordinates). */
   x: number;
   y: number;
   senderName: string;
   color: string;
+  kind: PingKind;
 }
 
-const PING_COLORS = ['#f59e0b', '#10b981', '#60a5fa', '#f472b6', '#a78bfa', '#fb923c'];
+/** Hold time before the ping goes off (Foundry-like long press, short enough to feel instant). */
+export const PING_HOLD_MS = 450;
+/** How long a ping stays on screen. */
+export const PING_LIFE_MS = 2200;
+/** Moving further than this while holding = a drag (pan), not a ping. */
+const PING_MOVE_TOLERANCE = 12;
 
-function pingColorFor(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
-  return PING_COLORS[h % PING_COLORS.length] ?? PING_COLORS[0]!;
+/** Gauge shown under the cursor while the button is held (screen coordinates in the map container). */
+export interface PingCharge {
+  x: number;
+  y: number;
+  kind: PingKind;
+  color: string;
 }
 
-export function usePingSystem(
-  getStageId: () => string | null | undefined,
-  getPan: () => { x: number; y: number },
-  getScale: () => number,
-) {
+function kindFrom(e: MouseEvent, isMJ: boolean): PingKind {
+  if (e.altKey) return 'alert';
+  if (e.shiftKey && isMJ) return 'focus';
+  return 'ping';
+}
+
+/**
+ * Pings: hold the left button on the map. A gauge fills under the cursor, then the ping goes off for
+ * everyone on the level, in the sender's colour. Alt = alert, Shift (GM) = every screen centres on it.
+ */
+export function usePingSystem(opts: {
+  getStageId: () => string | null | undefined;
+  getContainer: () => HTMLElement | null;
+  screenToWorld: (clientX: number, clientY: number) => { x: number; y: number };
+  isMJ: () => boolean;
+  /** A GM's focus ping arrived: centre the map on it. */
+  onFocus: (x: number, y: number) => void;
+}) {
   const campaignStore = CampaignStore();
+  const { playPingSound } = usePingSound();
   const activePings = ref<ActivePing[]>([]);
+  const charge = ref<PingCharge | null>(null);
 
-  const _ping = reactive({
-    startX: 0,
-    startY: 0,
-    curX: 0,
-    curY: 0,
-    viewportEl: null as HTMLElement | null,
-    timer: null as ReturnType<typeof setTimeout> | null,
-  });
+  let startX = 0;
+  let startY = 0;
+  let curX = 0;
+  let curY = 0;
+  let kind: PingKind = 'ping';
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
-  function colorForPlayer(senderId: string | null | undefined, senderName: string): string {
-    if (senderId) {
-      const p = campaignStore.currentPlayers?.find((pl) => pl.id === senderId);
-      if (p?.color) return p.color;
-    }
-    return pingColorFor(senderName);
-  }
-
-  function spawnPing(x: number, y: number, senderName: string, senderId?: string) {
+  function spawnPing(x: number, y: number, senderName: string, senderId: string | null | undefined, pingKind: PingKind = 'ping') {
     const id = crypto.randomUUID();
-    activePings.value.push({ id, x, y, senderName, color: colorForPlayer(senderId, senderName) });
+    const color = playerColor(campaignStore.currentPlayers, senderId);
+    activePings.value = [...activePings.value, { id, x, y, senderName, color, kind: pingKind }];
+    playPingSound(pingKind);
     setTimeout(() => {
       activePings.value = activePings.value.filter((p) => p.id !== id);
-    }, 2500);
+    }, PING_LIFE_MS);
   }
 
-  function _firePing() {
-    const viewport = _ping.viewportEl;
-    if (!viewport) return;
-    const rect = viewport.getBoundingClientRect();
-    const pan = getPan();
-    const scale = getScale();
-    const worldX = (_ping.curX - rect.left - pan.x) / scale;
-    const worldY = (_ping.curY - rect.top - pan.y) / scale;
-    const stageId = getStageId();
+  /** Ping received from the hub (our own is already shown). */
+  function receivePing(x: number, y: number, senderName: string, senderId: string, pingKind: PingKind) {
+    spawnPing(x, y, senderName, senderId, pingKind);
+    if (pingKind === 'focus') opts.onFocus(x, y);
+  }
+
+  function myColor(): string {
+    return playerColor(campaignStore.currentPlayers, session.getUser()?.id);
+  }
+
+  function setCharge() {
+    const rect = opts.getContainer()?.getBoundingClientRect();
+    if (!rect) return;
+    charge.value = { x: curX - rect.left, y: curY - rect.top, kind, color: kind === 'alert' ? '#ef4444' : myColor() };
+  }
+
+  function fire() {
+    timer = null;
+    charge.value = null;
+    const stageId = opts.getStageId();
+    if (!stageId) return;
     const user = session.getUser();
-    const senderName = user?.pseudo ?? user?.email ?? 'Anonyme';
-    const senderId = user?.id ?? '';
-    if (stageId && senderName) {
-      spawnPing(worldX, worldY, senderName, senderId);
-      void realtime.sendPing(stageId, worldX, worldY, senderName, senderId);
-    }
+    const { x, y } = opts.screenToWorld(curX, curY);
+    spawnPing(x, y, user?.pseudo ?? user?.email ?? '', user?.id, kind);
+    void realtime.sendPing(stageId, x, y, kind);
   }
 
-  function startPingTimer(clientX: number, clientY: number, viewportEl: HTMLElement) {
-    _ping.startX = _ping.curX = clientX;
-    _ping.startY = _ping.curY = clientY;
-    _ping.viewportEl = viewportEl;
-    _ping.timer = setTimeout(() => {
-      _ping.timer = null;
-      _firePing();
-    }, 1000);
+  function startPingTimer(e: MouseEvent) {
+    cancelPing();
+    startX = curX = e.clientX;
+    startY = curY = e.clientY;
+    kind = kindFrom(e, opts.isMJ());
+    setCharge();
+    timer = setTimeout(fire, PING_HOLD_MS);
   }
 
-  function updatePing(clientX: number, clientY: number) {
-    _ping.curX = clientX;
-    _ping.curY = clientY;
-    if (_ping.timer !== null && Math.hypot(clientX - _ping.startX, clientY - _ping.startY) > 20) {
+  function updatePing(e: MouseEvent) {
+    if (timer === null) return;
+    curX = e.clientX;
+    curY = e.clientY;
+    if (Math.hypot(curX - startX, curY - startY) > PING_MOVE_TOLERANCE) {
       cancelPing();
+      return;
     }
+    const next = kindFrom(e, opts.isMJ());
+    if (next !== kind) { kind = next; setCharge(); }
   }
 
   function cancelPing() {
-    if (_ping.timer !== null) {
-      clearTimeout(_ping.timer);
-      _ping.timer = null;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
     }
+    charge.value = null;
   }
 
-  return { activePings, spawnPing, startPingTimer, updatePing, cancelPing };
+  return { activePings, charge, spawnPing, receivePing, startPingTimer, updatePing, cancelPing };
 }

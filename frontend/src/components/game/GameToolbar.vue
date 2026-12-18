@@ -169,6 +169,16 @@
           <q-icon name="mdi-keyboard-outline" size="20px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.shortcuts.title') }} (?)</q-tooltip>
         </button>
+        <button
+          type="button"
+          class="sg-btn sg-btn--sm tb-cursors"
+          :aria-pressed="showCursors"
+          :aria-label="showCursors ? $t('game.toolbar.cursorsShown') : $t('game.toolbar.cursorsHidden')"
+          @click="emit('toggleCursors')"
+        >
+          <q-icon :name="showCursors ? 'mdi-cursor-default-outline' : 'mdi-cursor-default-click-outline'" size="20px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ showCursors ? $t('game.toolbar.cursorsShown') : $t('game.toolbar.cursorsHidden') }} (P)</q-tooltip>
+        </button>
         <button type="button" class="sg-btn sg-btn--sm" :aria-label="$t('game.toolbar.companion')" @click="emit('companion')">
           <q-icon name="mdi-cellphone-text" size="20px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle">{{ $t('game.toolbar.companion') }}</q-tooltip>
@@ -212,6 +222,8 @@ const props = defineProps<{
   dayNightEnabled: boolean;
   /** GM's own mode: building tools shown, portals / pins / spawn point editable. */
   prepMode: boolean;
+  /** The others' live cursors are drawn on this device. */
+  showCursors: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -224,6 +236,7 @@ const emit = defineEmits<{
   toggleUi: [];
   shortcuts: [];
   companion: [];
+  toggleCursors: [];
 }>();
 
 const { t } = useI18n();
