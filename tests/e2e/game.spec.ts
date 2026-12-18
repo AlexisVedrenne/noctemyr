@@ -435,7 +435,7 @@ test('live cursors: the GM sees the player\'s cursor move on the map, gone when 
   await mapSettled(gm);
   await mapSettled(player);
 
-  // (The cursor box itself is 0 × 0: arrow and name are drawn from its point.)
+  // (The cursor box itself is 0 × 0: dot and name are drawn around its point.)
   const cursorBox = gm.locator('.lc-cursor', { hasText: 'e2e-joueur' });
   const cursor = cursorBox.locator('.lc-name');
   const a = await mapPoint(player, 600, 400);
@@ -444,10 +444,10 @@ test('live cursors: the GM sees the player\'s cursor move on the map, gone when 
   await expect(cursor).toBeVisible();
   // Drawn where the player's mouse is, on the GM's own view of the level.
   await expect.poll(async () => {
-    const box = (await cursorBox.locator('.lc-arrow').boundingBox())!;
+    const box = (await cursorBox.locator('.lc-dot').boundingBox())!;
     const k = await mapScale(player);
     const at = await mapPoint(gm, 600 + 40 / k, 400 + 20 / k);
-    return Math.hypot(box.x + 2 - at.x, box.y + 2 - at.y);
+    return Math.hypot(box.x + box.width / 2 - at.x, box.y + box.height / 2 - at.y);
   }, { timeout: 5_000 }).toBeLessThan(30);
 
   // Over the interface: off the map, the cursor disappears.

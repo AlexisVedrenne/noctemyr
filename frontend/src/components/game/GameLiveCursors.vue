@@ -8,9 +8,7 @@
       :data-user="c.userId"
       :style="{ '--c': c.color, '--ink': inkOn(c.color) }"
     >
-      <svg class="lc-arrow" viewBox="0 0 20 24" width="20" height="24">
-        <path d="M2 2 L2 19.5 L6.6 15.4 L9.7 22.3 L13 20.8 L9.9 14 L16 13.6 Z" />
-      </svg>
+      <span class="lc-dot" />
       <span class="lc-name">{{ c.name }}</span>
     </div>
   </div>
@@ -97,32 +95,35 @@ onBeforeUnmount(() => { if (raf) cancelAnimationFrame(raf); });
   z-index: 610; /* above pings, below the HUD (1050) */
   overflow: hidden;
 }
+/* Discreet on purpose (user's choice): a small dot and its name, half transparent. */
 .lc-cursor {
   position: absolute;
   left: 0;
   top: 0;
+  opacity: 0.6;
   will-change: transform;
   transition: opacity 0.6s ease;
 }
 .lc-cursor--idle { opacity: 0; }
-.lc-arrow {
+.lc-dot {
   position: absolute;
-  left: -2px;
-  top: -2px;
-  overflow: visible;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
-
-  path { fill: var(--c); stroke: #0a0c14; stroke-width: 1.6; stroke-linejoin: round; }
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1.5px rgba(10, 12, 20, 0.7), 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 .lc-name {
   position: absolute;
-  left: 14px;
-  top: 20px;
-  padding: 1px 7px;
+  left: 9px;
+  top: 7px;
+  padding: 0 6px;
   border-radius: 999px;
   background: var(--c);
   color: var(--ink);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 700;
   line-height: 1.45;
   white-space: nowrap;
