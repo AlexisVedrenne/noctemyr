@@ -2,6 +2,7 @@ import {
   Container, Particle, ParticleContainer, Rectangle, Texture, TilingSprite, Graphics,
   type Application, type Ticker,
 } from 'pixi.js';
+import { setInverseMask } from './inverseMask';
 
 export type WeatherType =
   | 'none'
@@ -798,7 +799,7 @@ export class WeatherLayer {
    * follows pan and zoom); rain, snow, dust, leaves and ash are cut out under them. null = none.
    */
   setRoofMask(mask: Container | null): void {
-    this.fallRoot.setMask({ mask, inverse: !!mask });
+    setInverseMask(this.fallRoot, mask);
   }
 
   setWeather(type: WeatherType, intensity: number, windAngle?: number | null): void {

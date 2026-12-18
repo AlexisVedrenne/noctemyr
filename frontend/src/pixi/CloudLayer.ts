@@ -1,5 +1,6 @@
 import { Container, TilingSprite, type Texture, type Ticker } from 'pixi.js';
 import { noiseTexture } from './WeatherLayer';
+import { setInverseMask } from './inverseMask';
 
 /**
  * Cloud shadows drifting across the map (map space: they follow pan and zoom).
@@ -86,7 +87,7 @@ export class CloudLayer {
 
   /** Roofs: inverse mask (no cloud shadow under a roof). */
   setRoofMask(mask: Container | null): void {
-    this.container.setMask({ mask, inverse: !!mask });
+    setInverseMask(this.container, mask);
   }
 
   private makeSheet(density: number, instant: boolean): Sheet {
