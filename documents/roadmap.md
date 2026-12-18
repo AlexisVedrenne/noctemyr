@@ -133,7 +133,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 - [x] **Distance de visibilité de la lumière d'un jeton sans effet** (corrigé le 16 déc. 2026 : la distance est maintenant une limite, halo caché avec le jeton ; un joueur sans sélection ne voit plus tous les jetons) — un personnage qui tient une torche, réglé pour n'être visible des autres joueurs qu'à 1 case, reste visible sur toute la carte (`Character.LightVisibilityRange`, migration `AddLightVisibilityRange`).
 
 **Performances et latence**
-- [x] **Latence de la détection vocale** (corrigé le 16 déc. 2026 : détection sur `AudioWorklet`, plus `requestAnimationFrame` arrêté fenêtre réduite / cachée ; côté MJ, conséquence des gels) — l'anneau de parole autour du jeton arrive en retard, surtout côté MJ (`useMicDetection`, `SendSpeaking` / `PlayerSpeaking`, `useSpeakingIndicators`). Ajouté aux freezes, la partie paraît peu fluide.
+- [x] **Latence de la détection vocale** (corrigé le 16 déc. 2026 : détection sur `AudioWorklet`, plus `requestAnimationFrame` arrêté fenêtre réduite / cachée ; côté MJ, conséquence des gels) — l'anneau de parole autour du jeton arrive en retard, surtout côté MJ (`useMicDetection`, remplacé par `useVoiceInput` le 18 déc. 2026, `SendSpeaking` / `PlayerSpeaking`, `useSpeakingIndicators`). Ajouté aux freezes, la partie paraît peu fluide.
 
 **Améliorations de l'existant**
 - [x] **Bouton rapide « Allumer / éteindre la torche » pour les joueurs** (fait le 16 déc. 2026 : barre du jeton, menu radial, touche L ; joueur sur ses personnages même si les fiches sont verrouillées) — une lumière déjà configurée sur le jeton s'allume ou s'éteint d'un clic (barre du jeton ou menu radial), sans passer par la configuration du personnage.

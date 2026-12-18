@@ -18,7 +18,9 @@ Table virtuelle (VTT) homemade pour jeux de rôle. Gestion de campagnes, cartes 
 
 **Temps réel**
 - SignalR — tokens, characters, maps, stages, chat, journal, combat, conditions
-- Pings carte (hold 1s → cercle animé visible par tous)
+- Pings carte (appui 0,45 s avec jauge, couleur du joueur ; Alt = alerte, Maj du MJ = « Regardez ici » ; flèche si hors de la vue)
+- Curseurs en direct des membres sur la carte (point discret, masquables avec P)
+- Qui parle : anneau autour du jeton (détection de la voix ou appuyer pour parler, micro jamais envoyé)
 - Présence des joueurs, rejoin automatique après reconnexion
 
 **Gestion de campagne**

@@ -57,7 +57,7 @@ components/game/ → combat/ (panneau combat découpé : ligne participant + dia
 pages/campaign/GamePage.vue → orchestrateur (~1 000 lignes, découpé nov 2026, voir documents/refactor-gamepage.md). L'ORDRE des appels de composables y est significatif (watchers enregistrés à l'appel). `realtime.setHandlers` = bus multi-abonnés (nov. 2026) : chaque handler s'ajoute aux autres, retour = désabonnement, auto-désabonné au démontage si appelé pendant le `setup` ; **après un `await`, garder le retour et l'appeler à l'unmount**.
 pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/
 stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
-composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useMicDetection, useLocale, useGameRealtimeHandlers, useRealtime*...
+composables/     → useGridSnap, useKeyRepeat, usePanZoom, useVision, useWallEditor, useAmbientAudio, usePlaylistAudio, useLocalAudioMix, usePortalManagement, useSpawnSystem, useGiveMode, usePingSystem, useLiveCursors, useVoiceInput (+ useSpeakingIndicators), useLocale, useGameRealtimeHandlers, useRealtime*...
 game-systems/    → core/ (registry + adapter interface), simple-jdr/, vestigia/, les-cendres/ (adapter + fiche Vue + types), vfxBus
 i18n/            → fr/ (défaut), en/ — `SupportedLocale = 'fr' | 'en'`
 boot/            → realtime.ts (SignalR, reconnexion auto + rejoin groupes), i18n.ts, pwa-update.ts, axios.ts, data.ts, interaction-guard.ts
@@ -417,8 +417,8 @@ dotnet ef database update
 57. `MoveBossToCharacter` — `Character.IsBoss` + `CampaignCharacter.IsBoss` (champ séparable), `Token.IsBoss` supprimé : le Boss est un réglage du personnage (configuration, onglet Général)
 58. `AddRoofs` — table `Roof` (niveau, coins du polygone en une colonne JSON `Points`, cascade avec le niveau) : zones couvertes dessinées par le MJ, la météo ne tombe pas dessous
 59. `AddStageClouds` — `MapStage.CloudDensity` (0..1, défaut 0 = pas de nuages) + `MapStage.CloudSpeed` (0..1, défaut 0,5) : ombres de nuages qui traversent le niveau
-61. `AddCharacterNotes` — table `CharacterNote` (personnage, campagne, auteur, titre ≤ 200, texte HTML, `IsShared`, `IsPinned`, cascade avec les trois) : notes des joueurs sur un personnage, onglet « Notes » de la fiche
 60. `AddLightAnimationSettings` — `LightSource.AnimationSpeed` / `AnimationIntensity` + `Character` et `CampaignCharacter` `.LightAnimationSpeed` / `LightAnimationIntensity` (0..1, défaut 0,5 = normal ; champs séparables d'un personnage partagé) : vitesse et force de l'animation d'une lumière
+61. `AddCharacterNotes` — table `CharacterNote` (personnage, campagne, auteur, titre ≤ 200, texte HTML, `IsShared`, `IsPinned`, cascade avec les trois) : notes des joueurs sur un personnage, onglet « Notes » de la fiche
 
 ---
 
