@@ -17,7 +17,7 @@ Bundled in `frontend/src/css/fonts/`.
 
 Bundled in `frontend/public/sounds/` — full list with sources in [`frontend/public/sounds/README.md`](frontend/public/sounds/README.md).
 
-- Doors (wood, metal, cell, stone) and dice: **CC0** — Kenney (www.kenney.nl), OpenGameArt contributors, yosoychiro.
+- Doors (wood, metal, cell, stone) and dice: **CC0** — Kenney (www.kenney.nl), rubberduck, bonebrah, themightyglider (OpenGameArt).
 - Thunder: **"Thunder / Lightning Ambience – Field Recording" by Gregor Quendel**, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/), source https://opengameart.org/content/thunder-lightning-ambience-field-recording — excerpt (10:41–10:53), trimmed, faded and normalized.
 
 The magic door, the weather ambience loops, the interface sounds, ambiances, pings and the generative home music are synthesized in the browser (Web Audio) and contain no recorded audio.
