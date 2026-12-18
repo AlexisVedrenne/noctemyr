@@ -35,7 +35,7 @@
 | Backend | `IGameSystem.cs` | ✅ Générique | Interface propre |
 | Backend | `GameSystemRegistry.cs` | ✅ Générique | DI + lookup + `Has()` |
 | Backend | `GameSystemController.cs` | ✅ Générique | Lit DB, expose `hasImplementation` |
-| Backend | `GameSystemDefinition` entity | ✅ Source vérité | Métadonnées + config admin en DB |
+| Backend | `GameSystemDefinition` entity | ✅ Place sur l'instance | Proposé / obsolète / ordre (doc, logo, résumé : code front) |
 | Backend | `CharacterService.UpdateSheet()` | ✅ Générique | Délègue au registry |
 | Backend | `SimpleJdrGameSystem.cs` | ✅ Isolé | Logique propre au système |
 | Frontend | `game-systems/index.ts` | ✅ Générique | `GAME_SYSTEM_KEYS` supprimé |
@@ -110,7 +110,7 @@ type VFXEffectType = string  // Convention: effets core non préfixés, effets s
 ### 1.5 Ce qui est déjà propre
 
 - **Backend** : pattern Strategy propre. Ajouter `Dnd5eGameSystem.cs` + 1 ligne `Program.cs` = backend opérationnel.
-- **`GameSystemDefinition` (DB)** : source de vérité pour la liste, labels, descriptions, icônes, config admin.
+- **`GameSystemDefinition` (DB)** : proposé / obsolète / ordre sur l'instance ; tout le reste est livré avec le code (§1.6).
 - **`GameSystemRegistry.Has(key)`** : le controller expose `hasImplementation` pour signaler si un système DB a un module code correspondant.
 - **`stores/gameSystem.ts`** : liste chargée depuis l'API, `getLabel(key)` disponible partout. Plus de maps hardcodées dans `CampaignSettingsDialog` ni `CampaignForm`.
 - **Patch JSON** : `ComputeSheet(currentData, patchJson)` est un contrat générique.
@@ -119,106 +119,36 @@ type VFXEffectType = string  // Convention: effets core non préfixés, effets s
 
 ---
 
-## 1.6 GameSystemDefinition — source de vérité DB
+## 1.6 Ce qu'un système apporte, ce que la base garde (revu le 18 déc. 2026)
 
-### Pourquoi une entité DB
+**Tout ce qu'on montre d'un système est livré avec son code**, dans son dossier front `game-systems/<key>/` :
 
-Le code C# (`IGameSystem`) gère la **logique** (validation, calcul de fiches). La DB gère les **métadonnées** et la **configuration admin**. Les deux coexistent, liés par la `Key`.
+| Fichier | Rôle |
+|---------|------|
+| `index.ts` | `gameSystemRegistry.register({ key, label, sheetComponent, adapter, theme?, logo, summary, genres, loadRules })` |
+| `logo.svg` | emblème carré (style « Le Seuil » : trait or `#FDC800` sur nuit `#04080F`, disque et cercle `#B38D00`) |
+| `rules.fr.md` / `rules.en.md` | documentation complète pour les joueurs (Markdown, tableaux GFM), chargée à la demande (`import('./rules.xx.md?raw')`, un fichier par langue) |
+| `summary` / `genres` | une ou deux phrases et quelques genres, en FR et EN (`Localized`) |
 
-### Schéma de l'entité
+Lecture côté écrans : **`useSystemMeta()`** (`game-systems/core/useSystemMeta.ts`) → `logo(key)`, `summary(key)`, `genres(key)`, `loadRules(key)` dans la langue de l'appli. Fenêtre commune : `components/campaign/GameSystemInfoDialog.vue` (logo, résumé, genres, règles via `markdownToHtml`, assaini).
 
-```csharp
-// Entities/GameSystemDefinition.cs
-public class GameSystemDefinition
-{
-    public Guid Id { get; set; }
-    public string Key { get; set; }          // "simple-jdr" — stable, jamais modifié
-    public string Label { get; set; }        // "Simple JDR" — label affiché
-    public string? Description { get; set; } // court texte résumé
-    public string? RulesContent { get; set; }// markdown — règles complètes
-    public string? IconUrl { get; set; }
-    public string? ConfigJson { get; set; }  // JSONB — params admin (pool pts, plafonds…)
-    public bool IsVisible { get; set; }      // visible dans le select création campagne
-    public bool IsDeprecated { get; set; }   // masqué, campagnes existantes non affectées
-    public int SortOrder { get; set; }       // ordre dans les listes
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}
-```
-
-### Règles de gestion
+**La base ne garde que la place du système sur l'instance** : `GameSystemDefinition { Id, Key, IsVisible, IsDeprecated, SortOrder, CreatedAt, UpdatedAt }` (migration 62 `SlimGameSystemDefinition` : `Label`, `Description`, `RulesContent`, `IconUrl`, `ConfigJson` supprimés). Le nom du DTO vient de `IGameSystem.Label` (la clé si le système n'a pas de code).
 
 | Règle | Détail |
 |-------|--------|
-| **Création** | Uniquement via seeder EF (`HasData`). Les admins ne créent pas de lignes. |
-| **Modification** | Admin peut éditer : `Description`, `RulesContent`, `IconUrl`, `ConfigJson`, `IsVisible`, `IsDeprecated`, `SortOrder`. |
-| **`Key`** | Identifiant stable. Jamais modifié après création. Correspond à `IGameSystem.Key`. |
-| **Seeder** | Chaque nouveau `IGameSystem.cs` doit avoir une ligne `HasData` correspondante. |
-| **`HasImplementation`** | Champ calculé dans le DTO. `true` si `GameSystemRegistry.Has(key)`. Permet au frontend de signaler un système sans module code. |
-
-### API endpoints
+| **Création** | Automatique au démarrage : `GameSystemDefinitionService.EnsureDefinitionsAsync()` crée une ligne (proposée, après les autres) pour chaque `IGameSystem` enregistré qui n'en a pas. **Ajouter un système ne demande plus de migration.** Les 3 premiers gardent leur `HasData`. |
+| **Modification (SuperAdmin)** | `PUT /api/gamesystems/{id}` `{ isVisible, isDeprecated }` ; `PUT /api/gamesystems/order` `{ ids }` (liste complète). Proposer un système sans code = 400. |
+| **`Key`** | Identifiant stable, jamais modifié, = `IGameSystem.Key` = clé front. |
+| **`HasImplementation`** | Calculé : `GameSystemRegistry.Has(key)`. |
 
 | Méthode | Route | Auth | Usage |
 |---------|-------|------|-------|
-| `GET` | `/api/gamesystems` | Authentifié | Liste publique (IsVisible + non déprécié) |
-| `GET` | `/api/gamesystems/admin` | SuperAdmin | Liste complète (tous, incluant cachés) |
-| `PUT` | `/api/gamesystems/{id}` | SuperAdmin | Modifier métadonnées/config |
+| `GET` | `/api/gamesystems` | Authentifié | Tous, avec leurs indicateurs (une campagne retrouve un système masqué) |
+| `GET` | `/api/gamesystems/admin` | SuperAdmin | Idem, pour l'admin |
+| `PUT` | `/api/gamesystems/{id}` | SuperAdmin | Proposé / obsolète |
+| `PUT` | `/api/gamesystems/order` | SuperAdmin | Ordre |
 
-### Frontend
-
-```typescript
-// stores/gameSystem.ts — usage
-const gameSystemStore = GameSystemStore()
-await gameSystemStore.fetchAll()           // au mount (si !loaded)
-gameSystemStore.getLabel('simple-jdr')    // → "Simple JDR"
-gameSystemStore.visibleSystems            // → GameSystemDto[] pour les selects
-```
-
-### UI — affichage dans les composants
-
-**`CampaignForm.vue`** (création de campagne) :
-- `q-select` avec template `#option` custom : icône (`iconUrl`) ou fallback `mdi-dice-multiple-outline` + label + description courte + bouton `mdi-information-outline`
-- Bouton info dans `#append` (champ sélectionné) → même popup
-- `@click.stop` sur le bouton info pour ne pas déclencher la sélection
-- Popup `q-dialog` inline : icône, description, règles en `<pre>` (`white-space: pre-wrap`, pas de lib markdown)
-- `openSystemInfo(GameSystemDto | undefined | null)` — guard si `null/undefined`
-- Dans `#option`, passer `gameSystemStore.getByKey(scope.opt.value)` pour obtenir le `GameSystemDto` complet (les options `q-select` ont `{ value, label, iconUrl, description, rulesContent }`, mais la fonction accepte `GameSystemDto`)
-
-**`CampaignSettingsDialog.vue`** (onglet Système) :
-- Icône réelle (`<img>` si `iconUrl`, sinon `q-icon` fallback) + label + `field-hint` clé
-- Description courte affichée directement sous le display (pas de popup pour ça)
-- Bouton info → `q-dialog` avec règles complètes (`rulesContent`)
-- `currentSystem = gameSystemStore.getByKey(campaign.gameSystemKey)` — peut être `undefined` si système pas encore chargé
-
-**Convention popup règles** : `rulesContent` est du markdown stocké en DB mais affiché en texte brut (`<pre>`). Pas de parser markdown installé. Si rendu riche souhaité à l'avenir → ajouter `marked` + `DOMPurify`.
-
-### Ajout d'un nouveau système — checklist seeder
-
-Lors de l'ajout de `XxxGameSystem.cs`, ajouter dans `NoctarisContext.OnModelCreating` :
-
-```csharp
-// Dans le bloc HasData de GameSystemDefinition
-new GameSystemDefinition
-{
-    Id = Guid.Parse("a0000001-0000-0000-0000-00000000000X"), // ID stable unique
-    Key = "xxx-system",
-    Label = "Nom du système",
-    Description = "Description courte.",
-    IsVisible = true,
-    IsDeprecated = false,
-    SortOrder = N,
-    CreatedAt = utcDate,
-    UpdatedAt = utcDate,
-}
-```
-
-Puis générer la migration :
-```bash
-dotnet ef migrations add Add[SystemName]GameSystem
-dotnet ef database update
-```
-
----
+Admin (onglet « Systèmes de jeu ») : logo, nom, clé, résumé, interrupteurs Proposé / Obsolète, monter / descendre, bouton **« Documentation »** (lecture seule). Plus d'éditeur de règles ni d'adresse d'icône.
 
 ## 2. Architecture modulaire cible
 
@@ -779,12 +709,12 @@ const currentSystemLabel = computed(() =>
 
 - [ ] **Backend** : créer `[SystemName]GameSystem.cs` implémentant `IGameSystem`
 - [ ] **Backend** : enregistrer dans `Program.cs`
-- [ ] **Backend** : ajouter une ligne `HasData` dans `NoctarisContext.OnModelCreating` pour `GameSystemDefinition` (voir §1.6)
-- [ ] **Backend** : générer la migration `dotnet ef migrations add Add[SystemName]GameSystem`
+- [ ] ~~Ligne `HasData` + migration~~ : plus nécessaire, la ligne `GameSystemDefinition` est créée au démarrage (§1.6)
 - [ ] **Frontend** : créer `game-systems/[key]/types.ts`
 - [ ] **Frontend** : créer `game-systems/[key]/adapter.ts`
 - [ ] **Frontend** : créer `game-systems/[key]/[SystemName]CharacterSheet.vue` — tous les jets de dés utilisent `/sr` si `isMJ.value` (via `CampaignStore().myRole`)
-- [ ] **Frontend** : créer `game-systems/[key]/index.ts` avec `gameSystemRegistry.register(...)`
+- [ ] **Frontend** : créer `game-systems/[key]/index.ts` avec `gameSystemRegistry.register(...)` (logo, résumé FR / EN, genres, `loadRules`)
+- [ ] **Frontend** : `logo.svg`, `rules.fr.md`, `rules.en.md` dans le dossier (règles écrites pour les joueurs, fidèles à ce que fait la fiche)
 - [ ] **Frontend** : ajouter `import './[key]'` dans `game-systems/index.ts`
 - [ ] **Vérification** : `GET /api/gamesystems` retourne le nouveau système avec `hasImplementation: true`
 - [ ] **Vérification** : select création campagne affiche le nouveau système
