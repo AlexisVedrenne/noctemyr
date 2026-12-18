@@ -1428,7 +1428,7 @@ export default {
       drawName: 'Dessin',
       roofName: 'Toits',
       tooltipRoof: 'Toits : zones couvertes, la pluie et la neige n’y tombent pas',
-      roofBanner: 'Toits : glissez pour un rectangle, ou cliquez coin par coin (double-clic ou Entrée pour fermer). Clic sur un toit : le choisir, glisser ses coins, Suppr. Alt : sans aimant. Échap pour arrêter.',
+      roofBanner: 'Toits : glissez pour un rectangle, ou cliquez coin par coin (double-clic ou Entrée pour fermer). Clic sur un toit : le choisir, glisser ses coins, double-clic sur un bord pour ajouter un coin, sur un coin pour le retirer, Suppr. Alt : sans aimant. Échap pour arrêter.',
       tooltipWalls: 'Murs',
       tooltipLights: 'Lumières',
       wallSelect: 'Sélectionner',

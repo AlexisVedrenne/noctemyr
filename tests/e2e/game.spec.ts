@@ -221,6 +221,17 @@ test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Del
   // The player never sees the outline (GM in "prepare" only).
   await expect(player.locator('.roof-svg')).toHaveCount(0);
 
+  // Double-click on the top edge: a new corner there; then on that corner: removed again.
+  const points = async () => (await gmApi.must<{ points: { x: number; y: number }[] }[]>('GET', R))[0]!.points;
+  const top = await mapPoint(gm, 600, 300);
+  await gm.mouse.dblclick(top.x, top.y);
+  await expect.poll(async () => (await points()).length).toBe(5);
+  expect((await points())[1]).toEqual({ x: 600, y: 300 });
+  await expect(gm.locator('.roof-svg circle.roof-handle')).toHaveCount(5);
+  await gm.mouse.dblclick(top.x, top.y);
+  await expect.poll(async () => (await points()).length).toBe(4);
+  await expect.poll(async () => (await points())[1]).toEqual({ x: 700, y: 300 });
+
   // Selected after drawing: Delete removes it (with an "Undo").
   await gm.keyboard.press('Delete');
   await expect.poll(async () => (await gmApi.must<unknown[]>('GET', R)).length).toBe(0);

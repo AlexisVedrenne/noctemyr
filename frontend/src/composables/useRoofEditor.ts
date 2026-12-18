@@ -24,6 +24,19 @@ const HIT_PX = 10;
 const SNAP_PX = 12;
 /** Mouse travel (screen px) that turns a click into a rectangle drag. */
 const DRAG_PX = 6;
+/** Corners a roof keeps at least / at most (same limits as the server). */
+const MIN_POINTS = 3;
+const MAX_POINTS = 64;
+
+/** Closest point of segment a-b to p, and its distance. */
+function onSegment(p: RoofPoint, a: RoofPoint, b: RoofPoint): { point: RoofPoint; dist: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  const point = { x: a.x + t * dx, y: a.y + t * dy };
+  return { point, dist: Math.hypot(point.x - p.x, point.y - p.y) };
+}
 
 function inside(p: RoofPoint, poly: RoofPoint[]): boolean {
   let hit = false;
@@ -40,6 +53,8 @@ function inside(p: RoofPoint, poly: RoofPoint[]): boolean {
  * double-click, Enter or a click on its first corner (Backspace removes the last corner).
  * Corners snap to wall ends, then to grid crossings (Alt = free). On an existing roof: click =
  * select, drag a corner = move it, drag inside = move the roof, Delete = delete with "Undo".
+ * Selected roof: double-click on an edge = new corner there, double-click on a corner = remove
+ * it (at least 3 kept).
  */
 export function useRoofEditor(opts: RoofEditorOptions) {
   const { t } = useI18n();
@@ -92,6 +107,40 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     return i >= 0 ? { roofId: roof.id, index: i } : null;
   }
 
+  /** Edge of the selected roof under p: index of the corner it starts from, and the point on it. */
+  function hitEdge(p: RoofPoint): { roofId: string; index: number; point: RoofPoint } | null {
+    const roof = roofs.value.find((r) => r.id === selectedId.value);
+    if (!roof) return null;
+    let best: { roofId: string; index: number; point: RoofPoint } | null = null;
+    let bestD = px(HIT_PX);
+    roof.points.forEach((a, i) => {
+      const hit = onSegment(p, a, roof.points[(i + 1) % roof.points.length]!);
+      if (hit.dist < bestD) { bestD = hit.dist; best = { roofId: roof.id, index: i, point: hit.point }; }
+    });
+    return best;
+  }
+
+  /** Double-click on the selected roof: removes the corner under it, else adds one on the edge. */
+  function editCorners(raw: RoofPoint, free: boolean): boolean {
+    const stageId = opts.getStageId();
+    const roof = roofs.value.find((r) => r.id === selectedId.value);
+    if (!stageId || !roof) return false;
+    const corner = hitCorner(raw);
+    if (corner) {
+      if (roof.points.length > MIN_POINTS) void roofStore.updateRoof(stageId, roof.id, roof.points.filter((_, i) => i !== corner.index));
+      return true;
+    }
+    const edge = hitEdge(raw);
+    if (!edge) return false;
+    if (roof.points.length < MAX_POINTS) {
+      const pts = roof.points.map((q) => ({ ...q }));
+      // Same magnet as the other corners (wall ends, grid; Alt = free).
+      pts.splice(edge.index + 1, 0, snap(edge.point, free));
+      void roofStore.updateRoof(stageId, roof.id, pts);
+    }
+    return true;
+  }
+
   function roofAt(p: RoofPoint): string | null {
     for (let i = roofs.value.length - 1; i >= 0; i--) {
       const r = roofs.value[i]!;
@@ -107,7 +156,7 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     const clean = points.filter((p, i) => i === 0 || Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) > 0.5);
     if (clean.length > 3 && Math.hypot(clean[0]!.x - clean[clean.length - 1]!.x, clean[0]!.y - clean[clean.length - 1]!.y) < 0.5) clean.pop();
     if (clean.length < 3) return;
-    const roof = await roofStore.createRoof(stageId, clean.slice(0, 64));
+    const roof = await roofStore.createRoof(stageId, clean.slice(0, MAX_POINTS));
     if (roof) selectedId.value = roof.id;
   }
 
@@ -128,7 +177,7 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     if (draft.value.length) {
       const first = draft.value[0]!;
       if (draft.value.length >= 3 && Math.hypot(first.x - raw.x, first.y - raw.y) < px(HIT_PX)) finishDraft();
-      else if (draft.value.length < 64) draft.value = [...draft.value, p];
+      else if (draft.value.length < MAX_POINTS) draft.value = [...draft.value, p];
       return;
     }
     const corner = hitCorner(raw);
@@ -136,7 +185,8 @@ export function useRoofEditor(opts: RoofEditorOptions) {
       drag = { kind: 'vertex', ...corner, moved: false };
       return;
     }
-    const id = roofAt(raw);
+    // On an edge of the selected roof (just outside it, too): keep it selected.
+    const id = (hitEdge(raw) ? selectedId.value : null) ?? roofAt(raw);
     if (id) {
       selectedId.value = id;
       const roof = roofs.value.find((r) => r.id === id)!;
@@ -217,7 +267,9 @@ export function useRoofEditor(opts: RoofEditorOptions) {
   function swallow(e: MouseEvent): void {
     if (e.button !== 0 || !onMap(e)) return;
     e.stopPropagation();
-    if (e.type === 'dblclick') finishDraft();
+    if (e.type !== 'dblclick') return;
+    if (draft.value.length) finishDraft();
+    else editCorners(opts.screenToWorld(e.clientX, e.clientY), e.altKey);
   }
 
   function onKey(e: KeyboardEvent): void {

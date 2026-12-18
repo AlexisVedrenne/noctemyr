@@ -1427,7 +1427,7 @@ export default {
       drawName: 'Drawing',
       roofName: 'Roofs',
       tooltipRoof: 'Roofs: covered areas, no rain or snow under them',
-      roofBanner: 'Roofs: drag for a rectangle, or click corner by corner (double-click or Enter to close). Click a roof: select it, drag its corners, Delete. Alt: no snapping. Esc to stop.',
+      roofBanner: 'Roofs: drag for a rectangle, or click corner by corner (double-click or Enter to close). Click a roof: select it, drag its corners, double-click an edge to add a corner or a corner to remove it, Delete. Alt: no snapping. Esc to stop.',
       tooltipWalls: 'Walls',
       tooltipLights: 'Lights',
       wallSelect: 'Select',
