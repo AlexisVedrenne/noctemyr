@@ -56,7 +56,7 @@ async function connect(token, label) {
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
-    'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved']) {
+    'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved', 'PlayerSpeaking', 'PlayerStoppedSpeaking']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -213,6 +213,25 @@ const rulers = received(cGm, 'RulerUpdated', (a) => a[1] === player.user.id);
 check('Ruler: updates sent faster than 12 Hz are dropped', rulers.filter((r) => r.args[4] !== null).length === 1);
 check('Ruler: clear right after a move still reaches the others', rulers.length >= 1 && rulers[rulers.length - 1].args[4] === null);
 
+// ---------- speaking: voice level, throttled, the server says "stopped" when the speaker leaves or drops ----------
+await tryInvoke(cPl, 'SendSpeaking', stageId, 'tok-1', 2);
+await tryInvoke(cPl, 'SendSpeaking', stageId, 'tok-1', 3); // < 100 ms later: dropped
+await sleep(150);
+await tryInvoke(cPl, 'SendSpeaking', stageId, 'tok-1', 9); // clamped to 3
+await tryInvoke(cOut, 'SendSpeaking', stageId, 'tok-x', 2);
+await sleep(300);
+const speaks = received(cGm, 'PlayerSpeaking', (a) => a[1] === player.user.id);
+check('Speaking: the GM gets the player\'s voice level', speaks.length >= 1 && speaks[0].args[2] === 'tok-1' && speaks[0].args[3] === 2);
+check('Speaking: messages under 100 ms apart are dropped', speaks.length === 2);
+check('Speaking: level clamped to 1..3', speaks[1]?.args[3] === 3);
+check('Speaking: outsider dropped', received(cGm, 'PlayerSpeaking', (a) => a[1] === outsider.user.id).length === 0);
+await tryInvoke(cPl, 'LeaveStage', stageId);
+await sleep(300);
+check('Speaking: leaving the level while speaking sends "stopped"', received(cGm, 'PlayerStoppedSpeaking', (a) => a[1] === player.user.id).length === 1);
+await tryInvoke(cPl, 'JoinStage', stageId);
+await tryInvoke(cPl, 'SendSpeaking', stageId, 'tok-1', 1);
+await sleep(200);
+
 // ---------- reconnect ----------
 await cPl.conn.stop();
 const cPl2 = await connect(player.token, 'player-reconnected');
@@ -221,6 +240,7 @@ await tryInvoke(cPl2, 'JoinStage', stageId);
 const pub2 = await must('POST', '/journal', gm.token, { title: 'after-reconnect', content: 'x', campaignId: camp.id, isPublic: true }, 'gm-client');
 await sleep(400);
 check('Reconnect: player receives events again', received(cPl2, 'JournalEntryCreated', (a) => a[1].id === pub2.dto.id).length === 1);
+check('Speaking: a connection dropped while speaking sends "stopped"', received(cGm, 'PlayerStoppedSpeaking', (a) => a[1] === player.user.id).length === 2);
 check('Cursor: a closed connection clears its cursor on the others', received(cGm, 'CursorMoved', (a) => a[1] === player.user.id && a[2] === null).length >= 2);
 const playerLeft = () => received(cGm, 'UserDisconnected', (a) => a[1] === player.user.id).length;
 check('Presence: last connection closed -> offline', playerLeft() === 1, String(playerLeft()));

@@ -121,7 +121,8 @@ namespace Noctaris.Hubs
         Task AccountDisabled();
         Task ConnectedUsersSnapshot(string campaignId, IEnumerable<string> userIds);
         //Speaking
-        Task PlayerSpeaking(string stageId, string userId, string tokenId);
+        // level: 1 soft, 2 normal, 3 loud (the ring follows the voice)
+        Task PlayerSpeaking(string stageId, string userId, string tokenId, int level);
         Task PlayerStoppedSpeaking(string stageId, string userId);
     }
 
@@ -148,6 +149,9 @@ namespace Noctaris.Hubs
         private static readonly ConcurrentDictionary<string, long> _lastCursorTick = new();
         private static readonly ConcurrentDictionary<string, long> _lastPingTick = new();
         private static readonly HashSet<string> PingKinds = ["ping", "alert", "focus"];
+        private static readonly ConcurrentDictionary<string, long> _lastSpeakingTick = new();
+        // connectionId -> level it is speaking on: the server says "stopped" when it leaves or drops.
+        private static readonly ConcurrentDictionary<string, string> _speakingStage = new();
         private static readonly ConcurrentDictionary<string, string> _connectionCampaign = new();
         // campaignId -> userId -> connectionIds. Several tabs = several connections: the user only
         // goes offline when the last one leaves. Each inner dictionary is locked while changed.
@@ -206,6 +210,10 @@ namespace Noctaris.Hubs
             _lastRulerTick.TryRemove(Context.ConnectionId, out _);
             _lastCursorTick.TryRemove(Context.ConnectionId, out _);
             _lastPingTick.TryRemove(Context.ConnectionId, out _);
+            _lastSpeakingTick.TryRemove(Context.ConnectionId, out _);
+            // Dropped while speaking: the ring must not spin forever on the others' screens.
+            if (_speakingStage.TryRemove(Context.ConnectionId, out var speakingOn))
+                await Clients.OthersInGroup(HubGroups.Stage(speakingOn)).PlayerStoppedSpeaking(speakingOn, Context.UserIdentifier ?? "");
             // The live cursor of this connection disappears from every level it was on.
             if (_connectionStages.TryRemove(Context.ConnectionId, out var stagesSeen))
             {
@@ -240,6 +248,9 @@ namespace Noctaris.Hubs
                 // Leaving the level takes the live cursor away from the others' screens.
                 await Clients.OthersInGroup(HubGroups.Stage(stageId)).CursorMoved(stageId, Context.UserIdentifier ?? "", null, null);
             }
+            if (_speakingStage.TryGetValue(Context.ConnectionId, out var speakingOn) && speakingOn == stageId
+                && _speakingStage.TryRemove(Context.ConnectionId, out _))
+                await Clients.OthersInGroup(HubGroups.Stage(stageId)).PlayerStoppedSpeaking(stageId, Context.UserIdentifier ?? "");
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StageGm(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StagePlayers(stageId));
@@ -375,16 +386,25 @@ namespace Noctaris.Hubs
             await Clients.Group(HubGroups.Stage(stageId)).DrawingReceived(stageId, senderId, senderColor, points);
         }
 
-        public async Task SendSpeaking(string stageId, string tokenId)
+        /// <summary>
+        /// The caller speaks on the level (or its token / voice level changed). At most one every 100 ms per
+        /// connection (clients send at most every 150 ms); level clamped to 1..3. The stop is never limited.
+        /// </summary>
+        public async Task SendSpeaking(string stageId, string tokenId, int level)
         {
+            var now = Environment.TickCount64;
+            if (now - _lastSpeakingTick.GetOrAdd(Context.ConnectionId, 0L) < 100) return;
+            _lastSpeakingTick[Context.ConnectionId] = now;
             if (await AuthorizeStageAsync(stageId) is null) return;
+            _speakingStage[Context.ConnectionId] = stageId;
             var userId = Context.UserIdentifier ?? "";
-            await Clients.Group(HubGroups.Stage(stageId)).PlayerSpeaking(stageId, userId, tokenId);
+            await Clients.Group(HubGroups.Stage(stageId)).PlayerSpeaking(stageId, userId, tokenId ?? "", Math.Clamp(level, 1, 3));
         }
 
         public async Task SendStoppedSpeaking(string stageId)
         {
             if (await AuthorizeStageAsync(stageId) is null) return;
+            _speakingStage.TryRemove(Context.ConnectionId, out _);
             var userId = Context.UserIdentifier ?? "";
             await Clients.Group(HubGroups.Stage(stageId)).PlayerStoppedSpeaking(stageId, userId);
         }
