@@ -1,0 +1,139 @@
+# Contributing to Noctaris
+
+Thanks for your interest! Bug reports, ideas, translations, game systems and code are all welcome.
+
+- **Questions and ideas:** GitHub Discussions.
+- **Bugs:** an issue, using the bug report template.
+- **Security problems:** never in a public issue, see [SECURITY.md](SECURITY.md).
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## Before you code
+
+For anything bigger than a small fix, open an issue or a discussion first, so we can agree on the approach before you spend time on it.
+
+Good first contributions:
+- a **game system** (see `documents/game-systeme/game-systems-architecture.md`);
+- a **translation** or translation fixes (see `documents/guide-i18n.md`);
+- issues labelled `good first issue`.
+
+---
+
+## Running Noctaris locally
+
+Requirements: .NET 10 SDK, Node.js 24 (npm 11), Docker (for PostgreSQL), and the EF Core tool (`dotnet tool install --global dotnet-ef`).
+
+### Database
+
+```bash
+docker run -d --name noctaris-dev-db -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev \
+  -e POSTGRES_DB=noctaris_dev -p 5432:5432 postgres:16-alpine
+```
+
+### Backend
+
+Secrets stay out of the repository: use `dotnet user-secrets`.
+
+```bash
+cd backend/Noctaris
+dotnet user-secrets set JwtKey "<any random string of 64+ characters>"
+dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=noctaris_dev;Username=dev;Password=dev"
+dotnet run
+```
+
+Migrations are applied on startup. Create the first account with the `bootstrap` call described in the [README](README.md#quick-start-docker).
+
+### Frontend
+
+```bash
+cd frontend
+npm ci
+echo "API_BASE_URL=http://localhost:5270/api" > .env    # the backend address
+npx quasar dev
+```
+
+Quasar only reads `API_BASE_URL` when it is declared in `frontend/.env`.
+
+---
+
+## Tests
+
+The integration suites need a backend on an **empty** database (they create their own accounts). Never point them at real data. The header of `tests/integration/access-control.mjs` gives the exact setup; CI (`.github/workflows/ci.yml`) runs them in this order:
+
+```bash
+node tests/integration/access-control.mjs
+node tests/integration/token-sheet.mjs
+node tests/integration/snapshot-cache.mjs
+node tests/integration/services.mjs
+node tests/integration/shared-characters.mjs
+```
+
+Browser tests (Playwright): see `tests/e2e/README.md`.
+
+Before opening a pull request:
+
+```bash
+cd frontend && npx vue-tsc --noEmit && npm run lint
+cd backend/Noctaris && dotnet build
+```
+
+---
+
+## Conventions
+
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat(game): …`, `fix(api): …`, `docs: …`), in English.
+- **Code and comments** in English.
+- **Interface text** always goes through `t()` (vue-i18n): French is the source, English mirrors it. No hard-coded text in new components.
+- **Server errors:** throw `AppException(message, statusCode)` (404 not found, 403 forbidden, 400 invalid); every new message gets its English translation in `Localization/MessageTranslator.cs`. No try / catch in controllers.
+- **Access control:** every content endpoint checks membership / GM rights through `ICampaignAccessService`; data reserved to the GM is only sent to the `:gm` SignalR sub-group.
+- **Database:** never write an EF Core migration by hand. Change the entities, then run `dotnet ef migrations add <Name>`.
+- **Frontend:** Quasar components first; Pixi layers for anything drawn on the map; respect reduced motion (`useReducedMotion`).
+- **Line endings:** keep the line endings of the file you edit.
+
+The architecture and the project's rules are described in depth in `CLAUDE.md` (in French).
+
+---
+
+## Pull requests
+
+- One topic per pull request, with a clear description of what changes and why.
+- Add or update tests when you change behaviour.
+- Screenshots or a short video for any visible change.
+- CI must pass.
+
+---
+
+## Developer Certificate of Origin (DCO)
+
+Noctaris uses the [Developer Certificate of Origin](https://developercertificate.org/). By signing off a commit, you certify that you wrote the change or otherwise have the right to submit it under the project's license (AGPL-3.0-or-later).
+
+Sign off every commit with `-s`:
+
+```bash
+git commit -s -m "fix(game): keep the ping arrow above the rail"
+```
+
+This adds a line with your name and email:
+
+```
+Signed-off-by: Your Name <you@example.com>
+```
+
+Use a real name or a consistent pseudonym. GitHub's noreply address is fine as the email. Commits without a sign-off cannot be merged.
+
+Contributors are volunteers: contributing does not give any share of revenue, and the code you contribute stays under the AGPL.
+
+---
+
+## Use of AI
+
+AI coding assistants are allowed, under the same rules as any other code:
+
+- you **understand** every line you submit and can explain it in review;
+- you **tested** it (tests, and by hand for anything visible);
+- you **say so** in the pull request description when an assistant wrote a significant part;
+- the sign-off (DCO) is yours: you are responsible for the change.
+
+Not accepted: **AI-generated images, art, sounds or game text** in the product, and large unreviewed generated pull requests.

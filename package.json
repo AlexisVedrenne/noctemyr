@@ -2,7 +2,7 @@
   "name": "noctaris",
   "version": "1.0.0",
   "description": "VTT JDR",
-  "license": "ISC",
+  "license": "AGPL-3.0-or-later",
   "author": "Alexis Vedrenne",
   "type": "commonjs",
   "scripts": {

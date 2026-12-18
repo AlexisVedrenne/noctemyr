@@ -1,0 +1,29 @@
+name: Game system
+description: Propose a game system to support.
+labels: [game-system]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Game system
+      placeholder: D&D 5e (SRD 5.2), Pathfinder 2e…
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Rules license
+      description: The rules must be published under an open license (CC-BY, ORC, OGL…) or be your own.
+    validations:
+      required: true
+  - type: textarea
+    id: needs
+    attributes:
+      label: What the sheet and the rules need
+      description: Attributes, derived values, dice, initiative, HP, special mechanics.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to implement it (see documents/game-systeme/game-systems-architecture.md)

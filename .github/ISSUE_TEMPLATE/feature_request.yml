@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an improvement or a new feature.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the situation at the table, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: dropdown
+    id: for
+    attributes:
+      label: For whom?
+      options:
+        - Game master
+        - Players
+        - Both
+        - Self-hosters / administrators
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or examples from other tools

@@ -1,178 +1,147 @@
 # Noctaris
 
-Table virtuelle (VTT) homemade pour jeux de rôle. Gestion de campagnes, cartes interactives, tokens, brouillard de guerre, lumières dynamiques et temps réel multi-joueurs.
+**A self-hosted virtual tabletop (VTT) for tabletop role-playing games.**
+Interactive maps with walls, dynamic lights, fog of war, weather and day / night, real-time play for the game master and players, campaign and world management, and a mobile companion.
+
+[Français](README.fr.md) · [License: AGPL-3.0](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+> **Status:** active development, not yet released. Interfaces and data may still change between versions.
 
 ---
 
-## Fonctionnalités
+## Features
 
-**Table de jeu**
-- Carte interactive avec grille, pan/zoom
-- Tokens positionnables, redimensionnables, avec rotation
-- Brouillard de guerre Pixi.js (exploration persistante, clippée par les murs)
-- Murs (solid, invisible, porte, fenêtre) avec blocage vision et collision tokens
-- Lumières dynamiques par token (halo Pixi.js, blend mode `add`)
-- Cycle jour/nuit (overlay `multiply`, percé par les sources lumineuses)
-- Vision joueur/MJ (portée, angle, mode darkvision/blindsight/truesight)
-- Templates de rencontres avec spawn en formation automatique
+**The table**
+- Maps made of stacked levels, grid, pan / zoom, smooth token movement
+- Walls (solid, invisible, door, window), lockable doors and windows, door sounds
+- Line of sight and fog of war with persistent exploration, clipped by walls
+- Dynamic lights on tokens and placed lights, 12 animations (torch, fire, candle, pulse, magic, waves, emergency beacon…) with speed and strength
+- Day / night cycle with a sky palette that moves through the hours
+- Weather (rain, storm with lightning, snow, blizzard, sand, fog, ash, leaves…) with cross-fades, wind direction and sound; drifting cloud shadows; roofs that keep the weather out
+- Vision per token (range, angle, darkvision, blindsight, truesight)
+- Ruler and ephemeral drawing, both shared live
+- Pings (hold to ping, alert, "look here" that centers every screen), live cursors of every member
+- Voice activity: a ring around the token of whoever speaks (voice detection or push-to-talk; audio never leaves the browser)
 
-**Temps réel**
-- SignalR — tokens, characters, maps, stages, chat, journal, combat, conditions
-- Pings carte (appui 0,45 s avec jauge, couleur du joueur ; Alt = alerte, Maj du MJ = « Regardez ici » ; flèche si hors de la vue)
-- Curseurs en direct des membres sur la carte (point discret, masquables avec P)
-- Qui parle : anneau autour du jeton (détection de la voix ou appuyer pour parler, micro jamais envoyé)
-- Présence des joueurs, rejoin automatique après reconnexion
+**Play**
+- Combat tracker: server-side initiative, drag to reorder, damage / healing, hidden HP, boss bars
+- Chat with dice (`/r`), secret rolls (`/sr`) and whispers
+- Character sheets per game system, per-token sheets and inventories, item giving
+- Player notes on characters (private or shared)
+- Encounter templates spawned in formation on the grid
+- Token conditions with auras and animations
+- Session journal, map pins, playlists and ambient sound
+- Mobile companion: the game without the map, for phones (sheet, dice, combat, chat)
 
-**Gestion de campagne**
-- Univers → Campagnes → Cartes → Scènes → Tokens
-- Chat (texte, dés `/r`, jets secrets `/sr`, chuchotements)
-- Journal de session (TipTap, public/privé, groupé par mois)
-- Tracker d'initiative avec HP bar
-- Inventaire générique + don d'objet entre personnages
-- Statuts visuels tokens (aura, ring, badges, animations CSS)
+**Campaigns and worlds**
+- Worlds → campaigns → maps → levels → tokens
+- Lore articles, timeline, characters shared between campaigns of a world
+- Invitations, roles, player colors and pronouns
+- Media library with folders and a reusable resource library
+- Map export / import (ZIP)
 
-**Plateforme narrative**
-- Lore (articles markdown, tags, liés aux personnages)
-- Timeline (événements fictifs, tri personnalisé)
-- Page Personnages du lore avec portrait et articles associés
+**Game systems**
+- Pluggable game systems (backend `IGameSystem` + frontend adapter and sheet)
+- Included: Simple JDR, Vestigia, Les Cendres (homebrew systems)
 
-**Administration**
-- Système d'invitation (pas d'inscription libre)
-- 3 rôles : SuperAdmin, Admin, Player
-- Reset mot de passe par email (Mailgun SMTP)
-- Gestionnaire de médias (upload, dossiers, thumbnails)
-
----
-
-## Stack technique
-
-| Couche | Technologie |
-|--------|-------------|
-| Backend | .NET 10 / ASP.NET Core / C# |
-| Base de données | PostgreSQL + EF Core 10 (Npgsql) |
-| Temps réel | SignalR |
-| Auth | JWT Bearer |
-| Frontend | Vue 3 + TypeScript + Quasar 2.x (PWA) |
-| State | Pinia |
-| Rendu jeu | Pixi.js 8 |
-| HTTP | Axios |
-| Reverse proxy | Traefik v3 + Let's Encrypt |
-| Conteneurs | Docker + Compose |
+**Interface**
+- French and English
+- Installable as a PWA
 
 ---
 
-## Démarrage rapide
+## Tech stack
 
-### Prérequis
+| Layer | Technology |
+|-------|------------|
+| Backend | .NET 10, ASP.NET Core, Entity Framework Core 10, PostgreSQL (Npgsql) |
+| Real time | SignalR |
+| Frontend | Vue 3, TypeScript, Quasar 2, Pinia, Pixi.js 8 |
+| Cache (optional) | Redis |
+| Deployment | Docker Compose, Traefik + Let's Encrypt |
+| Tests | Node integration suites (API + SignalR), Playwright end-to-end |
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) ou Docker + Compose (Linux)
-- Git
+---
 
-### Test local
+## Quick start (Docker)
 
-```powershell
-git clone <repo> noctaris
+Requirements: Docker with Compose, Git.
+
+```bash
+git clone https://github.com/AlexisVedrenne/noctaris.git
 cd noctaris
-
-# Lancer la stack (build ~3-5 min au premier démarrage)
-.\scripts\start-local.ps1 -Build
+cp .env.example .env.local-docker      # fill in the values
+docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.local-docker up -d --build
 ```
+
+On Windows, `.\scripts\start-local.ps1 -Build` does the same (and creates `.env.local-docker` on first run).
 
 | Service | URL |
 |---------|-----|
-| Frontend | http://localhost:3000 |
+| App | http://localhost:3000 |
 | API | http://localhost:8080/api |
-| Swagger | http://localhost:8080/swagger |
 
-Créer le premier compte SuperAdmin :
-
-```powershell
-curl -X POST http://localhost:8080/api/auth/bootstrap `
-  -H "Content-Type: application/json" `
-  -d '{"token":"bootstrap","pseudo":"Admin","password":"TonMotDePasse1!","firstName":"Admin","lastName":"Admin"}'
-```
-
-### Déploiement VPS Debian
+Create the first administrator account (only works while no account exists):
 
 ```bash
-git clone <repo> /opt/noctaris
-cd /opt/noctaris
-cp .env.example .env
-nano .env  # remplir DOMAIN, POSTGRES_PASSWORD, JWT_KEY, SMTP_PASSWORD, ACME_EMAIL
-
-bash scripts/deploy-prod.sh --install-docker --bootstrap
+curl -X POST http://localhost:8080/api/auth/bootstrap \
+  -H "Content-Type: application/json" \
+  -d '{"token":"bootstrap","pseudo":"Admin","password":"ChangeMe1!","firstName":"Admin","lastName":"Admin"}'
 ```
 
-Le script vérifie le `.env`, les DNS, configure Traefik, build et démarre tout.
-Certificats HTTPS Let's Encrypt générés automatiquement.
+Do this right after the first start: until an account exists, anyone who can reach the API can create it.
+Registration is by invitation: the administrator invites the other users from the Administration page.
 
-DNS à créer chez ton registrar (ex. OVH → Zone DNS → entrées A) :
-```
-noctaris.mondomaine.fr     →  IP_VPS
-api.noctaris.mondomaine.fr →  IP_VPS
-```
+### Production
 
-Voir [documents/deploiement-docker.md](documents/deploiement-docker.md) pour le guide complet.
+Copy `.env.example` to `.env`, fill it in, then run `scripts/deploy-prod.sh` on a Linux server. Traefik serves the app over HTTPS with Let's Encrypt certificates. Database migrations are applied automatically on startup.
 
----
+HTTPS is required in production: browsers only allow the microphone (voice activity) on secure origins.
 
-## Structure du projet
+Full guide (French for now): [documents/docker/deploiement-docker.md](documents/docker/deploiement-docker.md).
 
-```
-backend/Noctaris/        .NET 10 API
-  Controllers/           10 contrôleurs REST
-  Services/              Logique métier
-  Repositories/          Data access (pattern Repository)
-  Entities/              19 entités EF Core
-  Hubs/GameHub.cs        Hub SignalR
-  Migrations/            19 migrations (auto-appliquées au démarrage)
-
-frontend/src/
-  pages/                 Login, Home, World, Campaign, GamePage
-  components/game/       Carte, tokens, fog, panneaux MJ
-  stores/                13 stores Pinia
-  composables/           useGridSnap, usePanZoom, useRealtime...
-  pixi/                  BackgroundLayer, PixiTokenLayer, LightLayer, FogLayer...
-  boot/realtime.ts       Client SignalR
-
-documents/               Docs techniques et roadmap
-scripts/                 start-local.ps1, deploy-prod.sh
-```
-
----
-
-## Variables d'environnement
-
-Copier `.env.example` → `.env` et remplir :
+### Configuration
 
 | Variable | Description |
 |----------|-------------|
-| `DOMAIN` | Domaine de base (ex: `noctaris.mondomaine.fr`) |
-| `ACME_EMAIL` | Email pour alertes Let's Encrypt |
-| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL |
-| `JWT_KEY` | Clé secrète JWT (min 64 chars) — `openssl rand -base64 64` |
-| `SMTP_*` | Configuration email (reset mot de passe, invitations) |
+| `DOMAIN` | Base domain, e.g. `noctaris.example.com` |
+| `ACME_EMAIL` | Email for Let's Encrypt notices |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
+| `JWT_KEY` | Long random secret, e.g. `openssl rand -base64 64` |
+| `SMTP_*` | Mail server for invitations and password resets |
 
----
-
-## Mise à jour
+### Updating
 
 ```bash
 git pull
 docker compose up -d --build
 ```
 
-Les migrations EF Core s'appliquent automatiquement.
+---
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to run the backend and frontend locally and to run the tests.
+
+```
+backend/Noctaris/   .NET API (controllers, services, repositories, entities, SignalR hub, migrations)
+frontend/src/       Vue app (pages, components, Pinia stores, composables, Pixi layers, game systems, i18n)
+tests/integration/  API + SignalR integration suites
+tests/e2e/          Playwright browser tests
+documents/          Design notes, roadmap, guides (mostly in French)
+```
 
 ---
 
-## Documentation
+## Use of AI
 
-| Document | Contenu |
-|----------|---------|
-| [deploiement-docker.md](documents/deploiement-docker.md) | Guide déploiement complet (local + prod) |
-| [deploiement-debian.md](documents/deploiement-debian.md) | Déploiement sans Docker (systemd + Nginx) |
-| [roadmap.md](documents/roadmap.md) | Vision produit et phases |
-| [features.md](documents/features.md) | Fonctionnalités implémentées |
-| [feature-vision-lighting.md](documents/feature-vision-lighting.md) | Système vision + lumières |
-| [plan-migration-pixi.md](documents/plan-migration-pixi.md) | Migration Pixi.js unifiée |
+Noctaris is developed with the help of an AI coding assistant (Claude); commits written with it say so. Every change is reviewed and covered by the integration and end-to-end test suites run in CI.
+The product ships **no AI-generated images, art or game text**. See [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai) for the rules on AI-assisted contributions.
+
+---
+
+## License
+
+Noctaris is free software, licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
+If you run a modified version as a network service, you must offer its source code to its users.
+Third-party components and their licenses are listed in [NOTICE.md](NOTICE.md).

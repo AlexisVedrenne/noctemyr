@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. As the GM, open a campaign
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who sees it?
+      options:
+        - Game master
+        - Player
+        - Both
+        - Not in a game
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 140 on Windows, Safari on iPhone…
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: How is Noctaris run?
+      options:
+        - Docker (self-hosted)
+        - Local development
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, browser console or server logs
+      description: Remove any password, token or personal data first.
