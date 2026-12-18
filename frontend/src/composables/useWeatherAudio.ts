@@ -1,23 +1,15 @@
 import type { WeatherType } from 'src/pixi/WeatherLayer';
 import { toAudioVolume } from 'src/utils/audioVolume';
+import { startWeatherLoop, type WeatherLoop } from 'src/audio/weatherSynth';
 
-// Maps weather type → ambient loop sound file in /sounds/weather/
-const WEATHER_SOUNDS: Partial<Record<WeatherType, string>> = {
-  rain_light: 'rain_light.mp3',
-  rain_heavy: 'rain_heavy.mp3',
-  storm:      'storm.mp3',
-  fog:        'fog.mp3',
-  wind:       'wind.mp3',
-  snow:       'snow.mp3',
-  blizzard:   'blizzard.mp3',
-  sandstorm:  'sandstorm.mp3',
-  ash:        'ash.mp3',
-};
-
+/**
+ * Weather sound: the ambience loop is generated in the browser (src/audio/weatherSynth),
+ * the thunder at each lightning flash is a recording (CC-BY 4.0, see NOTICE.md).
+ */
 const THUNDER_FILE = '/sounds/weather/thunder.mp3';
 
 export function useWeatherAudio() {
-  let loopEl: HTMLAudioElement | null = null;
+  let loop: WeatherLoop | null = null;
 
   function _effectiveVolume(stageVol: number, localVol: number): number {
     return toAudioVolume(stageVol * localVol);
@@ -26,26 +18,16 @@ export function useWeatherAudio() {
   function play(type: WeatherType, soundEnabled: boolean, stageVol: number, localVol: number): void {
     stopAll();
     if (!soundEnabled || type === 'none') return;
-    const file = WEATHER_SOUNDS[type];
-    if (!file) return;
-    loopEl = new Audio(`/sounds/weather/${file}`);
-    loopEl.loop = true;
-    loopEl.volume = _effectiveVolume(stageVol, localVol);
-    loopEl.play().catch(() => {
-      // Autoplay may be blocked until first user interaction — ignored
-    });
+    loop = startWeatherLoop(type, _effectiveVolume(stageVol, localVol));
   }
 
   function stopAll(): void {
-    if (loopEl) {
-      loopEl.pause();
-      loopEl.src = '';
-      loopEl = null;
-    }
+    loop?.stop();
+    loop = null;
   }
 
   function setVolume(stageVol: number, localVol: number): void {
-    if (loopEl) loopEl.volume = _effectiveVolume(stageVol, localVol);
+    loop?.setVolume(_effectiveVolume(stageVol, localVol));
   }
 
   /** Play a one-shot thunder clap. Called by WeatherLayer.onThunder. */
