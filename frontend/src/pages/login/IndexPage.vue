@@ -101,6 +101,7 @@ import LangSwitch from 'src/components/graphic/LangSwitch.vue';
 import SeuilSky from 'src/components/seuil/SeuilSky.vue';
 import SeuilMark from 'src/components/seuil/SeuilMark.vue';
 import { AuthStore } from 'src/stores/auth';
+import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { useReducedMotion } from 'src/composables/useReducedMotion';
@@ -140,7 +141,18 @@ onMounted(() => {
   if (typeof route.query.pseudo === 'string' && route.query.pseudo) login.value.pseudo = route.query.pseudo;
   // Remembered username: straight to the password.
   (login.value.pseudo ? passwordInput : pseudoInput).value?.focus();
+  void openSetupIfFresh();
 });
+
+/** Fresh instance (no account yet): the first-run page comes first. */
+async function openSetupIfFresh() {
+  try {
+    const { data } = await api.get<{ needed: boolean }>('auth/bootstrap/status');
+    if (data.needed) await router.replace({ name: 'setup' });
+  } catch {
+    // Server unreachable: the sign-in form shows the real error.
+  }
+}
 
 /**
  * Signed in: this page was the threshold. The sound follows the choice (the click

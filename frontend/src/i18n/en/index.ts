@@ -66,6 +66,18 @@ export default {
     logoutBtn: 'Sign out',
     backToLogin: 'Back to login',
   },
+  setup: {
+    title: 'First run',
+    subtitle: 'Create the administrator account of this instance.',
+    tokenLabel: 'First-run token *',
+    tokenHint: 'Written in the server logs at startup (docker compose logs api), or set with BOOTSTRAP_TOKEN.',
+    tokenHelp: 'Open the link written in the server logs: the token will already be filled in.',
+    emailHint: 'Used to reset your password.',
+    submitBtn: 'Create the administrator account',
+    successMsg: 'Administrator account created! Sign in, then invite your players from Administration.',
+    alreadyDone: 'This instance already has an administrator account.',
+    backToLogin: 'Go to sign in',
+  },
   resetPassword: {
     title: 'New password',
     subtitle: 'Choose a new password for your account.',
@@ -519,6 +531,7 @@ export default {
     titles: {
       login: 'Sign in',
       register: 'Create an account',
+      setup: 'First run',
       resetPassword: 'New password',
       joinCampaign: 'Join a campaign',
       home: 'Home',

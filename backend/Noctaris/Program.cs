@@ -140,6 +140,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IUserStatusCache, UserStatusCache>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<IBootstrapToken, BootstrapToken>();
 builder.Services.AddScoped<IWorldService, WorldService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<ICampaignInvitationService, CampaignInvitationService>();
@@ -312,6 +313,8 @@ using (var scope = app.Services.CreateScope())
     // Character types from before per-account types: handed to their owners once.
     await scope.ServiceProvider.GetRequiredService<Noctaris.Repositories.CharacterTypeRepo.ICharacterTypeRepository>()
         .GiveOwnerlessTypesToOwnersAsync();
+    // Fresh instance: draw (or read) the first-run token now, so it is in the startup logs.
+    await scope.ServiceProvider.GetRequiredService<IAuthService>().BootstrapNeeded();
 }
 
 // --- Middleware / Pipeline ---

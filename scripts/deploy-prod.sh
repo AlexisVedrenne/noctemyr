@@ -1,6 +1,7 @@
 #!/bin/bash
 # Noctaris — déploiement production VPS Debian
 # Usage : bash scripts/deploy-prod.sh [--install-docker] [--bootstrap]
+#   --bootstrap : affiche le lien de la page « Premier lancement » (création du compte administrateur)
 
 set -e
 
@@ -108,20 +109,18 @@ while ! docker compose ps api | grep -q "running"; do
 done
 docker compose ps api | grep -q "running" && ok "API prête"
 
-# --- 8. Bootstrap (optionnel) ---
+# --- 8. Premier lancement (optionnel) : lien de création du compte administrateur ---
 if [ "$DO_BOOTSTRAP" = true ]; then
-    log "Bootstrap SuperAdmin..."
-    RESULT=$(curl -s -o /dev/null -w "%{http_code}" \
-        -X POST "http://localhost:8080/api/auth/bootstrap" \
-        -H "Content-Type: application/json" \
-        -d '{"token":"bootstrap","pseudo":"Admin","password":"ChangeMe1!","firstName":"Admin","lastName":"Admin"}')
-
-    if [ "$RESULT" = "200" ]; then
-        ok "SuperAdmin créé. Mot de passe par défaut : ChangeMe1! — CHANGE-LE IMMÉDIATEMENT."
-    elif [ "$RESULT" = "403" ]; then
-        warn "Bootstrap déjà effectué (403). Compte SuperAdmin existe déjà."
+    NEEDED=$(curl -s "http://localhost:8080/api/auth/bootstrap/status" | grep -o '"needed":true' || true)
+    if [ -z "$NEEDED" ]; then
+        warn "Premier lancement déjà fait : un compte administrateur existe."
     else
-        warn "Bootstrap retourné HTTP $RESULT. Vérifie les logs."
+        LINK=$(docker compose logs api 2>/dev/null | grep -o 'https\?://[^ ]*/setup?token=[^ ]*' | tail -1)
+        if [ -n "$LINK" ]; then
+            ok "Créez le compte administrateur ici (lien à usage unique) : $LINK"
+        else
+            ok "Créez le compte administrateur sur https://${DOMAIN}/#/setup avec le jeton BOOTSTRAP_TOKEN du .env."
+        fi
     fi
 fi
 

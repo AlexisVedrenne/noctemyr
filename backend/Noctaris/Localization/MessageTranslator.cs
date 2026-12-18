@@ -62,6 +62,7 @@ namespace Noctaris.Localization
             ["Aucun token n'est fourni."] = "No token given.",
             ["Aucune carte à exporter."] = "No map to export.",
             ["Bootstrap impossible : des utilisateurs existent déjà."] = "Bootstrap impossible: users already exist.",
+            ["Jeton de premier lancement invalide. Il est écrit dans les journaux du serveur."] = "Invalid first-run token. It is written in the server logs.",
             ["Campagne créée."] = "Campaign created.",
             ["Campagne introuvable."] = "Campaign not found.",
             ["Campagne mise à jour."] = "Campaign updated.",

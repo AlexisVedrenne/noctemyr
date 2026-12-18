@@ -84,6 +84,11 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Mot de passe réinitialisé avec succès." });
     }
 
+    /// <summary>Whether the instance still needs its first account (first-run page).</summary>
+    [HttpGet("bootstrap/status")]
+    public async Task<IActionResult> BootstrapStatus()
+        => Ok(new { needed = await _authService.BootstrapNeeded() });
+
     [EnableRateLimiting("auth-bootstrap")]
     [HttpPost("bootstrap")]
     public async Task<IActionResult> Bootstrap([FromBody] RegisterByInvitationDto dto)

@@ -67,6 +67,8 @@ jobs:
     env:
       # Throwaway values: CI only, empty database.
       JwtKey: ci-only-jwt-key-0123456789-0123456789-0123456789-0123456789-abcdef
+      # First-run token the test suites send to create the SuperAdmin.
+      Bootstrap__Token: bootstrap
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
       # Snapshot cache on, so the cached path is what the tests exercise.
       ConnectionStrings__Redis: localhost:6380
@@ -140,6 +142,8 @@ jobs:
     env:
       # Throwaway values: CI only, empty database.
       JwtKey: ci-only-jwt-key-0123456789-0123456789-0123456789-0123456789-abcdef
+      # First-run token the test suites send to create the SuperAdmin.
+      Bootstrap__Token: bootstrap
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
       ConnectionStrings__Redis: localhost:6380
       Smtp__Host: 127.0.0.1

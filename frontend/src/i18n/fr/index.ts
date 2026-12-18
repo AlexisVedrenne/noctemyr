@@ -67,6 +67,18 @@ export default {
     logoutBtn: 'Se déconnecter',
     backToLogin: 'Retour à la connexion',
   },
+  setup: {
+    title: 'Premier lancement',
+    subtitle: 'Créez le compte administrateur de cette instance.',
+    tokenLabel: 'Jeton de premier lancement *',
+    tokenHint: 'Écrit dans les journaux du serveur au démarrage (docker compose logs api), ou fixé par BOOTSTRAP_TOKEN.',
+    tokenHelp: 'Ouvrez le lien écrit dans les journaux du serveur : le jeton sera déjà rempli.',
+    emailHint: 'Sert à réinitialiser votre mot de passe.',
+    submitBtn: 'Créer le compte administrateur',
+    successMsg: 'Compte administrateur créé ! Connectez-vous, puis invitez vos joueurs depuis l\'Administration.',
+    alreadyDone: 'Cette instance a déjà un compte administrateur.',
+    backToLogin: 'Aller à la connexion',
+  },
   resetPassword: {
     title: 'Nouveau mot de passe',
     subtitle: 'Choisissez un nouveau mot de passe pour votre compte.',
@@ -520,6 +532,7 @@ export default {
     titles: {
       login: 'Connexion',
       register: 'Créer un compte',
+      setup: 'Premier lancement',
       resetPassword: 'Nouveau mot de passe',
       joinCampaign: 'Rejoindre une campagne',
       home: 'Accueil',

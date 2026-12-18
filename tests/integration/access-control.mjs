@@ -6,6 +6,7 @@
 //   docker run -d --name noctaris-test-db -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test \
 //     -e POSTGRES_DB=noctaris_test -p 5433:5432 postgres:16-alpine
 //   cd backend/Noctaris
+//   export Bootstrap__Token=bootstrap   # first-run token the suites send
 //   export JwtKey=<any 64+ char string> ConnectionStrings__DefaultConnection="Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test"
 //   dotnet ef database update --connection "$ConnectionStrings__DefaultConnection"
 //   ASPNETCORE_URLS=http://localhost:5099 dotnet run --no-launch-profile
@@ -78,7 +79,12 @@ async function login(pseudo) {
     return r.data;
   }
 }
+// First-run: the instance asks for its first account, and only with the right token.
+check('Bootstrap status: needed on an empty database', (await http('GET', '/auth/bootstrap/status')).data?.needed === true);
+check('Bootstrap: wrong first-run token refused (403)',
+  (await http('POST', '/auth/bootstrap', null, { token: 'not-the-token', pseudo: 'intruder', password: PWD, firstName: 'I', lastName: 'I' })).status === 403);
 await must('POST', '/auth/bootstrap', null, { token: 'bootstrap', pseudo: 'admin', password: PWD, firstName: 'A', lastName: 'A' });
+check('Bootstrap status: not needed once the first account exists', (await http('GET', '/auth/bootstrap/status')).data?.needed === false);
 const admin = await login('admin');
 const PLAYER_ROLE = [{ id: '33333333-3333-3333-3333-333333333333', name: 'Player' }];
 const ADMIN_ROLE = [{ id: '22222222-2222-2222-2222-222222222222', name: 'Admin' }];

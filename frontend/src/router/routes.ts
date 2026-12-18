@@ -19,6 +19,13 @@ const routes: RouteRecordRaw[] = [
         meta: { public: true },
         component: () => import('src/pages/auth/RegisterPage.vue'),
       },
+      {
+        // First run: create the administrator account of a fresh instance.
+        path: 'setup',
+        name: 'setup',
+        meta: { public: true },
+        component: () => import('src/pages/auth/SetupPage.vue'),
+      },
     ],
   },
 

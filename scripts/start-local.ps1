@@ -46,7 +46,7 @@ Write-Host "  API       -> http://localhost:8080/api"
 Write-Host "  Swagger   -> http://localhost:8080/swagger"
 Write-Host "  DB        -> localhost:5432"
 Write-Host ""
-Write-Host "Bootstrap SuperAdmin (premier lancement uniquement) :"
-Write-Host '  curl -X POST http://localhost:8080/api/auth/bootstrap -H "Content-Type: application/json" -d "{\"token\":\"bootstrap\",\"pseudo\":\"Admin\",\"password\":\"TonMotDePasse1!\",\"firstName\":\"Admin\",\"lastName\":\"Admin\"}"'
+Write-Host "Premier lancement : ouvrir le lien /setup?token=... ecrit dans les journaux de l'API :"
+Write-Host '  docker compose -f docker-compose.yml -f docker-compose.local.yml logs api | Select-String "setup\?token"'
 Write-Host ""
 Write-Host "Logs : docker compose -f docker-compose.yml -f docker-compose.local.yml logs -f"

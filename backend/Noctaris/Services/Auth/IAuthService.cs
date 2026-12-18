@@ -14,6 +14,8 @@ namespace Noctaris.Services.Auth
         Task ResetPassword(ResetPasswordDto dto);
         Task<InvitationCreatedDto> CreateInvitation(Guid createdById, CreateInvitationDto dto);
         Task RegisterByInvitation(RegisterByInvitationDto dto);
+        /// <summary>True while the instance has no account (the first-run page is shown).</summary>
+        Task<bool> BootstrapNeeded();
         Task Bootstrap(RegisterByInvitationDto dto);
         Task<InvitationCheckDto> CheckInvitation(string token);
         Task<bool> CheckResetToken(string token);

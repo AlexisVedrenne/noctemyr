@@ -25,12 +25,15 @@ namespace Noctaris.Services.Auth
         private readonly IInvitationRepository _invitationRepository;
         private readonly IPasswordResetRepository _passwordResetRepository;
         private readonly ILogger<AuthService> _logger;
+        private readonly IBootstrapToken _bootstrapToken;
 
         private static readonly string[] InvitableRoles = ["SuperAdmin", "Admin", "Player"];
 
         public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IEmailService emailService,
-            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger)
+            IInvitationRepository invitationRepository, IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger,
+            IBootstrapToken bootstrapToken)
         {
+            _bootstrapToken = bootstrapToken;
             _logger = logger;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
@@ -347,10 +350,20 @@ namespace Noctaris.Services.Auth
         public async Task<bool> CheckResetToken(string token) =>
             !string.IsNullOrWhiteSpace(token) && await _passwordResetRepository.IsTokenValidAsync(token);
 
+        public async Task<bool> BootstrapNeeded()
+        {
+            if (await _userRepository.AnyUserAsync()) return false;
+            _bootstrapToken.Ensure();
+            return true;
+        }
+
         public async Task Bootstrap(RegisterByInvitationDto dto)
         {
             if (await _userRepository.AnyUserAsync())
                 throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+            _bootstrapToken.Ensure();
+            if (!_bootstrapToken.Matches(dto.Token))
+                throw new AppException("Jeton de premier lancement invalide. Il est écrit dans les journaux du serveur.", 403);
 
             var role = await _roleRepository.GetByNameAsync("SuperAdmin")
                 ?? throw new AppException("Rôle SuperAdmin introuvable.", 500);
@@ -370,6 +383,7 @@ namespace Noctaris.Services.Auth
             // The account gets its default character types with it (UserRepository).
             if (!await _userRepository.CreateFirstUserAsync(user))
                 throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
+            _bootstrapToken.Consume();
         }
     }
 }

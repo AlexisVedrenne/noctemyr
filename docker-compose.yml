@@ -44,6 +44,8 @@ services:
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__Redis: redis:6379
       JwtKey: ${JWT_KEY}
+      # First-run token (first administrator account). Empty = random one written to the API logs.
+      Bootstrap__Token: ${BOOTSTRAP_TOKEN:-}
       FrontendUrl: https://${DOMAIN}/#
       Cors__AllowedOrigins: https://${DOMAIN}
       Smtp__Host: ${SMTP_HOST}
