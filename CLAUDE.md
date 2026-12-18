@@ -276,7 +276,7 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 
 - `GameSystemDefinition` (entité, migration `AddGameSystemDefinition`) — définition éditable côté admin, page `/admin` onglet Game Systems (`GameSystemsPage.vue`, règles rendues en HTML).
 - `VestigiaGameSystem` (v0.6, migration `AddVestigiaGameSystem`) et `LesCendresGameSystem` (v0.1 post-apo, migration `AddLesCendresGameSystem`, fiche en 4 onglets, action médecine, charge max). Specs : `documents/game-systeme/`.
-- **Chrome & Gène** (Cyberpunk RED simplifié + pouvoirs façon MHA/X-Men) : règles en conception (`documents/game-systeme/chrome-gene-systeme.md`), **non implémenté** — ne pas coder sans demande. Architecture : `documents/game-systeme/game-systems-architecture.md`.
+- Architecture : `documents/game-systeme/game-systems-architecture.md`.
 - Frontend : `game-systems/core/` (`GameSystemRegistry.ts`, `IGameSystemAdapter.ts`, `ISheetComponentProps.ts`) + un dossier par système (`adapter.ts`, `types.ts`, `index.ts`, fiche Vue).
 - Dé d'initiative configurable par système (combat).
 
@@ -304,7 +304,6 @@ Correctifs stabilisation : toggle lumières MJ, ratio token temps réel, guard 4
 - **Dépendances** — NuGet et npm patchés (0 vulnérabilité prod), `yarn.lock` et deps parasites (`npm`, `i`) retirés, Docker `node:22`. `typescript-eslint` figé en 8.46.1 via `overrides` (la 8.72 signale à tort des assertions nécessaires, son autofix casse les types).
 - **Refactor `GamePage.vue`** — 2 339 → ~1 040 lignes, 6 composants + 9 composables extraits sans changement de comportement. Plan, pièges et structure : `documents/refactor-gamepage.md`. **L'ordre des appels de composables dans GamePage est significatif.**
 - **Bugs corrigés** — handlers journal en triple (seul `useRealtimeJournal` reste), portes invisibles pour le MJ en préparation, templates de rencontre chargés pour les joueurs, refus en 401 qui déconnectaient l'utilisateur.
-- **Chrome & Gène** — nouveau système de jeu en conception (règles uniquement).
 - **i18n** — mis en pause (65/92).
 
 ### Décembre 2026 — audit UX de la partie (`documents/audit/audit-ux-game.md`)
