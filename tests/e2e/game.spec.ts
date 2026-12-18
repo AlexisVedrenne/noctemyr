@@ -503,6 +503,37 @@ test('push-to-talk: the GM picks it in the voice settings, holds T, the player s
   await expect(gm.locator('.voice-toggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('device memory: hidden light icons and closed playlists stay so after a reload', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign();
+  await gmApi.must('POST', `/map/stage/${c.stageId}/lights`, {
+    mapStageId: c.stageId, rangeMeters: 4, attenuationMeters: 0, intensity: 1, animation: 'none', isActive: true,
+    positionX: 200, positionY: 200, colorHex: '#ff8800',
+  });
+  await gmApi.must('POST', `/playlist/campaign/${c.id}`, { name: 'Taverne' });
+  await openGame(gm, c.id);
+
+  // Light icons hidden from the Lights menu.
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await expect(gm.locator('.light-marker')).toHaveCount(1);
+  await gm.getByRole('button', { name: 'Lumières' }).click();
+  await gm.getByRole('switch', { name: 'Afficher les icônes' }).click();
+  await expect(gm.locator('.light-marker')).toHaveCount(0);
+  await gm.keyboard.press('Escape');
+
+  // A playlist closed in the Music panel.
+  await openPanel(gm, 'Musique');
+  const list = gm.locator('.mp-list-toggle', { hasText: 'Taverne' });
+  await expect(list).toHaveAttribute('aria-expanded', 'true');
+  await list.click();
+  await expect(list).toHaveAttribute('aria-expanded', 'false');
+
+  await openGame(gm, c.id);
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await expect(gm.locator('.light-marker')).toHaveCount(0);
+  await openPanel(gm, 'Musique');
+  await expect(gm.locator('.mp-list-toggle', { hasText: 'Taverne' })).toHaveAttribute('aria-expanded', 'false');
+});
+
 /** Waits until the page's map stops gliding (the camera centres on the player's token at opening). */
 async function mapSettled(page: import('@playwright/test').Page): Promise<void> {
   const transform = () => page.evaluate(() => (document.querySelector('.map-stage') as HTMLElement).style.transform);
