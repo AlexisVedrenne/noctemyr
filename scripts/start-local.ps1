@@ -7,6 +7,11 @@ param(
     [switch]$Reset    # arrête + supprime les volumes (reset DB)
 )
 
+if (-not (Test-Path ".env.local-docker")) {
+    Copy-Item ".env.example" ".env.local-docker"
+    Write-Host ".env.local-docker cree depuis .env.example (a remplir)." -ForegroundColor Yellow
+}
+
 $compose = "docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.local-docker"
 
 if ($Reset) {

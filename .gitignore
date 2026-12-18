@@ -6,4 +6,5 @@ backend/Noctaris/uploads
 .agents
 .vscode
 .env
+.env.local-docker
 traefik/letsencrypt/
