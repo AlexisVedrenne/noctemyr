@@ -1,6 +1,6 @@
 # Noctaris — Roadmap & Vision produit
 
-> Document vivant. Dernière mise à jour : 17 déc. 2026 (retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages, jour / nuit plus beau, animations des lumières, notes des joueurs, couleurs collables et animation des lumières par lot ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
+> Document vivant. Dernière mise à jour : 18 déc. 2026 (pings plus vifs + curseurs en direct ; retours de la première session : bugs A1-A3, torche, Boss, compagnon mobile joueur + MJ, météo plus belle avec fondus, toits, nuages, jour / nuit plus beau, animations des lumières, notes des joueurs, couleurs collables et animation des lumières par lot ; avant : audit UX de la partie F1–F14, synchro météo des niveaux, générateur de jeton, personnages partagés, types de personnage par compte)
 
 ---
 
@@ -68,7 +68,7 @@ World
 | **Audit UX de la partie (déc. 2026)** | F1 → F14 analysés (MJ + joueur en parallèle, Playwright) puis corrigés : `documents/audit/audit-ux-game.md`. Rejeu complet F4–F14 : 268 / 268 |
 | **Après l'audit (déc. 2026)** | Météo / jour-nuit communs aux niveaux d'une carte (migration 51 `AddMapLevelSync`), générateur d'image de jeton (`TokenStampDialog`), droits d'écriture des médias (faille fermée), jetons qui ne restent plus coincés contre un mur + marge de collision (0,45), personnages partagés entre les campagnes d'un univers (migration 52, synchro par campagne), types de personnage par compte (migration 53) |
 | **Infra** | Docker + Traefik, Redis snapshot cache (optionnel), PWA + update SW |
-| **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping |
+| **Joueurs / campagne** | Invitation joueur par lien, dossiers de personnages, panneau joueurs connectés, détection micro, camera follow, mesure/dessin/ping (jauge, alerte, « Regardez ici », flèche hors écran), curseurs en direct |
 | **Features** | Templates rencontres + spawn crosshair, chat (dés/secret/chuchotements), combat tracker, journal TipTap, statuts visuels tokens + radial menu, paramètres campagne, drag & drop médias, fiche déplaçable (localStorage), bug portails (ReturnPortalId), son météo panel rapide, double-clic actor panel |
 
 **Migrations (51) :** Init → … → AddMapLevelSync *(liste complète dans CLAUDE.md)*
@@ -196,6 +196,7 @@ Première vraie session menée par l'utilisateur (semaine du 7 déc. 2026). **Pl
 - [x] **Animations des lumières améliorées** (fait le 17 déc. 2026, migration 60 `AddLightAnimationSettings`, 4 recommandations retenues) — 8 animations refaites (bruit doux, temps réel, flammes qui changent de chaleur, gyrophare qui tourne), 3 nouvelles (ondes, arc-en-ciel, lueur spectrale ; « bougie » existait déjà), vitesse et force par lumière, aperçu animé dans les fenêtres
 - [x] **Notes des joueurs** (fait le 17 déc. 2026, migration 61 `AddCharacterNotes`) — onglet « Notes » de la fiche, à côté d'Inventaire (choix de l'utilisateur : fiche seulement) ; notes par personnage et par campagne, titre + texte mis en forme, privée (joueur + MJ) ou partagée (tout le groupe), épinglables, recherche ; seul l'auteur modifie. Plus tard si besoin : un onglet Notes dans le rail
 - [x] **Couleurs collables, préréglages et animation des lumières par lot** (fait le 17 déc. 2026, demande de l'utilisateur, 4 recommandations retenues) — un seul champ de couleur partout (code tapé ou collé + pipette) ; choisir une animation règle aussi couleur, vitesse et force (« Couleur d'avant » pour revenir) ; « Animer les lumières… » dans le volet Lumières : lumières du niveau ou de la carte regroupées par couleur, animation devinée par groupe, une seule requête
+- [x] **Pings plus vifs et curseurs en direct** (fait le 18 déc. 2026, demande de l'utilisateur, façon Foundry) — ping en 0,45 s avec une jauge sous le curseur, net et à taille fixe, à la couleur du joueur ; Alt = alerte, Maj (MJ) = « Regardez ici » qui centre la carte de tous, flèche au bord pour un ping hors de la vue, petit son ; curseurs de tous les membres (MJ compris) visibles en direct, lissés, estompés après 5 s immobiles ; bouton de la barre + touche P pour les masquer chez soi. Sans migration
 - [ ] Chrome & Gène : valider les règles puis implémenter (backend `IGameSystem`, dé critique `1d10!` dans `DiceService`, fiche Vue)
 - [ ] Systèmes de jeu additionnels (D&D 5e, Call of Cthulhu, …)
 - [x] Drag réordonner participants combat + UI appliquer dégâts/soins (fait, audit UX F9)
