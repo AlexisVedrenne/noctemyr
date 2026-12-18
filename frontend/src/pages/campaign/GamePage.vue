@@ -319,11 +319,6 @@
         <GameConnectedPlayersPanel
           :isMJ="isMJ"
           :speakingUserIds="speakingUserIds"
-          :micEnabled="micEnabled"
-          :availableDevices="availableDevices"
-          :selectedDeviceId="selectedDeviceId"
-          @toggle-mic="handleToggleMic"
-          @device-change="(id) => void setDevice(id)"
         />
         <div class="sg-bottom-fill">
           <GameTokenBar
@@ -1012,7 +1007,7 @@ const { onKeyDown, onKeyUp } = useGameKeyboard(
 // Speaking indicators + mic toggle
 const {
   speakingUserIds, speakingTokenIds, onSpeakingChanged,
-  micEnabled, availableDevices, selectedDeviceId, setDevice, handleToggleMic,
+  toggleVoice,
 } = useSpeakingIndicators();
 
 useGameRealtimeHandlers(pixiStageRef, receivePing, setRemoteRuler, spawnRemoteStroke, onSpeakingChanged);
@@ -1304,6 +1299,7 @@ useHudShortcuts(() => isMJ.value, (action) => {
     case 'prep': prepMode.value = true; break;
     case 'hideUi': uiHidden.value = !uiHidden.value; break;
     case 'cursors': toggleCursors(); break;
+    case 'voice': toggleVoice(); break;
     case 'torch': if (selectedToken.value && (isMJ.value || selectedToken.value.character?.owner?.id === currentUserId.value)) void toggleTorch(selectedToken.value); break;
     case 'help': openShortcuts(); break;
   }

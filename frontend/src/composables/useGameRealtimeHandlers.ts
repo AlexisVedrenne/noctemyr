@@ -18,7 +18,7 @@ export function useGameRealtimeHandlers(
   receivePing: (x: number, y: number, senderName: string, senderId: string, kind: PingKind) => void,
   setRemoteRuler: (senderId: string, senderName: string, senderColor: string, fromX: number | null, fromY: number | null, toX: number | null, toY: number | null) => void,
   spawnRemoteStroke: (senderId: string, senderColor: string, points: number[]) => void,
-  onSpeakingChanged: (userId: string, tokenId: string, speaking: boolean) => void,
+  onSpeakingChanged: (userId: string, tokenId: string, speaking: boolean, level?: number) => void,
 ) {
   const map = MapStore();
   const tokenStore = TokenStore();
@@ -142,8 +142,10 @@ export function useGameRealtimeHandlers(
     onUserDisconnected: (_campaignId, userId) => {
       campaign.userDisconnected(userId);
     },
-    onPlayerSpeaking: (_stageId, userId, tokenId) => {
-      onSpeakingChanged(userId, tokenId, true);
+    // Speech belongs to a level: a late message of the level we just left is ignored.
+    onPlayerSpeaking: (stageId, userId, tokenId, level) => {
+      if (map.currentStage?.id !== stageId) return;
+      onSpeakingChanged(userId, tokenId, true, level);
     },
     onPlayerStoppedSpeaking: (_stageId, userId) => {
       onSpeakingChanged(userId, '', false);

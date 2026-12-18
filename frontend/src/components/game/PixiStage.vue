@@ -90,7 +90,7 @@ const props = defineProps<{
   // Grid
   showGrid?: boolean;
   // Speaking
-  speakingTokenIds?: Map<string, string>;
+  speakingTokenIds?: Map<string, { color: string; level: number }>;
 }>();
 
 const emit = defineEmits<{
@@ -312,6 +312,7 @@ function syncViewport(): void {
 function syncTokens(): void {
   const tl = tokenLayer.value;
   if (!tl) return;
+  tl.reducedMotion = reducedMotion.value;
   tl.setTokens(
     props.tokens ?? [],
     props.visibleTokenIds ?? new Set(),
@@ -549,7 +550,7 @@ watch(
 
 // Tokens
 watch(
-  () => [props.tokens, props.visibleTokenIds, props.selectedTokenId, props.isMJ, props.speakingTokenIds] as const,
+  () => [props.tokens, props.visibleTokenIds, props.selectedTokenId, props.isMJ, props.speakingTokenIds, reducedMotion.value] as const,
   () => syncTokens(),
   { deep: true },
 );

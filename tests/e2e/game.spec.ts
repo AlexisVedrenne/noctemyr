@@ -1,6 +1,6 @@
 // The game, GM and player at the same table: the short safety net of what would break a session
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
-// roofs, clouds, day / night, light animations, notes, pings, live cursors).
+// roofs, clouds, day / night, light animations, notes, pings, live cursors, push-to-talk).
 import { test, expect } from './fixtures/test';
 import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
 import { unique } from './fixtures/data';
@@ -462,6 +462,34 @@ test('live cursors: the GM sees the player\'s cursor move on the map, gone when 
   await expect(gm.locator('.tb-cursors')).toHaveAttribute('aria-pressed', 'false');
   await gm.keyboard.press('p');
   await expect(gm.locator('.tb-cursors')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('push-to-talk: the GM picks it in the voice settings, holds T, the player sees them speak', async ({ gm, player, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+
+  await gm.locator('.voice-settings-btn').click();
+  await gm.locator('.voice-menu').getByRole('button', { name: 'Appuyer pour parler' }).click();
+  await expect(gm.locator('.voice-menu .vm-key kbd')).toHaveText('T');
+  await gm.keyboard.press('Escape');
+  // On (no microphone in the test browser: push-to-talk works without it).
+  await gm.locator('.voice-toggle').click();
+  await expect(gm.locator('.voice-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(gm.locator('.voice-hold')).toContainText('Maintenir T');
+
+  const gmTalking = player.locator('.member--talk');
+  await expect(gmTalking).toHaveCount(0);
+  await gm.keyboard.down('t');
+  await expect(gm.locator('.voice-hold--on')).toBeVisible();
+  await expect(gmTalking).toHaveCount(1);
+  await gm.keyboard.up('t');
+  await expect(gmTalking).toHaveCount(0, { timeout: 5_000 });
+
+  // U turns the voice off.
+  await gm.keyboard.press('u');
+  await expect(gm.locator('.voice-toggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
 /** Waits until the page's map stops gliding (the camera centres on the player's token at opening). */

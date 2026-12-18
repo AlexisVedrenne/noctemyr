@@ -20,12 +20,14 @@ import { useDialogPluginComponent } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import { HUD_SHORTCUTS } from 'src/composables/useHudShortcuts';
+import { useVoiceInput, pttKeyLabel } from 'src/composables/useVoiceInput';
 
 /** Keyboard shortcuts of the game page (key "?"). */
 const props = defineProps<{ isMJ: boolean }>();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogCancel } = useDialogPluginComponent();
 const { t } = useI18n();
+const voice = useVoiceInput();
 const titleId = `keys-${Math.random().toString(36).slice(2, 8)}`;
 
 const keys = computed(() => [
@@ -36,6 +38,7 @@ const keys = computed(() => [
   { key: t('game.shortcuts.pingKey'), label: 'game.shortcuts.ping' },
   { key: t('game.shortcuts.alertKey'), label: 'game.shortcuts.alert' },
   ...(props.isMJ ? [{ key: t('game.shortcuts.focusKey'), label: 'game.shortcuts.focus' }] : []),
+  { key: pttKeyLabel(voice.pttCode.value, t), label: 'game.shortcuts.ptt' },
 ]);
 </script>
 

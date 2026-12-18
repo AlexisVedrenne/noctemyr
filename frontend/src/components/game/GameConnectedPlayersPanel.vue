@@ -44,32 +44,7 @@
       <li v-if="players.length === 0" class="party-empty">{{ $t('game.connectedPlayers.empty') }}</li>
     </ul>
 
-    <footer v-if="!collapsed" class="party-foot">
-      <button
-        type="button"
-        class="sg-btn sg-btn--sm"
-        :aria-pressed="!!micEnabled"
-        :aria-label="micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable')"
-        @click="emit('toggleMic')"
-      >
-        <q-icon :name="micEnabled ? 'mdi-microphone' : 'mdi-microphone-off'" size="18px" />
-        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]">
-          {{ micEnabled ? $t('game.connectedPlayers.micDisable') : $t('game.connectedPlayers.micEnable') }}
-        </q-tooltip>
-      </button>
-      <select
-        v-if="availableDevices && availableDevices.length > 1"
-        class="party-device"
-        :aria-label="$t('game.connectedPlayers.micDevice')"
-        :value="selectedDeviceId"
-        @change="emit('deviceChange', ($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="(dev, i) in availableDevices" :key="dev.deviceId" :value="dev.deviceId">
-          {{ dev.label || $t('game.connectedPlayers.micFallback', { n: i + 1 }) }}
-        </option>
-      </select>
-      <span v-else class="party-muted party-mic-label">{{ micEnabled ? $t('game.connectedPlayers.micOn') : $t('game.connectedPlayers.micOff') }}</span>
-    </footer>
+    <GameVoiceControls v-if="!collapsed" />
   </section>
 </template>
 
@@ -81,6 +56,7 @@ import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import session from 'src/plugin/localStorage';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { useHpFlash } from 'src/composables/useHpFlash';
+import GameVoiceControls from 'src/components/game/GameVoiceControls.vue';
 
 /**
  * Party frames of the game HUD (bottom left): one line per member — the
@@ -89,15 +65,7 @@ import { useHpFlash } from 'src/composables/useHpFlash';
  */
 const props = defineProps<{
   speakingUserIds?: Set<string>;
-  micEnabled?: boolean;
-  availableDevices?: MediaDeviceInfo[];
-  selectedDeviceId?: string;
   isMJ?: boolean;
-}>();
-
-const emit = defineEmits<{
-  toggleMic: [];
-  deviceChange: [deviceId: string];
 }>();
 
 const campaign = CampaignStore();
@@ -231,18 +199,5 @@ const flashes = useHpFlash(() => Object.fromEntries(members.value.map((m) => [m.
 .member-talk-icon { color: var(--ok); }
 .party-empty { padding: 8px; color: var(--ink-muted); }
 
-.party-foot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--line-soft); }
-.party-mic-label { font-size: 0.6875rem; }
-.party-device {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  border: 1px solid var(--line-soft);
-  border-radius: 4px;
-  background: var(--night-0);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.75rem;
-}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

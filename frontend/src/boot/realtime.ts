@@ -126,7 +126,7 @@ type Handlers = {
   onUserDisconnected?: (campaignId: string, userId: string) => void;
   onConnectedUsersSnapshot?: (campaignId: string, userIds: string[]) => void;
   // Speaking
-  onPlayerSpeaking?: (stageId: string, userId: string, tokenId: string) => void;
+  onPlayerSpeaking?: (stageId: string, userId: string, tokenId: string, level: number) => void;
   onPlayerStoppedSpeaking?: (stageId: string, userId: string) => void;
 };
 
@@ -627,8 +627,8 @@ class RealtimeClient {
     this.connection.on('ConnectedUsersSnapshot', (campaignId: string, userIds: string[]) => {
       this.emit('onConnectedUsersSnapshot', campaignId, userIds);
     });
-    this.connection.on('PlayerSpeaking', (stageId: string, userId: string, tokenId: string) => {
-      this.emit('onPlayerSpeaking', stageId, userId, tokenId);
+    this.connection.on('PlayerSpeaking', (stageId: string, userId: string, tokenId: string, level: number) => {
+      this.emit('onPlayerSpeaking', stageId, userId, tokenId, level ?? 2);
     });
     this.connection.on('PlayerStoppedSpeaking', (stageId: string, userId: string) => {
       this.emit('onPlayerStoppedSpeaking', stageId, userId);
@@ -809,9 +809,9 @@ class RealtimeClient {
     }
   }
 
-  async sendSpeaking(stageId: string, tokenId: string) {
+  async sendSpeaking(stageId: string, tokenId: string, level: number) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
-      await this.connection.invoke('SendSpeaking', stageId, tokenId);
+      await this.connection.invoke('SendSpeaking', stageId, tokenId, level);
     }
   }
 

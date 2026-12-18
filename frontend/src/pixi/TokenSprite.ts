@@ -76,6 +76,9 @@ export class TokenSprite extends Container {
   private _ripplePhases = [0, 1 / 3, 2 / 3];
   private speakingActive = false;
   private speakingColor = 0x4ade80;
+  /** Voice level 1 soft … 3 loud: the ring pulses faster and further when louder. */
+  private speakingLevel = 2;
+  private speakingStill = false;
   private speakingKey = '';
   private speakingTickFn: () => void;
   private _pxW = 0;
@@ -476,12 +479,18 @@ export class TokenSprite extends Container {
     }
   }
 
-  setSpeaking(speaking: boolean, color: string): void {
+  /** `still` = reduced motion: one quiet ring, no ripples. */
+  setSpeaking(speaking: boolean, color: string, level = 2, still = false): void {
     if (speaking) {
-      this.speakingColor = parseInt(color.replace('#', ''), 16);
-      this.speakingKey = '';
+      const c = parseInt(color.replace('#', ''), 16);
+      if (c !== this.speakingColor) { this.speakingColor = c; this.speakingKey = ''; }
+      this.speakingLevel = Math.min(3, Math.max(1, level));
+      this.speakingStill = still;
       this.drawSpeakingRing(this._pxW, this._pxH);
-      for (const r of this._ripples) r.visible = true;
+      this._ripples.forEach((r, i) => {
+        r.visible = !still || i === 0;
+        if (still) { r.scale.set(1); r.alpha = 0.75; }
+      });
       if (!this.speakingActive) {
         this.speakingActive = true;
         this.ticker.add(this.speakingTickFn);
@@ -504,24 +513,33 @@ export class TokenSprite extends Container {
     if (w <= 0 || h <= 0) return;
     const cx = PAD + w / 2;
     const cy = PAD + h / 2;
-    const rx = w / 2 + 18;
-    const ry = h / 2 + 18;
+    // Close around the token: a soft halo and a thin bright line (fine, like the pings and cursors).
+    const rx = w / 2 + 6;
+    const ry = h / 2 + 6;
     for (let i = 0; i < this._ripples.length; i++) {
       this._ripples[i]!.position.set(cx, cy);
-      this._rippleGfx[i]!.clear();
-      this._rippleGfx[i]!.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 5, alpha: 1 });
+      const g = this._rippleGfx[i]!;
+      g.clear();
+      g.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 8, alpha: 0.22 });
+      g.ellipse(0, 0, rx, ry).stroke({ color: this.speakingColor, width: 2.5, alpha: 0.95 });
     }
   }
 
+  /** Ripples timed in seconds (same pace at 60 or 144 Hz), faster, wider and brighter when louder. */
   private animateSpeaking(): void {
     if (!this._speakingNode) return;
     this._speakingNode.position.set(this.position.x, this.position.y);
-    const STEP = 0.011;
+    if (this.speakingStill) return;
+    const lvl = this.speakingLevel;
+    const period = lvl === 3 ? 0.85 : lvl === 2 ? 1.25 : 1.8; // seconds per ripple
+    const reach = lvl === 3 ? 0.6 : lvl === 2 ? 0.42 : 0.28; // extra scale at the end
+    const bright = lvl === 3 ? 1 : lvl === 2 ? 0.8 : 0.55;
+    const step = Math.min(100, this.ticker.deltaMS) / 1000 / period;
     for (let i = 0; i < this._ripples.length; i++) {
-      this._ripplePhases[i] = (this._ripplePhases[i]! + STEP) % 1;
+      this._ripplePhases[i] = (this._ripplePhases[i]! + step) % 1;
       const t = this._ripplePhases[i]!;
-      this._ripples[i]!.scale.set(1 + t * 1.2);
-      this._ripples[i]!.alpha = 0.9 * (1 - t);
+      this._ripples[i]!.scale.set(1 + t * reach);
+      this._ripples[i]!.alpha = bright * (1 - t) * (1 - t * 0.3);
     }
   }
 

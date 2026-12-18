@@ -23,6 +23,9 @@ export class PixiTokenLayer {
     this._speakingRingsLayer = layer;
   }
 
+  /** Reduced motion: speaking rings stay still. */
+  reducedMotion = false;
+
   setTokens(
     tokens: TokenDto[],
     visibleIds: Set<string>,
@@ -30,7 +33,7 @@ export class PixiTokenLayer {
     isMJ: boolean,
     currentUserId: string | null,
     gridSize: number,
-    speakingTokenIds?: Map<string, string>,
+    speakingTokenIds?: Map<string, { color: string; level: number }>,
   ): void {
     const seen = new Set<string>();
     // Same character several times on the stage: "Gobelin 1", "Gobelin 2" (same order for everyone).
@@ -40,7 +43,11 @@ export class PixiTokenLayer {
       if (!visibleIds.has(token.id)) {
         // Keep sprite but hide (preserves loaded texture)
         const existing = this.sprites.get(token.id);
-        if (existing) existing.visible = false;
+        if (existing) {
+          existing.visible = false;
+          // Its ring lives on another layer: hidden with the token, or it would give it away.
+          existing.setSpeaking(false, '#000000');
+        }
         continue;
       }
 
@@ -62,8 +69,8 @@ export class PixiTokenLayer {
 
       sprite.update(token, gridSize, token.id === selectedId, displayName);
 
-      const speakingColor = speakingTokenIds?.get(token.id);
-      sprite.setSpeaking(speakingColor !== undefined, speakingColor ?? '#4ade80');
+      const ring = speakingTokenIds?.get(token.id);
+      sprite.setSpeaking(ring !== undefined, ring?.color ?? '#4ade80', ring?.level ?? 2, this.reducedMotion);
     }
 
     // Destroy sprites for tokens no longer in the list
