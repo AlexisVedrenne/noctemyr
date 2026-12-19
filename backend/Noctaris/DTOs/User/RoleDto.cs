@@ -8,7 +8,8 @@ namespace Noctaris.DTOs.User
         public Guid Id { get; set; }
         [JsonPropertyName("name")]
         public string Name { get; set; } = string.Empty;
+        /// <summary>Never null: a role without description is sent as "" (the front required a string; null broke sign-in).</summary>
         [JsonPropertyName("description")]
-        public string? Description { get; set; }
+        public string Description { get; set; } = string.Empty;
     }
 }
