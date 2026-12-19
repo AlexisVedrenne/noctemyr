@@ -25,6 +25,15 @@ public class MapPinController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Toutes les épingles de la campagne, toutes cartes et tous niveaux (MJ : panneau Épingles).</summary>
+    [HttpGet("campaign/{campaignId}")]
+    [Authorize]
+    public async Task<IActionResult> GetAllByCampaign([FromRoute] Guid campaignId)
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return Ok(await _service.FetchAllByCampaign(campaignId, userId));
+    }
+
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateMapPinDto dto)

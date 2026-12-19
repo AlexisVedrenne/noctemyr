@@ -370,6 +370,7 @@
         @cancelSpawning="cancelSpawning"
         @focus="focusToken"
         @focusPoint="focusPoint"
+        @goToPoint="goToPoint"
       />
     </div>
 
@@ -674,6 +675,27 @@ function visibleMapWidth(): number {
 function focusPoint(x: number, y: number) {
   const el = canvasContainerRef.value;
   smoothCenterOn(x, y, visibleMapWidth(), el?.clientHeight ?? window.innerHeight);
+}
+/**
+ * A point of any level (GM, Pins panel): the GM's view goes to that level (the players stay
+ * where they are), then centres on the point once the level is loaded and fitted.
+ */
+async function goToPoint(stageId: string, x: number, y: number) {
+  if (map.currentStage?.id !== stageId) {
+    const target = map.maps.find((m) => m.stages?.some((s) => s.id === stageId));
+    const stage = target?.stages?.find((s) => s.id === stageId);
+    if (!target || !stage) return;
+    if (map.currentMapId !== target.id) map.setCurrentMap(target.id);
+    map.currentStageLevel = stage.level ?? 0;
+    // The level switch fits the view once loaded: centre after that.
+    const started = Date.now();
+    while ((stageLoading.value || map.currentStage?.id !== stageId) && Date.now() - started < 8000) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await new Promise((r) => setTimeout(r, 120));
+    if (map.currentStage?.id !== stageId) return;
+  }
+  focusPoint(x, y);
 }
 // Visible part of the map, left of the side rail (and of its panel): off-screen pings point to its edges.
 const mapView = ref({ w: window.innerWidth, h: window.innerHeight });

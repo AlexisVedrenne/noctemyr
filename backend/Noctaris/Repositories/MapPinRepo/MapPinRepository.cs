@@ -32,6 +32,17 @@ namespace Noctaris.Repositories.MapPinRepo
                 .ToListAsync();
         }
 
+        public async Task<ICollection<MapPin>> FetchAllByCampaignAsync(Guid campaignId)
+        {
+            return await _context.MapPins
+                .Include(p => p.Author)
+                .Include(p => p.MediaFile)
+                .Include(p => p.PickedUpByCharacter)
+                .Where(p => p.MapStage.Map.Campaign.Id == campaignId)
+                .OrderBy(p => p.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<MapPin> CreateAsync(MapPin pin)
         {
             _context.MapPins.Add(pin);

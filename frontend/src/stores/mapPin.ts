@@ -71,6 +71,24 @@ export const MapPinStore = defineStore('mapPin', {
       return this.getTriggerCount(pin.id) < pin.triggerMaxCount;
     },
 
+    /**
+     * Every pin of the campaign (GM, Pins panel), stored level by level; `stageIds` = every level
+     * of the campaign, so a level whose last pin was deleted elsewhere is emptied too.
+     */
+    async fetchByCampaign(campaignId: string, stageIds: string[]) {
+      try {
+        const { data } = await api.get<MapPinDto[]>(`mappin/campaign/${campaignId}`);
+        const byStage = new Map<string, MapPinDto[]>(stageIds.map((id) => [id, []]));
+        for (const pin of data) {
+          if (!byStage.has(pin.mapStageId)) byStage.set(pin.mapStageId, []);
+          byStage.get(pin.mapStageId)!.push(pin);
+        }
+        for (const [id, pins] of byStage) this.setPins(id, pins);
+      } catch (error: unknown) {
+        handleError(error);
+      }
+    },
+
     async fetchByStage(stageId: string) {
       try {
         const { data } = await api.get(`mappin/stage/${stageId}`);

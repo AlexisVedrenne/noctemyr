@@ -19,7 +19,7 @@
       </button>
     </div>
 
-    <div v-if="folderNames.length > 1" class="pp-subbar">
+    <div v-if="collapsibleKeys.length > 1" class="pp-subbar">
       <button type="button" class="pp-text-btn" @click="toggleAll">
         <q-icon :name="allCollapsed ? 'mdi-unfold-more-horizontal' : 'mdi-unfold-less-horizontal'" size="16px" />
         {{ allCollapsed ? t('game.pinsPanel.expandAll') : t('game.pinsPanel.collapseAll') }}
@@ -27,94 +27,119 @@
     </div>
 
     <div class="pp-list">
-      <div v-if="basePins.length === 0 || filteredPins.length === 0" class="pp-empty">
-        <q-icon :name="basePins.length === 0 ? 'mdi-map-marker-off-outline' : 'mdi-magnify-remove-outline'" size="36px" class="pp-empty-icon" aria-hidden="true" />
-        <p class="pp-empty-title">{{ basePins.length === 0 ? t('game.pinsPanel.emptyTitle') : t('game.pinsPanel.noResultTitle') }}</p>
+      <div v-if="totalPins === 0 || shownGroups.length === 0" class="pp-empty">
+        <q-icon :name="totalPins === 0 ? 'mdi-map-marker-off-outline' : 'mdi-magnify-remove-outline'" size="36px" class="pp-empty-icon" aria-hidden="true" />
+        <p class="pp-empty-title">{{ totalPins === 0 ? t('game.pinsPanel.emptyTitle') : t('game.pinsPanel.noResultTitle') }}</p>
         <p class="pp-empty-text">
-          {{ basePins.length === 0 ? (isMJ ? t('game.pinsPanel.emptySubMJ') : t('game.pinsPanel.emptySubPlayer')) : t('game.pinsPanel.noResultSub') }}
+          {{ totalPins === 0 ? (isMJ ? t('game.pinsPanel.emptySubMJ') : t('game.pinsPanel.emptySubPlayer')) : t('game.pinsPanel.noResultSub') }}
         </p>
       </div>
 
       <template v-else>
-        <section v-for="group in groupedPins" :key="group.folder || '__ungrouped__'" class="pp-group" :class="{ 'pp-group--folder': !!group.folder }">
+        <!-- One block per level (map › level), the shown level first -->
+        <section v-for="level in shownGroups" :key="level.stageId" class="pp-level" :class="{ 'pp-level--here': level.isCurrent }">
           <button
-            v-if="group.folder"
+            v-if="showLevelHeads"
             type="button"
-            class="pp-folder"
-            :aria-expanded="isFolderOpen(group.folder)"
-            @click="toggleFolder(group.folder)"
+            class="pp-level-head"
+            :aria-expanded="isOpen(levelKey(level.stageId))"
+            @click="toggle(levelKey(level.stageId))"
           >
-            <q-icon :name="isFolderOpen(group.folder) ? 'mdi-folder-open-outline' : 'mdi-folder-outline'" size="16px" class="pp-folder-icon" />
-            <span class="pp-folder-name">{{ group.folder }}</span>
-            <span class="pp-count">{{ group.pins.length }}</span>
-            <q-icon name="mdi-chevron-down" size="18px" class="pp-chevron" :class="{ 'pp-chevron--open': isFolderOpen(group.folder) }" />
+            <q-icon name="mdi-layers-outline" size="16px" class="pp-folder-icon" />
+            <span class="pp-level-name">
+              <span class="pp-level-map">{{ level.mapName }}</span>
+              <span class="pp-level-sep" aria-hidden="true">›</span>
+              <span>{{ level.levelName }}</span>
+            </span>
+            <span v-if="level.isCurrent" class="pp-here">{{ t('game.pinsPanel.here') }}</span>
+            <span class="pp-count">{{ level.count }}</span>
+            <q-icon name="mdi-chevron-down" size="18px" class="pp-chevron" :class="{ 'pp-chevron--open': isOpen(levelKey(level.stageId)) }" />
           </button>
 
-          <ul v-if="!group.folder || isFolderOpen(group.folder)" class="pp-pins">
-            <li v-for="pin in group.pins" :key="pin.id" class="pp-pin" :class="{ 'pp-pin--hidden': !pin.isVisibleToPlayers }">
-              <!-- Click = centre the map on the pin -->
+          <template v-if="!showLevelHeads || isOpen(levelKey(level.stageId))">
+            <section v-for="group in level.folders" :key="group.key" class="pp-group" :class="{ 'pp-group--folder': !!group.folder }">
               <button
+                v-if="group.folder"
                 type="button"
-                class="pp-pin-main"
-                :aria-label="t('game.pinsPanel.focusAria', { title: pin.title || t('game.pinsPanel.noTitle') })"
-                @click="emit('focusPoint', pin.posX, pin.posY)"
+                class="pp-folder"
+                :aria-expanded="isOpen(group.key)"
+                @click="toggle(group.key)"
               >
-                <span class="pp-type" :class="'pp-type--' + pinKind(pin)">
-                  <q-icon :name="pinIcon(pin)" size="16px" />
-                </span>
-                <span class="pp-pin-text">
-                  <span class="pp-pin-name">{{ pin.title || t('game.pinsPanel.noTitle') }}</span>
-                  <span v-if="pin.isPickedUp || pin.triggerOnApproach || !pin.isVisibleToPlayers || pin.isPickupable" class="pp-tags">
-                    <span v-if="!pin.isVisibleToPlayers" class="pp-tag pp-tag--hidden">
-                      <q-icon name="mdi-eye-off-outline" size="12px" />{{ t('game.pinsPanel.tagHidden') }}
-                    </span>
-                    <span v-if="pin.triggerOnApproach" class="pp-tag pp-tag--approach">
-                      <q-icon name="mdi-motion-sensor" size="12px" />{{ t('game.pinsPanel.tagApproach') }}<template v-if="pin.triggerMaxCount"> · {{ pin.triggerMaxCount }}×</template>
-                    </span>
-                    <span v-if="pin.isPickedUp" class="pp-tag pp-tag--picked">
-                      <q-icon name="mdi-bag-personal-outline" size="12px" />{{ pin.pickedUpByCharacterName ? t('game.pinsPanel.tagPickedUpBy', { name: pin.pickedUpByCharacterName }) : t('game.pinsPanel.tagPickedUp') }}
-                    </span>
-                    <span v-else-if="pin.isPickupable" class="pp-tag">
-                      <q-icon name="mdi-hand-back-left-outline" size="12px" />{{ t('game.pinsPanel.tagPickable') }}
-                    </span>
-                  </span>
-                </span>
+                <q-icon :name="isOpen(group.key) ? 'mdi-folder-open-outline' : 'mdi-folder-outline'" size="16px" class="pp-folder-icon" />
+                <span class="pp-folder-name">{{ group.folder }}</span>
+                <span class="pp-count">{{ group.pins.length }}</span>
+                <q-icon name="mdi-chevron-down" size="18px" class="pp-chevron" :class="{ 'pp-chevron--open': isOpen(group.key) }" />
               </button>
 
-              <div class="pp-acts">
-                <button type="button" class="pp-act" :aria-label="t('game.pinsPanel.read')" @click="onRead(pin)">
-                  <q-icon name="mdi-book-open-variant" size="16px" />
-                  <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.pinsPanel.read') }}</q-tooltip>
-                </button>
-                <template v-if="isMJ">
+              <ul v-if="!group.folder || isOpen(group.key)" class="pp-pins">
+                <li v-for="pin in group.pins" :key="pin.id" class="pp-pin" :class="{ 'pp-pin--hidden': !pin.isVisibleToPlayers }">
+                  <!-- Click = centre the map on the pin (on another level: go there first) -->
                   <button
                     type="button"
-                    class="pp-act"
-                    :class="{ 'pp-act--on': pin.isVisibleToPlayers }"
-                    :aria-label="pin.isVisibleToPlayers ? t('game.pinsPanel.tooltipHide') : t('game.pinsPanel.tooltipShow')"
-                    @click="onToggleVisibility(pin)"
+                    class="pp-pin-main"
+                    :aria-label="level.isCurrent
+                      ? t('game.pinsPanel.focusAria', { title: pin.title || t('game.pinsPanel.noTitle') })
+                      : t('game.pinsPanel.goToAria', { title: pin.title || t('game.pinsPanel.noTitle'), level: level.levelName })"
+                    @click="onPinClick(pin, level.isCurrent)"
                   >
-                    <q-icon :name="pin.isVisibleToPlayers ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="16px" />
-                    <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ pin.isVisibleToPlayers ? t('game.pinsPanel.tooltipHide') : t('game.pinsPanel.tooltipShow') }}</q-tooltip>
+                    <span class="pp-type" :class="'pp-type--' + pinKind(pin)">
+                      <q-icon :name="pinIcon(pin)" size="16px" />
+                    </span>
+                    <span class="pp-pin-text">
+                      <span class="pp-pin-name">{{ pin.title || t('game.pinsPanel.noTitle') }}</span>
+                      <span v-if="pin.isPickedUp || pin.triggerOnApproach || !pin.isVisibleToPlayers || pin.isPickupable" class="pp-tags">
+                        <span v-if="!pin.isVisibleToPlayers" class="pp-tag pp-tag--hidden">
+                          <q-icon name="mdi-eye-off-outline" size="12px" />{{ t('game.pinsPanel.tagHidden') }}
+                        </span>
+                        <span v-if="pin.triggerOnApproach" class="pp-tag pp-tag--approach">
+                          <q-icon name="mdi-motion-sensor" size="12px" />{{ t('game.pinsPanel.tagApproach') }}<template v-if="pin.triggerMaxCount"> · {{ pin.triggerMaxCount }}×</template>
+                        </span>
+                        <span v-if="pin.isPickedUp" class="pp-tag pp-tag--picked">
+                          <q-icon name="mdi-bag-personal-outline" size="12px" />{{ pin.pickedUpByCharacterName ? t('game.pinsPanel.tagPickedUpBy', { name: pin.pickedUpByCharacterName }) : t('game.pinsPanel.tagPickedUp') }}
+                        </span>
+                        <span v-else-if="pin.isPickupable" class="pp-tag">
+                          <q-icon name="mdi-hand-back-left-outline" size="12px" />{{ t('game.pinsPanel.tagPickable') }}
+                        </span>
+                      </span>
+                    </span>
                   </button>
-                  <button type="button" class="pp-act" :aria-label="t('common.tooltipEdit')" @click="onEdit(pin)">
-                    <q-icon name="mdi-pencil-outline" size="16px" />
-                    <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('common.tooltipEdit') }}</q-tooltip>
-                  </button>
-                  <button type="button" class="pp-act pp-act--danger" :aria-label="t('common.tooltipDelete')" @click="onDelete(pin)">
-                    <q-icon name="mdi-delete-outline" size="16px" />
-                    <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('common.tooltipDelete') }}</q-tooltip>
-                  </button>
-                </template>
-              </div>
-            </li>
-          </ul>
+
+                  <div class="pp-acts">
+                    <button type="button" class="pp-act" :aria-label="t('game.pinsPanel.read')" @click="onRead(pin)">
+                      <q-icon name="mdi-book-open-variant" size="16px" />
+                      <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.pinsPanel.read') }}</q-tooltip>
+                    </button>
+                    <template v-if="isMJ">
+                      <button
+                        type="button"
+                        class="pp-act"
+                        :class="{ 'pp-act--on': pin.isVisibleToPlayers }"
+                        :aria-label="pin.isVisibleToPlayers ? t('game.pinsPanel.tooltipHide') : t('game.pinsPanel.tooltipShow')"
+                        @click="onToggleVisibility(pin)"
+                      >
+                        <q-icon :name="pin.isVisibleToPlayers ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" size="16px" />
+                        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ pin.isVisibleToPlayers ? t('game.pinsPanel.tooltipHide') : t('game.pinsPanel.tooltipShow') }}</q-tooltip>
+                      </button>
+                      <button type="button" class="pp-act" :aria-label="t('common.tooltipEdit')" @click="onEdit(pin)">
+                        <q-icon name="mdi-pencil-outline" size="16px" />
+                        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('common.tooltipEdit') }}</q-tooltip>
+                      </button>
+                      <button type="button" class="pp-act pp-act--danger" :aria-label="t('common.tooltipDelete')" @click="onDelete(pin)">
+                        <q-icon name="mdi-delete-outline" size="16px" />
+                        <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('common.tooltipDelete') }}</q-tooltip>
+                      </button>
+                    </template>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </template>
         </section>
       </template>
     </div>
 
     <MapPinViewer v-model="viewerOpen" :pin="viewingPin" />
-    <MapPinEditor v-model="editorOpen" :stageId="stageId" :pin="editingPin" @updated="editingPin = null" />
+    <MapPinEditor v-model="editorOpen" :stageId="editingPin?.mapStageId ?? stageId" :pin="editingPin" @updated="editingPin = null" />
   </div>
 </template>
 
@@ -124,73 +149,116 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { MapPinStore } from 'src/stores/mapPin';
+import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { useCollapsedFolders } from 'src/composables/useCollapsedFolders';
 import MapPinViewer from './MapPinViewer.vue';
 import MapPinEditor from './MapPinEditor.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 
-/** Pins of the shown level (GM panel): click = centre the map, "Read" = its content. */
+/**
+ * Every pin of the campaign (GM panel), by map and level, the shown level first: click = centre the
+ * map (another level: the GM's view goes there first), "Read" = its content.
+ */
 const props = defineProps<{ stageId: string; isMJ: boolean }>();
-const emit = defineEmits<{ startPlacingPin: []; focusPoint: [x: number, y: number] }>();
+const emit = defineEmits<{ startPlacingPin: []; focusPoint: [x: number, y: number]; goToPoint: [stageId: string, x: number, y: number] }>();
 
 const { t } = useI18n();
 const $q = useQuasar();
 const pinStore = MapPinStore();
 const campaignStore = CampaignStore();
 
+const mapStore = MapStore();
 const search = ref('');
 
-const basePins = computed(() =>
-  props.isMJ
-    ? pinStore.getPinsByStage(props.stageId)
-    : pinStore.getPinsByStage(props.stageId).filter((p) => p.isVisibleToPlayers),
+/** Every level of the campaign; the GM loads all their pins (REST: other levels send no live events). */
+const allStageIds = computed(() => mapStore.maps.flatMap((m) => (m.stages ?? []).map((s) => s.id)));
+watch(
+  [() => campaignStore.currentCampaignId, () => allStageIds.value.join(',')],
+  ([id]) => { if (id && props.isMJ) void pinStore.fetchByCampaign(id, allStageIds.value); },
+  { immediate: true },
 );
 
-const filteredPins = computed(() => {
-  const q = search.value.toLowerCase().trim();
-  if (!q) return basePins.value;
-  return basePins.value.filter(
-    (p) =>
-      p.title?.toLowerCase().includes(q) ||
-      (p.folder ?? '').toLowerCase().includes(q) ||
-      (p.content ?? '').replace(/<[^>]+>/g, '').toLowerCase().includes(q),
+const visibleTo = (pins: MapPinDto[]) => (props.isMJ ? pins : pins.filter((p) => p.isVisibleToPlayers));
+function matches(p: MapPinDto, q: string) {
+  if (!q) return true;
+  return (
+    !!p.title?.toLowerCase().includes(q) ||
+    (p.folder ?? '').toLowerCase().includes(q) ||
+    (p.content ?? '').replace(/<[^>]+>/g, '').toLowerCase().includes(q)
   );
-});
+}
+
+function levelName(s: { name?: string | null; level?: number | null }, mapName: string) {
+  return s.name && s.name !== mapName ? s.name : t('game.scene.level', { n: s.level ?? 0 });
+}
+
+interface FolderGroup { key: string; folder: string; pins: MapPinDto[] }
+interface LevelGroup { stageId: string; mapName: string; levelName: string; isCurrent: boolean; count: number; folders: FolderGroup[] }
 
 /** Pins without a folder first, then the folders by name. */
-const groupedPins = computed(() => {
+function byFolder(stageId: string, pins: MapPinDto[]): FolderGroup[] {
   const groups = new Map<string, MapPinDto[]>();
-  for (const pin of filteredPins.value) {
-    const key = pin.folder ?? '';
+  for (const pin of pins) {
+    const key = pin.folder?.trim() ?? '';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(pin);
   }
   const byTitle = (a: MapPinDto, b: MapPinDto) => (a.title ?? '').localeCompare(b.title ?? '');
-  const result: Array<{ folder: string; pins: MapPinDto[] }> = [];
-  const ungrouped = groups.get('');
-  if (ungrouped) result.push({ folder: '', pins: ungrouped.sort(byTitle) });
-  [...groups.entries()]
-    .filter(([k]) => k !== '')
-    .sort(([a], [b]) => a.localeCompare(b))
-    .forEach(([folder, pins]) => result.push({ folder, pins: pins.sort(byTitle) }));
-  return result;
-});
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
+    .map(([folder, list]) => ({ key: `${stageId}|${folder}`, folder, pins: list.sort(byTitle) }));
+}
 
-// Closed folders, remembered on this device (per campaign), like the Actors panel.
+/** Levels with pins (search applied when `q`): shown map first, shown level first, then from top to bottom. */
+function buildGroups(q: string): LevelGroup[] {
+  if (!props.isMJ) {
+    const pins = visibleTo(pinStore.getPinsByStage(props.stageId)).filter((p) => matches(p, q));
+    return pins.length ? [{ stageId: props.stageId, mapName: '', levelName: '', isCurrent: true, count: pins.length, folders: byFolder(props.stageId, pins) }] : [];
+  }
+  const maps = [...mapStore.maps].sort((a, b) => Number(b.id === mapStore.currentMapId) - Number(a.id === mapStore.currentMapId));
+  const result: LevelGroup[] = [];
+  for (const m of maps) {
+    const stages = [...(m.stages ?? [])].sort((a, b) =>
+      Number(b.id === props.stageId) - Number(a.id === props.stageId) || (b.level ?? 0) - (a.level ?? 0));
+    for (const s of stages) {
+      const pins = visibleTo(pinStore.getPinsByStage(s.id)).filter((p) => matches(p, q));
+      if (!pins.length) continue;
+      result.push({ stageId: s.id, mapName: m.name ?? '', levelName: levelName(s, m.name ?? ''), isCurrent: s.id === props.stageId, count: pins.length, folders: byFolder(s.id, pins) });
+    }
+  }
+  return result;
+}
+
+const allGroups = computed(() => buildGroups(''));
+const shownGroups = computed(() => buildGroups(search.value.toLowerCase().trim()));
+const totalPins = computed(() => allGroups.value.reduce((n, g) => n + g.count, 0));
+/** Level headings as soon as a pin lives on another level than the shown one. */
+const showLevelHeads = computed(() => allGroups.value.some((g) => !g.isCurrent));
+
+// Closed levels and folders, remembered on this device (per campaign), like the Actors panel.
 const { collapsed, prune } = useCollapsedFolders(() => campaignStore.currentCampaignId, 'pin');
-const folderNames = computed(() => [...new Set(basePins.value.map((p) => p.folder).filter((f): f is string => !!f))]);
-watch(folderNames, (names) => { if (names.length) prune(names); });
-const isFolderOpen = (folder: string) => !collapsed.value.has(folder);
-function toggleFolder(folder: string) {
+const levelKey = (stageId: string) => `level:${stageId}`;
+const collapsibleKeys = computed(() => allGroups.value.flatMap((g) => [
+  ...(showLevelHeads.value ? [levelKey(g.stageId)] : []),
+  ...g.folders.filter((f) => f.folder).map((f) => f.key),
+]));
+watch(collapsibleKeys, (keys) => { if (keys.length) prune(keys); });
+const isOpen = (key: string) => !collapsed.value.has(key);
+function toggle(key: string) {
   const next = new Set(collapsed.value);
-  if (next.has(folder)) next.delete(folder);
-  else next.add(folder);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
   collapsed.value = next;
 }
-const allCollapsed = computed(() => folderNames.value.length > 0 && folderNames.value.every((f) => collapsed.value.has(f)));
+const allCollapsed = computed(() => collapsibleKeys.value.length > 0 && collapsibleKeys.value.every((k) => collapsed.value.has(k)));
 function toggleAll() {
-  collapsed.value = allCollapsed.value ? new Set() : new Set(folderNames.value);
+  collapsed.value = allCollapsed.value ? new Set() : new Set(collapsibleKeys.value);
+}
+
+function onPinClick(pin: MapPinDto, onShownLevel: boolean) {
+  if (onShownLevel) emit('focusPoint', pin.posX, pin.posY);
+  else emit('goToPoint', pin.mapStageId, pin.posX, pin.posY);
 }
 
 function pinKind(pin: MapPinDto) {
@@ -219,7 +287,7 @@ function onEdit(pin: MapPinDto) {
 }
 
 async function onToggleVisibility(pin: MapPinDto) {
-  await pinStore.setVisibility(pin.id, props.stageId, !pin.isVisibleToPlayers);
+  await pinStore.setVisibility(pin.id, pin.mapStageId, !pin.isVisibleToPlayers);
 }
 
 function onDelete(pin: MapPinDto) {
@@ -230,7 +298,7 @@ function onDelete(pin: MapPinDto) {
       message: t('game.pinsPanel.deleteMsg', { title: pin.title || t('game.pinsPanel.noTitle') }),
       confirmLabel: t('game.pinsPanel.deleteBtn'),
     },
-  }).onOk(() => { void pinStore.deletePin(pin.id, props.stageId); });
+  }).onOk(() => { void pinStore.deletePin(pin.id, pin.mapStageId); });
 }
 </script>
 
@@ -334,6 +402,22 @@ function onDelete(pin: MapPinDto) {
 .pp-chevron--open { transform: none; }
 
 .pp-pins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+/* One block per level: map › level heading, its folders and pins below */
+.pp-level { display: flex; flex-direction: column; gap: 8px; }
+.pp-level + .pp-level { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.pp-level-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 4px 2px; border: 0; background: none; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; border-radius: 4px;
+}
+.pp-level-head:hover .pp-level-name { color: var(--gold); }
+.pp-level-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pp-level-name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; font-family: var(--font-display); font-size: 1rem; transition: color var(--sg-quick) var(--sg-ease); }
+.pp-level-name > span { overflow: hidden; text-overflow: ellipsis; }
+.pp-level-map { color: var(--ink-muted); flex-shrink: 1; }
+.pp-level-sep { color: var(--ink-muted); flex-shrink: 0; }
+.pp-here { flex-shrink: 0; padding: 1px 8px; border: 1px solid var(--gold-line); border-radius: 999px; color: var(--gold); font-size: 0.6875rem; }
 .pp-group--folder .pp-pins { border-top: 1px solid var(--line-soft); }
 .pp-pin { position: relative; display: flex; align-items: center; border-radius: 4px; }
 .pp-group:not(.pp-group--folder) .pp-pin { border: 1px solid var(--line-soft); background: rgba(4, 8, 15, 0.45); margin-bottom: 6px; border-radius: 6px; }

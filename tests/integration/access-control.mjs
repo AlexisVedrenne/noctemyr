@@ -141,6 +141,15 @@ const gmPins = await http('GET', `/mappin/stage/${stageId}`, gm.token);
 check('REST pins: player list excludes GM note', plPins.status === 200 && !plPins.data.some((p) => p.id === note.id) && plPins.data.some((p) => p.id === trap.id));
 check('REST pins: GM list includes GM note', gmPins.status === 200 && gmPins.data.some((p) => p.id === note.id));
 check('REST pins: outsider refused (403)', (await http('GET', `/mappin/stage/${stageId}`, outsider.token)).status === 403);
+{
+  // Pins panel: every pin of the campaign, for its GMs only (hidden ones included).
+  const all = await http('GET', `/mappin/campaign/${camp.id}`, gm.token);
+  check('REST pins: GM gets every pin of the campaign, hidden ones included',
+    all.status === 200 && [note.id, trap.id].every((id) => all.data.some((p) => p.id === id && p.mapStageId === stageId)), JSON.stringify(all.data?.length));
+  check('REST pins: campaign list refused to a player and an outsider (403)',
+    (await http('GET', `/mappin/campaign/${camp.id}`, player.token)).status === 403
+    && (await http('GET', `/mappin/campaign/${camp.id}`, outsider.token)).status === 403);
+}
 check('REST pins: player cannot create (403)', (await http('POST', '/mappin', player.token, { ...pinBase, title: 'x', isVisibleToPlayers: true, isClickable: false, triggerOnApproach: false })).status === 403);
 check('REST pins: player cannot delete (403)', (await http('DELETE', `/mappin/${trap.id}`, player.token)).status === 403);
 check('REST pins: player cannot change visibility (403)', (await http('PUT', `/mappin/${note.id}/visibility`, player.token, { isVisible: true })).status === 403);

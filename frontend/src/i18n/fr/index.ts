@@ -1591,6 +1591,8 @@ export default {
       visibilityPrivateHint: 'Le MJ seul la voit.',
     },
     pinsPanel: {
+      here: 'Ici',
+      goToAria: 'Aller au niveau {level} et centrer sur {title}',
       searchPlaceholder: 'Rechercher une épingle…',
       tooltipPlace: 'Placer une épingle sur la carte',
       emptyTitle: 'Aucune épingle',

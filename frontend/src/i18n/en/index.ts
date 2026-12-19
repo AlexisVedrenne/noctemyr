@@ -1590,6 +1590,8 @@ export default {
       visibilityPrivateHint: 'Only the GM sees it.',
     },
     pinsPanel: {
+      here: 'Here',
+      goToAria: 'Go to level {level} and centre on {title}',
       searchPlaceholder: 'Search a pin…',
       tooltipPlace: 'Place a pin on the map',
       emptyTitle: 'No pins',

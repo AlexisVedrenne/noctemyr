@@ -64,6 +64,7 @@
           :isMJ="isMJ"
           @startPlacingPin="emit('startPlacingPin')"
           @focusPoint="(x: number, y: number) => emit('focusPoint', x, y)"
+          @goToPoint="(stageId: string, x: number, y: number) => emit('goToPoint', stageId, x, y)"
         />
         <GameJournalPanel v-else-if="shown === 'journal'" :isMJ="isMJ" />
         <GameCombatPanel v-else-if="shown === 'combat'" :isMJ="isMJ" :stageId="stageId || null" @focus="emit('focus', $event)" />
@@ -120,6 +121,8 @@ const emit = defineEmits<{
   /** Centre the map on a token (combat panel). */
   focus: [tokenId: string];
   focusPoint: [x: number, y: number];
+  /** A point of another level: the GM's view goes there, then centres on it. */
+  goToPoint: [stageId: string, x: number, y: number];
 }>();
 
 const { t } = useI18n();

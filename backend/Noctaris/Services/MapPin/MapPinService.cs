@@ -28,6 +28,12 @@ namespace Noctaris.Services.MapPinService
             return isGm ? pins : pins.Where(RealtimeNotifier.IsPinSentToPlayers).ToList();
         }
 
+        public async Task<ICollection<MapPinDto>> FetchAllByCampaign(Guid campaignId, Guid userId)
+        {
+            await _access.EnsureGameMasterAsync(campaignId, userId);
+            return (await _repo.FetchAllByCampaignAsync(campaignId)).ToMapPinDtos();
+        }
+
         public async Task<MapPinDto> Create(CreateMapPinDto dto, Guid authorId, string? originClientId)
         {
             await _access.EnsureStageGameMasterAsync(dto.MapStageId, authorId);

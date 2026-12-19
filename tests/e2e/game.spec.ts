@@ -534,6 +534,35 @@ test('device memory: hidden light icons and closed playlists stay so after a rel
   await expect(gm.locator('.mp-list-toggle', { hasText: 'Taverne' })).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('pins panel: every pin of the campaign by level; a pin of another level takes the GM there', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign();
+  type Stage = { id: string; level: number; name: string | null };
+  const stages = async () => (await gmApi.must<{ id: string; stages: Stage[] }[]>('GET', `/map/${c.id}/all`))[0]!.stages;
+  const ground = (await stages()).find((s) => s.id === c.stageId)!;
+  await gmApi.must('POST', `/map/stage/${c.mapId}`, { ...ground, id: '00000000-0000-0000-0000-000000000000', level: 1, name: 'Grenier' });
+  const attic = (await stages()).find((s) => s.level === 1)!;
+  const pin = (stageId: string, title: string) => gmApi.must('POST', '/mappin', {
+    mapStageId: stageId, posX: 300, posY: 300, type: 'Text', title, content: '<p>x</p>', isVisibleToPlayers: false,
+  });
+  await pin(c.stageId, 'Coffre du hall');
+  await pin(attic.id, 'Malle du grenier');
+  await openGame(gm, c.id);
+
+  await openPanel(gm, 'Épingles');
+  // Both levels listed, the shown one first and marked "Ici".
+  const heads = gm.locator('.pp-level-head');
+  await expect(heads).toHaveCount(2);
+  await expect(heads.first()).toContainText('Ici');
+  await expect(gm.getByRole('button', { name: /Coffre du hall/ })).toBeVisible();
+  const atticPin = gm.getByRole('button', { name: /Aller au niveau Grenier et centrer sur Malle du grenier/ });
+  await expect(atticPin).toBeVisible();
+
+  // A pin of the other level: the GM's view goes there, and it becomes the shown level.
+  await atticPin.click();
+  await expect.poll(() => pinia<number>(gm, 's.map.currentStageLevel')).toBe(1);
+  await expect(gm.locator('.pp-level--here .pp-level-head')).toContainText('Grenier');
+});
+
 /** Waits until the page's map stops gliding (the camera centres on the player's token at opening). */
 async function mapSettled(page: import('@playwright/test').Page): Promise<void> {
   const transform = () => page.evaluate(() => (document.querySelector('.map-stage') as HTMLElement).style.transform);
