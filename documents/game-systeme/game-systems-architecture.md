@@ -130,7 +130,7 @@ type VFXEffectType = string  // Convention: effets core non préfixés, effets s
 | `rules.fr.md` / `rules.en.md` | documentation complète pour les joueurs (Markdown, tableaux GFM), chargée à la demande (`import('./rules.xx.md?raw')`, un fichier par langue) |
 | `summary` / `genres` | une ou deux phrases et quelques genres, en FR et EN (`Localized`) |
 
-Lecture côté écrans : **`useSystemMeta()`** (`game-systems/core/useSystemMeta.ts`) → `logo(key)`, `summary(key)`, `genres(key)`, `loadRules(key)` dans la langue de l'appli. Fenêtre commune : `components/campaign/GameSystemInfoDialog.vue` (logo, résumé, genres, règles via `markdownToHtml`, assaini).
+Lecture côté écrans : **`useSystemMeta()`** (`game-systems/core/useSystemMeta.ts`) → `logo(key)`, `summary(key)`, `genres(key)`, `loadRules(key)` dans la langue de l'appli. Fenêtre commune : `components/campaign/GameSystemInfoDialog.vue` (logo, résumé, genres, règles). Règles chargées par **`useSystemRules(key, active)`** et affichées par le lecteur commun **`components/docs/DocReader.vue`** (Markdown assaini par `markdownToHtml`, sommaire h2 / h3, recherche dans la page). Choix du système à la création d'une campagne : `GameSystemPickerDialog.vue` (liste + recherche + genres, aperçu avec la doc) ; la recherche et les puces de genre lisent `summary` / `genres` : les remplir dans les deux langues.
 
 **La base ne garde que la place du système sur l'instance** : `GameSystemDefinition { Id, Key, IsVisible, IsDeprecated, SortOrder, CreatedAt, UpdatedAt }` (migration 62 `SlimGameSystemDefinition` : `Label`, `Description`, `RulesContent`, `IconUrl`, `ConfigJson` supprimés). Le nom du DTO vient de `IGameSystem.Label` (la clé si le système n'a pas de code).
 
