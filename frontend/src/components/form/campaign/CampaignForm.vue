@@ -76,66 +76,26 @@
           </template>
         </q-input>
 
-        <!-- Système de jeu (création uniquement) -->
-        <div v-if="!isEdit" class="system-select-wrapper">
-          <q-select
-            v-model="form.gameSystemKey"
-            :options="gameSystemOptions"
-            :label="$t('campaign.form.gameSystemLabel')"
-            outlined dense dark
-            color="primary"
-            emit-value map-options
-            class="dialog-input"
-            :hint="$t('campaign.form.gameSystemHint')"
-          >
-            <template #prepend>
-              <img
-                v-if="meta.logo(selectedSystem?.key)"
-                :src="meta.logo(selectedSystem?.key)!"
-                class="system-option-icon"
-                alt=""
-              />
-              <q-icon v-else name="mdi-dice-multiple-outline" color="primary" size="18px" />
-            </template>
-            <template #option="scope">
-              <q-item v-bind="scope.itemProps" class="system-option-item">
-                <q-item-section avatar>
-                  <img
-                    v-if="scope.opt.logo"
-                    :src="scope.opt.logo"
-                    class="system-option-icon"
-                    alt=""
-                  />
-                  <q-icon v-else name="mdi-dice-multiple-outline" color="primary" size="20px" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label class="system-option-label">{{ scope.opt.label }}</q-item-label>
-                  <q-item-label caption class="system-option-desc" v-if="scope.opt.description">
-                    {{ scope.opt.description }}
-                  </q-item-label>
-                </q-item-section>
-                <q-item-section side>
-                  <q-btn
-                    flat round dense
-                    icon="mdi-information-outline"
-                    size="sm"
-                    :aria-label="$t('campaign.form.systemInfoOf', { name: scope.opt.label })"
-                    @click.stop="openSystemInfo(gameSystemStore.getByKey(scope.opt.value))"
-                  />
-                </q-item-section>
-              </q-item>
-            </template>
-            <template #append>
-              <q-btn
-                v-if="selectedSystem"
-                flat round dense
-                icon="mdi-information-outline"
-                size="sm"
-                :aria-label="$t('campaign.form.systemInfoOf', { name: selectedSystem.label })"
-                @click.stop="openSystemInfo(selectedSystem)"
-              />
-            </template>
-          </q-select>
+        <!-- Game system (creation only): card of the one chosen, the picker opens on "Change" -->
+        <div v-if="!isEdit" class="system-group">
+          <div class="field-label">{{ $t('campaign.form.gameSystemLabel') }}</div>
+          <div class="system-card">
+            <img v-if="meta.logo(form.gameSystemKey)" :src="meta.logo(form.gameSystemKey)!" class="system-card-logo" alt="" />
+            <q-icon v-else name="mdi-dice-multiple-outline" size="40px" class="system-card-logo" />
+            <div class="system-card-text">
+              <div class="system-card-name">{{ selectedSystem?.label ?? form.gameSystemKey }}</div>
+              <div v-if="meta.summary(form.gameSystemKey)" class="system-card-summary">{{ meta.summary(form.gameSystemKey) }}</div>
+            </div>
+            <q-btn
+              flat no-caps
+              class="system-card-change"
+              icon="mdi-swap-horizontal"
+              :label="$t('campaign.form.systemChange')"
+              :aria-label="$t('campaign.form.systemChangeAria', { name: selectedSystem?.label ?? '' })"
+              @click="pickerOpen = true"
+            />
+          </div>
+          <div class="system-hint">{{ $t('campaign.form.gameSystemHint') }}</div>
         </div>
 
         <!-- Ambiance (création uniquement ; ensuite dans les paramètres) -->
@@ -144,8 +104,12 @@
           <div class="ambiance-hint">{{ $t('ambiances.picker.hint') }}</div>
           <AmbiancePicker v-model="ambiance" :preselected="defaultAmbianceFor(form.gameSystemKey)" />
         </div>
-        <!-- Popup info système -->
-        <GameSystemInfoDialog v-model="systemInfoOpen" :system="systemInfoTarget" />
+        <GameSystemPickerDialog
+          v-if="!isEdit"
+          v-model="pickerOpen"
+          :selected="form.gameSystemKey"
+          @pick="form.gameSystemKey = $event"
+        />
 
         <div v-if="submitError" class="dialog-error" role="alert">
           <q-icon name="mdi-alert-circle-outline" size="18px" />
@@ -178,10 +142,9 @@ import { useDialogPluginComponent } from 'quasar';
 import { useRoute } from 'vue-router';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
-import GameSystemInfoDialog from 'src/components/campaign/GameSystemInfoDialog.vue';
+import GameSystemPickerDialog from 'src/components/campaign/GameSystemPickerDialog.vue';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
-import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
@@ -220,27 +183,10 @@ const pickedWorldId = ref<string | null>(worldStore.ownedWorlds.length === 1 ? (
 const worldOptions = computed(() => worldStore.ownedWorlds.map((w) => ({ value: w.id, label: w.name })));
 const submitError = ref('');
 
-const gameSystemOptions = computed(() =>
-  gameSystemStore.visibleSystems.map(s => ({
-    value: s.key,
-    label: s.label,
-    logo: meta.logo(s.key),
-    description: meta.summary(s.key),
-  }))
-);
-
 const selectedSystem = computed(() =>
   gameSystemStore.getByKey(form.value.gameSystemKey ?? 'simple-jdr')
 );
-
-const systemInfoOpen = ref(false);
-const systemInfoTarget = ref<GameSystemDto | null>(null);
-
-function openSystemInfo(sys: GameSystemDto | undefined | null) {
-  if (!sys) return;
-  systemInfoTarget.value = sys;
-  systemInfoOpen.value = true;
-}
+const pickerOpen = ref(false);
 
 const form = ref<CampaignDto>({
   name: '',
@@ -317,5 +263,18 @@ async function submitForm() {
 .campaign-dialog { width: 560px; }
 .field-label { margin-bottom: 8px; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sd-ink-muted); }
 .ambiance-hint { margin: -4px 0 8px; font-size: 0.75rem; color: var(--sd-ink-muted); line-height: 1.5; }
-.system-option-icon { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+.system-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; border: 1px solid var(--sd-gold-line); border-radius: 4px;
+  background: rgba(253, 200, 0, 0.05);
+}
+.system-card-logo { width: 48px; height: 48px; flex-shrink: 0; color: var(--sd-gold); }
+.system-card-text { flex: 1; min-width: 0; }
+.system-card-name { font-family: var(--sd-display); font-size: 1.1rem; color: var(--sd-gold); line-height: 1.2; }
+.system-card-summary {
+  margin-top: 3px; font-size: 0.8rem; line-height: 1.45; color: var(--sd-ink-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.system-card-change { flex-shrink: 0; }
+.system-hint { margin-top: 6px; font-size: 0.75rem; color: var(--sd-ink-muted); }
 </style>
