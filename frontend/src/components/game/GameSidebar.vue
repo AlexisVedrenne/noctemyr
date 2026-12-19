@@ -47,6 +47,18 @@
       <header class="sg-panel-head">
         <q-icon :name="current?.icon" size="20px" class="sg-panel-icon" />
         <h2 :id="`${panelId}-title`" class="sg-panel-title">{{ current?.label }}</h2>
+        <!-- Rules: read wider (the map stays visible on the left; remembered on this device) -->
+        <button
+          v-if="shown === 'rules'"
+          type="button"
+          class="sg-btn sg-btn--sm sg-panel-widen"
+          :aria-pressed="rulesWide"
+          :aria-label="rulesWide ? t('game.rules.narrow') : t('game.rules.widen')"
+          @click="toggleRulesWide"
+        >
+          <q-icon :name="rulesWide ? 'mdi-arrow-collapse-horizontal' : 'mdi-arrow-expand-horizontal'" size="18px" />
+          <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ rulesWide ? t('game.rules.narrow') : t('game.rules.widen') }}</q-tooltip>
+        </button>
         <button type="button" class="sg-btn sg-btn--sm" :aria-label="t('common.close')" @click="emit('close')">
           <q-icon name="mdi-close" size="18px" />
           <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ t('common.close') }}</q-tooltip>
@@ -67,6 +79,7 @@
           @goToPoint="(stageId: string, x: number, y: number) => emit('goToPoint', stageId, x, y)"
         />
         <GameJournalPanel v-else-if="shown === 'journal'" :isMJ="isMJ" />
+        <GameRulesPanel v-else-if="shown === 'rules'" />
         <GameCombatPanel v-else-if="shown === 'combat'" :isMJ="isMJ" :stageId="stageId || null" @focus="emit('focus', $event)" />
         <GameEncounterPanel
           v-else-if="shown === 'encounter'"
@@ -91,12 +104,14 @@ import GameScenesPanel from 'src/components/game/GameScenesPanel.vue';
 import GameActorsPanel from 'src/components/game/GameActorsPanel.vue';
 import GamePinsPanel from 'src/components/game/GamePinsPanel.vue';
 import GameJournalPanel from 'src/components/game/GameJournalPanel.vue';
+import GameRulesPanel from 'src/components/game/GameRulesPanel.vue';
+import { useRulesWidth } from 'src/composables/useRulesWidth';
 import { useJournalSeen } from 'src/composables/useJournalSeen';
 import GameCombatPanel from 'src/components/game/GameCombatPanel.vue';
 import GameEncounterPanel from 'src/components/game/GameEncounterPanel.vue';
 import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 
-export type SidebarPanel = 'chat' | 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'playlist';
+export type SidebarPanel = 'chat' | 'scenes' | 'actors' | 'pins' | 'journal' | 'rules' | 'combat' | 'encounter' | 'playlist';
 
 /**
  * Right side of the game HUD (maquette partie-v2): a fixed rail of tabs and,
@@ -131,11 +146,13 @@ const { newCount } = useJournalSeen();
 const journalNew = computed(() => (props.isMJ ? 0 : newCount.value));
 const panelId = `sg-panel-${Math.random().toString(36).slice(2, 8)}`;
 const railRef = ref<HTMLElement | null>(null);
+const { wide: rulesWide, toggle: toggleRulesWide } = useRulesWidth();
 
 const tabs = computed(() => [
   { name: 'chat' as const, icon: 'mdi-forum-outline', label: t('game.toolbar.chat') },
   { name: 'combat' as const, icon: 'mdi-sword-cross', label: t('game.panel.combat') },
   { name: 'journal' as const, icon: 'mdi-book-open-page-variant-outline', label: t('game.panel.journal') },
+  { name: 'rules' as const, icon: 'mdi-script-text-outline', label: t('game.panel.rules') },
   ...(props.isMJ
     ? [
         // GM only: players see their characters on the map and in the group, and their picked-up pins in their inventory.

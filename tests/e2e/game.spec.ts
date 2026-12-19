@@ -580,3 +580,36 @@ async function mapScale(page: import('@playwright/test').Page): Promise<number> 
     return m ? Number(m[1]) : 1;
   });
 }
+
+test('rules: the player opens them with G, jumps to a section, widens the panel, finds the place again', async ({ player, data }) => {
+  const c = await data.campaign();
+  await openGame(player, c.id);
+  const map = player.locator('.map-stage');
+  await map.click({ position: { x: 5, y: 5 } });
+  await player.keyboard.press('g');
+  const panel = player.locator('.sg-sidebar [role="tabpanel"]');
+  await expect(panel.getByRole('heading', { level: 2, name: 'Règles' })).toBeVisible();
+  await expect(panel.locator('.rules-system-name')).toHaveText('Simple JDR');
+
+  // A section from the table of contents, named in the sticky bar.
+  const toc = panel.getByRole('button', { name: /Sommaire/ });
+  await toc.click();
+  await panel.getByRole('navigation', { name: 'Sommaire' }).getByRole('link', { name: '3. Combat' }).click();
+  await expect(panel.getByRole('heading', { level: 2, name: '3. Combat' })).toBeInViewport();
+  await expect(toc).toContainText('3. Combat');
+
+  // Wider panel: the whole HUD follows, remembered on the device.
+  const before = (await panel.boundingBox())!.width;
+  await panel.getByRole('button', { name: 'Élargir le panneau' }).click();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(before + 100);
+  expect(await player.evaluate(() => localStorage.getItem('noctaris:rules-wide'))).toBe('true');
+
+  // Closed with Escape (search and menu closed), reopened: still at "3. Combat".
+  await panel.locator('.doc-toc-btn').focus();
+  await player.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await openPanel(player, 'Règles');
+  await expect(panel.getByRole('heading', { level: 2, name: '3. Combat' })).toBeInViewport();
+  await panel.getByRole('button', { name: 'Remettre le panneau à sa largeur' }).click();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(before + 20);
+});

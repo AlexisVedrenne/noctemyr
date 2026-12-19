@@ -7,6 +7,7 @@
       'sg-combat': combatStore.hasActiveSession,
       'sg-sheet-left': sheetPanelOpen && combatStore.hasActiveSession && !!selectedToken?.character,
     }"
+    :style="activePanel === 'rules' && rulesWide ? { '--sg-panel': 'max(372px, min(680px, calc(100vw - 480px)))' } : undefined"
   >
     <GameToolbar
       class="sg-hud"
@@ -558,6 +559,7 @@ import { useTokenTorch } from 'src/composables/useTokenTorch';
 import { bossTokensInCombat } from 'src/utils/bossTokens';
 import GameShortcutsDialog from 'src/components/game/GameShortcutsDialog.vue';
 import { useHudShortcuts } from 'src/composables/useHudShortcuts';
+import { useRulesWidth } from 'src/composables/useRulesWidth';
 import { useQuasar } from 'quasar';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
 import GameConnectedPlayersPanel from 'src/components/game/GameConnectedPlayersPanel.vue';
@@ -583,7 +585,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { PixiStageApi } from 'src/composables/useTokenInteraction';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'rules' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
@@ -1305,6 +1307,9 @@ onBeforeUnmount(() => {
   playlistStore.clear();
 });
 
+// Rules panel widened: the whole HUD follows (--sg-panel), not only the panel.
+const { wide: rulesWide } = useRulesWidth();
+
 // HUD shortcuts (single keys, ignored while typing): see the "?" window.
 useHudShortcuts(() => isMJ.value, (action) => {
   switch (action) {
@@ -1315,6 +1320,7 @@ useHudShortcuts(() => isMJ.value, (action) => {
     case 'actors': openPanel('actors'); break;
     case 'combat': openPanel('combat'); break;
     case 'journal': openPanel('journal'); break;
+    case 'rules': openPanel('rules'); break;
     case 'maps': openPanel('scenes'); break;
     case 'encounters': openPanel('encounter'); break;
     case 'play': prepMode.value = false; break;

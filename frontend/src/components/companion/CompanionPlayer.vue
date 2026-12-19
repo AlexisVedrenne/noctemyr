@@ -62,6 +62,9 @@
       <section v-else-if="tab === 'journal'" class="cmp-panel" :aria-label="t('game.companion.tabs.journal')">
         <GameJournalPanel :isMJ="false" />
       </section>
+      <section v-else-if="tab === 'rules'" class="cmp-panel" :aria-label="t('game.companion.tabs.rules')">
+        <GameRulesPanel />
+      </section>
       <section v-else class="cmp-panel" :aria-label="t('game.companion.tabs.music')">
         <GamePlaylistPanel :isMJ="false" />
       </section>
@@ -93,9 +96,10 @@ import GamePlaylistPanel from 'src/components/game/GamePlaylistPanel.vue';
 import GameBossBars from 'src/components/game/GameBossBars.vue';
 import CompanionDice from 'src/components/companion/CompanionDice.vue';
 import CompanionTabs from 'src/components/companion/CompanionTabs.vue';
+import GameRulesPanel from 'src/components/game/GameRulesPanel.vue';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 
-export type CompanionTab = 'sheet' | 'combat' | 'chat' | 'journal' | 'music';
+export type CompanionTab = 'sheet' | 'combat' | 'chat' | 'journal' | 'rules' | 'music';
 
 /**
  * The player's companion (no map): their sheet, the combat, chat, journal and music, with the
@@ -152,6 +156,7 @@ const tabs = computed(() => [
   { name: 'combat', icon: 'mdi-sword-cross', label: t('game.companion.tabs.combat'), dot: combat.hasActiveSession },
   { name: 'chat', icon: 'mdi-forum-outline', label: t('game.companion.tabs.chat'), badge: props.tab === 'chat' ? 0 : props.chatUnread },
   { name: 'journal', icon: 'mdi-book-open-page-variant-outline', label: t('game.companion.tabs.journal'), badge: newCount.value },
+  { name: 'rules', icon: 'mdi-script-text-outline', label: t('game.companion.tabs.rules') },
   { name: 'music', icon: 'mdi-music-note-outline', label: t('game.companion.tabs.music') },
 ]);
 </script>

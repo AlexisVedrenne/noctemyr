@@ -209,7 +209,7 @@ import { PlaylistStore } from 'src/stores/playlist';
 import GameDayNightPanel from 'src/components/game/GameDayNightPanel.vue';
 import GameWeatherPanel from 'src/components/game/GameWeatherPanel.vue';
 
-type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
+type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'rules' | 'combat' | 'encounter' | 'chat' | 'playlist' | null;
 
 const props = defineProps<{
   campaignName: string;

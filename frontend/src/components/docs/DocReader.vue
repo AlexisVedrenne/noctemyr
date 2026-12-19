@@ -71,6 +71,11 @@
   </div>
 </template>
 
+<script lang="ts">
+/** Reading places by key (module state: kept while the page is open). */
+const places = new Map<string, { index: number; delta: number }>();
+</script>
+
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -82,11 +87,14 @@ import { useReducedMotion } from 'src/composables/useReducedMotion';
  * sanitized Markdown, a sticky bar with the table of contents (h2 / h3, current section
  * followed while scrolling) and a search in the page (Ctrl + F inside the reader).
  * It is its own scroll area: give it a height (flex child or fixed).
+ * With `memoryKey`, the reading place is kept while the page stays open (section + offset,
+ * so it survives a width change) and found again when a reader with the same key mounts.
  */
 const props = defineProps<{
   markdown: string;
   loading?: boolean;
   error?: boolean;
+  memoryKey?: string;
 }>();
 
 interface TocEntry { id: string; title: string; level: 2 | 3 }
@@ -158,7 +166,26 @@ function updateCurrent() {
 let scrollFrame = 0;
 function onScroll() {
   if (scrollFrame) return;
-  scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; updateCurrent(); });
+  scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; updateCurrent(); rememberPlace(); });
+}
+
+/** Place = index of the current heading (ids change between mounts) + offset from it. */
+function rememberPlace() {
+  const r = root.value;
+  if (!props.memoryKey || !r || !html.value) return;
+  const index = toc.value.findIndex((h) => h.id === currentId.value);
+  const el = index >= 0 ? document.getElementById(toc.value[index]!.id) : null;
+  places.set(props.memoryKey, { index, delta: el ? r.scrollTop - topOf(el) : r.scrollTop });
+}
+
+function restorePlace() {
+  const r = root.value;
+  if (!r) return;
+  const place = props.memoryKey ? places.get(props.memoryKey) : undefined;
+  const h = place && place.index >= 0 ? toc.value[place.index] : undefined;
+  const el = h ? document.getElementById(h.id) : null;
+  r.scrollTop = place ? (el ? topOf(el) : 0) + place.delta : 0;
+  updateCurrent();
 }
 
 function scrollToY(y: number) {
@@ -308,13 +335,13 @@ watch([html, () => props.loading, () => props.error], async () => {
   tocOpen.value = false;
   await nextTick();
   buildToc();
-  if (root.value) root.value.scrollTop = 0;
+  restorePlace();
   if (searchOpen.value && query.value.trim()) search(); else { matches.value = []; clearHighlights(); }
 }, { flush: 'post' });
 
 onMounted(() => {
   root.value?.addEventListener('scroll', onScroll, { passive: true });
-  void nextTick(buildToc);
+  void nextTick(() => { buildToc(); if (html.value) restorePlace(); });
 });
 
 onBeforeUnmount(() => {
@@ -337,6 +364,13 @@ defineExpose({ goTo, openSearch });
   --dr-line: var(--sd-line, rgba(253, 200, 0, 0.18));
   --dr-line-soft: var(--sd-line-soft, rgba(255, 255, 255, 0.08));
   --dr-night: var(--sd-night-1, #0A1630);
+  /* Fonts of the window (--sd-*) or of the game (--font-*). */
+  --dr-display: var(--sd-display, var(--font-display, 'New Rocker', Georgia, serif));
+  --dr-mono: var(--sd-mono, var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace));
+  /* Flat buttons and spinner take the gold, also in the game (old identity colours them in indigo). */
+  --color-primary: var(--dr-gold);
+  --color-primary-soft: transparent;
+  --q-primary: var(--dr-gold);
   position: relative;
   min-height: 0;
   overflow-y: auto;
@@ -366,7 +400,7 @@ defineExpose({ goTo, openSearch });
 }
 .doc-toc-btn:hover, .doc-toc-btn[aria-expanded="true"] { border-color: var(--dr-gold-line); }
 .doc-toc-btn:focus-visible { outline: 2px solid var(--dr-gold); outline-offset: 2px; }
-.doc-toc-label { font-family: var(--sd-mono, monospace); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; color: var(--dr-gold); }
+.doc-toc-label { font-family: var(--dr-mono); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; color: var(--dr-gold); }
 .doc-toc-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dr-muted); }
 .doc-toc {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 3;
@@ -392,16 +426,16 @@ defineExpose({ goTo, openSearch });
 }
 .doc-search-input:focus,
 .doc-search-input:focus-visible { outline: none; border-color: var(--dr-gold); box-shadow: 0 0 0 1px var(--dr-gold); }
-.doc-search-count { min-width: 4.5em; padding: 0 4px 0 8px; text-align: center; font-family: var(--sd-mono, monospace); font-size: 0.75rem; color: var(--dr-muted); white-space: nowrap; }
+.doc-search-count { min-width: 4.5em; padding: 0 4px 0 8px; text-align: center; font-family: var(--dr-mono); font-size: 0.75rem; color: var(--dr-muted); white-space: nowrap; }
 .doc-search-open { margin-left: auto; color: var(--dr-muted); }
 
 /* Page */
 .doc-content { padding: 16px 20px 24px; line-height: 1.7; }
 .doc-content :deep(p) { margin: 0 0 0.7em; color: inherit; }
 .doc-content :deep(h1) { display: none; }
-.doc-content :deep(h2) { font-family: var(--sd-display, Georgia, serif); font-weight: 400; font-size: 1.2rem; color: var(--dr-gold); margin: 1.2em 0 0.4em; scroll-margin-top: 56px; }
+.doc-content :deep(h2) { font-family: var(--dr-display); font-weight: 400; font-size: 1.2rem; color: var(--dr-gold); margin: 1.2em 0 0.4em; scroll-margin-top: 56px; }
 .doc-content :deep(h2:first-child), .doc-content :deep(h1 + h2) { margin-top: 0; }
-.doc-content :deep(h3) { font-family: var(--sd-mono, monospace); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em; color: var(--dr-ink); margin: 0.9em 0 0.3em; scroll-margin-top: 56px; }
+.doc-content :deep(h3) { font-family: var(--dr-mono); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em; color: var(--dr-ink); margin: 0.9em 0 0.3em; scroll-margin-top: 56px; }
 .doc-content :deep(h2:focus), .doc-content :deep(h3:focus) { outline: none; }
 .doc-content :deep(strong) { color: var(--dr-ink); }
 .doc-content :deep(em) { color: var(--dr-gold); }
@@ -421,7 +455,7 @@ defineExpose({ goTo, openSearch });
   .doc-content { padding: 12px 14px 20px; }
   .doc-content :deep(table) { display: block; overflow-x: auto; }
 }
-.doc-content :deep(code) { font-family: var(--sd-mono, monospace); font-size: 0.85em; padding: 1px 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); }
+.doc-content :deep(code) { font-family: var(--dr-mono); font-size: 0.85em; padding: 1px 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); }
 </style>
 
 <style>
