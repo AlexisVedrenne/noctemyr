@@ -17,7 +17,7 @@ Compatible with fifth edition. Game terms are those of the official SRD 5.2.1.
 
 ### Identity
 
-The top of the sheet shows the class crest, level, species, background and XP. **Edit** opens the window where you pick the **class**, **level** (1 to 20), **species**, **background** and XP. The sheet derives:
+The top of the sheet shows the class crest, level, species, background and XP. **Edit** opens the window where you pick the **class**, **level** (1 to 20), the **subclass** (from level 3), the **species** and its option, the size, the **background** and XP. The sheet derives:
 
 | Choice | What the sheet derives |
 | --- | --- |
@@ -66,7 +66,63 @@ XP are written apart; the sheet shows the next level's threshold, but you level 
 | Sage | Arcana, History | Magic Initiate (Wizard) | Calligrapher's Supplies |
 | Soldier | Athletics, Intimidation | Savage Attacker | One kind of Gaming Set |
 
-Other species traits, class features and feats go in the **Features** tab (with a uses counter recharged by a Short or Long Rest). Guided character creation comes in a later version.
+Species traits, class and subclass features and feats are listed on their own in the **Features** tab (see below).
+
+### Create step by step
+
+A sheet never filled in opens the **guided creation** for its player; the banner's **Create step by step** button opens it again (it then replaces class, level, ability scores, skills, feats and equipment worn). Six steps, those of "Character Creation":
+
+1. **Class**: Hit Point Die, primary ability, saving throws, armor, weapons, spells.
+2. **Origin**: the background (its three abilities, two skills, feat, tools), the species and its option (Draconic Ancestry, Elven or Gnomish Lineage, Giant Ancestry, Fiendish Legacy; the size for a Human or a Tiefling), two standard languages besides Common.
+3. **Ability scores**: Standard Array (15, 14, 13, 12, 10, 8), Point Cost (27 points, 8 to 15) or Random Generation (4d6, keep the highest three, six times; rolled in the chat in a game). **Suggested for the class** follows the "Standard Array by Class" table. Then the background's adjustment: +2 and +1, or +1 to each of its three abilities, none above 20.
+4. **Skills and features**: the class's skills, the species' (Keen Senses, Skillful), the level 1 choices (the Rogue's Expertise and language, Divine Order, Primal Order, the Fighter's Fighting Style, the Warlock's invocation), the Human's Origin feat (Versatile).
+5. **Equipment**: option A or B (C for the Fighter) of the class and of the background. Weapons and armor go on the sheet (worn), coins in the purse, the rest in the character's inventory.
+6. **Summary**: HP, AC, initiative and every choice, then **Create the character**.
+
+Weapon Mastery is ticked afterwards on the weapons of the Combat tab.
+
+### Level up
+
+**Level up** (banner) opens the next level: Hit Points (fixed value or a Hit Point Die roll, in the chat in a game; the gain is added to the current HP too), the level's features, the **subclass** at level 3 (the SRD's, or "another": its features are added by hand), the level's choices (Expertise, Metamagic, invocations, Hunter's Prey, Defensive Tactics, Elemental Affinity…), and at the **Ability Score Improvement** levels (4, 8, 12, 16; also 6 and 14 for the Fighter, 10 for the Rogue): +2 to one score or +1 to two (20 at most), or another feat whose prerequisite you meet. At level 19, the **Epic Boon** (+1, up to 30). XP is a guide: the window says when it is short, the GM decides.
+
+### Features
+
+The **Features** tab lists what the character received, with the **official text** (click the name):
+
+- **class** and **subclass features** up to its level, with the choices made;
+- **species traits** and the option chosen;
+- **feats**: the background's, then those taken when levelling up;
+- **training** (armor, weapons, tools) and **languages known**, from the class, the background and the features.
+
+**Counters** follow the tables (Rages, Bardic Inspiration, Channel Divinity, Wild Shape, Second Wind, Action Surge, Indomitable, Focus Points, Sorcery Points, Favored Enemy, Lay On Hands pool, Breath Weapon, Adrenaline Rush…) and come back on the right rests: a Short Rest gives back one Rage, Channel Divinity, Wild Shape, Second Wind; a Long Rest everything.
+
+Some features act: **Enter Rage** (not in Heavy armor; Rage Damage, Advantage on Strength checks and saves, no spells), **Second Wind** (1d10 + level, HP added), **Tireless** (Temporary HP), **Wholeness of Body**, **Uncanny Metabolism**, the dice of **Sneak Attack**, **Bardic Inspiration**, **Breath Weapon** (with its DC) or **Giant Ancestry**. The Circle of the Land's type of land and Fiendish Resilience are chosen on their card.
+
+**Applied automatically** (the rules' choice, as for equipment):
+
+| Feature or feat | Effect on the sheet |
+| --- | --- |
+| Unarmored Defense, Draconic Resilience | AC without armor: the best formula (10 + Dex, + Con, + Wis, + Cha) |
+| Draconic Resilience | Hit Point maximum + 3 at level 3, then + 1 per level |
+| Defense (style) | + 1 AC in armor |
+| Archery (style) | + 2 to ranged attacks |
+| Two-Weapon Fighting (style) | the Light weapon's bonus attack adds the modifier |
+| Alert | initiative + Proficiency Bonus |
+| Feral Instinct, Remarkable Athlete | Advantage on initiative (rolled by the server in combat too) |
+| Danger Sense, Gnomish Cunning, Rage | Advantage on those saving throws (▲ on the row) |
+| Jack of All Trades | half the Proficiency Bonus on skills without proficiency |
+| Thaumaturge, Magician | + Wisdom (at least 1) on Arcana and Religion / Nature |
+| Protector, Warden | Heavy / Medium armor and Martial weapons |
+| Slippery Mind, Disciplined Survivor | Wisdom and Charisma / all saving throws |
+| Aura of Protection | + Charisma (at least 1) on the Paladin's saving throws |
+| Fast Movement, Roving, Unarmored Movement | Speed |
+| Martial Arts | Dex for Monk weapons and Unarmed Strikes, the Martial Arts die |
+| Improved / Superior Critical | critical on 19 / 18 |
+| Primal Champion, Body and Mind | + 4 to two scores at level 20 (25 at most) |
+| Drow, Wood Elf | Darkvision 120 feet / Speed 35 feet |
+| Resourceful (Human) | Heroic Inspiration on every Long Rest |
+
+Features typed by hand stay possible under **Other features**. Spells (domain, lineage, Magic Initiate…) come with the spell catalog.
 
 ## 2. Abilities, saving throws, skills
 

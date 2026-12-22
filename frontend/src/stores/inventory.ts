@@ -60,10 +60,11 @@ export const InventoryStore = defineStore('inventory', {
     },
 
     /** Adds an item; a refusal or a failure is thrown (the dialog shows it and keeps the input). */
-    async addItem(ref: InventoryRef, dto: CreateInventoryItemDto): Promise<InventoryItemDto> {
+    async addItem(ref: InventoryRef, dto: CreateInventoryItemDto, opts: { silent?: boolean } = {}): Promise<InventoryItemDto> {
       const { data } = await api.post<{ item: InventoryItemDto }>(`character/${ref.characterId}/inventory`, dto, { params: params(ref) });
       this.upsert(data.item);
-      notify.doneNotify(t('notify.inventory.added'));
+      // Several items added at once (starting equipment) say it once, elsewhere.
+      if (!opts.silent) notify.doneNotify(t('notify.inventory.added'));
       return data.item;
     },
 

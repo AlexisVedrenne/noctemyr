@@ -24,7 +24,7 @@ The magic door, the weather ambience loops, the interface sounds, ambiances, pin
 
 ## Game rules
 
-The **5E (SRD 5.2.1)** game system (`frontend/src/game-systems/srd5e/`, `backend/Noctaris/GameSystems/Srd5eGameSystem.cs`) uses game rules, terms and data of the System Reference Document 5.2.1, in English and in its official French version:
+The **5E (SRD 5.2.1)** game system (`frontend/src/game-systems/srd5e/`, `backend/Noctaris/GameSystems/Srd5eGameSystem.cs`) uses game rules, terms, data and texts (the descriptions of features, feats and species traits in `frontend/src/game-systems/srd5e/texts/`) of the System Reference Document 5.2.1, in English and in its official French version:
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 

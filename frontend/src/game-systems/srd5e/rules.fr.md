@@ -17,7 +17,7 @@ Compatible avec la cinquième édition. Les termes de jeu sont ceux de la versio
 
 ### Identité
 
-Le haut de la fiche montre le blason de la classe, le niveau, l'espèce, l'historique et les PX. **Modifier** ouvre la fenêtre où l'on choisit la **classe**, le **niveau** (1 à 20), l'**espèce**, l'**historique** et les PX. La fiche en tire :
+Le haut de la fiche montre le blason de la classe, le niveau, l'espèce, l'historique et les PX. **Modifier** ouvre la fenêtre où l'on choisit la **classe**, le **niveau** (1 à 20), la **sous-classe** (dès le niveau 3), l'**espèce** et son option, la taille, l'**historique** et les PX. La fiche en tire :
 
 | Choix | Ce que la fiche en déduit |
 | --- | --- |
@@ -66,7 +66,63 @@ Les PX sont notés à part ; la fiche indique le seuil du niveau suivant, mais c
 | Sage | Arcanes, Histoire | Initié à la magie (Magicien) | Matériel de calligraphe |
 | Soldat | Athlétisme, Intimidation | Sauvagerie martiale | Un type de jeu |
 
-Les autres traits d'espèce, aptitudes de classe et dons se notent dans l'onglet **Aptitudes** (avec un compteur d'utilisations rechargé par un repos court ou long). La création guidée viendra dans une prochaine version.
+Les traits d'espèce, les aptitudes de classe et de sous-classe et les dons sont listés d'office dans l'onglet **Aptitudes** (voir plus bas).
+
+### Créer pas à pas
+
+Une fiche jamais remplie ouvre la **création guidée** pour son joueur ; le bouton **Créer pas à pas** de la bannière la rouvre (elle remplace alors classe, niveau, caractéristiques, compétences, dons et équipement porté). Six étapes, celles de « Création de personnage » :
+
+1. **Classe** : dé de vie, caractéristique principale, sauvegardes, armures, armes, sorts.
+2. **Origine** : l'historique (ses trois caractéristiques, ses deux compétences, son don, ses outils), l'espèce et son option (ascendance draconique, lignage elfique ou gnome, ascendance gigante, héritage fiélon ; la taille pour l'humain et le tieffelin), deux langues courantes en plus du commun.
+3. **Caractéristiques** : valeurs standard (15, 14, 13, 12, 10, 8), acquisition par points (27 points, de 8 à 15) ou génération aléatoire (4d6, on garde les trois meilleurs, six fois ; lancés dans le chat en partie). **Répartition conseillée** reprend la table « Valeurs standard par classe ». Puis l'ajustement de l'historique : +2 et +1, ou +1 à chacune de ses trois caractéristiques, sans dépasser 20.
+4. **Compétences et aptitudes** : les compétences de la classe, celles de l'espèce (Sens aiguisés, Compétent), les choix du niveau 1 (Expertise et langue du Roublard, Ordre divin, Ordre primitif, Style de combat du Guerrier, manifestation de l'Occultiste), le don d'origine de l'humain (Polyvalent).
+5. **Équipement** : l'option A ou B (C pour le Guerrier) de la classe et de l'historique. Les armes et l'armure vont sur la fiche (portées), les pièces dans la bourse, le reste dans l'inventaire du personnage.
+6. **Résumé** : PV, CA, initiative et tous les choix, puis **Créer le personnage**.
+
+Les bottes d'arme se cochent ensuite sur les armes de l'onglet Combat.
+
+### Monter de niveau
+
+**Monter de niveau** (bannière) ouvre le niveau suivant : PV (valeur fixe ou jet du dé de vie, dans le chat en partie ; le gain s'ajoute aussi aux PV actuels), aptitudes du niveau, **sous-classe** au niveau 3 (celle du SRD, ou « autre » : ses aptitudes s'ajoutent à la main), choix du niveau (Expertise, Métamagie, manifestations, Proie du chasseur, Tactiques défensives, Affinité élémentaire…), et aux niveaux d'**Amélioration de caractéristique** (4, 8, 12, 16 ; aussi 6 et 14 pour le Guerrier, 10 pour le Roublard) : +2 à une valeur ou +1 à deux (20 au plus), ou un autre don dont vous remplissez le prérequis. Au niveau 19, la **Faveur épique** (+1, jusqu'à 30). Les PX restent indicatifs : la fenêtre signale s'ils manquent, le MJ décide.
+
+### Aptitudes
+
+L'onglet **Aptitudes** liste ce que le personnage a reçu, avec le **texte officiel** (clic sur le nom) :
+
+- **aptitudes de classe** et de **sous-classe** jusqu'à son niveau, avec les choix faits ;
+- **traits d'espèce** et l'option choisie ;
+- **dons** : celui de l'historique, puis ceux pris en montant de niveau ;
+- **formations** (armures, armes, outils) et **langues connues**, déduites de la classe, de l'historique et des aptitudes.
+
+Les **compteurs** suivent les tables (Rages, Inspiration bardique, Conduit divin, Forme sauvage, Second souffle, Fougue, Inflexible, points de crédo, points de sorcellerie, Ennemi juré, réserve d'Imposition des mains, Souffle, Poussée d'adrénaline…) et reviennent aux bons repos : un repos court rend une Rage, un Conduit divin, une Forme sauvage, un Second souffle ; le repos long rend tout.
+
+Certaines aptitudes agissent : **Entrer en Rage** (pas en armure lourde ; dégâts de Rage, Avantage aux tests et sauvegardes de Force, plus de sorts), **Second souffle** (1d10 + niveau, PV ajoutés), **Infatigable** (PV temporaires), **Plénitude physique**, **Métabolisme surnaturel**, dés de l'**Attaque sournoise**, de l'**Inspiration bardique**, du **Souffle** (avec son DD) ou de l'**ascendance gigante**. Le type de terre du Cercle de la Terre et la Résistance fiélonne se choisissent sur leur carte.
+
+**Appliqué d'office** (choix des règles, comme pour l'équipement) :
+
+| Aptitude ou don | Effet sur la fiche |
+| --- | --- |
+| Défense sans armure, Résistance draconique | CA sans armure : la meilleure formule (10 + Dex, + Con, + Sag, + Cha) |
+| Résistance draconique | PV maximum + 3 au niveau 3, puis + 1 par niveau |
+| Défense (style) | + 1 CA en armure |
+| Archerie (style) | + 2 aux attaques à distance |
+| Combat à deux armes (style) | l'attaque bonus d'une arme Légère ajoute le modificateur |
+| Vigilant | initiative + bonus de maîtrise |
+| Instinct sauvage, Athlète accompli | Avantage à l'initiative (aussi tirée par le serveur en combat) |
+| Sens du danger, Ruse gnome, Rage | Avantage aux sauvegardes concernées (▲ sur la ligne) |
+| Touche-à-tout | moitié du bonus de maîtrise aux compétences non maîtrisées |
+| Thaumaturge, Mage | + Sagesse (au moins 1) aux Arcanes et à la Religion / à la Nature |
+| Protecteur, Gardien | armure lourde / intermédiaire et armes de guerre |
+| Esprit fuyant, Survivant discipliné | maîtrise des sauvegardes de Sagesse et Charisme / de toutes |
+| Aura de protection | + Charisme (au moins 1) aux sauvegardes du Paladin |
+| Déplacement rapide, Arpenteur, Déplacement sans armure | Vitesse |
+| Arts martiaux | Dex pour les armes de Moine et les mains nues, dé d'Arts martiaux |
+| Critique amélioré / supérieur | critique sur 19 / 18 |
+| Champion primitif, Esprit et corps | + 4 à deux valeurs au niveau 20 (25 au plus) |
+| Drow, Elfe sylvestre | Vision dans le noir 36 m / Vitesse 10,50 m |
+| Ingénieux (Humain) | Inspiration héroïque à chaque repos long |
+
+Les aptitudes libres (ajoutées à la main) restent possibles sous **Autres aptitudes**. Les sorts (domaine, lignage, Initié à la magie…) arrivent avec le catalogue des sorts.
 
 ## 2. Caractéristiques, sauvegardes, compétences
 

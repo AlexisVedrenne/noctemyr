@@ -1,8 +1,9 @@
 import {
-  ABILITIES, ARMOR_KEYS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILL_KEYS, SPECIES_KEYS, WEAPONS, WEAPON_KEYS,
+  ABILITIES, ARMOR_KEYS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILL_KEYS, SPECIES, SPECIES_KEYS, WEAPONS, WEAPON_KEYS,
   type Ability, type ArmorKey, type BackgroundKey, type ClassKey, type Skill, type SpeciesKey, type WeaponKey,
 } from './data'
-import { computeAc, modOf, proficiencyBonus } from './rules'
+import { computeAc, effectiveAbilities, initiativeValue, proficiencyBonus, pvMaxOf } from './rules'
+import { FEAT_KEYS, SPECIES_OPTIONS, type FeatKey } from './progression'
 
 export interface Srd5eAttack {
   id: string
@@ -24,6 +25,19 @@ export interface Srd5eWeapon {
   key: WeaponKey
   /** +1, +2 or +3 weapon (attack and damage). */
   magic: number
+  /** How many (4 Handaxes, 8 Javelins). */
+  qty: number
+}
+
+/** A feat taken (the background's is not stored: it follows the background). */
+export interface Srd5eFeat {
+  id: string
+  key: FeatKey
+  /** asi = Ability Score Improvement feature, epic = Epic Boon, species = Versatile (Human), class = Fighting Style. */
+  source: 'asi' | 'epic' | 'species' | 'class'
+  level: number
+  /** Ability Score Increases it gave (already in the scores): ['str', 'str'], ['dex']. */
+  abilities: Ability[]
 }
 
 export interface Srd5eFeature {
@@ -42,7 +56,24 @@ export interface Srd5eSheet {
   classKey: ClassKey
   speciesKey: SpeciesKey
   backgroundKey: BackgroundKey
+  /** The SRD subclass of the class (from level 3); false = another subclass, its features typed by hand. */
+  subclass: boolean
+  /** Option of the species: dragon, lineage, giant ancestry, legacy (null = not chosen yet). */
+  speciesOption: string | null
+  /** Size chosen when the species offers two (Human, Tiefling). */
+  size: 'small' | 'medium'
+  /** Scores with the level 20 features (Primal Champion, Body and Mind); the stored ones are in baseAbilities. */
   abilities: Record<Ability, number>
+  baseAbilities: Record<Ability, number>
+  feats: Srd5eFeat[]
+  /** Choices of features: key of the feature ("bard.expertise@9" when repeated) → options picked. */
+  choices: Record<string, string[]>
+  /** Uses spent of the features and traits that have a counter (key = text key). */
+  featureUses: Record<string, number>
+  /** Rage active (Barbarian). */
+  raging: boolean
+  /** Made with the guided creation (or by hand: any sheet saved before it). */
+  created: boolean
   /** Saving throws added on top of the class's two. */
   saveProfs: Ability[]
   /** 1 = proficiency, 2 = Expertise (the background's skills are proficient anyway). */
@@ -101,24 +132,36 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   const classKey = pick(raw.classKey, CLASS_KEYS, 'fighter')
   const speciesKey = pick(raw.speciesKey, SPECIES_KEYS, 'human')
   const rawAbilities = (raw.abilities ?? {}) as Record<string, unknown>
-  const abilities = Object.fromEntries(ABILITIES.map((a) => [a, clamp(num(rawAbilities[a], 10), 1, 30)])) as Record<Ability, number>
+  const baseAbilities = Object.fromEntries(ABILITIES.map((a) => [a, clamp(num(rawAbilities[a], 10), 1, 30)])) as Record<Ability, number>
+  const subclass = raw.subclass !== false
+  const abilities = effectiveAbilities(baseAbilities, classKey, level)
+  const rawChoices = (raw.choices ?? {}) as Record<string, unknown>
+  const choices: Record<string, string[]> = {}
+  for (const [k, v] of Object.entries(rawChoices).slice(0, 80)) {
+    if (Array.isArray(v)) choices[k.slice(0, 60)] = v.filter((x): x is string => typeof x === 'string').slice(0, 12).map((x) => x.slice(0, 40))
+  }
+  const feats: Srd5eFeat[] = (Array.isArray(raw.feats) ? raw.feats : [])
+    .filter((f): f is Srd5eFeat => !!f && FEAT_KEYS.includes((f as Srd5eFeat).key))
+    .slice(0, 30)
+    .map((f) => ({
+      id: str(f.id), key: f.key, source: (['asi', 'epic', 'species', 'class'] as const).includes(f.source) ? f.source : 'asi',
+      level: clamp(num(f.level, 1), 1, 20), abilities: (Array.isArray(f.abilities) ? f.abilities : []).filter((a): a is Ability => ABILITIES.includes(a)).slice(0, 2),
+    }))
+  const rawUses = (raw.featureUses ?? {}) as Record<string, unknown>
+  const featureUses: Record<string, number> = {}
+  for (const [k, v] of Object.entries(rawUses).slice(0, 80)) { const n = num(v, 0); if (n > 0) featureUses[k.slice(0, 60)] = Math.min(999, n) }
+  const speciesOptions = SPECIES_OPTIONS[speciesKey] ?? []
+  const speciesOption = speciesOptions.includes(raw.speciesOption as string) ? (raw.speciesOption as string) : null
   const rawSkills = (raw.skills ?? {}) as Record<string, unknown>
   const skills: Partial<Record<Skill, number>> = {}
   for (const k of SKILL_KEYS) { const p = num(rawSkills[k], 0); if (p > 0) skills[k] = Math.min(2, p) }
   const exhaustion = clamp(num(raw.exhaustion, 0), 0, 6)
 
   const die = CLASSES[classKey].hitDie
-  const con = modOf(abilities.con)
   const hpMethod = raw.hpMethod === 'rolled' ? 'rolled' : 'fixed'
   const hpRolls = (Array.isArray(raw.hpRolls) ? raw.hpRolls : []).slice(0, 19).map((r) => clamp(num(r, 1), 1, die))
-  let pvMax = die + con
-  for (let l = 2; l <= level; l++) {
-    const gain = hpMethod === 'rolled' && l - 2 < hpRolls.length ? hpRolls[l - 2]! : die / 2 + 1
-    pvMax += Math.max(1, gain + con)
-  }
-  if (speciesKey === 'dwarf') pvMax += level
   const hpMaxBonus = clamp(num(raw.hpMaxBonus, 0), -999, 999)
-  pvMax = Math.max(1, pvMax + hpMaxBonus)
+  const pvMax = pvMaxOf({ classKey, level, subclass, speciesKey, abilities, hpMethod, hpRolls, hpMaxBonus })
   const pvCurrent = raw.pvCurrent == null ? pvMax : clamp(num(raw.pvCurrent, pvMax), 0, pvMax)
 
   const acMode = raw.acMode === 'manual' ? 'manual' : 'unarmored'
@@ -126,14 +169,14 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   const acManual = clamp(num(raw.acManual, 10), 0, 40)
   const acBonus = clamp(num(raw.acBonus, 0), -10, 10)
   const armorKey = ARMOR_KEYS.includes(raw.armorKey as ArmorKey) ? (raw.armorKey as ArmorKey) : null
-  const dex = modOf(abilities.dex)
   const weapons = (Array.isArray(raw.weapons) ? raw.weapons : [])
     .filter((w): w is Srd5eWeapon => !!w && WEAPON_KEYS.includes((w as Srd5eWeapon).key))
     .slice(0, 20)
-    .map((w) => ({ id: str(w.id), key: w.key, magic: clamp(num(w.magic, 0), 0, 3) }))
+    .map((w) => ({ id: str(w.id), key: w.key, magic: clamp(num(w.magic, 0), 0, 3), qty: clamp(num(w.qty, 1), 1, 99) }))
   const masteries = [...new Set((Array.isArray(raw.masteries) ? raw.masteries : []).filter((k): k is WeaponKey => WEAPON_KEYS.includes(k as WeaponKey)))]
   const allowed = CLASSES[classKey].masteries?.[level - 1] ?? 0
   // Weapon Mastery: kinds the class is proficient with (Barbarian: Melee only), as many as its level allows.
+  // (Divine Order and Primal Order give Martial weapons to classes without Weapon Mastery: no effect here.)
   const martial = CLASSES[classKey].martial
   const proficient = (k: WeaponKey) => {
     const w = WEAPONS[k]
@@ -143,6 +186,7 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   }
   const keptMasteries = masteries.filter((k) => proficient(k) && !(classKey === 'barbarian' && WEAPONS[k].ranged)).slice(0, allowed)
   const initiativeBonus = clamp(num(raw.initiativeBonus, 0), -20, 20)
+  const backgroundKey = pick(raw.backgroundKey, BACKGROUND_KEYS, 'soldier')
   const slots = (Array.isArray(raw.spellSlotsUsed) ? raw.spellSlotsUsed : []).slice(0, 9).map((u) => clamp(num(u, 0), 0, 4))
   while (slots.length < 9) slots.push(0)
   const rawCurrency = (raw.currency ?? {}) as Record<string, unknown>
@@ -152,8 +196,17 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     xp: Math.max(0, num(raw.xp, 0)),
     classKey,
     speciesKey,
-    backgroundKey: pick(raw.backgroundKey, BACKGROUND_KEYS, 'soldier'),
+    backgroundKey,
+    subclass,
+    speciesOption,
+    size: raw.size === 'small' && (SPECIES[speciesKey].sizes as readonly string[]).includes('small') ? 'small' : SPECIES[speciesKey].sizes[0],
     abilities,
+    baseAbilities,
+    feats,
+    choices,
+    featureUses,
+    raging: raw.raging === true && classKey === 'barbarian',
+    created: raw.created === true,
     saveProfs: (Array.isArray(raw.saveProfs) ? raw.saveProfs : []).filter((a): a is Ability => ABILITIES.includes(a as Ability)),
     skills,
     pvCurrent,
@@ -187,8 +240,8 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     training: str(raw.training),
     notes: str(raw.notes),
     pvMax,
-    ac: computeAc({ classKey, abilities, armorKey, shield, acMode, acManual, acBonus }),
-    initiative: dex + initiativeBonus - 2 * exhaustion,
+    ac: computeAc({ classKey, level, subclass, abilities, armorKey, shield, acMode, acManual, acBonus, backgroundKey, feats }),
+    initiative: initiativeValue({ abilities, initiativeBonus, exhaustion, level, backgroundKey, feats }),
     proficiencyBonus: proficiencyBonus(level),
   }
 }

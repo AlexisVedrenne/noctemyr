@@ -897,3 +897,100 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await corner.dblclick();
   await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before.width));
 });
+
+test('5E guided creation: a never saved sheet opens the steps, the character is built by the rules, then levels up', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'srd5e' });
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar').getByRole('button', { name: 'Fiche' }).click();
+
+  // The sheet was never saved: the guided creation opens for its player.
+  const wiz = player.locator('.p5w');
+  await expect(wiz).toBeVisible();
+  const next = wiz.getByRole('button', { name: 'Suivant' });
+  // 1. Class: Rogue.
+  await wiz.locator('.p5w-card', { hasText: 'Roublard' }).click();
+  await next.click();
+  // 2. Origin: Criminal (feat Alert), Drow Elf, two languages.
+  await wiz.locator('.p5w-card', { hasText: 'Criminel' }).click();
+  await wiz.locator('.p5w-card', { hasText: 'Elfe' }).click();
+  await wiz.locator('.p5w-chip', { hasText: 'Drow' }).click();
+  await expect(wiz).toContainText('36 m');
+  const langs = wiz.locator('.sc', { hasText: 'Langues' });
+  await langs.getByRole('button', { name: 'Elfique' }).click();
+  await langs.getByRole('button', { name: 'Nain' }).click();
+  await next.click();
+  // 3. Ability scores: Standard Array as the SRD suggests for a Rogue, then +2 Dex, +1 Con.
+  await wiz.getByRole('button', { name: 'Répartition conseillée' }).click();
+  await wiz.locator('tr', { hasText: 'Dextérité' }).getByRole('button', { name: '+2', exact: true }).click();
+  await wiz.locator('tr', { hasText: 'Constitution' }).getByRole('button', { name: '+1', exact: true }).click();
+  await expect(wiz.locator('tr', { hasText: 'Dextérité' })).toContainText('17');
+  await next.click();
+  // 4. Skills: 4 of the Rogue's, Keen Senses, Expertise ×2, a language of Thieves' Cant.
+  const classSkills = wiz.locator('.sc', { hasText: 'Compétences de classe' });
+  for (const k of ['Acrobaties', 'Athlétisme', 'Tromperie', 'Intuition']) await classSkills.getByRole('button', { name: k }).click();
+  await wiz.locator('.sc', { hasText: 'Sens aiguisés' }).getByRole('button', { name: 'Perception' }).click();
+  const expertise = wiz.locator('.sc', { hasText: 'Expertise' });
+  await expertise.getByRole('button', { name: 'Discrétion' }).click();
+  await expertise.getByRole('button', { name: 'Perception' }).click();
+  await wiz.locator('.sc', { hasText: 'Argot des voleurs' }).getByRole('button', { name: 'Gobelin' }).click();
+  await next.click();
+  // 5. Equipment: A and A (default).
+  await expect(wiz.locator('.p5w-card.on')).toHaveCount(2);
+  await next.click();
+  // 6. Summary: HP 8 + 2, AC Leather 11 + Dex 3, initiative Dex 3 + Alert 2.
+  const top = wiz.locator('.p5w-sum-top');
+  await expect(top).toContainText('10');
+  await expect(top).toContainText('14');
+  await expect(top).toContainText('+5');
+  await wiz.getByRole('button', { name: 'Créer le personnage' }).click();
+  await expect(wiz).toBeHidden();
+
+  type S = { classKey: string; abilities: Record<string, number>; skills: Record<string, number>; weapons: { key: string; qty: number }[]; currency: { gp: number }; created: boolean; speciesOption: string; pvMax: number; ac: number; initiative: number; level: number; choices: Record<string, string[]> }
+  const read = async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}') as S;
+  await expect.poll(async () => (await read()).created).toBe(true);
+  const s5 = await read();
+  expect(s5.classKey).toBe('rogue');
+  expect(s5.speciesOption).toBe('drow');
+  expect(s5.abilities.dex).toBe(17);
+  expect(s5.skills.stealth).toBe(2);
+  expect(s5.skills.perception).toBe(2);
+  expect(s5.skills.acrobatics).toBe(1);
+  expect(`${s5.pvMax}/${s5.ac}/${s5.initiative}`).toBe('10/14/5');
+  expect(s5.weapons.find((w) => w.key === 'dagger')?.qty).toBe(4);
+  expect(s5.currency.gp).toBe(24);
+  expect(s5.choices.languages).toEqual(['elvish', 'dwarvish']);
+  // The rest of the equipment went to the inventory.
+  await expect.poll(async () => (await gmApi.must<unknown[]>('GET', `/character/${cast.aria.id}/inventory?campaignId=${c.id}`)).length).toBe(7);
+
+  // The sheet: Sneak Attack on the dagger, the features of the class and the species, the feat.
+  const sheet = player.locator('.dnd-sheet').last();
+  await expect(sheet.locator('.dnd-ac-val')).toHaveText('14');
+  await sheet.getByRole('tab', { name: 'Combat' }).click();
+  const dagger = sheet.locator('.dnd-weapon', { hasText: 'Dague' });
+  await expect(dagger).toContainText('× 4');
+  await expect(dagger).toContainText('1d6');
+  await expect(sheet.locator('.dnd-unarmed')).toContainText('Attaque à mains nues');
+  await sheet.getByRole('tab', { name: 'Aptitudes' }).click();
+  await expect(sheet.locator('[data-key="rogue.sneakAttack"]')).toContainText('Attaque sournoise 1d6');
+  await expect(sheet.locator('[data-key="rogue.expertise"]')).toContainText('Discrétion');
+  await expect(sheet.locator('[data-key="trait.elf.elvenLineage"]')).toContainText('Drow');
+  await expect(sheet.locator('[data-key="feat.alert"]')).toContainText('Vigilant');
+  await sheet.locator('[data-key="rogue.sneakAttack"] .sf-name').click();
+  await expect(sheet.locator('[data-key="rogue.sneakAttack"]')).toContainText('Une fois par tour');
+  await player.screenshot({ path: test.info().outputPath('features.png') });
+
+  // Level up: level 2, fixed HP (5 + Con 2): 17.
+  await sheet.getByRole('button', { name: 'Monter de niveau' }).click();
+  const lvl = player.locator('.p5l');
+  await expect(lvl).toContainText('Ruse');
+  await lvl.getByRole('button', { name: 'Passer au niveau 2' }).click();
+  await expect.poll(async () => { const r = await read(); return `${r.level}/${r.pvMax}`; }).toBe('2/17');
+});
