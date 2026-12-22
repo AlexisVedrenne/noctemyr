@@ -19,6 +19,8 @@ export const CampaignDtoSchema = z.object({
   /** Ambiance of the campaign (catalogue key); null = its game system's. */
   ambianceKey: z.string().nullable().optional(),
   settingsJson: z.string().nullable().optional(),
+  /** Settings of the game system (generic: stats, gauges, dice), JSON; changed by PUT campaign/{id}/system-config. */
+  gameSystemConfig: z.string().nullable().optional(),
   world: z
     .lazy(() => WorldDtoSchema)
     .nullable()

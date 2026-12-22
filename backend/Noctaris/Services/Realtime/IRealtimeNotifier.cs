@@ -47,6 +47,7 @@ namespace Noctaris.Services.Realtime
         //Campaign
         Task BroadcastCampaignStatusChanged(string campaignId, string status, string originClientId);
         Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
+        Task BroadcastGameSystemConfigChanged(string campaignId, string config, string originClientId);
         Task BroadcastCampaignPlayersChanged(string campaignId);
         /// <summary>A level changed by the weather / day-night sync of its map: its viewers and the campaign GMs.</summary>
         Task BroadcastLevelSynced(string campaignId, string stageId, MapStageDto payload, string originClientId);

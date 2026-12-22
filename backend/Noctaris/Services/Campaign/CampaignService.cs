@@ -1,4 +1,5 @@
 using Noctaris.Mappers;
+using Noctaris.GameSystems;
 using System.Text.RegularExpressions;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
@@ -26,8 +27,9 @@ namespace Noctaris.Services.CampaignService
         private readonly ICharacterSharingService _sharing;
 
         public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems,
-            ICharacterSharingService sharing)
+            ICharacterSharingService sharing, GameSystemRegistry systems)
         {
+            _systems = systems;
             _sharing = sharing;
             _gameSystems = gameSystems;
             _campaignRepository = campaignRepository;
@@ -37,6 +39,7 @@ namespace Noctaris.Services.CampaignService
             _realtime = realtime;
         }
 
+        private readonly GameSystemRegistry _systems;
         private const int MaxPronounsLength = 40;
         private static readonly Regex HexColor = new(@"^#[0-9A-Fa-f]{6}$");
 
@@ -84,6 +87,8 @@ namespace Noctaris.Services.CampaignService
             };
             // Hidden, deprecated, code-less or unknown systems are not offered: the screen filters, the server decides.
             await _gameSystems.EnsureOfferableAsync(campaign.GameSystemKey);
+            // A system with settings (generic) starts with its defaults; the GM changes them in the settings.
+            campaign.GameSystemConfig = _systems.Get(campaign.GameSystemKey).DefaultConfig();
             var world = await _worldRepository.FetchWorldByIdAsync(campaignDto.World.Id)
                 ?? throw new AppException("Cet univers n'existe pas.", 404);
 
@@ -349,6 +354,22 @@ namespace Noctaris.Services.CampaignService
             if (!await IsAuthorizedToManage(id, userId))
                 throw new AppException("Vous n'êtes pas autorisé à modifier l'ambiance de cette campagne.", 403);
             await _campaignRepository.UpdateAmbianceAsync(id, AmbianceCatalog.Validate(ambianceKey));
+        }
+
+        /// <summary>
+        /// Settings of the campaign's game system (generic: stats, gauges, dice), checked and cleaned by
+        /// the system, then sent to every member (the sheets follow them). GM of the campaign only.
+        /// </summary>
+        public async Task<string> UpdateGameSystemConfig(Guid id, string configJson, Guid userId, string originClientId)
+        {
+            if (!await IsAuthorizedToManage(id, userId))
+                throw new AppException("Vous n'êtes pas autorisé à modifier les réglages du système de cette campagne.", 403);
+            var campaign = await _campaignRepository.FetchCampaignByIdAsync(id)
+                ?? throw new AppException("Campagne introuvable.", 404);
+            var config = _systems.Get(campaign.GameSystemKey).NormalizeConfig(configJson);
+            await _campaignRepository.UpdateGameSystemConfigAsync(id, config);
+            await _realtime.BroadcastGameSystemConfigChanged(id.ToString(), config, originClientId);
+            return config;
         }
     }
 }

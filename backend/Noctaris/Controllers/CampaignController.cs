@@ -149,6 +149,16 @@ public class CampaignController : ControllerBase
         return Ok(new { message = "Ambiance mise à jour." });
     }
 
+    /// <summary>Settings of the campaign's game system (generic system); answers the cleaned settings.</summary>
+    [HttpPut("{id}/system-config")]
+    [Authorize]
+    public async Task<IActionResult> UpdateGameSystemConfig([FromRoute] Guid id, [FromBody] System.Text.Json.JsonElement config)
+    {
+        var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
+        var saved = await _campaignService.UpdateGameSystemConfig(id, config.GetRawText(), GetUserId(), originClientId);
+        return Content(saved, "application/json");
+    }
+
     [HttpGet("{id}/invite")]
     [Authorize]
     public async Task<IActionResult> GetInviteLink([FromRoute] Guid id)

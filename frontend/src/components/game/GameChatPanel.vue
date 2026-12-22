@@ -64,7 +64,10 @@
                   · {{ parseDice(item.msg.diceDetails).length }} {{ t('game.chatPanel.dice') }}<template v-if="rollResistance(item.msg.diceLabel)"> − {{ rollResistance(item.msg.diceLabel) }} {{ t('game.chatPanel.resistance') }}</template>
                 </template>
                 <template v-else-if="rollModifier(item.msg)">{{ rollModifier(item.msg) > 0 ? '+' : '−' }} {{ Math.abs(rollModifier(item.msg)) }}</template>
-                <b v-if="isCrit(item.msg)" class="chat-crit">· {{ t('game.chatPanel.crit') }}</b>
+                <b v-if="rollUnder(item.msg) !== null" :class="rollUnder(item.msg) ? 'chat-crit' : 'chat-fumble'">
+                  · {{ t(rollUnder(item.msg) ? 'game.chatPanel.underSuccess' : 'game.chatPanel.underFailure', { target: rollTarget(item.msg.diceLabel) }) }}
+                </b>
+                <b v-else-if="isCrit(item.msg)" class="chat-crit">· {{ t('game.chatPanel.crit') }}</b>
                 <b v-else-if="isFumble(item.msg)" class="chat-fumble">· {{ t('game.chatPanel.fumble') }}</b>
               </span>
             </template>
@@ -217,7 +220,7 @@ import session from 'src/plugin/localStorage';
 import notify from 'src/plugin/notify';
 import { renderChatMarkdown } from 'src/utils/chatMarkdown';
 import {
-  parseDice, isPoolRoll, isCrit, isFumble, rollLabel, rollResistance, rollModifier, rollResult,
+  parseDice, isPoolRoll, isCrit, isFumble, rollLabel, rollResistance, rollModifier, rollResult, rollTarget, rollUnder,
 } from 'src/utils/chatRoll';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
@@ -307,13 +310,16 @@ function whoStyle(m: ChatMessageDto) {
 }
 function dieClass(m: ChatMessageDto, d: number) {
   if (isPoolRoll(m.diceFormula)) return { 'chat-die--ok': d >= 5 };
+  if (rollUnder(m) !== null) return { 'chat-die--ok': rollUnder(m) === true, 'chat-die--fail': rollUnder(m) === false };
   if (!m.diceFormula?.startsWith('1d20')) return {};
   return { 'chat-die--crit': d === 20, 'chat-die--fail': d === 1 };
 }
 function rollAria(m: ChatMessageDto): string {
   const what = rollLabel(m.diceLabel) || m.diceFormula || '';
   if (m.messageType === 3) return `${whoName(m)}, ${what} : ${t('game.chat.toast.maskedResult')}`;
-  return `${whoName(m)}, ${what} : ${rollResult(m) ?? ''}`;
+  const under = rollUnder(m);
+  const outcome = under === null ? '' : `, ${t(under ? 'game.chatPanel.underSuccess' : 'game.chatPanel.underFailure', { target: rollTarget(m.diceLabel) })}`;
+  return `${whoName(m)}, ${what} : ${rollResult(m) ?? ''}${outcome}`;
 }
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' });

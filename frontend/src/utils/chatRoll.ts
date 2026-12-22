@@ -27,16 +27,30 @@ export function isPoolRoll(formula: string | null | undefined): boolean {
 }
 
 function singleD20(m: RollLike): number | null {
-  if (!m.diceFormula?.startsWith('1d20')) return null;
+  // Rolling under a value: a 20 is a failure, not a critical.
+  if (!m.diceFormula?.startsWith('1d20') || rollTarget(m.diceLabel) != null) return null;
   const dice = parseDice(m.diceDetails);
   return dice.length === 1 ? dice[0]! : null;
 }
 export const isCrit = (m: RollLike) => singleD20(m) === 20;
 export const isFumble = (m: RollLike) => singleD20(m) === 1;
 
-/** Label without its resistance suffix. */
+/** Label without its resistance ("·R:n") or target ("·S:n") suffix. */
 export function rollLabel(label: string | null | undefined): string {
-  return (label ?? '').replace(/·R:\d+$/, '');
+  return (label ?? '').replace(/·(R:\d+|S:-?\d+)$/, '');
+}
+
+/** Target of a roll under a value ("·S:45" on the label, generic system); null for any other roll. */
+export function rollTarget(label: string | null | undefined): number | null {
+  const match = (label ?? '').match(/·S:(-?\d+)$/);
+  return match ? parseInt(match[1]!, 10) : null;
+}
+
+/** Roll under a value: true = success (total ≤ target), false = failure, null = not such a roll. */
+export function rollUnder(m: RollLike): boolean | null {
+  const target = rollTarget(m.diceLabel);
+  if (target == null || m.diceTotal == null) return null;
+  return m.diceTotal <= target;
 }
 export function rollResistance(label: string | null | undefined): number {
   const match = (label ?? '').match(/·R:(\d+)$/);

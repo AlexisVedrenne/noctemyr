@@ -19,6 +19,8 @@
         /// <summary>Ambiance (animated scenery + music) chosen in the catalogue; null = its game system's.</summary>
         public string? AmbianceKey { get; set; }
         public string? SettingsJson { get; set; }
+        /// <summary>Settings of its game system (generic: stats, gauges, dice), checked by IGameSystem.NormalizeConfig; null = none.</summary>
+        public string? GameSystemConfig { get; set; }
         public Guid? ActiveStageId { get; set; }
         /// <summary>When the GM last changed the players' level: a player's token moved after it (portal) wins over it.</summary>
         public DateTime? ActiveStageChangedAt { get; set; }

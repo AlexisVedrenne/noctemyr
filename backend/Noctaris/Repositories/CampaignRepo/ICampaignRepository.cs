@@ -23,6 +23,7 @@ namespace Noctaris.Repositories.CampaignRepo
         Task<ICollection<CampaignUserRole>> FetchAllUserRolesInCampaign(Guid campaignId);
         Task UpdateStatusAsync(Guid id, CampaignStatus status);
         Task UpdateAmbianceAsync(Guid id, string? ambianceKey);
+        Task UpdateGameSystemConfigAsync(Guid id, string config);
         Task UpdateSettingsAsync(Guid id, string settingsJson);
         /// <summary>Settings JSON only (no includes); null for an unknown campaign or unset settings.</summary>
         Task<string?> GetSettingsJsonAsync(Guid id);

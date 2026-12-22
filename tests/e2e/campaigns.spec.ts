@@ -124,3 +124,27 @@ test('GM: a new campaign picks its game system in the picker (list, genres, rule
   const all = await data.gmApi.must<{ owned: { name: string; gameSystemKey: string }[] }>('GET', '/campaign/all');
   expect(all.owned.find((c) => c.name === name)?.gameSystemKey).toBe('vestigia');
 });
+
+test('GM: the generic system\'s settings, a stat added in the campaign settings and saved', async ({ gm, data, gmApi }) => {
+  const gc = await data.campaign({ gameSystemKey: 'generic' });
+  await gm.goto('/#/campaign');
+  await gm.locator('.table-row', { hasText: gc.name }).hover();
+  await gm.getByRole('button', { name: `Paramètres — ${gc.name}` }).click();
+  const settings = gm.locator('.campaign-settings-dialog');
+  await settings.getByRole('tab', { name: 'Système' }).click();
+  await expect(settings.getByText('Réglages du système générique')).toBeVisible();
+  const save = settings.getByRole('button', { name: 'Enregistrer les réglages' });
+  await expect(save).toBeDisabled();
+
+  // A line in the first group, then "under the value" with a d100.
+  // The new line has the cursor: its name is typed straight away.
+  await settings.getByRole('button', { name: 'Ajouter une ligne' }).first().click();
+  await gm.keyboard.type('Chance');
+  await settings.getByRole('button', { name: 'Sous la valeur' }).click();
+  await expect(settings.getByText('Un jet = 1d100, réussi si')).toBeVisible();
+  await save.click();
+  await expect(save).toBeDisabled();
+  const cfg = JSON.parse((await gmApi.must<{ gameSystemConfig: string }>('GET', `/campaign/${gc.id}`)).gameSystemConfig);
+  expect(cfg.rollMode).toBe('under');
+  expect(cfg.groups[0].stats.map((s: { name: string }) => s.name)).toContain('Chance');
+});

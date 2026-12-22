@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Générique">
+  <circle cx="48" cy="48" r="46" fill="#04080F"/>
+  <circle cx="48" cy="48" r="43" fill="none" stroke="#B38D00" stroke-width="1.5"/>
+  <!-- Three dice of different shapes: any game, any dice -->
+  <g fill="none" stroke="#FDC800" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M31 22 L44 44 L18 44 Z"/>
+    <rect x="52" y="22" width="22" height="22" rx="3"/>
+    <path d="M48 50 L62 62 L48 76 L34 62 Z"/>
+  </g>
+  <g fill="#FDC800">
+    <circle cx="58" cy="28" r="2.2"/><circle cx="68" cy="38" r="2.2"/><circle cx="63" cy="33" r="2.2"/>
+  </g>
+  <text x="31" y="40.5" text-anchor="middle" font-family="Georgia, serif" font-size="9" font-weight="700" fill="#FDC800">4</text>
+  <text x="48" y="66" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#FDC800">?</text>
+  <path d="M78 66 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#FFD633"/>
+</svg>

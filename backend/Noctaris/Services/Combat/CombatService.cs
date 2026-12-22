@@ -156,7 +156,7 @@ namespace Noctaris.Services.Combat
                 var gameSystem = _gameSystems.Get(campaign.GameSystemKey);
                 var playerTokens = (await _tokens.FetchAllTokenInStageAsync(fightStage)).Where(t => t.Character?.Owner != null);
                 foreach (var token in playerTokens)
-                    await AddTokenAsync(loaded, token, gameSystem, requestingUserId, userPseudo, clientId);
+                    await AddTokenAsync(loaded, token, gameSystem, campaign.GameSystemConfig, requestingUserId, userPseudo, clientId);
                 created = loaded;
             }
 
@@ -289,7 +289,7 @@ namespace Noctaris.Services.Combat
 
             var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
                 ?? throw new AppException("Campagne introuvable.", 404);
-            var roll = await AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), requestingUserId, userPseudo, clientId);
+            var roll = await AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), campaign.GameSystemConfig, requestingUserId, userPseudo, clientId);
 
             var updatedSession = session.ToCombatSessionDto();
             var hidden = !CampaignSettingsHelper.Parse(campaign.SettingsJson).Combat.ShowHpToPlayers;
@@ -306,7 +306,7 @@ namespace Noctaris.Services.Combat
         /// HP mirrored from its sheet (the game system's defaults for a sheet never saved). Players'
         /// rolls are logged to everyone, other tokens' (NPCs, maybe unseen) to the GMs only.
         /// </summary>
-        private async Task<InitiativeRollDto> AddTokenAsync(CombatSession session, Token token, IGameSystem gameSystem, Guid userId, string userPseudo, string clientId)
+        private async Task<InitiativeRollDto> AddTokenAsync(CombatSession session, Token token, IGameSystem gameSystem, string? systemConfig, Guid userId, string userPseudo, string clientId)
         {
             if (session.Participants.Any(p => p.TokenId == token.Id))
                 throw new AppException("Ce token participe déjà au combat.", 409);
@@ -314,9 +314,9 @@ namespace Noctaris.Services.Combat
             var sheet = await SheetOfAsync(token, token.Character, session.CampaignId);
             if (token.Character != null && string.IsNullOrWhiteSpace(sheet)) sheet = gameSystem.DefaultSheet();
 
-            var die = Math.Max(2, gameSystem.InitiativeDie);
+            var die = Math.Max(2, gameSystem.InitiativeDieFor(systemConfig));
             var rolled = Random.Shared.Next(1, die + 1);
-            var bonus = gameSystem.GetInitiativeBonus(sheet);
+            var bonus = gameSystem.GetInitiativeBonus(sheet, systemConfig);
             var roll = new InitiativeRollDto { Die = die, Roll = rolled, Bonus = bonus, Total = rolled + bonus };
 
             // Before the first one (in the current order, which the GM may have rearranged) with a lower

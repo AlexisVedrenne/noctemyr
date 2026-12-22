@@ -148,6 +148,9 @@ namespace Noctaris.Services.Realtime
         public Task BroadcastCampaignSettingsChanged(string campaignId, string settingsJson, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).CampaignSettingsChanged(campaignId, settingsJson, originClientId);
 
+        public Task BroadcastGameSystemConfigChanged(string campaignId, string config, string originClientId)
+            => _hub.Clients.Group(GroupName("campaign", campaignId)).GameSystemConfigChanged(campaignId, config, originClientId);
+
         public Task BroadcastCampaignPlayersChanged(string campaignId)
             => _hub.Clients.Group(HubGroups.Campaign(campaignId)).CampaignPlayersChanged(campaignId);
 

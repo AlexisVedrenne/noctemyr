@@ -200,6 +200,13 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
         campaignStore.currentCampaign = { ...campaignStore.currentCampaign, settingsJson };
       }
     },
+    // Always applied (no origin check): the GM's other pages follow too.
+    onGameSystemConfigChanged: (campaignId, gameSystemConfig) => {
+      if (getCampaignId() !== campaignId) return;
+      if (campaignStore.currentCampaign) {
+        campaignStore.currentCampaign = { ...campaignStore.currentCampaign, gameSystemConfig };
+      }
+    },
     onCampaignPlayersChanged: (campaignId) => {
       if (getCampaignId() !== campaignId) return;
       void campaignStore.fetchAllPlayerInCampaign();

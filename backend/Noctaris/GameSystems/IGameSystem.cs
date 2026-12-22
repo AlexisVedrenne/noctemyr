@@ -40,6 +40,17 @@ namespace Noctaris.GameSystems
 
         /// <summary>Initiative bonus read from a sheet. Front mirror: adapter getInitiativeBonus.</summary>
         int GetInitiativeBonus(string? sheetData) => 0;
+        /// <summary>
+        /// Campaign settings of the system (Campaign.GameSystemConfig, JSON) given to a new campaign;
+        /// null = the system has none (every system but the generic one).
+        /// </summary>
+        string? DefaultConfig() => null;
+        /// <summary>Checks and cleans the settings sent by the GM (normalized JSON); AppException 400 when invalid.</summary>
+        string NormalizeConfig(string configJson) => throw new Exceptions.AppException("Ce système de jeu n'a pas de réglages.", 400);
+        /// <summary>Initiative die with the campaign's settings (generic: chosen by the GM).</summary>
+        int InitiativeDieFor(string? config) => InitiativeDie;
+        /// <summary>Initiative bonus with the campaign's settings (generic: the stat chosen by the GM).</summary>
+        int GetInitiativeBonus(string? sheetData, string? config) => GetInitiativeBonus(sheetData);
 
         /// <summary>Sheet patch setting the current HP (ComputeSheet clamps it). Front mirror: adapter getHpPatch.</summary>
         string GetHpPatch(int current) => JsonSerializer.Serialize(new Dictionary<string, int> { ["pvCurrent"] = current });

@@ -47,6 +47,9 @@ namespace Noctaris.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<string>("GameSystemConfig")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("GameSystemKey")
                         .IsRequired()
                         .HasColumnType("text");

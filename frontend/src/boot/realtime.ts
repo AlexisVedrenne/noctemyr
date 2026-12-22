@@ -58,6 +58,8 @@ type Handlers = {
   onMessageDeleted?: (campaignId: string, messageId: string, originClientId: string) => void;
   onCampaignStatusChanged?: (campaignId: string, status: string, originClientId: string) => void;
   onCampaignSettingsChanged?: (campaignId: string, settingsJson: string, originClientId: string) => void;
+  /** Settings of the campaign's game system (generic: stats, gauges, dice) changed by the GM. */
+  onGameSystemConfigChanged?: (campaignId: string, config: string, originClientId: string) => void;
   /** Members, roles, colours or pronouns changed: reload the player list. */
   onCampaignPlayersChanged?: (campaignId: string) => void;
   /** This user was removed from the campaign (the server closes the connection next). */
@@ -338,6 +340,13 @@ class RealtimeClient {
       'CampaignSettingsChanged',
       (campaignId: string, settingsJson: string, originClientId: string) => {
         this.emit('onCampaignSettingsChanged', campaignId, settingsJson, originClientId);
+      },
+    );
+
+    this.connection.on(
+      'GameSystemConfigChanged',
+      (campaignId: string, config: string, originClientId: string) => {
+        this.emit('onGameSystemConfigChanged', campaignId, config, originClientId);
       },
     );
 

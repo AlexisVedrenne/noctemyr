@@ -567,7 +567,7 @@ check('Game systems: public list sorted, with flags',
   && pub.every((g, i) => i === 0 || pub[i - 1].sortOrder <= g.sortOrder));
 check('Game systems: simple-jdr has an implementation', pub.some((g) => g.key === 'simple-jdr' && g.hasImplementation === true));
 check('Game systems: one per system in the code, named by it (no stored docs)',
-  ['simple-jdr', 'vestigia', 'les-cendres'].every((k) => pub.some((g) => g.key === k))
+  ['simple-jdr', 'vestigia', 'les-cendres', 'generic'].every((k) => pub.some((g) => g.key === k))
   && pub.find((g) => g.key === 'vestigia')?.label === 'Vestigia'
   && pub.every((g) => !('rulesContent' in g) && !('iconUrl' in g) && !('description' in g)), JSON.stringify(pub));
 check('Game systems: admin list refused to non-SuperAdmin (403)',
@@ -1067,6 +1067,65 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const empty = (await must('GET', '/world/all', admin.token)).owned.find((w) => w.id === fWorld.id);
   check('World list: a world without lore counts 0', empty?.loreCount === 0 && empty?.eventCount === 0);
   await must('DELETE', `/world/${cw.id}`, gm.token);
+}
+
+// ---------- generic game system: campaign settings, sheet, initiative ----------
+{
+  const gw = await must('POST', '/world', gm.token, { name: 'SVGW', description: 'd', owner: { id: gm.user.id } });
+  const gc = await must('POST', '/campaign', gm.token, { name: 'SVGC', description: 'd', world: { id: gw.id }, worldId: gw.id, tags: '', gameSystemKey: 'generic' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: gc.id, idPlayer: player.user.id, role: 'Player' });
+  const def = JSON.parse((await must('GET', `/campaign/${gc.id}`, gm.token)).gameSystemConfig ?? 'null');
+  check('Generic: a new campaign gets the default settings',
+    def?.rollMode === 'add' && def.dieSides === 20 && def.groups.length === 2 && def.initiative.statId === 'agilite', JSON.stringify(def)?.slice(0, 160));
+  const cfg = {
+    rollMode: 'under', dieSides: 100,
+    groups: [{ id: 'g1', name: ' Attributs ', stats: [{ id: 'vig', name: 'Vigueur', default: 40 }, { id: 'ref', name: 'Réflexes', default: 50 }] }],
+    gauges: [{ id: 'san', name: 'Santé mentale', color: '#AA00FF', max: 60 }],
+    defense: { enabled: false, name: '' },
+    initiative: { dieSides: 10, statId: 'ref' },
+  };
+  const cfgUrl = `/campaign/${gc.id}/system-config`;
+  check('Generic: settings refused to a player (403)', (await st('PUT', cfgUrl, player.token, cfg)) === 403);
+  check('Generic: unsupported die refused (400)', (await st('PUT', cfgUrl, gm.token, { ...cfg, dieSides: 7 })) === 400);
+  check('Generic: duplicate id refused (400)', (await st('PUT', cfgUrl, gm.token, { ...cfg, gauges: [{ ...cfg.gauges[0], id: 'vig' }] })) === 400);
+  check('Generic: more than 4 gauges refused (400)',
+    (await st('PUT', cfgUrl, gm.token, { ...cfg, gauges: [1, 2, 3, 4, 5].map((n) => ({ ...cfg.gauges[0], id: `j${n}` })) })) === 400);
+  check('Generic: a stat without name refused (400)',
+    (await st('PUT', cfgUrl, gm.token, { ...cfg, groups: [{ id: 'g1', name: 'A', stats: [{ id: 's1', name: ' ', default: 0 }] }] })) === 400);
+  const saved = await http('PUT', cfgUrl, gm.token, { ...cfg, extra: 'dropped' });
+  check('Generic: settings saved and cleaned (trimmed name, lower-case colour, one die under the value, unknown keys dropped)',
+    saved.status === 200 && saved.data.groups[0].name === 'Attributs' && saved.data.gauges[0].color === '#aa00ff'
+    && saved.data.dieCount === 1 && !('extra' in saved.data), JSON.stringify(saved.data)?.slice(0, 200));
+  check('Generic: settings read back with the campaign',
+    JSON.parse((await must('GET', `/campaign/${gc.id}`, player.token)).gameSystemConfig).initiative.dieSides === 10);
+  check('Generic: settings of a campaign on another system refused (400)', (await st('PUT', `/campaign/${camp.id}/system-config`, gm.token, cfg)) === 400);
+
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvGenHero', type: { id: typeId }, campaign: { id: gc.id }, owner: { id: player.user.id } })).dto;
+  const sheet = async (patch) => JSON.parse((await must('PUT', `/character/${hero.id}/sheet`, gm.token, patch)).sheetData);
+  let j = await sheet({ values: { ref: 55 }, pvMax: 12, pvCurrent: 99, gauges: { san: { current: 70, max: 60 } }, extras: [{ id: 'x1', name: 'Crochetage', value: 3 }] });
+  check('Generic sheet: HP and gauges clamped, values and own lines kept',
+    j.pvCurrent === 12 && j.gauges.san.current === 60 && j.values.ref === 55 && j.extras[0].name === 'Crochetage', JSON.stringify(j).slice(0, 200));
+  j = await sheet({ values: { vig: 45 } });
+  check('Generic sheet: values merge key by key', j.values.ref === 55 && j.values.vig === 45 && j.extras.length === 1);
+  check('Generic sheet: invalid ability roll refused (400)',
+    (await st('PUT', `/character/${hero.id}/sheet`, gm.token, { abilities: [{ id: 'a1', name: 'Feu', description: '', roll: '2d6+x' }] })) === 400);
+  j = await sheet({ abilities: [{ id: 'a1', name: 'Feu', description: 'Brûle', roll: '3D6 + 1' }] });
+  check('Generic sheet: ability roll cleaned', j.abilities[0].roll === '3d6+1' && j.abilities[0].description === 'Brûle');
+
+  // Initiative: the GM's die (d10) + the GM's stat (Réflexes 55).
+  await must('POST', '/map', gm.token, { name: 'SVGM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: gc.id } });
+  const gStage = (await must('GET', `/map/${gc.id}/all`, gm.token))[0].stages[0].id;
+  await must('POST', `/token/${hero.id}/${gStage}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const tok = (await must('GET', `/token/all/stage/${gStage}`, gm.token)).find((t) => t.character?.id === hero.id);
+  const GCB = `/campaign/${gc.id}/combat`;
+  const fight = await must('POST', GCB, gm.token, {});
+  const joined = await must('POST', `${GCB}/${fight.id}/join`, gm.token, { tokenId: tok.id, initiative: 1 });
+  check('Generic: initiative = the chosen die + the chosen stat',
+    joined.roll.die === 10 && joined.roll.bonus === 55 && joined.roll.roll >= 1 && joined.roll.roll <= 10, JSON.stringify(joined.roll));
+  const gp = joined.session.participants.find((p) => p.characterId === hero.id);
+  check('Generic: HP mirror read from the sheet', gp?.currentHp === 12 && gp?.maxHp === 12, `${gp?.currentHp}/${gp?.maxHp}`);
+  await must('DELETE', `${GCB}/${fight.id}`, gm.token);
+  await must('DELETE', `/world/${gw.id}`, gm.token);
 }
 
 const failed = results.filter((r) => !r.ok);

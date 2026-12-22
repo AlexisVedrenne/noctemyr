@@ -226,6 +226,15 @@ namespace Noctaris.Repositories.CampaignRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task UpdateGameSystemConfigAsync(Guid id, string config)
+        {
+            var campaign = await _context.Campaigns.FindAsync(id)
+                ?? throw new AppException("Campagne introuvable.", 404);
+            campaign.GameSystemConfig = config;
+            campaign.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<string?> GetSettingsJsonAsync(Guid id)
         {
             return await _context.Campaigns

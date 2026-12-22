@@ -41,6 +41,9 @@
         <GameSystemInfoDialog v-model="systemInfoOpen" :system="currentSystem" />
       </div>
     </div>
+
+    <!-- Generic system: the GM names the stats, gauges and dice of the campaign -->
+    <GenericSystemSettings v-if="systemKey === 'generic'" />
   </div>
 </template>
 
@@ -50,9 +53,10 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import GameSystemInfoDialog from '../GameSystemInfoDialog.vue';
+import GenericSystemSettings from './GenericSystemSettings.vue';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 
-/** Game system of the campaign (read only) and its rules. */
+/** Game system of the campaign (read only), its rules, and the generic system's settings. */
 const { t: $t } = useI18n();
 const campaignStore = CampaignStore();
 const gameSystemStore = GameSystemStore();

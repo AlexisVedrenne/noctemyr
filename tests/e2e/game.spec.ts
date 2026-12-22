@@ -613,3 +613,43 @@ test('rules: the player opens them with G, jumps to a section, widens the panel,
   await panel.getByRole('button', { name: 'Remettre le panneau à sa largeur' }).click();
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(before + 20);
 });
+
+test('generic system: the player\'s sheet follows the GM\'s settings live; a roll under the value says success', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'generic' });
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  const cfg = {
+    rollMode: 'under', dieSides: 100,
+    groups: [{ id: 'g1', name: 'Attributs', stats: [{ id: 'vig', name: 'Vigueur', default: 100 }] }],
+    gauges: [{ id: 'san', name: 'Santé mentale', color: '#aa00ff', max: 60 }],
+    defense: { enabled: true, name: 'Parade' },
+    initiative: { dieSides: 20, statId: 'vig' },
+  };
+  await gmApi.must('PUT', `/campaign/${c.id}/system-config`, cfg);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar button[aria-label="Fiche"]').click();
+  const sheet = player.locator('.gsheet').last();
+  await expect(sheet.locator('.g-res-label', { hasText: 'Santé mentale' })).toBeVisible();
+  await expect(sheet.locator('.g-defense')).toContainText('Parade');
+
+  // 1d100 under 100: always a success, said in the GM's chat.
+  await openPanel(gm, 'Chat');
+  await sheet.getByRole('button', { name: 'Lancer Vigueur (100)' }).click();
+  await expect(gm.locator('.chat-msgs')).toContainText('réussite (≤ 100)', { timeout: 15_000 });
+
+  // The GM renames the stat: the player's open sheet follows.
+  await gmApi.must('PUT', `/campaign/${c.id}/system-config`, { ...cfg, groups: [{ id: 'g1', name: 'Attributs', stats: [{ id: 'vig', name: 'Endurance', default: 100 }] }] });
+  await expect(sheet.getByRole('button', { name: 'Lancer Endurance (100)' })).toBeVisible({ timeout: 15_000 });
+
+  // A line of this character only, kept by the server.
+  await sheet.getByLabel('Nouvelle ligne (ex. Crochetage)').fill('Crochetage');
+  await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(sheet.locator('.g-line-name', { hasText: 'Crochetage' })).toBeVisible();
+  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').extras?.[0]?.name).toBe('Crochetage');
+});

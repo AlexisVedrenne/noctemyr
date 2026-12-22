@@ -32,8 +32,9 @@
           <div v-if="toast.messageType >= 1 && toast.messageType <= 3" class="ct-roll">
             <span class="ct-what">{{ rollLabel(toast.diceLabel) ? `${rollLabel(toast.diceLabel)} ` : '' }}({{ toast.diceFormula }})</span>
             <span v-if="toast.messageType === 3" class="ct-masked">{{ t('game.chat.toast.maskedResult') }}</span>
-            <span v-else class="ct-res" :class="{ 'ct-res--crit': isCrit(toast), 'ct-res--fail': isFumble(toast) }">
+            <span v-else class="ct-res" :class="{ 'ct-res--crit': isCrit(toast) || rollUnder(toast) === true, 'ct-res--fail': isFumble(toast) || rollUnder(toast) === false }">
               {{ rollResult(toast) }}<small v-if="isPoolRoll(toast.diceFormula)"> {{ t('game.chat.toast.successes') }}</small>
+              <small v-if="rollUnder(toast) !== null"> {{ t(rollUnder(toast) ? 'game.chatPanel.underSuccess' : 'game.chatPanel.underFailure', { target: rollTarget(toast.diceLabel) }) }}</small>
             </span>
           </div>
           <div v-else class="ct-text" v-html="renderChatMarkdown(truncate(toast.content))" />
@@ -50,7 +51,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { renderChatMarkdown } from 'src/utils/chatMarkdown';
-import { isCrit, isFumble, isPoolRoll, rollLabel, rollResult } from 'src/utils/chatRoll';
+import { isCrit, isFumble, isPoolRoll, rollLabel, rollResult, rollTarget, rollUnder } from 'src/utils/chatRoll';
 import type { ChatToast } from 'src/composables/useChatToasts';
 
 /** New chat messages while the chat is closed (top right of the map); a click opens the chat. */

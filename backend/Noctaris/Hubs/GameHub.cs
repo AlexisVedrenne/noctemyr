@@ -47,6 +47,8 @@ namespace Noctaris.Hubs
         //Campaign
         Task CampaignStatusChanged(string campaignId, string status, string originClientId);
         Task CampaignSettingsChanged(string campaignId, string settingsJson, string originClientId);
+        // Settings of the campaign's game system (generic: stats, gauges, dice) changed by the GM.
+        Task GameSystemConfigChanged(string campaignId, string config, string originClientId);
         // Members, roles, colours or pronouns changed: clients reload the player list.
         Task CampaignPlayersChanged(string campaignId);
         // Sent to a user removed from the campaign, just before their connections to it are closed.
