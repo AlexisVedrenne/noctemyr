@@ -1,8 +1,8 @@
 // Rules of the SRD 5.2.1 computed by the sheet (same as the server's Srd5eGameSystem; the server stores the
 // derived values it needs: pvMax, ac, initiative, proficiencyBonus). Pure functions, no state.
 import {
-  BACKGROUNDS, CLASSES, FULL_CASTER_SLOTS, HALF_CASTER_SLOTS, PACT_SLOTS, SKILLS, SPECIES, XP_FOR_LEVEL,
-  type Ability, type Skill,
+  ARMORS, BACKGROUNDS, CLASSES, FULL_CASTER_SLOTS, HALF_CASTER_SLOTS, PACT_SLOTS, SHIELD, SKILLS, SPECIES, WEAPONS, XP_FOR_LEVEL,
+  type Ability, type ArmorKey, type ClassKey, type Skill, type WeaponKey,
 } from './data'
 import type { Srd5eSheet } from './types'
 
@@ -33,8 +33,12 @@ export const skillBonus = (s: Srd5eSheet, k: Skill) => abilityMod(s, SKILLS[k]) 
 /** Passive Perception = 10 + Wisdom (Perception) bonus (Rules Glossary). */
 export const passivePerception = (s: Srd5eSheet) => 10 + skillBonus(s, 'perception')
 
-/** Speed in feet: the species', minus 5 per Exhaustion level, plus a bonus typed on the sheet. */
-export const speedFeet = (s: Srd5eSheet) => Math.max(0, SPECIES[s.speciesKey].speed + s.speedBonus - 5 * s.exhaustion)
+/**
+ * Speed in feet: the species', minus 5 per Exhaustion level, minus 10 in an armor whose Strength the
+ * character lacks (Equipment, "Armor"), plus a bonus typed on the sheet.
+ */
+export const speedFeet = (s: Srd5eSheet) =>
+  Math.max(0, SPECIES[s.speciesKey].speed + s.speedBonus - 5 * s.exhaustion - (armorTooHeavy(s) ? 10 : 0))
 /** The French SRD writes 9 m for 30 feet (1,5 m per 5 feet). */
 export const feetToMeters = (feet: number) => (feet / 5) * 1.5
 
@@ -96,3 +100,122 @@ export function damageFormula(dice: string, modifier: number, critical: boolean)
 /** Hit Point Die of the class; the dice left = level − spent. */
 export const hitDie = (s: Srd5eSheet) => classOf(s).hitDie
 export const hitDiceLeft = (s: Srd5eSheet) => Math.max(0, s.level - s.hitDiceSpent)
+
+// ── Armor and Shield (Equipment, "Armor"; Rules Glossary, "Armor Training") ──
+
+interface AcParts {
+  classKey: ClassKey
+  abilities: Record<Ability, number>
+  armorKey: ArmorKey | null
+  shield: boolean
+  acMode: 'unarmored' | 'manual'
+  acManual: number
+  acBonus: number
+}
+
+/** A Shield gives its +2 only with training. */
+export const shieldTrained = (classKey: ClassKey) => CLASSES[classKey].shields
+/** Training with the armor worn (no armor = nothing to train). */
+export const armorTrainedFor = (classKey: ClassKey, armorKey: ArmorKey | null) =>
+  !armorKey || (CLASSES[classKey].armor as readonly string[]).includes(ARMORS[armorKey].category)
+
+/**
+ * Armor Class (same as the server's Srd5eGameSystem): a value typed on the sheet, or the armor worn
+ * (Light: base + Dex; Medium: base + Dex up to 2; Heavy: base), or without armor 10 + Dex, the
+ * Barbarian's Unarmored Defense (+ Con, Shield allowed), the Monk's (+ Wis, without Shield);
+ * + 2 for a Shield with training; + the bonus of the sheet (magic armor, ring…).
+ */
+export function computeAc(p: AcParts): number {
+  const dex = modOf(p.abilities.dex)
+  const shield = p.shield && shieldTrained(p.classKey) ? SHIELD.ac : 0
+  if (p.acMode === 'manual') return p.acManual + shield + p.acBonus
+  let base: number
+  if (p.armorKey) {
+    const a = ARMORS[p.armorKey]
+    base = a.category === 'light' ? a.base + dex : a.category === 'medium' ? a.base + Math.min(2, dex) : a.base
+  } else if (p.classKey === 'barbarian') base = 10 + dex + modOf(p.abilities.con)
+  else if (p.classKey === 'monk' && !p.shield) base = 10 + dex + modOf(p.abilities.wis)
+  else base = 10 + dex
+  return base + shield + p.acBonus
+}
+
+export const armorOf = (s: Srd5eSheet) => (s.armorKey ? ARMORS[s.armorKey] : null)
+/** Armor without training: Disadvantage on every D20 Test with Strength or Dexterity, no spells. */
+export const armorUntrained = (s: Srd5eSheet) => !armorTrainedFor(s.classKey, s.armorKey)
+/** An armor whose Strength score the character lacks: Speed −10 feet. */
+export const armorTooHeavy = (s: Srd5eSheet) => { const a = armorOf(s); return !!a?.str && s.abilities.str < a.str }
+export const shieldUseless = (s: Srd5eSheet) => s.shield && !shieldTrained(s.classKey)
+
+/** Why a D20 Test has Disadvantage forced by the rules (empty = none). */
+export type DisReason = 'armor' | 'stealth' | 'heavy'
+export function testDisadvantage(s: Srd5eSheet, ability: Ability, skill?: Skill): DisReason[] {
+  const r: DisReason[] = []
+  if (armorUntrained(s) && (ability === 'str' || ability === 'dex')) r.push('armor')
+  if (skill === 'stealth' && armorOf(s)?.stealthDis) r.push('stealth')
+  return r
+}
+
+/**
+ * Mode of a roll: the mode chosen (selector, Shift, Ctrl) and Disadvantage forced by the rules.
+ * Advantage and Disadvantage cancel each other: then the roll is normal (Playing the Game, "Advantage/Disadvantage").
+ */
+export function combineMode(chosen: RollMode, forced: boolean): RollMode {
+  if (!forced) return chosen
+  return chosen === 'adv' ? 'normal' : 'dis'
+}
+
+// ── Weapons (Equipment, "Weapons") ──
+
+export const weaponOf = (key: WeaponKey) => WEAPONS[key]
+const has = (key: WeaponKey, prop: string) => (WEAPONS[key].props as readonly string[]).includes(prop)
+
+/** Simple weapons for all; Martial ones by the class (Monk: Light; Rogue: Finesse or Light). */
+export function weaponProficient(s: Srd5eSheet, key: WeaponKey): boolean {
+  const w = WEAPONS[key]
+  if (!w.martial) return true
+  const m = classOf(s).martial
+  if (m === 'all') return true
+  if (m === 'light') return has(key, 'light')
+  if (m === 'finesseOrLight') return has(key, 'finesse') || has(key, 'light')
+  return false
+}
+
+/** Ability of a weapon: Finesse = the better of Str and Dex; Ranged = Dex; Melee (thrown too) = Str. */
+export function weaponAbility(s: Srd5eSheet, key: WeaponKey): Ability {
+  if (has(key, 'finesse')) return abilityMod(s, 'dex') > abilityMod(s, 'str') ? 'dex' : 'str'
+  return WEAPONS[key].ranged ? 'dex' : 'str'
+}
+export const weaponAttack = (s: Srd5eSheet, key: WeaponKey, magic: number) =>
+  abilityMod(s, weaponAbility(s, key)) + (weaponProficient(s, key) ? s.proficiencyBonus : 0) + magic
+
+/** Disadvantage on the attack roll: Heavy weapon with Str (melee) or Dex (ranged) below 13; armor without training. */
+export function weaponDisadvantage(s: Srd5eSheet, key: WeaponKey): DisReason[] {
+  const r: DisReason[] = []
+  const w = WEAPONS[key]
+  if (has(key, 'heavy') && (w.ranged ? s.abilities.dex : s.abilities.str) < 13) r.push('heavy')
+  if (armorUntrained(s)) r.push('armor')
+  return r
+}
+
+export type DamageHand = 'one' | 'two' | 'offhand'
+/**
+ * Damage dice and modifier of a weapon: two hands = the Versatile die; the extra attack of the Light
+ * property (offhand) adds the modifier only when negative. Magic bonus to both. "1" (Blowgun) = no die.
+ */
+export function weaponDamage(s: Srd5eSheet, key: WeaponKey, magic: number, hand: DamageHand): { dice: string; modifier: number } {
+  const w: { damage: string; versatile?: string } = WEAPONS[key]
+  const mod = abilityMod(s, weaponAbility(s, key))
+  return {
+    dice: hand === 'two' && w.versatile ? w.versatile : w.damage,
+    modifier: (hand === 'offhand' ? Math.min(0, mod) : mod) + magic,
+  }
+}
+
+/** Weapon Mastery: how many kinds of weapons the class unlocks at its level (0 = none). */
+export const masteryCount = (s: Srd5eSheet) => classOf(s).masteries?.[s.level - 1] ?? 0
+/** A kind the class may pick: proficient with it; Barbarian: Melee weapons only. */
+export const masteryAllowed = (s: Srd5eSheet, key: WeaponKey) =>
+  masteryCount(s) > 0 && weaponProficient(s, key) && !(s.classKey === 'barbarian' && WEAPONS[key].ranged)
+export const masteryActive = (s: Srd5eSheet, key: WeaponKey) => masteryAllowed(s, key) && s.masteries.includes(key)
+/** Topple: Constitution save DC 8 + ability modifier of the attack + Proficiency Bonus. */
+export const toppleDc = (s: Srd5eSheet, key: WeaponKey) => 8 + abilityMod(s, weaponAbility(s, key)) + s.proficiencyBonus

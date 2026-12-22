@@ -87,15 +87,35 @@ Les autres traits d'espèce, aptitudes de classe et dons se notent dans l'onglet
 
 | Valeur | Calcul |
 | --- | --- |
-| Classe d'armure | Défense sans armure : 10 + Dex (Barbare : + Con ; Moine : + Sag, sans bouclier), ou une valeur saisie ; bouclier +2 ; bonus divers |
-| Initiative | modificateur de Dextérité + bonus divers |
-| Vitesse | celle de l'espèce, + bonus |
+| Classe d'armure | armure portée (légère : base + Dex ; intermédiaire : base + Dex, max 2 ; lourde : base), sinon Défense sans armure : 10 + Dex (Barbare : + Con ; Moine : + Sag, sans bouclier), ou une valeur saisie ; bouclier +2 **avec la formation au port du bouclier** ; bonus divers (armure magique, anneau…) |
+| Initiative | modificateur de Dextérité + bonus divers (Désavantage en armure sans formation) |
+| Vitesse | celle de l'espèce, + bonus ; −3 m dans une armure dont la Force requise dépasse la vôtre |
 
-Un clic sur la **CA** ouvre ses réglages (Défense sans armure ou valeur saisie, bouclier, bonus). Le choix des armures du SRD viendra avec le catalogue d'équipement.
+### Équipement
 
-### Attaques
+L'onglet **Combat** commence par l'**armure** (les 12 armures du SRD) et le **bouclier** ; un clic sur la **CA** ouvre les mêmes réglages. La fiche applique d'office les règles du SRD :
 
-Ajoutez une attaque : nom, caractéristique (ou celle d'incantation), maîtrise, dégâts (« 1d8 », « 2d6+1 »), type de dégâts. La fiche calcule :
+- **Formation aux armures** (celle de la classe) : sans formation, Désavantage à tous les tests d20 de Force et de Dextérité (initiative comprise, même tirée par le serveur en combat) et impossible de lancer des sorts ;
+- un **bouclier** sans formation ne donne pas son +2 ;
+- **Force requise** (cotte de mailles 13, clibanion et harnois 15) : Vitesse −3 m sinon ;
+- **Discrétion** : Désavantage dans les armures qui l'indiquent.
+
+Un Désavantage imposé par les règles est marqué ▼ sur la ligne (la raison au survol) et s'applique au jet ; il **annule** un Avantage choisi (le jet est alors normal, comme le veut la règle).
+
+### Armes
+
+**Ajouter une arme du SRD** : les 38 armes du SRD, avec leurs dégâts, propriétés (au survol, leur texte officiel), poids et prix. Chaque arme donne ses boutons :
+
+- **Toucher** = d20 + modificateur + bonus de maîtrise (si la classe maîtrise l'arme) + bonus magique. Le modificateur : Force au corps à corps (arme lancée comprise), Dextérité à distance, le meilleur des deux pour une arme Finesse ;
+- **Dégâts** = dés de l'arme + même modificateur + bonus magique ; **2 mains** pour une arme Polyvalente ; **Bonus** pour l'attaque supplémentaire d'une arme Légère (sans modificateur, sauf s'il est négatif) ;
+- arme **Lourde** avec Force (corps à corps) ou Dextérité (distance) inférieure à 13 : Désavantage à l'attaque ;
+- **bonus magique** +1 à +3 (baguette sur la ligne).
+
+**Bottes d'arme** (Barbare, Guerrier, Paladin, Rôdeur, Roublard) : la fiche compte combien la classe en a à son niveau ; cliquez sur la botte d'une arme pour l'utiliser (armes maîtrisées seulement, armes de corps à corps pour le Barbare). Son texte est au survol ; le **DD de Renversement** et les dégâts d'**Écorchure** sont calculés. Les choix peuvent changer à la fin d'un Repos long.
+
+### Autres attaques
+
+Pour une arme hors du SRD ou un sort d'attaque, ajoutez une attaque : nom, caractéristique (ou celle d'incantation), maîtrise, dégâts (« 1d8 », « 2d6+1 »), type de dégâts. La fiche calcule :
 
 - **attaque** = d20 + modificateur + bonus de maîtrise (si maîtrisée) + bonus divers ;
 - **dégâts** = dés + modificateur (si coché) + bonus.

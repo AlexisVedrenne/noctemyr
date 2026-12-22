@@ -859,6 +859,25 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await expect(sheet.locator('.dnd-slot-row').nth(0).locator('button')).toHaveCount(4);
   await expect(sheet.locator('.dnd-slot-row').nth(1).locator('button')).toHaveCount(2);
 
+  // Equipment: a Dagger (Finesse: Dex +2, proficiency +2 = +4) and a Leather Armor the Wizard has no training with.
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { weapons: [{ key: 'dagger' }], armorKey: 'leather' });
+  await expect(sheet.getByText('Armure sans formation : vous ne pouvez pas lancer de sorts.')).toBeVisible();
+  await sheet.getByRole('tab', { name: 'Combat' }).click();
+  const dagger = sheet.locator('.dnd-weapon', { hasText: 'Dague' });
+  await expect(dagger.locator('.p5-roll').first()).toContainText('+4');
+  await expect(dagger.locator('.p5-dis')).toHaveCount(1);
+  await expect(sheet.locator('.p5-warn')).toContainText('Sans formation à cette armure');
+  // Shift (Advantage) + the armor's Disadvantage cancel out: one d20 in the chat.
+  await dagger.locator('.p5-roll').first().click({ modifiers: ['Shift'] });
+  const cancelled = gm.locator('.chat-roll').last();
+  await expect(cancelled).toContainText('annulés', { timeout: 15_000 });
+  await expect(cancelled.locator('.chat-die')).toHaveCount(1);
+  // A weapon added from the SRD list.
+  await sheet.locator('.p5-add-weapon input').fill('Arc co');
+  await player.locator('.q-menu .q-item', { hasText: 'Arc court' }).click();
+  await expect(sheet.locator('.dnd-weapon', { hasText: 'Arc court' })).toBeVisible();
+  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').weapons?.length).toBe(2);
+
   // The window stretches by its corner (the sheet lays itself out wider), the size is kept, double click = back.
   const card = player.locator('.sheet-card').last();
   const before = (await card.boundingBox())!;

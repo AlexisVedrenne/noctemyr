@@ -1,8 +1,8 @@
 import {
-  ABILITIES, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILL_KEYS, SPECIES_KEYS,
-  type Ability, type BackgroundKey, type ClassKey, type Skill, type SpeciesKey,
+  ABILITIES, ARMOR_KEYS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILL_KEYS, SPECIES_KEYS, WEAPONS, WEAPON_KEYS,
+  type Ability, type ArmorKey, type BackgroundKey, type ClassKey, type Skill, type SpeciesKey, type WeaponKey,
 } from './data'
-import { modOf, proficiencyBonus } from './rules'
+import { computeAc, modOf, proficiencyBonus } from './rules'
 
 export interface Srd5eAttack {
   id: string
@@ -16,6 +16,14 @@ export interface Srd5eAttack {
   damageType: string
   /** Add the ability modifier to the damage (yes for weapons; a cantrip says so in its text). */
   addModifier: boolean
+}
+
+/** A weapon of the SRD carried by the character (its attack is computed from the table). */
+export interface Srd5eWeapon {
+  id: string
+  key: WeaponKey
+  /** +1, +2 or +3 weapon (attack and damage). */
+  magic: number
 }
 
 export interface Srd5eFeature {
@@ -50,14 +58,20 @@ export interface Srd5eSheet {
   deathFailures: number
   exhaustion: number
   inspiration: boolean
+  /** 'unarmored' = computed (armor worn, else Unarmored Defense); 'manual' = a value typed on the sheet. */
   acMode: 'unarmored' | 'manual'
   acManual: number
+  /** Armor worn (null = none). */
+  armorKey: ArmorKey | null
   shield: boolean
   acBonus: number
   initiativeBonus: number
   speedBonus: number
   spellSlotsUsed: number[]
   pactSlotsUsed: number
+  weapons: Srd5eWeapon[]
+  /** Kinds of weapons whose mastery property the character uses (Weapon Mastery). */
+  masteries: WeaponKey[]
   attacks: Srd5eAttack[]
   features: Srd5eFeature[]
   currency: { cp: number; sp: number; ep: number; gp: number; pp: number }
@@ -108,14 +122,26 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   const pvCurrent = raw.pvCurrent == null ? pvMax : clamp(num(raw.pvCurrent, pvMax), 0, pvMax)
 
   const acMode = raw.acMode === 'manual' ? 'manual' : 'unarmored'
-  const shield = raw.shield === true && !(classKey === 'monk' && acMode === 'unarmored')
+  const shield = raw.shield === true
   const acManual = clamp(num(raw.acManual, 10), 0, 40)
   const acBonus = clamp(num(raw.acBonus, 0), -10, 10)
+  const armorKey = ARMOR_KEYS.includes(raw.armorKey as ArmorKey) ? (raw.armorKey as ArmorKey) : null
   const dex = modOf(abilities.dex)
-  const baseAc = acMode === 'manual' ? acManual
-    : classKey === 'barbarian' ? 10 + dex + con
-    : classKey === 'monk' ? 10 + dex + modOf(abilities.wis)
-    : 10 + dex
+  const weapons = (Array.isArray(raw.weapons) ? raw.weapons : [])
+    .filter((w): w is Srd5eWeapon => !!w && WEAPON_KEYS.includes((w as Srd5eWeapon).key))
+    .slice(0, 20)
+    .map((w) => ({ id: str(w.id), key: w.key, magic: clamp(num(w.magic, 0), 0, 3) }))
+  const masteries = [...new Set((Array.isArray(raw.masteries) ? raw.masteries : []).filter((k): k is WeaponKey => WEAPON_KEYS.includes(k as WeaponKey)))]
+  const allowed = CLASSES[classKey].masteries?.[level - 1] ?? 0
+  // Weapon Mastery: kinds the class is proficient with (Barbarian: Melee only), as many as its level allows.
+  const martial = CLASSES[classKey].martial
+  const proficient = (k: WeaponKey) => {
+    const w = WEAPONS[k]
+    const props = w.props as readonly string[]
+    return !w.martial || martial === 'all' || (martial === 'light' && props.includes('light'))
+      || (martial === 'finesseOrLight' && (props.includes('finesse') || props.includes('light')))
+  }
+  const keptMasteries = masteries.filter((k) => proficient(k) && !(classKey === 'barbarian' && WEAPONS[k].ranged)).slice(0, allowed)
   const initiativeBonus = clamp(num(raw.initiativeBonus, 0), -20, 20)
   const slots = (Array.isArray(raw.spellSlotsUsed) ? raw.spellSlotsUsed : []).slice(0, 9).map((u) => clamp(num(u, 0), 0, 4))
   while (slots.length < 9) slots.push(0)
@@ -142,12 +168,15 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     inspiration: raw.inspiration === true,
     acMode,
     acManual,
+    armorKey,
     shield,
     acBonus,
     initiativeBonus,
     speedBonus: clamp(num(raw.speedBonus, 0), -120, 120),
     spellSlotsUsed: slots,
     pactSlotsUsed: clamp(num(raw.pactSlotsUsed, 0), 0, 4),
+    weapons,
+    masteries: keptMasteries,
     attacks: (Array.isArray(raw.attacks) ? raw.attacks : []) as Srd5eAttack[],
     features: (Array.isArray(raw.features) ? raw.features : []) as Srd5eFeature[],
     currency: {
@@ -158,7 +187,7 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     training: str(raw.training),
     notes: str(raw.notes),
     pvMax,
-    ac: baseAc + (shield ? 2 : 0) + acBonus,
+    ac: computeAc({ classKey, abilities, armorKey, shield, acMode, acManual, acBonus }),
     initiative: dex + initiativeBonus - 2 * exhaustion,
     proficiencyBonus: proficiencyBonus(level),
   }

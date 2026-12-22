@@ -87,15 +87,35 @@ Other species traits, class features and feats go in the **Features** tab (with 
 
 | Value | Formula |
 | --- | --- |
-| Armor Class | Unarmored Defense: 10 + Dex (Barbarian: + Con; Monk: + Wis, no Shield), or a typed value; Shield +2; other bonus |
-| Initiative | Dexterity modifier + other bonus |
-| Speed | the species', + bonus |
+| Armor Class | armor worn (Light: base + Dex; Medium: base + Dex, max 2; Heavy: base), else Unarmored Defense: 10 + Dex (Barbarian: + Con; Monk: + Wis, no Shield), or a typed value; Shield +2 **with Shield training**; other bonus (magic armor, ring…) |
+| Initiative | Dexterity modifier + other bonus (Disadvantage in armor without training) |
+| Speed | the species', + bonus; −10 feet in an armor whose Strength you lack |
 
-A click on the **AC** opens its settings (Unarmored Defense or typed value, Shield, bonus). SRD armor will come with the equipment catalog.
+### Equipment
 
-### Attacks
+The **Combat** tab starts with the **armor** (the 12 SRD armors) and the **Shield**; a click on the **AC** opens the same settings. The sheet applies the SRD rules by itself:
 
-Add an attack: name, ability (or the spellcasting one), proficiency, damage ("1d8", "2d6+1"), damage type. The sheet computes:
+- **Armor Training** (the class's): without it, Disadvantage on every Strength and Dexterity D20 Test (initiative too, even when the server rolls it in combat) and no spellcasting;
+- a **Shield** without training gives no +2;
+- **Strength** required (Chain Mail 13, Splint and Plate 15): Speed −10 feet otherwise;
+- **Stealth**: Disadvantage in the armors that say so.
+
+A Disadvantage forced by the rules is marked ▼ on the row (the reason on hover) and applies to the roll; it **cancels** a chosen Advantage (the roll is then normal, as the rule says).
+
+### Weapons
+
+**Add an SRD weapon**: the 38 SRD weapons, with damage, properties (their official text on hover), weight and cost. Each weapon gives its buttons:
+
+- **To hit** = d20 + modifier + Proficiency Bonus (if the class is proficient with it) + magic bonus. The modifier: Strength in melee (thrown weapons too), Dexterity at range, the better of both for a Finesse weapon;
+- **Damage** = the weapon's dice + the same modifier + magic bonus; **2 hands** for a Versatile weapon; **Bonus** for the extra attack of a Light weapon (no modifier unless it's negative);
+- **Heavy** weapon with Strength (melee) or Dexterity (ranged) below 13: Disadvantage on the attack;
+- **magic bonus** +1 to +3 (wand on the row).
+
+**Weapon Mastery** (Barbarian, Fighter, Paladin, Ranger, Rogue): the sheet counts how many kinds the class has at its level; click a weapon's mastery to use it (proficient weapons only, Melee weapons for the Barbarian). Its text is on hover; the **Topple DC** and **Graze** damage are computed. The choices may change when you finish a Long Rest.
+
+### Other attacks
+
+For a weapon outside the SRD or an attack spell, add an attack: name, ability (or the spellcasting one), proficiency, damage ("1d8", "2d6+1"), damage type. The sheet computes:
 
 - **attack** = d20 + modifier + Proficiency Bonus (if proficient) + other bonus;
 - **damage** = dice + modifier (if ticked) + bonus.

@@ -14,15 +14,18 @@ import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue'
 import { useReducedMotion } from 'src/composables/useReducedMotion'
 import {
-  ABILITIES, BACKGROUNDS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILLS, SKILL_KEYS, SPECIES, SPECIES_KEYS, XP_FOR_LEVEL,
-  type Ability, type ClassKey, type Skill,
+  ABILITIES, ARMORS, ARMOR_KEYS, BACKGROUNDS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILLS, SKILL_KEYS, SPECIES, SPECIES_KEYS,
+  WEAPONS, WEAPON_KEYS, XP_FOR_LEVEL,
+  type Ability, type ArmorKey, type ClassKey, type Coin, type Skill, type WeaponKey, type WeaponProperty,
 } from './data'
 import {
-  abilityMod, d20Formula, damageFormula, feetToMeters, hitDiceLeft, isBackgroundSkill, pactSlots, parseDamage,
-  passivePerception, saveBonus, saveProficient, signed, skillBonus, skillLevel, speedFeet, spellAbility, spellAttack,
-  spellDc, spellSlots, xpForNext, type RollMode,
+  abilityMod, armorOf, armorTooHeavy, armorUntrained, combineMode, d20Formula, damageFormula, feetToMeters, hitDiceLeft,
+  isBackgroundSkill, masteryActive, masteryAllowed, masteryCount, pactSlots, parseDamage, passivePerception, saveBonus,
+  saveProficient, shieldUseless, signed, skillBonus, skillLevel, speedFeet, spellAbility, spellAttack, spellDc, spellSlots,
+  testDisadvantage, toppleDc, weaponAbility, weaponAttack, weaponDamage, weaponDisadvantage, weaponProficient, xpForNext,
+  type DamageHand, type DisReason, type RollMode,
 } from './rules'
-import { parseSheet, type Srd5eAttack, type Srd5eFeature, type Srd5eSheet } from './types'
+import { parseSheet, type Srd5eAttack, type Srd5eFeature, type Srd5eSheet, type Srd5eWeapon } from './types'
 
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
@@ -82,21 +85,33 @@ async function send(formula: string, label: string): Promise<ChatMessageDto | nu
   return chatStore.sendMessage(`${isMJ.value ? '/sr' : '/r'} ${formula} [${label}]`, props.campaignId, String(props.authorId))
 }
 
-/** A D20 Test: the mode, the Exhaustion penalty, the label in the language of who rolls. */
-function rollD20(e: MouseEvent | KeyboardEvent | undefined, bonus: number, label: string) {
-  const mode = modeFor(e)
-  const full = mode === 'normal' ? label : st('roll.modeSuffix', { label, mode: st(`mode.${mode}`) })
+/**
+ * A D20 Test: the mode chosen, Disadvantage forced by the rules (Advantage + Disadvantage cancel out),
+ * the Exhaustion penalty, the label in the language of who rolls (with the reason of a forced Disadvantage).
+ */
+function rollD20(e: MouseEvent | KeyboardEvent | undefined, bonus: number, label: string, reasons: DisReason[] = []) {
+  const chosen = modeFor(e)
+  const mode = combineMode(chosen, reasons.length > 0)
+  let full = label
+  if (reasons.length) full = st(chosen === 'adv' ? 'roll.cancelled' : 'roll.forcedDis', { label, reasons: reasonText(reasons) })
+  else if (mode !== 'normal') full = st('roll.modeSuffix', { label, mode: st(`mode.${mode}`) })
   return send(d20Formula(bonus, mode, s.value.exhaustion), full)
 }
+const reasonText = (reasons: DisReason[]) => reasons.map((r) => st(`disReason.${r}`)).join(', ')
 
 const abilityName = (a: Ability) => st(`abilities.${a}`)
-const rollCheck = (e: MouseEvent, a: Ability) => rollD20(e, abilityMod(s.value, a), st('roll.check', { ability: abilityName(a) }))
-const rollSave = (e: MouseEvent, a: Ability) => rollD20(e, saveBonus(s.value, a), st('roll.save', { ability: abilityName(a) }))
+const rollCheck = (e: MouseEvent, a: Ability) =>
+  rollD20(e, abilityMod(s.value, a), st('roll.check', { ability: abilityName(a) }), testDisadvantage(s.value, a))
+const rollSave = (e: MouseEvent, a: Ability) =>
+  rollD20(e, saveBonus(s.value, a), st('roll.save', { ability: abilityName(a) }), testDisadvantage(s.value, a))
 const rollSkill = (e: MouseEvent, k: Skill) =>
-  rollD20(e, skillBonus(s.value, k), st('roll.skill', { skill: st(`skills.${k}`), ability: abilityName(SKILLS[k]) }))
-// The Exhaustion penalty is already in the stored initiative: roll it without taking it off twice.
-const rollInitiative = (e: MouseEvent) => rollD20(e, s.value.initiative + 2 * s.value.exhaustion, st('roll.initiative'))
+  rollD20(e, skillBonus(s.value, k), st('roll.skill', { skill: st(`skills.${k}`), ability: abilityName(SKILLS[k]) }), testDisadvantage(s.value, SKILLS[k], k))
+// The Exhaustion penalty is already in the stored initiative: roll it without taking it off twice. Initiative is a Dexterity check.
+const rollInitiative = (e: MouseEvent) =>
+  rollD20(e, s.value.initiative + 2 * s.value.exhaustion, st('roll.initiative'), testDisadvantage(s.value, 'dex'))
 const rollSpellAttack = (e: MouseEvent) => rollD20(e, spellAttack(s.value) ?? 0, st('roll.spellAttack'))
+/** Reasons of a forced Disadvantage, shown on the row ("" = none). */
+const disTitle = (reasons: DisReason[]) => (reasons.length ? st('disBadge', { reasons: reasonText(reasons) }) : '')
 
 // ── Banner and identity ───────────────────────────────────────────────
 
@@ -136,9 +151,137 @@ const darkvision = computed(() => SPECIES[s.value.speciesKey].darkvision)
 const sizeText = computed(() => SPECIES[s.value.speciesKey].sizes.map((z) => st(`sizes.${z}`)).join(' / '))
 const acFormula = computed(() => {
   if (s.value.acMode === 'manual') return st('acManual')
-  const key = s.value.classKey === 'barbarian' || s.value.classKey === 'monk' ? s.value.classKey : 'default'
+  const armor = armorOf(s.value)
+  if (armor && s.value.armorKey) return st('acFromArmor', { armor: st(`armors.${s.value.armorKey}`), formula: st(`armorFormula.${armor.category}`, { base: armor.base }) })
+  const key = s.value.classKey === 'barbarian' || (s.value.classKey === 'monk' && !s.value.shield) ? s.value.classKey : 'default'
   return `${st('acUnarmored')} : ${st(`acUnarmoredFormula.${key}`)}`
 })
+
+// ── Equipment: armor, Shield (Equipment, "Armor") ─────────────────────
+
+const armorOptions = computed(() => [
+  { value: null, label: st('noArmor'), caption: '' },
+  ...ARMOR_KEYS.map((k) => {
+    const a = ARMORS[k]
+    const extra = [a.str ? `${st('abbr.str')} ${a.str}` : '', a.stealthDis ? st('armorStealth') : '', weightText(a.weight), costText(a.cost)].filter(Boolean)
+    return { value: k, label: st(`armors.${k}`), caption: `${st(`armorCats.${a.category}`)} · ${st('ac')} ${st(`armorFormula.${a.category}`, { base: a.base })} · ${extra.join(' · ')}` }
+  }),
+])
+const setArmor = (key: ArmorKey | null) => patch({ armorKey: key })
+/** Warnings of the armor worn: training, Strength, Stealth, Shield. */
+const armorWarnings = computed(() => {
+  const w: string[] = []
+  const armor = armorOf(s.value)
+  if (armorUntrained(s.value)) w.push(st('armorUntrained'))
+  if (armorTooHeavy(s.value) && armor?.str) w.push(st('armorTooHeavy', { n: armor.str, speed: distance(10) }))
+  if (armor?.stealthDis) w.push(st('armorStealth'))
+  if (shieldUseless(s.value)) w.push(st('shieldUntrained'))
+  return w
+})
+
+/** 1 lb = 0.5 kg in the French SRD. */
+function weightText(lb: number): string {
+  if (!lb) return ''
+  return st('weight', { n: numberFormat.value.format(locale.value === 'fr' ? lb / 2 : lb) })
+}
+const costText = (c: [number, Coin]) => `${numberFormat.value.format(c[0])} ${st(`coinsShort.${c[1]}`)}`
+/** "6/18 m" or "20/60 ft." */
+function rangeText(r: readonly [number, number]): string {
+  return locale.value === 'fr'
+    ? `${numberFormat.value.format(feetToMeters(r[0]))}/${st('speedValue', { n: numberFormat.value.format(feetToMeters(r[1])) })}`
+    : `${r[0]}/${st('speedValue', { n: r[1] })}`
+}
+
+// ── Weapons of the SRD (Equipment, "Weapons") ─────────────────────────
+
+const weaponGroup = (k: WeaponKey) => `${WEAPONS[k].martial ? 'martial' : 'simple'}${WEAPONS[k].ranged ? 'Ranged' : 'Melee'}`
+const weaponFilter = ref('')
+const weaponOptions = computed(() => {
+  const q = weaponFilter.value.trim().toLocaleLowerCase(locale.value)
+  return WEAPON_KEYS
+    .map((k) => ({ value: k, label: st(`weapons.${k}`), caption: `${st(`weaponGroups.${weaponGroup(k)}`)} · ${WEAPONS[k].damage} ${st(`damageTypes.${WEAPONS[k].type}`)}${weaponProps(k).length ? ` · ${weaponProps(k).map((p) => p.label).join(', ')}` : ''}` }))
+    .filter((o) => !q || o.label.toLocaleLowerCase(locale.value).includes(q))
+})
+function filterWeapons(val: string, update: (fn: () => void) => void) {
+  update(() => { weaponFilter.value = val })
+}
+const addWeapon = (key: WeaponKey | null) => {
+  if (!key) return
+  void patch({ weapons: [...s.value.weapons, { id: crypto.randomUUID(), key, magic: 0 }] })
+}
+const removeWeapon = (id: string) => patch({ weapons: s.value.weapons.filter((w) => w.id !== id) })
+const setMagic = (id: string, magic: number) => patch({ weapons: s.value.weapons.map((w) => (w.id === id ? { ...w, magic } : w)) })
+
+/** Properties of a weapon as the SRD writes them: "Versatile (1d10)", "Thrown (20/60 ft.)", "Ammunition (80/320 ft.; Arrow)". */
+function weaponProps(k: WeaponKey): { key: WeaponProperty; label: string }[] {
+  const w: { props: readonly WeaponProperty[]; versatile?: string; range?: readonly [number, number]; ammo?: string; unlessMounted?: boolean } = WEAPONS[k]
+  return w.props.map((p) => {
+    let label = st(`props.${p}`)
+    if (p === 'versatile' && w.versatile) label += ` (${w.versatile})`
+    else if (p === 'thrown' && w.range) label += ` (${rangeText(w.range)})`
+    else if (p === 'ammunition' && w.range) label += ` (${rangeText(w.range)}${locale.value === 'fr' ? ' ; ' : '; '}${st(`ammo.${w.ammo}`)})`
+    else if (p === 'twoHanded' && w.unlessMounted) label += ` (${st('unlessMounted')})`
+    return { key: p, label }
+  })
+}
+const weaponMeta = (k: WeaponKey) =>
+  [st(`weaponCat.${WEAPONS[k].martial ? 'martial' : 'simple'}`), `${WEAPONS[k].damage} ${st(`damageTypes.${WEAPONS[k].type}`)}`, weightText(WEAPONS[k].weight), costText(WEAPONS[k].cost)]
+    .filter(Boolean).join(' · ')
+
+function weaponLabel(w: Srd5eWeapon): string {
+  return `${st(`weapons.${w.key}`)}${w.magic ? ` +${w.magic}` : ''}`
+}
+async function rollWeaponAttack(e: MouseEvent, w: Srd5eWeapon) {
+  const name = weaponLabel(w)
+  const t = props.target
+  const label = t ? st('roll.attackOn', { name, target: t.name, ac: t.defense ?? '?' }) : st('roll.attack', { name })
+  const msg = await rollD20(e, weaponAttack(s.value, w.key, w.magic), label, weaponDisadvantage(s.value, w.key))
+  if (msg) critReady[w.id] = keptD20(msg) === 20
+}
+/** Damage of a weapon: one hand, two hands (Versatile), or the extra attack of a Light weapon. Critical: dice doubled. */
+async function rollWeaponDamage(w: Srd5eWeapon, hand: DamageHand) {
+  const crit = !!critReady[w.id]
+  const { dice, modifier } = weaponDamage(s.value, w.key, w.magic, hand)
+  const name = weaponLabel(w)
+  const type = st(`damageTypes.${WEAPONS[w.key].type}`)
+  const formula = damageFormula(dice, modifier, crit)
+  critReady[w.id] = false
+  if (!formula) {
+    // No die (Blowgun): a fixed number, said in the chat.
+    if (props.campaignId) await chatStore.sendMessage(st('roll.flatDamage', { name, n: Math.max(0, Number(dice) + modifier), type }), props.campaignId, String(props.authorId))
+    return
+  }
+  const key = hand === 'offhand' ? 'roll.offhandDamage' : crit ? 'roll.critDamage' : 'roll.damage'
+  await send(formula, `${st(key, { name })} (${type})`)
+}
+const weaponDamageText = (w: Srd5eWeapon, hand: DamageHand) => {
+  const { dice, modifier } = weaponDamage(s.value, w.key, w.magic, hand)
+  return damageFormula(dice, modifier, !!critReady[w.id] && hand !== 'offhand') ?? `${Math.max(0, Number(dice) + modifier)}`
+}
+const weaponHas = (k: WeaponKey, p: WeaponProperty) => (WEAPONS[k].props as readonly WeaponProperty[]).includes(p)
+
+/** Weapon Mastery: kinds chosen among those allowed, up to the count of the class at its level. */
+const masteryMax = computed(() => masteryCount(s.value))
+function toggleMastery(k: WeaponKey) {
+  const list = s.value.masteries.includes(k) ? s.value.masteries.filter((x) => x !== k) : [...s.value.masteries, k]
+  if (list.length > masteryMax.value) return
+  void patch({ masteries: list })
+}
+function masteryTip(w: Srd5eWeapon): string {
+  const m = WEAPONS[w.key].mastery
+  const parts = [st(`masteriesInfo.${m}`)]
+  if (!masteryAllowed(s.value, w.key)) parts.push(st('masteryNotAllowed'))
+  else if (!s.value.masteries.includes(w.key) && s.value.masteries.length >= masteryMax.value) parts.push(st('masteryFull'))
+  parts.push(st('masteryRest'))
+  return parts.join(' ')
+}
+/** The number a mastery needs: Topple's DC, Graze's damage. */
+function masteryValue(w: Srd5eWeapon): string {
+  const m = WEAPONS[w.key].mastery
+  if (m === 'topple') return st('toppleDc', { n: toppleDc(s.value, w.key) })
+  if (m === 'graze') return st('grazeDamage', { n: Math.max(0, abilityMod(s.value, weaponAbility(s.value, w.key))) })
+  return ''
+}
 
 // ── Hit Points ────────────────────────────────────────────────────────
 
@@ -294,10 +437,12 @@ const attackIcon = (a: Srd5eAttack) => (a.ability === 'spell' ? 'mdi-auto-fix' :
 
 /** Attacks whose last roll was a Critical Hit: their next damage doubles the dice. */
 const critReady = reactive<Record<string, boolean>>({})
+/** Custom attacks with Strength or Dexterity: Disadvantage in an armor without training. */
+const attackDis = (a: Srd5eAttack): DisReason[] => (armorUntrained(s.value) && ['str', 'dex'].includes(attackAbility(a)) ? ['armor'] : [])
 async function rollAttack(e: MouseEvent, a: Srd5eAttack) {
   const t = props.target
   const label = t ? st('roll.attackOn', { name: a.name, target: t.name, ac: t.defense ?? '?' }) : st('roll.attack', { name: a.name })
-  const msg = await rollD20(e, attackBonus(a), label)
+  const msg = await rollD20(e, attackBonus(a), label, attackDis(a))
   if (msg) critReady[a.id] = keptD20(msg) === 20
 }
 async function rollDamage(a: Srd5eAttack) {
@@ -386,7 +531,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
         <h2 class="p5-title">{{ st(`classes.${s.classKey}`) }}</h2>
         <div class="p5-line">
           <b>{{ st(`species.${s.speciesKey}`) }}</b> · {{ st(`backgrounds.${s.backgroundKey}`) }}
-          <button v-if="canEdit" type="button" class="p5-edit" @click="identityOpen = true">{{ st('editIdentity') }}</button>
+          <button v-if="canEdit" type="button" class="p5-edit" :aria-label="st('identityTitle')" @click="identityOpen = true"><q-icon name="mdi-pencil" />{{ st('editIdentity') }}</button>
         </div>
         <div class="p5-xp">
           <span class="p5-num">{{ numberFormat.format(s.xp) }} {{ st('xp') }}</span>
@@ -425,10 +570,15 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
         <q-tooltip>{{ st('acLong') }} — {{ acFormula }}<template v-if="s.shield"> + 2</template></q-tooltip>
         <q-menu v-if="canEdit" class="sg-pop dnd-pop" anchor="bottom left" self="top left">
           <div class="dnd-pop-body">
-            <q-btn-toggle :model-value="s.acMode" no-caps dense unelevated toggle-color="primary" :options="[{ value: 'unarmored', label: st('acUnarmored') }, { value: 'manual', label: st('acManual') }]" @update:model-value="patch({ acMode: $event })" />
+            <q-btn-toggle :model-value="s.acMode" no-caps dense unelevated toggle-color="primary" :options="[{ value: 'unarmored', label: st('acComputed') }, { value: 'manual', label: st('acManual') }]" @update:model-value="patch({ acMode: $event })" />
             <q-input v-if="s.acMode === 'manual'" :model-value="s.acManual" type="number" dense outlined dark :label="st('acValue')" @change="patch({ acManual: Number($event) })" />
-            <q-toggle :model-value="s.shield" :label="st('shield')" :disable="s.classKey === 'monk' && s.acMode === 'unarmored'" @update:model-value="patch({ shield: $event })" />
-            <small v-if="s.classKey === 'monk' && s.acMode === 'unarmored'" class="dnd-hint">{{ st('shieldMonk') }}</small>
+            <q-select :model-value="s.armorKey" :options="armorOptions" emit-value map-options dense outlined dark :label="st('armorLabel')" @update:model-value="setArmor($event)">
+              <template #option="scope">
+                <q-item v-bind="scope.itemProps"><q-item-section><q-item-label>{{ scope.opt.label }}</q-item-label><q-item-label v-if="scope.opt.caption" caption>{{ scope.opt.caption }}</q-item-label></q-item-section></q-item>
+              </template>
+            </q-select>
+            <q-toggle :model-value="s.shield" :label="st('shield')" @update:model-value="patch({ shield: $event })" />
+            <small v-for="w in armorWarnings" :key="w" class="dnd-hint">{{ w }}</small>
             <q-input :model-value="s.acBonus" type="number" dense outlined dark :label="st('acBonus')" @change="patch({ acBonus: Number($event) })" />
           </div>
         </q-menu>
@@ -495,6 +645,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
       <button type="button" class="p5-init" :disabled="!canRoll" :aria-label="`${st('initiative')} ${signed(s.initiative)}`" @click="rollInitiative">
         <svg viewBox="0 0 84 84" aria-hidden="true"><path d="M42 3 L79 24 V60 L42 81 L5 60 V24 Z" class="p5-seal-shape" stroke-width="2.5" /></svg>
         <span class="p5-in"><span class="p5-big p5-num"><Signed :v="s.initiative" /></span><span class="p5-cap">{{ st('initiative') }}</span></span>
+        <span v-if="testDisadvantage(s, 'dex').length" class="p5-dis p5-dis--corner" :title="disTitle(testDisadvantage(s, 'dex'))">▼</span>
       </button>
     </section>
 
@@ -565,6 +716,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
                 <q-input v-model.number="scope.value" type="number" min="1" max="30" dense autofocus outlined dark :label="`${abilityName(a)} — ${st('score')}`" @keyup.enter="scope.set" />
               </q-popup-edit>
             </component>
+            <span v-if="testDisadvantage(s, a).length" class="p5-dis p5-dis--corner" :title="disTitle(testDisadvantage(s, a))">▼</span>
           </div>
           <div class="p5-ab-name">{{ abilityName(a) }}<small>{{ st(`abbr.${a}`) }}</small></div>
           <div class="p5-row save" :class="{ prof: saveProficient(s, a) }">
@@ -573,7 +725,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
               <q-tooltip v-if="classSave(a)">{{ st('saveClass') }}</q-tooltip>
             </button>
             <button type="button" class="p5-row-roll" :disabled="!canRoll" :aria-label="st('roll.save', { ability: abilityName(a) })" @click="rollSave($event, a)">
-              <span class="p5-name">{{ st('saveShort') }}</span><span class="p5-bonus p5-num"><Signed :v="saveBonus(s, a)" /></span>
+              <span class="p5-name">{{ st('saveShort') }}</span><span v-if="testDisadvantage(s, a).length" class="p5-dis" :title="disTitle(testDisadvantage(s, a))">▼</span><span class="p5-bonus p5-num"><Signed :v="saveBonus(s, a)" /></span>
             </button>
           </div>
         </div>
@@ -588,6 +740,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
           </button>
           <button type="button" class="p5-row-roll" :disabled="!canRoll" @click="rollSkill($event, k)">
             <span class="p5-name">{{ st(`skills.${k}`) }}</span>
+            <span v-if="testDisadvantage(s, SKILLS[k], k).length" class="p5-dis" :title="disTitle(testDisadvantage(s, SKILLS[k], k))">▼</span>
             <span v-if="isBackgroundSkill(s, k)" class="p5-src" :title="st('profBackground')">{{ st('bgShort') }}</span>
             <span class="p5-abbr">{{ st(`abbr.${SKILLS[k]}`) }}</span>
             <span class="p5-bonus p5-num"><Signed :v="skillBonus(s, k)" /></span>
@@ -602,8 +755,94 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
       </div>
     </div>
 
-    <!-- Combat: attacks as action rows -->
+    <!-- Combat: equipment (armor, Shield), weapons of the SRD, other attacks -->
     <div v-show="tab === 'combat'" class="p5-panel" role="tabpanel">
+      <div class="p5-rule"><span>{{ st('equipment') }}</span></div>
+      <div class="p5-equip">
+        <template v-if="canEdit">
+          <div class="p5-equip-armor">
+            <q-select :model-value="s.armorKey" :options="armorOptions" emit-value map-options dense outlined :label="st('armorLabel')" @update:model-value="setArmor($event)">
+            <template #option="scope">
+              <q-item v-bind="scope.itemProps"><q-item-section><q-item-label>{{ scope.opt.label }}</q-item-label><q-item-label v-if="scope.opt.caption" caption>{{ scope.opt.caption }}</q-item-label></q-item-section></q-item>
+            </template>
+          </q-select>
+          </div>
+          <q-toggle :model-value="s.shield" :label="st('shieldWith')" class="p5-equip-shield" @update:model-value="patch({ shield: $event })" />
+        </template>
+        <p v-else class="p5-equip-ro">
+          {{ s.armorKey ? st(`armors.${s.armorKey}`) : st('noArmor') }}<template v-if="s.shield"> · {{ st('shieldName') }}</template>
+        </p>
+        <p class="p5-equip-ac"><q-icon name="mdi-shield-half-full" /> {{ st('ac') }} <b class="p5-num">{{ s.ac }}</b> — {{ acFormula }}</p>
+        <ul v-if="armorWarnings.length" class="p5-warn">
+          <li v-for="w in armorWarnings" :key="w"><q-icon name="mdi-alert-outline" />{{ w }}</li>
+        </ul>
+      </div>
+
+      <div class="p5-rule"><span>{{ st('weaponsTitle') }}</span></div>
+      <p v-if="masteryMax" class="p5-mastery-count" :title="st('masteryRest')">
+        <q-icon name="mdi-star-four-points" />{{ st('masteryCount', { n: s.masteries.length, max: masteryMax }) }}
+      </p>
+      <p v-if="!s.weapons.length" class="p5-faint">{{ st('noWeapons') }}</p>
+      <div v-for="w in s.weapons" :key="w.id" class="p5-atk p5-weapon dnd-weapon">
+        <span class="p5-atk-ico"><q-icon :name="WEAPONS[w.key].ranged ? 'mdi-bow-arrow' : 'mdi-sword'" /></span>
+        <div class="p5-weapon-main">
+          <span class="p5-atk-name">{{ weaponLabel(w) }}<small>{{ weaponMeta(w.key) }}</small></span>
+          <div class="p5-props">
+            <span v-for="pr in weaponProps(w.key)" :key="pr.key" class="p5-prop" tabindex="0">
+              {{ pr.label }}<q-tooltip max-width="320px">{{ st(`propsInfo.${pr.key}`) }}<template v-if="pr.key === 'ammunition' || pr.key === 'thrown'"> {{ st('range') }}</template></q-tooltip>
+            </span>
+            <span v-if="!weaponProficient(s, w.key)" class="p5-prop p5-prop--warn" tabindex="0">{{ st('profNone') }}<q-tooltip>{{ st('notProficient') }}</q-tooltip></span>
+            <component :is="canEdit && masteryMax ? 'button' : 'span'" v-if="masteryMax || masteryActive(s, w.key)" :type="canEdit && masteryMax ? 'button' : undefined"
+              class="p5-mastery" :class="{ on: masteryActive(s, w.key), off: !masteryAllowed(s, w.key) }"
+              :disabled="canEdit && masteryMax ? (!masteryAllowed(s, w.key) || (!s.masteries.includes(w.key) && s.masteries.length >= masteryMax)) : undefined"
+              :aria-pressed="canEdit && masteryMax ? masteryActive(s, w.key) : undefined" @click="canEdit && masteryMax ? toggleMastery(w.key) : undefined">
+              <q-icon :name="masteryActive(s, w.key) ? 'mdi-star-four-points' : 'mdi-star-four-points-outline'" />{{ st(`masteries.${WEAPONS[w.key].mastery}`) }}
+              <template v-if="masteryActive(s, w.key) && masteryValue(w)"> · {{ masteryValue(w) }}</template>
+              <q-tooltip max-width="340px">{{ masteryActive(s, w.key) ? st('masteryOn') : st('masteryOff') }} — {{ masteryTip(w) }}</q-tooltip>
+            </component>
+          </div>
+        </div>
+        <div class="p5-weapon-rolls">
+          <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(weaponAttack(s, w.key, w.magic)) })" @click="rollWeaponAttack($event, w)">
+            <b class="p5-num"><q-icon name="mdi-bullseye" class="p5-ico-n" /><Signed :v="weaponAttack(s, w.key, w.magic)" /></b><span class="p5-roll-cap">{{ st('attackHit') }}</span>
+            <span v-if="weaponDisadvantage(s, w.key).length" class="p5-dis p5-dis--corner" :title="disTitle(weaponDisadvantage(s, w.key))">▼</span>
+          </button>
+          <button type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="st('damageRoll', { formula: weaponDamageText(w, 'one') })" @click="rollWeaponDamage(w, 'one')">
+            <b class="p5-num"><q-icon name="mdi-water" class="p5-ico-n" />{{ weaponDamageText(w, 'one') }}</b>
+            <span class="p5-roll-cap">{{ critReady[w.id] ? st('critShort') : st('damage') }}</span>
+            <q-tooltip v-if="critReady[w.id]">{{ st('critReady') }}</q-tooltip>
+          </button>
+          <button v-if="WEAPONS[w.key].versatile" type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="`${st('twoHands')} ${weaponDamageText(w, 'two')}`" @click="rollWeaponDamage(w, 'two')">
+            <b class="p5-num">{{ weaponDamageText(w, 'two') }}</b><span class="p5-roll-cap">{{ st('twoHands') }}</span>
+          </button>
+          <button v-if="weaponHas(w.key, 'light')" type="button" class="p5-roll" :disabled="!canRoll" :aria-label="`${st('offhand')} ${weaponDamageText(w, 'offhand')}`" @click="rollWeaponDamage(w, 'offhand')">
+            <b class="p5-num">{{ weaponDamageText(w, 'offhand') }}</b><span class="p5-roll-cap">{{ st('offhand') }}</span>
+            <q-tooltip max-width="300px">{{ st('offhandTip') }}</q-tooltip>
+          </button>
+        </div>
+        <span v-if="canEdit" class="p5-atk-edit">
+          <q-btn flat round dense size="xs" icon="mdi-auto-fix" :aria-label="`${st('magicBonus')} — ${weaponLabel(w)}`">
+            <q-menu class="sg-pop dnd-pop">
+              <q-list dense>
+                <q-item v-for="n in 4" :key="n" v-close-popup clickable :active="w.magic === n - 1" @click="setMagic(w.id, n - 1)">
+                  <q-item-section>{{ n === 1 ? st('magicNone') : `+${n - 1}` }}</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+            <q-tooltip>{{ st('magicBonus') }}</q-tooltip>
+          </q-btn>
+          <q-btn flat round dense size="xs" icon="mdi-close" :aria-label="st('remove', { name: weaponLabel(w) })" @click="removeWeapon(w.id)" />
+        </span>
+      </div>
+      <q-select v-if="canEdit" :model-value="null" :options="weaponOptions" emit-value map-options dense outlined use-input hide-selected fill-input input-debounce="0"
+        :label="st('addWeapon')" class="p5-add-weapon" @filter="filterWeapons" @update:model-value="addWeapon($event)">
+        <template #prepend><q-icon name="add" /></template>
+        <template #option="scope">
+          <q-item v-bind="scope.itemProps"><q-item-section><q-item-label>{{ scope.opt.label }}</q-item-label><q-item-label caption>{{ scope.opt.caption }}</q-item-label></q-item-section></q-item>
+        </template>
+      </q-select>
+
+      <div class="p5-rule"><span>{{ st('otherAttacks') }}</span></div>
       <p v-if="!s.attacks.length" class="p5-faint">{{ st('noAttacks') }}</p>
       <div v-for="a in s.attacks" :key="a.id" class="p5-atk dnd-attack">
         <span class="p5-atk-ico"><q-icon :name="attackIcon(a)" /></span>
@@ -641,11 +880,12 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
     <!-- Spells: casting numbers and slots -->
     <div v-show="tab === 'spells'" class="p5-panel" role="tabpanel">
       <p v-if="!spellAbility(s)" class="p5-faint">{{ st('notCaster') }}</p>
+      <p v-else-if="armorUntrained(s)" class="p5-warn-line"><q-icon name="mdi-alert-outline" />{{ st('noSpellsArmor') }}</p>
       <template v-else>
         <div class="p5-spellstats">
           <div class="p5-sstat" :title="st('spellAbility')"><b class="p5-num">{{ st(`abbr.${spellAbility(s)}`) }}</b><span class="p5-cap">{{ st('spellAbilityShort') }}</span></div>
           <div class="p5-sstat dnd-spell-dc" :title="st('spellDc')"><b class="p5-num">{{ spellDc(s) }}</b><span class="p5-cap">{{ st('spellDcShort') }}</span></div>
-          <button type="button" class="p5-sstat" :disabled="!canRoll" :aria-label="st('spellAttack')" @click="rollSpellAttack">
+          <button type="button" class="p5-sstat" :disabled="!canRoll || armorUntrained(s)" :aria-label="st('spellAttack')" @click="rollSpellAttack">
             <b class="p5-num"><Signed :v="spellAttack(s) ?? 0" /></b><span class="p5-cap">{{ st('spellAttack') }}</span>
           </button>
         </div>
@@ -834,8 +1074,9 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
 .p5-title { margin: 0; font-size: 1.45rem; line-height: 1.05; letter-spacing: 0; }
 .p5-line { color: var(--ink-2); font-size: 0.82rem; margin-top: 2px; }
 .p5-line b { color: var(--ink); font-weight: 600; }
-.p5-edit { margin-left: 6px; border: 0; background: none; color: var(--ink-3); cursor: pointer; padding: 0; font-size: 0.78rem; text-decoration: underline dotted; }
-.p5-edit:hover { color: var(--crimson); }
+.p5 .p5-edit { margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--gold); border-radius: 999px; background: var(--seal); color: var(--crimson); cursor: pointer; padding: 1px 9px 1px 7px; font-size: 0.74rem; font-weight: 600; vertical-align: 1px; }
+.p5-edit .q-icon { font-size: 13px; }
+.p5-edit:hover { background: var(--crimson); color: var(--crimson-ink); border-color: var(--crimson); }
 .p5-xp { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 0.7rem; color: var(--ink-3); }
 .p5-xp-track { flex: 1; max-width: 220px; height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .p5-xp-track i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
@@ -997,6 +1238,35 @@ button.p5-mark:not(:disabled):hover { border-color: var(--crimson); }
 .p5-form :deep(.q-field--outlined .q-field__control::before) { border-color: var(--line); }
 .p5-form-foot { display: flex; justify-content: flex-end; gap: 6px; }
 .p5-ok { background: var(--crimson); color: var(--crimson-ink); }
+
+.p5-dis { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 2px; border-radius: 4px; background: var(--bad); color: #fff; font: 700 0.55rem/1 Inter, sans-serif; cursor: help; }
+.p5-dis--corner { position: absolute; top: -4px; right: -4px; }
+.p5-equip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line); }
+.p5-equip-armor { flex: 1 1 220px; min-width: 0; }
+.p5-equip-ro { margin: 0; font-weight: 600; }
+.p5-equip-ac { flex-basis: 100%; margin: 0; font-size: 0.78rem; color: var(--ink-2); display: flex; align-items: center; gap: 4px; }
+.p5-equip-ac b { font-size: 1.05rem; color: var(--ink); font-weight: 400; }
+.p5-warn { flex-basis: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.p5-warn li, .p5-warn-line { display: flex; align-items: flex-start; gap: 5px; font-size: 0.74rem; color: var(--bad); }
+.p5-warn-line { margin: 0 0 10px; }
+.p5-equip :deep(.q-field__native), .p5-equip :deep(.q-field__label), .p5-equip :deep(.q-toggle__label), .p5-add-weapon :deep(.q-field__native), .p5-add-weapon :deep(.q-field__label), .p5-add-weapon :deep(.q-field__prepend) { color: var(--ink); }
+.p5-equip :deep(.q-field--outlined .q-field__control::before), .p5-add-weapon :deep(.q-field--outlined .q-field__control::before) { border-color: var(--line); }
+.p5-add-weapon { margin: 2px 0 8px; }
+.p5-mastery-count { margin: -2px 0 8px; display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--ink-2); }
+.p5-mastery-count .q-icon { color: var(--gold); }
+.p5-weapon { display: flex; flex-wrap: wrap; align-items: center; }
+.p5-weapon-main { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.p5-weapon-rolls { display: flex; flex-wrap: wrap; gap: 6px; }
+.p5-weapon-rolls .p5-roll { position: relative; }
+.p5-props { display: flex; flex-wrap: wrap; gap: 4px; }
+.p5-prop { font-size: 0.62rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); background: var(--seal); cursor: help; }
+.p5-prop--warn { border-color: var(--bad); color: var(--bad); }
+.p5 .p5-mastery { display: inline-flex; align-items: center; gap: 3px; font-size: 0.62rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--gold); color: var(--ink-3); background: transparent; }
+button.p5-mastery:not(:disabled) { cursor: pointer; }
+button.p5-mastery:not(:disabled):hover { border-style: solid; color: var(--ink); }
+.p5-mastery.on { border-style: solid; background: linear-gradient(180deg, #ffe9a8, var(--gold-hi)); color: #3a2405; }
+.p5-mastery.off { opacity: 0.45; }
+.p5-mastery .q-icon { font-size: 11px; }
 
 /* Spells */
 .p5-spellstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
