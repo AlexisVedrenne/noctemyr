@@ -148,6 +148,8 @@ Lecture côté écrans : **`useSystemMeta()`** (`game-systems/core/useSystemMeta
 | `PUT` | `/api/gamesystems/{id}` | SuperAdmin | Proposé / obsolète |
 | `PUT` | `/api/gamesystems/order` | SuperAdmin | Ordre |
 
+**Réglages de campagne d'un système (22 déc. 2026, système générique)** : `Campaign.GameSystemConfig` (jsonb). Un système qui en a besoin implémente `DefaultConfig()` (posé à la création), `NormalizeConfig(json)` (valide et nettoie, `AppException` 400), et s'il le faut `InitiativeDieFor(config)` / `GetInitiativeBonus(sheet, config)` (appelés par le combat ; par défaut = les méthodes sans réglages). Route `PUT /api/campaign/{id}/system-config` (MJ) → `GameSystemConfigChanged(campaignId, config)` au groupe campagne ; le front lit `campaignStore.currentCampaign.gameSystemConfig` (adapter et fiche). Les autres systèmes n'ont pas de réglages (400).
+
 Admin (onglet « Systèmes de jeu ») : logo, nom, clé, résumé, interrupteurs Proposé / Obsolète, monter / descendre, bouton **« Documentation »** (lecture seule). Plus d'éditeur de règles ni d'adresse d'icône.
 
 ## 2. Architecture modulaire cible
