@@ -49,6 +49,12 @@ namespace Noctaris.GameSystems
 
         /// <summary>Initiative bonus read from a sheet. Front mirror: adapter getInitiativeBonus.</summary>
         int GetInitiativeBonus(string? sheetData) => 0;
+
+        /// <summary>
+        /// Advantage (+1) or Disadvantage (−1) on the initiative roll read from a sheet (5E: armor without
+        /// training); 0 = a single die. The server rolls two dice and keeps the higher / lower.
+        /// </summary>
+        int InitiativeEdge(string? sheetData) => 0;
         /// <summary>
         /// Campaign settings of the system (Campaign.GameSystemConfig, JSON) given to a new campaign;
         /// null = the system has none (every system but the generic one). <paramref name="english"/> =

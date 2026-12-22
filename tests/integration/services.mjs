@@ -1204,14 +1204,39 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('5E: Barbarian dwarf: d12 (12 + 2 + 4 × 9 = 50) + Dwarven Toughness 5, Unarmored Defense 10 + 2 + 2 + Shield',
     s5.pvMax === 55 && s5.ac === 16, `${s5.pvMax} ${s5.ac}`);
   s5 = await sheet5({ classKey: 'monk', abilities: { wis: 16 } });
-  check('5E: Monk Unarmored Defense 10 + Dex + Wis, no Shield', s5.ac === 15 && s5.shield === false, `${s5.ac} ${s5.shield}`);
+  check('5E: Monk with a Shield: no Unarmored Defense, no Shield training (10 + Dex)', s5.ac === 12 && s5.shield === true, `${s5.ac} ${s5.shield}`);
+  s5 = await sheet5({ shield: false });
+  check('5E: Monk Unarmored Defense 10 + Dex + Wis without Shield', s5.ac === 15, `${s5.ac}`);
   s5 = await sheet5({ exhaustion: 2, level: 25, abilities: { str: 40 } });
   check('5E: Exhaustion takes 2 per level off the initiative; level and scores bounded', s5.initiative === -2 && s5.level === 20 && s5.abilities.str === 30, `${s5.initiative} ${s5.level}`);
   s5 = await sheet5({ level: 5, exhaustion: 0, skills: { stealth: 2, nope: 1 }, saveProfs: ['wis', 'xyz'], attacks: [{ name: 'Épée longue', ability: 'str', damage: '1d8' }, { name: ' ' }] });
   check('5E: skills, extra saves and attacks cleaned', s5.skills.stealth === 2 && !('nope' in s5.skills) && s5.saveProfs.length === 1
     && s5.attacks.length === 1 && s5.attacks[0].proficient === true && !!s5.attacks[0].id, JSON.stringify({ k: s5.skills, sv: s5.saveProfs, a: s5.attacks }));
 
+  // Armor and Shield (Equipment, "Armor"), weapons and Weapon Mastery.
+  s5 = await sheet5({ classKey: 'fighter', abilities: { dex: 15, str: 10 }, armorKey: 'chainMail', shield: true });
+  check('5E armor: Fighter in Chain Mail (16) + Shield = 18', s5.ac === 18 && s5.armorKey === 'chainMail', `${s5.ac}`);
+  s5 = await sheet5({ armorKey: 'halfPlate', abilities: { dex: 18 } });
+  check('5E armor: Half Plate 15 + Dex (max 2) + Shield = 19', s5.ac === 19, `${s5.ac}`);
+  s5 = await sheet5({ armorKey: 'leather', acBonus: 1 });
+  check('5E armor: Leather 11 + Dex 4 + Shield + bonus 1 = 18', s5.ac === 18, `${s5.ac}`);
+  s5 = await sheet5({ armorKey: 'nope', acBonus: 0, classKey: 'wizard', abilities: { dex: 15 } });
+  check('5E armor: unknown armor dropped; a Wizard gets no +2 from a Shield (no training): 10 + 2', s5.armorKey === null && s5.ac === 12, `${s5.armorKey} ${s5.ac}`);
+  s5 = await sheet5({ classKey: 'fighter', weapons: [{ key: 'longsword', magic: 5 }, { key: 'nope' }, { id: 'w2', key: 'dagger' }] });
+  check('5E weapons: known weapons kept, magic bonus bounded to +3, an id each',
+    s5.weapons.length === 2 && s5.weapons[0].magic === 3 && !!s5.weapons[0].id && s5.weapons[1].id === 'w2', JSON.stringify(s5.weapons));
+  s5 = await sheet5({ masteries: ['longsword', 'longbow', 'nope', 'dagger', 'pike', 'maul'] });
+  check('5E Weapon Mastery: a level 5 Fighter keeps 4 kinds', s5.masteries.join() === 'longsword,longbow,dagger,pike', s5.masteries.join());
+  s5 = await sheet5({ classKey: 'barbarian', masteries: ['longbow', 'greataxe', 'handaxe', 'javelin'] });
+  check('5E Weapon Mastery: Barbarian = Melee weapons only, 3 at level 5', s5.masteries.join() === 'greataxe,handaxe,javelin', s5.masteries.join());
+  s5 = await sheet5({ classKey: 'rogue', masteries: ['longsword', 'rapier', 'shortbow'] });
+  check('5E Weapon Mastery: Rogue = proficient weapons (Finesse or Light Martial), 2', s5.masteries.join() === 'rapier,shortbow', s5.masteries.join());
+  s5 = await sheet5({ classKey: 'wizard', masteries: ['dagger'] });
+  check('5E Weapon Mastery: a Wizard has none', s5.masteries.length === 0, s5.masteries.join());
+
   // Combat damage: Temporary HP first, a Death Saving Throw failure at 0 HP, healing resets them.
+  // A Wizard in Plate Armor (no training): Disadvantage on the initiative the server rolls.
+  await sheet5({ armorKey: 'plate', shield: false });
   await sheet5({ pvCurrent: 10, hpTemp: 5, deathFailures: 2 });
   await must('POST', '/map', gm.token, { name: 'SV5M', description: 'd', gridSize: 50, showGrid: true, campaign: { id: c5.id } });
   const stage5 = (await must('GET', `/map/${c5.id}/all`, gm.token))[0].stages[0].id;
@@ -1221,6 +1246,8 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const fight5 = await must('POST', CB5, gm.token, {});
   const join5 = await must('POST', `${CB5}/${fight5.id}/join`, gm.token, { tokenId: tok5.id, initiative: 1 });
   check('5E: initiative die d20 + the sheet\'s initiative (Dex +2)', join5.roll.die === 20 && join5.roll.bonus === 2, JSON.stringify(join5.roll));
+  check('5E: armor without training = initiative with Disadvantage (two d20, the lower kept)',
+    join5.roll.edge === -1 && typeof join5.roll.dropped === 'number' && join5.roll.roll <= join5.roll.dropped, JSON.stringify(join5.roll));
   const p5 = join5.session.participants.find((p) => p.characterId === pc.id);
   const read5 = async () => JSON.parse((await must('GET', `/character/${pc.id}?campaignId=${c5.id}`, gm.token)).sheetData ?? '{}');
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 8, kind: 'damage' });

@@ -7,6 +7,9 @@ namespace Noctaris.DTOs.Combat
         public int Roll { get; set; }
         public int Bonus { get; set; }
         public int Total { get; set; }
+        /// <summary>The die set aside when the roll had Advantage (Edge 1) or Disadvantage (Edge −1).</summary>
+        public int? Dropped { get; set; }
+        public int Edge { get; set; }
     }
 
     /// <summary>Answer to a token joining the fight: the session and the roll shown to whoever clicked.</summary>

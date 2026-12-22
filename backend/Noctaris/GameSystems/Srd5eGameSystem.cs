@@ -16,6 +16,11 @@ namespace Noctaris.GameSystems
     ///   Toughness +1 per level; a Con change applies to every level (Character Creation);
     /// - Unarmored Defense: Barbarian 10 + Dex + Con (Shield allowed), Monk 10 + Dex + Wis (no Shield);
     ///   otherwise 10 + Dex; a Shield gives +2 (Barbarian, Monk, Equipment);
+    /// - armor worn: Light base + Dex, Medium base + Dex (max 2), Heavy base; a Shield gives its +2 only
+    ///   with Shield training; armor without training = Disadvantage on Strength / Dexterity D20 Tests,
+    ///   so on initiative too (Equipment, "Armor"; Rules Glossary, "Armor Training");
+    /// - Weapon Mastery: kinds of weapons the class is proficient with, as many as its level allows
+    ///   (Barbarian: Melee weapons only; Barbarian, Fighter, Paladin, Ranger, Rogue features);
     /// - Exhaustion: every D20 Test (initiative included) -2 per level, Speed -5 ft per level, dead at 6;
     /// - damage: Temporary Hit Points are lost first; damage at 0 HP = one Death Saving Throw failure;
     ///   regaining any HP resets the Death Saving Throws (Rules Glossary).
@@ -39,6 +44,56 @@ namespace Noctaris.GameSystems
             ["barbarian"] = 12, ["bard"] = 8, ["cleric"] = 8, ["druid"] = 8, ["fighter"] = 10, ["monk"] = 8,
             ["paladin"] = 10, ["ranger"] = 10, ["rogue"] = 8, ["sorcerer"] = 6, ["warlock"] = 8, ["wizard"] = 6,
         };
+
+        /// <summary>Armor training (Core traits tables): categories, and Shields.</summary>
+        public static readonly Dictionary<string, (string[] Armor, bool Shields, string? Martial)> Training = new()
+        {
+            ["barbarian"] = (["light", "medium"], true, "all"), ["bard"] = (["light"], false, null),
+            ["cleric"] = (["light", "medium"], true, null), ["druid"] = (["light"], true, null),
+            ["fighter"] = (["light", "medium", "heavy"], true, "all"), ["monk"] = ([], false, "light"),
+            ["paladin"] = (["light", "medium", "heavy"], true, "all"), ["ranger"] = (["light", "medium"], true, "all"),
+            ["rogue"] = (["light"], false, "finesseOrLight"), ["sorcerer"] = ([], false, null),
+            ["warlock"] = (["light"], false, null), ["wizard"] = ([], false, null),
+        };
+
+        /// <summary>Weapon Mastery column (kinds of weapons by class level 1..20).</summary>
+        public static readonly Dictionary<string, int[]> Masteries = new()
+        {
+            ["barbarian"] = [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+            ["fighter"] = [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6],
+            ["paladin"] = Enumerable.Repeat(2, 20).ToArray(),
+            ["ranger"] = Enumerable.Repeat(2, 20).ToArray(),
+            ["rogue"] = Enumerable.Repeat(2, 20).ToArray(),
+        };
+
+        /// <summary>The 12 armors (Equipment, "Armor" table): category and base AC. Shield: +2.</summary>
+        public static readonly Dictionary<string, (string Category, int Base)> Armors = new()
+        {
+            ["padded"] = ("light", 11), ["leather"] = ("light", 11), ["studdedLeather"] = ("light", 12),
+            ["hide"] = ("medium", 12), ["chainShirt"] = ("medium", 13), ["scaleMail"] = ("medium", 14),
+            ["breastplate"] = ("medium", 14), ["halfPlate"] = ("medium", 15),
+            ["ringMail"] = ("heavy", 14), ["chainMail"] = ("heavy", 16), ["splint"] = ("heavy", 17), ["plate"] = ("heavy", 18),
+        };
+
+        /// <summary>The 38 weapons (Equipment, "Weapons" table): Martial, Ranged, Light / Finesse.</summary>
+        public static readonly Dictionary<string, (bool Martial, bool Ranged, bool Light, bool Finesse)> Weapons = new()
+        {
+            ["club"] = (false, false, true, false), ["dagger"] = (false, false, true, true), ["greatclub"] = (false, false, false, false),
+            ["handaxe"] = (false, false, true, false), ["javelin"] = (false, false, false, false), ["lightHammer"] = (false, false, true, false),
+            ["mace"] = (false, false, false, false), ["quarterstaff"] = (false, false, false, false), ["sickle"] = (false, false, true, false),
+            ["spear"] = (false, false, false, false),
+            ["dart"] = (false, true, false, true), ["lightCrossbow"] = (false, true, false, false), ["shortbow"] = (false, true, false, false),
+            ["sling"] = (false, true, false, false),
+            ["battleaxe"] = (true, false, false, false), ["flail"] = (true, false, false, false), ["glaive"] = (true, false, false, false),
+            ["greataxe"] = (true, false, false, false), ["greatsword"] = (true, false, false, false), ["halberd"] = (true, false, false, false),
+            ["lance"] = (true, false, false, false), ["longsword"] = (true, false, false, false), ["maul"] = (true, false, false, false),
+            ["morningstar"] = (true, false, false, false), ["pike"] = (true, false, false, false), ["rapier"] = (true, false, false, true),
+            ["scimitar"] = (true, false, true, true), ["shortsword"] = (true, false, true, true), ["trident"] = (true, false, false, false),
+            ["warhammer"] = (true, false, false, false), ["warPick"] = (true, false, false, false), ["whip"] = (true, false, false, true),
+            ["blowgun"] = (true, true, false, false), ["handCrossbow"] = (true, true, true, false), ["heavyCrossbow"] = (true, true, false, false),
+            ["longbow"] = (true, true, false, false), ["musket"] = (true, true, false, false), ["pistol"] = (true, true, false, false),
+        };
+        private const int MaxWeapons = 20;
 
         public static readonly string[] Species = ["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"];
         public static readonly string[] Backgrounds = ["acolyte", "criminal", "sage", "soldier"];
@@ -68,6 +123,30 @@ namespace Noctaris.GameSystems
         public int GetDefense(string sheetData) => Int(Parse(sheetData)["ac"]) ?? 10;
 
         public int GetInitiativeBonus(string? sheetData) => Int(Parse(sheetData)["initiative"]) ?? 0;
+
+        /// <summary>Initiative is a Dexterity check: Disadvantage in an armor without training.</summary>
+        public int InitiativeEdge(string? sheetData)
+        {
+            var sheet = Parse(sheetData);
+            return ArmorUntrained(Str(sheet["classKey"]), Str(sheet["armorKey"])) ? -1 : 0;
+        }
+
+        private static bool ArmorUntrained(string? classKey, string? armorKey) =>
+            armorKey != null && Armors.TryGetValue(armorKey, out var armor)
+            && !(classKey != null && Training.TryGetValue(classKey, out var t) && t.Armor.Contains(armor.Category));
+
+        private static bool WeaponProficient(string classKey, string weaponKey)
+        {
+            var w = Weapons[weaponKey];
+            if (!w.Martial) return true;
+            return Training[classKey].Martial switch
+            {
+                "all" => true,
+                "light" => w.Light,
+                "finesseOrLight" => w.Finesse || w.Light,
+                _ => false,
+            };
+        }
 
         /// <summary>Damage: Temporary Hit Points first, a failure when already at 0; healing: up to the maximum.</summary>
         public string? HpChangePatch(string? sheetData, int amount, bool heal)
@@ -115,7 +194,7 @@ namespace Noctaris.GameSystems
             "level", "xp", "pvCurrent", "hpTemp", "hpMaxBonus", "hitDiceSpent", "deathSuccesses", "deathFailures", "exhaustion",
             "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed",
         ];
-        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "languages", "training", "notes"];
+        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes"];
         private static readonly HashSet<string> BoolFields = ["inspiration", "shield"];
 
         /// <summary>Copies a field of the patch; objects (abilities, skills, currency) are merged key by key.</summary>
@@ -139,6 +218,8 @@ namespace Noctaris.GameSystems
                 case "spellSlotsUsed":
                 case "attacks":
                 case "features":
+                case "weapons":
+                case "masteries":
                     sheet[key] = value?.DeepClone();
                     return;
             }
@@ -206,23 +287,52 @@ namespace Noctaris.GameSystems
             s["exhaustion"] = exhaustion;
             s["inspiration"] = s["inspiration"] is JsonValue iv && iv.TryGetValue<bool>(out var ins) && ins;
 
-            // Armor Class (no armor list yet: Unarmored Defense or a value typed on the sheet).
+            // Armor Class: a typed value, the armor worn, or Unarmored Defense; Shield +2 with training.
             var acMode = Str(s["acMode"]) == "manual" ? "manual" : "unarmored";
             s["acMode"] = acMode;
             var shield = s["shield"] is JsonValue sv && sv.TryGetValue<bool>(out var sh) && sh;
-            if (classKey == "monk" && acMode == "unarmored") shield = false;
             s["shield"] = shield;
+            var armorKey = Known(Str(s["armorKey"]), Armors.Keys);
+            s["armorKey"] = armorKey;
             var acManual = Math.Clamp(Int(s["acManual"]) ?? 10, 0, 40);
             s["acManual"] = acManual;
             var acBonus = Math.Clamp(Int(s["acBonus"]) ?? 0, -10, 10);
             s["acBonus"] = acBonus;
-            var baseAc = acMode == "manual" ? acManual : classKey switch
+            var dex = M("dex");
+            int baseAc;
+            if (acMode == "manual") baseAc = acManual;
+            else if (armorKey != null)
             {
-                "barbarian" => 10 + M("dex") + M("con"),
-                "monk" => 10 + M("dex") + M("wis"),
-                _ => 10 + M("dex"),
+                var armor = Armors[armorKey];
+                baseAc = armor.Category switch { "light" => armor.Base + dex, "medium" => armor.Base + Math.Min(2, dex), _ => armor.Base };
+            }
+            else baseAc = classKey switch
+            {
+                "barbarian" => 10 + dex + M("con"),
+                "monk" when !shield => 10 + dex + M("wis"),
+                _ => 10 + dex,
             };
-            s["ac"] = baseAc + (shield ? 2 : 0) + acBonus;
+            var shieldAc = shield && Training[classKey].Shields ? 2 : 0;
+            s["ac"] = baseAc + shieldAc + acBonus;
+
+            // Weapons of the SRD carried, and the kinds whose mastery property is used.
+            var weapons = new JsonArray();
+            foreach (var item in (s["weapons"] as JsonArray ?? []).Take(MaxWeapons))
+            {
+                if (item is not JsonObject w || Known(Str(w["key"]), Weapons.Keys) is not string key) continue;
+                weapons.Add(new JsonObject
+                {
+                    ["id"] = Text(w["id"], 40) ?? Guid.NewGuid().ToString("N"),
+                    ["key"] = key,
+                    ["magic"] = Math.Clamp(Int(w["magic"]) ?? 0, 0, 3),
+                });
+            }
+            s["weapons"] = weapons;
+            var allowed = Masteries.TryGetValue(classKey, out var counts) ? counts[level - 1] : 0;
+            var masteries = (s["masteries"] as JsonArray ?? []).Select(Str)
+                .Where(k => k != null && Weapons.ContainsKey(k) && WeaponProficient(classKey, k) && !(classKey == "barbarian" && Weapons[k].Ranged))
+                .Distinct().Take(allowed);
+            s["masteries"] = new JsonArray(masteries.Select(k => (JsonNode)JsonValue.Create(k!)!).ToArray());
 
             var initiativeBonus = Math.Clamp(Int(s["initiativeBonus"]) ?? 0, -20, 20);
             s["initiativeBonus"] = initiativeBonus;

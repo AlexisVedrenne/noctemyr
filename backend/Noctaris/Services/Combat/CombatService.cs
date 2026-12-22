@@ -316,8 +316,18 @@ namespace Noctaris.Services.Combat
 
             var die = Math.Max(2, gameSystem.InitiativeDieFor(systemConfig));
             var rolled = Random.Shared.Next(1, die + 1);
+            // Advantage / Disadvantage of the game system (5E: armor without training): two dice, keep one.
+            var edge = Math.Sign(gameSystem.InitiativeEdge(sheet));
+            int? dropped = null;
+            if (edge != 0)
+            {
+                var other = Random.Shared.Next(1, die + 1);
+                var kept = edge > 0 ? Math.Max(rolled, other) : Math.Min(rolled, other);
+                dropped = kept == rolled ? other : rolled;
+                rolled = kept;
+            }
             var bonus = gameSystem.GetInitiativeBonus(sheet, systemConfig);
-            var roll = new InitiativeRollDto { Die = die, Roll = rolled, Bonus = bonus, Total = rolled + bonus };
+            var roll = new InitiativeRollDto { Die = die, Roll = rolled, Bonus = bonus, Total = rolled + bonus, Dropped = dropped, Edge = edge };
 
             // Before the first one (in the current order, which the GM may have rearranged) with a lower
             // initiative; ties go after. Orders are rewritten 0..n-1 around the new slot.
@@ -353,9 +363,10 @@ namespace Noctaris.Services.Combat
                 UpdatedAt = DateTime.UtcNow,
             });
 
+            var edgeText = roll.Dropped is int drop ? $" ({(roll.Edge > 0 ? "Avantage" : "Désavantage")}, {drop} écarté)" : "";
             var detail = roll.Bonus == 0
-                ? $"d{roll.Die} : {roll.Roll}"
-                : $"d{roll.Die} : {roll.Roll} {(roll.Bonus > 0 ? "+" : "−")} {Math.Abs(roll.Bonus)}";
+                ? $"d{roll.Die} : {roll.Roll}{edgeText}"
+                : $"d{roll.Die} : {roll.Roll}{edgeText} {(roll.Bonus > 0 ? "+" : "−")} {Math.Abs(roll.Bonus)}";
             var gmOnly = token.Character?.Owner == null;
             await _chat.PostCombatLogAsync(session.CampaignId, userId, userPseudo, $"Initiative de {name} : {roll.Total} ({detail})", gmOnly, clientId);
             return roll;
