@@ -65,6 +65,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Systèmes de jeu v2, lots 1 à 5 (18-22 déc. 2026)** — fait : un dossier par système, fenêtre « Choisir le système », onglet Règles, système générique ; suite le 22 déc. : générique présélectionné à la création, fiche en médaillons + listes avec lignes ajoutées dans un groupe, éditeur plein écran avec aperçu, bonus par groupe (valeur, façon D&D, moitié, aucun), maximum des PV et jauges = base + caractéristique × facteur (+ ajustement par personnage), saisie possible dans une fiche ouverte depuis la configuration du personnage.
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
+- **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
 - **Petits correctifs** — fait : ordre du combat et dégâts / soins, statut de campagne côté serveur, système de jeu gardé à l'enregistrement, `Microsoft.Bcl.Cryptography` épinglé.
 
 ---
@@ -76,7 +77,6 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 Pistes à vérifier avant de corriger (analyse complète d'abord).
 
 - [ ] **Lumières perdues après un changement d'onglet** (vu une fois) — un joueur revient sur l'onglet : plus aucun effet de lumière et toute la carte visible comme un MJ. Piste : contexte WebGL perdu pendant que l'onglet était caché (`webglcontextlost`), couches Pixi (lumières, jour / nuit, brouillard) jamais recréées ; à reproduire en forçant la perte du contexte (`WEBGL_lose_context`).
-- [ ] **Météo synchronisée non reçue sur un autre niveau** (vu une fois) — synchro météo de la carte active, joueurs sur un autre niveau que le MJ : la météo changée par le MJ ne change pas chez eux. Piste : `BroadcastLevelSynced` envoie `StageUpdated` au groupe du niveau et au `:gm` de la campagne ; vérifier que les niveaux recopiés partent bien à leur propre groupe et que le client applique la météo du niveau affiché (`onStageUpdated`, watch `weatherType`).
 
 ### Systèmes de jeu v2 et open source
 
