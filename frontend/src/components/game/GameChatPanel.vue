@@ -59,7 +59,7 @@
                 {{ rollResult(item.msg) }}<small v-if="isPoolRoll(item.msg.diceFormula)">{{ t('game.chat.toast.successes') }}</small>
               </span>
               <span class="chat-roll-det">
-                <span v-for="(d, i) in parseDice(item.msg.diceDetails)" :key="i" class="chat-die" :class="dieClass(item.msg, d)">{{ d }}</span>
+                <span v-for="(d, i) in parseDice(item.msg.diceDetails)" :key="i" class="chat-die" :class="dieClass(item.msg, d, i)">{{ d }}</span>
                 <template v-if="isPoolRoll(item.msg.diceFormula)">
                   · {{ parseDice(item.msg.diceDetails).length }} {{ t('game.chatPanel.dice') }}<template v-if="rollResistance(item.msg.diceLabel)"> − {{ rollResistance(item.msg.diceLabel) }} {{ t('game.chatPanel.resistance') }}</template>
                 </template>
@@ -220,7 +220,7 @@ import session from 'src/plugin/localStorage';
 import notify from 'src/plugin/notify';
 import { renderChatMarkdown } from 'src/utils/chatMarkdown';
 import {
-  parseDice, isPoolRoll, isCrit, isFumble, rollLabel, rollResistance, rollModifier, rollResult, rollTarget, rollUnder,
+  parseDice, isPoolRoll, isCrit, isFumble, rollLabel, rollResistance, rollModifier, rollResult, rollTarget, rollUnder, keepRule, keptIndexes, keptD20,
 } from 'src/utils/chatRoll';
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
@@ -308,10 +308,12 @@ function whoStyle(m: ChatMessageDto) {
   const c = colorOfUser(m.author?.owner?.id) ?? colorOfUser(m.senderUserId);
   return c ? { color: c } : {};
 }
-function dieClass(m: ChatMessageDto, d: number) {
+function dieClass(m: ChatMessageDto, d: number, i: number) {
   if (isPoolRoll(m.diceFormula)) return { 'chat-die--ok': d >= 5 };
   if (rollUnder(m) !== null) return { 'chat-die--ok': rollUnder(m) === true, 'chat-die--fail': rollUnder(m) === false };
-  if (!m.diceFormula?.startsWith('1d20')) return {};
+  // Advantage / Disadvantage: the die left aside is struck through.
+  if (keepRule(m.diceFormula) && !keptIndexes(m).has(i)) return { 'chat-die--dropped': true };
+  if (keptD20(m) === null) return {};
   return { 'chat-die--crit': d === 20, 'chat-die--fail': d === 1 };
 }
 function rollAria(m: ChatMessageDto): string {
@@ -582,6 +584,7 @@ onBeforeUnmount(() => {
 }
 .chat-die--crit, .chat-die--ok { border-color: rgba(74, 222, 128, 0.5); color: var(--ok); }
 .chat-die--fail { border-color: rgba(248, 113, 113, 0.5); color: var(--danger); }
+.chat-die--dropped { opacity: 0.45; text-decoration: line-through; }
 .chat-crit { font-weight: 500; color: var(--ok); }
 .chat-fumble { font-weight: 500; color: var(--danger); }
 .chat-roll--crit { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.06); }
