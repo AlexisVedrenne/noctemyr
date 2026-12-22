@@ -96,6 +96,20 @@ namespace Noctaris.Services.MapService
             }
             return dtos;
         }
+        /// <summary>
+        /// One level as it is now (portals included): a page reads it again when its view arrives on
+        /// it, since the changes made while it looked elsewhere (sync of a map's levels, settings)
+        /// were only announced to the level's group.
+        /// </summary>
+        public async Task<MapStageDto> FetchStage(Guid stageId)
+        {
+            var stage = await _mapRepository.FetchMapStageAsync(stageId)
+                ?? throw new AppException("Niveau introuvable.", 404);
+            var dto = stage.ToMapStageDto();
+            dto.IsActive = stage.Map.Campaign?.ActiveStageId == stageId;
+            return dto;
+        }
+
         public async Task<Guid> CreateMapAsync(MapDto mapDto, string originClientId)
         {
              if (mapDto.Campaign == null || mapDto.Campaign.Id == Guid.Empty)

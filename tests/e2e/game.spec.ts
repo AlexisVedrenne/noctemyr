@@ -281,7 +281,7 @@ test('day / night: an hour set by the GM reaches the player, map and clock of th
   }).toPass({ timeout: 15_000 });
 });
 
-test('stairs: with day / night synced on the map, an hour change keeps every level\'s stairs; the player takes them and still sees them', async ({ gm, player, data, gmApi }) => {
+test('stairs: with day / night and weather synced on the map, an hour change keeps every level\'s stairs; the player takes them, still sees them, and finds the weather set meanwhile', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   const cast = await data.cast(c);
   type Stage = { id: string; level: number; portals?: unknown[] } & Record<string, unknown>;
@@ -299,7 +299,7 @@ test('stairs: with day / night synced on the map, an hour change keeps every lev
   const down = await gmApi.must<Portal>('POST', `/map/stage/${attic.id}/portals`, stairs(attic.id, c.stageId, up.id));
   await gmApi.must('PUT', `/map/stage/${c.stageId}/portals/${up.id}`, { ...up, returnPortalId: down.id });
   const map = (await maps())[0]!;
-  await gmApi.must('PUT', '/map/save/config', { ...map, syncDayNight: true, syncFromStageId: c.stageId });
+  await gmApi.must('PUT', '/map/save/config', { ...map, syncDayNight: true, syncWeather: true, syncFromStageId: c.stageId });
 
   await openGame(gm, c.id, { tokens: 3 });
   await openGame(player, c.id, { tokens: 3 });
@@ -311,6 +311,10 @@ test('stairs: with day / night synced on the map, an hour change keeps every lev
   await expect.poll(() => pinia<number>(gm, 's.map.maps.flatMap(m => m.stages).find(st => st.level === 1)?.timeOfDay ?? -1')).toBe(20);
   expect(await portalsOf(gm, 1)).toBe(1);
 
+  // Snow set in the hall while the player is there: copied to the attic, announced to the attic's
+  // group only (the player is not in it yet).
+  await gmApi.must('PUT', `/map/stage/${c.stageId}/weather`, { weatherType: 'snow', weatherIntensity: 0.5, windAngle: null });
+
   // The player takes the stairs with Aria, arrives in the attic and sees the way back.
   await expect(async () => {
     const p = await mapPoint(player, 125, 125);
@@ -319,6 +323,8 @@ test('stairs: with day / night synced on the map, an hour change keeps every lev
   }).toPass({ timeout: 15_000 });
   await player.getByRole('button', { name: /Vers le grenier/ }).click();
   await expect(player.getByRole('button', { name: /Vers le hall/ })).toBeVisible({ timeout: 15_000 });
+  // The level is read again on arrival: the snow is there (before, the attic kept the weather of the page's opening).
+  await expect.poll(() => pinia<string>(player, 's.map.maps.flatMap(m => m.stages).find(st => st.level === 1)?.weatherType ?? ""')).toBe('snow');
 
   // Another hour change while they are there: the stairs stay (the realtime copy keeps them).
   await expect(async () => {

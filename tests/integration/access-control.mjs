@@ -142,6 +142,12 @@ check('REST pins: player list excludes GM note', plPins.status === 200 && !plPin
 check('REST pins: GM list includes GM note', gmPins.status === 200 && gmPins.data.some((p) => p.id === note.id));
 check('REST pins: outsider refused (403)', (await http('GET', `/mappin/stage/${stageId}`, outsider.token)).status === 403);
 {
+  // One level read again when a page's view arrives on it: members only.
+  const one = await http('GET', `/map/stage/${stageId}`, player.token);
+  check('REST level: a member reads it (with its portals list)', one.status === 200 && one.data.id === stageId && Array.isArray(one.data.portals));
+  check('REST level: outsider refused (403)', (await http('GET', `/map/stage/${stageId}`, outsider.token)).status === 403);
+}
+{
   // Pins panel: every pin of the campaign, for its GMs only (hidden ones included).
   const all = await http('GET', `/mappin/campaign/${camp.id}`, gm.token);
   check('REST pins: GM gets every pin of the campaign, hidden ones included',

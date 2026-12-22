@@ -145,6 +145,14 @@ public class MapController : ControllerBase
         return Ok(new { message = "Portail supprimé." });
     }
 
+    [HttpGet("stage/{stageId}")]
+    [Authorize]
+    public async Task<IActionResult> GetStage([FromRoute] Guid stageId)
+    {
+        await _access.EnsureStageMemberAsync(stageId, UserId);
+        return Ok(await _mapService.FetchStage(stageId));
+    }
+
     [HttpGet("stage/{stageId}/walls")]
     [Authorize]
     public async Task<IActionResult> GetWalls([FromRoute] Guid stageId)
