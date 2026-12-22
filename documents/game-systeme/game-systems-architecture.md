@@ -293,6 +293,10 @@ Un système livre ses textes dans son dossier : **`game-systems/<clé>/i18n.ts`*
 - **Termes anglais** : ceux du `rules.en.md` du système (la fiche et la doc disent la même chose).
 - **Réglages de départ** (système avec réglages, générique) : `IGameSystem.DefaultConfig(english)` nomme dans la langue du MJ (`MessageTranslator.WantsEnglish` à la création) ; mêmes ids dans les deux langues.
 
+### 2.5 ter Règle de dégâts propre à un système (22 déc. 2026)
+
+`IGameSystem.HpChangePatch(sheet, amount, heal)` : le panneau de combat (dégâts / soins) demande d'abord au système son patch de fiche ; `null` (défaut) = PV courants fixés par `GetHpPatch`. Le 5E s'en sert pour les PV temporaires et les jets contre la mort ; sa fiche applique la même règle côté front.
+
 ### 2.6 VFX : union ouverte
 
 Plutôt qu'une union fermée dans `vfxTypes.ts`, on utilise `string` avec une convention de nommage :

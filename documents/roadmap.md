@@ -64,6 +64,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Pings, curseurs en direct, voix et appuyer pour parler (18 déc. 2026)** — fait.
 - **Systèmes de jeu v2, lots 1 à 5 (18-22 déc. 2026)** — fait : un dossier par système, fenêtre « Choisir le système », onglet Règles, système générique ; suite le 22 déc. : générique présélectionné à la création, fiche en médaillons + listes avec lignes ajoutées dans un groupe, éditeur plein écran avec aperçu, bonus par groupe (valeur, façon D&D, moitié, aucun), maximum des PV et jauges = base + caractéristique × facteur (+ ajustement par personnage), saisie possible dans une fiche ouverte depuis la configuration du personnage.
 - **Fiches traduites FR / EN, lot 5 bis (22 déc. 2026)** — fait : Simple JDR, Vestigia, Les Cendres et leurs données ; noms de départ du générique dans la langue du MJ.
+- **Système 5E (SRD 5.2.1), lot 7a (22 déc. 2026)** — fait : fiche assistée FR / EN, Avantage / Désavantage, PV temporaires et jets contre la mort.
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
@@ -78,7 +79,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 
 Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documents/open-source.md`.
 
-- [ ] **7. D&D 5e (SRD 5.2, CC-BY 4.0)**, puis Docker pour tous, anciens tests e2e, inscription libre (lots 8 à 10)
+- [ ] **7. 5E (SRD 5.2.1)** : 7b armes et armures, 7c création guidée et aptitudes, 7d sorts, 7e créatures ; puis Docker pour tous, anciens tests e2e, inscription libre (lots 8 à 10)
 - [ ] **Lancement open source** (rien de publié : reste le nettoyage de l'historique au moment de publier) ; plus tard plateforme web, client lourd
 - [ ] Autres systèmes (Call of Cthulhu, …)
 
