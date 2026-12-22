@@ -238,5 +238,3 @@ The stronger the players get, the more they meet enemies with Resistance, to kee
 * **Recovery**: short rest → Endurance / long rest → everything
 * **Partial success**: threshold not reached → GM decides (partial / complication / unintended effect)
 * **Advancement**: the GM decides, based on deeds in the story
-
-The sheet itself is in French for now (French names in brackets above).

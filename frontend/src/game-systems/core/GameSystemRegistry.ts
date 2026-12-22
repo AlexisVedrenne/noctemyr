@@ -27,10 +27,19 @@ export interface GameSystemFrontend {
   genres: Localized<string[]>
   /** Full rules as Markdown, loaded on demand (its own chunk). */
   loadRules: (locale: SupportedLocale) => Promise<string>
+  /**
+   * Texts of the sheet and its data, per language (the system's own i18n.ts). Merged into
+   * vue-i18n under `systems.<key>.*` when the system registers: read them with
+   * useSystemI18n(key). Same message syntax as src/i18n (compiled by vue-i18n at run time).
+   */
+  messages?: Localized<Record<string, unknown>>
 }
+
+type MessagesSink = (key: string, messages: Localized<Record<string, unknown>>) => void
 
 class GameSystemFrontendRegistry {
   private readonly map = new Map<string, GameSystemFrontend>()
+  private sink: MessagesSink | null = null
 
   register(def: GameSystemFrontend): void {
     if (this.map.has(def.key)) {
@@ -38,6 +47,13 @@ class GameSystemFrontendRegistry {
       return
     }
     this.map.set(def.key, def)
+    if (def.messages && this.sink) this.sink(def.key, def.messages)
+  }
+
+  /** Called once by boot/i18n: hands every system's texts (now and later) to vue-i18n. */
+  setMessagesSink(sink: MessagesSink): void {
+    this.sink = sink
+    for (const def of this.map.values()) if (def.messages) sink(def.key, def.messages)
   }
 
   get(key: string): GameSystemFrontend | undefined {

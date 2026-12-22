@@ -336,5 +336,3 @@ A +3 mod = absolute expert in their field, still with ~11% failures — death ca
 * **Crafting**: 4 ingredients + Wits roll — 7–9 = fragile item
 * **Advancement**: story-driven — +1 stat / +3 HP / 1 survival technique
 * **0 HP**: unconscious, badly wounded — death depends on the story (GM decides)
-
-The sheet itself is in French for now (French names in brackets above).

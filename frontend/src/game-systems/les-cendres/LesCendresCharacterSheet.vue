@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import type { SheetComponentProps, SheetComponentEmits } from '../core/ISheetComponentProps'
 import {
-  parseSheet, STAT_LABELS, STAT_ICONS, MUTATIONS, TECHNIQUES,
-  WEAPON_PRESETS, INGREDIENT_LABELS, INGREDIENT_ICONS,
+  parseSheet, STAT_ICONS, MUTATIONS, TECHNIQUES,
+  WEAPON_PRESETS, INGREDIENT_ICONS,
   fatigueThreshold, radiationColor, nextMutationThreshold,
   type LesCendresSheet, type StatKey, type MutationKey, type TechniqueKey,
   type LesCendresWeapon, type WeaponType,
@@ -15,10 +15,12 @@ import { readSheet, saveSheet } from '../core/sheetAccess'
 import notify from 'src/plugin/notify'
 import { t as tr } from 'src/plugin/i18n'
 import { apiErrorMessage } from 'src/plugin/apiError'
+import { useSystemI18n } from '../core/useSystemI18n'
 
 const props = defineProps<SheetComponentProps>()
 const emit  = defineEmits<SheetComponentEmits>()
 
+const { st } = useSystemI18n('les-cendres')
 const chatStore      = ChatStore()
 const combatStore    = CombatStore()
 const campaignStore  = CampaignStore()
@@ -95,7 +97,7 @@ function rollFormula(mod: number): string {
 async function rollStat(key: StatKey) {
   if (!props.campaignId) return
   const mod   = sheet.value[key]
-  const label = STAT_LABELS[key]
+  const label = st(`statNames.${key}`)
   const prefix = isMJ.value ? '/sr' : '/r'
   await chatStore.sendMessage(`${prefix} ${rollFormula(mod)} [${label}]`, props.campaignId, String(props.authorId))
 }
@@ -162,14 +164,10 @@ async function adjustArmor(delta: number) {
 const weaponDraft = ref({ name: '', type: 'melee' as WeaponType, damage: '1d6', ammoMax: 0 })
 const showWeaponForm = ref(false)
 
-const WEAPON_TYPE_OPTIONS = [
-  { label: 'Mêlée',    value: 'melee'     },
-  { label: 'Distance', value: 'ranged'    },
-  { label: 'Explosif', value: 'explosive' },
-]
+const WEAPON_TYPE_OPTIONS = computed(() => (['melee', 'ranged', 'explosive'] as const).map((value) => ({ label: st(`weaponType.${value}`), value })))
 
 function applyPreset(preset: typeof WEAPON_PRESETS[number]) {
-  weaponDraft.value.name    = preset.name
+  weaponDraft.value.name    = st(`presets.${preset.key}`)
   weaponDraft.value.type    = preset.type
   weaponDraft.value.damage  = preset.damage
   weaponDraft.value.ammoMax = preset.ammoMax
@@ -207,7 +205,7 @@ async function rollWeapon(w: LesCendresWeapon) {
   const target = (combatStore.targetParticipantId && combatStore.session)
     ? combatStore.session.participants.find(p => p.id === combatStore.targetParticipantId) ?? null
     : null
-  const label = target ? `Dégâts — ${w.name} → ${target.name}` : `Dégâts — ${w.name}`
+  const label = target ? st('damageOn', { weapon: w.name, name: target.name }) : st('damage', { weapon: w.name })
   const prefix = isMJ.value ? '/sr' : '/r'
   const msg = await chatStore.sendMessage(`${prefix} ${w.damage} [${label}]`, props.campaignId, String(props.authorId))
 
@@ -340,7 +338,7 @@ const activeTab = ref('statut')
           <div class="combat-resource-block">
             <div class="combat-res-top">
               <q-icon name="mdi-heart" color="red-4" size="16px" />
-              <span class="combat-res-name">PV</span>
+              <span class="combat-res-name">{{ st('hp') }}</span>
               <span class="combat-res-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
             </div>
             <q-linear-progress
@@ -369,14 +367,14 @@ const activeTab = ref('statut')
             <q-icon name="mdi-radioactive" size="12px" />
             <span>{{ sheet.radiation }}</span>
           </div>
-          <q-btn v-if="canEdit" flat dense no-caps size="xs" icon="mdi-sleep-off" label="Court repos"
+          <q-btn v-if="canEdit" flat dense no-caps size="xs" icon="mdi-sleep-off" :label="st('shortRest')"
             color="amber-5" class="q-ml-auto" @click="shortRest">
-            <q-tooltip>Fatigue −2</q-tooltip>
+            <q-tooltip>{{ st('shortRestTip') }}</q-tooltip>
           </q-btn>
         </div>
 
         <!-- Stats combat (clic = roll 2d6+mod) -->
-        <div class="section-title" style="margin-top:8px">Stats</div>
+        <div class="section-title" style="margin-top:8px">{{ st('stats') }}</div>
         <div class="combat-stats">
           <div
             v-for="key in STAT_KEYS" :key="key"
@@ -385,7 +383,7 @@ const activeTab = ref('statut')
             @click="campaignId ? rollStat(key) : undefined"
           >
             <q-icon :name="STAT_ICONS[key]" size="14px" class="combat-stat-icon" />
-            <span class="combat-stat-name">{{ STAT_LABELS[key] }}</span>
+            <span class="combat-stat-name">{{ st(`statNames.${key}`) }}</span>
             <span class="combat-mod-badge" :class="{ negative: sheet[key] < 0 }">
               {{ modLabel(sheet[key]) }}
             </span>
@@ -398,7 +396,7 @@ const activeTab = ref('statut')
 
         <!-- Armes combat -->
         <template v-if="sheet.weapons.length > 0">
-          <div class="section-title" style="margin-top:12px">Armes</div>
+          <div class="section-title" style="margin-top:12px">{{ st('weapons') }}</div>
           <div class="combat-stats">
             <div
               v-for="w in sheet.weapons" :key="w.id"
@@ -428,10 +426,10 @@ const activeTab = ref('statut')
           dense align="justify"
           class="lc-tabs"
         >
-          <q-tab name="statut"    icon="mdi-heart-pulse"     no-caps label="Statut" />
-          <q-tab name="combat"    icon="mdi-sword"           no-caps label="Combat" />
-          <q-tab name="equip"     icon="mdi-toolbox"         no-caps label="Équip." />
-          <q-tab name="evolution" icon="mdi-dna"             no-caps label="Évol." />
+          <q-tab name="statut"    icon="mdi-heart-pulse"     no-caps :label="st('tabs.statut')" />
+          <q-tab name="combat"    icon="mdi-sword"           no-caps :label="st('tabs.combat')" />
+          <q-tab name="equip"     icon="mdi-toolbox"         no-caps :label="st('tabs.equip')" />
+          <q-tab name="evolution" icon="mdi-dna"             no-caps :label="st('tabs.evolution')" />
         </q-tabs>
 
         <q-tab-panels v-model="activeTab" animated keep-alive class="lc-panels">
@@ -444,7 +442,7 @@ const activeTab = ref('statut')
               <div class="resource-block">
                 <div class="resource-header">
                   <q-icon name="mdi-heart" color="red-4" />
-                  <span class="resource-name">Points de Vie</span>
+                  <span class="resource-name">{{ st('hpLong') }}</span>
                   <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
                 </div>
                 <q-linear-progress
@@ -460,13 +458,13 @@ const activeTab = ref('statut')
 
             <!-- Ressources survie -->
             <div class="section">
-              <div class="section-title">Ressources de survie</div>
+              <div class="section-title">{{ st('survival') }}</div>
               <div class="survival-grid">
                 <!-- Eau -->
                 <div class="survival-resource">
                   <div class="surv-header">
                     <q-icon name="mdi-water" color="blue-4" size="16px" />
-                    <span class="surv-name">Eau</span>
+                    <span class="surv-name">{{ st('water') }}</span>
                     <span class="surv-value">{{ sheet.eau }}/5</span>
                   </div>
                   <div class="surv-pips">
@@ -483,7 +481,7 @@ const activeTab = ref('statut')
                 <div class="survival-resource">
                   <div class="surv-header">
                     <q-icon name="mdi-food-apple" color="green-4" size="16px" />
-                    <span class="surv-name">Nourriture</span>
+                    <span class="surv-name">{{ st('food') }}</span>
                     <span class="surv-value">{{ sheet.nourriture }}/5</span>
                   </div>
                   <div class="surv-pips">
@@ -500,7 +498,7 @@ const activeTab = ref('statut')
                 <div class="survival-resource">
                   <div class="surv-header">
                     <q-icon name="mdi-medical-bag" color="teal-4" size="16px" />
-                    <span class="surv-name">Médecine</span>
+                    <span class="surv-name">{{ st('medicine') }}</span>
                     <span class="surv-value">{{ sheet.medecine }}/3</span>
                   </div>
                   <div class="surv-pips">
@@ -511,9 +509,9 @@ const activeTab = ref('statut')
                       :disable="sheet.medecine <= 0" @click="adjustResource('medecine', -1)" />
                     <q-btn flat round dense icon="mdi-plus" size="xs" color="teal-4"
                       :disable="sheet.medecine >= 3" @click="adjustResource('medecine', +1)" />
-                    <q-btn flat dense no-caps size="xs" icon="mdi-needle" label="Utiliser"
+                    <q-btn flat dense no-caps size="xs" icon="mdi-needle" :label="st('useMedicine')"
                       color="teal-4" :disable="sheet.medecine <= 0" @click="useMedicine">
-                      <q-tooltip>PV → 50% max + Fatigue −3</q-tooltip>
+                      <q-tooltip>{{ st('useMedicineTip') }}</q-tooltip>
                     </q-btn>
                   </div>
                 </div>
@@ -522,18 +520,18 @@ const activeTab = ref('statut')
 
             <!-- Fatigue & Radiation -->
             <div class="section">
-              <div class="section-title">Jauges</div>
+              <div class="section-title">{{ st('gauges') }}</div>
               <div class="gauge-block">
                 <!-- Fatigue -->
                 <div class="gauge-row">
                   <div class="gauge-header">
                     <q-icon name="mdi-sleep" color="orange-4" size="16px" />
-                    <span class="gauge-name">Fatigue</span>
+                    <span class="gauge-name">{{ st('fatigue') }}</span>
                     <span class="gauge-value">{{ sheet.fatigue }}/10</span>
                     <q-badge v-if="fatigueThreshold(sheet.fatigue)" dense
                       :style="{ background: fatigueThreshold(sheet.fatigue)!.color + '33', color: fatigueThreshold(sheet.fatigue)!.color, border: `1px solid ${fatigueThreshold(sheet.fatigue)!.color}55` }"
                       class="gauge-badge">
-                      {{ fatigueThreshold(sheet.fatigue)!.label }}
+                      {{ st(`fatigueLevel.${fatigueThreshold(sheet.fatigue)!.key}`) }}
                     </q-badge>
                   </div>
                   <q-linear-progress
@@ -552,13 +550,13 @@ const activeTab = ref('statut')
                 <div class="gauge-row" style="margin-top:10px">
                   <div class="gauge-header">
                     <q-icon name="mdi-radioactive" :style="{ color: radiationColor(sheet.radiation) }" size="16px" />
-                    <span class="gauge-name">Radiation</span>
+                    <span class="gauge-name">{{ st('radiation') }}</span>
                     <span class="gauge-value">{{ sheet.radiation }}/20</span>
                     <q-badge v-if="sheet.mutations.length > 0" dense color="lime-9" class="gauge-badge">
-                      {{ sheet.mutations.length }} mutation{{ sheet.mutations.length > 1 ? 's' : '' }}
+                      {{ st('mutationCount', { n: sheet.mutations.length }, sheet.mutations.length) }}
                     </q-badge>
                     <span class="gauge-next" v-if="sheet.radiation < 20">
-                      → seuil {{ nextMutationThreshold(sheet.radiation) }}
+                      {{ st('nextThreshold', { n: nextMutationThreshold(sheet.radiation) }) }}
                     </span>
                   </div>
                   <q-linear-progress
@@ -578,13 +576,13 @@ const activeTab = ref('statut')
 
             <!-- Repos -->
             <div v-if="canEdit" class="section rest-section">
-              <q-btn flat dense no-caps class="rest-btn" icon="mdi-sleep-off" label="Court repos"
+              <q-btn flat dense no-caps class="rest-btn" icon="mdi-sleep-off" :label="st('shortRest')"
                 color="amber-4" @click="shortRest">
-                <q-tooltip>Fatigue −2</q-tooltip>
+                <q-tooltip>{{ st('shortRestTip') }}</q-tooltip>
               </q-btn>
-              <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" label="Long repos"
+              <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" :label="st('longRest')"
                 color="blue-3" @click="longRest">
-                <q-tooltip>PV au max + Fatigue −5</q-tooltip>
+                <q-tooltip>{{ st('longRestTip') }}</q-tooltip>
               </q-btn>
             </div>
 
@@ -596,13 +594,13 @@ const activeTab = ref('statut')
             <!-- Stats -->
             <div class="section">
               <div class="section-title">
-                Stats
+                {{ st('stats') }}
                 <template v-if="canEdit && inProgressionMode">
                   <q-badge color="deep-orange-9" class="pool-badge">
-                    <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
+                    <q-icon name="mdi-arrow-up-bold" size="10px" /> {{ st('freeProgression') }}
                   </q-badge>
                   <div class="pool-edit-row">
-                    <span class="pool-edit-label">Pool création</span>
+                    <span class="pool-edit-label">{{ st('creationPool') }}</span>
                     <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
                     <span class="pool-edit-val">{{ sheet.statPool }}</span>
                     <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
@@ -610,10 +608,10 @@ const activeTab = ref('statut')
                 </template>
                 <template v-else-if="canEdit">
                   <q-badge :color="statPool.used > statPool.total ? 'negative' : 'grey-8'" class="pool-badge">
-                    {{ statPool.total - statPool.used }} pts restants
+                    {{ st('pointsLeft', { n: statPool.total - statPool.used }) }}
                   </q-badge>
                   <div class="pool-edit-row">
-                    <span class="pool-edit-label">Pool</span>
+                    <span class="pool-edit-label">{{ st('pool') }}</span>
                     <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5" :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
                     <span class="pool-edit-val">{{ sheet.statPool }}</span>
                     <q-btn flat round dense icon="mdi-plus" size="xs" color="grey-5" @click.stop="adjustPool(+1)" />
@@ -621,7 +619,7 @@ const activeTab = ref('statut')
                 </template>
                 <q-badge v-else
                   :color="statPool.used > statPool.total ? 'negative' : 'green-9'"
-                  class="pool-badge">{{ statPool.total - statPool.used }} pts restants</q-badge>
+                  class="pool-badge">{{ st('pointsLeft', { n: statPool.total - statPool.used }) }}</q-badge>
               </div>
               <div class="stats-grid">
                 <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
@@ -629,7 +627,7 @@ const activeTab = ref('statut')
                   @click="campaignId ? rollStat(key) : undefined">
                   <q-icon :name="STAT_ICONS[key]" size="16px" class="stat-icon" />
                   <div class="stat-info">
-                    <span class="stat-name">{{ STAT_LABELS[key] }}</span>
+                    <span class="stat-name">{{ st(`statNames.${key}`) }}</span>
                     <span class="stat-formula">{{ rollFormula(sheet[key]) }}</span>
                   </div>
                   <div class="stat-right">
@@ -653,18 +651,18 @@ const activeTab = ref('statut')
               <!-- Défense -->
               <div class="defense-row">
                 <q-icon name="mdi-shield-half-full" color="blue-3" size="14px" />
-                <span class="defense-label">Défense</span>
+                <span class="defense-label">{{ st('defense') }}</span>
                 <span class="defense-value">{{ sheet.defense }}</span>
-                <span class="defense-formula">(8 + Instinct + armure)</span>
+                <span class="defense-formula">{{ st('defenseFormula') }}</span>
               </div>
             </div>
 
             <!-- Armure -->
             <div v-if="canEdit || sheet.armorBonus > 0" class="section">
-              <div class="section-title">Armure</div>
+              <div class="section-title">{{ st('armor') }}</div>
               <div class="armor-row">
                 <q-icon name="mdi-shield" color="blue-grey-4" size="16px" />
-                <span class="armor-label">Bonus armure</span>
+                <span class="armor-label">{{ st('armorBonus') }}</span>
                 <template v-if="canEdit">
                   <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
                     :disable="sheet.armorBonus <= 0" @click="adjustArmor(-1)" />
@@ -678,7 +676,7 @@ const activeTab = ref('statut')
 
             <!-- Armes -->
             <div class="section">
-              <div class="section-title">Armes</div>
+              <div class="section-title">{{ st('weapons') }}</div>
               <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
                 :class="{ 'cursor-pointer': !!campaignId }"
                 @click="campaignId ? rollWeapon(w) : undefined">
@@ -698,28 +696,29 @@ const activeTab = ref('statut')
                   <q-icon v-if="!!campaignId" name="mdi-dice-d6" size="11px" />
                 </span>
                 <q-btn v-if="canEdit" flat round dense icon="mdi-close" size="xs" color="grey-6"
+                  :aria-label="st('removeWeapon', { name: w.name })"
                   @click.stop="removeWeapon(w.id)" />
               </div>
-              <div v-if="sheet.weapons.length === 0 && !canEdit" class="empty-text">Aucune arme</div>
+              <div v-if="sheet.weapons.length === 0 && !canEdit" class="empty-text">{{ st('noWeapon') }}</div>
 
               <template v-if="canEdit">
-                <q-btn flat dense no-caps size="sm" icon="mdi-plus" label="Ajouter une arme"
+                <q-btn flat dense no-caps size="sm" icon="mdi-plus" :label="st('addWeapon')"
                   color="grey-5" class="add-btn" @click="showWeaponForm = !showWeaponForm" />
                 <div v-if="showWeaponForm" class="weapon-form">
                   <div class="preset-chips">
-                    <q-chip v-for="p in WEAPON_PRESETS" :key="p.name"
+                    <q-chip v-for="p in WEAPON_PRESETS" :key="p.key"
                       dense clickable size="sm" color="grey-9" text-color="grey-4"
-                      @click="applyPreset(p)">{{ p.name }}</q-chip>
+                      @click="applyPreset(p)">{{ st(`presets.${p.key}`) }}</q-chip>
                   </div>
                   <div class="weapon-form-row">
-                    <q-input v-model="weaponDraft.name" dense outlined dark placeholder="Nom" class="flex-1"
+                    <q-input v-model="weaponDraft.name" dense outlined dark :placeholder="st('weaponName')" :aria-label="st('weaponName')" class="flex-1"
                       @keyup.enter="addWeapon" />
                     <q-select v-model="weaponDraft.type" :options="WEAPON_TYPE_OPTIONS"
-                      emit-value map-options dense outlined dark style="width:110px" />
-                    <q-input v-model="weaponDraft.damage" dense outlined dark placeholder="Dés" style="width:60px" />
+                      emit-value map-options dense outlined dark :aria-label="st('weaponTypeLabel')" style="width:110px" />
+                    <q-input v-model="weaponDraft.damage" dense outlined dark :placeholder="st('weaponDice')" :aria-label="st('weaponDice')" style="width:60px" />
                     <q-input v-model.number="weaponDraft.ammoMax" dense outlined dark type="number"
-                      placeholder="Mun." style="width:55px" />
-                    <q-btn flat round dense icon="mdi-check" color="green-4"
+                      :placeholder="st('weaponAmmo')" :aria-label="st('weaponAmmo')" style="width:55px" />
+                    <q-btn flat round dense icon="mdi-check" color="green-4" :aria-label="st('confirmWeapon')"
                       :disable="!weaponDraft.name.trim()" @click="addWeapon" />
                   </div>
                 </div>
@@ -733,22 +732,22 @@ const activeTab = ref('statut')
 
             <!-- Charge max -->
             <div class="section">
-              <div class="section-title">Capacité de transport</div>
+              <div class="section-title">{{ st('carry') }}</div>
               <div class="charge-row">
                 <q-icon name="mdi-weight-kilogram" color="blue-grey-4" size="16px" />
-                <span class="charge-label">Charge max</span>
-                <span class="charge-val">{{ sheet.chargeMax }} kg</span>
-                <span class="charge-formula">(Muscle + 3) × 3</span>
+                <span class="charge-label">{{ st('chargeMax') }}</span>
+                <span class="charge-val">{{ st('kg', { n: sheet.chargeMax }) }}</span>
+                <span class="charge-formula">{{ st('chargeFormula') }}</span>
               </div>
             </div>
 
             <!-- Ingrédients -->
             <div class="section">
-              <div class="section-title">Ingrédients (crafting)</div>
+              <div class="section-title">{{ st('ingredientsTitle') }}</div>
               <div class="ingredients-grid">
                 <div v-for="key in ING_KEYS" :key="key" class="ingredient-row">
                   <q-icon :name="INGREDIENT_ICONS[key]" size="14px" color="brown-3" />
-                  <span class="ing-name">{{ INGREDIENT_LABELS[key] }}</span>
+                  <span class="ing-name">{{ st(`ingredients.${key}`) }}</span>
                   <template v-if="canEdit">
                     <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-6"
                       :disable="sheet.ingredients[key] <= 0" @click="adjustIngredient(key, -1)" />
@@ -769,9 +768,9 @@ const activeTab = ref('statut')
             <!-- Mutations -->
             <div class="section">
               <div class="section-title">
-                Mutations
+                {{ st('mutations') }}
                 <q-badge v-if="sheet.mutations.length > 0" color="lime-9" dense>
-                  {{ sheet.mutations.length }}/4 seuils atteints
+                  {{ st('thresholdsReached', { n: sheet.mutations.length }) }}
                 </q-badge>
               </div>
               <div class="mutations-grid">
@@ -787,11 +786,11 @@ const activeTab = ref('statut')
                   @click="toggleMutation(key as MutationKey)"
                 >
                   <q-icon :name="def.icon" size="14px" />
-                  <span>{{ def.label }}</span>
+                  <span>{{ st(`mutationDefs.${key}.label`) }}</span>
                   <q-tooltip v-if="sheet.mutations.includes(key as MutationKey)">
-                    <strong>{{ def.label }}</strong><br>
-                    ✓ {{ def.bonus }}<br>
-                    ✗ {{ def.malus }}
+                    <strong>{{ st(`mutationDefs.${key}.label`) }}</strong><br>
+                    ✓ {{ st(`mutationDefs.${key}.bonus`) }}<br>
+                    ✗ {{ st(`mutationDefs.${key}.malus`) }}
                   </q-tooltip>
                 </div>
               </div>
@@ -800,9 +799,9 @@ const activeTab = ref('statut')
             <!-- Techniques -->
             <div class="section">
               <div class="section-title">
-                Techniques de survie
+                {{ st('techniquesTitle') }}
                 <q-badge v-if="sheet.techniques.length > 0" color="deep-orange-9" dense>
-                  {{ sheet.techniques.length }} acquise{{ sheet.techniques.length > 1 ? 's' : '' }}
+                  {{ st('techniquesAcquired', { n: sheet.techniques.length }, sheet.techniques.length) }}
                 </q-badge>
               </div>
               <div class="techniques-list">
@@ -814,9 +813,9 @@ const activeTab = ref('statut')
                 >
                   <q-icon :name="def.icon" size="16px" class="tech-icon" />
                   <div class="tech-info">
-                    <span class="tech-name">{{ def.label }}</span>
+                    <span class="tech-name">{{ st(`techniqueDefs.${key}.label`) }}</span>
                     <span v-if="sheet.techniques.includes(key as TechniqueKey)" class="tech-desc">
-                      {{ def.description }}
+                      {{ st(`techniqueDefs.${key}.desc`) }}
                     </span>
                   </div>
                   <q-icon v-if="sheet.techniques.includes(key as TechniqueKey)"
@@ -827,17 +826,17 @@ const activeTab = ref('statut')
 
             <!-- Notes -->
             <div class="section">
-              <div class="section-title">Notes</div>
+              <div class="section-title">{{ st('notes') }}</div>
               <q-input
                 v-if="canEdit"
                 v-model="notesDraft"
                 type="textarea" dense outlined dark
-                autogrow placeholder="Notes, effets temporaires, blessures…"
+                autogrow :placeholder="st('notesPlaceholder')" :aria-label="st('notes')"
                 class="notes-input"
                 @blur="commitNotes"
               />
               <div v-else-if="sheet.notes" class="notes-readonly">{{ sheet.notes }}</div>
-              <div v-else class="empty-text">Aucune note</div>
+              <div v-else class="empty-text">{{ st('noNotes') }}</div>
             </div>
 
           </q-tab-panel>

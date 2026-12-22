@@ -5,45 +5,45 @@
       <div class="res-compact q-mb-sm">
         <div class="res-compact-item">
           <q-icon name="favorite" color="negative" size="12px" />
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: 'PV' })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: st('res.hp') })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
           <span class="res-compact-val">{{ sheet.pvCurrent }}/{{ sheet.pvMax }}</span>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: 'PV' })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: st('res.hp') })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </div>
         <div v-if="sheet.talent" class="res-compact-item">
           <q-icon :name="resourceStyle.icon" size="12px" :style="{ color: resourceStyle.main }" />
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: 'Mana' })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: resourceStyle.label })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
           <span class="res-compact-val" :style="{ color: resourceStyle.text }">{{ sheet.manaCurrent }}/{{ sheet.manaMax }}</span>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: 'Mana' })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: resourceStyle.label })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
         </div>
       </div>
     </template>
 
     <!-- ── Ressources full (dialog mode) ── -->
     <template v-else>
-      <div class="section-label">Ressources</div>
+      <div class="section-label">{{ st('section.resources') }}</div>
       <div class="q-mb-sm">
         <div class="resource-row q-mb-xs">
-          <div class="resource-label"><q-icon name="favorite" color="negative" size="13px" /><span>PV</span></div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: 'PV' })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
+          <div class="resource-label"><q-icon name="favorite" color="negative" size="13px" /><span>{{ st('res.hp') }}</span></div>
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resLess', { res: st('res.hp') })" @click="adjustPv(-1)" :disable="sheet.pvCurrent <= 0" />
           <div class="resource-track"><div class="resource-fill hp-fill" :style="{ width: `${hpPercent}%` }" /></div>
           <div class="resource-nums">
             <span class="res-current">{{ sheet.pvCurrent }}</span><span class="res-sep">/</span>
             <span class="res-max" :class="{ 'cursor-pointer': canEdit }">{{ sheet.pvMax }}
               <q-popup-edit v-if="canEdit" :model-value="sheet.pvMax" @save="(v: unknown) => patchField('pvMax', Number(v))" v-slot="scope">
-                <q-input v-model.number="scope.value" type="number" min="1" max="999" dense autofocus outlined color="negative" label="PV max" @keyup.enter="scope.set">
+                <q-input v-model.number="scope.value" type="number" min="1" max="999" dense autofocus outlined color="negative" :label="st('res.hpMax')" @keyup.enter="scope.set">
                   <template #append><q-btn flat round dense icon="check" size="xs" color="negative" @click="scope.set" /></template>
                 </q-input>
               </q-popup-edit>
             </span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: 'PV' })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn hp-adj" :aria-label="tr('game.characterSheet.resMore', { res: st('res.hp') })" @click="adjustPv(+1)" :disable="sheet.pvCurrent >= sheet.pvMax" />
         </div>
         <div v-if="sheet.talent" class="resource-row">
           <div class="resource-label" :style="{ color: resourceStyle.main + 'b3' }">
             <q-icon :name="resourceStyle.icon" size="13px" :style="{ color: resourceStyle.main }" />
             <span>{{ resourceStyle.label }}</span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: 'Mana' })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="remove" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resLess', { res: resourceStyle.label })" @click="adjustMana(-1)" :disable="sheet.manaCurrent <= 0" />
           <div class="resource-track">
             <div class="resource-fill" :style="{ width: `${manaPercent}%`, background: `linear-gradient(90deg,${resourceStyle.dark},${resourceStyle.main})`, boxShadow: `0 0 8px ${resourceStyle.main}59` }" />
           </div>
@@ -51,21 +51,21 @@
             <span class="res-current">{{ sheet.manaCurrent }}</span><span class="res-sep">/</span>
             <span class="res-max">{{ sheet.manaMax }}</span>
           </div>
-          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: 'Mana' })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
+          <q-btn v-if="canEdit" flat round dense size="xs" icon="add" class="res-adj-btn" :style="{ color: resourceStyle.main }" :aria-label="tr('game.characterSheet.resMore', { res: resourceStyle.label })" @click="adjustMana(+1)" :disable="sheet.manaCurrent >= sheet.manaMax" />
         </div>
       </div>
     </template>
     <!-- ── Stats ── -->
-    <div class="section-label">Statistiques</div>
+    <div class="section-label">{{ st('section.stats') }}</div>
     <div v-if="canEdit" class="points-row q-mb-xs">
-      <span class="points-label">Points de création</span>
+      <span class="points-label">{{ st('points') }}</span>
       <div class="points-track">
         <div class="points-fill" :style="{ width: `${Math.min(100, (statPointsUsed / statPool) * 100)}%`, opacity: statPointsRemaining === 0 ? 1 : 0.7 }" />
       </div>
       <span class="points-counter" :class="{ 'points-done': statPointsRemaining === 0 }">
         {{ statPointsRemaining }}/{{ statPool }}
         <q-popup-edit :model-value="statPool" @save="(v: unknown) => patchField('statPool', Math.max(statPointsUsed, Number(v)))" v-slot="scope">
-          <q-input v-model.number="scope.value" type="number" min="1" max="12" dense autofocus outlined dark color="primary" label="Pool de stats (MJ)" @keyup.enter="scope.set">
+          <q-input v-model.number="scope.value" type="number" min="1" max="12" dense autofocus outlined dark color="primary" :label="st('pool')" @keyup.enter="scope.set">
             <template #append><q-btn flat round dense icon="check" size="xs" color="primary" @click="scope.set" /></template>
           </q-input>
         </q-popup-edit>
@@ -77,7 +77,7 @@
           <div class="stat-label">{{ stat.label }}</div>
           <div class="stat-value" :class="statValueClass(sheet[stat.key])">{{ formatStat(sheet[stat.key]) }}</div>
           <q-icon v-if="campaignId" name="mdi-dice-d20" size="xs" class="dice-hint" />
-          <q-tooltip v-if="campaignId">Lancer {{ rollCheck(sheet, stat.key) }}</q-tooltip>
+          <q-tooltip v-if="campaignId">{{ st('rollTip', { formula: rollCheck(sheet, stat.key) }) }}</q-tooltip>
           <div v-if="canEdit" class="stat-adj-row" @click.stop>
             <q-btn flat round dense size="xs" icon="remove" class="stat-adj-btn"
               :disable="sheet[stat.key] <= 0"
@@ -93,48 +93,48 @@
     </div>
 
     <!-- ── Équipement ── -->
-    <div class="section-label">Équipement</div>
+    <div class="section-label">{{ st('section.gear') }}</div>
     <div class="equip-grid q-mb-sm">
       <div class="defense-badge">
-        <q-icon name="shield" size="12px" /><span class="defense-val">{{ sheet.defense }}</span><span class="defense-sub">Déf</span>
+        <q-icon name="shield" size="12px" /><span class="defense-val">{{ sheet.defense }}</span><span class="defense-sub">{{ st('def') }}</span>
       </div>
       <div class="equip-right">
         <div>
-          <q-select v-if="canEdit" :model-value="sheet.weapon" :options="weaponOptions" label="Arme" dense outlined dark color="primary" emit-value map-options clearable class="sheet-input" @update:model-value="patchField('weapon', $event)" />
+          <q-select v-if="canEdit" :model-value="sheet.weapon" :options="weaponOptions" :label="st('weapon')" dense outlined dark color="primary" emit-value map-options clearable class="sheet-input" @update:model-value="patchField('weapon', $event)" />
           <div v-else class="equip-chip">
             <q-icon name="mdi-sword" size="12px" color="grey-6" />
-            <span class="equip-chip-name">{{ sheet.weapon ? WEAPONS[sheet.weapon].label : '—' }}</span>
+            <span class="equip-chip-name">{{ sheet.weapon ? st(`weapons.${sheet.weapon}`) : '—' }}</span>
             <span v-if="sheet.weapon" class="equip-chip-dice">{{ WEAPONS[sheet.weapon].dice }}</span>
           </div>
         </div>
         <div>
-          <q-select v-if="canEdit" :model-value="sheet.armor" :options="armorOptions" label="Armure" dense outlined dark color="primary" emit-value map-options clearable class="sheet-input" @update:model-value="patchField('armor', $event)" />
+          <q-select v-if="canEdit" :model-value="sheet.armor" :options="armorOptions" :label="st('armor')" dense outlined dark color="primary" emit-value map-options clearable class="sheet-input" @update:model-value="patchField('armor', $event)" />
           <div v-else class="equip-chip">
             <q-icon name="mdi-shield-half-full" size="12px" color="grey-6" />
-            <span class="equip-chip-name">{{ sheet.armor ? ARMORS[sheet.armor].label : '—' }}</span>
+            <span class="equip-chip-name">{{ sheet.armor ? st(`armors.${sheet.armor}`) : '—' }}</span>
           </div>
         </div>
       </div>
     </div>
 
     <!-- ── Classe (Talent) ── -->
-    <div class="section-label">Classe</div>
+    <div class="section-label">{{ st('section.talent') }}</div>
     <div class="row q-col-gutter-xs q-mb-sm">
-      <div v-for="t in TALENT_LIST" :key="t.key" class="col-6">
+      <div v-for="tk in TALENT_KEYS" :key="tk" class="col-6">
         <div
           class="talent-option"
           :class="{
-            'talent-selected-mage': sheet.talent === t.key && t.key === 'mage_ne',
-            'talent-selected-fighter': sheet.talent === t.key && t.key !== 'mage_ne',
-            'talent-unselected': sheet.talent !== t.key,
-            'cursor-pointer': canEdit && sheet.talent !== t.key,
+            'talent-selected-mage': sheet.talent === tk && tk === 'mage_ne',
+            'talent-selected-fighter': sheet.talent === tk && tk !== 'mage_ne',
+            'talent-unselected': sheet.talent !== tk,
+            'cursor-pointer': canEdit && sheet.talent !== tk,
           }"
-          @click="setTalent(t.key)"
+          @click="setTalent(tk)"
         >
-          <div class="talent-opt-name">{{ t.label }}</div>
-          <div class="talent-opt-desc">{{ t.description }}</div>
-          <div class="talent-type-tag" :class="t.key === 'mage_ne' ? 'tag-mage' : 'tag-fighter'">
-            {{ t.key === 'mage_ne' ? '✦ Mage' : '⚔ Combat' }}
+          <div class="talent-opt-name">{{ st(`talents.${tk}.label`) }}</div>
+          <div class="talent-opt-desc">{{ st(`talents.${tk}.desc`) }}</div>
+          <div class="talent-type-tag" :class="tk === 'mage_ne' ? 'tag-mage' : 'tag-fighter'">
+            {{ tk === 'mage_ne' ? st('tagMage') : st('tagFighter') }}
           </div>
         </div>
       </div>
@@ -142,7 +142,7 @@
 
     <!-- ── Techniques (non-mage) ── -->
     <template v-if="!isMage">
-      <div class="section-label">Techniques · {{ sheet.techniques.filter(Boolean).length }}/3</div>
+      <div class="section-label">{{ st('section.techniques', { n: sheet.techniques.filter(Boolean).length }) }}</div>
       <div class="q-mb-sm">
         <div v-for="slot in [0, 1, 2]" :key="slot" class="q-mb-xs">
           <!-- Filled slot -->
@@ -150,18 +150,18 @@
             <div class="ability-slot filled-tech">
               <div class="slot-header">
                 <q-icon :name="TECHNIQUES[sheet.techniques[slot]!].icon" size="13px" class="icon-tech" />
-                <span class="slot-name">{{ TECHNIQUES[sheet.techniques[slot]!].label }}</span>
+                <span class="slot-name">{{ st(`techniques.${sheet.techniques[slot]}.label`) }}</span>
                 <span class="tech-cost-row">
                   <span v-for="i in TECHNIQUES[sheet.techniques[slot]!].cost" :key="i" class="tech-cost-pip" />
                 </span>
-                <q-btn v-if="canEdit" flat round dense size="xs" icon="cached" class="reset-btn" @click="resetTechSlot(slot)" />
+                <q-btn v-if="canEdit" flat round dense size="xs" icon="cached" class="reset-btn" :aria-label="st('changeTechnique')" @click="resetTechSlot(slot)" />
               </div>
-              <div class="slot-desc">{{ TECHNIQUES[sheet.techniques[slot]!].description }}</div>
+              <div class="slot-desc">{{ st(`techniques.${sheet.techniques[slot]}.desc`) }}</div>
               <q-btn
                 v-if="campaignId"
                 unelevated dense no-caps size="xs"
                 class="use-btn full-width q-mt-xs"
-                :label="`Utiliser · ${TECHNIQUES[sheet.techniques[slot]!].cost}⚡`"
+                :label="st('use', { cost: TECHNIQUES[sheet.techniques[slot]!].cost })"
                 :disable="sheet.manaCurrent < TECHNIQUES[sheet.techniques[slot]!].cost || usingTechnique === sheet.techniques[slot]"
                 :loading="usingTechnique === sheet.techniques[slot]"
                 @click="useTechnique(sheet.techniques[slot]!)"
@@ -173,7 +173,7 @@
           <template v-else>
             <div v-if="canEdit" class="ability-slot empty-slot" @click="toggleTechPicker(slot)">
               <q-icon name="add_circle_outline" size="14px" class="text-grey-7" />
-              <span class="text-caption text-grey-7">Choisir une technique</span>
+              <span class="text-caption text-grey-7">{{ st('chooseTechnique') }}</span>
               <q-icon :name="pickerTechSlot === slot ? 'expand_less' : 'expand_more'" size="14px" class="text-grey-8 q-ml-auto" />
             </div>
           </template>
@@ -182,11 +182,11 @@
           <div v-if="canEdit && pickerTechSlot === slot" class="picker-panel q-mt-xs">
             <div v-for="tech in availableForTechSlot(slot)" :key="tech.key" class="picker-option" @click="pickTechnique(slot, tech.key)">
               <q-icon :name="tech.icon" size="12px" class="icon-tech" />
-              <span class="picker-name">{{ tech.label }}</span>
-              <span class="picker-desc">{{ tech.description }}</span>
+              <span class="picker-name">{{ st(`techniques.${tech.key}.label`) }}</span>
+              <span class="picker-desc">{{ st(`techniques.${tech.key}.desc`) }}</span>
               <span class="picker-cost">{{ tech.cost }}⚡</span>
             </div>
-            <div v-if="availableForTechSlot(slot).length === 0" class="text-caption text-grey-7 q-pa-xs">Toutes les techniques sont prises</div>
+            <div v-if="availableForTechSlot(slot).length === 0" class="text-caption text-grey-7 q-pa-xs">{{ st('allTechniquesTaken') }}</div>
           </div>
         </div>
       </div>
@@ -194,7 +194,7 @@
 
     <!-- ── Magie (mage) ── -->
     <template v-if="isMage">
-      <div class="section-label">Magie</div>
+      <div class="section-label">{{ st('section.magic') }}</div>
       <div class="q-mb-sm">
         <div v-for="tier in TIERS" :key="tier" class="q-mb-xs">
           <!-- Filled slot -->
@@ -202,18 +202,18 @@
             <div class="ability-slot" :class="`filled-spell tier-${tier}`">
               <div class="slot-header">
                 <q-icon :name="SPELL_ICONS[chosenSpellForTier(tier)!]" size="13px" class="icon-spell" />
-                <span class="slot-name">{{ SPELLS[chosenSpellForTier(tier)!].label }}</span>
+                <span class="slot-name">{{ st(`spells.${chosenSpellForTier(tier)}.label`) }}</span>
                 <span class="mana-cost-row">
                   <span v-for="i in SPELLS[chosenSpellForTier(tier)!].cost" :key="i" class="mana-orb" />
                 </span>
-                <q-btn v-if="canEdit" flat round dense size="xs" icon="cached" class="reset-btn" @click="resetSpellTier(tier)" />
+                <q-btn v-if="canEdit" flat round dense size="xs" icon="cached" class="reset-btn" :aria-label="st('changeSpell')" @click="resetSpellTier(tier)" />
               </div>
-              <div class="slot-desc">{{ SPELLS[chosenSpellForTier(tier)!].effect }}</div>
+              <div class="slot-desc">{{ st(`spells.${chosenSpellForTier(tier)}.effect`) }}</div>
               <q-btn
                 v-if="campaignId"
                 unelevated dense no-caps size="xs"
                 class="cast-btn full-width q-mt-xs"
-                :label="`Lancer · ${SPELLS[chosenSpellForTier(tier)!].cost}✦`"
+                :label="st('cast', { cost: SPELLS[chosenSpellForTier(tier)!].cost })"
                 :disable="sheet.manaCurrent < SPELLS[chosenSpellForTier(tier)!].cost || casting === chosenSpellForTier(tier)"
                 :loading="casting === chosenSpellForTier(tier)"
                 @click="castSpell(chosenSpellForTier(tier)!)"
@@ -225,7 +225,7 @@
           <template v-else>
             <div v-if="canEdit" class="ability-slot empty-slot" @click="toggleSpellPicker(tier)">
               <q-icon name="auto_awesome" size="13px" class="text-grey-7" />
-              <span class="text-caption text-grey-7">{{ TIER_LABELS[tier] }}</span>
+              <span class="text-caption text-grey-7">{{ st(`tier.${tier}`) }}</span>
               <q-icon :name="pickerTier === tier ? 'expand_less' : 'expand_more'" size="14px" class="text-grey-8 q-ml-auto" />
             </div>
           </template>
@@ -234,8 +234,8 @@
           <div v-if="canEdit && pickerTier === tier" class="picker-panel q-mt-xs">
             <div v-for="spell in spellsByTier(tier)" :key="spell.key" class="picker-option" @click="selectSpell(spell.key)">
               <q-icon :name="SPELL_ICONS[spell.key]" size="12px" class="icon-spell" />
-              <span class="picker-name">{{ spell.label }}</span>
-              <span class="picker-desc">{{ spell.effect }}</span>
+              <span class="picker-name">{{ st(`spells.${spell.key}.label`) }}</span>
+              <span class="picker-desc">{{ st(`spells.${spell.key}.effect`) }}</span>
             </div>
           </div>
         </div>
@@ -244,17 +244,17 @@
 
     <!-- ── Combat / Actions ── -->
     <div v-if="campaignId">
-      <div class="section-label">{{ inCombat ? 'Combat' : 'Actions' }}</div>
+      <div class="section-label">{{ inCombat ? st('section.combat') : st('section.actions') }}</div>
       <div v-if="inCombat && target" class="target-info q-mb-xs">
         <q-icon name="mdi-target" color="negative" size="13px" />
-        <span class="text-caption text-grey-3">vs {{ target.name }}</span>
-        <span class="target-def-chip">Déf. {{ target.defense ?? '?' }}</span>
-        <span v-if="target.currentHp !== undefined" class="text-caption text-grey-5">{{ target.currentHp }}/{{ target.maxHp ?? '?' }} PV</span>
+        <span class="text-caption text-grey-3">{{ st('vs', { name: target.name }) }}</span>
+        <span class="target-def-chip">{{ st('targetDef', { def: target.defense ?? '?' }) }}</span>
+        <span v-if="target.currentHp !== undefined" class="text-caption text-grey-5">{{ st('targetHp', { hp: target.currentHp, max: target.maxHp ?? '?' }) }}</span>
       </div>
       <div class="row q-col-gutter-xs">
-        <div v-for="cfg in attackConfigs" :key="cfg.label" :class="`col-${cfg.col}`">
+        <div v-for="cfg in attackConfigs" :key="cfg.labelKey" :class="`col-${cfg.col}`">
           <q-btn unelevated dense no-caps size="sm" :class="`full-width atk-btn ${cfg.cssClass}`"
-            :icon="cfg.icon" :label="cfg.label" :loading="resolving" @click="resolveAttack(cfg)" />
+            :icon="cfg.icon" :label="st(`attack.${cfg.labelKey}`)" :loading="resolving" @click="resolveAttack(cfg)" />
         </div>
       </div>
     </div>
@@ -267,6 +267,7 @@ import { ref, computed, watch } from 'vue'
 import { saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
 import notify from 'src/plugin/notify'
 import { t as tr } from 'src/plugin/i18n'
+import { useSystemI18n } from 'src/game-systems/core/useSystemI18n'
 import { apiErrorMessage } from 'src/plugin/apiError'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
@@ -278,8 +279,8 @@ import type { SheetSummary } from 'src/game-systems/sheetSummary'
 import { vfxBus } from 'src/game-systems/vfxBus'
 import { attackVFX, deathVFX, spellVFX, techniqueVFX } from './vfx'
 import {
-  parseSheet, WEAPONS, ARMORS, TALENTS, SPELLS, TECHNIQUES, STAT_LABELS,
-  type SimpleJdrSheet, type StatKey, type SpellKey, type TechniqueKey, type SpellTier,
+  parseSheet, WEAPONS, ARMORS, TALENT_KEYS, SPELLS, TECHNIQUES, STAT_KEYS,
+  type SimpleJdrSheet, type StatKey, type SpellKey, type TechniqueKey, type SpellTier, type TalentKey,
 } from './types'
 import { rollCheck } from './diceFormulas'
 
@@ -300,6 +301,7 @@ const emit = defineEmits<{
   (e: 'summary', summary: SheetSummary): void
 }>()
 
+const { st } = useSystemI18n('simple-jdr')
 const chatStore = ChatStore()
 const combatStore = CombatStore()
 const tokenStore = TokenStore()
@@ -331,40 +333,40 @@ watch(() => props.sheetData, (val) => { sheet.value = parseSheet(val) })
 // ── Computed ─────────────────────────────────────────────────────────
 const isMage = computed(() => sheet.value.talent === 'mage_ne')
 
-interface AttackConfig { label: string; atkStat: StatKey; dmgStat: StatKey; icon: string; cssClass: string; col: number }
+interface AttackConfig { labelKey: string; atkStat: StatKey; dmgStat: StatKey; icon: string; cssClass: string; col: number }
 
 const attackConfigs = computed((): AttackConfig[] => {
   const talent = sheet.value.talent
   const hasArc = sheet.value.weapon === 'arc'
   if (talent === 'tireur') {
     return hasArc
-      ? [{ label: 'Tir visé',   atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 12 }]
+      ? [{ labelKey: 'aimedShot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 12 }]
       : [
-          { label: 'Tir visé', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 8 },
-          { label: 'Mêlée',    atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-sword',     cssClass: 'atk-melee-sec', col: 4 },
+          { labelKey: 'aimedShot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 8 },
+          { labelKey: 'melee',    atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-sword',     cssClass: 'atk-melee-sec', col: 4 },
         ]
   }
   if (hasArc) {
-    return [{ label: 'Tir', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range', col: 12 }]
+    return [{ labelKey: 'shot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range', col: 12 }]
   }
   switch (talent) {
-    case 'berserker': return [{ label: 'Attaque féroce', atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-axe',                cssClass: 'atk-berserker',  col: 12 }]
-    case 'agile':     return [{ label: 'Attaque rapide', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-run-fast',            cssClass: 'atk-agile',      col: 12 }]
-    case 'mage_ne':   return [{ label: 'Frappe',         atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-hand-pointing-right', cssClass: 'atk-mage-melee', col: 12 }]
+    case 'berserker': return [{ labelKey: 'fierce', atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-axe',                cssClass: 'atk-berserker',  col: 12 }]
+    case 'agile':     return [{ labelKey: 'quick', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-run-fast',            cssClass: 'atk-agile',      col: 12 }]
+    case 'mage_ne':   return [{ labelKey: 'strike', atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-hand-pointing-right', cssClass: 'atk-mage-melee', col: 12 }]
     default: return [
-      { label: 'Mêlée',    atkStat: 'force',   dmgStat: 'force',   icon: 'close_fullscreen', cssClass: 'atk-melee',  col: 6 },
-      { label: 'Distance', atkStat: 'agilite', dmgStat: 'agilite', icon: 'arrow_outward',     cssClass: 'atk-range', col: 6 },
+      { labelKey: 'melee',    atkStat: 'force',   dmgStat: 'force',   icon: 'close_fullscreen', cssClass: 'atk-melee',  col: 6 },
+      { labelKey: 'ranged', atkStat: 'agilite', dmgStat: 'agilite', icon: 'arrow_outward',     cssClass: 'atk-range', col: 6 },
     ]
   }
 })
 
 const resourceStyle = computed(() => {
   switch (sheet.value.talent) {
-    case 'mage_ne':   return { icon: 'auto_awesome',  label: 'Mana',  dark: '#5b21b6', main: '#8b5cf6', text: '#c4b5fd' }
-    case 'berserker': return { icon: 'mdi-fire',       label: 'Furie', dark: '#b91c1c', main: '#ef4444', text: '#fca5a5' }
-    case 'tireur':    return { icon: 'mdi-crosshairs', label: 'Focus', dark: '#b45309', main: '#f59e0b', text: '#fde68a' }
-    case 'agile':     return { icon: 'mdi-run-fast',   label: 'Élan',  dark: '#0e7490', main: '#06b6d4', text: '#a5f3fc' }
-    default:          return { icon: 'bolt',            label: 'Énergie', dark: '#4b5563', main: '#6b7280', text: '#d1d5db' }
+    case 'mage_ne':   return { icon: 'auto_awesome',  label: st('res.mana'),  dark: '#5b21b6', main: '#8b5cf6', text: '#c4b5fd' }
+    case 'berserker': return { icon: 'mdi-fire',       label: st('res.fury'), dark: '#b91c1c', main: '#ef4444', text: '#fca5a5' }
+    case 'tireur':    return { icon: 'mdi-crosshairs', label: st('res.focus'), dark: '#b45309', main: '#f59e0b', text: '#fde68a' }
+    case 'agile':     return { icon: 'mdi-run-fast',   label: st('res.momentum'),  dark: '#0e7490', main: '#06b6d4', text: '#a5f3fc' }
+    default:          return { icon: 'bolt',            label: st('res.energy'), dark: '#4b5563', main: '#6b7280', text: '#d1d5db' }
   }
 })
 
@@ -385,19 +387,14 @@ const manaPercent = computed(() => sheet.value.manaMax > 0 ? Math.min(100, (shee
 const STAT_MAX_PER = 3
 const statPool = computed(() => sheet.value.statPool ?? 6)
 
-const STATS: { key: StatKey; label: string }[] = [
-  { key: 'force', label: 'Force' }, { key: 'agilite', label: 'Agilité' },
-  { key: 'esprit', label: 'Esprit' }, { key: 'social', label: 'Social' },
-]
+const STATS = computed(() => STAT_KEYS.map((key) => ({ key, label: st(`stats.${key}`) })))
 
 const statPointsUsed = computed(() =>
   sheet.value.force + sheet.value.agilite + sheet.value.esprit + sheet.value.social
 )
 const statPointsRemaining = computed(() => statPool.value - statPointsUsed.value)
 
-const TALENT_LIST = Object.entries(TALENTS).map(([key, val]) => ({ key: key as keyof typeof TALENTS, ...val }))
 const TIERS = [1, 2, 3] as const
-const TIER_LABELS: Record<SpellTier, string> = { 1: 'Sort mineur', 2: 'Sort moyen', 3: 'Sort majeur' }
 
 const SPELL_ICONS: Record<SpellKey, string> = {
   projectile_magique: 'mdi-lightning-bolt', givre: 'mdi-snowflake', eclair: 'mdi-weather-lightning',
@@ -414,18 +411,18 @@ function meetsReqs(reqs: Partial<Record<StatKey, number>> | undefined): boolean 
 }
 function reqLabel(reqs: Partial<Record<StatKey, number>> | undefined): string {
   if (!reqs) return ''
-  return ' [' + (Object.entries(reqs) as [StatKey, number][]).map(([s, n]) => `${STAT_LABELS[s]} ${n}+`).join(', ') + ']'
+  return ' [' + (Object.entries(reqs) as [StatKey, number][]).map(([s, n]) => st('requires', { stat: st(`stats.${s}`), n })).join(', ') + ']'
 }
 const weaponOptions = computed(() =>
   Object.entries(WEAPONS).map(([k, v]) => {
     const ok = meetsReqs(v.requires)
-    return { label: `${v.label} (${v.dice})${ok ? '' : reqLabel(v.requires)}`, value: k, disable: !ok }
+    return { label: `${st(`weapons.${k}`)} (${v.dice})${ok ? '' : reqLabel(v.requires)}`, value: k, disable: !ok }
   })
 )
 const armorOptions = computed(() =>
   Object.entries(ARMORS).map(([k, v]) => {
     const ok = meetsReqs(v.requires)
-    return { label: `${v.label} (+${v.defBonus} Déf)${ok ? '' : reqLabel(v.requires)}`, value: k, disable: !ok }
+    return { label: `${st('armorOption', { name: st(`armors.${k}`), def: v.defBonus })}${ok ? '' : reqLabel(v.requires)}`, value: k, disable: !ok }
   })
 )
 
@@ -457,7 +454,7 @@ async function adjustStat(key: StatKey, delta: number) {
 }
 
 // ── Talent (class) ────────────────────────────────────────────────────
-async function setTalent(key: keyof typeof TALENTS) {
+async function setTalent(key: TalentKey) {
   if (!props.canEdit || sheet.value.talent === key) return
   pickerTier.value = null
   pickerTechSlot.value = null
@@ -507,15 +504,15 @@ async function castSpell(key: SpellKey) {
     const fx = spellVFX(key, tgtPos?.x ?? srcPos?.x ?? 0, tgtPos?.y ?? srcPos?.y ?? 0, srcPos?.x, srcPos?.y)
     fx.forEach(f => vfxBus.emit(f))
     switch (key) {
-      case 'projectile_magique': await applyDmgSpell(`1d4${e !== 0 ? sign : ''}`, '⚡ Projectile magique'); break
-      case 'givre':              await applyDmgSpell('1d4', '❄️ Givre'); break
-      case 'eclair':             await applyDmgSpell('1d4', '🌩️ Éclair aveuglant'); break
-      case 'soin':               await applyHealSpell('1d8', '💚 Soin', false); break
-      case 'bouclier':           await chatStore.sendMessage('🛡 **Bouclier** — +3 défense jusqu\'au prochain tour', props.campaignId, props.authorId); break
-      case 'lien_mystique':      await chatStore.sendMessage('🔗 **Lien mystique** — cible immobilisée 1 tour', props.campaignId, props.authorId); break
-      case 'explosion':          await sendRoll(`1d10${e !== 0 ? sign : ''}`, '💥 Explosion (zone)'); break
-      case 'tempete':            await sendRoll('2d6', '🌪️ Tempête de feu (zone)'); break
-      case 'resurrection':       await applyHealSpell('1d8', '✨ Résurrection', true); break
+      case 'projectile_magique': await applyDmgSpell(`1d4${e !== 0 ? sign : ''}`, st('spells.projectile_magique.chat')); break
+      case 'givre':              await applyDmgSpell('1d4', st('spells.givre.chat')); break
+      case 'eclair':             await applyDmgSpell('1d4', st('spells.eclair.chat')); break
+      case 'soin':               await applyHealSpell('1d8', st('spells.soin.chat'), false); break
+      case 'bouclier':           await chatStore.sendMessage(st('spells.bouclier.chat'), props.campaignId, props.authorId); break
+      case 'lien_mystique':      await chatStore.sendMessage(st('spells.lien_mystique.chat'), props.campaignId, props.authorId); break
+      case 'explosion':          await sendRoll(`1d10${e !== 0 ? sign : ''}`, st('spells.explosion.chat')); break
+      case 'tempete':            await sendRoll('2d6', st('spells.tempete.chat')); break
+      case 'resurrection':       await applyHealSpell('1d8', st('spells.resurrection.chat'), true); break
     }
   } finally { casting.value = null }
 }
@@ -531,8 +528,8 @@ async function applyDmgSpell(formula: string, label: string) {
     if (combatStore.session) {
       await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
     }
-    let msg = `${label} vs *${t.name}* — ${detail} = **${dmg}** dégâts (${newHp}/${t.maxHp ?? '?'} PV)`
-    if (newHp === 0) msg += ' 💀 **Inconscient !**'
+    let msg = st('chat.dmgOnTarget', { label, name: t.name, detail, dmg, hp: newHp, max: t.maxHp ?? '?' })
+    if (newHp === 0) msg += ` ${st('chat.unconscious')}`
     await chatStore.sendMessage(msg, props.campaignId, props.authorId)
   } else {
     await sendRoll(formula, label)
@@ -545,7 +542,7 @@ async function applyHealSpell(formula: string, label: string, targetOnly: boolea
   const { total: heal, detail } = evalFormula(formula)
   const t = props.target?.characterId ? props.target : null
   if (!t && targetOnly) {
-    await chatStore.sendMessage(`${label} — aucune cible sélectionnée`, props.campaignId, props.authorId)
+    await chatStore.sendMessage(st('chat.noTarget', { label }), props.campaignId, props.authorId)
     return
   }
   if (t) {
@@ -554,11 +551,11 @@ async function applyHealSpell(formula: string, label: string, targetOnly: boolea
     if (combatStore.session) {
       await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
     }
-    await chatStore.sendMessage(`${label} → *${t.name}* — ${detail} = **+${heal}** PV (${newHp}/${t.maxHp ?? '?'} PV)`, props.campaignId, props.authorId)
+    await chatStore.sendMessage(st('chat.healTarget', { label, name: t.name, detail, heal, hp: newHp, max: t.maxHp ?? '?' }), props.campaignId, props.authorId)
   } else {
     const newHp = Math.min(sheet.value.pvMax, sheet.value.pvCurrent + heal)
     await patch({ pvCurrent: newHp })
-    await chatStore.sendMessage(`${label} — ${detail} = **+${heal}** PV (${newHp}/${sheet.value.pvMax} PV)`, props.campaignId, props.authorId)
+    await chatStore.sendMessage(st('chat.healSelf', { label, detail, heal, hp: newHp, max: sheet.value.pvMax }), props.campaignId, props.authorId)
   }
 }
 
@@ -573,20 +570,20 @@ async function useTechnique(key: TechniqueKey) {
     const techPos = charPos(props.characterId)
     if (techPos) techniqueVFX(key, techPos.x, techPos.y).forEach(f => vfxBus.emit(f))
     switch (key) {
-      case 'frappe_puissante': await sendRoll('1d4', 'Frappe puissante – dégâts bonus'); break
-      case 'parade':           await chatStore.sendMessage('🛡 **Parade** — annule les dégâts de la prochaine attaque reçue', props.campaignId, props.authorId); break
-      case 'cri_de_guerre':    await chatStore.sendMessage('⚔️ **Cri de guerre** — alliés proches +1 attaque ce tour', props.campaignId, props.authorId); break
-      case 'tir_precis':       await chatStore.sendMessage('🎯 **Tir précis** — ignore 3 pts de défense sur cette attaque', props.campaignId, props.authorId); break
-      case 'esquive':          await chatStore.sendMessage('💨 **Esquive** — +2 défense jusqu\'au prochain tour', props.campaignId, props.authorId); break
-      case 'riposte':          await chatStore.sendMessage('🗡 **Riposte** prête — si l\'ennemi rate, contre-attaque (1d6)', props.campaignId, props.authorId); break
+      case 'frappe_puissante': await sendRoll('1d4', st('techniques.frappe_puissante.chat')); break
+      case 'parade':
+      case 'cri_de_guerre':
+      case 'tir_precis':
+      case 'esquive':
+      case 'riposte':
+      case 'intimidation':     await chatStore.sendMessage(st(`techniques.${key}.chat`), props.campaignId, props.authorId); break
       case 'premiers_secours': {
         const { total: heal, detail } = evalFormula('1d4')
         const newHp = Math.min(sheet.value.pvMax, sheet.value.pvCurrent + heal)
         await patch({ pvCurrent: newHp })
-        await chatStore.sendMessage(`🩺 **Premiers secours** — ${detail} = **+${heal}** PV (${newHp}/${sheet.value.pvMax} PV)`, props.campaignId, props.authorId)
+        await chatStore.sendMessage(st('chat.healSelf', { label: st('techniques.premiers_secours.chat'), detail, heal, hp: newHp, max: sheet.value.pvMax }), props.campaignId, props.authorId)
         break
       }
-      case 'intimidation':     await chatStore.sendMessage('😤 **Intimidation** — ennemi ciblé −2 attaque ce tour', props.campaignId, props.authorId); break
     }
   } finally { usingTechnique.value = null }
 }
@@ -597,7 +594,7 @@ async function sendRoll(formula: string, label: string) {
   const prefix = isMJ.value ? '/sr' : '/r'
   await chatStore.sendMessage(`${prefix} ${formula} [${label}]`, props.campaignId, props.authorId)
 }
-async function rollStat(stat: StatKey) { await sendRoll(rollCheck(sheet.value, stat), STAT_LABELS[stat]) }
+async function rollStat(stat: StatKey) { await sendRoll(rollCheck(sheet.value, stat), st(`stats.${stat}`)) }
 
 // ── Combat resolution ─────────────────────────────────────────────────
 function d20() { return Math.floor(Math.random() * 20) + 1 }
@@ -628,10 +625,11 @@ async function resolveAttack(config: AttackConfig) {
   const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 10 ? 2 : 0
   const finalDmgFormula = rageBonus > 0 ? `${dmgFormula}+${rageBonus}` : dmgFormula
 
+  const label = st(`attack.${config.labelKey}`)
   const t = props.target
   if (!t) {
-    await sendRoll(atkFormula, config.label)
-    await sendRoll(finalDmgFormula, `${config.label} — Dégâts${rageBonus > 0 ? ' 🔥 Rage' : ''}`)
+    await sendRoll(atkFormula, label)
+    await sendRoll(finalDmgFormula, `${st('chat.damageRoll', { label })}${rageBonus > 0 ? ` ${st('chat.rage')}` : ''}`)
     return
   }
   resolving.value = true
@@ -640,11 +638,11 @@ async function resolveAttack(config: AttackConfig) {
     const isNat20 = die === 20, isNat1 = die === 1
     const defense = t.defense ?? 10
     const hit = isNat20 || (!isNat1 && total >= defense)
-    let msg = `**${config.label}** vs *${t.name}* (Déf. ${defense}) — ${die}${bonusStr} = **${total}**`
-    if (isNat20) msg += ' ⚡ **CRITIQUE !**'
-    else if (isNat1) msg += ' 💀 Échec critique'
-    else if (hit) msg += ' ✅ Touché'
-    else msg += ' ❌ Raté'
+    let msg = st('chat.attack', { label, name: t.name, def: defense, die, bonus: bonusStr, total })
+    if (isNat20) msg += ` ${st('chat.crit')}`
+    else if (isNat1) msg += ` ${st('chat.fumble')}`
+    else if (hit) msg += ` ${st('chat.hit')}`
+    else msg += ` ${st('chat.miss')}`
     const srcPos = charPos(props.characterId)
     const tgtPos = charPos(t.characterId)
     if (tgtPos) {
@@ -654,15 +652,15 @@ async function resolveAttack(config: AttackConfig) {
     if (hit && t.characterId) {
       const { total: rawDmg, detail: dmgDetail } = evalFormula(finalDmgFormula)
       const dmg = isNat20 ? rawDmg * 2 : rawDmg
-      msg += ` — Dégâts : ${dmgDetail}${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''} = **${dmg}**`
+      msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''}`, dmg })}`
       const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
-      msg += ` (${t.name} : ${newHp}/${t.maxHp ?? '?'} PV)`
+      msg += ` ${st('chat.targetHpAfter', { name: t.name, hp: newHp, max: t.maxHp ?? '?' })}`
       await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
       if (combatStore.session && props.campaignId) {
         await combatStore.updateParticipant(props.campaignId, combatStore.session.id, t.participantId, { currentHp: newHp })
       }
       if (newHp === 0) {
-        msg += ' 💀 **Inconscient !**'
+        msg += ` ${st('chat.unconscious')}`
         if (tgtPos) vfxBus.emit(deathVFX(tgtPos.x, tgtPos.y))
       }
     }

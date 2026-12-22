@@ -1,16 +1,6 @@
 export const WEAPON_TYPES = ['unarmed', 'light', 'standard', 'heavy', 'ranged', 'firearm_light', 'firearm_heavy'] as const
 export type WeaponType = typeof WEAPON_TYPES[number]
 
-export const WEAPON_LABELS: Record<WeaponType, string> = {
-  unarmed:       'Mains nues',
-  light:         'Arme légère',
-  standard:      'Arme standard',
-  heavy:         'Arme lourde',
-  ranged:        'Arc / Arbalète',
-  firearm_light: 'Arme à feu légère',
-  firearm_heavy: 'Arme à feu lourde',
-}
-
 export const WEAPON_DICE: Record<WeaponType, string> = {
   unarmed:       '1d6',
   light:         '1d8',
@@ -51,23 +41,7 @@ export interface VestigiaSheet {
 export const STAT_KEYS = ['force', 'agilite', 'intelligence', 'instinct', 'presence', 'vitalite'] as const
 export type StatKey = typeof STAT_KEYS[number]
 
-export const STAT_LABELS: Record<StatKey, string> = {
-  force:        'Force',
-  agilite:      'Agilité',
-  intelligence: 'Intelligence',
-  instinct:     'Instinct',
-  presence:     'Présence',
-  vitalite:     'Vitalité',
-}
-
-export const STAT_COVERS: Record<StatKey, string> = {
-  force:        'Frapper · Briser · Projeter · Soulever',
-  agilite:      'Esquiver · Acrobaties · Réagir · Discrétion',
-  intelligence: 'Analyse · Déduction · Magie · Stratégie',
-  instinct:     'Percevoir · Précision · Survivre · Pister',
-  presence:     'Intimider · Persuader · Inspirer',
-  vitalite:     'Endurer · Tenir debout · Récupérer',
-}
+// Names of stats and weapon types, and what each stat covers: see i18n.ts.
 
 export function defaultSheet(): VestigiaSheet {
   return {

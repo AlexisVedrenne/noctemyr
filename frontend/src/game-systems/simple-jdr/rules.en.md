@@ -138,7 +138,6 @@ If magic is turned on in the sheet, the character knows **one spell per tier**. 
 | 3 | Storm | 3 | 2d6 to every nearby enemy |
 | 3 | Resurrection | 3 | a target at 0 HP comes back with 1d8 HP |
 
-The sheet itself is in French for now (names in brackets above).
 
 ## 6. Advancement
 

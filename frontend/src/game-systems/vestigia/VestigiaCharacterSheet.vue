@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { SheetComponentProps, SheetComponentEmits } from '../core/ISheetComponentProps'
-import { parseSheet, STAT_KEYS, STAT_LABELS, STAT_COVERS, statPool, weaponDice,
-  WEAPON_TYPES, WEAPON_LABELS,
+import { parseSheet, STAT_KEYS, statPool, weaponDice,
+  WEAPON_TYPES,
   type VestigiaSheet, type StatKey, type VestigiaWeapon, type WeaponType } from './types'
 import { ChatStore } from 'src/stores/chat'
 import { CombatStore } from 'src/stores/combat'
@@ -11,10 +11,12 @@ import { readSheet, saveSheet } from '../core/sheetAccess'
 import notify from 'src/plugin/notify'
 import { t as tr } from 'src/plugin/i18n'
 import { apiErrorMessage } from 'src/plugin/apiError'
+import { useSystemI18n } from '../core/useSystemI18n'
 
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
 
+const { st } = useSystemI18n('vestigia')
 const chatStore = ChatStore()
 const combatStore = CombatStore()
 const campaignStore = CampaignStore()
@@ -107,7 +109,7 @@ function poolFor(val: number) { return 4 + val }
 async function rollStat(key: StatKey) {
   if (!props.campaignId) return
   const n = poolFor(sheet.value[key])
-  const baseLabel = STAT_LABELS[key]
+  const baseLabel = st(`stats.${key}`)
 
   let fullLabel = baseLabel
   if (combatStore.targetParticipantId && combatStore.session) {
@@ -121,8 +123,8 @@ async function rollStat(key: StatKey) {
         }
       }
       fullLabel = resistance > 0
-        ? `${baseLabel} vs ${target.name}·R:${resistance}`
-        : `${baseLabel} vs ${target.name}`
+        ? `${st('vs', { label: baseLabel, name: target.name })}·R:${resistance}`
+        : st('vs', { label: baseLabel, name: target.name })
     }
   }
 
@@ -158,8 +160,8 @@ async function rollWeapon(w: VestigiaWeapon) {
 
   const dice = weaponDice(w)
   const label = target
-    ? `Dégâts — ${w.name} → ${target.name}`
-    : `Dégâts — ${w.name}`
+    ? st('damageOn', { weapon: w.name, name: target.name })
+    : st('damage', { weapon: w.name })
 
   const msg = await chatStore.sendMessage(
     `${isMJ.value ? '/sr' : '/r'} ${dice} [${label}]`,
@@ -197,7 +199,7 @@ async function rollWeapon(w: VestigiaWeapon) {
   }
 }
 
-const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], value: t }))
+const weaponTypeOptions = computed(() => WEAPON_TYPES.map(wt => ({ label: st(`weaponTypes.${wt}`), value: wt })))
 </script>
 
 <template>
@@ -236,7 +238,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
           <div class="combat-resource-block">
             <div class="combat-res-top">
               <q-icon name="mdi-heart" color="red-4" size="16px" />
-              <span class="combat-res-name">PV</span>
+              <span class="combat-res-name">{{ st('hp') }}</span>
               <span class="combat-res-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
             </div>
             <q-linear-progress
@@ -252,7 +254,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
           <div class="combat-resource-block">
             <div class="combat-res-top">
               <q-icon name="mdi-lightning-bolt" color="amber-4" size="16px" />
-              <span class="combat-res-name">Endurance</span>
+              <span class="combat-res-name">{{ st('endurance') }}</span>
               <span class="combat-res-value">{{ sheet.enduranceCurrent }} / {{ sheet.enduranceMax }}</span>
             </div>
             <q-linear-progress
@@ -284,9 +286,9 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
             <span v-else class="combat-resist-val">{{ sheet.resistance }}</span>
           </div>
           <q-btn v-if="canEdit" flat dense no-caps size="xs" icon="mdi-lightning-bolt"
-            label="Court repos" color="amber-5" class="combat-rest-btn"
+            :label="st('shortRest')" color="amber-5" class="combat-rest-btn"
             @click="shortRest">
-            <q-tooltip>Récupère toute l'Endurance</q-tooltip>
+            <q-tooltip>{{ st('shortRestTip') }}</q-tooltip>
           </q-btn>
         </div>
 
@@ -298,7 +300,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
             :class="{ 'cursor-pointer': !!campaignId }"
             @click="campaignId ? rollStat(key) : undefined"
           >
-            <span class="combat-stat-name">{{ STAT_LABELS[key] }}</span>
+            <span class="combat-stat-name">{{ st(`stats.${key}`) }}</span>
             <div class="combat-stat-pips">
               <div v-for="n in 6" :key="n" class="stat-pip" :class="{ filled: n <= sheet[key] }" />
             </div>
@@ -311,7 +313,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
         <!-- Armes combat : roll uniquement -->
         <template v-if="sheet.weapons.length > 0">
-          <div class="section-title" style="margin-top: 12px;">Armes</div>
+          <div class="section-title" style="margin-top: 12px;">{{ st('weapons') }}</div>
           <div class="combat-stats">
             <div
               v-for="w in sheet.weapons" :key="w.id"
@@ -320,12 +322,12 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
               @click="campaignId && weaponDice(w) ? rollWeapon(w) : undefined"
             >
               <span class="combat-stat-name">{{ w.name }}</span>
-              <span class="combat-weapon-type">{{ WEAPON_LABELS[w.type] }}</span>
+              <span class="combat-weapon-type">{{ st(`weaponTypes.${w.type}`) }}</span>
               <span v-if="weaponDice(w)" class="combat-pool-btn">
                 {{ weaponDice(w) }}
                 <q-icon v-if="!!campaignId" name="mdi-sword" size="11px" />
               </span>
-              <span v-else class="combat-weapon-nodice">MJ décide</span>
+              <span v-else class="combat-weapon-nodice">{{ st('gmDecides') }}</span>
             </div>
           </div>
         </template>
@@ -340,7 +342,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
           <div class="resource-block">
             <div class="resource-header">
               <q-icon name="mdi-heart" color="red-4" />
-              <span class="resource-name">PV</span>
+              <span class="resource-name">{{ st('hp') }}</span>
               <span class="resource-value">{{ sheet.pvCurrent }} / {{ sheet.pvMax }}</span>
             </div>
             <q-linear-progress
@@ -356,7 +358,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
           <div class="resource-block">
             <div class="resource-header">
               <q-icon name="mdi-lightning-bolt" color="amber-4" />
-              <span class="resource-name">Endurance</span>
+              <span class="resource-name">{{ st('endurance') }}</span>
               <span class="resource-value">{{ sheet.enduranceCurrent }} / {{ sheet.enduranceMax }}</span>
             </div>
             <q-linear-progress
@@ -372,26 +374,26 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
         <!-- Repos -->
         <div v-if="canEdit" class="section rest-section">
-          <q-btn flat dense no-caps class="rest-btn" icon="mdi-lightning-bolt" label="Court repos"
+          <q-btn flat dense no-caps class="rest-btn" icon="mdi-lightning-bolt" :label="st('shortRest')"
             color="amber-4" @click="shortRest">
-            <q-tooltip>Récupère toute l'Endurance</q-tooltip>
+            <q-tooltip>{{ st('shortRestTip') }}</q-tooltip>
           </q-btn>
-          <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" label="Long repos"
+          <q-btn flat dense no-caps class="rest-btn" icon="mdi-weather-night" :label="st('longRest')"
             color="blue-3" @click="longRest">
-            <q-tooltip>Récupère tous les PV + toute l'Endurance</q-tooltip>
+            <q-tooltip>{{ st('longRestTip') }}</q-tooltip>
           </q-btn>
         </div>
 
         <!-- Attributs -->
         <div class="section">
           <div class="section-title">
-            Attributs
+            {{ st('attributes') }}
             <template v-if="canEdit && inProgressionMode">
               <q-badge color="purple-9" class="pool-badge">
-                <q-icon name="mdi-arrow-up-bold" size="10px" /> Progression libre
+                <q-icon name="mdi-arrow-up-bold" size="10px" /> {{ st('freeProgression') }}
               </q-badge>
               <div class="pool-edit-row">
-                <span class="pool-edit-label">Pool création</span>
+                <span class="pool-edit-label">{{ st('creationPool') }}</span>
                 <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
                   :disable="sheet.statPool <= 0" @click.stop="adjustPool(-1)" />
                 <span class="pool-edit-val">{{ sheet.statPool }}</span>
@@ -401,10 +403,10 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
             </template>
             <template v-else-if="canEdit">
               <q-badge :color="pool.used > pool.total ? 'negative' : 'grey-8'" class="pool-badge">
-                {{ pool.total - pool.used }} pts restants
+                {{ st('pointsLeft', { n: pool.total - pool.used }) }}
               </q-badge>
               <div class="pool-edit-row">
-                <span class="pool-edit-label">Pool</span>
+                <span class="pool-edit-label">{{ st('pool') }}</span>
                 <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
                   :disable="sheet.statPool <= pool.used" @click.stop="adjustPool(-1)" />
                 <span class="pool-edit-val">{{ sheet.statPool }}</span>
@@ -414,7 +416,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
             </template>
             <q-badge v-else
               :color="pool.used > pool.total ? 'negative' : pool.used === pool.total ? 'green-9' : 'grey-8'"
-              class="pool-badge">{{ pool.total - pool.used }} pts restants</q-badge>
+              class="pool-badge">{{ st('pointsLeft', { n: pool.total - pool.used }) }}</q-badge>
           </div>
           <div class="stats-grid">
             <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
@@ -422,11 +424,11 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
               @click="campaignId ? rollStat(key) : undefined">
               <div class="stat-info">
                 <div class="stat-name-row">
-                  <span class="stat-name">{{ STAT_LABELS[key] }}</span>
+                  <span class="stat-name">{{ st(`stats.${key}`) }}</span>
                   <q-icon v-if="!!campaignId" name="mdi-dice-multiple" size="12px" class="roll-hint" />
-                  <q-tooltip v-if="!!campaignId">Lancer {{ poolFor(sheet[key]) }}d10</q-tooltip>
+                  <q-tooltip v-if="!!campaignId">{{ st('rollTip', { formula: `${poolFor(sheet[key])}d10` }) }}</q-tooltip>
                 </div>
-                <span class="stat-cover">{{ STAT_COVERS[key] }}</span>
+                <span class="stat-cover">{{ st(`covers.${key}`) }}</span>
               </div>
               <div class="stat-right">
                 <span class="pool-hint">{{ poolFor(sheet[key]) }}d10</span>
@@ -454,25 +456,25 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
         <!-- Affinité -->
         <div class="section affinity-section">
-          <div class="section-title">Affinité</div>
+          <div class="section-title">{{ st('affinity') }}</div>
           <q-input v-if="canEdit" v-model="affinityDraft" dense outlined dark
-            placeholder="Ex : Feu, Ombres, Télépathie…" class="affinity-input"
+            :placeholder="st('affinityPlaceholder')" :aria-label="st('affinity')" class="affinity-input"
             @blur="commitAffinity" @keyup.enter="commitAffinity" />
           <template v-else>
             <div v-if="sheet.affinity" class="affinity-chip">
               <q-icon name="mdi-star-four-points" color="purple-4" size="16px" />
               {{ sheet.affinity }}
             </div>
-            <div v-else class="affinity-empty">Aucune affinité (personnage non-surnaturel)</div>
+            <div v-else class="affinity-empty">{{ st('noAffinity') }}</div>
           </template>
         </div>
 
         <!-- Résistance -->
         <div v-if="canEdit || sheet.resistance > 0" class="section resist-section">
-          <div class="section-title">Résistance</div>
+          <div class="section-title">{{ st('resistance') }}</div>
           <div class="resist-row">
             <q-icon name="mdi-shield-half-full" color="blue-3" size="18px" />
-            <span class="resist-desc">Armure / pouvoir</span>
+            <span class="resist-desc">{{ st('resistanceSource') }}</span>
             <template v-if="canEdit">
               <q-btn flat round dense icon="mdi-minus" size="xs" color="grey-5"
                 :disable="sheet.resistance <= 0" @click="adjustResistance(-1)" />
@@ -486,7 +488,7 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
 
         <!-- Armes -->
         <div class="section">
-          <div class="section-title">Armes</div>
+          <div class="section-title">{{ st('weapons') }}</div>
 
           <!-- Liste -->
           <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
@@ -498,18 +500,19 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
               {{ weaponDice(w) }}
               <q-icon v-if="!!campaignId" name="mdi-dice-d6" size="11px" />
             </span>
-            <q-tooltip v-if="!!campaignId">Lancer dégâts ({{ weaponDice(w) }})</q-tooltip>
+            <q-tooltip v-if="!!campaignId">{{ st('rollDamageTip', { formula: weaponDice(w) }) }}</q-tooltip>
             <q-btn v-if="canEdit"
               flat round dense icon="mdi-close" size="xs" color="grey-6"
+              :aria-label="st('removeWeapon', { name: w.name })"
               @click.stop="removeWeapon(w.id)" />
           </div>
-          <div v-if="sheet.weapons.length === 0 && !canEdit" class="weapon-empty">Aucune arme</div>
+          <div v-if="sheet.weapons.length === 0 && !canEdit" class="weapon-empty">{{ st('noWeapon') }}</div>
 
           <!-- Formulaire ajout -->
           <div v-if="canEdit" class="weapon-add-form">
             <q-input
               v-model="weaponDraft.name"
-              dense outlined dark placeholder="Nom de l'arme"
+              dense outlined dark :placeholder="st('weaponName')" :aria-label="st('weaponName')"
               class="weapon-name-input"
               @keyup.enter="addWeapon"
             />
@@ -517,10 +520,11 @@ const weaponTypeOptions = WEAPON_TYPES.map(t => ({ label: WEAPON_LABELS[t], valu
               v-model="weaponDraft.type"
               :options="weaponTypeOptions"
               emit-value map-options
-              dense outlined dark
+              dense outlined dark :aria-label="st('weaponType')"
               class="weapon-type-select"
             />
             <q-btn flat round dense icon="mdi-plus" color="green-4"
+              :aria-label="st('addWeapon')"
               :disable="!weaponDraft.name.trim()"
               @click="addWeapon" />
           </div>

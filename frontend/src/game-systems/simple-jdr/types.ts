@@ -31,73 +31,57 @@ export interface SimpleJdrSheet {
   statPool: number
 }
 
-export const WEAPONS: Record<WeaponKey, { label: string; dice: string; requires?: Partial<Record<StatKey, number>> }> = {
-  dague:        { label: 'Dague',        dice: '1d4' },
-  epee:         { label: 'Épée',         dice: '1d6', requires: { force: 1 } },
-  hache_lourde: { label: 'Hache lourde', dice: '1d8', requires: { force: 3 } },
-  arc:          { label: 'Arc',          dice: '1d6', requires: { agilite: 1 } },
+// Names, descriptions and effects are texts: see i18n.ts (weapons.<key>, spells.<key>.label...).
+export const WEAPONS: Record<WeaponKey, { dice: string; requires?: Partial<Record<StatKey, number>> }> = {
+  dague:        { dice: '1d4' },
+  epee:         { dice: '1d6', requires: { force: 1 } },
+  hache_lourde: { dice: '1d8', requires: { force: 3 } },
+  arc:          { dice: '1d6', requires: { agilite: 1 } },
 }
 
-export const ARMORS: Record<ArmorKey, { label: string; defBonus: number; agiPenalty: number; requires?: Partial<Record<StatKey, number>> }> = {
-  legere:  { label: 'Légère',  defBonus: 1, agiPenalty: 0,  requires: { force: 1 } },
-  moyenne: { label: 'Moyenne', defBonus: 2, agiPenalty: -1, requires: { force: 2 } },
-  lourde:  { label: 'Lourde',  defBonus: 3, agiPenalty: -2, requires: { force: 3 } },
+export const ARMORS: Record<ArmorKey, { defBonus: number; agiPenalty: number; requires?: Partial<Record<StatKey, number>> }> = {
+  legere:  { defBonus: 1, agiPenalty: 0,  requires: { force: 1 } },
+  moyenne: { defBonus: 2, agiPenalty: -1, requires: { force: 2 } },
+  lourde:  { defBonus: 3, agiPenalty: -2, requires: { force: 3 } },
 }
 
-export const TALENTS: Record<TalentKey, { label: string; description: string }> = {
-  berserker: { label: 'Berserker', description: '+2 dégâts sous 10 PV' },
-  tireur:    { label: 'Tireur',    description: '+2 attaque à distance' },
-  mage_ne:   { label: 'Mage né',  description: '10+esprit mana max' },
-  agile:     { label: 'Agile',    description: '+2 initiative' },
-
-}
+export const TALENT_KEYS: TalentKey[] = ['berserker', 'tireur', 'mage_ne', 'agile']
 
 export interface SpellDefinition {
-  label: string
   cost: number
-  effect: string
   tier: SpellTier
 }
 
 export const SPELLS: Record<SpellKey, SpellDefinition> = {
-  // Tier 1 — 1 mana
-  projectile_magique: { label: 'Projectile',    cost: 1, effect: '1d4+esprit dégâts',        tier: 1 },
-  givre:              { label: 'Givre',          cost: 1, effect: '1d4 dégâts, cible ralentie', tier: 1 },
-  eclair:             { label: 'Éclair',         cost: 1, effect: '1d4 dégâts, cible −2 atk',  tier: 1 },
-  // Tier 2 — 2 mana
-  soin:               { label: 'Soin',           cost: 2, effect: '1d8 PV récupérés',          tier: 2 },
-  bouclier:           { label: 'Bouclier',       cost: 2, effect: '+3 défense 1 tour',          tier: 2 },
-  lien_mystique:      { label: 'Lien mystique',  cost: 2, effect: 'Cible immobilisée 1 tour',   tier: 2 },
-  // Tier 3 — 3 mana
-  explosion:          { label: 'Explosion',      cost: 3, effect: '1d10+esprit, zone',          tier: 3 },
-  tempete:            { label: 'Tempête',        cost: 3, effect: '2d6 à tous ennemis proches', tier: 3 },
-  resurrection:       { label: 'Résurrection',   cost: 3, effect: 'Cible à 0 PV → 1d8 PV',    tier: 3 },
+  // Tier 1 = 1 mana, tier 2 = 2, tier 3 = 3
+  projectile_magique: { cost: 1, tier: 1 },
+  givre:              { cost: 1, tier: 1 },
+  eclair:             { cost: 1, tier: 1 },
+  soin:               { cost: 2, tier: 2 },
+  bouclier:           { cost: 2, tier: 2 },
+  lien_mystique:      { cost: 2, tier: 2 },
+  explosion:          { cost: 3, tier: 3 },
+  tempete:            { cost: 3, tier: 3 },
+  resurrection:       { cost: 3, tier: 3 },
 }
 
 export interface TechniqueDefinition {
-  label: string
-  description: string
   icon: string
   cost: number
 }
 
 export const TECHNIQUES: Record<TechniqueKey, TechniqueDefinition> = {
-  frappe_puissante: { label: 'Frappe puissante', description: '+1d4 dégâts bonus',            icon: 'mdi-axe',           cost: 1 },
-  cri_de_guerre:    { label: 'Cri de guerre',    description: 'Alliés +1 attaque ce tour',    icon: 'mdi-bullhorn',      cost: 1 },
-  premiers_secours: { label: 'Premiers secours', description: 'Soigne 1d4 PV (hors combat)',  icon: 'mdi-medical-bag',   cost: 1 },
-  intimidation:     { label: 'Intimidation',     description: 'Ennemi ciblé −2 attaque',      icon: 'mdi-account-alert', cost: 1 },
-  esquive:          { label: 'Esquive',          description: '+2 défense ce tour',            icon: 'mdi-run-fast',      cost: 2 },
-  riposte:          { label: 'Riposte',          description: 'Contre-attaque 1d6 si raté',   icon: 'mdi-sword-cross',   cost: 2 },
-  tir_precis:       { label: 'Tir précis',       description: 'Ignore 3 pts de défense',      icon: 'mdi-target-arrow',  cost: 2 },
-  parade:           { label: 'Parade',           description: 'Annule une attaque reçue',     icon: 'mdi-shield-sword',  cost: 3 },
+  frappe_puissante: { icon: 'mdi-axe',           cost: 1 },
+  cri_de_guerre:    { icon: 'mdi-bullhorn',      cost: 1 },
+  premiers_secours: { icon: 'mdi-medical-bag',   cost: 1 },
+  intimidation:     { icon: 'mdi-account-alert', cost: 1 },
+  esquive:          { icon: 'mdi-run-fast',      cost: 2 },
+  riposte:          { icon: 'mdi-sword-cross',   cost: 2 },
+  tir_precis:       { icon: 'mdi-target-arrow',  cost: 2 },
+  parade:           { icon: 'mdi-shield-sword',  cost: 3 },
 }
 
-export const STAT_LABELS: Record<StatKey, string> = {
-  force:   'Force',
-  agilite: 'Agilité',
-  esprit:  'Esprit',
-  social:  'Social',
-}
+export const STAT_KEYS: StatKey[] = ['force', 'agilite', 'esprit', 'social']
 
 export function defaultSheet(): SimpleJdrSheet {
   return {

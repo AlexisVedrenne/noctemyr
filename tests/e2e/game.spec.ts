@@ -758,3 +758,61 @@ test('generic system: the player\'s sheet follows the GM\'s settings live; a rol
   await gmSheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(gmSheet.locator('.g-medal-name', { hasText: 'Pistage' })).toBeVisible();
 });
+
+test('sheets in English: a player in English sees the Simple JDR and Les Cendres sheets in English, rolls in English; the GM stays in French', async ({ gm, player, data }) => {
+  const openSheet = async (tokenId: string, sheetLabel: RegExp) => {
+    await expect(async () => {
+      const p = await mapPoint(player, 125, 125);
+      await player.mouse.click(p.x, p.y);
+      expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(tokenId);
+    }).toPass({ timeout: 15_000 });
+    await player.locator('.sg-tokenbar').getByRole('button', { name: sheetLabel }).click();
+  };
+
+  // Simple JDR, in French first: names and data come from the system's own texts.
+  const c = await data.campaign();
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await openSheet(cast.ariaToken, /^Fiche$/);
+  const sheet = player.locator('.sheet-root').last();
+  await expect(sheet).toContainText('Statistiques');
+  await expect(sheet).toContainText('Agilité');
+
+  // The player switches to English (memorised on the device): sheet, talents and attack names follow.
+  await player.evaluate(() => localStorage.setItem('noctaris_locale', 'en'));
+  await player.reload();
+  await openGame(player, c.id, { tokens: 3 });
+  await openSheet(cast.ariaToken, /^Sheet$/);
+  const sheetEn = player.locator('.sheet-root').last();
+  await expect(sheetEn).toContainText('Attributes');
+  await expect(sheetEn).toContainText('Agility');
+  await expect(sheetEn).toContainText('Born mage');
+  await expect(sheetEn).toContainText('Creation points');
+
+  // A roll goes to the chat in the language of who rolls: the French GM reads "Strength".
+  await openPanel(gm, 'Chat');
+  await sheetEn.locator('.stat-card', { hasText: 'Strength' }).click();
+  await expect(gm.locator('.chat-msgs')).toContainText('Strength', { timeout: 15_000 });
+  await expect(gm.locator('.sg-sidebar [role="tab"][aria-label="Acteurs"]')).toHaveCount(1);
+
+  // Les Cendres in English: the terms of its English rules, a plural, a preset named in English.
+  const lc = await data.campaign({ gameSystemKey: 'les-cendres' });
+  await data.permissions(lc.id, true);
+  const lcCast = await data.cast(lc);
+  await openGame(player, lc.id, { tokens: 3 });
+  await openSheet(lcCast.ariaToken, /^Sheet$/);
+  const lcSheet = player.locator('.lc-sheet').last();
+  await expect(lcSheet.getByRole('tab', { name: 'Status' })).toBeVisible();
+  await expect(lcSheet).toContainText('Survival resources');
+  await lcSheet.getByRole('tab', { name: 'Combat' }).click();
+  await expect(lcSheet).toContainText('Wits');
+  await expect(lcSheet).toContainText('Mouth');
+  await lcSheet.getByRole('button', { name: 'Add a weapon' }).click();
+  await lcSheet.locator('.preset-chips .q-chip', { hasText: 'Pistol' }).click();
+  await expect(lcSheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Pistol');
+  await lcSheet.getByRole('tab', { name: 'Growth' }).click();
+  await expect(lcSheet).toContainText('Survival techniques');
+  await expect(lcSheet).toContainText('Scaly skin');
+});
