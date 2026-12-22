@@ -65,6 +65,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Systèmes de jeu v2, lots 1 à 5 (18-22 déc. 2026)** — fait : un dossier par système, fenêtre « Choisir le système », onglet Règles, système générique ; suite le 22 déc. : générique présélectionné à la création, fiche en médaillons + listes avec lignes ajoutées dans un groupe, éditeur plein écran avec aperçu, bonus par groupe (valeur, façon D&D, moitié, aucun), maximum des PV et jauges = base + caractéristique × facteur (+ ajustement par personnage), saisie possible dans une fiche ouverte depuis la configuration du personnage.
 - **Fiches traduites FR / EN, lot 5 bis (22 déc. 2026)** — fait : Simple JDR, Vestigia, Les Cendres et leurs données ; noms de départ du générique dans la langue du MJ.
 - **Système 5E (SRD 5.2.1), lot 7a (22 déc. 2026)** — fait : fiche assistée FR / EN, Avantage / Désavantage, PV temporaires et jets contre la mort.
+- **Fiche 5E refaite en parchemin (22 déc. 2026)** — fait (maquette `documents/maquettes/fiche-5e.html`).
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
@@ -97,6 +98,8 @@ Infra FR / EN faite, presque tous les composants passent par `t()` (`documents/g
 - [ ] Messages du serveur hors `MessageTranslator`
 
 ### Jeu
+
+- [ ] **Thèmes de fiche par système de jeu** (demande de l'utilisateur) : choisir l'apparence d'une fiche (qui choisit et où : à décider). Le thème « Nuit et or » de la fiche 5E est prêt dans la maquette `fiche-5e.html` (mêmes variables que le parchemin).
 
 - [ ] **Macros** — raccourcis pour actions répétées (lancer un jet, appliquer un effet)
 - [ ] Option : « Créer un toit depuis cette pièce » (détection des pièces fermées par les murs)
