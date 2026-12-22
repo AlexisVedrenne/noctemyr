@@ -20,6 +20,7 @@
     <div
       :class="isPanel ? 'sheet-panel' : 'sheet-card'"
       :style="isPanel ? {} : dragStyle"
+      :data-resizable-card="isPanel ? undefined : ''"
       role="dialog"
       :aria-labelledby="titleId"
     >
@@ -37,7 +38,21 @@
       />
       <SheetCombatStrip v-if="isPanel" :in-combat="!!inCombat" :is-my-turn="!!isMyTurn" :target="target ?? null" />
 
-      <SheetBody v-bind="bodyProps" :scroll-class="isPanel ? 'panel-scroll' : 'dialog-scroll'" @give-started="close" />
+      <SheetBody v-bind="bodyProps" :scroll-class="isPanel || sized ? 'panel-scroll' : 'dialog-scroll'" @give-started="close" />
+
+      <!-- Window: stretched by its sides and corners (size kept on the device, double click = back to its size) -->
+      <template v-if="!isPanel">
+        <span
+          v-for="edge in RESIZE_EDGES"
+          :key="edge"
+          class="sheet-resize"
+          :class="`sheet-resize--${edge}`"
+          :title="t('game.characterSheet.resizeHint')"
+          aria-hidden="true"
+          @pointerdown="startResize(edge, $event)"
+          @dblclick="resetSize"
+        />
+      </template>
     </div>
   </q-dialog>
 </template>
@@ -49,7 +64,7 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { CharacterLightDto, TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import { useCampaignPermissions } from 'src/composables/useCampaignPermissions';
-import { useDraggableCard } from 'src/composables/useDraggableCard';
+import { useDraggableCard, type ResizeEdge } from 'src/composables/useDraggableCard';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { TokenStore } from 'src/stores/token';
@@ -90,7 +105,8 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();
 const { t } = useI18n();
 const { canEditCharacters } = useCampaignPermissions();
-const { style: dragStyle, startDrag } = useDraggableCard('noctaris:sheet-dialog-pos');
+const { style: dragStyle, sized, startDrag, startResize, resetSize } = useDraggableCard('noctaris:sheet-dialog-pos');
+const RESIZE_EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
 
 const isPanel = computed(() => props.position === 'left');
 const tokenStore = TokenStore();
@@ -174,12 +190,43 @@ function close() {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
 .sheet-card {
+  position: relative;
   width: 540px;
   max-width: 96vw;
   max-height: 90vh;
   border: 1px solid #B38D00;
   border-radius: 8px;
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+}
+
+/* Sides and corners to stretch the window: thin invisible strips, the corners marked in gold on hover */
+.sheet-resize { position: absolute; z-index: 5; touch-action: none; }
+.sheet-resize--n, .sheet-resize--s { left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+.sheet-resize--e, .sheet-resize--w { top: 14px; bottom: 14px; width: 7px; cursor: ew-resize; }
+.sheet-resize--n { top: 0; }
+.sheet-resize--s { bottom: 0; }
+.sheet-resize--e { right: 0; }
+.sheet-resize--w { left: 0; }
+.sheet-resize--nw, .sheet-resize--ne, .sheet-resize--sw, .sheet-resize--se { width: 16px; height: 16px; }
+.sheet-resize--nw { top: 0; left: 0; cursor: nwse-resize; }
+.sheet-resize--se { bottom: 0; right: 0; cursor: nwse-resize; }
+.sheet-resize--ne { top: 0; right: 0; cursor: nesw-resize; }
+.sheet-resize--sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.sheet-resize--se::after {
+  content: ''; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px;
+  border-right: 2px solid rgba(253, 200, 0, 0.45); border-bottom: 2px solid rgba(253, 200, 0, 0.45); border-bottom-right-radius: 3px;
+}
+.sheet-resize--nw:hover::after, .sheet-resize--ne:hover::after, .sheet-resize--sw:hover::after, .sheet-resize--se:hover::after {
+  content: ''; position: absolute; inset: 3px; border-color: #FDC800; border-style: solid; border-width: 0;
+}
+.sheet-resize--nw:hover::after { border-top-width: 2px; border-left-width: 2px; }
+.sheet-resize--ne:hover::after { border-top-width: 2px; border-right-width: 2px; }
+.sheet-resize--sw:hover::after { border-bottom-width: 2px; border-left-width: 2px; }
+.sheet-resize--se:hover::after { border-bottom-width: 2px; border-right-width: 2px; width: auto; height: auto; right: 3px; bottom: 3px; }
+@media (pointer: coarse) {
+  .sheet-resize--nw, .sheet-resize--ne, .sheet-resize--sw, .sheet-resize--se { width: 28px; height: 28px; }
+  .sheet-resize--n, .sheet-resize--s { height: 12px; }
+  .sheet-resize--e, .sheet-resize--w { width: 12px; }
 }
 
 /* MODE PAGE (mobile, full screen) */

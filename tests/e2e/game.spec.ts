@@ -858,4 +858,23 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await expect(sheet.locator('.dnd-spell-dc')).toContainText('13');
   await expect(sheet.locator('.dnd-slot-row').nth(0).locator('button')).toHaveCount(4);
   await expect(sheet.locator('.dnd-slot-row').nth(1).locator('button')).toHaveCount(2);
+
+  // The window stretches by its corner (the sheet lays itself out wider), the size is kept, double click = back.
+  const card = player.locator('.sheet-card').last();
+  const before = (await card.boundingBox())!;
+  const corner = card.locator('.sheet-resize--se');
+  const c0 = (await corner.boundingBox())!;
+  await player.mouse.move(c0.x + 8, c0.y + 8);
+  await player.mouse.down();
+  await player.mouse.move(c0.x + 308, c0.y + 108, { steps: 6 });
+  await player.mouse.up();
+  const after = (await card.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width + 250);
+  expect(Math.abs(after.x - before.x)).toBeLessThan(4);
+  const saved = await player.evaluate(() => JSON.parse(localStorage.getItem('noctaris:sheet-dialog-pos') ?? '{}') as { w?: number });
+  expect(saved.w).toBeGreaterThan(before.width + 250);
+  await sheet.getByRole('tab', { name: 'Caractéristiques' }).click();
+  await player.screenshot({ path: test.info().outputPath('wide-sheet.png') });
+  await corner.dblclick();
+  await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before.width));
 });

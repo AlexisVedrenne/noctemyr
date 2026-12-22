@@ -1547,6 +1547,7 @@ export default {
       resLess: '{res}: one less',
       resMore: '{res}: one more',
       saveFailed: 'The sheet was not saved: {reason}',
+      resizeHint: 'Drag to resize · double click: original size',
       addItem: 'Add an item',
       viewItem: 'View “{name}”',
       qtyLess: 'One “{name}” less',

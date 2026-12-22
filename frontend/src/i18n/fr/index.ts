@@ -1548,6 +1548,7 @@ export default {
       resLess: '{res} : un de moins',
       resMore: '{res} : un de plus',
       saveFailed: "La fiche n'a pas été enregistrée : {reason}",
+      resizeHint: 'Glisser pour changer la taille · double-clic : taille de départ',
       addItem: 'Ajouter un objet',
       viewItem: 'Voir « {name} »',
       qtyLess: 'Un « {name} » de moins',
