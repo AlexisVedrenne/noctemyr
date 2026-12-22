@@ -281,6 +281,55 @@ test('day / night: an hour set by the GM reaches the player, map and clock of th
   }).toPass({ timeout: 15_000 });
 });
 
+test('stairs: with day / night synced on the map, an hour change keeps every level\'s stairs; the player takes them and still sees them', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  const cast = await data.cast(c);
+  type Stage = { id: string; level: number; portals?: unknown[] } & Record<string, unknown>;
+  const maps = async () => gmApi.must<({ id: string; stages: Stage[] } & Record<string, unknown>)[]>('GET', `/map/${c.id}/all`);
+  const hall = (await maps())[0]!.stages.find((s) => s.id === c.stageId)!;
+  await gmApi.must('PUT', '/map/stage/save/config', { ...hall, dayNightEnabled: true, timeOfDay: 12 });
+  await gmApi.must('POST', `/map/stage/${c.mapId}`, { ...hall, id: '00000000-0000-0000-0000-000000000000', level: 1, name: 'Grenier' });
+  const attic = (await maps())[0]!.stages.find((s) => s.level === 1)!;
+  // Stairs both ways, next to Aria (cell 100,100); each one's return is the other.
+  type Portal = { id: string } & Record<string, unknown>;
+  const stairs = (from: string, to: string, returnPortalId: string | null = null) => ({
+    posX: 175, posY: 125, targetStageId: to, targetX: 100, targetY: 100, label: from === c.stageId ? 'Vers le grenier' : 'Vers le hall', icon: 'mdi-stairs', returnPortalId,
+  });
+  const up = await gmApi.must<Portal>('POST', `/map/stage/${c.stageId}/portals`, stairs(c.stageId, attic.id));
+  const down = await gmApi.must<Portal>('POST', `/map/stage/${attic.id}/portals`, stairs(attic.id, c.stageId, up.id));
+  await gmApi.must('PUT', `/map/stage/${c.stageId}/portals/${up.id}`, { ...up, returnPortalId: down.id });
+  const map = (await maps())[0]!;
+  await gmApi.must('PUT', '/map/save/config', { ...map, syncDayNight: true, syncFromStageId: c.stageId });
+
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  const portalsOf = (page: typeof gm, level: number) =>
+    pinia<number>(page, `s.map.maps.flatMap(m => m.stages).find(st => st.level === ${level})?.portals?.length ?? -1`);
+
+  // An hour change of the hall is copied to the attic: before, the copy came without its stairs.
+  await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 20 });
+  await expect.poll(() => pinia<number>(gm, 's.map.maps.flatMap(m => m.stages).find(st => st.level === 1)?.timeOfDay ?? -1')).toBe(20);
+  expect(await portalsOf(gm, 1)).toBe(1);
+
+  // The player takes the stairs with Aria, arrives in the attic and sees the way back.
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.getByRole('button', { name: /Vers le grenier/ }).click();
+  await expect(player.getByRole('button', { name: /Vers le hall/ })).toBeVisible({ timeout: 15_000 });
+
+  // Another hour change while they are there: the stairs stay (the realtime copy keeps them).
+  await expect(async () => {
+    await gmApi.must('PUT', `/map/stage/${c.stageId}/time`, { timeOfDay: 8 });
+    await expect(player.getByRole('button', { name: 'Heure et météo' })).toContainText('8h00', { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(player.getByRole('button', { name: /Vers le hall/ })).toBeVisible();
+  expect(await portalsOf(gm, 0)).toBe(1);
+  expect(await portalsOf(gm, 1)).toBe(1);
+});
+
 test('lights: the GM picks a new animation with its speed in the light dialog, saved for everyone', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   const L = `/map/stage/${c.stageId}/lights`;

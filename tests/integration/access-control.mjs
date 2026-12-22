@@ -493,11 +493,16 @@ await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { pl
   await must('POST', `/map/stage/${mapId}`, gm.token, { name: 'Up', width: 0, height: 0, level: 1 });
   const upper = (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.id === mapId).stages.find((s) => s.level === 1);
   const mapRow = (await must('GET', `/map/${camp.id}/all`, gm.token)).find((m) => m.id === mapId);
+  // Stairs on the level that will be copied: its broadcast copy must keep them (before, it came with none).
+  const stairs = await must('POST', `/map/stage/${stageId}/portals`, gm.token, { posX: 10, posY: 10, targetStageId: upper.id, targetX: 0, targetY: 0, label: 'Stairs', icon: 'mdi-stairs' });
   await must('PUT', '/map/save/config', gm.token, { id: mapId, name: mapRow.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, syncWeather: true, syncFromStageId: stageId });
   await must('PUT', `/map/stage/${upper.id}/weather`, gm.token, { weatherType: 'rain_light', weatherIntensity: 0.6, windAngle: null });
   await sleep(500);
   check('Level sync: player on the other level gets its new weather', received(cPl2, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').length >= 1);
   check('Level sync: GM gets it without being on that level', received(cGm, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').length >= 1);
+  check('Level sync: the copied level keeps its stairs in the broadcast',
+    received(cGm, 'StageUpdated', (a) => a[0] === stageId && a[1].weatherType === 'rain_light').every((e) => (e.args[1].portals ?? []).some((p) => p.id === stairs.id)));
+  await must('DELETE', `/map/stage/${stageId}/portals/${stairs.id}`, gm.token);
   await must('PUT', '/map/save/config', gm.token, { id: mapId, name: mapRow.name, description: '', gridSize: 50, showGrid: true, campaign: { id: camp.id }, syncWeather: false });
   await must('DELETE', `/map/stage/${upper.id}`, gm.token);
 }

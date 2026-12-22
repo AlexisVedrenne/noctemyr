@@ -41,10 +41,15 @@ namespace Noctaris.Repositories.MapRepo
             await _context.SaveChangesAsync();
         }
 
+        /// <summary>
+        /// A map with its levels and their portals: its levels are broadcast (map update, levels synced),
+        /// and a level without its portals reached the clients with an empty list that wiped their stairs.
+        /// </summary>
         public async Task<Map> FetchMapByIdAsync(Guid id)
         {
             return await _context.Maps
                 .Include(m => m.Stages)
+                    .ThenInclude(s => s.Portals)
                 .Include(m=>m.Campaign)
                 .SingleOrDefaultAsync(m => m.Id == id);
         }
