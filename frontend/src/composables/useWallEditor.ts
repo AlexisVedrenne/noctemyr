@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { Notify } from 'quasar';
+import { useQuasar } from 'quasar';
 import { WallStore } from 'src/stores/wall';
 import { t } from 'src/plugin/i18n';
 import type { WallDto, WallEditorMode } from 'src/interfaces/api/map/wallDto';
@@ -28,6 +28,8 @@ export function useWallEditor(
   getStageId: () => string | undefined,
   getGridSize?: () => number,
 ) {
+  // The installed Notify ($q): `Notify` imported in a .ts file may be another, never installed copy.
+  const $q = useQuasar();
   const wallStore = WallStore();
 
   const wallMode = ref<WallEditorMode | null>(null);
@@ -202,7 +204,7 @@ export function useWallEditor(
     selectedWallId.value = null;
     if (!(await wallStore.deleteWall(stageId, id)) || !wall) return true;
     // No confirmation (it would slow drawing down): an "Undo" puts the same wall back.
-    Notify.create({
+    $q.notify({
       type: 'info',
       message: t('game.wall.deleted'),
       timeout: 6000,

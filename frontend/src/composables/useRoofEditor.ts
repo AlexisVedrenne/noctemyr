@@ -1,5 +1,5 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-import { Notify } from 'quasar';
+import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { RoofStore } from 'src/stores/roof';
 import type { RoofPoint } from 'src/interfaces/api/map/roofDto';
@@ -58,6 +58,8 @@ function inside(p: RoofPoint, poly: RoofPoint[]): boolean {
  */
 export function useRoofEditor(opts: RoofEditorOptions) {
   const { t } = useI18n();
+  // The installed Notify ($q): `Notify` imported in a .ts file may be another, never installed copy.
+  const $q = useQuasar();
   const roofStore = RoofStore();
 
   const active = ref(false);
@@ -349,7 +351,7 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     const roof = roofs.value.find((r) => r.id === id);
     selectedId.value = null;
     if (!(await roofStore.deleteRoof(stageId, id)) || !roof) return true;
-    Notify.create({
+    $q.notify({
       type: 'info',
       message: t('game.roof.deleted'),
       timeout: 6000,
