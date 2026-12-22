@@ -283,6 +283,16 @@ Tout composant de fiche implémente ces props/emits. Le core n'a pas besoin d'en
 > })
 > ```
 
+### 2.5 bis Textes d'un système (FR / EN, lot 5 bis, 22 déc. 2026)
+
+Un système livre ses textes dans son dossier : **`game-systems/<clé>/i18n.ts`** = `export default { fr: {…}, en: {…} }` (même syntaxe que `src/i18n` : `{nom}`, pluriels `un | plusieurs`, pas d'autre `|` ni de `@`). L'enregistrement passe `messages` ; le registre les remet à vue-i18n sous **`systems.<clé>.*`** (`setMessagesSink`, branché par `boot/i18n.ts`, rejoue les systèmes déjà enregistrés). Modèle Foundry : un fichier de langue par système.
+
+- **Lecture** : `const { st } = useSystemI18n('<clé>')` puis `st('weapons.epee')`, `st('pointsLeft', { n })`, `st('count', { n }, n)` (pluriel). Hors gabarit, un `computed` pour les listes d'options (elles suivent la langue).
+- **Données** : la fiche enregistre des **clés** (`epee`, `soin`…), jamais un libellé ; les tables de `types.ts` ne gardent que les valeurs de jeu (dés, coûts, icônes, couleurs). Un nom saisi par le joueur (arme des Cendres / de Vestigia) reste du texte libre ; un préréglage s'écrit dans la langue de qui l'ajoute.
+- **Chat** : un jet porte son libellé dans la langue de celui qui lance (aucune clé stockée ; les suffixes lus par `utils/chatRoll.ts`, `·R:n` / `·S:n`, restent hors traduction).
+- **Termes anglais** : ceux du `rules.en.md` du système (la fiche et la doc disent la même chose).
+- **Réglages de départ** (système avec réglages, générique) : `IGameSystem.DefaultConfig(english)` nomme dans la langue du MJ (`MessageTranslator.WantsEnglish` à la création) ; mêmes ids dans les deux langues.
+
 ### 2.6 VFX : union ouverte
 
 Plutôt qu'une union fermée dans `vfxTypes.ts`, on utilise `string` avec une convention de nommage :
@@ -615,6 +625,8 @@ gameSystemRegistry.register({
     () => import('./[SystemName]CharacterSheet.vue')
   ),
   adapter: [systemName]Adapter,
+  // Textes FR / EN de la fiche (./i18n.ts), lus par useSystemI18n('[system-key]') — § 2.5 bis
+  messages,
 })
 ```
 

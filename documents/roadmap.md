@@ -56,13 +56,14 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Après l'audit (déc. 2026)** — fait : météo / jour-nuit communs aux niveaux, générateur de jeton, droits des médias, jetons coincés contre un mur, personnages partagés, types de personnage par compte, mur invisible = déplacements seulement.
 - **Tests et CI** — fait : 5 suites d'intégration, e2e Playwright (dont la partie en version courte), CI verte.
 - **« Le Seuil » hors partie (déc. 2026)** — fait : socle, son, ambiances, accueil, seuil d'entrée, toutes les pages, nettoyage.
-- **« Le Seuil » en partie, lots 0 à 13 (déc. 2026)** — fait (sauf 5 bis, ci-dessous).
+- **« Le Seuil » en partie, lots 0 à 13 (déc. 2026)** — fait.
 - **Compagnon mobile (17 déc. 2026)** — fait : joueur, MJ, finitions.
 - **Retours de la première session (16-18 déc. 2026)** — fait : gels du MJ, mauvais niveau à l'ouverture, distance de visibilité de la torche, latence de la voix, bouton torche, météo plus belle, jour / nuit, Boss, nuages, toits (et leurs coins).
 - **Lumières (17 déc. 2026)** — fait : animations refaites, vitesse / force, préréglages, couleurs collables, animation par lot.
 - **Notes des joueurs (17 déc. 2026)** — fait.
 - **Pings, curseurs en direct, voix et appuyer pour parler (18 déc. 2026)** — fait.
 - **Systèmes de jeu v2, lots 1 à 5 (18-22 déc. 2026)** — fait : un dossier par système, fenêtre « Choisir le système », onglet Règles, système générique ; suite le 22 déc. : générique présélectionné à la création, fiche en médaillons + listes avec lignes ajoutées dans un groupe, éditeur plein écran avec aperçu, bonus par groupe (valeur, façon D&D, moitié, aucun), maximum des PV et jauges = base + caractéristique × facteur (+ ajustement par personnage), saisie possible dans une fiche ouverte depuis la configuration du personnage.
+- **Fiches traduites FR / EN, lot 5 bis (22 déc. 2026)** — fait : Simple JDR, Vestigia, Les Cendres et leurs données ; noms de départ du générique dans la langue du MJ.
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
@@ -77,7 +78,6 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 
 Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documents/open-source.md`.
 
-- [ ] **5 bis. Traduction des fiches** (textes en dur des 3 fiches et des données des systèmes)
 - [ ] **7. D&D 5e (SRD 5.2, CC-BY 4.0)**, puis Docker pour tous, anciens tests e2e, inscription libre (lots 8 à 10)
 - [ ] **Lancement open source** (rien de publié : reste le nettoyage de l'historique au moment de publier) ; plus tard plateforme web, client lourd
 - [ ] Autres systèmes (Call of Cthulhu, …)
@@ -92,7 +92,7 @@ Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documen
 Infra FR / EN faite, presque tous les composants passent par `t()` (`documents/guide-i18n.md`). Restes :
 
 - [ ] Textes en dur dans `GamePage`, `CampaignSettingsDialog`, `LoreArticleEditor`, `MediaUploader`, `GameWeatherPanel`
-- [ ] Fiches des systèmes (lot 5 bis), `GameDayNightPanel`, `TokenRadialMenu`, `WallSoundDialog`, `WardrobePanel`, `JoinCampaignPage`, `GameMobilePage`
+- [ ] `GameDayNightPanel`, `TokenRadialMenu`, `WallSoundDialog`, `WardrobePanel`, `JoinCampaignPage`, `GameMobilePage`
 - [ ] Messages du serveur hors `MessageTranslator`
 
 ### Jeu

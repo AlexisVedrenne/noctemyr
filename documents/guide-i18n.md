@@ -205,6 +205,12 @@ Ne pas chercher à tout migrer en une fois. Un composant par session suffit.
 
 ---
 
+## Textes des systèmes de jeu (fiches)
+
+Les fiches ne sont pas dans `i18n/fr` / `i18n/en` : chaque système a son `game-systems/<clé>/i18n.ts` (fr + en), fusionné sous `systems.<clé>.*` à l'enregistrement, lu par `useSystemI18n(clé)` → `st('…')`. Détail : `game-systems-architecture.md` § 2.5 bis.
+
+---
+
 ## Vérifier les clés manquantes
 
 vue-i18n loggue dans la console les clés non trouvées :
