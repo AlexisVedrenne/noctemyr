@@ -45,6 +45,7 @@ namespace Noctaris.GameSystems
                 Group("attributes", "Caractéristiques", ("force", "Force"), ("agilite", "Agilité"), ("esprit", "Esprit"), ("presence", "Présence")),
                 Group("skills", "Compétences", ("athletisme", "Athlétisme"), ("discretion", "Discrétion"), ("perception", "Perception"), ("persuasion", "Persuasion")),
             },
+            ["hp"] = new JsonObject { ["base"] = 10, ["statId"] = null, ["factor"] = 1 },
             ["gauges"] = new JsonArray(),
             ["defense"] = new JsonObject { ["enabled"] = true, ["name"] = "Défense" },
             ["initiative"] = new JsonObject { ["dieSides"] = 20, ["statId"] = "agilite" },
@@ -95,6 +96,13 @@ namespace Noctaris.GameSystems
                 groups.Add(new JsonObject { ["id"] = UniqueId(go["id"], ids), ["name"] = Name(go["name"], 40), ["modifier"] = modifier, ["stats"] = stats });
             }
 
+            var statIds = groups.SelectMany(g => (g!["stats"] as JsonArray)!).Select(s => (string)s!["id"]!).ToHashSet();
+
+            // Maximum of the HP and of each gauge: a base, plus a stat times a factor (no stat = typed on each sheet).
+            var hpSrc = src["hp"] as JsonObject;
+            var hp = new JsonObject { ["base"] = Math.Clamp(Int(hpSrc?["base"]) ?? 10, 1, MaxValue) };
+            Formula(hp, hpSrc, statIds);
+
             var gauges = new JsonArray();
             var srcGauges = src["gauges"] as JsonArray ?? [];
             if (srcGauges.Count > MaxGauges) throw new AppException("Trop de jauges (4 au plus).", 400);
@@ -104,13 +112,15 @@ namespace Noctaris.GameSystems
                 var color = Str(go["color"]);
                 if (color is null || !ColorPattern.IsMatch(color))
                     throw new AppException("Chaque jauge doit avoir un nom (24 caractères au plus) et une couleur #rrggbb.", 400);
-                gauges.Add(new JsonObject
+                var gauge = new JsonObject
                 {
                     ["id"] = UniqueId(go["id"], ids),
                     ["name"] = Name(go["name"], 24, "Chaque jauge doit avoir un nom (24 caractères au plus) et une couleur #rrggbb."),
                     ["color"] = color.ToLowerInvariant(),
-                    ["max"] = Math.Clamp(Int(go["max"]) ?? 10, 1, MaxValue),
-                });
+                    ["max"] = Math.Clamp(Int(go["max"]) ?? 10, 0, MaxValue),
+                };
+                Formula(gauge, go, statIds);
+                gauges.Add(gauge);
             }
 
             var def = src["defense"] as JsonObject;
@@ -125,7 +135,6 @@ namespace Noctaris.GameSystems
             var iniDie = Int(ini?["dieSides"]) ?? 20;
             if (!InitiativeDice.Contains(iniDie)) throw new AppException("Dé non pris en charge.", 400);
             var iniStat = Str(ini?["statId"]);
-            var statIds = groups.SelectMany(g => (g!["stats"] as JsonArray)!).Select(s => (string)s!["id"]!).ToHashSet();
             var initiative = new JsonObject
             {
                 ["dieSides"] = iniDie,
@@ -138,10 +147,36 @@ namespace Noctaris.GameSystems
                 ["dieCount"] = dieCount,
                 ["dieSides"] = dieSides,
                 ["groups"] = groups,
+                ["hp"] = hp,
                 ["gauges"] = gauges,
                 ["defense"] = defense,
                 ["initiative"] = initiative,
             }.ToJsonString();
+        }
+
+        /// <summary>Copies a maximum's stat (a stat of the settings, else none) and factor (-100..100, 2 decimals).</summary>
+        private static void Formula(JsonObject target, JsonObject? src, HashSet<string> statIds)
+        {
+            var statId = Str(src?["statId"]);
+            var factor = Dbl(src?["factor"]) ?? 1;
+            if (!double.IsFinite(factor) || Math.Abs(factor) > 100) throw new AppException("Facteur invalide (entre -100 et 100).", 400);
+            target["statId"] = statId is not null && statIds.Contains(statId) ? statId : null;
+            target["factor"] = Math.Round(factor, 2);
+        }
+
+        /// <summary>
+        /// A maximum from the settings: base + the stat (the sheet's value, else its default) times the
+        /// factor, rounded down, + the character's own adjustment; null when it has no stat (typed on the sheet).
+        /// Front mirror: types.ts formulaMax.
+        /// </summary>
+        private static int? DerivedMax(JsonObject? formula, JsonObject sheet, JsonObject cfg, int adjust)
+        {
+            var statId = Str(formula?["statId"]);
+            if (statId is null) return null;
+            var stat = (cfg["groups"] as JsonArray ?? []).SelectMany(g => g?["stats"] as JsonArray ?? []).FirstOrDefault(s => Str(s?["id"]) == statId);
+            if (stat is null) return null;
+            var value = Int(sheet["values"]?[statId]) ?? Int(stat["default"]) ?? 0;
+            return (Int(formula!["base"]) ?? Int(formula["max"]) ?? 0) + (int)Math.Floor(value * (Dbl(formula["factor"]) ?? 1)) + adjust;
         }
 
         public int InitiativeDieFor(string? config)
@@ -180,7 +215,18 @@ namespace Noctaris.GameSystems
 
         // ── Sheet ────────────────────────────────────────────────────────────
 
-        public string ComputeSheet(string? currentSheetData, string patchJson)
+        public string ComputeSheet(string? currentSheetData, string patchJson) => ComputeSheet(currentSheetData, patchJson, null);
+
+        /// <summary>HP and gauges read with the settings: a maximum from a formula follows the stat at once.</summary>
+        public (int Current, int Max) GetHp(string? sheetData, string? config)
+        {
+            var cfg = ParseObject(config);
+            if (cfg is null || string.IsNullOrWhiteSpace(sheetData)) return ((IGameSystem)this).GetHp(sheetData);
+            var sheet = Normalize(ParseObject(sheetData) ?? new JsonObject(), cfg);
+            return (Int(sheet["pvCurrent"]) ?? 0, Int(sheet["pvMax"]) ?? 0);
+        }
+
+        public string ComputeSheet(string? currentSheetData, string patchJson, string? config)
         {
             var sheet = ParseObject(currentSheetData) ?? new JsonObject();
             JsonObject patch;
@@ -202,12 +248,12 @@ namespace Noctaris.GameSystems
                 }
                 else sheet[key] = value?.DeepClone();
             }
-            return Normalize(sheet).ToJsonString();
+            return Normalize(sheet, ParseObject(config)).ToJsonString();
         }
 
         public int GetDefense(string sheetData) => Int(ParseObject(sheetData)?["defense"]) ?? 10;
 
-        private static JsonObject Normalize(JsonObject src)
+        private static JsonObject Normalize(JsonObject src, JsonObject? cfg)
         {
             var values = new JsonObject();
             foreach (var (k, v) in src["values"] as JsonObject ?? [])
@@ -230,15 +276,30 @@ namespace Noctaris.GameSystems
                 });
             }
 
-            var pvMax = Math.Clamp(Int(src["pvMax"]) ?? 10, 1, MaxValue);
+            // A maximum from the settings' formula wins over the stored one (kept up to date for the combat).
+            var withValues = new JsonObject { ["values"] = values.DeepClone() };
+            var pvBonus = Math.Clamp(Int(src["pvBonus"]) ?? 0, MinValue, MaxValue);
+            var pvMax = Math.Clamp(
+                (cfg is null ? null : DerivedMax(cfg["hp"] as JsonObject, withValues, cfg, pvBonus)) ?? Int(src["pvMax"]) ?? 10, 1, MaxValue);
             var pvCurrent = Math.Clamp(Int(src["pvCurrent"]) ?? pvMax, 0, pvMax);
 
             var gauges = new JsonObject();
-            foreach (var (k, v) in src["gauges"] as JsonObject ?? [])
+            var srcGaugeValues = src["gauges"] as JsonObject ?? [];
+            foreach (var (k, v) in srcGaugeValues)
             {
                 if (!IdPattern.IsMatch(k) || v is not JsonObject g) continue;
-                var max = Math.Clamp(Int(g["max"]) ?? 10, 0, MaxValue);
-                gauges[k] = new JsonObject { ["current"] = Math.Clamp(Int(g["current"]) ?? max, 0, max), ["max"] = max };
+                var bonus = Math.Clamp(Int(g["bonus"]) ?? 0, MinValue, MaxValue);
+                var formula = (cfg?["gauges"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(x => Str(x["id"]) == k);
+                var max = Math.Clamp((cfg is null ? null : DerivedMax(formula, withValues, cfg, bonus)) ?? Int(g["max"]) ?? 10, 0, MaxValue);
+                gauges[k] = new JsonObject { ["current"] = Math.Clamp(Int(g["current"]) ?? max, 0, max), ["max"] = max, ["bonus"] = bonus };
+            }
+            // A gauge with a formula and no line on the sheet yet: full at its maximum.
+            foreach (var formula in (cfg?["gauges"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                var id = Str(formula["id"]);
+                if (id is null || gauges.ContainsKey(id) || DerivedMax(formula, withValues, cfg!, 0) is not int m) continue;
+                m = Math.Clamp(m, 0, MaxValue);
+                gauges[id] = new JsonObject { ["current"] = m, ["max"] = m, ["bonus"] = 0 };
             }
 
             var abilities = new JsonArray();
@@ -264,6 +325,7 @@ namespace Noctaris.GameSystems
                 ["extras"] = extras,
                 ["pvMax"] = pvMax,
                 ["pvCurrent"] = pvCurrent,
+                ["pvBonus"] = pvBonus,
                 ["gauges"] = gauges,
                 ["defense"] = Math.Clamp(Int(src["defense"]) ?? 10, MinValue, MaxValue),
                 ["abilities"] = abilities,
@@ -290,6 +352,7 @@ namespace Noctaris.GameSystems
 
         private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         private static bool? Bool(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
+        private static double? Dbl(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
         private static int? Int(JsonNode? n)
         {
             if (n is not JsonValue v) return null;

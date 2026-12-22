@@ -334,7 +334,7 @@ namespace Noctaris.Services.Combat
                 session.CurrentTurnIndex++;
 
             // HP mirror filled from the sheet: what clients that do not have the token loaded show.
-            var (currentHp, maxHp) = string.IsNullOrWhiteSpace(sheet) ? (0, 0) : gameSystem.GetHp(sheet);
+            var (currentHp, maxHp) = string.IsNullOrWhiteSpace(sheet) ? (0, 0) : gameSystem.GetHp(sheet, systemConfig);
             var name = await ParticipantNameAsync(token);
 
             await _repo.JoinAsync(session, new CombatParticipant
@@ -456,11 +456,11 @@ namespace Noctaris.Services.Combat
 
                 if (character != null && !string.IsNullOrWhiteSpace(sheet))
                 {
-                    var hp = gameSystem.GetHp(sheet);
+                    var hp = gameSystem.GetHp(sheet, campaign.GameSystemConfig);
                     before = hp.Current;
-                    var res = await _characterService.ApplySheetPatchAsync(character, token, campaignId, campaign.GameSystemKey,
+                    var res = await _characterService.ApplySheetPatchAsync(character, token, campaignId, campaign.GameSystemKey, campaign.GameSystemConfig,
                         gameSystem.GetHpPatch(Math.Clamp(hp.Current + delta, 0, hp.Max)), clientId);
-                    (p.CurrentHp, p.MaxHp) = gameSystem.GetHp(res.SheetData);
+                    (p.CurrentHp, p.MaxHp) = gameSystem.GetHp(res.SheetData, campaign.GameSystemConfig);
                 }
                 else
                 {

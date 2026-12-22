@@ -32,6 +32,15 @@ namespace Noctaris.GameSystems
             return (Read("pvCurrent"), Read("pvMax"));
         }
 
+        /// <summary>
+        /// Current / max HP read with the campaign's settings (a system whose maximum comes from a
+        /// formula of its settings); by default the sheet's numbers.
+        /// </summary>
+        (int Current, int Max) GetHp(string? sheetData, string? config) => GetHp(sheetData);
+
+        /// <summary>Patch applied with the campaign's settings (derived values); by default without them.</summary>
+        string ComputeSheet(string? currentSheetData, string patchJson, string? config) => ComputeSheet(currentSheetData, patchJson);
+
         /// <summary>Sheet of a character never saved: the system's defaults (what the sheet shows).</summary>
         string DefaultSheet() => ComputeSheet(null, "{}");
 

@@ -12,13 +12,17 @@ export type Modifier = 'value' | 'dnd' | 'half' | 'none'
 export const MODIFIERS: readonly Modifier[] = ['value', 'dnd', 'half', 'none']
 
 export interface GenericGroup { id: string; name: string; modifier: Modifier; stats: GenericStat[] }
-export interface GenericGauge { id: string; name: string; color: string; max: number }
+/** A maximum from the settings: base + the stat × factor (rounded down); no stat = typed on each sheet. */
+export interface MaxFormula { statId: string | null; factor: number }
+/** `max` = the base (or the starting maximum without a stat). */
+export interface GenericGauge extends MaxFormula { id: string; name: string; color: string; max: number }
 
 export interface GenericConfig {
   rollMode: RollMode
   dieCount: number
   dieSides: number
   groups: GenericGroup[]
+  hp: MaxFormula & { base: number }
   gauges: GenericGauge[]
   defense: { enabled: boolean; name: string }
   initiative: { dieSides: number; statId: string | null }
@@ -33,7 +37,9 @@ export interface GenericSheet {
   extras: GenericExtra[]
   pvMax: number
   pvCurrent: number
-  gauges: Record<string, { current: number; max: number }>
+  /** The character's own adjustment of a maximum from a formula (level, item…). */
+  pvBonus: number
+  gauges: Record<string, { current: number; max: number; bonus: number }>
   defense: number
   abilities: GenericAbility[]
 }
@@ -62,11 +68,15 @@ export function defaultConfig(): GenericConfig {
       { id: 'attributes', name: 'Caractéristiques', modifier: 'value', stats: [stat('force', 'Force'), stat('agilite', 'Agilité'), stat('esprit', 'Esprit'), stat('presence', 'Présence')] },
       { id: 'skills', name: 'Compétences', modifier: 'value', stats: [stat('athletisme', 'Athlétisme'), stat('discretion', 'Discrétion'), stat('perception', 'Perception'), stat('persuasion', 'Persuasion')] },
     ],
+    hp: { base: 10, statId: null, factor: 1 },
     gauges: [],
     defense: { enabled: true, name: 'Défense' },
     initiative: { dieSides: 20, statId: 'agilite' },
   }
 }
+
+const dec = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+const formula = (o: Record<string, unknown>): MaxFormula => ({ statId: typeof o.statId === 'string' ? o.statId : null, factor: dec(o.factor, 1) })
 
 export function parseConfig(json: string | null | undefined): GenericConfig {
   if (!json) return defaultConfig()
@@ -87,7 +97,8 @@ export function parseConfig(json: string | null | undefined): GenericConfig {
         stats: arr(go.stats).map((s) => { const so = obj(s); return { id: str(so.id), name: str(so.name), default: num(so.default, 0) } }),
       }
     }),
-    gauges: arr(raw.gauges).map((g) => { const go = obj(g); return { id: str(go.id), name: str(go.name), color: str(go.color, '#fdc800'), max: num(go.max, 10) } }),
+    hp: { base: num(obj(raw.hp).base, 10), ...formula(obj(raw.hp)) },
+    gauges: arr(raw.gauges).map((g) => { const go = obj(g); return { id: str(go.id), name: str(go.name), color: str(go.color, '#fdc800'), max: num(go.max, 10), ...formula(go) } }),
     defense: { enabled: def.enabled !== false, name: str(def.name, 'Défense') || 'Défense' },
     initiative: { dieSides: num(ini.dieSides, 20), statId: typeof ini.statId === 'string' ? ini.statId : null },
   }
@@ -102,7 +113,7 @@ export function parseSheet(json: string | null | undefined): GenericSheet {
   for (const [k, v] of Object.entries(obj(raw.gauges))) {
     const g = obj(v)
     const max = num(g.max, 10)
-    gauges[k] = { max, current: clamp(num(g.current, max), 0, max) }
+    gauges[k] = { max, current: clamp(num(g.current, max), 0, max), bonus: num(g.bonus, 0) }
   }
   const pvMax = Math.max(1, num(raw.pvMax, 10))
   return {
@@ -110,6 +121,7 @@ export function parseSheet(json: string | null | undefined): GenericSheet {
     extras: arr(raw.extras).map((e) => { const eo = obj(e); return { id: str(eo.id), name: str(eo.name), value: num(eo.value, 0), groupId: typeof eo.groupId === 'string' ? eo.groupId : null } }),
     pvMax,
     pvCurrent: clamp(num(raw.pvCurrent, pvMax), 0, pvMax),
+    pvBonus: num(raw.pvBonus, 0),
     gauges,
     defense: num(raw.defense, 10),
     abilities: arr(raw.abilities).map((a) => { const ao = obj(a); return { id: str(ao.id), name: str(ao.name), description: str(ao.description), roll: str(ao.roll) } }),
@@ -121,9 +133,41 @@ export function statValue(sheet: GenericSheet, stat: GenericStat): number {
   return sheet.values[stat.id] ?? stat.default
 }
 
-/** A gauge on a sheet: the sheet's, else full at the settings' maximum. */
-export function gaugeOf(sheet: GenericSheet, gauge: GenericGauge): { current: number; max: number } {
-  return sheet.gauges[gauge.id] ?? { current: gauge.max, max: gauge.max }
+/**
+ * A maximum from a formula (same as GenericGameSystem.DerivedMax): base + the stat (the sheet's
+ * value, else its default) × factor, rounded down, + the character's adjustment; null without a stat.
+ */
+export function formulaMax(config: GenericConfig, sheet: GenericSheet, base: number, f: MaxFormula, adjust: number): number | null {
+  if (!f.statId) return null
+  const stat = config.groups.flatMap((g) => g.stats).find((s) => s.id === f.statId)
+  if (!stat) return null
+  return base + Math.floor(statValue(sheet, stat) * f.factor) + adjust
+}
+
+/** "10 + Constitution × 2" (× 1 left out); null without a stat. */
+export function formulaText(config: GenericConfig, base: number, f: MaxFormula): string | null {
+  const stat = f.statId ? config.groups.flatMap((g) => g.stats).find((s) => s.id === f.statId) : null
+  if (!stat) return null
+  const factor = f.factor === 1 ? '' : ` × ${String(f.factor).replace('.', ',')}`
+  return `${base} + ${stat.name}${factor}`
+}
+
+export interface Meter { current: number; max: number; bonus: number; formula: string | null }
+
+/** HP of a sheet: the maximum follows the settings' formula when it has one. */
+export function hpOf(config: GenericConfig, sheet: GenericSheet): Meter {
+  const derived = formulaMax(config, sheet, config.hp.base, config.hp, sheet.pvBonus)
+  const max = derived === null ? sheet.pvMax : clamp(derived, 1, VALUE_MAX)
+  return { current: clamp(sheet.pvCurrent, 0, max), max, bonus: sheet.pvBonus, formula: formulaText(config, config.hp.base, config.hp) }
+}
+
+/** A gauge on a sheet: the sheet's (full at the settings' maximum if none); a formula gives the maximum. */
+export function gaugeOf(sheet: GenericSheet, gauge: GenericGauge, config?: GenericConfig): Meter {
+  const own = sheet.gauges[gauge.id]
+  const bonus = own?.bonus ?? 0
+  const derived = config ? formulaMax(config, sheet, gauge.max, gauge, bonus) : null
+  const max = derived === null ? (own?.max ?? gauge.max) : clamp(derived, 0, VALUE_MAX)
+  return { current: clamp(own ? own.current : max, 0, max), max, bonus, formula: config ? formulaText(config, gauge.max, gauge) : null }
 }
 
 /** Bonus added to the die for a value (same as GenericGameSystem.Bonus): D&D = (v - 10) / 2 rounded down. */

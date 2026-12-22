@@ -98,16 +98,46 @@
           <section id="gse-gauges" class="gse-section">
             <h3 class="gse-title">{{ t('campaignSettings.generic.gauges') }}</h3>
             <p class="gse-hint">{{ t('campaignSettings.generic.gaugesHint') }}</p>
-            <div v-for="(gauge, i) in draft.gauges" :key="gauge.id" class="gse-row">
-              <q-input v-model="gauge.name" outlined dense dark color="primary" class="gse-grow" :data-row="gauge.id" :maxlength="LIMITS.gaugeName" :label="t('campaignSettings.generic.gaugeName')" />
-              <ColorField v-model="gauge.color" class="gse-color" :label="t('campaignSettings.generic.gaugeColor')" />
-              <q-input v-model.number="gauge.max" type="number" :min="1" outlined dense dark color="primary" class="gse-num" :label="t('campaignSettings.generic.gaugeMax')" />
-              <q-btn flat round dense icon="mdi-close" :aria-label="t('campaignSettings.generic.removeGauge', { name: gauge.name })" @click="draft.gauges.splice(i, 1)" />
+            <!-- HP: typed on each sheet, or base + a stat × a factor -->
+            <div class="gse-gauge">
+              <div class="gse-row">
+                <span class="gse-hp-label">{{ t('game.genericSheet.hp') }}</span>
+                <q-select
+                  v-model="draft.hp.statId" :options="maxStatOptions" emit-value map-options outlined dense dark color="primary"
+                  class="gse-grow" :label="t('campaignSettings.generic.maxFrom', { name: t('game.genericSheet.hp') })"
+                />
+              </div>
+              <div v-if="draft.hp.statId" class="gse-row gse-formula">
+                <q-input v-model.number="draft.hp.base" type="number" :min="1" outlined dense dark color="primary" class="gse-num" :label="t('campaignSettings.generic.base')" />
+                <span class="gse-op">+ {{ statName(draft.hp.statId) }} ×</span>
+                <q-input v-model.number="draft.hp.factor" type="number" step="0.5" outlined dense dark color="primary" class="gse-num" :label="t('campaignSettings.generic.factor')" />
+              </div>
+            </div>
+            <div v-for="(gauge, i) in draft.gauges" :key="gauge.id" class="gse-gauge">
+              <div class="gse-row">
+                <q-input v-model="gauge.name" outlined dense dark color="primary" class="gse-grow" :data-row="gauge.id" :maxlength="LIMITS.gaugeName" :label="t('campaignSettings.generic.gaugeName')" />
+                <ColorField v-model="gauge.color" class="gse-color" :label="t('campaignSettings.generic.gaugeColor')" />
+                <q-btn flat round dense icon="mdi-close" :aria-label="t('campaignSettings.generic.removeGauge', { name: gauge.name })" @click="draft.gauges.splice(i, 1)" />
+              </div>
+              <div class="gse-row gse-formula">
+                <q-input
+                  v-model.number="gauge.max" type="number" :min="0" outlined dense dark color="primary" class="gse-base"
+                  :label="gauge.statId ? t('campaignSettings.generic.base') : t('campaignSettings.generic.gaugeMax')"
+                />
+                <q-select
+                  v-model="gauge.statId" :options="maxStatOptions" emit-value map-options outlined dense dark color="primary"
+                  class="gse-grow" :label="t('campaignSettings.generic.plusStat')"
+                />
+                <template v-if="gauge.statId">
+                  <span class="gse-op">×</span>
+                  <q-input v-model.number="gauge.factor" type="number" step="0.5" outlined dense dark color="primary" class="gse-num" :label="t('campaignSettings.generic.factor')" />
+                </template>
+              </div>
             </div>
             <q-btn
               v-if="draft.gauges.length < LIMITS.gauges"
               flat dense no-caps icon="add" class="gse-add" :label="t('campaignSettings.generic.addGauge')"
-              @click="addRow(draft.gauges, { id: newId('j'), name: '', color: '#5b8def', max: 10 })"
+              @click="addRow(draft.gauges, { id: newId('j'), name: '', color: '#5b8def', max: 10, statId: null, factor: 1 })"
             />
           </section>
 
@@ -208,6 +238,12 @@ const initiativeOptions = computed(() => [
   { value: null, label: t('campaignSettings.generic.initiativeNone') },
   ...draft.value.groups.flatMap((g) => g.stats.map((s) => ({ value: s.id, label: g.name ? `${s.name} (${g.name})` : s.name }))),
 ]);
+// A maximum's stat: none (typed on each sheet) or a stat of the groups.
+const maxStatOptions = computed(() => [
+  { value: null, label: t('campaignSettings.generic.maxTyped') },
+  ...draft.value.groups.flatMap((g) => g.stats.map((s) => ({ value: s.id, label: g.name ? `${s.name} (${g.name})` : s.name }))),
+]);
+const statName = (id: string | null) => draft.value.groups.flatMap((g) => g.stats).find((s) => s.id === id)?.name ?? '';
 const modifierOptions = computed(() => MODIFIERS.map((m) => ({
   value: m, label: t(`campaignSettings.generic.mod_${m}`), caption: t(`campaignSettings.generic.mod_${m}Hint`),
 })));
@@ -349,6 +385,7 @@ useEscapeToCancel(() => { void requestClose(); }, () => {
 .gse-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .gse-grow { flex: 1; min-width: 150px; }
 .gse-num { width: 110px; }
+.gse-base { width: 160px; }
 .gse-mod { width: 190px; }
 .gse-color { width: 170px; }
 .gse-acts { display: flex; }
@@ -359,6 +396,10 @@ useEscapeToCancel(() => { void requestClose(); }, () => {
   background: rgba(4, 8, 15, 0.35);
 }
 .gse-stat { padding-left: 16px; }
+.gse-gauge { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--sd-line-soft); border-radius: 6px; }
+.gse-formula { padding-left: 16px; }
+.gse-hp-label { min-width: 40px; font-weight: 600; color: #ef4444; letter-spacing: 0.06em; }
+.gse-op { font-family: var(--sd-mono); font-size: 0.8125rem; color: var(--sd-gold); }
 .gse-add { align-self: flex-start; }
 
 /* Preview */

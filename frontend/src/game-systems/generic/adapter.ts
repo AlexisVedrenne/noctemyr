@@ -1,7 +1,7 @@
 import type { IGameSystemAdapter } from '../core/IGameSystemAdapter'
 import type { SheetSummary } from '../sheetSummary'
 import { CampaignStore } from 'src/stores/campaign'
-import { bonusOf, gaugeOf, parseConfig, parseSheet, statValue } from './types'
+import { bonusOf, gaugeOf, hpOf, parseConfig, parseSheet, statValue } from './types'
 
 /** Settings of the campaign being played (the GM's stats, gauges and dice). */
 function config() {
@@ -23,9 +23,10 @@ class GenericAdapter implements IGameSystemAdapter {
     return 0
   }
 
+  /** The maximum follows the settings' formula (same as the server's GetHp with the settings). */
   getHp(sheetData: string): { current: number; max: number } {
-    const sheet = parseSheet(sheetData)
-    return { current: sheet.pvCurrent, max: sheet.pvMax }
+    const { current, max } = hpOf(config(), parseSheet(sheetData))
+    return { current, max }
   }
 
   getHpPatch(current: number): Record<string, unknown> {
@@ -38,10 +39,12 @@ class GenericAdapter implements IGameSystemAdapter {
 
   getSummary(sheetData: string): SheetSummary {
     const sheet = parseSheet(sheetData)
+    const cfg = config()
+    const hp = hpOf(cfg, sheet)
     return {
       resources: [
-        { key: 'hp', current: sheet.pvCurrent, max: sheet.pvMax, color: 'hp' },
-        ...config().gauges.map((g) => ({ key: g.id, ...gaugeOf(sheet, g), color: 'default' as const })),
+        { key: 'hp', current: hp.current, max: hp.max, color: 'hp' },
+        ...cfg.gauges.map((g) => { const m = gaugeOf(sheet, g, cfg); return { key: g.id, current: m.current, max: m.max, color: 'default' as const } }),
       ],
     }
   }

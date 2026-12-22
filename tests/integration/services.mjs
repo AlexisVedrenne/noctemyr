@@ -1139,6 +1139,33 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const joined2 = await must('POST', `${GCB}/${fight2.id}/join`, gm.token, { tokenId: tok.id, initiative: 1 });
   check('Generic: initiative bonus turned by the group\'s modifier', joined2.roll.bonus === 22, JSON.stringify(joined2.roll));
   await must('DELETE', `${GCB}/${fight2.id}`, gm.token);
+
+  // Maxima from a formula: HP = 10 + Vigueur (45) x 0.5 = 32, Santé mentale = 5 + Réflexes (55) = 60.
+  const dndCfg = { ...cfg, rollMode: 'add', dieSides: 20, groups: [{ ...cfg.groups[0], modifier: 'dnd' }] };
+  check('Generic: a factor out of bounds refused (400)',
+    (await st('PUT', cfgUrl, gm.token, { ...dndCfg, hp: { base: 10, statId: 'vig', factor: 500 } })) === 400);
+  const fcfg = await http('PUT', cfgUrl, gm.token, {
+    ...dndCfg, hp: { base: 10, statId: 'vig', factor: 0.5 },
+    gauges: [{ ...cfg.gauges[0], max: 5, statId: 'ref', factor: 1 }],
+  });
+  check('Generic: HP and gauge formulas saved', fcfg.status === 200 && fcfg.data.hp.statId === 'vig' && fcfg.data.hp.factor === 0.5
+    && fcfg.data.gauges[0].statId === 'ref', JSON.stringify(fcfg.data?.hp));
+  j = await sheet({ pvCurrent: 99 });
+  check('Generic sheet: maxima follow the formula (HP 32, gauge 60)', j.pvMax === 32 && j.pvCurrent === 32 && j.gauges.san.max === 60,
+    `${j.pvCurrent}/${j.pvMax} san ${JSON.stringify(j.gauges.san)}`);
+  j = await sheet({ pvBonus: 3, values: { vig: 50 } });
+  check('Generic sheet: the character\'s adjustment and a new stat value move the maximum (10 + 25 + 3)', j.pvMax === 38 && j.pvBonus === 3, String(j.pvMax));
+
+  // The GM changes the formula afterwards: the combat reads the maximum with the settings (10 + 50 + 3).
+  await must('PUT', cfgUrl, gm.token, { ...fcfg.data, hp: { base: 10, statId: 'vig', factor: 1 } });
+  const fight3 = await must('POST', GCB, gm.token, {});
+  const joined3 = await must('POST', `${GCB}/${fight3.id}/join`, gm.token, { tokenId: tok.id, initiative: 1 });
+  const p3 = joined3.session.participants.find((p) => p.characterId === hero.id);
+  check('Generic: the combat reads HP with the current formula', p3?.maxHp === 63, `${p3?.currentHp}/${p3?.maxHp}`);
+  const hit = await must('POST', `${GCB}/${fight3.id}/hp`, gm.token, { participantIds: [p3.id], amount: 5, kind: 'damage' });
+  const p3b = (hit.participants ?? hit.session?.participants ?? []).find((p) => p.characterId === hero.id);
+  check('Generic: damage written to the sheet with the formula\'s maximum', p3b?.maxHp === 63 && p3b?.currentHp === 27, JSON.stringify(p3b && { c: p3b.currentHp, m: p3b.maxHp }));
+  await must('DELETE', `${GCB}/${fight3.id}`, gm.token);
   await must('DELETE', `/world/${gw.id}`, gm.token);
 }
 

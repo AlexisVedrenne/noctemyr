@@ -38,6 +38,8 @@ Exemple classique : *Caractéristiques* façon D&D (valeurs de 3 à 18) et *Comp
 
 Les **PV** sont toujours présents. Le MJ ajoute jusqu'à **4 jauges** : nom, couleur et maximum de départ (Mana, Santé mentale, Stress, Munitions…).
 
+**Maximum calculé** : le maximum des PV ou d'une jauge peut suivre une caractéristique : **base + caractéristique × facteur** (arrondi en dessous), facteur au choix du MJ (0,5, 2, 5…). Exemples : *PV = 10 + Constitution × 2*, *Santé mentale = Pouvoir × 5*. Il change tout seul quand la caractéristique change. Sur la fiche, un clic sur le maximum règle un **ajustement propre au personnage** (niveau, objet…) ; la formule s'affiche au survol. Sans caractéristique, le maximum se tape sur chaque fiche.
+
 ### Défense
 
 Une valeur facultative, que le MJ nomme (CA, Parade, Esquive…). Elle s'affiche sur la barre du jeton sélectionné.

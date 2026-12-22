@@ -38,6 +38,8 @@ A classic: *Stats* D&D style (values 3 to 18) and *Skills* with their value. On 
 
 **HP** are always there. The GM adds up to **4 gauges**: name, colour and starting maximum (Mana, Sanity, Stress, Ammo…).
 
+**Computed maximum**: the maximum of the HP or of a gauge can follow a stat: **base + stat × factor** (rounded down), with a factor the GM picks (0.5, 2, 5…). Examples: *HP = 10 + Constitution × 2*, *Sanity = Power × 5*. It changes by itself when the stat changes. On the sheet, a click on the maximum sets an **adjustment of this character only** (level, item…); the formula shows on hover. Without a stat, the maximum is typed on each sheet.
+
 ### Defense
 
 An optional value the GM names (AC, Parry, Dodge…). It shows on the selected token's bar.

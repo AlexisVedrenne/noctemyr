@@ -462,10 +462,10 @@ namespace Noctaris.Services.CharacterService
                 CampaignPlayState.EnsurePlayerCanAct(campaign.Status, PlayerActionScope.Character);
             }
 
-            return await ApplySheetPatchAsync(character, token, campaign.Id, campaign.GameSystemKey, patchJson, originClientId);
+            return await ApplySheetPatchAsync(character, token, campaign.Id, campaign.GameSystemKey, campaign.GameSystemConfig, patchJson, originClientId);
         }
 
-        public async Task<SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId)
+        public async Task<SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string? gameSystemConfig, string patchJson, string? originClientId)
         {
             var gameSystem = _gameSystemRegistry.Get(gameSystemKey);
             // The sheet this campaign uses: its copy when it turned the sync off, else the character's.
@@ -476,7 +476,7 @@ namespace Noctaris.Services.CharacterService
             if (token != null)
             {
                 // Copie absente (token posé avant le passage en non lié) : on part de la fiche du perso.
-                token.SheetData = gameSystem.ComputeSheet(token.SheetData ?? v.SheetData, patchJson);
+                token.SheetData = gameSystem.ComputeSheet(token.SheetData ?? v.SheetData, patchJson, gameSystemConfig);
                 token.UpdatedAt = DateTime.UtcNow;
                 await _tokenRepository.UpdateTokenAsync(token);
 
@@ -487,7 +487,7 @@ namespace Noctaris.Services.CharacterService
                 return new SheetUpdateResultDto { CharacterId = character.Id, TokenId = token.Id, SheetData = token.SheetData };
             }
 
-            v.SheetData = gameSystem.ComputeSheet(v.SheetData, patchJson);
+            v.SheetData = gameSystem.ComputeSheet(v.SheetData, patchJson, gameSystemConfig);
             character.UpdatedAt = DateTime.UtcNow;
 
             await _views.SaveAsync(version);

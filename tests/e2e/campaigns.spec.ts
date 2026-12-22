@@ -153,6 +153,12 @@ test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&
   await expect(preview.locator('.g-medal').first().locator('.g-medal-sub')).toHaveText('15');
   await expect(editor.locator('.gse-rolls')).toContainText('1d20+2');
 
+  // HP maximum from a stat: 10 + Force (sample 15) x 2 = 40 in the preview.
+  await editor.getByRole('combobox', { name: 'Maximum des PV' }).click();
+  await gm.locator('.q-menu .q-item', { hasText: /^Force/ }).click();
+  await editor.getByRole('spinbutton', { name: 'Facteur' }).first().fill('2');
+  await expect(preview.locator('.g-res-row').first().locator('.g-max')).toHaveText('40');
+
   // Escape with changes asks first (once the list is closed: an open list keeps the key); kept.
   await expect(gm.locator('.q-menu')).toHaveCount(0);
   await gm.keyboard.press('Escape');
@@ -169,6 +175,7 @@ test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&
   const cfg = JSON.parse((await gmApi.must<{ gameSystemConfig: string }>('GET', `/campaign/${gc.id}`)).gameSystemConfig);
   expect(cfg.rollMode).toBe('under');
   expect(cfg.groups[0].modifier).toBe('dnd');
+  expect(cfg.hp).toMatchObject({ statId: 'force', factor: 2 });
   expect(cfg.groups[0].stats.map((s: { name: string }) => s.name)).toContain('Chance');
   await expect(settings.locator('.gen-summary')).toContainText('Chance');
 });

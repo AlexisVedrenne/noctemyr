@@ -22,9 +22,17 @@
           />
           <span class="g-nums">
             <span class="g-cur">{{ res.current }}</span><span class="g-sep">/</span>
-            <span class="g-max" :class="{ 'g-editable': canEdit }" :tabindex="canEdit ? 0 : undefined">{{ res.max }}
+            <span class="g-max" :class="{ 'g-editable': canEdit }" :tabindex="canEdit ? 0 : undefined" :title="maxTitle(res)">{{ res.max }}
+              <!-- A maximum from the GM's formula: the character's adjustment; otherwise the maximum itself -->
               <q-popup-edit
-                v-if="canEdit" v-slot="scope" :model-value="res.max"
+                v-if="canEdit && res.formula" v-slot="scope" :model-value="res.bonus"
+                @save="(v: unknown) => setBonus(res.key, Number(v))"
+              >
+                <div class="g-pop-formula">{{ res.formula }}</div>
+                <q-input v-model.number="scope.value" type="number" dense autofocus outlined :label="t('game.genericSheet.adjust', { res: res.name })" @keyup.enter="scope.set" />
+              </q-popup-edit>
+              <q-popup-edit
+                v-else-if="canEdit" v-slot="scope" :model-value="res.max"
                 @save="(v: unknown) => setMax(res.key, Number(v))"
               >
                 <q-input v-model.number="scope.value" type="number" min="1" :max="VALUE_MAX" dense autofocus outlined :label="t('game.genericSheet.max', { res: res.name })" @keyup.enter="scope.set" />
@@ -188,7 +196,7 @@ import type { CombatTarget } from 'src/game-systems/combatTypes'
 import type { SheetSummary } from 'src/game-systems/sheetSummary'
 import GenericAbilityForm from './GenericAbilityForm.vue'
 import {
-  LIMITS, VALUE_MAX, VALUE_MIN, bonusOf, clamp, gaugeOf, newId, parseConfig, parseSheet, rollFor, signed, statValue,
+  LIMITS, VALUE_MAX, VALUE_MIN, bonusOf, clamp, gaugeOf, hpOf, newId, parseConfig, parseSheet, rollFor, signed, statValue,
   type GenericAbility, type GenericConfig, type GenericGroup, type GenericSheet, type Modifier,
 } from './types'
 
@@ -226,12 +234,18 @@ watch(() => props.sheetData, (v) => { sheet.value = parseSheet(v) })
 
 // ── Gauges ──────────────────────────────────────────────────────────────────
 
-interface Res { key: string; name: string; color: string; current: number; max: number }
+interface Res { key: string; name: string; color: string; current: number; max: number; bonus: number; formula: string | null }
 const HP_COLOR = '#ef4444'
 const resources = computed<Res[]>(() => [
-  { key: 'hp', name: t('game.genericSheet.hp'), color: HP_COLOR, current: sheet.value.pvCurrent, max: sheet.value.pvMax },
-  ...config.value.gauges.map((g) => ({ key: g.id, name: g.name, color: g.color, ...gaugeOf(sheet.value, g) })),
+  { key: 'hp', name: t('game.genericSheet.hp'), color: HP_COLOR, ...hpOf(config.value, sheet.value) },
+  ...config.value.gauges.map((g) => ({ key: g.id, name: g.name, color: g.color, ...gaugeOf(sheet.value, g, config.value) })),
 ])
+
+/** "10 + Constitution × 2 + 4": the GM's formula and the character's adjustment. */
+function maxTitle(r: Res): string | undefined {
+  if (!r.formula) return undefined
+  return r.bonus ? `${r.formula} ${r.bonus > 0 ? '+' : '−'} ${Math.abs(r.bonus)}` : r.formula
+}
 
 const summary = computed<SheetSummary>(() => ({
   resources: resources.value.map((r) => ({ key: r.key, current: r.current, max: r.max, color: r.key === 'hp' ? 'hp' as const : 'default' as const })),
@@ -297,7 +311,7 @@ function adjust(key: string, delta: number) {
   if (!res) return
   const current = clamp(res.current + delta, 0, res.max)
   if (key === 'hp') void patch({ pvCurrent: current })
-  else void patch({ gauges: { [key]: { current, max: res.max } } })
+  else void patch({ gauges: { [key]: { current, max: res.max, bonus: res.bonus } } })
 }
 
 function setMax(key: string, value: number) {
@@ -305,7 +319,18 @@ function setMax(key: string, value: number) {
   const max = clamp(Math.round(value), 1, VALUE_MAX)
   const res = resources.value.find((r) => r.key === key)
   if (key === 'hp') void patch({ pvMax: max, pvCurrent: Math.min(sheet.value.pvCurrent, max) })
-  else void patch({ gauges: { [key]: { current: Math.min(res?.current ?? max, max), max } } })
+  else void patch({ gauges: { [key]: { current: Math.min(res?.current ?? max, max), max, bonus: res?.bonus ?? 0 } } })
+}
+
+/** The character's adjustment of a maximum from a formula; the server recomputes the maximum. */
+function setBonus(key: string, value: number) {
+  if (!Number.isFinite(value)) return
+  const bonus = clamp(Math.round(value), VALUE_MIN, VALUE_MAX)
+  const res = resources.value.find((r) => r.key === key)
+  if (!res) return
+  const max = res.max - res.bonus + bonus
+  if (key === 'hp') void patch({ pvBonus: bonus, pvCurrent: Math.min(res.current, Math.max(1, max)) })
+  else void patch({ gauges: { [key]: { current: Math.min(res.current, Math.max(0, max)), max, bonus } } })
 }
 
 function setRow(row: Row, value: number) {
@@ -398,6 +423,7 @@ async function sendRoll(formulaWithLabel: string) {
 .g-nums { min-width: 52px; text-align: right; white-space: nowrap; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .g-sep { color: var(--sh-ink-faint); margin: 0 1px; }
 .g-max { color: var(--sh-ink-muted); font-weight: 400; font-size: 0.75rem; }
+.g-pop-formula { margin-bottom: 6px; font-size: 0.75rem; color: var(--sh-ink-muted, #aeb9d3); }
 .g-adj { color: var(--sh-ink-faint) !important; }
 .g-adj:hover { color: var(--sh-accent) !important; }
 

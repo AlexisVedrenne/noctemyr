@@ -13,7 +13,7 @@ namespace Noctaris.Services.CharacterService
         /// Writes a sheet patch (token's own sheet when the character does not share it, else the character's)
         /// and broadcasts it. No permission check: callers check first.
         /// </summary>
-        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string patchJson, string? originClientId);
+        Task<Noctaris.DTOs.GameSystem.SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string? gameSystemConfig, string patchJson, string? originClientId);
         Task<CharacterDto> CreateCharacter(CharacterDto characterDto, string originClientId);
         Task<ICollection<CharacterDto>> FetchAllByIdUser(Guid id);
         // campaignId = campaign the GM edits from (its Actors folder, its players as owner candidates).

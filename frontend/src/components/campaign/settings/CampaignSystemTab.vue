@@ -75,7 +75,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import GameSystemInfoDialog from '../GameSystemInfoDialog.vue';
 import GenericSystemEditor from './GenericSystemEditor.vue';
-import { parseConfig } from 'src/game-systems/generic/types';
+import { formulaText, parseConfig } from 'src/game-systems/generic/types';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 
 /** Game system of the campaign (read only), its rules, and the generic system's settings. */
@@ -95,6 +95,12 @@ const genericSummary = computed(() => {
   const c = parseConfig(campaignStore.currentCampaign?.gameSystemConfig);
   const stats = c.groups.flatMap((g) => g.stats);
   const iniStat = stats.find((s) => s.id === c.initiative.statId);
+  // HP only when its maximum follows a stat; each gauge with its formula, if any.
+  const hpFormula = formulaText(c, c.hp.base, c.hp);
+  const gaugeList = [
+    ...(hpFormula ? [`${$t('game.genericSheet.hp')} = ${hpFormula}`] : []),
+    ...c.gauges.map((g) => { const f = formulaText(c, g.max, g); return f ? `${g.name} = ${f}` : g.name; }),
+  ];
   return {
     dice: c.rollMode === 'under'
       ? $t('campaignSettings.generic.exampleUnder', { die: `1d${c.dieSides}` })
@@ -103,7 +109,7 @@ const genericSummary = computed(() => {
       id: g.id, name: g.name,
       stats: g.stats.length ? g.stats.map((s) => s.name).join(', ') : $t('campaignSettings.generic.summaryEmpty'),
     })),
-    gauges: c.gauges.length ? $t('campaignSettings.generic.summaryGauges', { list: c.gauges.map((g) => g.name).join(', ') }) : '',
+    gauges: gaugeList.length ? $t('campaignSettings.generic.summaryGauges', { list: gaugeList.join(' · ') }) : '',
     combat: [
       c.defense.enabled ? c.defense.name : $t('campaignSettings.generic.summaryNoDefense'),
       $t('campaignSettings.generic.summaryInitiative', { die: `d${c.initiative.dieSides}`, stat: iniStat ? ` + ${iniStat.name}` : '' }),
