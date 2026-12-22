@@ -18,9 +18,9 @@ Le joueur décrit ce qu'il veut faire. Le MJ traduit en mécanique.
 | Attribut     | Couvre                                       | Dérivé                            |
 | ------------ | -------------------------------------------- | --------------------------------- |
 | Force        | frapper, briser, projeter, soulever          | —                                 |
-| Agilité      | esquiver, acrobaties, précision, discrétion  | —                                 |
+| Agilité      | esquiver, acrobaties, réagir, discrétion     | —                                 |
 | Intelligence | analyse, déduction, magie, stratégie         | Endurance = 20 + Intelligence × 3 |
-| Instinct     | percevoir, réagir, survivre, pister          | —                                 |
+| Instinct     | percevoir, précision, survivre, pister       | —                                 |
 | Présence     | intimider, persuader, inspirer               | —                                 |
 | Vitalité     | endurer, tenir debout, récupérer             | PV = 30 + Vitalité × 2            |
 

@@ -18,9 +18,9 @@ The player describes what they want to do. The GM turns it into mechanics.
 | Attribute | Covers | Derived |
 | --- | --- | --- |
 | Strength (Force) | hit, break, throw, lift | — |
-| Agility (Agilité) | dodge, acrobatics, precision, stealth | — |
+| Agility (Agilité) | dodge, acrobatics, react, stealth | — |
 | Intelligence | analysis, deduction, magic, strategy | Endurance = 20 + Intelligence × 3 |
-| Instinct | perceive, react, survive, track | — |
+| Instinct | perceive, precision, survive, track | — |
 | Presence (Présence) | intimidate, persuade, inspire | — |
 | Vitality (Vitalité) | endure, stay standing, recover | HP = 30 + Vitality × 2 |
 

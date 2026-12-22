@@ -74,7 +74,7 @@ export default {
       'membres-surdeveloppes': { label: 'Membres surdéveloppés', bonus: '+1 permanent à Muscle', malus: '−1 permanent à Instinct' },
       'sens-amplifies': { label: 'Sens amplifiés', bonus: 'Détecte présences à 50m (jet Instinct)', malus: 'Désavantage en lumière vive' },
       'metabolisme-rapide': { label: 'Métabolisme rapide', bonus: '+6 PV max', malus: 'Consomme 2× Nourriture/jour' },
-      regeneration: { label: 'Régénération', bonus: '+1 PV/heure de repos', malus: 'Chaque mutation réduit Gueule de 1 supplémentaire' },
+      regeneration: { label: 'Régénération lente', bonus: '+1 PV/heure de repos', malus: 'Chaque mutation réduit Gueule de 1 supplémentaire' },
       toxicite: { label: 'Toxicité', bonus: 'Immunisé poisons/maladies, +1 dégâts mains nues', malus: "Armes de mêlée s'usent 2× plus vite" },
     },
     techniqueDefs: {
