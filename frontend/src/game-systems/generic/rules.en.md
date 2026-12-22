@@ -4,20 +4,35 @@ A **custom** system: it has no rules of its own. The GM describes their game (st
 
 ## The essentials
 
-- **The GM sets the game up** in the campaign settings, **System** tab.
+- **The GM sets the game up** in the campaign settings, **System** tab › *Open the game editor*.
 - **A roll**: click a stat on the sheet, the result goes to the chat.
 - **Two ways to read a roll**, chosen by the GM: *die + value* or *under the value*.
 - **HP** are always there: combat, damage and healing, boss bars.
 
 ## 1. The GM's settings
 
-Campaign settings › **System** tab › *Generic system settings*. Changes reach every player's sheet at once.
+Campaign settings › **System** tab › **Open the game editor**. The editor opens full screen: the settings on the left, **the sheet's preview** on the right (with sample values and a few rolls), updated at each change. Once saved, changes reach every player's sheet at once.
 
 ### Stats and skills
 
 Sorted in **groups** (up to 6): for instance *Stats* and *Skills*, or *Attributes*, *Knowledge*, *Powers*. Each line has a **name** and a **starting value**, the one of a new sheet. 60 lines at most in all.
 
+The **first group** shows as medallions at the top of the sheet; the others as lists.
+
 Removing a line hides it from the sheets; created again, it starts from its starting value.
+
+### Bonus added to the die
+
+In *die + value* mode, each group picks what is added to the die:
+
+| Setting | Bonus | Example |
+|---|---|---|
+| The value | the value as is | Strength 3 → +3 |
+| D&D style | (value − 10) ÷ 2, rounded down | Strength 14 → +2, Strength 9 → −1 |
+| Half | value ÷ 2, rounded down | Strength 7 → +3 |
+| None | nothing: the die only | the value is for the GM |
+
+A classic: *Stats* D&D style (values 3 to 18) and *Skills* with their value. On the sheet, the medallion shows the bonus large and the value small. The initiative follows its line's bonus.
 
 ### Gauges
 
@@ -35,7 +50,7 @@ The **initiative die** (d4 to d100) and the line added to it, or nothing. The se
 
 ### Die + value
 
-The result is **the die + the value**, against a difficulty the GM states. With 1d20: *Stealth 3* rolls 1d20 + 3.
+The result is **the die + the line's bonus** (the value, or what the group's setting makes of it), against a difficulty the GM states. With 1d20: *Stealth 3* rolls 1d20 + 3.
 
 | Difficulty | Suggested target (1d20) |
 |---|---|
@@ -54,16 +69,16 @@ The GM can give a bonus or a penalty by asking to roll against half, or double, 
 
 ## 3. The sheet
 
-- **Gauges**: − / + buttons, maximum changed with a click.
-- **The GM's lines**: a click rolls; − / + change the value.
-- **The character's own lines**: talents of this character only (Lockpicking, Elvish…), rolled the same way.
-- **Abilities**: name, description and an **optional roll** (e.g. *Fireball: 3d6*), sent to the chat with a click. Formula: *NdM+K*, as in the chat.
+- **At the top**: HP and gauges (− / + buttons, maximum changed with a click), the defense in its shield.
+- **First group as medallions**, the others as lists: a click rolls (the formula shows on hover); − / + on hover change the value.
+- **The character's own lines**: *Add to…* under each group adds a talent of this character only (Lockpicking, Elvish…), marked with a star, rolled with the group's bonus.
+- **Abilities**: name, description (a click on the name opens it) and an **optional roll** (e.g. *Fireball: 3d6*), sent to the chat with a click. Formula: *NdM+K*, as in the chat.
 
 The GM's rolls are **secret** (only GMs see the result), as on the other sheets.
 
 ## 4. Combat
 
-- **Initiative**: the die and line chosen by the GM.
+- **Initiative**: the die and the bonus of the line chosen by the GM.
 - **HP**: damage and healing from the Combat panel, on several targets.
 - **Hidden HP**: the campaign's setting applies as for the other systems.
 

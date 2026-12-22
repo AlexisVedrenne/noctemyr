@@ -13,7 +13,7 @@
     @update:model-value="emit('update:modelValue', $event)"
     @hide="emit('update:modelValue', false)"
     :position="isPanel ? 'left' : 'standard'"
-    seamless
+    :seamless="!modal"
     :transition-show="isPanel ? 'slide-right' : undefined"
     :transition-hide="isPanel ? 'slide-left' : undefined"
   >
@@ -80,6 +80,11 @@ const props = defineProps<{
   target?: CombatTarget | null;
   /** Tab shown first: "inventory" from the HUD's inventory button. */
   startTab?: 'sheet' | 'inventory';
+  /**
+   * Opened from a modal window (character configuration): modal too, else the window below keeps
+   * the focus and nothing can be typed in the sheet.
+   */
+  modal?: boolean;
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();

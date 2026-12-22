@@ -1,7 +1,7 @@
 import type { IGameSystemAdapter } from '../core/IGameSystemAdapter'
 import type { SheetSummary } from '../sheetSummary'
 import { CampaignStore } from 'src/stores/campaign'
-import { gaugeOf, parseConfig, parseSheet, statValue } from './types'
+import { bonusOf, gaugeOf, parseConfig, parseSheet, statValue } from './types'
 
 /** Settings of the campaign being played (the GM's stats, gauges and dice). */
 function config() {
@@ -13,11 +13,14 @@ class GenericAdapter implements IGameSystemAdapter {
     return config().initiative.dieSides
   }
 
-  /** The stat chosen by the GM for the initiative (same rule as the server). */
+  /** The bonus of the stat chosen by the GM for the initiative, by its group's modifier (same rule as the server). */
   getInitiativeBonus(sheetData: string): number {
     const cfg = config()
-    const stat = cfg.groups.flatMap((g) => g.stats).find((s) => s.id === cfg.initiative.statId)
-    return stat ? statValue(parseSheet(sheetData), stat) : 0
+    for (const g of cfg.groups) {
+      const stat = g.stats.find((s) => s.id === cfg.initiative.statId)
+      if (stat) return bonusOf(g.modifier, statValue(parseSheet(sheetData), stat))
+    }
+    return 0
   }
 
   getHp(sheetData: string): { current: number; max: number } {

@@ -360,6 +360,7 @@ namespace Noctaris.Localization
             ["Trop de groupes (6 au plus)."] = "Too many groups (6 at most).",
             ["Trop de caractéristiques (60 au plus)."] = "Too many stats (60 at most).",
             ["Trop de jauges (4 au plus)."] = "Too many gauges (4 at most).",
+            ["Modificateur inconnu."] = "Unknown modifier.",
             ["Chaque jauge doit avoir un nom (24 caractères au plus) et une couleur #rrggbb."] = "Each gauge needs a name (24 characters at most) and a #rrggbb colour.",
             ["Chaque groupe et chaque caractéristique doit avoir un nom (40 caractères au plus)."] = "Each group and each stat needs a name (40 characters at most).",
             ["Identifiant manquant ou en double."] = "Missing or duplicate id.",

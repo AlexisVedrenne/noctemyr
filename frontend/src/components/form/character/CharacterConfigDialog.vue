@@ -73,6 +73,7 @@
     v-if="sheetOpen"
     v-model="sheetOpen"
     position="standard"
+    modal
     :character="props.character"
     :is-m-j="isMJ"
     :current-user-id="currentUserId"

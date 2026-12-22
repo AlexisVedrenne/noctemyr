@@ -2,7 +2,7 @@
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
 // roofs, clouds, day / night, light animations, notes, pings, live cursors, push-to-talk).
 import { test, expect } from './fixtures/test';
-import { openGame, openPanel, pinia, mapPoint } from './fixtures/helpers';
+import { openGame, openPanel, pinia, mapPoint, actorRow } from './fixtures/helpers';
 import { unique } from './fixtures/data';
 
 type Tok = { id: string; positionX: number; positionY: number; character?: { id: string } } & Record<string, unknown>;
@@ -647,9 +647,23 @@ test('generic system: the player\'s sheet follows the GM\'s settings live; a rol
   await gmApi.must('PUT', `/campaign/${c.id}/system-config`, { ...cfg, groups: [{ id: 'g1', name: 'Attributs', stats: [{ id: 'vig', name: 'Endurance', default: 100 }] }] });
   await expect(sheet.getByRole('button', { name: 'Lancer Endurance (100)' })).toBeVisible({ timeout: 15_000 });
 
-  // A line of this character only, kept by the server.
-  await sheet.getByLabel('Nouvelle ligne (ex. Crochetage)').fill('Crochetage');
+  // A line of this character only, in the GM's group (shown with its medallions), kept by the server.
+  await sheet.getByRole('button', { name: 'Ajouter à Attributs' }).click();
+  await player.keyboard.type('Crochetage');
   await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
-  await expect(sheet.locator('.g-line-name', { hasText: 'Crochetage' })).toBeVisible();
-  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').extras?.[0]?.name).toBe('Crochetage');
+  await expect(sheet.locator('.g-medal-name', { hasText: 'Crochetage' })).toBeVisible();
+  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').extras?.[0])
+    .toMatchObject({ name: 'Crochetage', groupId: 'g1' });
+
+  // The GM opens the sheet from the character's configuration (a modal window): typing reaches the sheet.
+  await openPanel(gm, 'Acteurs');
+  const row = actorRow(gm, cast.aria.name);
+  await row.hover();
+  await row.getByRole('button', { name: 'Configurer' }).click();
+  await gm.locator('.char-config').getByRole('button', { name: 'Fiche' }).click();
+  const gmSheet = gm.locator('.gsheet').last();
+  await gmSheet.getByRole('button', { name: 'Ajouter à Attributs' }).click();
+  await gm.keyboard.type('Pistage');
+  await gmSheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(gmSheet.locator('.g-medal-name', { hasText: 'Pistage' })).toBeVisible();
 });

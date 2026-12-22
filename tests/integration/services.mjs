@@ -1096,6 +1096,9 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Generic: settings saved and cleaned (trimmed name, lower-case colour, one die under the value, unknown keys dropped)',
     saved.status === 200 && saved.data.groups[0].name === 'Attributs' && saved.data.gauges[0].color === '#aa00ff'
     && saved.data.dieCount === 1 && !('extra' in saved.data), JSON.stringify(saved.data)?.slice(0, 200));
+  check('Generic: a group without modifier gets "value"', saved.data.groups[0].modifier === 'value');
+  check('Generic: unknown modifier refused (400)',
+    (await st('PUT', cfgUrl, gm.token, { ...cfg, groups: [{ ...cfg.groups[0], modifier: 'triple' }] })) === 400);
   check('Generic: settings read back with the campaign',
     JSON.parse((await must('GET', `/campaign/${gc.id}`, player.token)).gameSystemConfig).initiative.dieSides === 10);
   check('Generic: settings of a campaign on another system refused (400)', (await st('PUT', `/campaign/${camp.id}/system-config`, gm.token, cfg)) === 400);
@@ -1111,6 +1114,9 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
     (await st('PUT', `/character/${hero.id}/sheet`, gm.token, { abilities: [{ id: 'a1', name: 'Feu', description: '', roll: '2d6+x' }] })) === 400);
   j = await sheet({ abilities: [{ id: 'a1', name: 'Feu', description: 'Brûle', roll: '3D6 + 1' }] });
   check('Generic sheet: ability roll cleaned', j.abilities[0].roll === '3d6+1' && j.abilities[0].description === 'Brûle');
+  j = await sheet({ extras: [{ id: 'x1', name: 'Crochetage', value: 3, groupId: 'g1' }, { id: 'x2', name: 'Pêche', value: 1, groupId: 'Not An Id!' }] });
+  check('Generic sheet: an own line keeps its group, a bad group id is dropped',
+    j.extras[0].groupId === 'g1' && j.extras[1].groupId === null, JSON.stringify(j.extras));
 
   // Initiative: the GM's die (d10) + the GM's stat (Réflexes 55).
   await must('POST', '/map', gm.token, { name: 'SVGM', description: 'd', gridSize: 50, showGrid: true, campaign: { id: gc.id } });
@@ -1125,6 +1131,14 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const gp = joined.session.participants.find((p) => p.characterId === hero.id);
   check('Generic: HP mirror read from the sheet', gp?.currentHp === 12 && gp?.maxHp === 12, `${gp?.currentHp}/${gp?.maxHp}`);
   await must('DELETE', `${GCB}/${fight.id}`, gm.token);
+
+  // D&D-style modifier on the group: Réflexes 55 -> (55 - 10) / 2 rounded down = +22.
+  const dnd = await http('PUT', cfgUrl, gm.token, { ...cfg, rollMode: 'add', dieSides: 20, groups: [{ ...cfg.groups[0], modifier: 'dnd' }] });
+  check('Generic: modifier saved with its group', dnd.status === 200 && dnd.data.groups[0].modifier === 'dnd', JSON.stringify(dnd.data?.groups));
+  const fight2 = await must('POST', GCB, gm.token, {});
+  const joined2 = await must('POST', `${GCB}/${fight2.id}/join`, gm.token, { tokenId: tok.id, initiative: 1 });
+  check('Generic: initiative bonus turned by the group\'s modifier', joined2.roll.bonus === 22, JSON.stringify(joined2.roll));
+  await must('DELETE', `${GCB}/${fight2.id}`, gm.token);
   await must('DELETE', `/world/${gw.id}`, gm.token);
 }
 

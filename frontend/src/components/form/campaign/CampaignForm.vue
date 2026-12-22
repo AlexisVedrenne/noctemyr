@@ -183,15 +183,18 @@ const pickedWorldId = ref<string | null>(worldStore.ownedWorlds.length === 1 ? (
 const worldOptions = computed(() => worldStore.ownedWorlds.map((w) => ({ value: w.id, label: w.name })));
 const submitError = ref('');
 
+// A new campaign starts on the generic system (the GM describes their own game), else on the first one offered.
+const DEFAULT_SYSTEM = 'generic';
+
 const selectedSystem = computed(() =>
-  gameSystemStore.getByKey(form.value.gameSystemKey ?? 'simple-jdr')
+  gameSystemStore.getByKey(form.value.gameSystemKey ?? DEFAULT_SYSTEM)
 );
 const pickerOpen = ref(false);
 
 const form = ref<CampaignDto>({
   name: '',
   description: '',
-  gameSystemKey: 'simple-jdr',
+  gameSystemKey: DEFAULT_SYSTEM,
   world: { id: props.worldId || routeWorldId },
   worldId: props.worldId || routeWorldId,
 });

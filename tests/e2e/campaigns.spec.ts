@@ -67,14 +67,14 @@ test('GM: a new campaign picks its game system in the picker (list, genres, rule
   await gm.goto(`/#/world/detail/${camp.worldId}?tab=campaigns`);
   await gm.getByRole('button', { name: 'Créer une campagne' }).click();
   const form = gm.getByRole('dialog', { name: 'Nouvelle campagne' });
-  // Simple JDR chosen by default, shown as a card.
-  await expect(form.locator('.system-card-name')).toHaveText('Simple JDR');
+  // The generic system chosen by default, shown as a card.
+  await expect(form.locator('.system-card-name')).toHaveText('Générique');
   await form.getByRole('button', { name: /Changer de système de jeu/ }).click();
 
   const picker = gm.getByRole('dialog', { name: 'Choisir le système de jeu' });
   const list = picker.getByRole('listbox', { name: 'Systèmes proposés' });
-  await expect(list.getByRole('option', { name: /Simple JDR/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(picker.getByRole('heading', { level: 3, name: 'Simple JDR' })).toBeVisible();
+  await expect(list.getByRole('option', { name: /Générique/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(picker.getByRole('heading', { level: 3, name: 'Générique' })).toBeVisible();
 
   // Search with no match, cleared; a genre keeps only its systems.
   const search = picker.getByRole('searchbox', { name: 'Chercher un système' });
@@ -125,26 +125,50 @@ test('GM: a new campaign picks its game system in the picker (list, genres, rule
   expect(all.owned.find((c) => c.name === name)?.gameSystemKey).toBe('vestigia');
 });
 
-test('GM: the generic system\'s settings, a stat added in the campaign settings and saved', async ({ gm, data, gmApi }) => {
+test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&D modifier, then roll under, saved', async ({ gm, data, gmApi }) => {
   const gc = await data.campaign({ gameSystemKey: 'generic' });
   await gm.goto('/#/campaign');
   await gm.locator('.table-row', { hasText: gc.name }).hover();
   await gm.getByRole('button', { name: `Paramètres — ${gc.name}` }).click();
   const settings = gm.locator('.campaign-settings-dialog');
   await settings.getByRole('tab', { name: 'Système' }).click();
+  // The tab sums the game up; the editor opens full screen.
   await expect(settings.getByText('Réglages du système générique')).toBeVisible();
-  const save = settings.getByRole('button', { name: 'Enregistrer les réglages' });
+  await expect(settings.locator('.gen-summary')).toContainText('Force, Agilité, Esprit, Présence');
+  await settings.getByRole('button', { name: "Ouvrir l'éditeur du jeu" }).click();
+  const editor = gm.getByRole('dialog', { name: 'Votre jeu' });
+  const save = editor.getByRole('button', { name: 'Enregistrer les réglages' });
   await expect(save).toBeDisabled();
+  const preview = editor.locator('.gse-sheet');
 
-  // A line in the first group, then "under the value" with a d100.
-  // The new line has the cursor: its name is typed straight away.
-  await settings.getByRole('button', { name: 'Ajouter une ligne' }).first().click();
+  // A line in the first group: the new line has the cursor, its name is typed straight away; the preview follows.
+  await editor.getByRole('button', { name: 'Ajouter une ligne' }).first().click();
   await gm.keyboard.type('Chance');
-  await settings.getByRole('button', { name: 'Sous la valeur' }).click();
-  await expect(settings.getByText('Un jet = 1d100, réussi si')).toBeVisible();
+  await expect(preview.locator('.g-medal-name', { hasText: 'Chance' })).toBeVisible();
+
+  // D&D modifier on the first group: the medallion shows the bonus, the value in small (sample 15 -> +2).
+  await editor.getByRole('combobox', { name: 'Bonus ajouté au dé' }).first().click();
+  await gm.locator('.q-menu .q-item', { hasText: 'Façon D&D' }).click();
+  await expect(preview.locator('.g-medal').first().locator('.g-medal-main')).toHaveText('+2');
+  await expect(preview.locator('.g-medal').first().locator('.g-medal-sub')).toHaveText('15');
+  await expect(editor.locator('.gse-rolls')).toContainText('1d20+2');
+
+  // Escape with changes asks first (once the list is closed: an open list keeps the key); kept.
+  await expect(gm.locator('.q-menu')).toHaveCount(0);
+  await gm.keyboard.press('Escape');
+  const ask = gm.getByRole('alertdialog', { name: /Abandonner/ });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Annuler' }).click();
+  await expect(editor).toBeVisible();
+
+  // Then "under the value" with a d100.
+  await editor.getByRole('button', { name: 'Sous la valeur' }).click();
+  await expect(editor.getByText('Un jet = 1d100, réussi si')).toBeVisible();
   await save.click();
-  await expect(save).toBeDisabled();
+  await expect(editor).toHaveCount(0);
   const cfg = JSON.parse((await gmApi.must<{ gameSystemConfig: string }>('GET', `/campaign/${gc.id}`)).gameSystemConfig);
   expect(cfg.rollMode).toBe('under');
+  expect(cfg.groups[0].modifier).toBe('dnd');
   expect(cfg.groups[0].stats.map((s: { name: string }) => s.name)).toContain('Chance');
+  await expect(settings.locator('.gen-summary')).toContainText('Chance');
 });

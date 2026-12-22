@@ -30,6 +30,8 @@ namespace Noctaris.GameSystems
         private static readonly int[] AddDice = [2, 3, 4, 6, 8, 10, 12, 20, 100];
         private static readonly int[] UnderDice = [20, 100];
         private static readonly int[] InitiativeDice = [4, 6, 8, 10, 12, 20, 100];
+        /// <summary>How a group turns a value into the bonus added to the die: as is, D&amp;D ((v - 10) / 2 rounded down), half (rounded down), none.</summary>
+        private static readonly string[] Modifiers = ["value", "dnd", "half", "none"];
 
         // ── Campaign settings ────────────────────────────────────────────────
 
@@ -52,7 +54,7 @@ namespace Noctaris.GameSystems
         {
             var list = new JsonArray();
             foreach (var (sid, sname) in stats) list.Add(new JsonObject { ["id"] = sid, ["name"] = sname, ["default"] = 0 });
-            return new JsonObject { ["id"] = id, ["name"] = name, ["stats"] = list };
+            return new JsonObject { ["id"] = id, ["name"] = name, ["modifier"] = "value", ["stats"] = list };
         }
 
         public string NormalizeConfig(string configJson)
@@ -88,7 +90,9 @@ namespace Noctaris.GameSystems
                         ["default"] = Math.Clamp(Int(so["default"]) ?? 0, MinValue, MaxValue),
                     });
                 }
-                groups.Add(new JsonObject { ["id"] = UniqueId(go["id"], ids), ["name"] = Name(go["name"], 40), ["stats"] = stats });
+                var modifier = Str(go["modifier"]) ?? "value";
+                if (!Modifiers.Contains(modifier)) throw new AppException("Modificateur inconnu.", 400);
+                groups.Add(new JsonObject { ["id"] = UniqueId(go["id"], ids), ["name"] = Name(go["name"], 40), ["modifier"] = modifier, ["stats"] = stats });
             }
 
             var gauges = new JsonArray();
@@ -146,19 +150,33 @@ namespace Noctaris.GameSystems
             return die is int d && InitiativeDice.Contains(d) ? d : 20;
         }
 
-        /// <summary>The value of the stat chosen in the settings (the sheet's, else the stat's default); 0 without one.</summary>
+        /// <summary>
+        /// The bonus of the stat chosen in the settings: its value (the sheet's, else the stat's default)
+        /// turned by its group's modifier; 0 without one.
+        /// </summary>
         public int GetInitiativeBonus(string? sheetData, string? config)
         {
             var cfg = ParseObject(config);
             var statId = Str(cfg?["initiative"]?["statId"]);
             if (statId is null) return 0;
-            var sheet = ParseObject(sheetData);
-            if (Int(sheet?["values"]?[statId]) is int v) return v;
-            var stat = (cfg?["groups"] as JsonArray ?? [])
-                .SelectMany(g => g?["stats"] as JsonArray ?? [])
-                .FirstOrDefault(s => Str(s?["id"]) == statId);
-            return Int(stat?["default"]) ?? 0;
+            foreach (var g in cfg?["groups"] as JsonArray ?? [])
+            {
+                var stat = (g?["stats"] as JsonArray ?? []).FirstOrDefault(s => Str(s?["id"]) == statId);
+                if (stat is null) continue;
+                var value = Int(ParseObject(sheetData)?["values"]?[statId]) ?? Int(stat["default"]) ?? 0;
+                return Bonus(Str(g?["modifier"]), value);
+            }
+            return 0;
         }
+
+        /// <summary>Bonus added to the die for a value, by a group's modifier (front mirror: types.ts bonusOf).</summary>
+        public static int Bonus(string? modifier, int value) => modifier switch
+        {
+            "dnd" => (int)Math.Floor((value - 10) / 2.0),
+            "half" => (int)Math.Floor(value / 2.0),
+            "none" => 0,
+            _ => value,
+        };
 
         // ── Sheet ────────────────────────────────────────────────────────────
 
@@ -200,12 +218,17 @@ namespace Noctaris.GameSystems
             if (srcExtras.Count > MaxExtras) throw new AppException("Trop de lignes sur la fiche.", 400);
             var extraIds = new HashSet<string>();
             foreach (var e in srcExtras.OfType<JsonObject>())
+            {
+                // The group it is shown in (a group of the settings); none = the sheet's "other lines".
+                var groupId = Str(e["groupId"]);
                 extras.Add(new JsonObject
                 {
                     ["id"] = UniqueId(e["id"], extraIds),
                     ["name"] = Truncate(Str(e["name"])?.Trim() ?? "", 40),
                     ["value"] = Math.Clamp(Int(e["value"]) ?? 0, MinValue, MaxValue),
+                    ["groupId"] = groupId is not null && IdPattern.IsMatch(groupId) ? groupId : null,
                 });
+            }
 
             var pvMax = Math.Clamp(Int(src["pvMax"]) ?? 10, 1, MaxValue);
             var pvCurrent = Math.Clamp(Int(src["pvCurrent"]) ?? pvMax, 0, pvMax);

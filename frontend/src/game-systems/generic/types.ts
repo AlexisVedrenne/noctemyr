@@ -7,7 +7,11 @@
 export type RollMode = 'add' | 'under'
 
 export interface GenericStat { id: string; name: string; default: number }
-export interface GenericGroup { id: string; name: string; stats: GenericStat[] }
+/** How a group turns a value into the bonus added to the die (die + value mode). */
+export type Modifier = 'value' | 'dnd' | 'half' | 'none'
+export const MODIFIERS: readonly Modifier[] = ['value', 'dnd', 'half', 'none']
+
+export interface GenericGroup { id: string; name: string; modifier: Modifier; stats: GenericStat[] }
 export interface GenericGauge { id: string; name: string; color: string; max: number }
 
 export interface GenericConfig {
@@ -20,7 +24,8 @@ export interface GenericConfig {
   initiative: { dieSides: number; statId: string | null }
 }
 
-export interface GenericExtra { id: string; name: string; value: number }
+/** A line of this character only, shown in a group of the settings (groupId), else under "Other lines". */
+export interface GenericExtra { id: string; name: string; value: number; groupId: string | null }
 export interface GenericAbility { id: string; name: string; description: string; roll: string }
 
 export interface GenericSheet {
@@ -54,8 +59,8 @@ export function defaultConfig(): GenericConfig {
   return {
     rollMode: 'add', dieCount: 1, dieSides: 20,
     groups: [
-      { id: 'attributes', name: 'Caractéristiques', stats: [stat('force', 'Force'), stat('agilite', 'Agilité'), stat('esprit', 'Esprit'), stat('presence', 'Présence')] },
-      { id: 'skills', name: 'Compétences', stats: [stat('athletisme', 'Athlétisme'), stat('discretion', 'Discrétion'), stat('perception', 'Perception'), stat('persuasion', 'Persuasion')] },
+      { id: 'attributes', name: 'Caractéristiques', modifier: 'value', stats: [stat('force', 'Force'), stat('agilite', 'Agilité'), stat('esprit', 'Esprit'), stat('presence', 'Présence')] },
+      { id: 'skills', name: 'Compétences', modifier: 'value', stats: [stat('athletisme', 'Athlétisme'), stat('discretion', 'Discrétion'), stat('perception', 'Perception'), stat('persuasion', 'Persuasion')] },
     ],
     gauges: [],
     defense: { enabled: true, name: 'Défense' },
@@ -78,6 +83,7 @@ export function parseConfig(json: string | null | undefined): GenericConfig {
       const go = obj(g)
       return {
         id: str(go.id), name: str(go.name),
+        modifier: MODIFIERS.includes(go.modifier as Modifier) ? (go.modifier as Modifier) : 'value',
         stats: arr(go.stats).map((s) => { const so = obj(s); return { id: str(so.id), name: str(so.name), default: num(so.default, 0) } }),
       }
     }),
@@ -101,7 +107,7 @@ export function parseSheet(json: string | null | undefined): GenericSheet {
   const pvMax = Math.max(1, num(raw.pvMax, 10))
   return {
     values,
-    extras: arr(raw.extras).map((e) => { const eo = obj(e); return { id: str(eo.id), name: str(eo.name), value: num(eo.value, 0) } }),
+    extras: arr(raw.extras).map((e) => { const eo = obj(e); return { id: str(eo.id), name: str(eo.name), value: num(eo.value, 0), groupId: typeof eo.groupId === 'string' ? eo.groupId : null } }),
     pvMax,
     pvCurrent: clamp(num(raw.pvCurrent, pvMax), 0, pvMax),
     gauges,
@@ -120,13 +126,26 @@ export function gaugeOf(sheet: GenericSheet, gauge: GenericGauge): { current: nu
   return sheet.gauges[gauge.id] ?? { current: gauge.max, max: gauge.max }
 }
 
+/** Bonus added to the die for a value (same as GenericGameSystem.Bonus): D&D = (v - 10) / 2 rounded down. */
+export function bonusOf(modifier: Modifier, value: number): number {
+  switch (modifier) {
+    case 'dnd': return Math.floor((value - 10) / 2)
+    case 'half': return Math.floor(value / 2)
+    case 'none': return 0
+    default: return value
+  }
+}
+
+export const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
+
 /**
- * Chat roll of a value. Die + value: "1d20+3". Under the value: "1d100", and the label carries
- * "·S:45" (the chat reads it: success when the total is 45 or less).
+ * Chat roll of a value. Die + value: "1d20+3" (the bonus given by the group's modifier). Under the
+ * value: "1d100", and the label carries "·S:45" (the chat reads it: success when the total is 45 or less).
  */
-export function rollFor(config: GenericConfig, value: number, label: string): string {
+export function rollFor(config: GenericConfig, value: number, label: string, modifier: Modifier = 'value'): string {
   if (config.rollMode === 'under') return `1d${config.dieSides} [${label}·S:${value}]`
-  const mod = value === 0 ? '' : value > 0 ? `+${value}` : `${value}`
+  const bonus = bonusOf(modifier, value)
+  const mod = bonus === 0 ? '' : signed(bonus)
   return `${config.dieCount}d${config.dieSides}${mod} [${label}]`
 }
 

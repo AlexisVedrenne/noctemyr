@@ -42,8 +42,29 @@
       </div>
     </div>
 
-    <!-- Generic system: the GM names the stats, gauges and dice of the campaign -->
-    <GenericSystemSettings v-if="systemKey === 'generic'" />
+    <!-- Generic system: what the GM set up, and the editor (full screen, with the sheet's preview) -->
+    <div v-if="systemKey === 'generic'" class="section-block">
+      <div class="section-block-header">
+        <div class="section-block-title">{{ $t('campaignSettings.generic.title') }}</div>
+        <div class="section-block-hint">{{ $t('campaignSettings.generic.hint') }}</div>
+      </div>
+      <div class="section-block-body">
+        <ul class="gen-summary">
+          <li><q-icon name="mdi-dice-multiple-outline" size="16px" /><span>{{ genericSummary.dice }}</span></li>
+          <li v-for="g in genericSummary.groups" :key="g.id">
+            <q-icon name="mdi-format-list-bulleted" size="16px" />
+            <span><strong>{{ g.name }}</strong> · {{ g.stats }}</span>
+          </li>
+          <li v-if="genericSummary.gauges"><q-icon name="mdi-gauge" size="16px" /><span>{{ genericSummary.gauges }}</span></li>
+          <li><q-icon name="mdi-shield-outline" size="16px" /><span>{{ genericSummary.combat }}</span></li>
+        </ul>
+        <q-btn
+          unelevated no-caps icon="mdi-tune-variant" class="seuil-dialog-ok gen-open"
+          :label="$t('campaignSettings.generic.openEditor')" @click="editorOpen = true"
+        />
+      </div>
+    </div>
+    <GenericSystemEditor v-if="systemKey === 'generic'" v-model="editorOpen" />
   </div>
 </template>
 
@@ -53,7 +74,8 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import GameSystemInfoDialog from '../GameSystemInfoDialog.vue';
-import GenericSystemSettings from './GenericSystemSettings.vue';
+import GenericSystemEditor from './GenericSystemEditor.vue';
+import { parseConfig } from 'src/game-systems/generic/types';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 
 /** Game system of the campaign (read only), its rules, and the generic system's settings. */
@@ -67,6 +89,28 @@ const currentSystemLabel = computed(() => gameSystemStore.getLabel(systemKey.val
 const currentSystem = computed(() => gameSystemStore.getByKey(systemKey.value));
 const systemInfoOpen = ref(false);
 
+// Generic system: one line per part of the settings.
+const editorOpen = ref(false);
+const genericSummary = computed(() => {
+  const c = parseConfig(campaignStore.currentCampaign?.gameSystemConfig);
+  const stats = c.groups.flatMap((g) => g.stats);
+  const iniStat = stats.find((s) => s.id === c.initiative.statId);
+  return {
+    dice: c.rollMode === 'under'
+      ? $t('campaignSettings.generic.exampleUnder', { die: `1d${c.dieSides}` })
+      : $t('campaignSettings.generic.exampleAdd', { die: `${c.dieCount}d${c.dieSides}` }),
+    groups: c.groups.map((g) => ({
+      id: g.id, name: g.name,
+      stats: g.stats.length ? g.stats.map((s) => s.name).join(', ') : $t('campaignSettings.generic.summaryEmpty'),
+    })),
+    gauges: c.gauges.length ? $t('campaignSettings.generic.summaryGauges', { list: c.gauges.map((g) => g.name).join(', ') }) : '',
+    combat: [
+      c.defense.enabled ? c.defense.name : $t('campaignSettings.generic.summaryNoDefense'),
+      $t('campaignSettings.generic.summaryInitiative', { die: `d${c.initiative.dieSides}`, stat: iniStat ? ` + ${iniStat.name}` : '' }),
+    ].join(' · '),
+  };
+});
+
 onMounted(async () => {
   if (!gameSystemStore.loaded) await gameSystemStore.fetchAll();
 });
@@ -74,6 +118,11 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 @use './settings-form';
+.gen-summary { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.8125rem; color: var(--sd-ink-muted); }
+.gen-summary li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
+.gen-summary .q-icon { margin-top: 2px; color: var(--sd-gold); flex-shrink: 0; }
+.gen-summary strong { color: var(--sd-ink); font-weight: 600; }
+.gen-open { align-self: flex-start; }
 /* System display */
 .system-display {
   display: flex;

@@ -4,20 +4,35 @@ Un système **sur mesure** : il ne porte pas de règles à lui. Le MJ y décrit 
 
 ## L'essentiel
 
-- **Le MJ règle le jeu** dans les paramètres de la campagne, onglet **Système**.
+- **Le MJ règle le jeu** dans les paramètres de la campagne, onglet **Système** › *Ouvrir l'éditeur du jeu*.
 - **Un jet** : cliquez sur une caractéristique de la fiche, le résultat part au chat.
 - **Deux façons de lire un jet**, au choix du MJ : *dé + valeur* ou *sous la valeur*.
 - **Les PV** sont toujours là : combat, dégâts et soins, barres de Boss.
 
 ## 1. Réglages du MJ
 
-Paramètres de la campagne › onglet **Système** › *Réglages du système générique*. Les changements arrivent tout de suite sur les fiches de tous les joueurs.
+Paramètres de la campagne › onglet **Système** › **Ouvrir l'éditeur du jeu**. L'éditeur s'ouvre en grand : les réglages à gauche, **l'aperçu de la fiche** à droite (avec des valeurs d'exemple et quelques jets), mis à jour à chaque changement. Une fois enregistrés, les changements arrivent tout de suite sur les fiches de tous les joueurs.
 
 ### Caractéristiques et compétences
 
 Rangées en **groupes** (jusqu'à 6) : par exemple *Caractéristiques* et *Compétences*, ou *Attributs*, *Savoirs*, *Pouvoirs*. Chaque ligne a un **nom** et une **valeur de départ**, celle d'une fiche neuve. 60 lignes au plus en tout.
 
+Le **premier groupe** s'affiche en médaillons en tête de la fiche ; les autres en listes.
+
 Retirer une ligne la fait disparaître des fiches ; si vous la recréez, elle repart de sa valeur de départ.
+
+### Bonus ajouté au dé
+
+En mode *dé + valeur*, chaque groupe choisit ce qui s'ajoute au dé :
+
+| Réglage | Bonus | Exemple |
+|---|---|---|
+| La valeur | la valeur telle quelle | Force 3 → +3 |
+| Façon D&D | (valeur − 10) ÷ 2, arrondi en dessous | Force 14 → +2, Force 9 → −1 |
+| La moitié | valeur ÷ 2, arrondi en dessous | Force 7 → +3 |
+| Aucun | rien : le dé seul | la valeur sert au MJ |
+
+Exemple classique : *Caractéristiques* façon D&D (valeurs de 3 à 18) et *Compétences* avec leur valeur. Sur la fiche, le médaillon montre le bonus en grand et la valeur en petit. L'initiative suit le bonus de sa ligne.
 
 ### Jauges
 
@@ -35,7 +50,7 @@ Le **dé d'initiative** (d4 à d100) et la ligne qui s'y ajoute, ou rien. Le ser
 
 ### Dé + valeur
 
-Le résultat vaut **le dé + la valeur**, comparé à une difficulté que le MJ annonce. Exemple avec 1d20 : *Discrétion 3* donne 1d20 + 3.
+Le résultat vaut **le dé + le bonus de la ligne** (la valeur, ou ce qu'en fait le réglage du groupe), comparé à une difficulté que le MJ annonce. Exemple avec 1d20 : *Discrétion 3* donne 1d20 + 3.
 
 | Difficulté | Seuil à atteindre (1d20) |
 |---|---|
@@ -54,16 +69,16 @@ Le MJ peut donner un bonus ou un malus en demandant de jouer contre la moitié, 
 
 ## 3. La fiche
 
-- **Jauges** : boutons − / +, maximum modifiable d'un clic.
-- **Lignes du MJ** : un clic lance le jet ; − / + pour changer la valeur.
-- **Lignes du personnage** : talents propres à ce personnage (Crochetage, Langue elfique…), lancés de la même façon.
-- **Capacités** : nom, description et **jet facultatif** (ex. *Boule de feu : 3d6*), lancé au chat d'un clic. Formule : *NdM+K*, comme au chat.
+- **En tête** : PV et jauges (boutons − / +, maximum modifiable d'un clic), la défense dans son écusson.
+- **Premier groupe en médaillons**, les autres en listes : un clic lance le jet (la formule s'affiche au survol) ; − / + au survol pour changer la valeur.
+- **Lignes du personnage** : *Ajouter à…* sous chaque groupe ajoute un talent propre à ce personnage (Crochetage, Langue elfique…), marqué d'une étoile, lancé avec le bonus du groupe.
+- **Capacités** : nom, description (un clic sur le nom la déplie) et **jet facultatif** (ex. *Boule de feu : 3d6*), lancé au chat d'un clic. Formule : *NdM+K*, comme au chat.
 
 Les jets du MJ sont **secrets** (seuls les MJ voient le résultat), comme sur les autres fiches.
 
 ## 4. Combat
 
-- **Initiative** : le dé et la ligne choisis par le MJ.
+- **Initiative** : le dé et le bonus de la ligne choisis par le MJ.
 - **PV** : dégâts et soins depuis le panneau Combat, à plusieurs cibles.
 - **PV masqués** : le réglage de la campagne s'applique comme pour les autres systèmes.
 
