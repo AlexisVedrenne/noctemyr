@@ -17,7 +17,7 @@ Compatible with fifth edition. Game terms are those of the official SRD 5.2.1.
 
 ### Identity
 
-Pick the **class**, **level** (1 to 20), **species** and **background**. The sheet derives:
+The top of the sheet shows the class crest, level, species, background and XP. **Edit** opens the window where you pick the **class**, **level** (1 to 20), **species**, **background** and XP. The sheet derives:
 
 | Choice | What the sheet derives |
 | --- | --- |
@@ -70,14 +70,16 @@ Other species traits, class features and feats go in the **Features** tab (with 
 
 ## 2. Abilities, saving throws, skills
 
-- Click an **ability** for a check, **Save** for a saving throw, a **skill** for a skill check.
-- The **dot** in front of a saving throw or a skill shows proficiency: filled = proficient, double ring = **Expertise** (Proficiency Bonus doubled). A click changes it (except the class's saving throws and the background's skills, always proficient).
+- The six abilities are **medallions**: the modifier large, the score below (a click on the score changes it), the saving throw under the name. The 18 skills follow in two columns, ordered by ability; hovering an ability lights its skills.
+- Click a **medallion** for a check, **Save** for a saving throw, a **skill** for a skill check.
+- The **diamond** in front of a saving throw or a skill shows proficiency: empty = none, gold = proficient, red ringed with gold = **Expertise** (Proficiency Bonus doubled). A click changes it (except the class's saving throws and the background's skills, always proficient; "Bkg." = given by the background).
 - **Passive Perception** = 10 + Wisdom (Perception) bonus.
 
 ## 3. Rolls
 
 - **Click** = normal roll, **Shift + click** = Advantage, **Ctrl + click** = Disadvantage.
-- The **Disadvantage / Normal / Advantage** switch at the top of the sheet applies to every roll (handy on a touch screen).
+- The **Disadvantage / Normal / Advantage** switch at the top of the sheet applies to every roll (handy on a touch screen); it stays in view when the sheet scrolls.
+- In the combat panel and on a phone, the narrow sheet shows icons instead of words (▼ d20 ▲, sword = Damage, heart = Healing, campfire = Short Rest, moon = Long Rest…); the full name appears on hover.
 - The chat shows both d20; the one left aside is struck through. A natural 20 is shown as a critical, a 1 as a failure.
 - The GM's rolls are secret.
 
@@ -102,7 +104,7 @@ When the combat target is chosen, the roll names it with its AC. **Critical Hit*
 
 ### Spellcasting
 
-For a spellcasting class: **spell save DC** = 8 + modifier + Proficiency Bonus, **spell attack** = modifier + Proficiency Bonus, and the class table's **spell slots** (full casters; Paladin and Ranger; the Warlock's Pact Magic, regained on a Short Rest). A click on a slot spends or regains it.
+In the **Spells** tab, for a spellcasting class: **spell save DC** = 8 + modifier + Proficiency Bonus, **spell attack** = modifier + Proficiency Bonus, and the class table's **spell slots** (full casters; Paladin and Ranger; the Warlock's Pact Magic, regained on a Short Rest). A click on a slot spends or regains it.
 
 ## 5. Hit Points and rests
 

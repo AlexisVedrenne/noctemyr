@@ -832,7 +832,7 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   }).toPass({ timeout: 15_000 });
   await player.locator('.sg-tokenbar').getByRole('button', { name: 'Fiche' }).click();
   const sheet = player.locator('.dnd-sheet').last();
-  await expect(sheet.locator('.dnd-ac .dnd-stat-val')).toHaveText('12');
+  await expect(sheet.locator('.dnd-ac-val')).toHaveText('12');
   await expect(sheet).toContainText('Perception passive');
   await expect(sheet.locator('.dnd-skill', { hasText: 'Arcanes' })).toContainText('+3');
 
@@ -853,9 +853,9 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
     return `${s5.hpTemp}/${s5.pvCurrent}`;
   }).toBe(`0/${max - 1}`);
 
-  // Combat tab: spellcasting of the class at its level.
-  await sheet.getByRole('tab', { name: 'Combat' }).click();
-  await expect(sheet.locator('.dnd-stats--spell')).toContainText('13');
+  // Spells tab: spellcasting of the class at its level.
+  await sheet.getByRole('tab', { name: 'Sorts' }).click();
+  await expect(sheet.locator('.dnd-spell-dc')).toContainText('13');
   await expect(sheet.locator('.dnd-slot-row').nth(0).locator('button')).toHaveCount(4);
   await expect(sheet.locator('.dnd-slot-row').nth(1).locator('button')).toHaveCount(2);
 });

@@ -17,7 +17,7 @@ Compatible avec la cinquième édition. Les termes de jeu sont ceux de la versio
 
 ### Identité
 
-Choisissez la **classe**, le **niveau** (1 à 20), l'**espèce** et l'**historique**. La fiche en tire :
+Le haut de la fiche montre le blason de la classe, le niveau, l'espèce, l'historique et les PX. **Modifier** ouvre la fenêtre où l'on choisit la **classe**, le **niveau** (1 à 20), l'**espèce**, l'**historique** et les PX. La fiche en tire :
 
 | Choix | Ce que la fiche en déduit |
 | --- | --- |
@@ -70,14 +70,16 @@ Les autres traits d'espèce, aptitudes de classe et dons se notent dans l'onglet
 
 ## 2. Caractéristiques, sauvegardes, compétences
 
-- Cliquez sur une **caractéristique** pour un test, sur **Sauv.** pour un jet de sauvegarde, sur une **compétence** pour un test de compétence.
-- La **pastille** devant une sauvegarde ou une compétence indique la maîtrise : pleine = maîtrise, double anneau = **Expertise** (bonus de maîtrise doublé). Un clic la change (sauf les sauvegardes de la classe et les compétences de l'historique, toujours maîtrisées).
+- Les six caractéristiques sont des **médaillons** : le modificateur en grand, la valeur en dessous (un clic sur la valeur la change), la sauvegarde sous le nom. Les 18 compétences suivent en deux colonnes, rangées par caractéristique ; survoler une caractéristique allume ses compétences.
+- Cliquez sur un **médaillon** pour un test, sur **Sauv.** pour un jet de sauvegarde, sur une **compétence** pour un test de compétence.
+- Le **losange** devant une sauvegarde ou une compétence indique la maîtrise : vide = aucune, doré = maîtrise, rouge cerclé d'or = **Expertise** (bonus de maîtrise doublé). Un clic le change (sauf les sauvegardes de la classe et les compétences de l'historique, toujours maîtrisées ; « Hist. » = donnée par l'historique).
 - **Perception passive** = 10 + bonus de Sagesse (Perception).
 
 ## 3. Jets
 
 - **Clic** = jet normal, **Maj + clic** = Avantage, **Ctrl + clic** = Désavantage.
-- Le sélecteur **Désavantage / Normal / Avantage** en haut de la fiche s'applique à tous les jets (pratique au doigt).
+- Le sélecteur **Désavantage / Normal / Avantage** en haut de la fiche s'applique à tous les jets (pratique au doigt) ; il reste visible quand on fait défiler la fiche.
+- Dans le panneau de combat et sur téléphone, la fiche étroite remplace les mots par des icônes (▼ d20 ▲, épée = Dégâts, cœur = Soins, feu de camp = repos court, lune = repos long…) ; le nom complet apparaît au survol.
 - Le chat montre les deux d20 ; celui écarté est barré. Un 20 naturel est signalé comme critique, un 1 comme échec.
 - Les jets du MJ sont secrets.
 
@@ -102,7 +104,7 @@ Si la cible du combat est choisie, le jet l'indique avec sa CA. **Coup critique*
 
 ### Incantation
 
-Pour une classe qui lance des sorts : **DD de sauvegarde des sorts** = 8 + modificateur + bonus de maîtrise, **attaque de sort** = modificateur + bonus de maîtrise, et les **emplacements de sorts** de la table de la classe (lanceurs complets ; Paladin et Rôdeur ; Magie de pacte de l'Occultiste, rechargée par un repos court). Un clic sur un emplacement le dépense ou le récupère.
+Dans l'onglet **Sorts**, pour une classe qui lance des sorts : **DD de sauvegarde des sorts** = 8 + modificateur + bonus de maîtrise, **attaque de sort** = modificateur + bonus de maîtrise, et les **emplacements de sorts** de la table de la classe (lanceurs complets ; Paladin et Rôdeur ; Magie de pacte de l'Occultiste, rechargée par un repos court). Un clic sur un emplacement le dépense ou le récupère.
 
 ## 5. Points de vie et repos
 
