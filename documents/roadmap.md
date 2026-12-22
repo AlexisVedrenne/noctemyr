@@ -66,17 +66,12 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
+- **Bug « vue MJ » après un changement d'onglet (session 2, 22 déc. 2026)** — fait : contexte WebGL perdu = carte masquée puis canvas reconstruit (brouillard, vision, lumières revenaient vides).
 - **Petits correctifs** — fait : ordre du combat et dégâts / soins, statut de campagne côté serveur, système de jeu gardé à l'enregistrement, `Microsoft.Bcl.Cryptography` épinglé.
 
 ---
 
 ## À faire
-
-### Retours de la deuxième session (notés le 22 déc. 2026)
-
-Pistes à vérifier avant de corriger (analyse complète d'abord).
-
-- [ ] **Lumières perdues après un changement d'onglet** (vu une fois) — un joueur revient sur l'onglet : plus aucun effet de lumière et toute la carte visible comme un MJ. Piste : contexte WebGL perdu pendant que l'onglet était caché (`webglcontextlost`), couches Pixi (lumières, jour / nuit, brouillard) jamais recréées ; à reproduire en forçant la perte du contexte (`WEBGL_lose_context`).
 
 ### Systèmes de jeu v2 et open source
 
