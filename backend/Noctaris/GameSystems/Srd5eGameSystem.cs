@@ -22,6 +22,12 @@ namespace Noctaris.GameSystems
     /// - Weapon Mastery: kinds of weapons the class is proficient with, as many as its level allows
     ///   (Barbarian: Melee weapons only; Barbarian, Fighter, Paladin, Ranger, Rogue features);
     /// - Exhaustion: every D20 Test (initiative included) -2 per level, Speed -5 ft per level, dead at 6;
+    /// - features and feats that change a stored number (lot 7c): Primal Champion (Barbarian 20, Str and Con +4)
+    ///   and Body and Mind (Monk 20, Dex and Wis +4), to 25; Draconic Resilience (Sorcerer 3, SRD subclass:
+    ///   HP max + level, unarmored AC 10 + Dex + Cha); Defense feat (+1 AC in armor); Alert (initiative +
+    ///   Proficiency Bonus, the Criminal's feat); Divine Order: Protector (Heavy armor) and Primal Order: Warden
+    ///   (Medium armor); Advantage on initiative: Feral Instinct (Barbarian 7), Remarkable Athlete (Fighter 3,
+    ///   SRD subclass); without armor the best of 10 + Dex and the Unarmored Defense;
     /// - damage: Temporary Hit Points are lost first; damage at 0 HP = one Death Saving Throw failure;
     ///   regaining any HP resets the Death Saving Throws (Rules Glossary).
     /// </summary>
@@ -98,6 +104,35 @@ namespace Noctaris.GameSystems
         public static readonly string[] Species = ["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"];
         public static readonly string[] Backgrounds = ["acolyte", "criminal", "sage", "soldier"];
 
+        /// <summary>The feat of each background (Character Origins).</summary>
+        public static readonly Dictionary<string, string> BackgroundFeat = new()
+        {
+            ["acolyte"] = "magicInitiate", ["criminal"] = "alert", ["sage"] = "magicInitiate", ["soldier"] = "savageAttacker",
+        };
+
+        /// <summary>The 17 feats of the SRD 5.2.1 (Feats, "Feat Descriptions").</summary>
+        public static readonly string[] Feats =
+        [
+            "alert", "magicInitiate", "savageAttacker", "skilled", "abilityScoreImprovement", "grappler",
+            "archery", "defense", "greatWeaponFighting", "twoWeaponFighting",
+            "boonOfCombatProwess", "boonOfDimensionalTravel", "boonOfFate", "boonOfIrresistibleOffense",
+            "boonOfSpellRecall", "boonOfTheNightSpirit", "boonOfTruesight",
+        ];
+        private static readonly string[] FeatSources = ["asi", "epic", "species", "class"];
+
+        /// <summary>Option of each species that has one: dragon, lineage, giant ancestry, legacy.</summary>
+        public static readonly Dictionary<string, string[]> SpeciesOptions = new()
+        {
+            ["dragonborn"] = ["black", "blue", "brass", "bronze", "copper", "gold", "green", "red", "silver", "white"],
+            ["elf"] = ["drow", "highElf", "woodElf"],
+            ["gnome"] = ["forest", "rock"],
+            ["goliath"] = ["cloud", "fire", "frost", "hill", "stone", "storm"],
+            ["tiefling"] = ["abyssal", "chthonic", "infernal"],
+        };
+        /// <summary>Species that may be Small (Gnome, Halfling) or choose (Human, Tiefling).</summary>
+        private static readonly string[] SmallSpecies = ["gnome", "halfling", "human", "tiefling"];
+        private static readonly string[] MediumSpecies = ["dragonborn", "dwarf", "elf", "goliath", "human", "orc", "tiefling"];
+
         /// <summary>Spell slots used are tracked per spell level 1..9.</summary>
         private const int SlotLevels = 9;
         private const int MaxList = 60;
@@ -124,16 +159,37 @@ namespace Noctaris.GameSystems
 
         public int GetInitiativeBonus(string? sheetData) => Int(Parse(sheetData)["initiative"]) ?? 0;
 
-        /// <summary>Initiative is a Dexterity check: Disadvantage in an armor without training.</summary>
+        /// <summary>
+        /// Initiative is a Dexterity check: Disadvantage in an armor without training; Advantage with Feral Instinct
+        /// (Barbarian 7) or Remarkable Athlete (Fighter 3, SRD subclass); both = a normal roll.
+        /// </summary>
         public int InitiativeEdge(string? sheetData)
         {
             var sheet = Parse(sheetData);
-            return ArmorUntrained(Str(sheet["classKey"]), Str(sheet["armorKey"])) ? -1 : 0;
+            var classKey = Str(sheet["classKey"]);
+            var level = Math.Clamp(Int(sheet["level"]) ?? 1, 1, 20);
+            var subclass = sheet["subclass"] is not JsonValue sc || !sc.TryGetValue<bool>(out var b) || b;
+            var dis = ArmorUntrained(classKey, Str(sheet["armorKey"]), sheet["choices"] as JsonObject);
+            var adv = (classKey == "barbarian" && level >= 7) || (classKey == "fighter" && subclass && level >= 3);
+            return adv == dis ? 0 : adv ? 1 : -1;
         }
 
-        private static bool ArmorUntrained(string? classKey, string? armorKey) =>
-            armorKey != null && Armors.TryGetValue(armorKey, out var armor)
-            && !(classKey != null && Training.TryGetValue(classKey, out var t) && t.Armor.Contains(armor.Category));
+        /// <summary>Armor categories the character is trained with: the class's, + Protector (Heavy), Warden (Medium).</summary>
+        private static List<string> ArmorTraining(string? classKey, JsonObject? choices)
+        {
+            var list = classKey != null && Training.TryGetValue(classKey, out var t) ? t.Armor.ToList() : [];
+            if (classKey == "cleric" && Picked(choices, "cleric.divineOrder").Contains("protector")) list.Add("heavy");
+            if (classKey == "druid" && Picked(choices, "druid.primalOrder").Contains("warden")) list.Add("medium");
+            return list;
+        }
+
+        /// <summary>Options picked for a feature (a repeated one is stored as "key@level").</summary>
+        private static List<string> Picked(JsonObject? choices, string key) =>
+            choices == null ? [] : choices.Where(kv => kv.Key == key || kv.Key.StartsWith(key + "@"))
+                .SelectMany(kv => (kv.Value as JsonArray ?? []).Select(Str).Where(x => x != null).Select(x => x!)).ToList();
+
+        private static bool ArmorUntrained(string? classKey, string? armorKey, JsonObject? choices) =>
+            armorKey != null && Armors.TryGetValue(armorKey, out var armor) && !ArmorTraining(classKey, choices).Contains(armor.Category);
 
         private static bool WeaponProficient(string classKey, string weaponKey)
         {
@@ -194,8 +250,8 @@ namespace Noctaris.GameSystems
             "level", "xp", "pvCurrent", "hpTemp", "hpMaxBonus", "hitDiceSpent", "deathSuccesses", "deathFailures", "exhaustion",
             "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed",
         ];
-        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes"];
-        private static readonly HashSet<string> BoolFields = ["inspiration", "shield"];
+        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes", "speciesOption", "size"];
+        private static readonly HashSet<string> BoolFields = ["inspiration", "shield", "subclass", "raging", "created"];
 
         /// <summary>Copies a field of the patch; objects (abilities, skills, currency) are merged key by key.</summary>
         private static void Apply(JsonObject sheet, string key, JsonNode? value)
@@ -220,6 +276,9 @@ namespace Noctaris.GameSystems
                 case "features":
                 case "weapons":
                 case "masteries":
+                case "feats":
+                case "choices":
+                case "featureUses":
                     sheet[key] = value?.DeepClone();
                     return;
             }
@@ -236,11 +295,33 @@ namespace Noctaris.GameSystems
             s["speciesKey"] = Known(Str(s["speciesKey"]), Species) ?? "human";
             s["backgroundKey"] = Known(Str(s["backgroundKey"]), Backgrounds) ?? "soldier";
 
+            var speciesKey = Str(s["speciesKey"])!;
+            var backgroundKey = Str(s["backgroundKey"])!;
+            var subclass = s["subclass"] is not JsonValue subv || !subv.TryGetValue<bool>(out var subb) || subb;
+            s["subclass"] = subclass;
+            s["created"] = s["created"] is JsonValue cv && cv.TryGetValue<bool>(out var created) && created;
+            s["raging"] = classKey == "barbarian" && s["raging"] is JsonValue rv && rv.TryGetValue<bool>(out var raging) && raging;
+            var option = Str(s["speciesOption"]);
+            s["speciesOption"] = option != null && SpeciesOptions.TryGetValue(speciesKey, out var options) && options.Contains(option) ? option : null;
+            var size = Str(s["size"]);
+            s["size"] = size == "small" && SmallSpecies.Contains(speciesKey) ? "small" : MediumSpecies.Contains(speciesKey) ? "medium" : "small";
+
+            var choices = CleanChoices(s["choices"]);
+            s["choices"] = choices;
+            s["featureUses"] = CleanUses(s["featureUses"]);
+            var feats = CleanFeats(s["feats"]);
+            s["feats"] = feats;
+            var featKeys = feats.Select(f => Str(f?["key"])).Where(k => k != null).Append(BackgroundFeat[backgroundKey]).ToHashSet();
+
+            // Stored scores; the derived numbers use them with the level 20 features.
             var abilities = s["abilities"] as JsonObject ?? new JsonObject();
             var clean = new JsonObject();
             foreach (var a in Abilities) clean[a] = Math.Clamp(Int(abilities[a]) ?? 10, 1, 30);
             s["abilities"] = clean;
-            int M(string a) => Mod(Int(clean[a]) ?? 10);
+            var capstone = level >= 20 ? classKey switch { "barbarian" => new[] { "str", "con" }, "monk" => new[] { "dex", "wis" }, _ => [] } : [];
+            int Score(string a) => capstone.Contains(a) ? Math.Min(25, (Int(clean[a]) ?? 10) + 4) : Int(clean[a]) ?? 10;
+            int M(string a) => Mod(Score(a));
+            var draconic = classKey == "sorcerer" && subclass && level >= 3;
 
             var skills = s["skills"] as JsonObject ?? new JsonObject();
             var cleanSkills = new JsonObject();
@@ -268,7 +349,9 @@ namespace Noctaris.GameSystems
                 var gain = method == "rolled" && l - 2 < rolls.Count ? rolls[l - 2] : die / 2 + 1;
                 max += Math.Max(1, gain + con);
             }
-            if (Str(s["speciesKey"]) == "dwarf") max += level;
+            if (speciesKey == "dwarf") max += level;
+            // Draconic Resilience: +3 at Sorcerer level 3, +1 per later level.
+            if (draconic) max += level;
             var hpMaxBonus = Math.Clamp(Int(s["hpMaxBonus"]) ?? 0, -999, 999);
             s["hpMaxBonus"] = hpMaxBonus;
             max = Math.Max(1, max + hpMaxBonus);
@@ -305,13 +388,16 @@ namespace Noctaris.GameSystems
             {
                 var armor = Armors[armorKey];
                 baseAc = armor.Category switch { "light" => armor.Base + dex, "medium" => armor.Base + Math.Min(2, dex), _ => armor.Base };
+                if (featKeys.Contains("defense")) baseAc += 1;
             }
-            else baseAc = classKey switch
+            else
             {
-                "barbarian" => 10 + dex + M("con"),
-                "monk" when !shield => 10 + dex + M("wis"),
-                _ => 10 + dex,
-            };
+                // Without armor: the best of 10 + Dex and the Unarmored Defense of the class (or Draconic Resilience).
+                baseAc = 10 + dex;
+                if (classKey == "barbarian") baseAc = Math.Max(baseAc, 10 + dex + M("con"));
+                else if (classKey == "monk" && !shield) baseAc = Math.Max(baseAc, 10 + dex + M("wis"));
+                else if (draconic) baseAc = Math.Max(baseAc, 10 + dex + M("cha"));
+            }
             var shieldAc = shield && Training[classKey].Shields ? 2 : 0;
             s["ac"] = baseAc + shieldAc + acBonus;
 
@@ -325,6 +411,7 @@ namespace Noctaris.GameSystems
                     ["id"] = Text(w["id"], 40) ?? Guid.NewGuid().ToString("N"),
                     ["key"] = key,
                     ["magic"] = Math.Clamp(Int(w["magic"]) ?? 0, 0, 3),
+                    ["qty"] = Math.Clamp(Int(w["qty"]) ?? 1, 1, 99),
                 });
             }
             s["weapons"] = weapons;
@@ -336,7 +423,7 @@ namespace Noctaris.GameSystems
 
             var initiativeBonus = Math.Clamp(Int(s["initiativeBonus"]) ?? 0, -20, 20);
             s["initiativeBonus"] = initiativeBonus;
-            s["initiative"] = M("dex") + initiativeBonus - 2 * exhaustion;
+            s["initiative"] = M("dex") + initiativeBonus - 2 * exhaustion + (featKeys.Contains("alert") ? ProficiencyBonus(level) : 0);
             s["proficiencyBonus"] = ProficiencyBonus(level);
 
             var speedBonus = Math.Clamp(Int(s["speedBonus"]) ?? 0, -120, 120);
@@ -351,6 +438,51 @@ namespace Noctaris.GameSystems
             s["features"] = CleanList(s["features"], CleanFeature);
             foreach (var f in new[] { "languages", "training" }) s[f] = Text(s[f], 500);
             s["notes"] = Text(s["notes"], 20000);
+        }
+
+        /// <summary>Choices of features: key (≤ 60) → options (≤ 12, ≤ 40 characters each), ≤ 80 keys.</summary>
+        private static JsonObject CleanChoices(JsonNode? node)
+        {
+            var clean = new JsonObject();
+            if (node is not JsonObject o) return clean;
+            foreach (var (k, v) in o.Take(80))
+            {
+                if (k.Length > 60 || v is not JsonArray list) continue;
+                clean[k] = new JsonArray(list.Select(Str).Where(x => !string.IsNullOrEmpty(x) && x.Length <= 40).Take(12)
+                    .Select(x => (JsonNode)JsonValue.Create(x!)!).ToArray());
+            }
+            return clean;
+        }
+
+        /// <summary>Uses spent of the features: key (≤ 60) → 1..999, ≤ 80 keys (0 = not stored).</summary>
+        private static JsonObject CleanUses(JsonNode? node)
+        {
+            var clean = new JsonObject();
+            if (node is not JsonObject o) return clean;
+            foreach (var (k, v) in o.Take(80))
+                if (k.Length <= 60 && Int(v) is int n && n > 0) clean[k] = Math.Min(999, n);
+            return clean;
+        }
+
+        /// <summary>Feats taken: a known key, its source, the level, the Ability Score Increases it gave (≤ 2).</summary>
+        private static JsonArray CleanFeats(JsonNode? node)
+        {
+            var list = new JsonArray();
+            foreach (var item in (node as JsonArray ?? []).Take(30))
+            {
+                if (item is not JsonObject f || Known(Str(f["key"]), Feats) is not string key) continue;
+                var source = Known(Str(f["source"]), FeatSources) ?? "asi";
+                list.Add(new JsonObject
+                {
+                    ["id"] = Text(f["id"], 40) ?? Guid.NewGuid().ToString("N"),
+                    ["key"] = key,
+                    ["source"] = source,
+                    ["level"] = Math.Clamp(Int(f["level"]) ?? 1, 1, 20),
+                    ["abilities"] = new JsonArray((f["abilities"] as JsonArray ?? []).Select(Str).Where(a => a != null && Abilities.Contains(a)).Take(2)
+                        .Select(a => (JsonNode)JsonValue.Create(a!)!).ToArray()),
+                });
+            }
+            return list;
         }
 
         private static JsonArray CleanList(JsonNode? node, Func<JsonObject, JsonObject?> clean)

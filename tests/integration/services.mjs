@@ -1208,7 +1208,8 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   s5 = await sheet5({ shield: false });
   check('5E: Monk Unarmored Defense 10 + Dex + Wis without Shield', s5.ac === 15, `${s5.ac}`);
   s5 = await sheet5({ exhaustion: 2, level: 25, abilities: { str: 40 } });
-  check('5E: Exhaustion takes 2 per level off the initiative; level and scores bounded', s5.initiative === -2 && s5.level === 20 && s5.abilities.str === 30, `${s5.initiative} ${s5.level}`);
+  // Monk 20: Body and Mind, Dex 15 → 19 (+4) for the derived numbers; the stored score stays.
+  check('5E: Exhaustion takes 2 per level off the initiative; level and scores bounded', s5.initiative === 0 && s5.level === 20 && s5.abilities.str === 30 && s5.abilities.dex === 15, `${s5.initiative} ${s5.level}`);
   s5 = await sheet5({ level: 5, exhaustion: 0, skills: { stealth: 2, nope: 1 }, saveProfs: ['wis', 'xyz'], attacks: [{ name: 'Épée longue', ability: 'str', damage: '1d8' }, { name: ' ' }] });
   check('5E: skills, extra saves and attacks cleaned', s5.skills.stealth === 2 && !('nope' in s5.skills) && s5.saveProfs.length === 1
     && s5.attacks.length === 1 && s5.attacks[0].proficient === true && !!s5.attacks[0].id, JSON.stringify({ k: s5.skills, sv: s5.saveProfs, a: s5.attacks }));
@@ -1234,6 +1235,35 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   s5 = await sheet5({ classKey: 'wizard', masteries: ['dagger'] });
   check('5E Weapon Mastery: a Wizard has none', s5.masteries.length === 0, s5.masteries.join());
 
+  // Lot 7c: features and feats that change a stored number; the new fields kept and cleaned.
+  s5 = await sheet5({ classKey: 'sorcerer', level: 3, speciesKey: 'human', abilities: { con: 10, dex: 14, cha: 16 }, armorKey: null, shield: false, acBonus: 0 });
+  check('5E 7c: Draconic Resilience (Sorcerer 3): HP 6 + 2 × 4 + 3 = 17, AC 10 + Dex + Cha = 15', s5.pvMax === 17 && s5.ac === 15 && s5.subclass === true, `${s5.pvMax} ${s5.ac}`);
+  s5 = await sheet5({ subclass: false });
+  check('5E 7c: another subclass: no Draconic Resilience (HP 14, AC 12)', s5.pvMax === 14 && s5.ac === 12 && s5.subclass === false, `${s5.pvMax} ${s5.ac}`);
+  s5 = await sheet5({ subclass: true, classKey: 'fighter', level: 5, armorKey: 'chainMail', feats: [{ key: 'defense', source: 'class', level: 1 }, { key: 'nope' }] });
+  check('5E 7c: Defense feat: Chain Mail 16 + 1 = 17; unknown feats dropped', s5.ac === 17 && s5.feats.length === 1 && !!s5.feats[0].id && s5.feats[0].source === 'class', `${s5.ac} ${JSON.stringify(s5.feats)}`);
+  s5 = await sheet5({ backgroundKey: 'criminal', exhaustion: 0, initiativeBonus: 0 });
+  check('5E 7c: Alert (the Criminal\'s feat): initiative Dex +2 + Proficiency +3 = 5', s5.initiative === 5, `${s5.initiative}`);
+  s5 = await sheet5({ backgroundKey: 'soldier', classKey: 'barbarian', level: 20, armorKey: null, feats: [], abilities: { con: 14, dex: 14 } });
+  check('5E 7c: Primal Champion (Barbarian 20): Con 14 → 18 for HP (12 + 4 + 19 × 11 = 225) and AC (10 + 2 + 4); stored Con stays 14',
+    s5.pvMax === 225 && s5.ac === 16 && s5.abilities.con === 14, `${s5.pvMax} ${s5.ac} ${s5.abilities.con}`);
+  s5 = await sheet5({
+    level: 5, raging: true, created: true, speciesKey: 'elf', speciesOption: 'drow', size: 'small',
+    choices: { ['a'.repeat(70)]: ['x'], ok: ['x'.repeat(50), 'y'] }, featureUses: { 'barbarian.rage': 2, z: 0, w: -3 },
+    weapons: [{ key: 'handaxe', qty: 4 }, { key: 'javelin', qty: 500 }],
+  });
+  check('5E 7c: choices, uses, species option, size, Rage, quantities cleaned',
+    Object.keys(s5.choices).join() === 'ok' && s5.choices.ok.join() === 'y' && JSON.stringify(s5.featureUses) === '{"barbarian.rage":2}'
+    && s5.speciesOption === 'drow' && s5.size === 'medium' && s5.raging === true && s5.created === true
+    && s5.weapons[0].qty === 4 && s5.weapons[1].qty === 99, JSON.stringify({ c: s5.choices, u: s5.featureUses, o: s5.speciesOption, z: s5.size, r: s5.raging, w: s5.weapons }));
+  s5 = await sheet5({ classKey: 'wizard', speciesKey: 'tiefling', speciesOption: 'drow', size: 'small' });
+  check('5E 7c: Rage only for a Barbarian; an option of another species dropped; a Tiefling may be Small',
+    s5.raging === false && s5.speciesOption === null && s5.size === 'small', `${s5.raging} ${s5.speciesOption} ${s5.size}`);
+  s5 = await sheet5({ classKey: 'cleric', choices: { 'cleric.divineOrder': ['protector'] }, armorKey: 'plate' });
+  check('5E 7c: Protector (Divine Order) = Heavy armor training: Plate 18 without Disadvantage', s5.ac === 18, `${s5.ac}`);
+  // Back to the Wizard the combat below uses (Dex 15: initiative +2).
+  await sheet5({ classKey: 'wizard', speciesKey: 'dwarf', choices: {}, featureUses: {}, weapons: [], abilities: { dex: 15 }, armorKey: null });
+
   // Combat damage: Temporary HP first, a Death Saving Throw failure at 0 HP, healing resets them.
   // A Wizard in Plate Armor (no training): Disadvantage on the initiative the server rolls.
   await sheet5({ armorKey: 'plate', shield: false });
@@ -1248,6 +1278,14 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('5E: initiative die d20 + the sheet\'s initiative (Dex +2)', join5.roll.die === 20 && join5.roll.bonus === 2, JSON.stringify(join5.roll));
   check('5E: armor without training = initiative with Disadvantage (two d20, the lower kept)',
     join5.roll.edge === -1 && typeof join5.roll.dropped === 'number' && join5.roll.roll <= join5.roll.dropped, JSON.stringify(join5.roll));
+  // Feral Instinct (Barbarian 7): Advantage on the initiative the server rolls.
+  const pc7 = (await must('POST', '/character', gm.token, { name: 'Sv5Barb', type: { id: typeId }, campaign: { id: c5.id } })).dto;
+  await must('PUT', `/character/${pc7.id}/sheet`, gm.token, { classKey: 'barbarian', level: 7 });
+  await must('POST', `/token/${pc7.id}/${stage5}`, gm.token, { positionX: 100, positionY: 0, rotation: 0 });
+  const tok7 = (await must('GET', `/token/all/stage/${stage5}`, gm.token)).find((t) => t.character?.id === pc7.id);
+  const join7 = await must('POST', `${CB5}/${fight5.id}/join`, gm.token, { tokenId: tok7.id, initiative: 1 });
+  check('5E 7c: Feral Instinct = initiative with Advantage (two d20, the higher kept)',
+    join7.roll.edge === 1 && typeof join7.roll.dropped === 'number' && join7.roll.roll >= join7.roll.dropped, JSON.stringify(join7.roll));
   const p5 = join5.session.participants.find((p) => p.characterId === pc.id);
   const read5 = async () => JSON.parse((await must('GET', `/character/${pc.id}?campaignId=${c5.id}`, gm.token)).sheetData ?? '{}');
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 8, kind: 'damage' });
