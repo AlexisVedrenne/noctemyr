@@ -96,6 +96,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   thunder: [delayMs: number];
   'stage-ready': [];
+  /** The WebGL context was lost (GPU reset, hidden tab under memory pressure): the page builds a new stage. */
+  'context-lost': [];
 }>();
 
 let _stageReadyFlags = { bg: false, fog: false };
@@ -383,6 +385,10 @@ onMounted(async () => {
   if (!rootRef.value) return;
   await nextTick();
   const application = await initApp(rootRef.value);
+  // Lost context: Pixi gets it back and uploads the images again, but not what lives only on the
+  // GPU (fog, vision, light halos, night: render textures) — a player then saw the whole map like a
+  // GM (bug of the second session). The page builds a new stage instead.
+  application.canvas.addEventListener('webglcontextlost', () => emit('context-lost'));
 
   const w = rootRef.value.clientWidth || window.innerWidth;
   const h = rootRef.value.clientHeight || window.innerHeight;
@@ -397,6 +403,8 @@ onMounted(async () => {
   });
   application.stage.addChild(vp);
   viewport.value = vp;
+  // The page's pan / zoom from the start (a stage built again keeps the view).
+  syncViewport();
 
   const bg = new BackgroundLayer(vp);
   bgLayer.value = bg;
@@ -476,6 +484,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  // The exploration not saved yet (autosave pending): kept for the next stage or the next visit.
+  void saveExplorationManual().catch(() => { /* best effort */ });
   if (updateHistoryTimeout) clearTimeout(updateHistoryTimeout);
   if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
   if (lightRebuildTimer) clearTimeout(lightRebuildTimer);

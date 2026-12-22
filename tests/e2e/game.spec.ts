@@ -336,6 +336,42 @@ test('stairs: with day / night and weather synced on the map, an hour change kee
   expect(await portalsOf(gm, 1)).toBe(1);
 });
 
+test('lost WebGL context: the map hides at once and a new stage is built (on return to the tab when hidden), never the map without its fog', async ({ player, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  type Stage = { id: string } & Record<string, unknown>;
+  const st = (await gmApi.must<{ stages: Stage[] }[]>('GET', `/map/${c.id}/all`))[0]!.stages.find((s) => s.id === c.stageId)!;
+  await gmApi.must('PUT', '/map/stage/save/config', { ...st, fogEnabled: true, fogUnexploredOpacity: 1, fogExploredOpacity: 1 });
+  await openGame(player, c.id, { tokens: 3 });
+  const stage = player.locator('.pixi-stage-root');
+  await expect(stage.locator('canvas')).toHaveCount(1);
+  // Marks the current canvas, then loses its context while the tab is hidden (what a GPU reset or
+  // memory pressure on a background tab does). Before: Pixi got the context back without the fog.
+  const lose = () => player.evaluate(() => {
+    const cv = document.querySelector('.pixi-stage-root canvas') as HTMLCanvasElement;
+    cv.dataset.old = '1';
+    const gl = (cv.getContext('webgl2') ?? cv.getContext('webgl')) as WebGLRenderingContext;
+    gl.getExtension('WEBGL_lose_context')!.loseContext();
+  });
+  const setVisibility = (state: 'hidden' | 'visible') => player.evaluate((s) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+
+  await setVisibility('hidden');
+  await lose();
+  await expect(stage).toHaveClass(/pixi-stage--lost/);
+  await expect(stage.locator('canvas[data-old]')).toHaveCount(1);
+  await setVisibility('visible');
+  await expect(player.locator('.pixi-stage-root:not(.pixi-stage--lost) canvas:not([data-old])')).toHaveCount(1);
+  await expect(player.locator('canvas[data-old]')).toHaveCount(0);
+
+  // Visible tab: rebuilt at once.
+  await lose();
+  await expect(player.locator('canvas[data-old]')).toHaveCount(0);
+  await expect(player.locator('.pixi-stage-root:not(.pixi-stage--lost) canvas')).toHaveCount(1);
+});
+
 test('lights: the GM picks a new animation with its speed in the light dialog, saved for everyone', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   const L = `/map/stage/${c.stageId}/lights`;

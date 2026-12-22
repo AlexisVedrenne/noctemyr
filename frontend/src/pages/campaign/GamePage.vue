@@ -100,7 +100,9 @@
       />
 
       <PixiStage
+        :key="pixiGeneration"
         ref="pixiStageRef"
+        :class="{ 'pixi-stage--lost': glContextLost }"
         :mapUrl="mapUrl"
         :mapWidth="MAP_WIDTH"
         :mapHeight="MAP_HEIGHT"
@@ -151,6 +153,7 @@
         :speakingTokenIds="speakingTokenIds"
         @thunder="onThunder"
         @stage-ready="onStageReady"
+        @context-lost="onGlContextLost"
       />
 
       <StageLoadingOverlay :visible="stageLoading" />
@@ -589,6 +592,25 @@ type Panel = 'scenes' | 'actors' | 'pins' | 'journal' | 'rules' | 'combat' | 'en
 
 // Refs
 const pixiStageRef = ref<PixiStageApi | null>(null);
+
+// Lost WebGL context: the map is hidden at once (nothing may show without its fog), then a new stage
+// is built — as soon as the tab is visible again (a hidden tab may not get a context).
+const pixiGeneration = ref(0);
+const glContextLost = ref(false);
+function rebuildPixiStage() {
+  document.removeEventListener('visibilitychange', rebuildWhenVisible);
+  glContextLost.value = false;
+  pixiGeneration.value++;
+}
+function rebuildWhenVisible() {
+  if (document.visibilityState === 'visible') rebuildPixiStage();
+}
+function onGlContextLost() {
+  glContextLost.value = true;
+  if (document.visibilityState === 'visible') rebuildPixiStage();
+  else document.addEventListener('visibilitychange', rebuildWhenVisible);
+}
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', rebuildWhenVisible));
 const canvasContainerRef = ref<HTMLElement | null>(null);
 
 // Stores
@@ -1335,6 +1357,8 @@ useHudShortcuts(() => isMJ.value, (action) => {
 </script>
 
 <style scoped lang="scss">
+/* Lost WebGL context, until the new stage: nothing of the map shows (no fog = everything visible). */
+.pixi-stage--lost { visibility: hidden; }
 .no-image-notice {
   display: inline-flex;
   align-items: center;
