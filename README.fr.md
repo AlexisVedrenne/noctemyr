@@ -42,7 +42,7 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 **Systèmes de jeu**
 - Systèmes ajoutables (`IGameSystem` côté serveur + adaptateur et fiche côté client)
-- Fournis : Simple JDR, Vestigia, Les Cendres (systèmes maison)
+- Fournis : Simple JDR, Vestigia, Les Cendres (systèmes maison), un système générique réglé par le MJ, et 5E (SRD 5.2.1, compatible avec la cinquième édition ; voir `NOTICE.md`)
 
 **Interface**
 - Français et anglais

@@ -22,6 +22,14 @@ Bundled in `frontend/public/sounds/` — full list with sources in [`frontend/pu
 
 The magic door, the weather ambience loops, the interface sounds, ambiances, pings and the generative home music are synthesized in the browser (Web Audio) and contain no recorded audio.
 
+## Game rules
+
+The **5E (SRD 5.2.1)** game system (`frontend/src/game-systems/srd5e/`, `backend/Noctaris/GameSystems/Srd5eGameSystem.cs`) uses game rules, terms and data of the System Reference Document 5.2.1, in English and in its official French version:
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Cette oeuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l'adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l'adresse https://creativecommons.org/licenses/by/4.0/legalcode.
+
 ## Main frontend libraries
 
 | Library | License |

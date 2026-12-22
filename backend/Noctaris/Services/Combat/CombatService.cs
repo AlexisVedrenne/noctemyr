@@ -458,8 +458,10 @@ namespace Noctaris.Services.Combat
                 {
                     var hp = gameSystem.GetHp(sheet, campaign.GameSystemConfig);
                     before = hp.Current;
+                    // A system with its own damage rule (5E: Temporary Hit Points first) gives its patch.
+                    var patch = gameSystem.HpChangePatch(sheet, dto.Amount, heal) ?? gameSystem.GetHpPatch(Math.Clamp(hp.Current + delta, 0, hp.Max));
                     var res = await _characterService.ApplySheetPatchAsync(character, token, campaignId, campaign.GameSystemKey, campaign.GameSystemConfig,
-                        gameSystem.GetHpPatch(Math.Clamp(hp.Current + delta, 0, hp.Max)), clientId);
+                        patch, clientId);
                     (p.CurrentHp, p.MaxHp) = gameSystem.GetHp(res.SheetData, campaign.GameSystemConfig);
                 }
                 else

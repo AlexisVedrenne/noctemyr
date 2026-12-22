@@ -275,6 +275,15 @@ check('Chat: GM text message', text.status === 200 && text.data.dto.messageType 
 check('Chat: empty message refused (400)', (await say(gm.token, '   ')).status === 400);
 const roll = await say(player.token, '/r 1d20 [Force]');
 check('Chat: player dice roll', roll.status === 200 && roll.data.dto.messageType === 1 && roll.data.dto.diceTotal >= 1 && roll.data.dto.diceTotal <= 20 && roll.data.dto.diceLabel === 'Force');
+// Advantage / Disadvantage (5E): 2 d20, keep the highest / lowest, the bonus added once.
+const adv = await say(player.token, '/r 2d20kh1+3 [Force · Avantage]');
+const advDice = JSON.parse(adv.data?.dto?.diceDetails ?? '[]');
+check('Chat: 2d20kh1 keeps the highest d20', adv.status === 200 && advDice.length === 2 && adv.data.dto.diceTotal === Math.max(...advDice) + 3
+  && adv.data.dto.diceFormula === '2d20kh1+3', JSON.stringify(adv.data?.dto && { f: adv.data.dto.diceFormula, d: advDice, t: adv.data.dto.diceTotal }));
+const dis = await say(player.token, '/r 2d20KL1');
+const disDice = JSON.parse(dis.data?.dto?.diceDetails ?? '[]');
+check('Chat: 2d20kl1 keeps the lowest d20', dis.status === 200 && dis.data.dto.diceTotal === Math.min(...disDice));
+check('Chat: keeping more dice than rolled refused (400)', (await say(player.token, '/r 2d20kh3')).status === 400);
 const secret = await say(player.token, '/sr 1d6');
 check('Chat: player secret roll', secret.status === 200 && secret.data.dto.messageType === 2);
 check('Chat: secret roll result seen by the GM', (await msgs(gm.token)).some((m) => m.id === secret.data.dto.id && m.diceTotal >= 1));
@@ -567,7 +576,7 @@ check('Game systems: public list sorted, with flags',
   && pub.every((g, i) => i === 0 || pub[i - 1].sortOrder <= g.sortOrder));
 check('Game systems: simple-jdr has an implementation', pub.some((g) => g.key === 'simple-jdr' && g.hasImplementation === true));
 check('Game systems: one per system in the code, named by it (no stored docs)',
-  ['simple-jdr', 'vestigia', 'les-cendres', 'generic'].every((k) => pub.some((g) => g.key === k))
+  ['simple-jdr', 'vestigia', 'les-cendres', 'generic', 'srd5e'].every((k) => pub.some((g) => g.key === k))
   && pub.find((g) => g.key === 'vestigia')?.label === 'Vestigia'
   && pub.every((g) => !('rulesContent' in g) && !('iconUrl' in g) && !('description' in g)), JSON.stringify(pub));
 check('Game systems: admin list refused to non-SuperAdmin (403)',
@@ -1175,6 +1184,60 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Generic: damage written to the sheet with the formula\'s maximum', p3b?.maxHp === 63 && p3b?.currentHp === 27, JSON.stringify(p3b && { c: p3b.currentHp, m: p3b.maxHp }));
   await must('DELETE', `${GCB}/${fight3.id}`, gm.token);
   await must('DELETE', `/world/${gw.id}`, gm.token);
+}
+
+// ---------- 5E (SRD 5.2.1): derived values, damage rules ----------
+{
+  const w5 = await must('POST', '/world', gm.token, { name: 'SV5W', description: 'd', owner: { id: gm.user.id } });
+  const c5 = await must('POST', '/campaign', gm.token, { name: 'SV5C', description: 'd', world: { id: w5.id }, worldId: w5.id, tags: '', gameSystemKey: 'srd5e' });
+  const pc = (await must('POST', '/character', gm.token, { name: 'Sv5Hero', type: { id: typeId }, campaign: { id: c5.id } })).dto;
+  const sheet5 = async (patch) => JSON.parse((await must('PUT', `/character/${pc.id}/sheet`, gm.token, patch)).sheetData);
+  let s5 = await sheet5({});
+  check('5E: a new sheet = level 1 Fighter, full HP (10 + Con 0), AC 10, Proficiency +2',
+    s5.level === 1 && s5.classKey === 'fighter' && s5.pvMax === 10 && s5.pvCurrent === 10 && s5.ac === 10 && s5.proficiencyBonus === 2, JSON.stringify(s5).slice(0, 220));
+  s5 = await sheet5({ level: 5, abilities: { con: 14, dex: 15 } });
+  check('5E: level 5, Con 14: HP = 10 + 2 + 4 × (6 + 2) = 44, Proficiency +3, AC 12, initiative +2',
+    s5.pvMax === 44 && s5.proficiencyBonus === 3 && s5.ac === 12 && s5.initiative === 2 && s5.abilities.str === 10, `${s5.pvMax} ${s5.proficiencyBonus} ${s5.ac}`);
+  s5 = await sheet5({ hpMethod: 'rolled', hpRolls: [1, 10, 99, 4] });
+  check('5E: rolled HP, each roll kept within the die (1, 10, 10, 4) + Con', s5.pvMax === 12 + 3 + 12 + 12 + 6 && s5.hpRolls[2] === 10, String(s5.pvMax));
+  s5 = await sheet5({ classKey: 'barbarian', speciesKey: 'dwarf', hpMethod: 'fixed', shield: true });
+  check('5E: Barbarian dwarf: d12 (12 + 2 + 4 × 9 = 50) + Dwarven Toughness 5, Unarmored Defense 10 + 2 + 2 + Shield',
+    s5.pvMax === 55 && s5.ac === 16, `${s5.pvMax} ${s5.ac}`);
+  s5 = await sheet5({ classKey: 'monk', abilities: { wis: 16 } });
+  check('5E: Monk Unarmored Defense 10 + Dex + Wis, no Shield', s5.ac === 15 && s5.shield === false, `${s5.ac} ${s5.shield}`);
+  s5 = await sheet5({ exhaustion: 2, level: 25, abilities: { str: 40 } });
+  check('5E: Exhaustion takes 2 per level off the initiative; level and scores bounded', s5.initiative === -2 && s5.level === 20 && s5.abilities.str === 30, `${s5.initiative} ${s5.level}`);
+  s5 = await sheet5({ level: 5, exhaustion: 0, skills: { stealth: 2, nope: 1 }, saveProfs: ['wis', 'xyz'], attacks: [{ name: 'Épée longue', ability: 'str', damage: '1d8' }, { name: ' ' }] });
+  check('5E: skills, extra saves and attacks cleaned', s5.skills.stealth === 2 && !('nope' in s5.skills) && s5.saveProfs.length === 1
+    && s5.attacks.length === 1 && s5.attacks[0].proficient === true && !!s5.attacks[0].id, JSON.stringify({ k: s5.skills, sv: s5.saveProfs, a: s5.attacks }));
+
+  // Combat damage: Temporary HP first, a Death Saving Throw failure at 0 HP, healing resets them.
+  await sheet5({ pvCurrent: 10, hpTemp: 5, deathFailures: 2 });
+  await must('POST', '/map', gm.token, { name: 'SV5M', description: 'd', gridSize: 50, showGrid: true, campaign: { id: c5.id } });
+  const stage5 = (await must('GET', `/map/${c5.id}/all`, gm.token))[0].stages[0].id;
+  await must('POST', `/token/${pc.id}/${stage5}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
+  const tok5 = (await must('GET', `/token/all/stage/${stage5}`, gm.token)).find((t) => t.character?.id === pc.id);
+  const CB5 = `/campaign/${c5.id}/combat`;
+  const fight5 = await must('POST', CB5, gm.token, {});
+  const join5 = await must('POST', `${CB5}/${fight5.id}/join`, gm.token, { tokenId: tok5.id, initiative: 1 });
+  check('5E: initiative die d20 + the sheet\'s initiative (Dex +2)', join5.roll.die === 20 && join5.roll.bonus === 2, JSON.stringify(join5.roll));
+  const p5 = join5.session.participants.find((p) => p.characterId === pc.id);
+  const read5 = async () => JSON.parse((await must('GET', `/character/${pc.id}?campaignId=${c5.id}`, gm.token)).sheetData ?? '{}');
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 8, kind: 'damage' });
+  let r5 = await read5();
+  check('5E combat: 8 damage = 5 Temporary HP then 3 HP', r5.hpTemp === 0 && r5.pvCurrent === 7, `${r5.hpTemp} ${r5.pvCurrent}`);
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 7, kind: 'damage' });
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 2, kind: 'damage' });
+  r5 = await read5();
+  check('5E combat: damage at 0 HP = one Death Saving Throw failure', r5.pvCurrent === 0 && r5.deathFailures === 1, `${r5.pvCurrent} ${r5.deathFailures}`);
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 3, kind: 'heal' });
+  r5 = await read5();
+  check('5E combat: healing resets the Death Saving Throws', r5.pvCurrent === 3 && r5.deathFailures === 0 && r5.deathSuccesses === 0, `${r5.pvCurrent} ${r5.deathFailures}`);
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 3 + r5.pvMax, kind: 'damage' });
+  r5 = await read5();
+  check('5E combat: damage left after 0 HP of at least the maximum kills (3 failures)', r5.pvCurrent === 0 && r5.deathFailures === 3, `${r5.deathFailures}`);
+  await must('DELETE', `${CB5}/${fight5.id}`, gm.token);
+  await must('DELETE', `/world/${w5.id}`, gm.token);
 }
 
 const failed = results.filter((r) => !r.ok);

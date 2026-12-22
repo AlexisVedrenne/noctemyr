@@ -42,7 +42,7 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 **Game systems**
 - Pluggable game systems (backend `IGameSystem` + frontend adapter and sheet)
-- Included: Simple JDR, Vestigia, Les Cendres (homebrew systems)
+- Included: Simple JDR, Vestigia, Les Cendres (homebrew systems), a generic system set up by the GM, and 5E (SRD 5.2.1, compatible with fifth edition; see `NOTICE.md`)
 
 **Interface**
 - French and English

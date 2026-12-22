@@ -1,0 +1,301 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Noctaris.GameSystems
+{
+    /// <summary>
+    /// Fifth edition rules of the System Reference Document 5.2.1 (CC-BY-4.0, Wizards of the Coast;
+    /// attribution in NOTICE.md and the system's rules). The sheet stores keys and choices; this class
+    /// computes what the rules derive from them. Front mirror: game-systems/srd5e/rules.ts.
+    ///
+    /// Rules applied (SRD 5.2.1 page in brackets):
+    /// - ability modifier = floor((score - 10) / 2), scores 1..30 (Playing the Game, 5-6);
+    /// - Proficiency Bonus = 2 + floor((level - 1) / 4) (Character Advancement);
+    /// - Hit Point maximum: level 1 = top of the Hit Point Die + Con modifier, every later level = the
+    ///   fixed value (die / 2 + 1) or the rolled value, + Con modifier, at least 1 per level; Dwarven
+    ///   Toughness +1 per level; a Con change applies to every level (Character Creation);
+    /// - Unarmored Defense: Barbarian 10 + Dex + Con (Shield allowed), Monk 10 + Dex + Wis (no Shield);
+    ///   otherwise 10 + Dex; a Shield gives +2 (Barbarian, Monk, Equipment);
+    /// - Exhaustion: every D20 Test (initiative included) -2 per level, Speed -5 ft per level, dead at 6;
+    /// - damage: Temporary Hit Points are lost first; damage at 0 HP = one Death Saving Throw failure;
+    ///   regaining any HP resets the Death Saving Throws (Rules Glossary).
+    /// </summary>
+    public class Srd5eGameSystem : IGameSystem
+    {
+        public string Key => "srd5e";
+        public string Label => "5E (SRD 5.2.1)";
+
+        public static readonly string[] Abilities = ["str", "dex", "con", "int", "wis", "cha"];
+
+        public static readonly string[] Skills =
+        [
+            "acrobatics", "animalHandling", "arcana", "athletics", "deception", "history", "insight", "intimidation", "investigation",
+            "medicine", "nature", "perception", "performance", "persuasion", "religion", "sleightOfHand", "stealth", "survival",
+        ];
+
+        /// <summary>Hit Point Die of each class (Core traits tables).</summary>
+        public static readonly Dictionary<string, int> HitDie = new()
+        {
+            ["barbarian"] = 12, ["bard"] = 8, ["cleric"] = 8, ["druid"] = 8, ["fighter"] = 10, ["monk"] = 8,
+            ["paladin"] = 10, ["ranger"] = 10, ["rogue"] = 8, ["sorcerer"] = 6, ["warlock"] = 8, ["wizard"] = 6,
+        };
+
+        public static readonly string[] Species = ["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"];
+        public static readonly string[] Backgrounds = ["acolyte", "criminal", "sage", "soldier"];
+
+        /// <summary>Spell slots used are tracked per spell level 1..9.</summary>
+        private const int SlotLevels = 9;
+        private const int MaxList = 60;
+
+        private static readonly JsonSerializerOptions Write = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        public static int Mod(int score) => (int)Math.Floor((score - 10) / 2.0);
+        public static int ProficiencyBonus(int level) => 2 + (Math.Clamp(level, 1, 20) - 1) / 4;
+
+        public string ComputeSheet(string? currentSheetData, string patchJson)
+        {
+            var sheet = Parse(currentSheetData);
+            if (JsonNode.Parse(patchJson) is JsonObject patch)
+            {
+                foreach (var (key, value) in patch) Apply(sheet, key, value);
+            }
+            Normalize(sheet);
+            return sheet.ToJsonString(Write);
+        }
+
+        public string DefaultSheet() => ComputeSheet(null, "{}");
+
+        public int GetDefense(string sheetData) => Int(Parse(sheetData)["ac"]) ?? 10;
+
+        public int GetInitiativeBonus(string? sheetData) => Int(Parse(sheetData)["initiative"]) ?? 0;
+
+        /// <summary>Damage: Temporary Hit Points first, a failure when already at 0; healing: up to the maximum.</summary>
+        public string? HpChangePatch(string? sheetData, int amount, bool heal)
+        {
+            var sheet = Parse(sheetData);
+            var current = Int(sheet["pvCurrent"]) ?? 0;
+            var max = Int(sheet["pvMax"]) ?? 1;
+            var temp = Int(sheet["hpTemp"]) ?? 0;
+            var patch = new JsonObject();
+            amount = Math.Max(0, amount);
+            if (heal)
+            {
+                patch["pvCurrent"] = Math.Min(max, current + amount);
+                return patch.ToJsonString();
+            }
+            var absorbed = Math.Min(temp, amount);
+            patch["hpTemp"] = temp - absorbed;
+            var rest = amount - absorbed;
+            if (rest > 0 && current == 0)
+            {
+                // Damage at 0 HP: a Death Saving Throw failure; damage of at least the maximum: dead.
+                patch["deathFailures"] = rest >= max ? 3 : Math.Min(3, (Int(sheet["deathFailures"]) ?? 0) + 1);
+            }
+            else if (rest > 0 && rest - current >= max)
+            {
+                // Instant death: the damage left after dropping to 0 equals or exceeds the maximum.
+                patch["deathFailures"] = 3;
+            }
+            patch["pvCurrent"] = Math.Max(0, current - rest);
+            return patch.ToJsonString();
+        }
+
+        // ── Sheet ────────────────────────────────────────────────────────────
+
+        private static JsonObject Parse(string? json)
+        {
+            JsonObject sheet;
+            try { sheet = string.IsNullOrWhiteSpace(json) ? new JsonObject() : JsonNode.Parse(json) as JsonObject ?? new JsonObject(); }
+            catch (JsonException) { sheet = new JsonObject(); }
+            return sheet;
+        }
+
+        private static readonly HashSet<string> IntFields =
+        [
+            "level", "xp", "pvCurrent", "hpTemp", "hpMaxBonus", "hitDiceSpent", "deathSuccesses", "deathFailures", "exhaustion",
+            "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed",
+        ];
+        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "languages", "training", "notes"];
+        private static readonly HashSet<string> BoolFields = ["inspiration", "shield"];
+
+        /// <summary>Copies a field of the patch; objects (abilities, skills, currency) are merged key by key.</summary>
+        private static void Apply(JsonObject sheet, string key, JsonNode? value)
+        {
+            if (IntFields.Contains(key)) { if (Int(value) is int i) sheet[key] = i; return; }
+            if (StringFields.Contains(key)) { sheet[key] = value is JsonValue v && v.TryGetValue<string>(out var s) ? s : null; return; }
+            if (BoolFields.Contains(key)) { if (value is JsonValue b && b.TryGetValue<bool>(out var flag)) sheet[key] = flag; return; }
+            switch (key)
+            {
+                case "abilities":
+                case "skills":
+                case "currency":
+                    var target = sheet[key] as JsonObject ?? new JsonObject();
+                    if (value is JsonObject src)
+                        foreach (var (k, v2) in src) if (Int(v2) is int n) target[k] = n;
+                    sheet[key] = target;
+                    return;
+                case "saveProfs":
+                case "hpRolls":
+                case "spellSlotsUsed":
+                case "attacks":
+                case "features":
+                    sheet[key] = value?.DeepClone();
+                    return;
+            }
+        }
+
+        private static void Normalize(JsonObject s)
+        {
+            var level = Math.Clamp(Int(s["level"]) ?? 1, 1, 20);
+            s["level"] = level;
+            s["xp"] = Math.Max(0, Int(s["xp"]) ?? 0);
+
+            var classKey = Known(Str(s["classKey"]), HitDie.Keys) ?? "fighter";
+            s["classKey"] = classKey;
+            s["speciesKey"] = Known(Str(s["speciesKey"]), Species) ?? "human";
+            s["backgroundKey"] = Known(Str(s["backgroundKey"]), Backgrounds) ?? "soldier";
+
+            var abilities = s["abilities"] as JsonObject ?? new JsonObject();
+            var clean = new JsonObject();
+            foreach (var a in Abilities) clean[a] = Math.Clamp(Int(abilities[a]) ?? 10, 1, 30);
+            s["abilities"] = clean;
+            int M(string a) => Mod(Int(clean[a]) ?? 10);
+
+            var skills = s["skills"] as JsonObject ?? new JsonObject();
+            var cleanSkills = new JsonObject();
+            foreach (var k in Skills) if (Int(skills[k]) is int p && p > 0) cleanSkills[k] = Math.Min(p, 2);
+            s["skills"] = cleanSkills;
+
+            s["saveProfs"] = new JsonArray((s["saveProfs"] as JsonArray ?? []).Select(Str).Where(a => a != null && Abilities.Contains(a)).Distinct()
+                .Select(a => (JsonNode)JsonValue.Create(a!)!).ToArray());
+
+            var currency = s["currency"] as JsonObject ?? new JsonObject();
+            var cleanCurrency = new JsonObject();
+            foreach (var c in new[] { "cp", "sp", "ep", "gp", "pp" }) cleanCurrency[c] = Math.Max(0, Int(currency[c]) ?? 0);
+            s["currency"] = cleanCurrency;
+
+            // Hit Point maximum.
+            var die = HitDie[classKey];
+            var method = Str(s["hpMethod"]) == "rolled" ? "rolled" : "fixed";
+            s["hpMethod"] = method;
+            var rolls = (s["hpRolls"] as JsonArray ?? []).Select(n => Int(n) ?? 0).Take(19).Select(r => Math.Clamp(r, 1, die)).ToList();
+            s["hpRolls"] = new JsonArray(rolls.Select(r => (JsonNode)JsonValue.Create(r)!).ToArray());
+            var con = M("con");
+            var max = die + con;
+            for (var l = 2; l <= level; l++)
+            {
+                var gain = method == "rolled" && l - 2 < rolls.Count ? rolls[l - 2] : die / 2 + 1;
+                max += Math.Max(1, gain + con);
+            }
+            if (Str(s["speciesKey"]) == "dwarf") max += level;
+            var hpMaxBonus = Math.Clamp(Int(s["hpMaxBonus"]) ?? 0, -999, 999);
+            s["hpMaxBonus"] = hpMaxBonus;
+            max = Math.Max(1, max + hpMaxBonus);
+            s["pvMax"] = max;
+            // A sheet never saved starts with full HP.
+            var current = s["pvCurrent"] == null ? max : Math.Clamp(Int(s["pvCurrent"]) ?? max, 0, max);
+            s["pvCurrent"] = current;
+            s["hpTemp"] = Math.Clamp(Int(s["hpTemp"]) ?? 0, 0, 999);
+            s["hitDiceSpent"] = Math.Clamp(Int(s["hitDiceSpent"]) ?? 0, 0, level);
+
+            // Death Saving Throws: only at 0 HP, reset as soon as HP come back.
+            s["deathSuccesses"] = current > 0 ? 0 : Math.Clamp(Int(s["deathSuccesses"]) ?? 0, 0, 3);
+            s["deathFailures"] = current > 0 ? 0 : Math.Clamp(Int(s["deathFailures"]) ?? 0, 0, 3);
+
+            var exhaustion = Math.Clamp(Int(s["exhaustion"]) ?? 0, 0, 6);
+            s["exhaustion"] = exhaustion;
+            s["inspiration"] = s["inspiration"] is JsonValue iv && iv.TryGetValue<bool>(out var ins) && ins;
+
+            // Armor Class (no armor list yet: Unarmored Defense or a value typed on the sheet).
+            var acMode = Str(s["acMode"]) == "manual" ? "manual" : "unarmored";
+            s["acMode"] = acMode;
+            var shield = s["shield"] is JsonValue sv && sv.TryGetValue<bool>(out var sh) && sh;
+            if (classKey == "monk" && acMode == "unarmored") shield = false;
+            s["shield"] = shield;
+            var acManual = Math.Clamp(Int(s["acManual"]) ?? 10, 0, 40);
+            s["acManual"] = acManual;
+            var acBonus = Math.Clamp(Int(s["acBonus"]) ?? 0, -10, 10);
+            s["acBonus"] = acBonus;
+            var baseAc = acMode == "manual" ? acManual : classKey switch
+            {
+                "barbarian" => 10 + M("dex") + M("con"),
+                "monk" => 10 + M("dex") + M("wis"),
+                _ => 10 + M("dex"),
+            };
+            s["ac"] = baseAc + (shield ? 2 : 0) + acBonus;
+
+            var initiativeBonus = Math.Clamp(Int(s["initiativeBonus"]) ?? 0, -20, 20);
+            s["initiativeBonus"] = initiativeBonus;
+            s["initiative"] = M("dex") + initiativeBonus - 2 * exhaustion;
+            s["proficiencyBonus"] = ProficiencyBonus(level);
+
+            var speedBonus = Math.Clamp(Int(s["speedBonus"]) ?? 0, -120, 120);
+            s["speedBonus"] = speedBonus;
+
+            var used = (s["spellSlotsUsed"] as JsonArray ?? []).Select(n => Math.Clamp(Int(n) ?? 0, 0, 4)).Take(SlotLevels).ToList();
+            while (used.Count < SlotLevels) used.Add(0);
+            s["spellSlotsUsed"] = new JsonArray(used.Select(u => (JsonNode)JsonValue.Create(u)!).ToArray());
+            s["pactSlotsUsed"] = Math.Clamp(Int(s["pactSlotsUsed"]) ?? 0, 0, 4);
+
+            s["attacks"] = CleanList(s["attacks"], CleanAttack);
+            s["features"] = CleanList(s["features"], CleanFeature);
+            foreach (var f in new[] { "languages", "training" }) s[f] = Text(s[f], 500);
+            s["notes"] = Text(s["notes"], 20000);
+        }
+
+        private static JsonArray CleanList(JsonNode? node, Func<JsonObject, JsonObject?> clean)
+        {
+            var list = new JsonArray();
+            foreach (var item in (node as JsonArray ?? []).Take(MaxList))
+                if (item is JsonObject o && clean(o) is JsonObject c) list.Add(c);
+            return list;
+        }
+
+        private static JsonObject? CleanAttack(JsonObject a)
+        {
+            var name = Text(a["name"], 80);
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var ability = Str(a["ability"]);
+            return new JsonObject
+            {
+                ["id"] = Text(a["id"], 40) ?? Guid.NewGuid().ToString("N"),
+                ["name"] = name.Trim(),
+                ["ability"] = ability == "spell" || (ability != null && Abilities.Contains(ability)) ? ability : "str",
+                ["proficient"] = a["proficient"] is JsonValue p && p.TryGetValue<bool>(out var pr) ? pr : true,
+                ["bonus"] = Math.Clamp(Int(a["bonus"]) ?? 0, -20, 20),
+                ["damage"] = Text(a["damage"], 40) ?? "",
+                ["damageType"] = Text(a["damageType"], 40) ?? "",
+                ["addModifier"] = a["addModifier"] is JsonValue m && m.TryGetValue<bool>(out var add) ? add : true,
+            };
+        }
+
+        private static JsonObject? CleanFeature(JsonObject f)
+        {
+            var name = Text(f["name"], 80);
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var usesMax = Math.Clamp(Int(f["usesMax"]) ?? 0, 0, 99);
+            var recharge = Str(f["recharge"]);
+            return new JsonObject
+            {
+                ["id"] = Text(f["id"], 40) ?? Guid.NewGuid().ToString("N"),
+                ["name"] = name.Trim(),
+                ["text"] = Text(f["text"], 4000) ?? "",
+                ["usesMax"] = usesMax,
+                ["used"] = Math.Clamp(Int(f["used"]) ?? 0, 0, usesMax),
+                ["recharge"] = recharge == "short" || recharge == "long" ? recharge : null,
+            };
+        }
+
+        private static string? Known(string? key, IEnumerable<string> known) => key != null && known.Contains(key) ? key : null;
+        private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        private static string? Text(JsonNode? n, int max) => Str(n) is string s ? (s.Length > max ? s[..max] : s) : null;
+
+        private static int? Int(JsonNode? n)
+        {
+            if (n is not JsonValue v) return null;
+            if (v.TryGetValue<int>(out var i)) return i;
+            if (v.TryGetValue<double>(out var d) && double.IsFinite(d)) return (int)Math.Round(d);
+            return null;
+        }
+    }
+}

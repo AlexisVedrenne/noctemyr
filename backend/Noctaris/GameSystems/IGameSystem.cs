@@ -62,6 +62,12 @@ namespace Noctaris.GameSystems
         /// <summary>Initiative bonus with the campaign's settings (generic: the stat chosen by the GM).</summary>
         int GetInitiativeBonus(string? sheetData, string? config) => GetInitiativeBonus(sheetData);
 
+        /// <summary>
+        /// Sheet patch for damage / healing in combat when the system has its own rule (5E: Temporary
+        /// Hit Points first, Death Saving Throw failure at 0 HP); null = set the current HP (GetHpPatch).
+        /// </summary>
+        string? HpChangePatch(string? sheetData, int amount, bool heal) => null;
+
         /// <summary>Sheet patch setting the current HP (ComputeSheet clamps it). Front mirror: adapter getHpPatch.</summary>
         string GetHpPatch(int current) => JsonSerializer.Serialize(new Dictionary<string, int> { ["pvCurrent"] = current });
     }

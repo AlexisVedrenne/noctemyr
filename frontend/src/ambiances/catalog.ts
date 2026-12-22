@@ -18,6 +18,7 @@ export function defaultAmbianceFor(gameSystemKey: string | null | undefined): Am
   switch (gameSystemKey) {
     case 'vestigia': return 'neant';
     case 'les-cendres': return 'ruines';
+    case 'srd5e': return 'taverne';
     default: return 'sanctuaire';
   }
 }

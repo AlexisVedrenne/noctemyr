@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="5E">
+  <rect width="64" height="64" rx="14" fill="#2a0f12"/>
+  <g fill="none" stroke="#e8b04a" stroke-width="2.2" stroke-linejoin="round">
+    <polygon points="32,6 54,19 54,45 32,58 10,45 10,19"/>
+    <polygon points="32,16 45,40 19,40"/>
+    <path d="M32 6 32 16 M54 19 45 40 M10 19 19 40 M54 45 45 40 M10 45 19 40 M32 58 32 40 M19 40 32 58 45 40 M10 19 32 16 54 19"/>
+  </g>
+  <text x="32" y="35.5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="10" fill="#f6d58a">5E</text>
+</svg>

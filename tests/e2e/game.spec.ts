@@ -816,3 +816,46 @@ test('sheets in English: a player in English sees the Simple JDR and Les Cendres
   await expect(lcSheet).toContainText('Survival techniques');
   await expect(lcSheet).toContainText('Scaly skin');
 });
+
+test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP lost first, spell slots of the class', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'srd5e' });
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  // A level 3 Wizard, Int 16, Dex 14: spell save DC 8 + 3 + 2 = 13, AC 12, slots 4 + 2.
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { classKey: 'wizard', level: 3, abilities: { int: 16, dex: 14 }, hpTemp: 2 });
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar').getByRole('button', { name: 'Fiche' }).click();
+  const sheet = player.locator('.dnd-sheet').last();
+  await expect(sheet.locator('.dnd-ac .dnd-stat-val')).toHaveText('12');
+  await expect(sheet).toContainText('Perception passive');
+  await expect(sheet.locator('.dnd-skill', { hasText: 'Arcanes' })).toContainText('+3');
+
+  // Shift + click = Advantage: two d20 in the GM's chat, one struck through.
+  await openPanel(gm, 'Chat');
+  await sheet.getByRole('button', { name: 'Test de Force' }).click({ modifiers: ['Shift'] });
+  const last = gm.locator('.chat-roll').last();
+  await expect(last).toContainText('Avantage', { timeout: 15_000 });
+  await expect(last.locator('.chat-die')).toHaveCount(2);
+  await expect(last.locator('.chat-die--dropped')).toHaveCount(1);
+
+  // 3 damage: the 2 Temporary HP go first, then 1 HP.
+  const max = JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').pvMax as number;
+  await sheet.getByLabel('Montant').fill('3');
+  await sheet.getByRole('button', { name: 'Dégâts', exact: true }).click();
+  await expect.poll(async () => {
+    const s5 = JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}');
+    return `${s5.hpTemp}/${s5.pvCurrent}`;
+  }).toBe(`0/${max - 1}`);
+
+  // Combat tab: spellcasting of the class at its level.
+  await sheet.getByRole('tab', { name: 'Combat' }).click();
+  await expect(sheet.locator('.dnd-stats--spell')).toContainText('13');
+  await expect(sheet.locator('.dnd-slot-row').nth(0).locator('button')).toHaveCount(4);
+  await expect(sheet.locator('.dnd-slot-row').nth(1).locator('button')).toHaveCount(2);
+});
