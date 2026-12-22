@@ -51,7 +51,8 @@ public class CampaignController : ControllerBase
     public async Task<IActionResult> CreateCampaign([FromBody] CampaignDto campaignDto)
     {
         var userId = GetUserId();
-        var id = await _campaignService.CreateCampaign(campaignDto, userId);
+        // Starting names of a system with settings (generic) follow the GM's page language.
+        var id = await _campaignService.CreateCampaign(campaignDto, userId, Noctaris.Localization.MessageTranslator.WantsEnglish(Request));
         return Ok(new { id, message = "Campagne créée." });
     }
 

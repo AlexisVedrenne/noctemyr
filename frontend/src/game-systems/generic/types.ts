@@ -59,18 +59,34 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
+// Starting names, in the page language (same as GenericGameSystem.DefaultConfig, which uses the GM's).
+const DEFAULT_NAMES = {
+  fr: {
+    attributes: 'Caractéristiques', skills: 'Compétences', defense: 'Défense',
+    force: 'Force', agilite: 'Agilité', esprit: 'Esprit', presence: 'Présence',
+    athletisme: 'Athlétisme', discretion: 'Discrétion', perception: 'Perception', persuasion: 'Persuasion',
+  },
+  en: {
+    attributes: 'Attributes', skills: 'Skills', defense: 'Defense',
+    force: 'Strength', agilite: 'Agility', esprit: 'Mind', presence: 'Presence',
+    athletisme: 'Athletics', discretion: 'Stealth', perception: 'Perception', persuasion: 'Persuasion',
+  },
+}
+const defaultNames = () => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? DEFAULT_NAMES.en : DEFAULT_NAMES.fr)
+
 /** Settings given by the server to a new campaign (same as GenericGameSystem.DefaultConfig). */
 export function defaultConfig(): GenericConfig {
-  const stat = (id: string, name: string): GenericStat => ({ id, name, default: 0 })
+  const n = defaultNames()
+  const stat = (id: keyof typeof n): GenericStat => ({ id, name: n[id], default: 0 })
   return {
     rollMode: 'add', dieCount: 1, dieSides: 20,
     groups: [
-      { id: 'attributes', name: 'Caractéristiques', modifier: 'value', stats: [stat('force', 'Force'), stat('agilite', 'Agilité'), stat('esprit', 'Esprit'), stat('presence', 'Présence')] },
-      { id: 'skills', name: 'Compétences', modifier: 'value', stats: [stat('athletisme', 'Athlétisme'), stat('discretion', 'Discrétion'), stat('perception', 'Perception'), stat('persuasion', 'Persuasion')] },
+      { id: 'attributes', name: n.attributes, modifier: 'value', stats: [stat('force'), stat('agilite'), stat('esprit'), stat('presence')] },
+      { id: 'skills', name: n.skills, modifier: 'value', stats: [stat('athletisme'), stat('discretion'), stat('perception'), stat('persuasion')] },
     ],
     hp: { base: 10, statId: null, factor: 1 },
     gauges: [],
-    defense: { enabled: true, name: 'Défense' },
+    defense: { enabled: true, name: n.defense },
     initiative: { dieSides: 20, statId: 'agilite' },
   }
 }
@@ -99,7 +115,7 @@ export function parseConfig(json: string | null | undefined): GenericConfig {
     }),
     hp: { base: num(obj(raw.hp).base, 10), ...formula(obj(raw.hp)) },
     gauges: arr(raw.gauges).map((g) => { const go = obj(g); return { id: str(go.id), name: str(go.name), color: str(go.color, '#fdc800'), max: num(go.max, 10), ...formula(go) } }),
-    defense: { enabled: def.enabled !== false, name: str(def.name, 'Défense') || 'Défense' },
+    defense: { enabled: def.enabled !== false, name: str(def.name) || defaultNames().defense },
     initiative: { dieSides: num(ini.dieSides, 20), statId: typeof ini.statId === 'string' ? ini.statId : null },
   }
 }

@@ -76,7 +76,7 @@ namespace Noctaris.Services.CampaignService
             return campaign.ToCampaignDto();
         }
 
-        public async Task<Guid> CreateCampaign(CampaignDto campaignDto, Guid userId)
+        public async Task<Guid> CreateCampaign(CampaignDto campaignDto, Guid userId, bool english = false)
         {
             var campaign = new Campaign
             {
@@ -87,8 +87,8 @@ namespace Noctaris.Services.CampaignService
             };
             // Hidden, deprecated, code-less or unknown systems are not offered: the screen filters, the server decides.
             await _gameSystems.EnsureOfferableAsync(campaign.GameSystemKey);
-            // A system with settings (generic) starts with its defaults; the GM changes them in the settings.
-            campaign.GameSystemConfig = _systems.Get(campaign.GameSystemKey).DefaultConfig();
+            // A system with settings (generic) starts with its defaults, named in the GM's language; the GM changes them in the settings.
+            campaign.GameSystemConfig = _systems.Get(campaign.GameSystemKey).DefaultConfig(english);
             var world = await _worldRepository.FetchWorldByIdAsync(campaignDto.World.Id)
                 ?? throw new AppException("Cet univers n'existe pas.", 404);
 

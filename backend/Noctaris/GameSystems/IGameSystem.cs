@@ -51,9 +51,10 @@ namespace Noctaris.GameSystems
         int GetInitiativeBonus(string? sheetData) => 0;
         /// <summary>
         /// Campaign settings of the system (Campaign.GameSystemConfig, JSON) given to a new campaign;
-        /// null = the system has none (every system but the generic one).
+        /// null = the system has none (every system but the generic one). <paramref name="english"/> =
+        /// the GM's page is in English (Accept-Language): the starting names are written in English.
         /// </summary>
-        string? DefaultConfig() => null;
+        string? DefaultConfig(bool english = false) => null;
         /// <summary>Checks and cleans the settings sent by the GM (normalized JSON); AppException 400 when invalid.</summary>
         string NormalizeConfig(string configJson) => throw new Exceptions.AppException("Ce système de jeu n'a pas de réglages.", 400);
         /// <summary>Initiative die with the campaign's settings (generic: chosen by the GM).</summary>

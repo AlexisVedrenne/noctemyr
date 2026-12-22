@@ -35,19 +35,26 @@ namespace Noctaris.GameSystems
 
         // ── Campaign settings ────────────────────────────────────────────────
 
-        public string? DefaultConfig() => new JsonObject
+        /// <summary>Starting names in the GM's language; same ids in both (front mirror: generic/types.ts defaultConfig).</summary>
+        public string? DefaultConfig(bool english = false) => new JsonObject
         {
             ["rollMode"] = "add",
             ["dieCount"] = 1,
             ["dieSides"] = 20,
-            ["groups"] = new JsonArray
-            {
-                Group("attributes", "Caractéristiques", ("force", "Force"), ("agilite", "Agilité"), ("esprit", "Esprit"), ("presence", "Présence")),
-                Group("skills", "Compétences", ("athletisme", "Athlétisme"), ("discretion", "Discrétion"), ("perception", "Perception"), ("persuasion", "Persuasion")),
-            },
+            ["groups"] = english
+                ? new JsonArray
+                {
+                    Group("attributes", "Attributes", ("force", "Strength"), ("agilite", "Agility"), ("esprit", "Mind"), ("presence", "Presence")),
+                    Group("skills", "Skills", ("athletisme", "Athletics"), ("discretion", "Stealth"), ("perception", "Perception"), ("persuasion", "Persuasion")),
+                }
+                : new JsonArray
+                {
+                    Group("attributes", "Caractéristiques", ("force", "Force"), ("agilite", "Agilité"), ("esprit", "Esprit"), ("presence", "Présence")),
+                    Group("skills", "Compétences", ("athletisme", "Athlétisme"), ("discretion", "Discrétion"), ("perception", "Perception"), ("persuasion", "Persuasion")),
+                },
             ["hp"] = new JsonObject { ["base"] = 10, ["statId"] = null, ["factor"] = 1 },
             ["gauges"] = new JsonArray(),
-            ["defense"] = new JsonObject { ["enabled"] = true, ["name"] = "Défense" },
+            ["defense"] = new JsonObject { ["enabled"] = true, ["name"] = english ? "Defense" : "Défense" },
             ["initiative"] = new JsonObject { ["dieSides"] = 20, ["statId"] = "agilite" },
         }.ToJsonString();
 

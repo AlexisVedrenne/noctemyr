@@ -1077,6 +1077,14 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const def = JSON.parse((await must('GET', `/campaign/${gc.id}`, gm.token)).gameSystemConfig ?? 'null');
   check('Generic: a new campaign gets the default settings',
     def?.rollMode === 'add' && def.dieSides === 20 && def.groups.length === 2 && def.initiative.statId === 'agilite', JSON.stringify(def)?.slice(0, 160));
+  check('Generic: starting names in French by default', def?.groups[0].name === 'Caractéristiques' && def.groups[0].stats[0].name === 'Force' && def.defense.name === 'Défense');
+  const gcEnRes = await fetch(BASE + '/campaign', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en' },
+    body: JSON.stringify({ name: 'SVGC-en', description: 'd', world: { id: gw.id }, worldId: gw.id, tags: '', gameSystemKey: 'generic' }) });
+  const gcEn = await gcEnRes.json();
+  const defEn = JSON.parse((await must('GET', `/campaign/${gcEn.id}`, gm.token)).gameSystemConfig ?? 'null');
+  check('Generic: starting names in the GM\'s language (Accept-Language: en), same ids',
+    defEn?.groups[0].name === 'Attributes' && defEn.groups[0].stats[0].name === 'Strength' && defEn.groups[0].stats[0].id === 'force'
+    && defEn.groups[1].name === 'Skills' && defEn.defense.name === 'Defense', JSON.stringify(defEn)?.slice(0, 200));
   const cfg = {
     rollMode: 'under', dieSides: 100,
     groups: [{ id: 'g1', name: ' Attributs ', stats: [{ id: 'vig', name: 'Vigueur', default: 40 }, { id: 'ref', name: 'Réflexes', default: 50 }] }],
