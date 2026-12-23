@@ -1349,6 +1349,31 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('DELETE', `/world/${w5.id}`, gm.token);
 }
 
+// ---------- an English reader gets the same data as a French one ----------
+// The filter that translates "message" used to fail (500) on bodies that carry a graph with loops (campaign / world).
+{
+  const read = async (path, token, lang) => {
+    const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token}`, 'Accept-Language': lang } });
+    return { status: res.status, text: await res.text() };
+  };
+  const w = await must('POST', '/world', gm.token, { name: `sv-en-${run}`, description: 'd', owner: { id: gm.user.id } });
+  const c = await must('POST', '/campaign', gm.token, { name: `sv-en-${run}`, description: 'd', world: { id: w.id }, worldId: w.id, tags: '', gameSystemKey: 'simple-jdr' });
+  await must('POST', '/campaign/player', gm.token, { idCampaign: c.id, idPlayer: player2.user.id, role: 'Player' });
+  for (const [who, token] of [['GM', gm.token], ['player', player2.token]]) {
+    for (const path of ['/campaign/all', '/world/all']) {
+      const fr = await read(path, token, 'fr-FR');
+      const en = await read(path, token, 'en-US');
+      check(`English: ${path} (${who}): same answer as in French`, fr.status === 200 && en.status === 200 && en.text === fr.text, `${fr.status} ${en.status}`);
+    }
+  }
+  const hero = (await must('POST', '/character', gm.token, { name: 'SvEn', type: { id: typeId }, campaign: { id: c.id } })).dto;
+  const said = await fetch(BASE + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gm.token}`, 'Accept-Language': 'en-US' },
+    body: JSON.stringify({ campaignId: c.id, content: 'hello', authorId: hero.id }) });
+  const saidBody = await said.json();
+  check('English: a chat message as a character is sent', said.status === 200 && saidBody.dto?.author?.name === 'SvEn', `${said.status}`);
+  await must('DELETE', `/world/${w.id}`, gm.token);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 process.exit(failed.length ? 1 : 0);
