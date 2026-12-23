@@ -69,6 +69,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Système 5E, lot 7b (22 déc. 2026)** — fait : armes, armures, boucliers du SRD avec leurs règles.
 - **Système 5E, lot 7c (22 déc. 2026)** — fait : création pas à pas, montée de niveau, aptitudes avec texte officiel et effets chiffrés.
 - **Système 5E, lot 7d (23 déc. 2026)** — fait : les 339 sorts du SRD (textes FR / EN), sorts préparés selon la table, lancer automatique, concentration.
+- **Système 5E, lot 7e (23 déc. 2026)** — fait : les 330 créatures du SRD pour le MJ (bloc de stats FR / EN cliquable, ajout depuis Acteurs, PV moyens ou lancés par jeton). Système 5E complet.
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
@@ -83,7 +84,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 
 Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documents/open-source.md`.
 
-- [ ] **7. 5E (SRD 5.2.1)** : 7e créatures ; puis Docker pour tous, anciens tests e2e, inscription libre (lots 8 à 10)
+- [x] **7. 5E (SRD 5.2.1)** : fait ; puis Docker pour tous, anciens tests e2e, inscription libre (lots 8 à 10)
 - [ ] **Lancement open source** (rien de publié : reste le nettoyage de l'historique au moment de publier) ; plus tard plateforme web, client lourd
 - [ ] Autres systèmes (Call of Cthulhu, …)
 
