@@ -27,25 +27,24 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AdminStore } from 'src/stores/admin';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import type { InstanceSettingsDto } from 'src/interfaces/api/admin/adminDto';
 
 /** Open registration of the instance (admin page, "Accounts" tab). */
 const { t } = useI18n();
 const adminStore = AdminStore();
 const titleId = `reg-${Math.random().toString(36).slice(2, 8)}`;
 
-const settings = ref<InstanceSettingsDto | null>(null);
+const settings = computed(() => adminStore.settings);
 const saving = ref(false);
 const error = ref('');
 
 async function load() {
   error.value = '';
   try {
-    settings.value = await adminStore.fetchSettings();
+    await adminStore.fetchSettings();
   } catch (e: unknown) {
     error.value = apiErrorMessage(e);
   }
@@ -56,7 +55,7 @@ async function save(openRegistration: boolean) {
   saving.value = true;
   error.value = '';
   try {
-    settings.value = await adminStore.updateSettings({ openRegistration });
+    await adminStore.updateSettings({ openRegistration });
   } catch (e: unknown) {
     error.value = apiErrorMessage(e);
   } finally {

@@ -57,6 +57,13 @@
             </p>
           </section>
 
+          <UserStorageLimit
+            v-model="storageLimit"
+            :used-bytes="props.user.storageUsedBytes"
+            :instance-limit-mb="adminStore.settings?.accountStorageLimitMb ?? 0"
+            :unlimited="role === 'SuperAdmin'"
+          />
+
           <!-- Status -->
           <div class="user-line" :class="{ 'user-line--off': !form.isEnabled }">
             <q-icon :name="form.isEnabled ? 'mdi-account-check-outline' : 'mdi-account-off-outline'" size="20px" class="line-icon" />
@@ -113,6 +120,7 @@ import { AdminStore } from 'src/stores/admin';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import RolePicker from 'src/components/admin/RolePicker.vue';
+import UserStorageLimit from 'src/components/admin/UserStorageLimit.vue';
 import { primaryRole, roleId, type AccountRole } from 'src/components/admin/adminRoles';
 import type { AdminUserDto } from 'src/interfaces/api/admin/adminDto';
 
@@ -132,6 +140,8 @@ const form = ref({
 });
 // Highest role first if an old account still has several.
 const role = ref<AccountRole>(primaryRole(props.user));
+// Undefined = the number typed is not valid: its field says so.
+const storageLimit = ref<number | null | undefined>(props.user.storageLimitMb);
 const saving = ref(false);
 const sendingReset = ref(false);
 const errorMsg = ref('');
@@ -147,6 +157,8 @@ async function save() {
   errorMsg.value = '';
   saving.value = true;
   try {
+    if (storageLimit.value !== undefined && storageLimit.value !== props.user.storageLimitMb)
+      await adminStore.setStorageLimit(props.user.id, storageLimit.value);
     await adminStore.updateUser(props.user.id, {
       pseudo: form.value.pseudo.trim(),
       firstName: form.value.firstName.trim(),

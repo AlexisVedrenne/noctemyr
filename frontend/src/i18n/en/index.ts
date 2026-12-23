@@ -2,7 +2,7 @@
 import { common, errors } from './common';
 import { layout, notFound, pwa } from './layout';
 import { login, auth, signup, register, setup, resetPassword, forgotPassword, profile } from './account';
-import { media, docReader } from './media';
+import { media, storage, docReader } from './media';
 import { ambiances, sound } from './audio';
 import { map } from './map';
 import { campaign } from './campaign';
@@ -24,6 +24,7 @@ export default {
   resetPassword,
   forgotPassword,
   media,
+  storage,
   map,
   docReader,
   campaign,

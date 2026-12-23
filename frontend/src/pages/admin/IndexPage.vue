@@ -31,6 +31,7 @@
     <q-tab-panels v-model="tab" animated transition-prev="fade" transition-next="fade" class="admin-panels">
       <q-tab-panel v-if="isSuperAdmin" name="accounts" class="admin-tab-panel">
         <AdminRegistration />
+        <AdminStorage />
         <AdminAccounts :state="loadState.accounts" @reload="loadAccounts" />
       </q-tab-panel>
       <q-tab-panel name="conditions" class="admin-tab-panel">
@@ -55,6 +56,7 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import AdminAccounts from 'src/components/admin/AdminAccounts.vue';
 import AdminRegistration from 'src/components/admin/AdminRegistration.vue';
+import AdminStorage from 'src/components/admin/AdminStorage.vue';
 import AdminConditions from 'src/components/admin/AdminConditions.vue';
 import AdminGameSystems from 'src/components/admin/AdminGameSystems.vue';
 

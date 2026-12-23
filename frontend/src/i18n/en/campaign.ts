@@ -45,7 +45,7 @@ export const campaign = {
     statusEnded: 'Ended',
     statusPrep: 'Preparation',
     deleteTitle: 'Delete campaign',
-    deleteMsg: 'Delete the campaign “{name}”? This cannot be undone.',
+    deleteMsg: 'Delete the campaign “{name}”? Its maps and their files will be erased, except the files marked with a star. This cannot be undone.',
     deleteContent: 'Its maps and scenes, characters, journal, messages and fights',
     deleteBtn: 'Delete the campaign',
     deletingMsg: 'Deleting {name}...',

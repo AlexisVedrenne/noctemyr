@@ -66,7 +66,7 @@ export const world = {
   },
   card: {
     deleteTitle: 'Delete the world',
-    deleteMsg: 'Delete the world “{name}”? This cannot be undone.',
+    deleteMsg: 'Delete the world “{name}”? Its campaigns and their files will be erased, except the files marked with a star. This cannot be undone.',
     deleteCampaigns: '{n} campaign, with its maps, characters, journal and messages | {n} campaigns, with their maps, characters, journals and messages',
     deleteLore: "The world's lore and timeline",
     deleteBtn: 'Delete the world',

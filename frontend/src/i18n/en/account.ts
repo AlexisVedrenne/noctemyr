@@ -104,6 +104,7 @@ export const profile = {
   defaultPseudo: 'Adventurer',
   tabProfile: 'Profile',
   tabSecurity: 'Security',
+  tabStorage: 'Storage',
   shareId: 'Sharing ID',
   shareIdHint: 'Give it to your GM so they can add you to a campaign.',
   copyId: 'Copy the ID',

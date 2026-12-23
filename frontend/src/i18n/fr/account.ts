@@ -104,6 +104,7 @@ export const profile = {
   defaultPseudo: 'Aventurier',
   tabProfile: 'Profil',
   tabSecurity: 'Sécurité',
+  tabStorage: 'Stockage',
   shareId: 'Identifiant de partage',
   shareIdHint: 'À donner à votre MJ pour qu\'il vous ajoute à une campagne.',
   copyId: "Copier l'identifiant",

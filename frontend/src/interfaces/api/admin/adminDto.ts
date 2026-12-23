@@ -15,6 +15,10 @@ export interface AdminUserDto {
   ownedCampaigns: number;
   /** Characters of other players in this user's campaigns (deleted with the account). */
   otherPlayersCharacters: number;
+  /** What its files take on the disk. */
+  storageUsedBytes: number;
+  /** Limit of this account in MB, 0 = none; null = the instance's limit. */
+  storageLimitMb: number | null;
 }
 
 export interface AdminUpdateUserDto {
@@ -56,4 +60,6 @@ export interface AdminInvitationDto {
 export interface InstanceSettingsDto {
   openRegistration: boolean;
   mailConfigured: boolean;
+  /** Space of each account in MB, 0 = no limit. */
+  accountStorageLimitMb: number;
 }

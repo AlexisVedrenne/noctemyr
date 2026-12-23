@@ -1,0 +1,49 @@
+// Rows of the accounts and of the invitations (AdminAccounts, AdminAccountRow).
+
+.user-row, .inv-row {
+  grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.4fr) auto;
+  grid-template-areas: 'avatar who mail status actions';
+}
+.inv-row { grid-template-areas: 'avatar who who status actions'; }
+
+.row-avatar {
+  grid-area: avatar; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 2px solid var(--avatar, var(--gold)); color: var(--avatar, var(--gold)); background: var(--night-0);
+  font-family: var(--font-mono); font-size: 0.875rem;
+}
+.inv-avatar { --avatar: var(--ink-muted); border-style: dashed; }
+.inv-row--active .inv-avatar { --avatar: var(--gold); }
+.row-who { grid-area: who; min-width: 0; }
+.row-name { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); overflow-wrap: anywhere; }
+.row-you {
+  margin-left: 8px; padding: 0 6px; border-radius: 99px; vertical-align: middle;
+  font-family: var(--font-mono); font-size: 0.7rem; color: #111827; background: var(--gold);
+}
+.row-sub { margin-top: 2px; font-size: 0.75rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.row-mail { grid-area: mail; min-width: 0; font-size: 0.8125rem; color: var(--ink); overflow-wrap: anywhere; }
+.row-muted { color: var(--ink-muted); font-style: italic; }
+.row-status { grid-area: status; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.row-state { flex-basis: 100%; font-size: 0.75rem; color: var(--ink-muted); }
+.row-size { white-space: nowrap; }
+.row-state--active { color: #4ADE80; }
+.row-state--expired { color: #FBBF24; }
+.row-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.row-actions .row-danger { color: #FCA5A5 !important; }
+
+.user-row--off .row-name, .user-row--off .row-mail, .user-row--off .row-avatar { opacity: 0.55; }
+.inv-row--used { opacity: 0.6; }
+
+.row-mail-inline { display: block; }
+
+@media (max-width: 1023px) {
+  .user-row, .inv-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: 'avatar who actions' 'avatar status status';
+    row-gap: 8px;
+  }
+  /* Three actions: their own line, under the dates. */
+  .inv-row { grid-template-areas: 'avatar who who' 'avatar status status' 'avatar actions actions'; }
+  .row-avatar { width: 40px; height: 40px; align-self: start; }
+  .row-actions { gap: 0; }
+}

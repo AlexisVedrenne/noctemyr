@@ -11,6 +11,7 @@ import type {
   InstanceSettingsDto,
   InvitationCreatedDto,
 } from 'src/interfaces/api/admin/adminDto';
+import type { InstanceStorageDto } from 'src/interfaces/api/storage/storageDto';
 
 const baseUrl = 'admin';
 
@@ -19,17 +20,20 @@ export const AdminStore = defineStore('admin', {
     users: [] as AdminUserDto[],
     invitations: [] as AdminInvitationDto[],
     loading: false,
+    settings: null as InstanceSettingsDto | null,
   }),
 
   actions: {
     /** Settings of the instance. Both throw on failure: the panel shows the message. */
     async fetchSettings() {
-      const { data } = await api.get<InstanceSettingsDto>(`${baseUrl}/settings`);
-      return data;
+      this.settings = (await api.get<InstanceSettingsDto>(`${baseUrl}/settings`)).data;
     },
-    async updateSettings(dto: Pick<InstanceSettingsDto, 'openRegistration'>) {
-      const { data } = await api.put<InstanceSettingsDto>(`${baseUrl}/settings`, dto);
-      return data;
+    async updateSettings(dto: Partial<Omit<InstanceSettingsDto, 'mailConfigured'>>) {
+      this.settings = (await api.put<InstanceSettingsDto>(`${baseUrl}/settings`, dto)).data;
+    },
+    /** Space of the whole instance. Throws on failure. */
+    async fetchStorage() {
+      return (await api.get<InstanceStorageDto>(`${baseUrl}/storage`)).data;
     },
 
     async fetchUsers() {
@@ -55,6 +59,12 @@ export const AdminStore = defineStore('admin', {
       if (idx !== -1) this.users[idx] = data as AdminUserDto;
       notify.doneNotify(t('notify.admin.userUpdated'));
       return data as AdminUserDto;
+    },
+
+    /** MB, 0 = no limit, null = the instance's limit. Throws on failure, like updateUser. */
+    async setStorageLimit(id: string, limitMb: number | null) {
+      const { data } = await api.put<AdminUserDto>(`${baseUrl}/users/${id}/storage`, { limitMb });
+      this.users = this.users.map((u) => (u.id === id ? data : u));
     },
 
     async deleteUser(id: string) {

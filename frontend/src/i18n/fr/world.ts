@@ -66,7 +66,7 @@ export const world = {
   },
   card: {
     deleteTitle: "Supprimer l'univers",
-    deleteMsg: "Supprimer l'univers « {name} » ? Cette action est irréversible.",
+    deleteMsg: "Supprimer l'univers « {name} » ? Ses campagnes et leurs fichiers seront effacés, sauf les fichiers marqués d'une étoile. Cette action est irréversible.",
     deleteCampaigns: '{n} campagne, avec ses cartes, personnages, journal et messages | {n} campagnes, avec leurs cartes, personnages, journaux et messages',
     deleteLore: "Le lore et la chronologie de l'univers",
     deleteBtn: "Supprimer l'univers",

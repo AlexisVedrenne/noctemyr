@@ -134,69 +134,16 @@
           <span class="seuil-count" aria-live="polite">{{ shownUsers.length }}</span>
         </h2>
         <ul v-if="shownUsers.length" class="admin-rows">
-          <li
+          <AdminAccountRow
             v-for="user in shownUsers"
             :key="user.id"
-            class="admin-row user-row"
-            :class="{ 'user-row--off': !user.isEnabled }"
-          >
-            <div class="row-avatar" aria-hidden="true" :style="{ '--avatar': avatarColor(user.pseudo) }">
-              {{ user.pseudo.slice(0, 2).toUpperCase() }}
-            </div>
-            <div class="row-who">
-              <div class="row-name">
-                {{ user.pseudo }}
-                <span v-if="user.id === currentUserId" class="row-you">{{ t('admin.users.you') }}</span>
-              </div>
-              <div class="row-sub">
-                <span v-if="fullName(user)">{{ fullName(user) }}</span>
-                <span v-if="compact" class="row-mail-inline">{{ user.email || t('admin.users.noEmail') }}</span>
-              </div>
-            </div>
-            <div v-if="!compact" class="row-mail" :class="{ 'row-muted': !user.email }">
-              {{ user.email || t('admin.users.noEmail') }}
-            </div>
-            <div class="row-status">
-              <span class="seuil-chip" :class="roleChip(primaryRole(user))">{{ t(`layout.roles.${primaryRole(user)}`) }}</span>
-              <span v-if="!user.isEnabled" class="seuil-chip seuil-chip--ended">{{ t('admin.users.disabled') }}</span>
-              <span class="row-state">
-                {{ user.lastLogin ? t('admin.users.lastLogin', { date: formatDateTime(user.lastLogin, locale) }) : t('admin.users.neverLoggedIn') }}
-              </span>
-            </div>
-            <div class="row-actions">
-              <q-btn
-                flat no-caps
-                icon="mdi-pencil-outline"
-                :label="compact ? undefined : t('common.tooltipEdit')"
-                :round="compact"
-                :aria-label="t('admin.users.editAria', { name: user.pseudo })"
-                @click="openEdit(user)"
-              />
-              <q-btn
-                v-if="user.id !== currentUserId"
-                flat round
-                icon="mdi-dots-vertical"
-                :aria-label="t('admin.users.moreActions', { name: user.pseudo })"
-              >
-                <q-tooltip>{{ t('admin.users.moreActionsShort') }}</q-tooltip>
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list dense>
-                    <q-item clickable v-close-popup @click="toggleEnabled(user)">
-                      <q-item-section avatar>
-                        <q-icon :name="user.isEnabled ? 'mdi-account-off-outline' : 'mdi-account-check-outline'" />
-                      </q-item-section>
-                      <q-item-section>{{ user.isEnabled ? t('admin.users.disable') : t('admin.users.enable') }}</q-item-section>
-                    </q-item>
-                    <q-separator />
-                    <q-item clickable v-close-popup class="text-negative" @click="confirmDelete(user)">
-                      <q-item-section avatar><q-icon name="mdi-delete-outline" /></q-item-section>
-                      <q-item-section>{{ t('admin.users.delete.action') }}</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
-          </li>
+            :user="user"
+            :is-self="user.id === currentUserId"
+            :compact="compact"
+            @edit="openEdit(user)"
+            @toggle-enabled="toggleEnabled(user)"
+            @delete="confirmDelete(user)"
+          />
         </ul>
         <div v-else class="seuil-list-empty">
           <p>{{ t('admin.users.noMatch') }}</p>
@@ -216,6 +163,7 @@ import session from 'src/plugin/localStorage';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { copyText, registerLink } from 'src/utils/invitationLink';
+import AdminAccountRow from 'src/components/admin/AdminAccountRow.vue';
 import AdminUserDialog from 'src/components/form/user/AdminUserDialog.vue';
 import InvitationCreateDialog from 'src/components/form/user/InvitationCreateDialog.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
@@ -289,18 +237,6 @@ const filters = computed(() => [
 function clearFilters() {
   filter.value = 'all';
   search.value = '';
-}
-
-function fullName(user: AdminUserDto): string {
-  return [user.firstName, user.lastName].filter((s) => s?.trim()).join(' ');
-}
-
-// Ring colour from the pseudo: stable, readable on the night background.
-const AVATAR_COLORS = ['#FDC800', '#93B8F5', '#4ADE80', '#F472B6', '#FB923C', '#C4B5FD', '#2DD4BF', '#FCA5A5'];
-function avatarColor(pseudo: string): string {
-  let hash = 0;
-  for (const c of pseudo) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffffff;
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length] ?? '#FDC800';
 }
 
 // --- Actions ---
@@ -380,51 +316,5 @@ function confirmDelete(user: AdminUserDto) {
 
 <style scoped lang="scss">
 @use './admin-panel';
-
-.user-row, .inv-row {
-  grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.4fr) auto;
-  grid-template-areas: 'avatar who mail status actions';
-}
-.inv-row { grid-template-areas: 'avatar who who status actions'; }
-
-.row-avatar {
-  grid-area: avatar; width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center;
-  border: 2px solid var(--avatar, var(--gold)); color: var(--avatar, var(--gold)); background: var(--night-0);
-  font-family: var(--font-mono); font-size: 0.875rem;
-}
-.inv-avatar { --avatar: var(--ink-muted); border-style: dashed; }
-.inv-row--active .inv-avatar { --avatar: var(--gold); }
-.row-who { grid-area: who; min-width: 0; }
-.row-name { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); overflow-wrap: anywhere; }
-.row-you {
-  margin-left: 8px; padding: 0 6px; border-radius: 99px; vertical-align: middle;
-  font-family: var(--font-mono); font-size: 0.7rem; color: #111827; background: var(--gold);
-}
-.row-sub { margin-top: 2px; font-size: 0.75rem; color: var(--ink-muted); overflow-wrap: anywhere; }
-.row-mail { grid-area: mail; min-width: 0; font-size: 0.8125rem; color: var(--ink); overflow-wrap: anywhere; }
-.row-muted { color: var(--ink-muted); font-style: italic; }
-.row-status { grid-area: status; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.row-state { flex-basis: 100%; font-size: 0.75rem; color: var(--ink-muted); }
-.row-state--active { color: #4ADE80; }
-.row-state--expired { color: #FBBF24; }
-.row-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.row-actions .row-danger { color: #FCA5A5 !important; }
-
-.user-row--off .row-name, .user-row--off .row-mail, .user-row--off .row-avatar { opacity: 0.55; }
-.inv-row--used { opacity: 0.6; }
-
-.row-mail-inline { display: block; }
-
-@media (max-width: 1023px) {
-  .user-row, .inv-row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    grid-template-areas: 'avatar who actions' 'avatar status status';
-    row-gap: 8px;
-  }
-  /* Three actions: their own line, under the dates. */
-  .inv-row { grid-template-areas: 'avatar who who' 'avatar status status' 'avatar actions actions'; }
-  .row-avatar { width: 40px; height: 40px; align-self: start; }
-  .row-actions { gap: 0; }
-}
+@use './admin-account-rows';
 </style>

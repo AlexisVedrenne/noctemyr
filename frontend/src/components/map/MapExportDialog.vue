@@ -112,6 +112,7 @@ import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { exportMaps, importMaps, mapExportErrorMessage } from 'src/api/mapExportApi';
+import { archiveFits } from 'src/api/storageApi';
 import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
@@ -190,6 +191,10 @@ async function doImport() {
   importLoading.value = true;
   error.value = '';
   try {
+    if (!(await archiveFits(importFile.value))) {
+      error.value = t('storage.archiveTooBig');
+      return;
+    }
     // The result (counts, warnings such as skipped portals) stays on screen until "Close".
     importResult.value = await importMaps(campaign.currentCampaignId, importFile.value);
     await mapStore.fetchAll(campaign.currentCampaignId);

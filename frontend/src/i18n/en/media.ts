@@ -69,6 +69,24 @@ export const media = {
   },
 };
 
+/** Space of an account (profile window) and units of size. */
+export const storage = {
+  b: 'B',
+  kb: 'KB',
+  mb: 'MB',
+  gb: 'GB',
+  decimal: '.',
+  noLimit: 'used, no limit',
+  outOf: 'used out of {limit}',
+  meterLabel: 'Space used',
+  hint: 'Counts the files you uploaded: maps, images, sounds, with their thumbnails.',
+  full: 'Almost out of space: your next uploads may be refused. Delete some files, or ask the administrator for more space.',
+  largest: 'Your largest files',
+  sentOn: 'Uploaded on {date}',
+  empty: 'No file uploaded.',
+  archiveTooBig: 'This archive does not fit in the space you have left. See your profile, Storage tab.',
+};
+
 export const docReader = {
   toc: 'Contents',
   search: 'Search the page',

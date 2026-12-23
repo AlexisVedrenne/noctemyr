@@ -22,6 +22,7 @@
       >
         <q-tab name="profile" icon="mdi-account-outline" :label="$t('profile.tabProfile')" />
         <q-tab name="password" icon="mdi-lock-outline" :label="$t('profile.tabSecurity')" />
+        <q-tab name="storage" icon="mdi-harddisk" :label="$t('profile.tabStorage')" />
       </q-tabs>
 
       <!-- Panels -->
@@ -191,6 +192,9 @@
           </q-form>
         </q-tab-panel>
 
+        <!-- Stockage -->
+        <q-tab-panel name="storage"><ProfileStorage /></q-tab-panel>
+
       </q-tab-panels>
     </div>
   </q-dialog>
@@ -206,6 +210,7 @@ import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { isStrongPassword } from 'src/utils/passwordPolicy';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
+import ProfileStorage from 'src/components/storage/ProfileStorage.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
 import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 import { colorFor } from 'src/components/home/homeModel';
@@ -341,6 +346,9 @@ async function submitPassword() {
 
 @media (max-width: 600px) {
   .name-row { grid-template-columns: 1fr; }
+  /* Three tabs side by side: the words are enough. */
+  .profile-tabs :deep(.q-tab__icon) { display: none; }
+  .profile-tabs :deep(.q-tab__label) { padding-left: 0; }
   .profile-header { padding: 16px 8px 12px 16px; }
   .profile-panels :deep(.q-tab-panel) { padding: 16px; }
 }

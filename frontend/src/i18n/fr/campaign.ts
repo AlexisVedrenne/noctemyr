@@ -45,7 +45,7 @@ export const campaign = {
     statusEnded: 'Terminée',
     statusPrep: 'Préparation',
     deleteTitle: 'Supprimer la campagne',
-    deleteMsg: 'Supprimer la campagne « {name} » ? Cette action est irréversible.',
+    deleteMsg: "Supprimer la campagne « {name} » ? Ses cartes et leurs fichiers seront effacés, sauf les fichiers marqués d'une étoile. Cette action est irréversible.",
     deleteContent: 'Ses cartes et scènes, ses personnages, son journal, ses messages et ses combats',
     deleteBtn: 'Supprimer la campagne',
     deletingMsg: 'Suppression de {name}...',

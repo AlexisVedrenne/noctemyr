@@ -36,7 +36,7 @@ export const media = {
     stopListenName: 'Arrêter « {name} »',
     path: 'Dossier affiché',
     dropHere: 'Glissez vos fichiers ici',
-    dropHint: 'ou cliquez pour importer ({types}, 100 MB au plus par fichier).',
+    dropHint: 'ou cliquez pour importer ({types}, 100 Mo au plus par fichier).',
     typeImage: 'images',
     typeAudio: 'sons',
     dropInto: 'Déposer pour importer dans {name}',
@@ -46,7 +46,7 @@ export const media = {
     create: 'Créer',
     cancel: 'Annuler',
     unsupportedFormat: 'Format de fichier non supporté.',
-    tooBig: '{names} dépasse la limite de 100 MB.',
+    tooBig: '{names} dépasse la limite de 100 Mo.',
     importing: 'Importation des fichiers',
     deleteFolderTitle: 'Supprimer le dossier',
     deleteFolderMsg: 'Supprimer le dossier « {name} » ? Ses sous-dossiers et ses fichiers seront supprimés.',
@@ -67,6 +67,24 @@ export const media = {
     empty: 'Aucune ressource',
     emptyHint: "Marquez un fichier d'une étoile dans l'onglet Médias pour le retrouver ici, dans toutes vos campagnes.",
   },
+};
+
+/** Space of an account (profile window) and units of size. */
+export const storage = {
+  b: 'o',
+  kb: 'Ko',
+  mb: 'Mo',
+  gb: 'Go',
+  decimal: ',',
+  noLimit: 'utilisés, sans limite',
+  outOf: 'utilisés sur {limit}',
+  meterLabel: 'Espace utilisé',
+  hint: "Compte les fichiers que vous avez envoyés\u00a0: cartes, images, sons, avec leurs miniatures.",
+  full: "Bientôt plus de place : les prochains envois peuvent être refusés. Supprimez des fichiers, ou demandez plus d'espace à l'administrateur.",
+  largest: 'Vos plus gros fichiers',
+  sentOn: 'Envoyé le {date}',
+  empty: 'Aucun fichier envoyé.',
+  archiveTooBig: "Cette archive ne tient pas dans l'espace qu'il vous reste. Voyez votre profil, onglet Stockage.",
 };
 
 export const docReader = {
