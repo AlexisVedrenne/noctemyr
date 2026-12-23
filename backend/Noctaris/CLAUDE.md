@@ -5,8 +5,9 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 ## Couches
 
 - Contrôleur : vérifie l'accès, appelle le service, renvoie le DTO. Pas de `try/catch`.
-- Service : règles métier. N'utilise pas `NoctarisContext` directement (exceptions : `MapExportService`, `CampaignAccessService`, `RealtimeNotifier`).
+- Service : règles métier. N'utilise pas `NoctarisContext` directement (exceptions : `MapExporter` / `MapImporter`, `CampaignAccessService`, `RealtimeNotifier`).
 - Dépôt (`Repositories/`) : accès aux données.
+- `Data/Model/` : relations et colonnes EF, un fichier par domaine ; `SeedData.cs` pour les lignes de départ.
 - `Entities/` : rangées par domaine, **espace de noms toujours `Noctaris.Entities`**. Le changer ferait une fausse migration.
 
 ## Erreurs

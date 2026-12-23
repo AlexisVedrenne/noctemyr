@@ -22,7 +22,7 @@ L'instance de développement occupe les ports **5270** (API) et **9000** (front)
 
 ## Règles absolues
 
-- **Migrations EF : jamais écrites à la main.** Modifier l'entité et `NoctarisContext`, puis donner la commande : `dotnet ef migrations add <Nom>`. Ne pas contourner un changement de schéma par du JSON ou un champ détourné : le schéma suit le domaine.
+- **Migrations EF : jamais écrites à la main.** Modifier l'entité et `Data/Model/`, puis donner la commande : `dotnet ef migrations add <Nom>`. Ne pas contourner un changement de schéma par du JSON ou un champ détourné : le schéma suit le domaine.
 - **Une donnée réservée au MJ part au sous-groupe SignalR `:gm`**, jamais au groupe commun. Cacher côté client ne protège rien.
 - **Chaque route vérifie l'accès** par `ICampaignAccessService`. Refus = 403 ; un 401 déconnecte l'utilisateur.
 - **Dépendances et sons compatibles AGPL.** Pas d'AutoMapper, ni d'ImageSharp 3.2+. Sons : CC0, CC-BY avec crédit, ou générés ; jamais Pixabay ni Mixkit.
