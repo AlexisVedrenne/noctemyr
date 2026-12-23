@@ -95,6 +95,29 @@ Erreurs connues de la référence (tolérées) : `401 POST /auth/token` sur la p
 
 **Règle pour la suite** : dans `GamePage.vue`, l'**ordre des appels de composables est significatif** (watchers et `realtime.setHandlers` sont enregistrés à l'appel). Ne pas réordonner sans relire la section « Pièges ».
 
+## Deuxième découpage (23 déc. 2026, limite de 400 lignes)
+
+La page était remontée à 1 459 lignes. Elle en fait 136 : balisage et appels ont été déplacés tels quels.
+
+| Pièce | Rôle |
+|-------|------|
+| `composables/game/page/useGamePage` | Tout l'état de la page. **C'est ici que l'ordre des appels compte maintenant.** |
+| `useGameSession` | Rôle, statut de la campagne, mode « Préparer », vue compagnon |
+| `useStageDisplay`, `useTimeOfDay` | Ce que la carte montre du niveau : taille, lumière, brouillard, portails, heure |
+| `useMapCamera` | Zoom, centrage, partie visible de la carte |
+| `useMapTools` | Outils : pings, curseurs, rencontres, portails, murs, toits, règle, dessin, lumières |
+| `useTokenMenus` | Menu radial et garde-robe |
+| `useGameEntry` | Ouverture de la partie, reprise après une coupure |
+| `useGameSubscriptions`, `useHudActions`, `useGameDialogs`, `useFullscreen`, `usePixiRecovery` | Temps réel, raccourcis, fenêtres, plein écran, contexte WebGL perdu |
+| `gamePageContext` | `provideGamePage` / `injectGamePage` : les sections lisent l'état sans longue liste de props |
+| `components/game/page/` | `GameMapLayers`, `GameHud`, `GameNotices`, `GameWindows` |
+
+Preuve : 89 enregistrements (watchers, hooks, abonnements) dans le même ordre qu'avant ; structure et styles identiques dans 54 états (MJ et joueur).
+
+Bugs trouvés et corrigés à cette occasion :
+- **Une carte Pixi de plus à chaque passage « Préparer » ↔ « Jouer »** : la clé `0` de `PixiStage` se confondait avec celle que Vue donne à un `v-if` voisin. Clé préfixée.
+- **Curseur « main » avec la règle** quand la souris quittait la carte puis revenait (`usePanZoom` écrasait le curseur de l'outil).
+
 ## Bugs repérés pendant le refactor — ✅ corrigés (2026-11-16)
 
 - **Handlers journal déclarés 3 fois** → une seule version gardée (`useRealtimeJournal` : filtre campagne, transitions public/privé, notification MJ « maintenant public » qui n'était jamais déclenchée). Retirés de `useGameRealtimeHandlers` et `useRealtimeCampaign`.

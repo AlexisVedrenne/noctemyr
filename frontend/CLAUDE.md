@@ -30,7 +30,9 @@ Détail : `documents/architecture/frontend.md`, `fenetres-et-design.md`. Design 
 
 ## Partie (`GamePage`)
 
-- **L'ordre des appels de composables compte** : ils enregistrent des watchers. Voir `documents/refactor-gamepage.md`.
+- `GamePage.vue` = barre, dock et trois sections de `components/game/page/` : `GameMapLayers` (la carte), `GameHud` (autour), `GameWindows` (fenêtres). L'état vient de `useGamePage` ; une section le lit par `injectGamePage()`.
+- **Dans `useGamePage`, l'ordre des appels compte** : ils enregistrent des watchers. Voir `documents/refactor-gamepage.md`.
+- Une `:key` calculée à côté d'un `v-if` : une chaîne préfixée, jamais un nombre seul (Vue donne `0`, `1`… aux `v-if`).
 - `realtime.setHandlers` ajoute des abonnés ; après un `await`, garder la fonction rendue et l'appeler au démontage.
 - Fusion d'un événement : remettre à `null` les champs absents qui peuvent être vidés.
 - Ne pas surveiller `map.currentStage` entier pour le son : surveiller l'id et les champs utiles.
