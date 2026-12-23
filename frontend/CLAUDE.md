@@ -36,5 +36,6 @@ Détail : `documents/architecture/frontend.md`, `fenetres-et-design.md`. Design 
 - `realtime.setHandlers` ajoute des abonnés ; après un `await`, garder la fonction rendue et l'appeler au démontage.
 - Fusion d'un événement : remettre à `null` les champs absents qui peuvent être vidés.
 - Ne pas surveiller `map.currentStage` entier pour le son : surveiller l'id et les champs utiles.
+- Un panneau = `Game…Panel.vue` (barre, liste, fenêtres) ; une ligne ou une carte de sa liste = un composant à côté, la logique = un composable du même dossier (`chat/`, `journal/`, `scenes/`, `pins/`). Style commun du dossier : `<style scoped src>`.
 - Un panneau de la partie sert aussi au compagnon (`GameMobilePage`) : le vérifier en étroit.
 - Hors partie, `characterStore.listByCampaign`, pas `fetchAllByCampaign`.

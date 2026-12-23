@@ -33,6 +33,13 @@ interfaces/      → DTOs TypeScript miroir du backend
 
 - **Refactor `GamePage.vue`** — 2 339 → ~1 040 lignes, 6 composants + 9 composables extraits sans changement de comportement. Plan, pièges et structure : `documents/refactor-gamepage.md`. **L'ordre des appels de composables dans GamePage est significatif.**
 
+## Panneaux de la partie (découpés le 23 déc. 2026)
+
+- **Chat** (`game/chat/`) : `GameChatPanel` (filtres, liste, suppression, chargement), une carte par sorte de message (`ChatTextMessage`, `ChatRollCard`, `ChatSystemLine`), `ChatComposer` (destinataire, voix, saisie, dés). `useChatFeed` = filtre, regroupement, défilement ; `useChatSpeaker` = « en tant que » ; `useChatMembers` = noms et couleurs.
+- **Journal** (`game/journal/`) : `JournalList` et `JournalPage`, échangés par la transition ; recherche, filtre et entrée ouverte vivent dans `GameJournalPanel` (`useJournalList`, `useJournalReading`), car la liste est démontée pendant la lecture.
+- **Cartes** (`game/scenes/`) : `SceneMapCard`, `SceneLevelRow`, actions dans `useScenes`.
+- **Épingles** (`game/pins/`) : `PinLevel` (un niveau et ses dossiers), `PinRow`, `usePinGroups`, `usePinFolding`.
+
 ## Échecs et suppressions
 
 - **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
