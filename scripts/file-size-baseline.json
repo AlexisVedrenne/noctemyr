@@ -34,7 +34,6 @@
   "frontend/src/game-systems/vestigia/VestigiaCharacterSheet.vue": 1049,
   "frontend/src/i18n/en/index.ts": 2409,
   "frontend/src/i18n/fr/index.ts": 2410,
-  "frontend/src/pages/campaign/GamePage.vue": 1459,
   "frontend/src/pixi/DayNightLayer.ts": 453,
   "frontend/src/pixi/LightLayer.ts": 402,
   "frontend/src/pixi/VFXLayer.ts": 412
