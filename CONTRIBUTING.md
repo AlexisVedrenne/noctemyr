@@ -15,8 +15,8 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 For anything bigger than a small fix, open an issue or a discussion first, so we can agree on the approach before you spend time on it.
 
 Good first contributions:
-- a **game system** (see `documents/game-systeme/game-systems-architecture.md`);
-- a **translation** or translation fixes (see `documents/guide-i18n.md`);
+- a **game system** (see [Add a game system](docs/en/dev/game-system.md));
+- a **translation** or translation fixes (see [Translate](docs/en/dev/translation.md));
 - issues labelled `good first issue`.
 
 ---
@@ -69,6 +69,7 @@ node tests/integration/snapshot-cache.mjs
 node tests/integration/services.mjs
 node tests/integration/shared-characters.mjs
 node tests/integration/signup.mjs   # reads the mails: see the settings in its header
+node tests/integration/storage.mjs
 ```
 
 Browser tests (Playwright): see `tests/e2e/README.md`.
@@ -95,7 +96,7 @@ node scripts/check-file-size.mjs      # from the repository root
 - **File size:** one responsibility per file, 300 lines as a target and 400 at most (`scripts/check-file-size.mjs`). Files that were already longer are listed in `scripts/file-size-baseline.json` and may only shrink: move a part out before adding to them. Split by topic (child component, composable, service), not at an arbitrary line. Generated data is exempt.
 - **Line endings:** keep the line endings of the file you edit.
 
-The project's rules are in `CLAUDE.md` (root and main folders) and the architecture in `documents/architecture/` (both in French).
+The documentation for contributors starts at [docs/en/dev/](docs/en/dev/index.md). The project's rules are in `CLAUDE.md` (root and main folders) and the architecture in `documents/architecture/` (both in French).
 
 ### Where things go
 

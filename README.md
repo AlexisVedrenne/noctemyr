@@ -7,6 +7,10 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 > **Status:** active development, not yet released. Interfaces and data may still change between versions.
 
+![The table as the GM sees it: an inn at night, in the rain](docs/public/shots/en/table-gm.webp)
+
+**Documentation:** [play](docs/en/play/index.md) · [run a game](docs/en/gm/index.md) · [host](docs/en/host/index.md) · [contribute](docs/en/dev/index.md)
+
 ---
 
 ## Features
@@ -101,7 +105,7 @@ POSTGRES_PASSWORD=a-long-random-password
 
 `docker compose up -d`: Caddy gets and renews the HTTPS certificate. HTTPS is needed to play over the internet: browsers only allow the microphone on secure addresses (and `localhost`).
 
-Every setting (port, mail, Redis cache, version) is described in [`.env.example`](.env.example). Full guide: [documents/docker/self-hosting.md](documents/docker/self-hosting.md) (backups, behind your own proxy, updates).
+Every setting (port, mail, Redis cache, version) is described in [`.env.example`](.env.example). Full guide: [docs/en/host/](docs/en/host/index.md) (backups, behind your own proxy, updates).
 
 ### Updating
 
@@ -123,6 +127,7 @@ backend/Noctaris/   .NET API (controllers, services, repositories, entities, Sig
 frontend/src/       Vue app (pages, components, Pinia stores, composables, Pixi layers, game systems, i18n)
 tests/integration/  API + SignalR integration suites
 tests/e2e/          Playwright browser tests
+docs/               Documentation site (VitePress, English and French)
 documents/          Design notes, roadmap, guides (mostly in French)
 ```
 

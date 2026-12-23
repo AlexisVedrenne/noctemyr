@@ -5,6 +5,7 @@ Table virtuelle de jeu de rôle, auto-hébergée : campagnes, cartes, jetons, fi
 - `backend/Noctaris/` : API .NET 10 (ASP.NET Core, EF Core, PostgreSQL, SignalR, Redis facultatif)
 - `frontend/` : Vue 3 + TypeScript, Quasar 2, Pinia, Pixi.js 8, vue-i18n (FR source, EN)
 - `tests/` : intégration (Node) et navigateur (Playwright)
+- `docs/` : site de documentation public (VitePress, FR et EN, mêmes fichiers) ; `documents/` : notes internes
 
 Vocabulaire : univers (`World`) › campagne › **carte** (`Map`) › **niveau** (`MapStage`) › jeton (`Token`). MJ = `GameMaster`.
 
@@ -42,7 +43,7 @@ L'instance de développement occupe les ports **5270** (API) et **9000** (front)
 - Code, commentaires et commits en anglais. Documentation interne et messages du serveur en français.
 - Commits : Conventional Commits, un sujet par commit. Ne pousser que sur demande.
 - Fins de ligne CRLF dans la copie de travail, sauf `*.sh` (LF).
-- Une fonctionnalité finie = tests, doc du sujet dans `documents/architecture/`, une phrase dans `documents/roadmap.md`.
+- Une fonctionnalité finie = tests, page du site dans `docs/fr/` **et** `docs/en/` (captures : `docs/README.md`), doc du sujet dans `documents/architecture/`, une phrase dans `documents/roadmap.md`.
 - La doc d'un système de jeu (`rules.fr.md`, `rules.en.md`) dit ce que fait sa fiche : les changer ensemble.
 
 ## Où lire la suite
@@ -63,7 +64,8 @@ Les `CLAUDE.md` des dossiers se chargent quand on y ouvre un fichier : `backend/
 | Jetons, combat, rencontres, états, Boss | `documents/architecture/jetons-et-combat.md` |
 | Systèmes de jeu | `documents/architecture/systemes-de-jeu.md`, `documents/game-systeme/` |
 | Partie sur téléphone | `documents/architecture/compagnon.md` |
-| Docker, publication d'images | `documents/architecture/infra.md`, `documents/docker/` |
+| Docker, publication d'images | `documents/architecture/infra.md`, `docs/fr/host/` |
+| Site de documentation, captures, campagne d'exemple | `docs/README.md`, `documents/feature-site-doc.md` |
 
 Chantiers en cours : `documents/feature-systemes-de-jeu-v2.md`, `documents/roadmap.md`. Historique : `documents/archives/`.
 

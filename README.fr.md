@@ -101,7 +101,7 @@ POSTGRES_PASSWORD=un-long-mot-de-passe-aleatoire
 
 `docker compose up -d` : Caddy obtient et renouvelle le certificat HTTPS. Le HTTPS est nécessaire pour jouer par internet : les navigateurs n'autorisent le micro que sur une adresse sûre (et `localhost`).
 
-Tous les réglages (port, mail, cache Redis, version) sont décrits dans [`.env.example`](.env.example). Guide complet : [documents/docker/auto-hebergement.md](documents/docker/auto-hebergement.md) (sauvegardes, derrière votre propre proxy, mises à jour).
+Tous les réglages (port, mail, cache Redis, version) sont décrits dans [`.env.example`](.env.example). Guide complet : [docs/fr/host/](docs/fr/host/index.md) (sauvegardes, derrière votre propre proxy, mises à jour).
 
 ### Mettre à jour
 
