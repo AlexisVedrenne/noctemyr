@@ -1,7 +1,7 @@
 // Spellcasting of the 5E sheet (SRD 5.2.1): how many cantrips and prepared spells the class table allows,
 // the spell lists a character prepares from, the spells always prepared (subclass, species, feats, features,
 // Eldritch Invocations), how a spell can be cast (slot, Pact Magic, Ritual, without a slot) and what it rolls.
-// Same counts as the server (Srd5eGameSystem.Spellcasting), which trims the stored lists.
+// Same counts as the server (Srd5eSpellcasting), which trims the stored lists.
 import { CLASSES, type Ability, type ClassKey } from './data'
 import { FAVORED_ENEMY } from './progression'
 import { SPELLS, spellOf, type SpellKey, type SpellMeta } from './spells'

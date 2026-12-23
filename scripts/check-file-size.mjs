@@ -17,8 +17,8 @@ const SOURCES = [
 const SKIP_DIRS = new Set(['bin', 'obj', 'node_modules', 'Migrations', 'uploads', 'data']);
 // Generated data tables, never edited by hand.
 const GENERATED = new Set([
-  'backend/Noctaris/GameSystems/Srd5eSpells.cs',
-  'backend/Noctaris/GameSystems/Srd5eCreatures.cs',
+  'backend/Noctaris/GameSystems/Srd5e/Srd5eSpells.cs',
+  'backend/Noctaris/GameSystems/Srd5e/Srd5eCreatures.cs',
   'frontend/src/game-systems/srd5e/spells.ts',
   'frontend/src/game-systems/srd5e/creatures.ts',
 ]);

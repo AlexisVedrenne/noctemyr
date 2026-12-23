@@ -1,7 +1,7 @@
 // Character creation and advancement of the SRD 5.2.1 (CC-BY-4.0, Wizards of the Coast LLC): features of each
 // class level by level, their uses, the choices they ask for, feats, species options, starting equipment.
 // Texts (names and descriptions, FR / EN) are in texts/*.json, loaded on demand (useSrdTexts).
-// Server mirror of what changes a stored number: GameSystems/Srd5eGameSystem.cs.
+// Server mirror of what changes a stored number: GameSystems/Srd5e/Srd5eSheet.cs.
 import type { Ability, ArmorKey, BackgroundKey, ClassKey, Skill, SpeciesKey, WeaponKey } from './data'
 
 // ── Class features (Classes, "<Class> Features" tables) ──────────────────

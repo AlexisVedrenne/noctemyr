@@ -1,6 +1,6 @@
 // Game data of the System Reference Document 5.2.1 (CC-BY-4.0, Wizards of the Coast LLC; attribution in
 // rules.*.md and NOTICE.md). Names and texts are in i18n.ts; here only keys and numbers.
-// Server mirror: GameSystems/Srd5eGameSystem.cs (hit dice, unarmored defense, dwarf toughness).
+// Server mirror: GameSystems/Srd5e/ (Srd5eTables.cs: hit dice, armors, weapons; Srd5eSheet.cs: unarmored defense, dwarf toughness).
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type Ability = (typeof ABILITIES)[number]

@@ -141,7 +141,7 @@ const pick = <T extends string>(v: unknown, keys: readonly T[], fallback: T): T 
 
 /**
  * A sheet as stored (or empty: a character never saved), with every derived value computed by the
- * same rules as the server (Srd5eGameSystem.Normalize): the sheet shows the same numbers before saving.
+ * same rules as the server (Srd5eSheet.Normalize): the sheet shows the same numbers before saving.
  */
 export function parseSheet(json: string | null | undefined): Srd5eSheet {
   let raw: Record<string, unknown> = {}
