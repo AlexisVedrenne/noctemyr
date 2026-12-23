@@ -12,8 +12,6 @@ namespace Noctaris.Services.MediaService
         Task<MediaFileDto> UploadAndLinkFile(IFormFile file, Guid entityId, string entityType, Guid userId);
         Task RenameFolder (MediaFolderDto folder, Guid userId);
         Task DeleteFolderRecursiveAsync(Guid folderId, Guid userId);
-        /// <summary>Internal cleanup (e.g. map deletion) — caller must already have authorized the operation.</summary>
-        Task DeleteFolderRecursiveUncheckedAsync(Guid folderId);
         Task DeleteMediaFile(Guid id, Guid userId);
         Task ToggleResource(Guid fileId, Guid userId, bool isResource);
         Task<ICollection<MediaFileDto>> FetchResources(Guid userId, string? mimeTypeFilter);

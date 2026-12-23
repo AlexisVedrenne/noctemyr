@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Admin;
+using Noctaris.DTOs.Storage;
 using Noctaris.Exceptions;
 using Noctaris.Services.Admin;
+using Noctaris.Services.Storage;
 
 [ApiController]
 [Route("api/admin")]
@@ -12,8 +14,11 @@ public class AdminController : ControllerBase
     private readonly IAdminService _adminService;
     private readonly IInstanceSettingsService _settings;
 
-    public AdminController(IAdminService adminService, IInstanceSettingsService settings)
+    private readonly IAccountStorage _storage;
+
+    public AdminController(IAdminService adminService, IInstanceSettingsService settings, IAccountStorage storage)
     {
+        _storage = storage;
         _adminService = adminService;
         _settings = settings;
     }
@@ -22,7 +27,11 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetSettings() => Ok(await _settings.GetAsync());
 
     [HttpPut("settings")]
-    public async Task<IActionResult> UpdateSettings([FromBody] InstanceSettingsDto dto) => Ok(await _settings.UpdateAsync(dto));
+    public async Task<IActionResult> UpdateSettings([FromBody] UpdateInstanceSettingsDto dto) => Ok(await _settings.UpdateAsync(dto));
+
+    /// <summary>Space taken by every upload, and what is left on the disk.</summary>
+    [HttpGet("storage")]
+    public async Task<IActionResult> GetStorage() => Ok(await _storage.GetInstanceAsync());
 
     [HttpGet("users")]
     public async Task<IActionResult> GetAllUsers()
@@ -37,6 +46,10 @@ public class AdminController : ControllerBase
         var updated = await _adminService.UpdateUser(CallerId(), id, dto);
         return Ok(updated);
     }
+
+    [HttpPut("users/{id}/storage")]
+    public async Task<IActionResult> SetStorageLimit(Guid id, [FromBody] AccountStorageLimitDto dto) =>
+        Ok(await _adminService.SetStorageLimit(id, dto.LimitMb));
 
     [HttpDelete("users/{id}")]
     public async Task<IActionResult> DeleteUser(Guid id)

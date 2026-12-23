@@ -39,6 +39,13 @@ namespace Noctaris.DTOs.Admin
         [JsonPropertyName("otherPlayersCharacters")]
         public int OtherPlayersCharacters { get; set; }
 
+        [JsonPropertyName("storageUsedBytes")]
+        public long StorageUsedBytes { get; set; }
+
+        /// <summary>Limit of this account in MB (0 = none); null = the instance's limit.</summary>
+        [JsonPropertyName("storageLimitMb")]
+        public int? StorageLimitMb { get; set; }
+
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; }
     }

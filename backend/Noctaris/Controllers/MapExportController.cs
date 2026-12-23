@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Noctaris.Exceptions;
 using Noctaris.Services.Access;
 using Noctaris.Services.MapExport;
+using Noctaris.Services.Storage;
 using System.Security.Claims;
 
 [ApiController]
@@ -44,6 +45,7 @@ public class MapExportController : ControllerBase
     [HttpPost("import")]
     [Authorize]
     [DisableRequestSizeLimit]
+    [UploadRoom(WithinAccount = true)]
     [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue, ValueLengthLimit = int.MaxValue)]
     public async Task<IActionResult> Import(
         [FromRoute] Guid campaignId,

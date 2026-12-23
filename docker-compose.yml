@@ -34,6 +34,8 @@ services:
       Deploy__DbPasswordSet: ${POSTGRES_PASSWORD:+yes}
       # The API is only reached through the web container (and Caddy): trust their X-Forwarded-For.
       Proxy__TrustForwardedHeaders: "true"
+      # Uploads stop when the disk has less than this left (MB): the database needs room. Empty = 2048.
+      Storage__ReserveMb: ${STORAGE_RESERVE_MB:-}
       # Mail (password reset, invitations). Empty = no mail: reset links are written to the logs.
       Smtp__Host: ${SMTP_HOST:-}
       Smtp__Port: ${SMTP_PORT:-465}

@@ -4,11 +4,14 @@ using Noctaris.DTOs.User;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.InvitationRepo;
+using Noctaris.Repositories.MediaRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Auth;
+using Noctaris.Services.MediaService;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.Storage;
 
 namespace Noctaris.Services.Admin
 {
@@ -20,9 +23,13 @@ namespace Noctaris.Services.Admin
         private readonly IAuthService _authService;
         private readonly IUserStatusCache _userStatus;
         private readonly IRealtimeNotifier _realtime;
+        private readonly IStorageRepository _storage;
+        private readonly IMediaCleanup _mediaCleanup;
 
-        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IAuthService authService, IUserStatusCache userStatus, IRealtimeNotifier realtime)
+        public AdminService(IUserRepository userRepository, IRoleRepository roleRepository, IInvitationRepository invitationRepository, IAuthService authService, IUserStatusCache userStatus, IRealtimeNotifier realtime, IStorageRepository storage, IMediaCleanup mediaCleanup)
         {
+            _storage = storage;
+            _mediaCleanup = mediaCleanup;
             _realtime = realtime;
             _userStatus = userStatus;
             _userRepository = userRepository;
@@ -35,7 +42,8 @@ namespace Noctaris.Services.Admin
         {
             var users = await _userRepository.GetAllAsync();
             var counts = await _userRepository.GetOwnershipCountsAsync();
-            return users.Select(u => MapToAdminUserDto(u, counts.GetValueOrDefault(u.Id))).ToList();
+            var used = await _storage.GetUsageByAccountAsync();
+            return users.Select(u => MapToAdminUserDto(u, used.GetValueOrDefault(u.Id), counts.GetValueOrDefault(u.Id))).ToList();
         }
 
         public async Task<AdminUserDto> UpdateUser(Guid callerId, Guid userId, AdminUpdateUserDto dto)
@@ -92,8 +100,25 @@ namespace Noctaris.Services.Admin
             _userStatus.Invalidate(user.Id);
             if (!user.IsEnabled)
                 await _realtime.DisconnectUserAsync(user.Id.ToString());
+            return await ToDtoAsync(user);
+        }
+
+        public async Task<AdminUserDto> SetStorageLimit(Guid userId, int? limitMb)
+        {
+            var user = await _userRepository.GetByIdAsync(userId)
+                ?? throw new AppException("Utilisateur introuvable.", 404);
+            if (limitMb is int mb && !StorageSize.IsValidLimit(mb))
+                throw new AppException("Limite d'espace invalide.", 400);
+            user.StorageLimitMb = limitMb;
+            await _userRepository.UpdateUserAsync(user);
+            return await ToDtoAsync(user);
+        }
+
+        private async Task<AdminUserDto> ToDtoAsync(User user)
+        {
             var counts = await _userRepository.GetOwnershipCountsAsync(user.Id);
-            return MapToAdminUserDto(user, counts.GetValueOrDefault(user.Id));
+            var (used, _) = await _storage.GetUsageAsync(user.Id);
+            return MapToAdminUserDto(user, used, counts.GetValueOrDefault(user.Id));
         }
 
         public async Task DeleteUser(Guid callerId, Guid userId)
@@ -104,7 +129,7 @@ namespace Noctaris.Services.Admin
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
 
-            await _userRepository.DeleteUserAsync(user);
+            await _mediaCleanup.DeleteAccountAsync(user);
             _userStatus.Invalidate(userId);
             await _realtime.DisconnectUserAsync(userId.ToString());
         }
@@ -166,8 +191,10 @@ namespace Noctaris.Services.Admin
             CreatedByPseudo = invitation.CreatedBy?.Pseudo ?? "inconnu"
         };
 
-        private static AdminUserDto MapToAdminUserDto(User user, UserOwnershipCounts? counts = null) => new()
+        private static AdminUserDto MapToAdminUserDto(User user, long usedBytes, UserOwnershipCounts? counts) => new()
         {
+            StorageUsedBytes = usedBytes,
+            StorageLimitMb = user.StorageLimitMb,
             OwnedWorlds = counts?.Worlds ?? 0,
             OwnedCampaigns = counts?.Campaigns ?? 0,
             OtherPlayersCharacters = counts?.OtherPlayersCharacters ?? 0,

@@ -17,7 +17,8 @@ namespace Noctaris.Repositories.MediaRepo
         Task<MediaFileLink?> FetchLinkedFileAsync(Guid entityId, string entityType);
         Task DeleteMediaLinkSingleFile(MediaFileLink link);
         Task RenameFolder(MediaFolder folder);
-        Task DeleteFolderRecursiveAsync(Guid folderId);
+        /// <summary>Deletes the folder and everything in it; returns the paths of the files to delete from the disk.</summary>
+        Task<List<string>> DeleteFolderRecursiveAsync(Guid folderId);
         Task DeleteMediaFile(MediaFile file);
         Task<ICollection<MediaFile>> FetchFilesByFolderIdAsync(Guid folderId);
         Task ToggleResourceAsync(Guid fileId, bool isResource);

@@ -13,6 +13,7 @@ using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.GameSystemDefinitions;
 using Noctaris.Services.CharacterService;
+using Noctaris.Services.MediaService;
 
 namespace Noctaris.Services.CampaignService
 {
@@ -25,10 +26,12 @@ namespace Noctaris.Services.CampaignService
         private readonly IRealtimeNotifier _realtime;
         private readonly IGameSystemDefinitionService _gameSystems;
         private readonly ICharacterSharingService _sharing;
+        private readonly IMediaCleanup _mediaCleanup;
 
         public CampaignService(ICampaignRepository campaignRepository, IWorldRepository worldRepository, IUserRepository userRepository, ICharacterRepository characterRepository, IRealtimeNotifier realtime, IGameSystemDefinitionService gameSystems,
-            ICharacterSharingService sharing, GameSystemRegistry systems)
+            ICharacterSharingService sharing, GameSystemRegistry systems, IMediaCleanup mediaCleanup)
         {
+            _mediaCleanup = mediaCleanup;
             _systems = systems;
             _sharing = sharing;
             _gameSystems = gameSystems;
@@ -151,7 +154,7 @@ namespace Noctaris.Services.CampaignService
 
             // Its characters that also take part in another campaign move there instead of being deleted.
             await _sharing.RehomeCharactersOfAsync(id);
-            await _campaignRepository.DeleteCampaignAsync(id);
+            await _mediaCleanup.DeleteWithMediaAsync(id, () => _campaignRepository.DeleteCampaignAsync(id));
         }
 
         public async Task AddPlayer(Guid campaignId, Guid playerId, Guid currentUserId, string? role)

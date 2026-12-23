@@ -7,6 +7,7 @@ using Noctaris.Repositories.LoreRepo;
 using Noctaris.Repositories.TimelineRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Repositories.WorldRepo;
+using Noctaris.Services.MediaService;
 
 namespace Noctaris.Services.WorldService
 {
@@ -16,9 +17,11 @@ namespace Noctaris.Services.WorldService
         private readonly IUserRepository _userRepository;
         private readonly ILoreRepository _loreRepository;
         private readonly ITimelineRepository _timelineRepository;
+        private readonly IMediaCleanup _mediaCleanup;
 
-        public WorldService(IWorldRepository worldRepository, IUserRepository userRepository, ILoreRepository loreRepository, ITimelineRepository timelineRepository)
+        public WorldService(IWorldRepository worldRepository, IUserRepository userRepository, ILoreRepository loreRepository, ITimelineRepository timelineRepository, IMediaCleanup mediaCleanup)
         {
+            _mediaCleanup = mediaCleanup;
             _worldRepository = worldRepository;
             _userRepository = userRepository;
             _loreRepository = loreRepository;
@@ -112,7 +115,7 @@ namespace Noctaris.Services.WorldService
                 ?? throw new AppException("Univers introuvable.", 404);
             if (world.Owner.Id != userId)
                 throw new AppException("Vous n'êtes pas le propriétaire de cet univers.", 403);
-            await _worldRepository.DeleteWorldAsync(id);
+            await _mediaCleanup.DeleteWithMediaAsync(id, () => _worldRepository.DeleteWorldAsync(id));
         }
         /// <summary>
         /// Who plays in the world, as other members may see them: identity only

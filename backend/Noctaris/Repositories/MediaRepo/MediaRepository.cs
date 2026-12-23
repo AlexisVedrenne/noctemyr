@@ -129,9 +129,8 @@ namespace Noctaris.Repositories.MediaRepo
         }
         public async Task DeleteMediaLinkSingleFile(MediaFileLink link)
         {
-            _context.MediaFiles.Remove(link.File);
             _context.MediaFileLinks.Remove(link);
-            await _context.SaveChangesAsync();
+            await MediaRemoval.RemoveAsync(_context, [], [link.File]);
 
         }
         public async Task RenameFolder(MediaFolder folder)
@@ -139,50 +138,17 @@ namespace Noctaris.Repositories.MediaRepo
             _context.MediaFolders.Update(folder);
             await _context.SaveChangesAsync();
         }
-        public async Task DeleteFolderRecursiveAsync(Guid folderId)
+        public async Task<List<string>> DeleteFolderRecursiveAsync(Guid folderId)
         {
-            var folder = await _context.MediaFolders
-            .Include(f => f.Files)
-            .Include(f => f.SubFolders)
-            .FirstOrDefaultAsync(f => f.Id == folderId);
-
-            if (folder == null)
+            if (!await _context.MediaFolders.AnyAsync(f => f.Id == folderId))
                 throw new AppException("Dossier introuvable.", 404);
 
-            // --- 1️⃣ Supprimer les MediaLink associés à ce dossier ---
-            var links = await _context.MediaLinks
-                .Where(l => l.FolderId == folder.Id)
-                .ToListAsync();
-
-            if (links.Any())
-                _context.MediaLinks.RemoveRange(links);
-
-            // --- 2️⃣ Supprimer les fichiers dans ce dossier ---
-            foreach (var file in folder.Files.ToList())
-            {
-                if (System.IO.File.Exists(file.Path))
-                    System.IO.File.Delete(file.Path);
-
-                _context.MediaFiles.Remove(file);
-            }
-
-            // --- 3️⃣ Supprimer récursivement les sous-dossiers ---
-            foreach (var subFolder in folder.SubFolders.ToList())
-            {
-                await DeleteFolderRecursiveAsync(subFolder.Id);
-            }
-
-            // --- 4️⃣ Supprimer le dossier lui-même ---
-            _context.MediaFolders.Remove(folder);
-
-            await _context.SaveChangesAsync();
-
+            var folderIds = await MediaRemoval.FolderTreeAsync(_context, [folderId]);
+            var files = await _context.MediaFiles.Where(f => f.FolderId != null && folderIds.Contains(f.FolderId.Value)).ToListAsync();
+            return await MediaRemoval.RemoveAsync(_context, folderIds, files);
         }
-        public async Task DeleteMediaFile(MediaFile file)
-        {
-            _context.MediaFiles.Remove(file);
-            await _context.SaveChangesAsync();
-        }
+
+        public Task DeleteMediaFile(MediaFile file) => MediaRemoval.RemoveAsync(_context, [], [file]);
 
         public async Task<ICollection<MediaFile>> FetchFilesByFolderIdAsync(Guid folderId)
         {

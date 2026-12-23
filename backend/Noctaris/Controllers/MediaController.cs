@@ -6,6 +6,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Services.MediaService;
+using Noctaris.Services.Storage;
 using System.Security.Claims;
 
 [ApiController]
@@ -21,6 +22,7 @@ public class MediaController : ControllerBase
         _env = env;
     }
 
+    [UploadRoom]
     [RequestSizeLimit(200 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload")]
@@ -36,6 +38,7 @@ public class MediaController : ControllerBase
         var media = await _mediaService.UploadMedia(file, folderId, userId);
         return Ok(media);
     }
+    [UploadRoom]
     [RequestSizeLimit(200 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload/file")]
@@ -66,10 +69,7 @@ public class MediaController : ControllerBase
         var filePath = media.Path;
         if (thumbnail)
         {
-            var ext = Path.GetExtension(filePath);
-            var baseName = Path.GetFileNameWithoutExtension(filePath);
-            var dir = Path.GetDirectoryName(filePath);
-            filePath = Path.Combine(dir!, $"{baseName}_thumbnail{ext}");
+            filePath = StoredFile.ThumbnailPath(filePath);
         }
 
         var uploadsRoot = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "uploads"));

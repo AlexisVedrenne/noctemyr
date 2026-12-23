@@ -51,6 +51,7 @@ using Noctaris.Services.ExplorationHistoryService;
 using Noctaris.Services.MapExport;
 using Noctaris.Services.MapService;
 using Noctaris.Services.MediaService;
+using Noctaris.Services.Storage;
 using Noctaris.Services.Email;
 using Noctaris.Services.Dice;
 using Noctaris.Services.Realtime;
@@ -178,6 +179,7 @@ builder.Services.AddScoped<ICharacterViewResolver, CharacterViewResolver>();
 builder.Services.AddScoped<ICharacterSharingService, CharacterSharingService>();
 builder.Services.AddScoped<ICharacterTypeService, CharacterTypeService>();
 builder.Services.AddScoped<IMediaService, MediaService>();
+builder.Services.AddStorage();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<IPortalService, PortalService>();
 builder.Services.AddScoped<IWallService, WallService>();
@@ -363,6 +365,8 @@ using (var scope = app.Services.CreateScope())
         .GiveOwnerlessTypesToOwnersAsync();
     // A definition for each game system that has code (a new system needs no migration).
     await scope.ServiceProvider.GetRequiredService<IGameSystemDefinitionService>().EnsureDefinitionsAsync();
+    // Space per account: the real size of the files.
+    await scope.ServiceProvider.GetRequiredService<IAccountStorage>().RecountAsync();
     // Fresh instance: draw (or read) the first-run token now, so it is in the startup logs.
     await scope.ServiceProvider.GetRequiredService<IAuthService>().BootstrapNeeded();
 }

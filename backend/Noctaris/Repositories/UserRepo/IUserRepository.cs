@@ -10,7 +10,6 @@ namespace Noctaris.Repositories.UserRepo
         Task AddUserAsync(User user);
         Task UpdateUserAsync(User user);
         Task<ICollection<User>> GetAllAsync();
-        Task DeleteUserAsync(User user);
         Task<bool> AnyUserAsync();
 
         /// <summary>Null when the user does not exist.</summary>

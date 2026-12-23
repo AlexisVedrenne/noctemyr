@@ -11,6 +11,7 @@ using Noctaris.Services.Realtime;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Repositories.MediaRepo;
 using Noctaris.Services.InventoryService;
+using Noctaris.Services.MediaService;
 
 namespace Noctaris.Services.CharacterService
 {
@@ -27,9 +28,11 @@ namespace Noctaris.Services.CharacterService
 
         private readonly ICharacterViewResolver _views;
         private readonly CharacterBroadcaster _broadcaster;
+        private readonly IMediaCleanup _mediaCleanup;
 
-        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IRealtimeNotifier realtime, IInventoryService inventoryService, ICharacterViewResolver views, CharacterBroadcaster broadcaster)
+        public CharacterService(ICharacterRepository characterRepository, IUserRepository userRepository, ICampaignRepository campaignRepository, ICharacterTypeRepository characterTypeRepository, ITokenRepository tokenRepository, IMediaRepository mediaRepository, IRealtimeNotifier realtime, IInventoryService inventoryService, ICharacterViewResolver views, CharacterBroadcaster broadcaster, IMediaCleanup mediaCleanup)
         {
+            _mediaCleanup = mediaCleanup;
             _views = views;
             _broadcaster = broadcaster;
             _inventoryService = inventoryService;
@@ -293,16 +296,11 @@ namespace Noctaris.Services.CharacterService
             }
             // Deleted everywhere: every campaign it takes part in is told (read before the rows go).
             var campaignIds = await _characterRepository.FetchCampaignIdsAsync(id);
-            await _characterRepository.DeleteCharacterAsync(id);
+            await _mediaCleanup.DeleteWithMediaAsync(id, () => _characterRepository.DeleteCharacterAsync(id));
             var tokens = await _tokenRepository.FetchAllTokenByCharacterIdAsync(id);
             foreach (var token in tokens)
             {
                 await _tokenRepository.DeleteTokenAsync(token);
-            }
-            var folders = await _mediaRepository.FetchAllFolderByEntity(id, "Character");
-            foreach(var folder in folders)
-            {
-                await _mediaRepository.DeleteFolderRecursiveAsync(folder.Id);
             }
             foreach (var campaignId in campaignIds)
                 await _realtime.BroadcastCharacterDeleted(campaignId.ToString(), character.Id.ToString(), originClientId);

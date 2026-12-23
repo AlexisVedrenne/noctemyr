@@ -4,6 +4,7 @@ using Noctaris.DTOs.Map;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Helpers;
+using Noctaris.Services.Storage;
 using static Noctaris.Services.MapExport.MapArchive;
 
 namespace Noctaris.Services.MapExport
@@ -14,10 +15,15 @@ namespace Noctaris.Services.MapExport
         private readonly NoctarisContext _context;
         private readonly IWebHostEnvironment _env;
 
-        public MapImporter(NoctarisContext context, IWebHostEnvironment env)
+        private readonly IAccountStorage _storage;
+        private readonly IDiskSpace _disk;
+
+        public MapImporter(NoctarisContext context, IWebHostEnvironment env, IAccountStorage storage, IDiskSpace disk)
         {
             _context = context;
             _env = env;
+            _storage = storage;
+            _disk = disk;
         }
 
         public async Task<MapImportResultDto> ImportAsync(Guid targetCampaignId, IFormFile zipFile, Guid userId)
@@ -52,6 +58,10 @@ namespace Noctaris.Services.MapExport
             var lightsRaw  = await ReadJson<List<ExportLight>>(zip, "data/lightsources.json") ?? [];
             var portalsRaw = await ReadJson<List<ExportPortal>>(zip, "data/portals.json") ?? [];
             var mediaIndex = await ReadJson<Dictionary<string, ExportMediaRef>>(zip, "media/index.json") ?? [];
+
+            // Held until the end: the files count for the account once the import is recorded.
+            using var _ = await _storage.LockAsync(userId);
+            long imported = 0;
 
             // All-or-nothing: one transaction for the DB, and the media folders written to disk
             // are deleted if anything fails (otherwise a bad archive leaves half-imported maps).
@@ -100,7 +110,9 @@ namespace Noctaris.Services.MapExport
                     Directory.CreateDirectory(folderDir);
                     createdDirs.Add(folderDir);
 
-                    mediaCount += await ImportMediaAsync(zip, mediaIndex, pendingMediaIds, mediaRemap, mapFolderId, folderDir, userId);
+                    var (count, bytes) = await ImportMediaAsync(zip, mediaIndex, pendingMediaIds, mediaRemap, mapFolderId, folderDir, userId, imported);
+                    mediaCount += count;
+                    imported += bytes;
 
                     // Create Map entity
                     var newMap = new Map
@@ -157,16 +169,23 @@ namespace Noctaris.Services.MapExport
             );
         }
 
-        /// <summary>Copies the files of a map's levels to its folder; returns how many.</summary>
-        private async Task<int> ImportMediaAsync(ZipArchive zip, Dictionary<string, ExportMediaRef> mediaIndex, List<Guid> pendingMediaIds,
-            Dictionary<Guid, Guid> mediaRemap, Guid mapFolderId, string folderDir, Guid userId)
+        /// <summary>
+        /// Copies the files of a map's levels to its folder; returns how many, and their size on the disk.
+        /// <paramref name="imported"/>: bytes already written for the other maps of the archive.
+        /// </summary>
+        private async Task<(int Count, long Bytes)> ImportMediaAsync(ZipArchive zip, Dictionary<string, ExportMediaRef> mediaIndex, List<Guid> pendingMediaIds,
+            Dictionary<Guid, Guid> mediaRemap, Guid mapFolderId, string folderDir, Guid userId, long imported)
         {
             var count = 0;
+            long bytes = 0;
             foreach (var oldMediaId in pendingMediaIds)
             {
                 if (!mediaIndex.TryGetValue(oldMediaId.ToString(), out var mediaRef)) continue;
                 var zipEntry = zip.GetEntry($"media/{mediaRef.Filename}");
-                if (zipEntry == null) continue;
+                if (zipEntry == null || !MediaTypes.IsAllowed(mediaRef.MimeType)) continue;
+                // Checked before unpacking: a small archive can hold huge files.
+                _disk.EnsureRoom(zipEntry.Length);
+                await _storage.EnsureRoomAsync(userId, imported + bytes + zipEntry.Length);
 
                 var newId = Guid.NewGuid();
                 var ext = Path.GetExtension(mediaRef.Filename);
@@ -176,7 +195,7 @@ namespace Noctaris.Services.MapExport
                 {
                     using var es = zipEntry.Open();
                     await using var fs = File.Create(destPath);
-                    await es.CopyToAsync(fs);
+                    await CopyAtMostAsync(es, fs, zipEntry.Length);
                 }
 
                 // Generate thumbnail for images
@@ -184,19 +203,21 @@ namespace Noctaris.Services.MapExport
                 {
                     try
                     {
-                        var thumbPath = Path.Combine(folderDir, $"{newId}_thumbnail{ext}");
-                        await ImageProcessing.CreateThumbnailAsync(destPath, thumbPath);
+                        await ImageProcessing.CreateThumbnailAsync(destPath, StoredFile.ThumbnailPath(destPath));
                     }
                     catch { /* non-fatal */ }
                 }
 
+                var size = StoredFile.SizeOnDisk(destPath);
+                bytes += size;
+                await _storage.EnsureRoomAsync(userId, imported + bytes);
                 _context.MediaFiles.Add(new MediaFile
                 {
                     Id = newId,
                     Name = mediaRef.Name,
                     Path = destPath,
                     MimeType = mediaRef.MimeType,
-                    Size = zipEntry.Length,
+                    Size = size,
                     FolderId = mapFolderId,
                     UploadedById = userId,
                     IsActive = true,
@@ -204,7 +225,21 @@ namespace Noctaris.Services.MapExport
                 mediaRemap[oldMediaId] = newId;
                 count++;
             }
-            return count;
+            return (count, bytes);
+        }
+
+        /// <summary>The size announced by the archive is only a claim: never writes more than it.</summary>
+        private static async Task CopyAtMostAsync(Stream source, Stream destination, long max)
+        {
+            var buffer = new byte[81920];
+            long total = 0;
+            int read;
+            while ((read = await source.ReadAsync(buffer)) > 0)
+            {
+                total += read;
+                if (total > max) throw new AppException("Archive ZIP invalide ou corrompue.", 400);
+                await destination.WriteAsync(buffer.AsMemory(0, read));
+            }
         }
 
         private void AddWalls(List<ExportWall> wallsRaw, Dictionary<Guid, Guid> stageRemap)

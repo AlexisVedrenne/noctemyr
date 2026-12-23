@@ -14,14 +14,14 @@ namespace Noctaris.Services.MapService
     {
         private readonly IMapRepository _mapRepository;
         private readonly ICampaignRepository _campaignRepository;
-        private readonly IMediaService _mediaService;
+        private readonly IMediaCleanup _mediaCleanup;
         private readonly IRealtimeNotifier _realtime;
 
-        public MapService(IMapRepository repository, ICampaignRepository campaignRepository, IMediaService mediaService, IRealtimeNotifier realtime)
+        public MapService(IMapRepository repository, ICampaignRepository campaignRepository, IMediaCleanup mediaCleanup, IRealtimeNotifier realtime)
         {
             _mapRepository = repository;
             _campaignRepository = campaignRepository;
-            _mediaService = mediaService;
+            _mediaCleanup = mediaCleanup;
             _realtime = realtime;
         }
 
@@ -159,14 +159,7 @@ namespace Noctaris.Services.MapService
             }
             var campaignId = map.Campaign.Id;
             var stageIds = map.Stages.Select(s => s.Id).ToList();
-            var folders = await _mediaService.FetchAllFolderByEntity(map.Id, "Map");
-            foreach (var folder in folders)
-            {
-                await _mediaService.DeleteFolderRecursiveUncheckedAsync(folder.Id);
-
-            }
-
-            await _mapRepository.DeleteMapAsync(map);
+            await _mediaCleanup.DeleteWithMediaAsync(map.Id, () => _mapRepository.DeleteMapAsync(map));
             if (originClientId != null)
             {
                 await _realtime.BroadcastMapDeleted(map.Campaign.Id.ToString(), id.ToString(),originClientId);

@@ -154,6 +154,8 @@ jobs:
         run: node tests/integration/shared-characters.mjs
       - name: Open registration (reads the mails sent to port 2525)
         run: node tests/integration/signup.mjs
+      - name: Disk space per account
+        run: node tests/integration/storage.mjs
       - name: Browser tests
         # Runs even when an integration suite failed: one run says everything.
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}

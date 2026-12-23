@@ -39,6 +39,8 @@ namespace Noctaris.Localization
             (new Regex(@"^Système de jeu inconnu : (.+)$"), "Unknown game system: {0}"),
             (new Regex(@"^Personnage (.+) introuvable\.$"), "Character {0} not found."),
             (new Regex(@"^Le niveau (.+) existe déjà sur cette carte \((.*)\)\.$"), "Level {0} already exists on this map ({1})."),
+            (new Regex(@"^Plus assez d'espace : cet envoi demande (\d+) Mo, il vous reste (\d+) Mo sur (\d+) Mo\. Supprimez des fichiers dans votre profil, onglet Stockage\.$"),
+                "Not enough space: this upload needs {0} MB, you have {1} MB left out of {2} MB. Delete some files in your profile, Storage tab."),
             (new Regex(@"^Version d'export '(.+)' incompatible \(attendu: 1\.0\)\.$"), "Export version '{0}' is not supported (expected 1.0)."),
         ];
 
@@ -192,6 +194,8 @@ namespace Noctaris.Localization
             ["Boucles mises à jour."] = "Loops updated.",
             ["Lecture diffusée."] = "Playback started for everyone.",
             ["Les jets de dés sont désactivés pour les joueurs."] = "Dice rolls are turned off for players.",
+            ["Le serveur n'a presque plus d'espace disque : les envois sont arrêtés. Prévenez l'administrateur de l'instance."] = "The server is almost out of disk space: uploads are stopped. Tell the administrator of this instance.",
+            ["Limite d'espace invalide."] = "Invalid space limit.",
             ["L'inscription libre est désactivée sur cette instance."] = "Open registration is turned off on this instance.",
             ["L'inscription libre demande un serveur mail : réglez SMTP d'abord."] = "Open registration needs a mail server: set up SMTP first.",
             ["Le mail n'a pas pu partir. Réessayez plus tard ou contactez l'administrateur."] = "The mail could not be sent. Try again later or contact the administrator.",

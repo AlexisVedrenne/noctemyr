@@ -57,12 +57,6 @@ namespace Noctaris.Repositories.UserRepo
                 .ToListAsync();
         }
 
-        public async Task DeleteUserAsync(User user)
-        {
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
-        }
-
         public async Task<bool> AnyUserAsync()
         {
             return await _context.Users.AnyAsync();
