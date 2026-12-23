@@ -70,6 +70,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Système 5E, lot 7c (22 déc. 2026)** — fait : création pas à pas, montée de niveau, aptitudes avec texte officiel et effets chiffrés.
 - **Système 5E, lot 7d (23 déc. 2026)** — fait : les 339 sorts du SRD (textes FR / EN), sorts préparés selon la table, lancer automatique, concentration.
 - **Système 5E, lot 7e (23 déc. 2026)** — fait : les 330 créatures du SRD pour le MJ (bloc de stats FR / EN cliquable, ajout depuis Acteurs, PV moyens ou lancés par jeton). Système 5E complet.
+- **CLAUDE.md courts et gros fichiers découpés (23 déc. 2026)** — fait : un fichier = un sujet, 400 lignes au plus vérifiées par script, plus aucun fichier de code au-dessus de 500 (hors tests, données générées et variables Quasar).
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.

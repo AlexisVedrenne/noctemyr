@@ -24,7 +24,7 @@ pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, P
 stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
 composables/     → par domaine (lot 8 bis) : `map/` (usePanZoom, useVision, useFogExploration, useWallEditor, useRoofEditor, useRuler, usePingSystem, useLiveCursors, useTokenInteraction…), `realtime/` (useRealtime*, useGameRealtimeHandlers), `audio/` (useAmbientAudio, usePlaylistAudio, useLocalAudioMix, useVoiceInput + useSpeakingIndicators…), `game/` (useGameKeyboard, useHudShortcuts, useGameView, useCampaignStatus, usePlayerStage, useCombatRules…), `ui/` (useEscapeToCancel, useReducedMotion, useSeuilConfirm, useLocale…), `campaigns/`, `worlds/`. Nouveau fichier = dossier de son domaine ; carte des dossiers dans CONTRIBUTING
 game-systems/    → core/ (registry + adapter interface), simple-jdr/, vestigia/, les-cendres/ (adapter + fiche Vue + types), vfxBus
-i18n/            → fr/ (défaut), en/ — `SupportedLocale = 'fr' | 'en'`
+i18n/            → fr/ (défaut), en/, un fichier par sujet, la partie dans game/ — `SupportedLocale = 'fr' | 'en'`
 boot/            → realtime.ts (SignalR, reconnexion auto + rejoin groupes), i18n.ts, pwa-update.ts, axios.ts, data.ts, interaction-guard.ts
 interfaces/      → DTOs TypeScript miroir du backend
 ```

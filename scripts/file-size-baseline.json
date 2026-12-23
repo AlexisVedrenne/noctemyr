@@ -17,13 +17,10 @@
   "frontend/src/components/media/MediaExplorer.vue": 497,
   "frontend/src/composables/map/useTokenInteraction.ts": 401,
   "frontend/src/css/seuil.css": 477,
-  "frontend/src/game-systems/srd5e/i18n.ts": 1244,
   "frontend/src/game-systems/srd5e/rules.ts": 406,
   "frontend/src/game-systems/srd5e/spellcasting.ts": 402,
   "frontend/src/game-systems/srd5e/Srd5eFeatures.vue": 437,
   "frontend/src/game-systems/srd5e/Srd5eSpells.vue": 493,
-  "frontend/src/i18n/en/index.ts": 2409,
-  "frontend/src/i18n/fr/index.ts": 2410,
   "frontend/src/pixi/DayNightLayer.ts": 453,
   "frontend/src/pixi/LightLayer.ts": 402,
   "frontend/src/pixi/VFXLayer.ts": 412

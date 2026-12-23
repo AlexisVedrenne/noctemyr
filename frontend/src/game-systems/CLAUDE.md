@@ -2,7 +2,7 @@
 
 Architecture : `documents/game-systeme/game-systems-architecture.md`. Détail par système : `documents/architecture/systemes-de-jeu.md`.
 
-- Un système = son dossier : `index.ts` (enregistrement), `adapter.ts`, `types.ts`, `i18n.ts`, `rules.fr.md`, `rules.en.md`, `logo.svg`, sa fiche. Le reste de l'appli ne connaît pas un système par son nom.
+- Un système = son dossier : `index.ts` (enregistrement), `adapter.ts`, `types.ts`, `i18n.ts` (dossier `i18n/` par sujet quand il est long, comme la 5E), `rules.fr.md`, `rules.en.md`, `logo.svg`, sa fiche. Le reste de l'appli ne connaît pas un système par son nom.
 - Une fiche = un petit composant principal + ses parties dans `sheet/`. L'état et les actions communes (fiche lue, `patch`, jets) viennent de `sheet/sheetContext.ts` : `provideSheet` dans la fiche, `injectSheet()` dans les parties. Une partie ne lit pas les stores du chat.
 - Style commun aux parties : `sheet/sheet.css` (ou `.scss`), pris par `<style scoped src="./sheet.css">`. Il est recopié dans chaque partie : n'y mettre que ce qui sert à plusieurs.
 - Points d'extension : `core/GameSystemRegistry.ts` (`actorCatalog`, `combatReward`, `theme`…). En ajouter un plutôt qu'un `if (key === …)`.

@@ -9,11 +9,18 @@ Système de traduction basé sur **vue-i18n** (Composition API, `legacy: false`)
 ```
 src/i18n/
   index.ts          — exporte { fr, en } + types SupportedLocale
-  fr/index.ts       — traductions françaises (langue par défaut)
-  en/index.ts       — traductions anglaises
+  fr/               — traductions françaises (langue par défaut, source des types)
+    index.ts        — rassemble les blocs (`common`, `login`, `campaign`…)
+    common.ts, layout.ts, account.ts, campaign.ts, world.ts, character.ts, notify.ts…
+    game/           — la partie (`game.*`) : son index.ts, puis chat.ts, combat.ts, pins.ts, music.ts…
+  en/               — traductions anglaises : mêmes fichiers, mêmes clés
 src/boot/i18n.ts    — initialisation : détection locale + Quasar lang
 src/composables/ui/useLocale.ts  — toggle langue depuis n'importe quel composant
 ```
+
+**Où est une clé ?** Le premier mot est le nom du bloc : `login.title` est dans `export const login`. Pour `game.*`, c'est le deuxième : `game.combatPanel.…` est dans `export const combatPanel` (`game/combat.ts`). L'`index.ts` dit de quel fichier vient chaque bloc.
+
+**Ajouter un bloc** : l'exporter depuis le fichier de son sujet, en `fr` et en `en`, puis l'ajouter à l'import et à l'objet des deux `index.ts`. Un bloc non listé dans l'index n'existe pas pour `t()`.
 
 ---
 
@@ -54,35 +61,31 @@ const { locale, setLocale, SUPPORTED_LOCALES } = useLocale();
 
 ## Migrer un composant — étapes
 
-### 1. Ajouter les clés dans `fr/index.ts`
+### 1. Ajouter les clés dans le fichier du sujet, sous `fr/`
 
 Structure imbriquée recommandée : `page.composant.clé`
 
 ```ts
-// fr/index.ts
-export default {
-  login: {
-    title: 'Connexion',
-    emailLabel: 'Adresse email',
-    passwordLabel: 'Mot de passe',
-    submitBtn: 'Se connecter',
-    forgotPassword: 'Mot de passe oublié ?',
-  },
+// fr/account.ts
+export const login = {
+  title: 'Connexion',
+  emailLabel: 'Adresse email',
+  passwordLabel: 'Mot de passe',
+  submitBtn: 'Se connecter',
+  forgotPassword: 'Mot de passe oublié ?',
 };
 ```
 
-### 2. Ajouter les mêmes clés dans `en/index.ts`
+### 2. Ajouter les mêmes clés dans le même fichier, sous `en/`
 
 ```ts
-// en/index.ts
-export default {
-  login: {
-    title: 'Login',
-    emailLabel: 'Email address',
-    passwordLabel: 'Password',
-    submitBtn: 'Sign in',
-    forgotPassword: 'Forgot password?',
-  },
+// en/account.ts
+export const login = {
+  title: 'Login',
+  emailLabel: 'Email address',
+  passwordLabel: 'Password',
+  submitBtn: 'Sign in',
+  forgotPassword: 'Forgot password?',
 };
 ```
 
@@ -151,7 +154,7 @@ notify.errorNotify(t('errors.http', { status: error.response?.status ?? '' }));
 
 ## Ajouter une nouvelle langue (ex: espagnol)
 
-1. Créer `src/i18n/es/index.ts` — copier la structure de `fr/index.ts`, traduire
+1. Copier le dossier `src/i18n/fr/` en `src/i18n/es/`, traduire
 2. Importer dans `src/i18n/index.ts` :
    ```ts
    import es from './es';
@@ -172,12 +175,10 @@ notify.errorNotify(t('errors.http', { status: error.response?.status ?? '' }));
 ## Interpolation (variables dans les traductions)
 
 ```ts
-// fr/index.ts
-export default {
-  campaign: {
-    welcomePlayer: 'Bienvenue, {name} !',
-    tokenCount: '{count} token | {count} tokens',
-  },
+// fr/campaign.ts
+export const campaign = {
+  welcomePlayer: 'Bienvenue, {name} !',
+  tokenCount: '{count} token | {count} tokens',
 };
 ```
 
@@ -207,7 +208,7 @@ Ne pas chercher à tout migrer en une fois. Un composant par session suffit.
 
 ## Textes des systèmes de jeu (fiches)
 
-Les fiches ne sont pas dans `i18n/fr` / `i18n/en` : chaque système a son `game-systems/<clé>/i18n.ts` (fr + en), fusionné sous `systems.<clé>.*` à l'enregistrement, lu par `useSystemI18n(clé)` → `st('…')`. Détail : `game-systems-architecture.md` § 2.5 bis.
+Les fiches ne sont pas dans `i18n/fr` / `i18n/en` : chaque système a son `game-systems/<clé>/i18n.ts` (fr + en), fusionné sous `systems.<clé>.*` à l'enregistrement, lu par `useSystemI18n(clé)` → `st('…')`. Quand il devient trop long, c'est un dossier `i18n/` (5E : `i18n/fr/spells.ts`, `i18n/en/spells.ts`…) ; ses fichiers sont fusionnés à plat, donc une clé n'existe que dans un seul fichier. Détail : `game-systems-architecture.md` § 2.5 bis.
 
 ---
 
