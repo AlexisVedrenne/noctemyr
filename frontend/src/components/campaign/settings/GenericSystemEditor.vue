@@ -205,8 +205,8 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import notify from 'src/plugin/notify';
 import ColorField from 'src/components/form/ColorField.vue';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import { sheetThemeVars } from 'src/game-systems/core/sheetTheme';
 import GenericCharacterSheet from 'src/game-systems/generic/GenericCharacterSheet.vue';
 import {

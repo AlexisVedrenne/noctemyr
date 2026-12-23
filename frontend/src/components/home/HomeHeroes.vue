@@ -30,7 +30,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useTilt } from 'src/composables/useTilt';
+import { useTilt } from 'src/composables/ui/useTilt';
 import { colorFor, initialOf } from './homeModel';
 
 defineProps<{ heroes: CharacterDto[] }>();

@@ -64,7 +64,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { PlaylistStore } from 'src/stores/playlist';
 import { CampaignStore } from 'src/stores/campaign';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /** Player card: track played for everyone; the GM skips, stops and sets the loops. */
 const props = defineProps<{ isMJ: boolean }>();

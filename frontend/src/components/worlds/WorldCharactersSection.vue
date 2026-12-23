@@ -62,7 +62,7 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import LoreSection from './LoreSection.vue';
 import CharacterPortrait from 'src/components/character/CharacterPortrait.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useTilt } from 'src/composables/useTilt';
+import { useTilt } from 'src/composables/ui/useTilt';
 import { colorFor, initialOf } from 'src/components/home/homeModel';
 
 const props = withDefaults(defineProps<{

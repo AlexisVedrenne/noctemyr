@@ -74,7 +74,7 @@ import { onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { humanSize, isAudio } from 'src/utils/mediaFile';
-import { useAudioPreview } from 'src/composables/useAudioPreview';
+import { useAudioPreview } from 'src/composables/audio/useAudioPreview';
 
 export interface MediaTile {
   id: string;

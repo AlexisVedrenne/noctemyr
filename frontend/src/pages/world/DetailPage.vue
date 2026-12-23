@@ -86,9 +86,9 @@ import WorldCharactersSection from 'src/components/worlds/WorldCharactersSection
 import CampaignList from 'src/components/worlds/CampaignList.vue';
 import MemberList from 'src/components/worlds/MemberList.vue';
 import { toMembers } from 'src/components/worlds/worldMembers';
-import { useTables } from 'src/composables/useTables';
-import { useWorldActions } from 'src/composables/useWorldActions';
-import { DEFAULT_WORLD_AMBIANCE } from 'src/composables/useWorlds';
+import { useTables } from 'src/composables/campaigns/useTables';
+import { useWorldActions } from 'src/composables/worlds/useWorldActions';
+import { DEFAULT_WORLD_AMBIANCE } from 'src/composables/worlds/useWorlds';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 
 type WorldTab = 'lore' | 'timeline' | 'characters' | 'campaigns' | 'members';

@@ -43,7 +43,7 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
-import { useAudioPreview } from 'src/composables/useAudioPreview';
+import { useAudioPreview } from 'src/composables/audio/useAudioPreview';
 import MediaExplorer from './MediaExplorer.vue';
 import ResourceLibraryBrowser from './ResourceLibraryBrowser.vue';
 import type { CreatingFolder, MediaFolder } from './mediaTypes';

@@ -207,7 +207,7 @@ import { apiErrorMessage } from 'src/plugin/apiError';
 import { isStrongPassword } from 'src/utils/passwordPolicy';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 import { colorFor } from 'src/components/home/homeModel';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -2,7 +2,7 @@ import { defineBoot } from '#q-app/wrappers';
 import { createI18n } from 'vue-i18n';
 import { setI18n } from 'src/plugin/i18n';
 import messages, { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from 'src/i18n';
-import { LOCALE_STORAGE_KEY, applyQuasarLang } from 'src/composables/useLocale';
+import { LOCALE_STORAGE_KEY, applyQuasarLang } from 'src/composables/ui/useLocale';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 
 export type MessageLanguages = keyof typeof messages;

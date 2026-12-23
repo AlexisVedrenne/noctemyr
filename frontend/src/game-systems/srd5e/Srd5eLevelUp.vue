@@ -5,7 +5,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useSystemI18n } from '../core/useSystemI18n'
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue'
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel'
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel'
 import notify from 'src/plugin/notify'
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
 import { ABILITIES, CLASSES, SKILL_KEYS, XP_FOR_LEVEL, type Ability, type Skill } from './data'

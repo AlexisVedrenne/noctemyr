@@ -87,7 +87,7 @@ import StageAmbianceTab from './stage-config/StageAmbianceTab.vue';
 import StageFogTab from './stage-config/StageFogTab.vue';
 import StageWeatherTab from './stage-config/StageWeatherTab.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 const props = defineProps<{ stage: Partial<MapStageDto>; idMap?: string; initialTab?: string }>();

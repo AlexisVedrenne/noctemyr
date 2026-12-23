@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Particles } from 'src/ambiances/particles';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /** The night of the doors (entry screen, sign-in): a deep blue and twinkling stars. */
 const props = withDefaults(defineProps<{ running?: boolean }>(), { running: true });

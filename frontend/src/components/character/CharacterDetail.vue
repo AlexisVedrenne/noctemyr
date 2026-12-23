@@ -113,7 +113,7 @@ import SheetBody from 'src/components/game/sheet/SheetBody.vue';
 import LoreSection from 'src/components/worlds/LoreSection.vue';
 import type { AmbianceKey } from 'src/ambiances/catalog';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { initialOf } from 'src/components/home/homeModel';
 

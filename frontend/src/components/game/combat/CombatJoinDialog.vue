@@ -65,7 +65,7 @@ import type { InitiativeRollDto } from 'src/interfaces/api/combat/joinCombatDto'
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import CombatPortrait from './CombatPortrait.vue';
 

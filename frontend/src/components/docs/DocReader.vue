@@ -80,7 +80,7 @@ const places = new Map<string, { index: number; delta: number }>();
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { markdownToHtml } from 'src/utils/markdownToHtml';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /**
  * Shared documentation reader (game system rules today, the "Rules" tab of the game later):

@@ -19,7 +19,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { SCENES } from 'src/ambiances/scenes';
 import type { AmbianceKey } from 'src/ambiances/catalog';
 import { Particles } from 'src/ambiances/particles';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 const props = withDefaults(defineProps<{
   ambiance: AmbianceKey;

@@ -177,7 +177,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { CampaignStore } from 'src/stores/campaign';
 import type { CampaignPlayerDto } from 'src/interfaces/api/world/campaignPlayerDto';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import type { CampaignSettings } from 'src/interfaces/api/world/campaignSettings';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import ColorField from 'src/components/form/ColorField.vue';

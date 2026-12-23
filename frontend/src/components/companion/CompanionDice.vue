@@ -25,7 +25,7 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { ChatStore } from 'src/stores/chat';
 import GameDiceTray from 'src/components/game/dice/GameDiceTray.vue';
-import { useBackLayer } from 'src/composables/useBackLayer';
+import { useBackLayer } from 'src/composables/game/useBackLayer';
 
 /**
  * Floating dice button of the companion and its bottom sheet. The roll goes to the chat,

@@ -12,7 +12,7 @@ import { apiErrorMessage } from 'src/plugin/apiError'
 import { keptD20 } from 'src/utils/chatRoll'
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue'
-import { useReducedMotion } from 'src/composables/useReducedMotion'
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion'
 import {
   ABILITIES, ARMORS, ARMOR_KEYS, BACKGROUNDS, BACKGROUND_KEYS, CLASSES, CLASS_KEYS, SKILLS, SKILL_KEYS, SPECIES, SPECIES_KEYS,
   WEAPONS, WEAPON_KEYS, XP_FOR_LEVEL,

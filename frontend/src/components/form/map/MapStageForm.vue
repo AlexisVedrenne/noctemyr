@@ -107,7 +107,7 @@ import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 import { MediaStore } from 'src/stores/media';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import { levelRule, stageSideRule } from 'src/components/map/mapRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';

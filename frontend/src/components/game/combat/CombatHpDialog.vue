@@ -77,7 +77,7 @@ import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { CombatHpKind } from 'src/interfaces/api/combat/applyCombatHpDto';
-import { useCombatRules } from 'src/composables/useCombatRules';
+import { useCombatRules } from 'src/composables/game/useCombatRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 
 const { t } = useI18n();

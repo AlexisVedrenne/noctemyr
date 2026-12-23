@@ -31,8 +31,8 @@ import { useI18n } from 'vue-i18n';
 import SeuilSky from 'src/components/seuil/SeuilSky.vue';
 import SeuilMark from 'src/components/seuil/SeuilMark.vue';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
-import { useThreshold } from 'src/composables/useThreshold';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
+import { useThreshold } from 'src/composables/ui/useThreshold';
 
 defineProps<{ name: string }>();
 const emit = defineEmits<{

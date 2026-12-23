@@ -71,9 +71,9 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import WorldTile from 'src/components/worlds/WorldTile.vue';
 import { WorldStore } from 'src/stores/world';
-import { useWorlds, type HomeWorld } from 'src/composables/useWorlds';
-import { useWorldActions } from 'src/composables/useWorldActions';
-import { useTilt } from 'src/composables/useTilt';
+import { useWorlds, type HomeWorld } from 'src/composables/worlds/useWorlds';
+import { useWorldActions } from 'src/composables/worlds/useWorldActions';
+import { useTilt } from 'src/composables/ui/useTilt';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { fold } from 'src/components/home/homeModel';
 

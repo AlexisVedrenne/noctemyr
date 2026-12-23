@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { useLocale } from 'src/composables/useLocale';
+import { useLocale } from 'src/composables/ui/useLocale';
 
 withDefaults(defineProps<{ dark?: boolean }>(), { dark: false });
 const { locale, locales, setLocale } = useLocale();

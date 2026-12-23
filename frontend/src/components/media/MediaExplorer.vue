@@ -153,7 +153,7 @@ import { useQuasar } from 'quasar';
 import loading from 'src/plugin/loading';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
-import { useMediaUpload } from 'src/composables/useMediaUpload';
+import { useMediaUpload } from 'src/composables/ui/useMediaUpload';
 import type { CreatingFolder, MediaFile, MediaFolder } from './mediaTypes';
 import MediaFolderTree from './MediaFolderTree.vue';
 import MediaFileGrid from './MediaFileGrid.vue';

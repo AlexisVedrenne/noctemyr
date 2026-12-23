@@ -79,7 +79,7 @@ import { useI18n } from 'vue-i18n';
 import { CharacterNoteStore, noteKey } from 'src/stores/characterNote';
 import type { CharacterNoteDto } from 'src/interfaces/api/character/characterNoteDto';
 import { renderJournalContent, journalText } from 'src/components/game/journal/journalFormat';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import notify from 'src/plugin/notify';
 import session from 'src/plugin/localStorage';

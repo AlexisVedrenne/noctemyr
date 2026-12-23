@@ -29,7 +29,7 @@ import { useI18n } from 'vue-i18n';
 import AmbianceScene from 'src/components/ambiance/AmbianceScene.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
-import type { HomeWorld } from 'src/composables/useWorlds';
+import type { HomeWorld } from 'src/composables/worlds/useWorlds';
 
 /**
  * A world as a large illustrated tile (home page, worlds page): cover or the

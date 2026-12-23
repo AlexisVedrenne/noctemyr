@@ -48,12 +48,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { useLocalAudioMix } from 'src/composables/audio/useLocalAudioMix';
 import SeuilKnob from 'src/components/seuil/SeuilKnob.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
-import { useThreshold } from 'src/composables/useThreshold';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useThreshold } from 'src/composables/ui/useThreshold';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 const props = withDefaults(defineProps<{
   /** Where the panel opens: beside a vertical rail, or above a bottom bar. */

@@ -106,10 +106,10 @@ import { EditorContent } from '@tiptap/vue-3';
 import { JournalStore } from 'src/stores/journal';
 import { CampaignStore } from 'src/stores/campaign';
 import type { JournalEntryDto } from 'src/interfaces/api/world/journalEntryDto';
-import { useRichTextEditor } from 'src/composables/useRichTextEditor';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useRichTextEditor } from 'src/composables/ui/useRichTextEditor';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import { formatSessionDate } from './journalFormat';
 

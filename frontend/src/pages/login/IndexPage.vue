@@ -104,8 +104,8 @@ import { AuthStore } from 'src/stores/auth';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
-import { useThreshold } from 'src/composables/useThreshold';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
+import { useThreshold } from 'src/composables/ui/useThreshold';
 
 const LEAVE_MS = 900;
 const q = useQuasar();

@@ -66,7 +66,7 @@
 
 <script setup lang="ts">
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
-import { useSanitize } from 'src/composables/useSanitize';
+import { useSanitize } from 'src/composables/ui/useSanitize';
 
 const { sanitize } = useSanitize();
 

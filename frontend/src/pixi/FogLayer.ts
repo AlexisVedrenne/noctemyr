@@ -1,6 +1,6 @@
 import { Container, Graphics, Color, RenderTexture, Sprite, type Application } from 'pixi.js';
 import type { BLEND_MODES } from 'pixi.js';
-import type { VisionShape, LightShape } from 'src/composables/useVision';
+import type { VisionShape, LightShape } from 'src/composables/map/useVision';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon } from 'src/pixi/visionRaycasting';
 

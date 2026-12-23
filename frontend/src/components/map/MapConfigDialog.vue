@@ -94,7 +94,7 @@ import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import { gridSizeRule } from './mapRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 

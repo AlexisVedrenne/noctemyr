@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /**
  * The mark of the doors: the moon emblem draws itself, then NOCTARIS letter by

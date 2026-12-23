@@ -8,7 +8,7 @@
 
 <script setup lang="ts">
 // The doors of the app (sign-in…): "Le Seuil" styles, no navigation rail.
-import { useSeuilBody } from 'src/composables/useSeuilBody';
+import { useSeuilBody } from 'src/composables/ui/useSeuilBody';
 
 useSeuilBody();
 </script>

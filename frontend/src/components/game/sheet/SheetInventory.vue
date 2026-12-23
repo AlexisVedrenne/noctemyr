@@ -153,13 +153,13 @@ import { useQuasar } from 'quasar';
 import type { InventoryItemDto } from 'src/interfaces/api/inventory/inventoryItemDto';
 import type { MapPinDto } from 'src/interfaces/api/map/mapPinDto';
 import { InventoryStore, inventoryKey, type InventoryRef } from 'src/stores/inventory';
-import { useGiveMode } from 'src/composables/useGiveMode';
+import { useGiveMode } from 'src/composables/map/useGiveMode';
 import { itemToMapPin } from 'src/game-systems/inventoryUtils';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
-import MapPinViewer from '../MapPinViewer.vue';
+import MapPinViewer from '../pins/MapPinViewer.vue';
 
 /**
  * An inventory (the character's, or one token's own): add, edit, quantity, delete, view content.

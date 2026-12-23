@@ -82,8 +82,8 @@ import TableRow from 'src/components/campaign/TableRow.vue';
 import { CampaignStore } from 'src/stores/campaign';
 import { WorldStore } from 'src/stores/world';
 import notify from 'src/plugin/notify';
-import { useTables } from 'src/composables/useTables';
-import { useCampaignActions } from 'src/composables/useCampaignActions';
+import { useTables } from 'src/composables/campaigns/useTables';
+import { useCampaignActions } from 'src/composables/campaigns/useCampaignActions';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { fold, type HomeTable, type TableRole, type TableStatus } from 'src/components/home/homeModel';
 

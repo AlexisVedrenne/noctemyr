@@ -133,7 +133,7 @@ import { MediaStore } from 'src/stores/media';
 import type { MapDto } from 'src/interfaces/api/map/mapDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import { gridSizeRule, stageSideRule } from 'src/components/map/mapRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';

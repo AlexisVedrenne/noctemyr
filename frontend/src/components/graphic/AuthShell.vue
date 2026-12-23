@@ -27,7 +27,7 @@ import SeuilSky from 'src/components/seuil/SeuilSky.vue';
 import SeuilMark from 'src/components/seuil/SeuilMark.vue';
 import LangSwitch from 'src/components/graphic/LangSwitch.vue';
 import type { AmbianceKey } from 'src/ambiances/catalog';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /**
  * The doors of the app ("Le Seuil", SeuilLayout): sign-up, password reset, joining a

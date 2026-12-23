@@ -95,9 +95,9 @@ import type { AmbianceKey } from 'src/ambiances/catalog';
 import CharacterPortrait from 'src/components/character/CharacterPortrait.vue';
 import CharacterDetail from 'src/components/character/CharacterDetail.vue';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useTables } from 'src/composables/useTables';
-import { useTilt } from 'src/composables/useTilt';
-import { DEFAULT_WORLD_AMBIANCE } from 'src/composables/useWorlds';
+import { useTables } from 'src/composables/campaigns/useTables';
+import { useTilt } from 'src/composables/ui/useTilt';
+import { DEFAULT_WORLD_AMBIANCE } from 'src/composables/worlds/useWorlds';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { colorFor, fold, initialOf } from 'src/components/home/homeModel';
 

@@ -35,7 +35,7 @@
 import { useI18n } from 'vue-i18n';
 import AmbianceScene from 'src/components/ambiance/AmbianceScene.vue';
 import type { AmbianceKey } from 'src/ambiances/catalog';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 export interface WorldStat {
   tab: string;

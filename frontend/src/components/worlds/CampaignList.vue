@@ -28,7 +28,7 @@ import { useQuasar } from 'quasar';
 import TableRow from 'src/components/campaign/TableRow.vue';
 import CampaignForm from 'src/components/form/campaign/CampaignForm.vue';
 import { CampaignStore } from 'src/stores/campaign';
-import { useCampaignActions } from 'src/composables/useCampaignActions';
+import { useCampaignActions } from 'src/composables/campaigns/useCampaignActions';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import type { HomeTable } from 'src/components/home/homeModel';
 

@@ -62,7 +62,7 @@ import { TokenStore } from 'src/stores/token';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import CombatPortrait from './CombatPortrait.vue';
 

@@ -76,7 +76,7 @@ import { TimelineStore } from 'src/stores/timeline';
 import type { TimelineEventDto } from 'src/interfaces/api/world/timelineEventDto';
 import TimelineEventEditor from './TimelineEventEditor.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
-import { useSanitize } from 'src/composables/useSanitize';
+import { useSanitize } from 'src/composables/ui/useSanitize';
 
 const props = withDefaults(defineProps<{
   worldId: string;

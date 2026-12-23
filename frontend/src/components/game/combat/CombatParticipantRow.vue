@@ -107,9 +107,9 @@ import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
-import { useCombatRules } from 'src/composables/useCombatRules';
-import { useHpFlash } from 'src/composables/useHpFlash';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useCombatRules } from 'src/composables/game/useCombatRules';
+import { useHpFlash } from 'src/composables/game/useHpFlash';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import CombatPortrait from './CombatPortrait.vue';
 
 const { t } = useI18n();

@@ -94,11 +94,11 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
-import { useRichTextEditor } from 'src/composables/useRichTextEditor';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
+import { useRichTextEditor } from 'src/composables/ui/useRichTextEditor';
 import type { LoreArticleDto } from 'src/interfaces/api/world/loreArticleDto';
-import { useScreen } from 'src/composables/useScreen';
+import { useScreen } from 'src/composables/ui/useScreen';
 
 const { isMobile } = useScreen();
 

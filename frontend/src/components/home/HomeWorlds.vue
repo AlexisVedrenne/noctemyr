@@ -20,8 +20,8 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import WorldTile from 'src/components/worlds/WorldTile.vue';
-import { useTilt } from 'src/composables/useTilt';
-import type { HomeWorld } from 'src/composables/useWorlds';
+import { useTilt } from 'src/composables/ui/useTilt';
+import type { HomeWorld } from 'src/composables/worlds/useWorlds';
 
 defineProps<{ worlds: HomeWorld[] }>();
 defineEmits<{ 'new-world': [] }>();

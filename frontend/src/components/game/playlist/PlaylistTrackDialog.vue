@@ -116,7 +116,7 @@ import { MediaStore } from 'src/stores/media';
 import type { PlaylistTrackDto } from 'src/interfaces/api/playlist/playlistDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { useLocalAudioMix } from 'src/composables/audio/useLocalAudioMix';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import MediaPickerDialog from 'src/components/media/MediaPickerDialog.vue';
 import type { CreatingFolder, MediaFile, MediaFolder } from 'src/components/media/mediaTypes';

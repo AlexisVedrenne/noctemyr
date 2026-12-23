@@ -107,7 +107,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharacterConfigForm } from './characterConfigForm';
-import LightAnimationPreview from 'src/components/game/LightAnimationPreview.vue';
+import LightAnimationPreview from 'src/components/game/lights/LightAnimationPreview.vue';
 import ColorField from 'src/components/form/ColorField.vue';
 import { LIGHT_ANIMATIONS, LIGHT_PRESETS, type LightAnimation } from 'src/pixi/lightAnimations';
 

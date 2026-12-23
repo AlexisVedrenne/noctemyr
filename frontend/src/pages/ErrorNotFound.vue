@@ -23,7 +23,7 @@
 // Unknown address: the night sky and the emblem of the doors, one way back.
 import SeuilSky from 'src/components/seuil/SeuilSky.vue';
 import SeuilMark from 'src/components/seuil/SeuilMark.vue';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 const { reduced } = useReducedMotion();
 </script>

@@ -139,8 +139,8 @@ import { CharacterStore } from 'src/stores/character';
 import { CampaignStore } from 'src/stores/campaign';
 import type { EncounterTemplateDto } from 'src/interfaces/api/encounter/encounterTemplateDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import CombatPortrait from 'src/components/game/combat/CombatPortrait.vue';
 

@@ -111,8 +111,8 @@ import { useI18n } from 'vue-i18n';
 import AmbianceScene from 'src/components/ambiance/AmbianceScene.vue';
 import type { AmbianceKey } from 'src/ambiances/catalog';
 import { mediaUrl } from 'src/utils/mediaUrl';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
-import { useTilt } from 'src/composables/useTilt';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
+import { useTilt } from 'src/composables/ui/useTilt';
 import { relativeTime, type HomeTable } from './homeModel';
 
 export interface PartyMember {

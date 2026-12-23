@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useReducedMotion } from 'src/composables/useReducedMotion';
+import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
 /**

@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { useLocalAudioMix } from 'src/composables/audio/useLocalAudioMix';
 import SeuilKnob from 'src/components/seuil/SeuilKnob.vue';
 
 /**

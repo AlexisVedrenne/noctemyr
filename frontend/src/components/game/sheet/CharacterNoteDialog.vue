@@ -85,9 +85,9 @@ import { useI18n } from 'vue-i18n';
 import { EditorContent } from '@tiptap/vue-3';
 import type { CharacterNoteDto } from 'src/interfaces/api/character/characterNoteDto';
 import { CharacterNoteStore } from 'src/stores/characterNote';
-import { useRichTextEditor } from 'src/composables/useRichTextEditor';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useRichTextEditor } from 'src/composables/ui/useRichTextEditor';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 

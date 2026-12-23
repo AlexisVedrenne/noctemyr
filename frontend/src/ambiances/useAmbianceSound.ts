@@ -8,7 +8,7 @@
  * - Silent while the tab is hidden.
  */
 import { ref, watch } from 'vue';
-import { useLocalAudioMix } from 'src/composables/useLocalAudioMix';
+import { useLocalAudioMix } from 'src/composables/audio/useLocalAudioMix';
 import { toAudioVolume } from 'src/utils/audioVolume';
 import { SoundEngine, type SfxName } from './soundEngine';
 import type { MoodKey } from './moods';

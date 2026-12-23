@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MapStore } from 'src/stores/map';
-import { useSeuilConfirm } from 'src/composables/useSeuilConfirm';
+import { useSeuilConfirm } from 'src/composables/ui/useSeuilConfirm';
 import type { StageConfigForm } from './stageConfigForm';
 import StageColorField from './StageColorField.vue';
 

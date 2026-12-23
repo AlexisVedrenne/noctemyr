@@ -98,7 +98,7 @@ import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import type { OwnerDto } from 'src/interfaces/api/user/ownerDto';
 import type { CharacterFolderDto } from 'src/interfaces/api/world/characterFolderDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import { NO_OWNER, flattenTree, ownerOptionsOf } from './config/characterConfigForm';
 import CharacterTypeSelect from './CharacterTypeSelect.vue';

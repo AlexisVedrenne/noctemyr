@@ -112,7 +112,7 @@ import { useDialogPluginComponent } from 'quasar';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
 import { exportMaps, importMaps, mapExportErrorMessage } from 'src/api/mapExportApi';
-import { useEscapeToCancel } from 'src/composables/useEscapeToCancel';
+import { useEscapeToCancel } from 'src/composables/ui/useEscapeToCancel';
 import type { MapImportResultDto } from 'src/interfaces/api/map/mapImportResultDto';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
