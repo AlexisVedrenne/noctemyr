@@ -1,80 +1,92 @@
+# Noctaris — self-hosting. Guide: documents/docker/self-hosting.md (FR: auto-hebergement.md).
+#
+#   Local (try it, home network):   docker compose up -d          → http://localhost:8080
+#   Online with a domain (HTTPS):   in .env  DOMAIN=jdr.example.org, POSTGRES_PASSWORD=..., COMPOSE_PROFILES=https
+#   Build from the sources:         docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# Nothing has to be filled in to try it locally: see .env.example for every setting.
+
 services:
 
-  traefik:
-    image: traefik:v3
-    command:
-      - --providers.docker=true
-      - --providers.docker.exposedbydefault=false
-      - --entrypoints.web.address=:80
-      - --entrypoints.websecure.address=:443
-      - --entrypoints.web.http.redirections.entrypoint.to=websecure
-      - --entrypoints.web.http.redirections.entrypoint.scheme=https
-      - --certificatesresolvers.le.acme.httpchallenge=true
-      - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
-      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
-      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+  web:
+    image: ${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctaris-web:${NOCTARIS_VERSION:-latest}
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik/letsencrypt:/letsencrypt
-    restart: unless-stopped
-    networks:
-      - default
-      - edge
-
-  frontend:
-    build:
-      context: ./frontend
-      args:
-        API_BASE_URL: https://api.${DOMAIN}/api
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.front.rule=Host(`${DOMAIN}`)
-      - traefik.http.routers.front.entrypoints=websecure
-      - traefik.http.routers.front.tls.certresolver=le
+      - "${NOCTARIS_BIND:-0.0.0.0}:${NOCTARIS_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
   api:
-    build: ./backend/Noctaris
+    image: ${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctaris-api:${NOCTARIS_VERSION:-latest}
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      ConnectionStrings__Redis: redis:6379
-      JwtKey: ${JWT_KEY}
-      # First-run token (first administrator account). Empty = random one written to the API logs.
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-noctaris};Username=${POSTGRES_USER:-noctaris};Password=${POSTGRES_PASSWORD:-noctaris}
+      ConnectionStrings__Redis: ${REDIS_URL:-}
+      # Empty = a key drawn at the first start, kept in the "api_data" volume.
+      JwtKey: ${JWT_KEY:-}
+      # First-run token (first administrator account). Empty = random one written to the logs (docker compose logs api).
       Bootstrap__Token: ${BOOTSTRAP_TOKEN:-}
-      FrontendUrl: https://${DOMAIN}/#
-      Cors__AllowedOrigins: https://${DOMAIN}
-      Smtp__Host: ${SMTP_HOST}
-      Smtp__Port: ${SMTP_PORT}
-      Smtp__UseSsl: ${SMTP_USE_SSL}
-      Smtp__Username: ${SMTP_USERNAME}
-      Smtp__Password: ${SMTP_PASSWORD}
-      Smtp__FromAddress: ${SMTP_FROM_ADDRESS}
-      Smtp__FromName: ${SMTP_FROM_NAME}
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.api.rule=Host(`api.${DOMAIN}`)
-      - traefik.http.routers.api.entrypoints=websecure
-      - traefik.http.routers.api.tls.certresolver=le
-      - traefik.http.services.api.loadbalancer.server.port=8080
-      # SignalR WebSockets
-      - traefik.http.middlewares.signalr-headers.headers.customResponseHeaders.X-Accel-Buffering=no
-      - traefik.http.routers.api.middlewares=signalr-headers
+      # Address of the instance (links in mails and in the logs): PUBLIC_URL, else https://DOMAIN, else http://localhost:PORT.
+      Deploy__PublicUrl: ${PUBLIC_URL:-}
+      Deploy__Domain: ${DOMAIN:-}
+      Deploy__Port: ${NOCTARIS_PORT:-8080}
+      Deploy__DbPasswordSet: ${POSTGRES_PASSWORD:+yes}
+      # The API is only reached through the web container (and Caddy): trust their X-Forwarded-For.
+      Proxy__TrustForwardedHeaders: "true"
+      # Mail (password reset, invitations). Empty = no mail: reset links are written to the logs.
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-465}
+      Smtp__UseSsl: ${SMTP_USE_SSL:-true}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-noctaris@localhost}
+      Smtp__FromName: ${SMTP_FROM_NAME:-Noctaris}
     volumes:
       - api_uploads:/app/uploads
+      - api_data:/app/data
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     restart: unless-stopped
 
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-noctaris}
+      POSTGRES_USER: ${POSTGRES_USER:-noctaris}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-noctaris}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # HTTPS with a domain (COMPOSE_PROFILES=https): Let's Encrypt certificate made and renewed by Caddy.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  # Optional cache of the scene snapshots (COMPOSE_PROFILES=redis and REDIS_URL=redis:6379).
   redis:
     image: redis:7-alpine
+    profiles: ["redis"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -82,25 +94,9 @@ services:
       retries: 5
     restart: unless-stopped
 
-  db:
-    image: postgres:17
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
 volumes:
   postgres_data:
   api_uploads:
-
-networks:
-  edge:
-    external: true
+  api_data:
+  caddy_data:
+  caddy_config:

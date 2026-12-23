@@ -1,0 +1,9 @@
+# Build the images from the sources instead of downloading them:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  web:
+    image: noctaris-web:local
+    build: ./frontend
+  api:
+    image: noctaris-api:local
+    build: ./backend/Noctaris

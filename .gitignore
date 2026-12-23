@@ -8,3 +8,6 @@ backend/Noctaris/uploads
 .env
 .env.local-docker
 traefik/letsencrypt/
+# Self-hosting: local Docker additions (documents/docker/migration-prod-2026-12.md)
+Caddyfile.local
+docker-compose.override.yml
