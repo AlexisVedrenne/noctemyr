@@ -36,8 +36,12 @@
         <button type="button" class="cp-tool" :disabled="!stageId" @click="batchDialogOpen = true">
           <q-icon name="mdi-account-multiple-plus-outline" size="16px" />{{ t('game.combatPanel.tooltipAddParticipants') }}
         </button>
-        <button v-if="reward" type="button" class="cp-tool" @click="openReward(combatStore.orderedParticipants)">
-          <q-icon :name="reward.icon" size="16px" />{{ reward.label[localeKey] }}
+        <button
+          v-if="reward" type="button" class="cp-tool cp-tool--icon" :aria-label="reward.label[localeKey]"
+          @click="openReward(combatStore.orderedParticipants)"
+        >
+          <q-icon :name="reward.icon" size="16px" />
+          <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ reward.label[localeKey] }}</q-tooltip>
         </button>
         <button
           type="button" class="cp-tool cp-tool--danger cp-tool--end" :disabled="combatStore.loading"
@@ -355,6 +359,7 @@ async function onNextTurn() {
 .cp-tool:active:not(:disabled) { transform: scale(0.97); }
 .cp-tool:disabled { opacity: 0.45; cursor: default; }
 .cp-tool--end { margin-left: auto; }
+.cp-tool--icon { width: 30px; padding: 0; justify-content: center; }
 .cp-icon {
   width: 30px;
   height: 30px;
@@ -384,7 +389,7 @@ async function onNextTurn() {
 .cp-now { flex: 1; min-width: 0; line-height: 1.25; }
 .cp-now-name { display: block; font-family: var(--font-display); font-size: 1.1rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.cp-tools { display: flex; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
+.cp-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
 
 /* Join */
 .cp-join {

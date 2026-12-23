@@ -1017,7 +1017,8 @@ test('5E XP: ending a combat with a defeated SRD creature offers its XP, split b
 
   await openGame(gm, c.id, { tokens: 4 });
   await openPanel(gm, 'Combat');
-  await expect(gm.locator('.cp-tools')).toContainText('Donner les PX');
+  await expect(gm.locator('.cp-tools').getByRole('button', { name: 'Donner les PX' })).toBeVisible();
+  await expect(gm.locator('.cp-tool--end'), 'end button still in view next to it').toBeInViewport();
   await gm.locator('.cp-tool--end').click();
   await gm.locator('.seuil-dialog-danger, .seuil-dialog-ok').filter({ hasText: 'Terminer' }).click();
 
