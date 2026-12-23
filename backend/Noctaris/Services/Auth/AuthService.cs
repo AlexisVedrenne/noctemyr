@@ -228,6 +228,13 @@ namespace Noctaris.Services.Auth
 
             var resetLink = $"{FrontendUrl()}/reset-password?token={Uri.EscapeDataString(token.Token)}";
 
+            // Self-hosting without mail: the instance's admin finds the link in the logs and passes it on.
+            if (!_emailService.IsConfigured)
+            {
+                _logger.LogWarning("Password reset asked for {Email}, but no SMTP server is configured. Link (valid 1 hour): {Link}", user.Email, resetLink);
+                return;
+            }
+
             await _emailService.SendAsync(user.Email, user.Pseudo, "Réinitialisation de mot de passe", "ResetPassword", new Dictionary<string, string>{{ "{{pseudo}}", user.Pseudo },{ "{{resetLink}}", resetLink }});
         }
 

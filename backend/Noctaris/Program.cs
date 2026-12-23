@@ -64,6 +64,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.DataProtection;
+using Noctaris.Helpers;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -75,7 +78,29 @@ Directory.CreateDirectory(uploadPath);
 builder.Configuration["Storage:Path"] = uploadPath;
 
 // --- Configuration cl� JWT ---
-var key = Encoding.ASCII.GetBytes(builder.Configuration["JwtKey"]);
+// Self-hosting (Docker): a key drawn at the first start and kept in the data volume when none is configured.
+builder.Configuration["JwtKey"] = SelfHosting.JwtKey(builder.Configuration, Path.Combine(builder.Environment.ContentRootPath, "data"));
+SelfHosting.EnsureSafeDeployment(builder.Configuration);
+SelfHosting.ApplyPublicUrl(builder.Configuration);
+var key = Encoding.ASCII.GetBytes(builder.Configuration["JwtKey"]!);
+
+// --- Behind a reverse proxy (Docker: nginx of the web image, Caddy) ---
+// The client's address comes from X-Forwarded-For, else every player shares the proxy's address (login rate
+// limit for all). Only when asked (Proxy:TrustForwardedHeaders): an API reached directly could be lied to.
+var trustProxy = builder.Configuration.GetValue<bool>("Proxy:TrustForwardedHeaders");
+if (trustProxy)
+{
+    // Keys kept with the instance's data (Docker volume), not in the container.
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "data", "keys")));
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 2;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 
 // --- CORS ---
 var frontendOrigins = builder.Configuration["Cors:AllowedOrigins"]?.Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -329,7 +354,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Behind the proxy, HTTPS is the proxy's job (Caddy); the API itself only speaks HTTP.
+if (trustProxy) app.UseForwardedHeaders();
+else app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 // After CORS: error responses must still carry the CORS headers.
 app.UseExceptionHandler();
@@ -340,4 +367,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<GameHub>("/api/hubs/game");
+// Docker health check.
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.Run();

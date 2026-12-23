@@ -36,8 +36,11 @@ namespace Noctaris.Services.Email
 
             return html;
         }
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(_config["Smtp:Host"]);
+
         public async Task SendAsync(string toEmail, string toName, string subject, string templateName, Dictionary<string, string> datas)
         {
+            if (!IsConfigured) throw new InvalidOperationException("No SMTP server configured (Smtp:Host).");
             var smtp = _config.GetSection("Smtp");
 
             var message = new MimeMessage();
