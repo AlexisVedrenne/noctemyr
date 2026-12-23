@@ -1,4 +1,4 @@
-import type { WeatherType } from 'src/pixi/WeatherLayer';
+import type { WeatherType } from 'src/pixi/weather/weatherTypes';
 import { toAudioVolume } from 'src/utils/audioVolume';
 import { startWeatherLoop, type WeatherLoop } from 'src/audio/weatherSynth';
 import { audioContext } from 'src/audio/synthCore';

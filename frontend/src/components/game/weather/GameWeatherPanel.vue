@@ -111,7 +111,7 @@ import { CampaignStore } from 'src/stores/campaign';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import type { WeatherType } from 'src/pixi/WeatherLayer';
+import type { WeatherType } from 'src/pixi/weather/weatherTypes';
 
 const { t } = useI18n();
 

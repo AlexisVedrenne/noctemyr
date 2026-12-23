@@ -1,5 +1,5 @@
 import { Container, TilingSprite, type Texture, type Ticker } from 'pixi.js';
-import { noiseTexture } from './WeatherLayer';
+import { noiseTexture } from './weather/weatherTextures';
 import { setInverseMask } from './inverseMask';
 
 /**

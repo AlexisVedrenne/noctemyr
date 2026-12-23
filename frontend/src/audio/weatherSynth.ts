@@ -8,7 +8,7 @@
  * add hiss, grains or ember crackles. Thunder stays a recording (played at each
  * lightning flash by useWeatherAudio), so the storm loop has none of its own.
  */
-import type { WeatherType } from 'src/pixi/WeatherLayer';
+import type { WeatherType } from 'src/pixi/weather/weatherTypes';
 import { audioContext, every, filter, gain, noise, tick, wander, type SynthVoice } from './synthCore';
 
 type Builder = (v: SynthVoice, out: GainNode) => void;

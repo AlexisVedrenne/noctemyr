@@ -7,7 +7,7 @@ import { useAmbientAudio } from 'src/composables/audio/useAmbientAudio';
 import { usePlaylistAudio } from 'src/composables/audio/usePlaylistAudio';
 import { useWeatherAudio } from 'src/composables/audio/useWeatherAudio';
 import { useLocalAudioMix } from 'src/composables/audio/useLocalAudioMix';
-import type { WeatherType } from 'src/pixi/WeatherLayer';
+import type { WeatherType } from 'src/pixi/weather/weatherTypes';
 import type { MapStageDto } from 'src/interfaces/api/map/mapStageDto';
 
 /**
