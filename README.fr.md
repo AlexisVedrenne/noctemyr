@@ -58,67 +58,59 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 | Temps réel | SignalR |
 | Client | Vue 3, TypeScript, Quasar 2, Pinia, Pixi.js 8 |
 | Cache (facultatif) | Redis |
-| Déploiement | Docker Compose, Traefik + Let's Encrypt |
+| Déploiement | Docker Compose (images prêtes), Caddy pour le HTTPS |
 | Tests | Suites d'intégration Node (API + SignalR), Playwright de bout en bout |
 
 ---
 
-## Démarrage rapide (Docker)
+## Auto-hébergement (Docker)
 
-Prérequis : Docker avec Compose, Git.
+Prérequis : Docker avec Compose (Docker Desktop sous Windows / macOS). Rien à remplir pour essayer.
 
 ```bash
 git clone https://github.com/AlexisVedrenne/noctaris.git
 cd noctaris
-cp .env.example .env.local-docker      # remplir les valeurs
-docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.local-docker up -d --build
+# Images prêtes (à partir de la première version publiée) :
+docker compose up -d
+# Ou compilées depuis les sources (quelques minutes) :
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-Sous Windows, `.\scripts\start-local.ps1 -Build` fait la même chose (et crée `.env.local-docker` au premier lancement).
-
-| Service | Adresse |
-|---------|---------|
-| Application | http://localhost:3000 |
-| API | http://localhost:8080/api |
+Ouvrez **http://localhost:8080**. Une seule adresse sert tout (le conteneur web relaie `/api` et le temps réel vers l'API).
 
 ### Premier lancement
 
-Tant que l'instance n'a aucun compte, l'application affiche la page **« Premier lancement »**, où l'on crée le compte administrateur. Elle demande un **jeton de premier lancement**, pour que personne d'autre ne puisse s'approprier une instance neuve :
+Tant que l'instance n'a aucun compte, l'appli affiche la page **Premier lancement**, où l'on crée le compte administrateur avec un **jeton de premier lancement** (personne d'autre ne peut prendre une instance neuve) :
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.local.yml logs api | grep "setup?token"
-# No account yet. Create the administrator at http://localhost:3000/#/setup?token=...
+docker compose logs api | grep setup
+# No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
-Ouvrir ce lien (le jeton est déjà rempli). Le jeton est aléatoire, tiré à chaque démarrage tant qu'aucun compte n'existe, et ne sert qu'une fois. Pour le choisir soi-même (scripts) : `BOOTSTRAP_TOKEN` dans le fichier d'environnement.
+Ouvrez ce lien. Le jeton est tiré au hasard à chaque démarrage tant qu'aucun compte n'existe. L'inscription se fait ensuite sur invitation (page Administration).
 
-L'inscription se fait sur invitation : l'administrateur invite les autres depuis la page Administration.
+### En ligne avec un nom de domaine
 
-### Production
+Faites pointer un domaine vers la machine, ouvrez les ports 80 et 443, et mettez dans un fichier `.env` à côté de `docker-compose.yml` :
 
-Copier `.env.example` en `.env`, le remplir, puis lancer `scripts/deploy-prod.sh --bootstrap` sur un serveur Linux (il affiche le lien du premier lancement). Traefik sert l'application en HTTPS (certificats Let's Encrypt). Les migrations de la base s'appliquent au démarrage.
+```ini
+DOMAIN=jdr.exemple.fr
+COMPOSE_PROFILES=https
+POSTGRES_PASSWORD=un-long-mot-de-passe-aleatoire
+```
 
-HTTPS est obligatoire en production : les navigateurs n'autorisent le micro (qui parle) que sur une origine sécurisée.
+`docker compose up -d` : Caddy obtient et renouvelle le certificat HTTPS. Le HTTPS est nécessaire pour jouer par internet : les navigateurs n'autorisent le micro que sur une adresse sûre (et `localhost`).
 
-Guide complet : [documents/docker/deploiement-docker.md](documents/docker/deploiement-docker.md).
+Tous les réglages (port, mail, cache Redis, version) sont décrits dans [`.env.example`](.env.example). Guide complet : [documents/docker/auto-hebergement.md](documents/docker/auto-hebergement.md) (sauvegardes, derrière votre propre proxy, mises à jour).
 
-### Configuration
-
-| Variable | Rôle |
-|----------|------|
-| `DOMAIN` | Domaine de base, ex. `noctaris.example.com` |
-| `ACME_EMAIL` | Email des avis Let's Encrypt |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base de données |
-| `JWT_KEY` | Secret long et aléatoire, ex. `openssl rand -base64 64` |
-| `BOOTSTRAP_TOKEN` | Jeton de premier lancement facultatif ; vide = aléatoire, écrit dans les journaux de l'API |
-| `SMTP_*` | Serveur mail des invitations et réinitialisations de mot de passe |
-
-### Mise à jour
+### Mettre à jour
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull && docker compose up -d          # images prêtes
+git pull && docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build   # depuis les sources
 ```
+
+Les migrations de la base s'appliquent toutes seules au démarrage.
 
 ---
 

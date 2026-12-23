@@ -58,67 +58,59 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 | Real time | SignalR |
 | Frontend | Vue 3, TypeScript, Quasar 2, Pinia, Pixi.js 8 |
 | Cache (optional) | Redis |
-| Deployment | Docker Compose, Traefik + Let's Encrypt |
+| Deployment | Docker Compose (prebuilt images), Caddy for HTTPS |
 | Tests | Node integration suites (API + SignalR), Playwright end-to-end |
 
 ---
 
-## Quick start (Docker)
+## Self-hosting (Docker)
 
-Requirements: Docker with Compose, Git.
+Requirements: Docker with Compose (Docker Desktop on Windows / macOS). Nothing to fill in to try it.
 
 ```bash
 git clone https://github.com/AlexisVedrenne/noctaris.git
 cd noctaris
-cp .env.example .env.local-docker      # fill in the values
-docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.local-docker up -d --build
+# Prebuilt images (from the first release on):
+docker compose up -d
+# Or build them from the sources (a few minutes):
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-On Windows, `.\scripts\start-local.ps1 -Build` does the same (and creates `.env.local-docker` on first run).
-
-| Service | URL |
-|---------|-----|
-| App | http://localhost:3000 |
-| API | http://localhost:8080/api |
+Open **http://localhost:8080**. One address serves everything (the web container relays `/api` and the real time to the API).
 
 ### First run
 
-While the instance has no account, the app shows the **First run** page, where you create the administrator account. It asks for a **first-run token**, so that nobody else can claim a fresh instance:
+While the instance has no account, the app shows the **First run** page, where you create the administrator account with a **first-run token** (nobody else can claim a fresh instance):
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.local.yml logs api | grep "setup?token"
-# No account yet. Create the administrator at http://localhost:3000/#/setup?token=...
+docker compose logs api | grep setup
+# No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
-Open that link (the token is filled in for you). The token is random, drawn at each start while no account exists, and only works once. To choose it yourself (scripts), set `BOOTSTRAP_TOKEN` in the env file.
+Open that link. The token is random, drawn at each start while no account exists. Registration is then by invitation (Administration page).
 
-Registration is by invitation: the administrator invites the other users from the Administration page.
+### Online with a domain
 
-### Production
+Point a domain to the machine, open ports 80 and 443, and put in a `.env` file next to `docker-compose.yml`:
 
-Copy `.env.example` to `.env`, fill it in, then run `scripts/deploy-prod.sh --bootstrap` on a Linux server (it prints the first-run link). Traefik serves the app over HTTPS with Let's Encrypt certificates. Database migrations are applied automatically on startup.
+```ini
+DOMAIN=jdr.example.org
+COMPOSE_PROFILES=https
+POSTGRES_PASSWORD=a-long-random-password
+```
 
-HTTPS is required in production: browsers only allow the microphone (voice activity) on secure origins.
+`docker compose up -d`: Caddy gets and renews the HTTPS certificate. HTTPS is needed to play over the internet: browsers only allow the microphone on secure addresses (and `localhost`).
 
-Full guide (French for now): [documents/docker/deploiement-docker.md](documents/docker/deploiement-docker.md).
-
-### Configuration
-
-| Variable | Description |
-|----------|-------------|
-| `DOMAIN` | Base domain, e.g. `noctaris.example.com` |
-| `ACME_EMAIL` | Email for Let's Encrypt notices |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
-| `JWT_KEY` | Long random secret, e.g. `openssl rand -base64 64` |
-| `BOOTSTRAP_TOKEN` | Optional first-run token; empty = random, written to the API logs |
-| `SMTP_*` | Mail server for invitations and password resets |
+Every setting (port, mail, Redis cache, version) is described in [`.env.example`](.env.example). Full guide: [documents/docker/self-hosting.md](documents/docker/self-hosting.md) (backups, behind your own proxy, updates).
 
 ### Updating
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull && docker compose up -d          # prebuilt images
+git pull && docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build   # from the sources
 ```
+
+Database migrations are applied automatically on startup.
 
 ---
 
