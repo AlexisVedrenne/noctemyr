@@ -19,7 +19,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `access-control.mjs` | 186 |
 | `token-sheet.mjs` | 44 |
 | `snapshot-cache.mjs` (avec Redis) | 10 PASS |
-| `services.mjs` | 459 |
+| `services.mjs` | 464 |
 | `shared-characters.mjs` | 57 |
 
 ## Navigateur
@@ -27,6 +27,11 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 - Front compilé avec `API_BASE_URL=http://localhost:5099/api` déclaré dans un fichier `.env*` : Quasar ignore la variable du shell.
 - `cd tests/e2e && E2E_SPA_DIR=../../frontend/dist/spa npx playwright test <fichier> -g "<nom>"`
 - **`door.spec.ts` fait partie de chaque série.**
-- Attendu en entier : 64 passent, 16 ignorés (`test.fixme`, anciens tests de la partie à réécrire).
+- Attendu en entier : 79 passent, aucun ignoré.
+- Actions d'une ligne du panneau Acteurs : `rowAction(page, 'Aria', 'Configurer')` (elles n'apparaissent qu'au survol).
+
+## CI
+
+Rien ne tourne à un push (quota GitHub). Pull request : contrôle court. Tests longs : bouton « Run workflow » de l'onglet Actions. Donc lancer les suites **en local** avant de livrer.
 - Cibler par rôle et nom accessible, puis par classe stable. Pas de pause fixe : `expect` réessaie.
 - Intercepter une route par son chemin (`u.pathname.endsWith(...)`) : beaucoup portent `?campaignId=`.

@@ -71,6 +71,8 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Système 5E, lot 7d (23 déc. 2026)** — fait : les 339 sorts du SRD (textes FR / EN), sorts préparés selon la table, lancer automatique, concentration.
 - **Système 5E, lot 7e (23 déc. 2026)** — fait : les 330 créatures du SRD pour le MJ (bloc de stats FR / EN cliquable, ajout depuis Acteurs, PV moyens ou lancés par jeton). Système 5E complet.
 - **CLAUDE.md courts et gros fichiers découpés (23 déc. 2026)** — fait : un fichier = un sujet, 400 lignes au plus vérifiées par script, plus aucun fichier de code au-dessus de 500 (hors tests, données générées et variables Quasar).
+- **Anciens tests e2e réécrits et CI allégée (23 déc. 2026)** — fait : plus aucun test ignoré ; rien ne tourne à un push, tests longs avec un bouton.
+- **Bug de la liste des campagnes et des univers en erreur pour un utilisateur en anglais (23 déc. 2026)** — fait.
 - **Bug connexion « erreur inconnue » (22 déc. 2026, prod)** — fait (`995847a`).
 - **Bug des escaliers absents (session 2, 22 déc. 2026)** — fait : la synchro jour / nuit / météo diffusait les niveaux sans leurs portails.
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
@@ -91,7 +93,6 @@ Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documen
 
 ### Tests
 
-- [ ] **Réécrire les 16 anciens tests e2e qui ouvrent la partie** (`test.fixme` : `characters/`, `smoke.spec.ts`, interface d'avant « Le Seuil »)
 - [ ] Porter les scripts de carte et de partie restants (`documents/feature-tests-e2e.md`)
 
 ### Traduction (⏸ en pause depuis nov. 2026)
