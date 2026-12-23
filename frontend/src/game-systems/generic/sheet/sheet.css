@@ -1,0 +1,39 @@
+/* Looks shared by the parts of the generic sheet, imported as a scoped style by each of them. */
+/* ── Groups ── */
+.g-group { margin-top: 16px; }
+.g-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 2px 10px;
+  font-family: var(--sh-title-font); font-size: 1.05rem; font-weight: 400; line-height: 1.2; color: var(--sh-ink);
+}
+.g-title::after { content: ''; order: 1; flex: 1; height: 1px; background: linear-gradient(90deg, var(--g-gold-line), transparent); }
+.g-row-adj { display: flex; justify-content: center; opacity: 0; transition: opacity 0.15s; }
+.g-row:hover .g-row-adj, .g-row:focus-within .g-row-adj { opacity: 1; }
+.g-row-adj :deep(.q-btn) { color: var(--sh-ink-muted) !important; }
+/* Other groups: lists, two columns when there is room */
+.g-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 2px 14px; }
+@container sheet (min-width: 420px) {
+  .g-list { grid-template-columns: 1fr 1fr; }
+}
+.g-row { display: flex; align-items: center; min-width: 0; border-bottom: 1px solid var(--sh-line); }
+.g-row-roll {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 4px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px;
+}
+.g-row-roll:disabled { cursor: default; }
+.g-row-roll:focus-visible { outline: 2px solid var(--sh-accent); }
+.g-row-die { color: var(--sh-ink-faint); transition: color 0.15s, transform 0.2s var(--sg-ease, ease); }
+.g-row-roll:not(:disabled):hover .g-row-die { color: var(--sh-accent); transform: rotate(-20deg); }
+.g-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
+.g-pill {
+  min-width: 38px; padding: 2px 8px; border-radius: 999px; text-align: center;
+  border: 1px solid var(--g-gold-line); background: color-mix(in srgb, var(--sh-accent) 8%, transparent);
+  font-weight: 600; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--sh-accent);
+}
+.g-row-adj { flex-shrink: 0; }
+/* Touch: the hover-only buttons stay visible. */
+@media (hover: none) {
+  .g-row-adj { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-row-die { transition: none; }
+}

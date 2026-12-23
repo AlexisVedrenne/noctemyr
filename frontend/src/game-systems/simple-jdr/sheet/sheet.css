@@ -1,0 +1,41 @@
+/* Looks shared by the parts of the Simple JDR sheet, imported as a scoped style by each of them. */
+.section-label {
+  font-family: var(--sh-title-font); font-size: 1.05rem; font-weight: 400; line-height: 1.2;
+  color: var(--sh-ink); margin: 10px 0 8px; padding: 0 2px; display: block;
+}
+.res-adj-btn { opacity: 0.45; transition: opacity 0.15s; }
+.res-adj-btn:hover { opacity: 1; }
+.hp-adj { color: #ef4444 !important; }
+/* ── Ability slots (shared) ── */
+.ability-slot {
+  border-radius: 8px; border: 1px solid transparent;
+  padding: 8px 9px;
+}
+.empty-slot {
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  border: 1px dashed var(--sh-line);
+  background: transparent; color: var(--sh-ink-muted);
+  transition: border-color 0.12s, background 0.12s;
+}
+.empty-slot:hover { border-color: color-mix(in srgb, var(--sh-accent) 45%, transparent); background: var(--sh-surface); color: var(--sh-ink); }
+.slot-header { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+.slot-name { font-size: 0.8125rem; font-weight: 600; color: var(--sh-ink); flex: 1; }
+.slot-desc { font-size: 0.6875rem; color: var(--sh-ink-muted); }
+.reset-btn { color: var(--sh-ink-faint) !important; margin-left: auto; flex-shrink: 0; }
+.reset-btn:hover { color: var(--sh-ink) !important; }
+/* Picker */
+.picker-panel {
+  border-radius: 8px; border: 1px solid color-mix(in srgb, var(--sh-accent) 25%, transparent);
+  background: var(--sh-surface-raised);
+  overflow: hidden;
+}
+.picker-option {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 10px; cursor: pointer;
+  border-bottom: 1px solid var(--sh-line);
+  transition: background 0.1s;
+}
+.picker-option:last-child { border-bottom: none; }
+.picker-option:hover { background: color-mix(in srgb, var(--sh-accent) 8%, transparent); }
+.picker-name { font-size: 0.8125rem; font-weight: 600; color: var(--sh-ink); flex: 1; }
+.picker-desc { font-size: 0.6875rem; color: var(--sh-ink-muted); }

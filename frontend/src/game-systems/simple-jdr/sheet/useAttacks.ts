@@ -1,0 +1,98 @@
+import { computed, ref } from 'vue'
+import { saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
+import { vfxBus } from 'src/game-systems/vfxBus'
+import { WEAPONS, type StatKey } from '../types'
+import { attackVFX, deathVFX } from '../vfx'
+import { d20, evalFormula } from './dice'
+import { injectSheet } from './sheetContext'
+
+interface AttackConfig { labelKey: string; atkStat: StatKey; dmgStat: StatKey; icon: string; cssClass: string; col: number }
+
+/** Attacks of the talent and the weapon; on a target: hit or miss against its defense, damage taken off. */
+export function useAttacks() {
+  const { st, sheet, campaignId, target, characterId, say, sendRoll, updateTarget, charPos } = injectSheet()
+  const resolving = ref(false)
+
+  const attackConfigs = computed((): AttackConfig[] => {
+    const talent = sheet.value.talent
+    const hasArc = sheet.value.weapon === 'arc'
+    if (talent === 'tireur') {
+      return hasArc
+        ? [{ labelKey: 'aimedShot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 12 }]
+        : [
+            { labelKey: 'aimedShot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range',     col: 8 },
+            { labelKey: 'melee',    atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-sword',     cssClass: 'atk-melee-sec', col: 4 },
+          ]
+    }
+    if (hasArc) {
+      return [{ labelKey: 'shot', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-bow-arrow', cssClass: 'atk-range', col: 12 }]
+    }
+    switch (talent) {
+      case 'berserker': return [{ labelKey: 'fierce', atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-axe',                cssClass: 'atk-berserker',  col: 12 }]
+      case 'agile':     return [{ labelKey: 'quick', atkStat: 'agilite', dmgStat: 'agilite', icon: 'mdi-run-fast',            cssClass: 'atk-agile',      col: 12 }]
+      case 'mage_ne':   return [{ labelKey: 'strike', atkStat: 'force',   dmgStat: 'force',   icon: 'mdi-hand-pointing-right', cssClass: 'atk-mage-melee', col: 12 }]
+      default: return [
+        { labelKey: 'melee',    atkStat: 'force',   dmgStat: 'force',   icon: 'close_fullscreen', cssClass: 'atk-melee',  col: 6 },
+        { labelKey: 'ranged', atkStat: 'agilite', dmgStat: 'agilite', icon: 'arrow_outward',     cssClass: 'atk-range', col: 6 },
+      ]
+    }
+  })
+
+  async function resolveAttack(config: AttackConfig) {
+    if (!campaignId.value) return
+    const atkStat = sheet.value[config.atkStat]
+    const talentBonus = sheet.value.talent === 'tireur' && config.atkStat === 'agilite' ? 2 : 0
+    const totalBonus = atkStat + talentBonus
+    const bonusStr = totalBonus > 0 ? `+${totalBonus}` : totalBonus < 0 ? `${totalBonus}` : ''
+    const atkFormula = `1d20${bonusStr}`
+    const dmgStatVal = sheet.value[config.dmgStat]
+    const weaponD = sheet.value.weapon ? WEAPONS[sheet.value.weapon].dice : '1d4'
+    const dmgSign = dmgStatVal > 0 ? `+${dmgStatVal}` : dmgStatVal < 0 ? `${dmgStatVal}` : ''
+    const dmgFormula = `${weaponD}${dmgSign}`
+
+    const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 10 ? 2 : 0
+    const finalDmgFormula = rageBonus > 0 ? `${dmgFormula}+${rageBonus}` : dmgFormula
+
+    const label = st(`attack.${config.labelKey}`)
+    const t = target.value
+    if (!t) {
+      await sendRoll(atkFormula, label)
+      await sendRoll(finalDmgFormula, `${st('chat.damageRoll', { label })}${rageBonus > 0 ? ` ${st('chat.rage')}` : ''}`)
+      return
+    }
+    resolving.value = true
+    try {
+      const die = d20(), total = die + totalBonus
+      const isNat20 = die === 20, isNat1 = die === 1
+      const defense = t.defense ?? 10
+      const hit = isNat20 || (!isNat1 && total >= defense)
+      let msg = st('chat.attack', { label, name: t.name, def: defense, die, bonus: bonusStr, total })
+      if (isNat20) msg += ` ${st('chat.crit')}`
+      else if (isNat1) msg += ` ${st('chat.fumble')}`
+      else if (hit) msg += ` ${st('chat.hit')}`
+      else msg += ` ${st('chat.miss')}`
+      const srcPos = charPos(characterId.value)
+      const tgtPos = charPos(t.characterId)
+      if (tgtPos) {
+        for (const fx of attackVFX(hit, isNat20, isNat1, tgtPos.x, tgtPos.y, srcPos?.x, srcPos?.y))
+          vfxBus.emit(fx)
+      }
+      if (hit && t.characterId) {
+        const { total: rawDmg, detail: dmgDetail } = evalFormula(finalDmgFormula)
+        const dmg = isNat20 ? rawDmg * 2 : rawDmg
+        msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''}`, dmg })}`
+        const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
+        msg += ` ${st('chat.targetHpAfter', { name: t.name, hp: newHp, max: t.maxHp ?? '?' })}`
+        await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
+        await updateTarget(t.participantId, newHp)
+        if (newHp === 0) {
+          msg += ` ${st('chat.unconscious')}`
+          if (tgtPos) vfxBus.emit(deathVFX(tgtPos.x, tgtPos.y))
+        }
+      }
+      await say(msg)
+    } finally { resolving.value = false }
+  }
+
+  return { attackConfigs, resolving, resolveAttack }
+}
