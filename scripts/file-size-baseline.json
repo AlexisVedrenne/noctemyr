@@ -8,7 +8,6 @@
   "backend/Noctaris/Services/Map/MapService.cs": 452,
   "backend/Noctaris/Services/MapExport/MapExportService.cs": 526,
   "frontend/src/ambiances/soundEngine.ts": 456,
-  "frontend/src/boot/realtime.ts": 840,
   "frontend/src/components/admin/AdminAccounts.vue": 430,
   "frontend/src/components/campaign/settings/GenericSystemEditor.vue": 427,
   "frontend/src/components/docs/DocReader.vue": 465,
