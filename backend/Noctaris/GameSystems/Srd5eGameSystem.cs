@@ -29,7 +29,11 @@ namespace Noctaris.GameSystems
     ///   (Medium armor); Advantage on initiative: Feral Instinct (Barbarian 7), Remarkable Athlete (Fighter 3,
     ///   SRD subclass); without armor the best of 10 + Dex and the Unarmored Defense;
     /// - damage: Temporary Hit Points are lost first; damage at 0 HP = one Death Saving Throw failure;
-    ///   regaining any HP resets the Death Saving Throws (Rules Glossary).
+    ///   regaining any HP resets the Death Saving Throws (Rules Glossary);
+    /// - spells (lot 7d): cantrips and prepared spells from the class's list (Bard 10, Magical Secrets: Cleric, Druid,
+    ///   Wizard lists too), as many as the class table allows (Thaumaturge / Magician: one more cantrip), level 1+
+    ///   spells of a level the class has slots for; a Wizard prepares from the spellbook (Wizard spells only);
+    ///   Concentration: damage asks a Constitution save, DC 10 or half the damage (at most 30); lost at 0 HP.
     /// </summary>
     public class Srd5eGameSystem : IGameSystem
     {
@@ -232,6 +236,12 @@ namespace Noctaris.GameSystems
                 patch["deathFailures"] = 3;
             }
             patch["pvCurrent"] = Math.Max(0, current - rest);
+            // Concentration: a Constitution save after damage (the highest DC pending), lost at 0 HP.
+            if (sheet["concentration"] is JsonObject && amount > 0)
+            {
+                if (current - rest <= 0) { patch["concentration"] = null; patch["concentrationDc"] = 0; }
+                else patch["concentrationDc"] = Math.Max(Int(sheet["concentrationDc"]) ?? 0, ConcentrationDc(amount));
+            }
             return patch.ToJsonString();
         }
 
@@ -248,7 +258,7 @@ namespace Noctaris.GameSystems
         private static readonly HashSet<string> IntFields =
         [
             "level", "xp", "pvCurrent", "hpTemp", "hpMaxBonus", "hitDiceSpent", "deathSuccesses", "deathFailures", "exhaustion",
-            "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed",
+            "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed", "concentrationDc",
         ];
         private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes", "speciesOption", "size"];
         private static readonly HashSet<string> BoolFields = ["inspiration", "shield", "subclass", "raging", "created"];
@@ -279,6 +289,10 @@ namespace Noctaris.GameSystems
                 case "feats":
                 case "choices":
                 case "featureUses":
+                case "cantrips":
+                case "prepared":
+                case "spellbook":
+                case "concentration":
                     sheet[key] = value?.DeepClone();
                     return;
             }
@@ -359,6 +373,7 @@ namespace Noctaris.GameSystems
             // A sheet never saved starts with full HP.
             var current = s["pvCurrent"] == null ? max : Math.Clamp(Int(s["pvCurrent"]) ?? max, 0, max);
             s["pvCurrent"] = current;
+            NormalizeSpells(s, classKey, level, choices, current);
             s["hpTemp"] = Math.Clamp(Int(s["hpTemp"]) ?? 0, 0, 999);
             s["hitDiceSpent"] = Math.Clamp(Int(s["hitDiceSpent"]) ?? 0, 0, level);
 
@@ -438,6 +453,77 @@ namespace Noctaris.GameSystems
             s["features"] = CleanList(s["features"], CleanFeature);
             foreach (var f in new[] { "languages", "training" }) s[f] = Text(s[f], 500);
             s["notes"] = Text(s["notes"], 20000);
+        }
+
+        // ── Spells (lot 7d) ──────────────────────────────────────────────────
+
+        private static int[] Table(string t) => t.Split(' ').Select(int.Parse).ToArray();
+        /// <summary>Cantrips and Prepared Spells columns of the class tables (front: spellcasting.ts).</summary>
+        public static readonly Dictionary<string, int[]> CantripsKnown = new()
+        {
+            ["bard"] = Table("2 2 2 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4"),
+            ["cleric"] = Table("3 3 3 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 5"),
+            ["druid"] = Table("2 2 2 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4"),
+            ["sorcerer"] = Table("4 4 4 5 5 5 5 5 5 6 6 6 6 6 6 6 6 6 6 6"),
+            ["warlock"] = Table("2 2 2 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4"),
+            ["wizard"] = Table("3 3 3 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 5"),
+        };
+        public static readonly Dictionary<string, int[]> PreparedSpells = new()
+        {
+            ["bard"] = Table("4 5 6 7 9 10 11 12 14 15 16 16 17 17 18 18 19 20 21 22"),
+            ["cleric"] = Table("4 5 6 7 9 10 11 12 14 15 16 16 17 17 18 18 19 20 21 22"),
+            ["druid"] = Table("4 5 6 7 9 10 11 12 14 15 16 16 17 17 18 18 19 20 21 22"),
+            ["paladin"] = Table("2 3 4 5 6 6 7 7 9 9 10 10 11 11 12 12 14 14 15 15"),
+            ["ranger"] = Table("2 3 4 5 6 6 7 7 9 9 10 10 11 11 12 12 14 14 15 15"),
+            ["sorcerer"] = Table("2 4 6 7 9 10 11 12 14 15 16 16 17 17 18 18 19 20 21 22"),
+            ["warlock"] = Table("2 3 4 5 6 7 8 9 10 10 11 11 12 12 13 13 14 14 15 15"),
+            ["wizard"] = Table("4 5 6 7 9 10 11 12 14 15 16 16 17 18 19 21 22 23 24 25"),
+        };
+        private static readonly string[] FullCasters = ["bard", "cleric", "druid", "sorcerer", "wizard"];
+
+        /// <summary>Highest spell level the class has slots for: full caster, Paladin / Ranger, Pact Magic (level 5 at most).</summary>
+        public static int MaxSpellLevel(string classKey, int level) => classKey switch
+        {
+            _ when FullCasters.Contains(classKey) => Math.Min(9, (level + 1) / 2),
+            "paladin" or "ranger" => Math.Min(5, (level + 3) / 4),
+            "warlock" => Math.Min(5, (level + 1) / 2),
+            _ => 0,
+        };
+
+        public static int ConcentrationDc(int damage) => Math.Min(30, Math.Max(10, damage / 2));
+
+        /// <summary>Cantrips, prepared spells and spellbook trimmed to the class's lists and table; Concentration checked.</summary>
+        private static void NormalizeSpells(JsonObject s, string classKey, int level, JsonObject choices, int pvCurrent)
+        {
+            string[] lists = classKey == "bard" && level >= 10 ? ["bard", "cleric", "druid", "wizard"] : [classKey];
+            var max = MaxSpellLevel(classKey, level);
+            List<string> Keys(JsonNode? n) => (n as JsonArray ?? []).Select(Str).Where(k => k != null && Srd5eSpells.All.ContainsKey(k)).Select(k => k!).Distinct().ToList();
+            JsonArray ToArray(IEnumerable<string> keys) => new(keys.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray());
+
+            var book = classKey == "wizard"
+                ? Keys(s["spellbook"]).Where(k => Srd5eSpells.All[k].Level is >= 1 && Srd5eSpells.All[k].Level <= max && Srd5eSpells.OnList(k, ["wizard"])).Take(200).ToList()
+                : [];
+            s["spellbook"] = ToArray(book);
+            var extraCantrip = (classKey == "cleric" && Picked(choices, "cleric.divineOrder").Contains("thaumaturge"))
+                || (classKey == "druid" && Picked(choices, "druid.primalOrder").Contains("magician")) ? 1 : 0;
+            var cantripCap = (CantripsKnown.TryGetValue(classKey, out var ct) ? ct[level - 1] : 0) + (CantripsKnown.ContainsKey(classKey) ? extraCantrip : 0);
+            s["cantrips"] = ToArray(Keys(s["cantrips"]).Where(k => Srd5eSpells.All[k].Level == 0 && Srd5eSpells.OnList(k, [classKey])).Take(cantripCap));
+            var preparedCap = PreparedSpells.TryGetValue(classKey, out var pt) ? pt[level - 1] : 0;
+            s["prepared"] = ToArray(Keys(s["prepared"]).Where(k => Srd5eSpells.All[k].Level >= 1 && Srd5eSpells.All[k].Level <= max
+                && Srd5eSpells.OnList(k, lists) && (classKey != "wizard" || book.Contains(k))).Take(preparedCap));
+
+            var conc = s["concentration"] as JsonObject;
+            var concKey = Str(conc?["key"]);
+            if (pvCurrent > 0 && concKey != null && Srd5eSpells.All.TryGetValue(concKey, out var spell))
+            {
+                s["concentration"] = new JsonObject { ["key"] = concKey, ["level"] = Math.Clamp(Int(conc!["level"]) ?? spell.Level, spell.Level, 9) };
+                s["concentrationDc"] = Math.Clamp(Int(s["concentrationDc"]) ?? 0, 0, 30);
+            }
+            else
+            {
+                s["concentration"] = null;
+                s["concentrationDc"] = 0;
+            }
         }
 
         /// <summary>Choices of features: key (≤ 60) → options (≤ 12, ≤ 40 characters each), ≤ 80 keys.</summary>

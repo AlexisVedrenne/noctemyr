@@ -1261,13 +1261,31 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
     s5.raging === false && s5.speciesOption === null && s5.size === 'small', `${s5.raging} ${s5.speciesOption} ${s5.size}`);
   s5 = await sheet5({ classKey: 'cleric', choices: { 'cleric.divineOrder': ['protector'] }, armorKey: 'plate' });
   check('5E 7c: Protector (Divine Order) = Heavy armor training: Plate 18 without Disadvantage', s5.ac === 18, `${s5.ac}`);
+  // Lot 7d: spells kept from the class's lists, as many as the class table allows; Wizard's spellbook; Concentration.
+  s5 = await sheet5({ classKey: 'cleric', level: 3, choices: {}, cantrips: ['sacredFlame', 'guidance', 'fireBolt', 'acidArrow', 'light', 'thaumaturgy', 'nope'],
+    prepared: ['bless', 'cureWounds', 'spiritualWeapon', 'fireball', 'magicMissile', 'aid', 'shieldOfFaith', 'guidingBolt', 'healingWord'] });
+  check('5E 7d: Cleric 3: 3 Cleric cantrips (not Fire Bolt, not a level 2 spell); 6 prepared of level ≤ 2 from the Cleric list',
+    s5.cantrips.join() === 'sacredFlame,guidance,light' && s5.prepared.join() === 'bless,cureWounds,spiritualWeapon,aid,shieldOfFaith,guidingBolt',
+    JSON.stringify({ c: s5.cantrips, p: s5.prepared }));
+  s5 = await sheet5({ choices: { 'cleric.divineOrder': ['thaumaturge'] }, cantrips: ['sacredFlame', 'guidance', 'light', 'thaumaturgy', 'mending'] });
+  check('5E 7d: Thaumaturge = one more cantrip (4)', s5.cantrips.join() === 'sacredFlame,guidance,light,thaumaturgy', s5.cantrips.join());
+  s5 = await sheet5({ classKey: 'bard', level: 10, choices: {}, cantrips: ['viciousMockery', 'fireBolt'], prepared: ['fireball', 'cureWounds', 'wish'] });
+  check('5E 7d: Bard 10 (Magical Secrets): a Wizard spell prepared; cantrips stay Bard; no level 9 spell at level 10',
+    s5.prepared.join() === 'fireball,cureWounds' && s5.cantrips.join() === 'viciousMockery', JSON.stringify({ c: s5.cantrips, p: s5.prepared }));
+  s5 = await sheet5({ classKey: 'wizard', level: 1, cantrips: [], spellbook: ['magicMissile', 'shield', 'cureWounds', 'fireball', 'magicMissile'], prepared: ['magicMissile', 'sleep'] });
+  check('5E 7d: Wizard: spellbook of Wizard spells of a level with slots; prepared from the book only',
+    s5.spellbook.join() === 'magicMissile,shield' && s5.prepared.join() === 'magicMissile', JSON.stringify({ b: s5.spellbook, p: s5.prepared }));
+  s5 = await sheet5({ classKey: 'fighter', level: 5, spellbook: ['shield'], prepared: ['shield'], concentration: { key: 'nope', level: 1 }, concentrationDc: 12 });
+  check('5E 7d: a Fighter keeps no spells; an unknown Concentration spell dropped',
+    s5.spellbook.length === 0 && s5.prepared.length === 0 && s5.concentration === null && s5.concentrationDc === 0, JSON.stringify({ b: s5.spellbook, c: s5.concentration }));
+
   // Back to the Wizard the combat below uses (Dex 15: initiative +2).
   await sheet5({ classKey: 'wizard', speciesKey: 'dwarf', choices: {}, featureUses: {}, weapons: [], abilities: { dex: 15 }, armorKey: null });
 
   // Combat damage: Temporary HP first, a Death Saving Throw failure at 0 HP, healing resets them.
   // A Wizard in Plate Armor (no training): Disadvantage on the initiative the server rolls.
   await sheet5({ armorKey: 'plate', shield: false });
-  await sheet5({ pvCurrent: 10, hpTemp: 5, deathFailures: 2 });
+  await sheet5({ pvCurrent: 10, hpTemp: 5, deathFailures: 2, concentration: { key: 'blur', level: 2 } });
   await must('POST', '/map', gm.token, { name: 'SV5M', description: 'd', gridSize: 50, showGrid: true, campaign: { id: c5.id } });
   const stage5 = (await must('GET', `/map/${c5.id}/all`, gm.token))[0].stages[0].id;
   await must('POST', `/token/${pc.id}/${stage5}`, gm.token, { positionX: 0, positionY: 0, rotation: 0 });
@@ -1291,10 +1309,12 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 8, kind: 'damage' });
   let r5 = await read5();
   check('5E combat: 8 damage = 5 Temporary HP then 3 HP', r5.hpTemp === 0 && r5.pvCurrent === 7, `${r5.hpTemp} ${r5.pvCurrent}`);
+  check('5E 7d combat: damage while concentrating = Constitution save DC 10 asked', r5.concentration?.key === 'blur' && r5.concentrationDc === 10, JSON.stringify({ c: r5.concentration, dc: r5.concentrationDc }));
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 7, kind: 'damage' });
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 2, kind: 'damage' });
   r5 = await read5();
   check('5E combat: damage at 0 HP = one Death Saving Throw failure', r5.pvCurrent === 0 && r5.deathFailures === 1, `${r5.pvCurrent} ${r5.deathFailures}`);
+  check('5E 7d combat: Concentration lost at 0 HP', r5.concentration === null && r5.concentrationDc === 0, JSON.stringify({ c: r5.concentration, dc: r5.concentrationDc }));
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 3, kind: 'heal' });
   r5 = await read5();
   check('5E combat: healing resets the Death Saving Throws', r5.pvCurrent === 3 && r5.deathFailures === 0 && r5.deathSuccesses === 0, `${r5.pvCurrent} ${r5.deathFailures}`);
