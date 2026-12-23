@@ -91,7 +91,7 @@ jobs:
       Smtp__Port: "2525"
       Smtp__UseSsl: "false"
       Smtp__Username: ""
-      RateLimits__SignupPerHour: "12"
+      Proxy__TrustForwardedHeaders: "true"
       Cors__AllowedOrigins: http://localhost:9100
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5099

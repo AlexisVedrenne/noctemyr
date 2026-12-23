@@ -304,14 +304,13 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
-    // Open registration: each request sends a mail. The tests raise the limit (RateLimits:SignupPerHour).
-    var signupPerHour = builder.Configuration.GetValue("RateLimits:SignupPerHour", 5);
+    // Open registration: each request sends a mail.
     options.AddPolicy("auth-signup", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = signupPerHour,
+                PermitLimit = 5,
                 Window = TimeSpan.FromHours(1),
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
