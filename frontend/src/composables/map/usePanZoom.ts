@@ -37,7 +37,10 @@ export function usePanZoom(getMapWidth: () => number, getMapHeight: () => number
 
     zoom.value = newZoom;
   }
+  /** Cursor of the tool in use (inline style), put back after the pan. */
+  let cursorBefore = '';
   function onPointerDown(e: MouseEvent) {
+    if (!isPanning.value) cursorBefore = (e.currentTarget as HTMLElement).style.cursor;
     isPanning.value = true;
     last.x = e.clientX;
     last.y = e.clientY;
@@ -53,8 +56,10 @@ export function usePanZoom(getMapWidth: () => number, getMapHeight: () => number
     last.y = e.clientY;
   }
   function onPointerUp(e: MouseEvent) {
+    // Also called when the mouse leaves the map without panning: the tool's cursor stays.
+    if (!isPanning.value) return;
     isPanning.value = false;
-    (e.currentTarget as HTMLElement).style.cursor = 'grab';
+    (e.currentTarget as HTMLElement).style.cursor = cursorBefore;
   }
   function zoomIn() {
     zoom.value = Math.min(15, zoom.value * 1.1);
