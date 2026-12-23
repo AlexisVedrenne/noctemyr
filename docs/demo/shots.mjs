@@ -28,7 +28,7 @@ const demo = found ? null : await seed(users, lang);
 const campaign = found?.id ?? demo.campaign;
 const maps = await users.gm.get(`/map/${campaign}/all`);
 const stageOf = (name) => maps.find((m) => m.name === name).stages[0];
-const inn = stageOf(T.maps.inn), crypt = stageOf(T.maps.crypt);
+const inn = maps.find((m) => m.name === T.maps.inn).stages.find((x) => x.level === 0), crypt = stageOf(T.maps.crypt);
 const worldId = demo?.world ?? found.worldId ?? found.world?.id;
 
 const browser = await chromium.launch();

@@ -22,6 +22,9 @@ export const MENU: Record<string, Group[]> = {
       ['play/phone', 'On a phone', 'Sur téléphone'],
       ['play/shortcuts', 'Shortcuts', 'Raccourcis'],
     ]],
+    ['About', 'À propos', [
+      ['play/credits', 'Credits', 'Crédits'],
+    ]],
   ],
   gm: [
     ['Prepare', 'Préparer', [

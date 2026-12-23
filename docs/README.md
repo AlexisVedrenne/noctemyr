@@ -16,8 +16,9 @@ npm run build    # check.mjs (missing pages, screenshots) then the build (dead l
 
 | File | Role |
 |---|---|
-| `art.js`, `layout.mjs` | The maps and tokens, drawn by code; walls and rooms |
-| `make-art.mjs` | Draws them into `images/` |
+| `CREDITS.md` | Artists and licences of the maps and portraits |
+| `make-art.mjs` | Prepares them into `images/` from the originals (downloaded into `.cache/`) |
+| `layout.mjs` | Walls, lights and tokens, placed on the drawings |
 | `texts.mjs`, `seed.mjs` | Creates the campaign through the API, in either language |
 | `shots.mjs`, `shot-list.mjs` | Takes the screenshots |
 
@@ -29,7 +30,7 @@ node docs/demo/shots.mjs en            # on a new empty database
 node docs/demo/shots.mjs en 'combat'   # only some, on the same database
 ```
 
-The pictures of the sample are procedural drawings: their code was written with an AI assistant, like other parts of the repository; no image generator was used. They are not part of the app.
+The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their credit wherever the images or the screenshots go. No AI-generated image, here or in the app.
 
 ## Publishing
 

@@ -29,7 +29,7 @@ The interface changed? Run the script again:
 2. `node docs/demo/shots.mjs fr`, then an empty database again, and `node docs/demo/shots.mjs en`.
 3. To redo only some: `node docs/demo/shots.mjs en 'combat|sky'`.
 
-`docs/demo/shot-list.mjs` describes each screenshot. The maps and tokens of the sample are drawn by `docs/demo/art.js`: no outside image.
+`docs/demo/shot-list.mjs` describes each screenshot. The maps and portraits of the sample come from artists, who must be credited: see the [credits](/play/credits). `docs/demo/make-art.mjs` prepares them. Never put an AI-generated image there.
 
 ## Publishing a version
 

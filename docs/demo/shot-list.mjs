@@ -1,3 +1,5 @@
+import { AT, CELL, TOKENS_AT } from './layout.mjs';
+
 // What each screenshot shows. The order matters: a later one may start from the state of the one before.
 export default (shot, c) => {
   const { ui, tokens, account, home, settings, character } = c.texts;
@@ -12,7 +14,7 @@ export default (shot, c) => {
   };
   const gmGame = async () => { const g = await c.gmPage(); if (!g.url().includes('/game/')) await c.game(g); return g; };
   const button = (page, name) => page.getByRole('button', { name, exact: true });
-  const inn = c.inn, crypt = c.crypt;
+  const inn = c.inn, crypt = c.crypt, LYRA = TOKENS_AT.inn.lyra;
 
   shot('door', async () => {
     const page = await c.open(null); await page.goto('/#/'); await c.wait(page, 4000); await c.save(page, 'door'); await page.context().close();
@@ -29,15 +31,15 @@ export default (shot, c) => {
   });
 
   shot('table-gm', async () => { await sky(inn, 'rain_light', 18.6); const g = await c.gmPage(); await c.game(g); await c.parkMouse(g); await c.save(g, 'table-gm'); });
-  shot('table-player', async () => { await sky(inn, 'rain_light', 18.6); const p = await c.playerPage(); await c.game(p); await c.select(p, 15, 12); await c.parkMouse(p); await c.save(p, 'table-player'); });
+  shot('table-player', async () => { await sky(inn, 'rain_light', 18.6); const p = await c.playerPage(); await c.game(p); await c.select(p, ...LYRA); await c.parkMouse(p); await c.save(p, 'table-player'); });
   shot('token-menu', async () => {
     const p = await c.playerPage(); if (!p.url().includes('/game/')) await c.game(p);
-    await c.select(p, 15, 12, 'right'); await c.wait(p, 500); const at = await c.point(p, 15.5, 12.5);
+    await c.select(p, ...LYRA, 'right'); await c.wait(p, 500); const at = await c.point(p, LYRA[0] + 0.5, LYRA[1] + 0.5);
     await c.save(p, 'token-menu', p, { clip: { x: at.x - 260, y: at.y - 200, width: 520, height: 400 } }); await p.keyboard.press('Escape');
   });
   shot('chat', async () => { const p = await c.playerPage(); if (!p.url().includes('/game/')) await c.game(p); await c.panel(p, ui.toolbar.chat); await c.parkMouse(p); await c.save(p, 'chat', p, SIDE); });
   shot('sheet', async () => {
-    const p = await c.playerPage(); await c.game(p); await c.select(p, 15, 12);
+    const p = await c.playerPage(); await c.game(p); await c.select(p, ...LYRA);
     await p.locator('.sg-tokenbar').getByRole('button', { name: tokens.tokenBar.sheet }).click(); await c.wait(p, 1500);
     const dialog = p.locator('.dnd-sheet').last(); await c.save(p, 'sheet');
     for (const [name, i] of [['sheet-inventory', 1], ['sheet-notes', 2]]) { await p.locator('[role="tablist"]:has(+ *) [role="tab"], [role="tab"]').filter({ hasText: name === 'sheet-inventory' ? tokens.tokenBar.inventory : 'Notes' }).last().click(); await c.wait(p, 800); await c.save(p, name); void dialog; void i; }
@@ -66,7 +68,7 @@ export default (shot, c) => {
     await g.keyboard.press('2'); await c.wait(g, 900);
     await button(g, ui.toolDock.tooltipWalls).click(); await c.wait(g, 700); await c.save(g, 'tool-walls', g, { clip: { x: 0, y: 52, width: 760, height: 620 } });
     await button(g, ui.toolDock.tooltipLights).click(); await c.wait(g, 700); await c.save(g, 'tool-lights', g, { clip: { x: 0, y: 52, width: 760, height: 620 } });
-    const at = await c.point(g, 9.5, 5.7); await g.mouse.dblclick(at.x, at.y); await c.wait(g, 1000); await c.save(g, 'light-dialog');
+    const at = await c.point(g, ...AT.hearth); await g.mouse.dblclick(at.x, at.y); await c.wait(g, 1000); await c.save(g, 'light-dialog');
     await g.keyboard.press('Escape'); await c.wait(g, 500); await g.keyboard.press('Escape'); await g.keyboard.press('1'); await c.wait(g, 500);
   });
   shot('sky', async () => {
@@ -88,9 +90,9 @@ export default (shot, c) => {
   // Combat in the crypt
   shot('combat', async () => {
     const heroes = await gm.get(`/token/all/stage/${inn.id}`);
-    for (const [name, x, y] of [['Lyra', 16, 13], ['Brom', 17, 13], ['Sorin', 15, 14]]) {
+    for (const [name, [x, y]] of Object.entries(TOKENS_AT.crypt.heroes)) {
       const t = heroes.find((k) => k.character.name === name);
-      if (t) await gm.post(`/token/${t.character.id}/${crypt.id}`, { positionX: x * 70, positionY: y * 70, rotation: 0 });
+      if (t) await gm.post(`/token/${t.character.id}/${crypt.id}`, { positionX: x * CELL, positionY: y * CELL, rotation: 0 });
     }
     await gm.post(`/map/stage/${crypt.id}/activate`);
     let session = await gm.get(`/campaign/${c.campaign}/combat`).catch(() => null);

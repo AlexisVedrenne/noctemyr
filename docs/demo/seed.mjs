@@ -1,6 +1,6 @@
 // Creates the sample campaign through the API: two maps, their lights, the characters, a combat, some history.
 import { readFileSync } from 'node:fs';
-import { CELL, CRYPT, CRYPT_WALLS, INN, INN_ROOF, INN_WALLS } from './layout.mjs';
+import { AT, CELL, CRYPT_WALLS, INN_ROOF, INN_WALLS, MAPS, TOKENS_AT, UPSTAIRS_ROOF, UPSTAIRS_WALLS } from './layout.mjs';
 import { TEXTS } from './texts.mjs';
 
 const image = (name) => readFileSync(new URL(`./images/${name}.webp`, import.meta.url));
@@ -76,42 +76,55 @@ export async function seed(users, lang) {
     await gm.put('/campaign/player/profile', { idCampaign: campaign, idPlayer: p.id, color });
 
   // --- Maps ---
-  const newMap = async (name, size, picture) => {
+  const dressed = async (map, stage, picture) => {
+    const folder = (await gm.get(`/media/folder/Map/${map.id}`))[0]?.id ?? await gm.folder('Map', map.id, map.name);
+    const mediaFileId = await gm.upload(folder, `${picture}.webp`, image(picture));
+    return { ...stage, width: at(MAPS[picture].width), height: at(MAPS[picture].height), mediaFileId };
+  };
+  const newMap = async (name, picture) => {
     await gm.post('/map', { name, description: '', gridSize: CELL, showGrid: true, campaign: { id: campaign } });
     const map = (await gm.get(`/map/${campaign}/all`)).find((m) => m.name === name);
-    const fileId = await gm.upload(await gm.folder('Map', map.id, name), `${picture}.webp`, image(picture));
-    return { ...map, fileId, stage: { ...map.stages[0], width: at(size.width), height: at(size.height), mediaFileId: fileId } };
+    return { ...map, stage: await dressed(map, map.stages[0], picture) };
   };
-  const inn = await newMap(T.maps.inn, INN, 'inn');
-  const crypt = await newMap(T.maps.crypt, CRYPT, 'crypt');
+  const inn = await newMap(T.maps.inn, 'inn');
+  const crypt = await newMap(T.maps.crypt, 'crypt');
+  await gm.post(`/map/stage/${inn.id}`, { name: T.maps.upLevel, level: 1, width: at(MAPS.upstairs.width), height: at(MAPS.upstairs.height) });
+  const upstairs = await dressed(inn, (await gm.get(`/map/${campaign}/all`)).find((m) => m.id === inn.id).stages.find((x) => x.level === 1), 'upstairs');
   const saveStage = (stage) => gm.put('/map/stage/save/config', stage);
-  Object.assign(inn.stage, {
-    name: T.maps.innLevel, dayNightEnabled: true, timeOfDay: 20.5, fogEnabled: true, fogExplorationEnabled: true, fogExploredOpacity: 0.5,
-    weatherType: 'rain_light', weatherIntensity: 0.45, weatherWindAngle: 200, weatherSoundEnabled: false, spawnPointX: at(10), spawnPointY: at(19),
-  });
-  Object.assign(crypt.stage, { ambientBrightness: 0.5, ambientColor: '#8fa3c8', fogEnabled: true, fogExplorationEnabled: true, fogExploredOpacity: 0.55, spawnPointX: at(3.5), spawnPointY: at(5) });
-  await saveStage(inn.stage);
-  await gm.put(`/map/stage/${inn.stage.id}/weather`, { weatherType: 'rain_light', weatherIntensity: 0.5, windAngle: 200, cloudDensity: 0, cloudSpeed: 0.5 });
-  await saveStage(crypt.stage);
+  const point = (place) => ({ x: at(AT[place][0]), y: at(AT[place][1]) });
+  const spawn = (place) => ({ spawnPointX: point(place).x, spawnPointY: point(place).y });
+  const fog = { fogEnabled: true, fogExplorationEnabled: true, fogExploredOpacity: 0.5 };
+  const evening = { dayNightEnabled: true, timeOfDay: 18.6, weatherType: 'rain_light', weatherIntensity: 0.5, weatherWindAngle: 25, weatherSoundEnabled: false };
+  Object.assign(inn.stage, { name: T.maps.innLevel, ...fog, ...evening, ...spawn('frontDoor') });
+  Object.assign(upstairs, { name: T.maps.upLevel, ...fog, ...evening, ...spawn('upLanding') });
+  Object.assign(crypt.stage, { name: T.maps.cryptLevel, ambientBrightness: 0.4, ambientColor: '#8fa3c8', ...fog, ...spawn('cryptLanding') });
+  for (const stage of [inn.stage, upstairs, crypt.stage]) await saveStage(stage);
   const walls = async (stage, list) => {
     for (const w of list) await gm.post(`/map/stage/${stage.id}/walls`, { x1: at(w.x1), y1: at(w.y1), x2: at(w.x2), y2: at(w.y2), type: w.type, soundPreset: w.soundPreset ?? null, isDoorLocked: w.isDoorLocked ?? false, isDoorOpen: false });
   };
   await walls(inn.stage, INN_WALLS);
+  await walls(upstairs, UPSTAIRS_WALLS);
   await walls(crypt.stage, CRYPT_WALLS);
-  await gm.post(`/map/stage/${inn.stage.id}/roofs`, { points: INN_ROOF.map(([x, y]) => ({ x: at(x), y: at(y) })) });
-  const light = (stage, x, y, label, colorHex, rangeMeters, animation, intensity = 1) =>
+  for (const [stage, roof] of [[inn.stage, INN_ROOF], [upstairs, UPSTAIRS_ROOF]]) await gm.post(`/map/stage/${stage.id}/roofs`, { points: roof.map(([x, y]) => ({ x: at(x), y: at(y) })) });
+  const light = (stage, [x, y], label, colorHex, rangeMeters, animation, intensity = 1) =>
     gm.post(`/map/stage/${stage.id}/lights`, { positionX: at(x), positionY: at(y), label: T.lights[label], colorHex, rangeMeters, attenuationMeters: rangeMeters * 0.6, intensity, animation, animationSpeed: 0.5, animationIntensity: 0.5, isActive: true });
-  await light(inn.stage, 9.5, 5.7, 'hearth', '#ff8a2b', 9, 'fire');
-  await light(inn.stage, 17.2, 5.9, 'kitchen', '#ff9d45', 6, 'fire', 0.8);
-  for (const [x, y] of [[8.3, 8.6], [14.1, 11.4], [14, 14.4], [7.6, 14.7]]) await light(inn.stage, x, y, 'candle', '#ffc46b', 4, 'flicker', 0.8);
-  await light(inn.stage, 11.6, 16.6, 'lantern', '#ffb35c', 6, 'torch', 0.9);
-  await light(inn.stage, 27.2, 18.2, 'lantern', '#ffb35c', 5, 'torch', 0.8);
-  await light(crypt.stage, 19, 14, 'ritual', '#3fe0c0', 9, 'magic');
-  await light(crypt.stage, 24.2, 14, 'altar', '#ff9d45', 5, 'flicker', 0.9);
-  await light(crypt.stage, 13.5, 4.9, 'altar', '#7fa8ff', 5, 'ghost', 0.7);
-  const portal = (from, to, x, y, tx, ty, label) => gm.post(`/map/stage/${from.id}/portals`, { sourceStageId: from.id, targetStageId: to.id, posX: at(x), posY: at(y), targetX: at(tx), targetY: at(ty), label, icon: 'mdi-stairs' });
-  await portal(inn.stage, crypt.stage, 20.4, 14.4, 3.5, 5, T.portals[0]);
-  await portal(crypt.stage, inn.stage, 3.5, 3.2, 18.5, 14.5, T.portals[1]);
+  await light(inn.stage, AT.hearth, 'hearth', '#ff8a2b', 9, 'fire', 0.6);
+  await light(inn.stage, AT.oven, 'kitchen', '#ff9d45', 5, 'fire', 0.45);
+  for (const table of AT.tables) await light(inn.stage, table, 'candle', '#ffb45c', 3, 'flicker', 0.35);
+  await light(inn.stage, AT.porch, 'lantern', '#ffa64a', 6, 'torch', 0.5);
+  await light(inn.stage, AT.backDoor, 'lantern', '#ffa64a', 5, 'torch', 0.45);
+  await light(upstairs, AT.upHearth, 'hearth', '#ff8a2b', 9, 'fire', 0.6);
+  await light(upstairs, AT.upLamp, 'lantern', '#ffb45c', 5, 'flicker', 0.4);
+  await light(upstairs, AT.upRoom, 'candle', '#ffb45c', 4, 'flicker', 0.4);
+  await light(crypt.stage, AT.circle, 'ritual', '#3fe0c0', 9, 'magic', 0.6);
+  await light(crypt.stage, AT.pool, 'altar', '#7fa8ff', 6, 'ghost', 0.5);
+  await light(crypt.stage, AT.sconce, 'altar', '#ff9d45', 6, 'torch', 0.45);
+  await light(crypt.stage, AT.farSconce, 'altar', '#ff9d45', 4, 'flicker', 0.3);
+  const portal = (from, to, place, target, label, icon) => gm.post(`/map/stage/${from.id}/portals`, { sourceStageId: from.id, targetStageId: to.id, posX: point(place).x, posY: point(place).y, targetX: point(target).x, targetY: point(target).y, label, icon });
+  await portal(inn.stage, upstairs, 'innStairs', 'upLanding', T.portals[0], 'mdi-stairs-up');
+  await portal(upstairs, inn.stage, 'upStairs', 'innLanding', T.portals[1], 'mdi-stairs-down');
+  await portal(inn.stage, crypt.stage, 'trapdoor', 'cryptLanding', T.portals[2], 'mdi-stairs-down');
+  await portal(crypt.stage, inn.stage, 'cryptStairs', 'trapdoor', T.portals[1], 'mdi-stairs-up');
 
   // --- Characters ---
   const types = await gm.get(`/characterType/campaign/${campaign}`);
@@ -120,7 +133,7 @@ export async function seed(users, lang) {
   if (lang === 'en') for (const [id, name] of [[pcType, 'Player character'], [npcType, 'NPC'], [foeType, 'Creature']]) await gm.put('/characterType', { id, name });
   const folderOf = {};
   for (const key of ['town', 'foes']) {
-    await gm.post('/character/folders', { name: T.folders[key], campaignId: campaign }).then((r) => { folderOf[key] = r?.id ?? r?.dto?.id ?? r?.folder?.id; }, (e) => console.log('folder:', e.message.slice(0, 140)));
+    await gm.post('/character/folders', { name: T.folders[key], campaignId: campaign }).then((r) => { folderOf[key] = r.dto.id; });
   }
   const characters = {};
   const newCharacter = async (key, typeId, extra = {}, owner = null, folder = null) => {
@@ -131,9 +144,9 @@ export async function seed(users, lang) {
     await gm.put('/character', { ...full, type: { id: typeId }, mediaFileId: file, tokenMediaFileId: file, ...extra });
     characters[key] = dto.id;
   };
-  const eyes = { visionEnabled: true, visionRangeMeters: 12, visionAngleDeg: 360 };
+  const eyes = { visionEnabled: true, visionRangeMeters: 18, visionAngleDeg: 360 };
   await newCharacter('lyra', pcType, { ...eyes, visionMode: 'darkvision' }, theo);
-  await newCharacter('brom', pcType, { ...eyes, lightEnabled: true, lightRangeMeters: 6, lightAttenuationMeters: 3, lightColorHex: '#ff9329', lightAnimation: 'torch' }, nora);
+  await newCharacter('brom', pcType, { ...eyes, lightEnabled: true, lightRangeMeters: 8, lightAttenuationMeters: 5, lightIntensity: 0.4, lightColorHex: '#ff9329', lightAnimation: 'torch' }, nora);
   await newCharacter('sorin', pcType, eyes, sam);
   await newCharacter('innkeeper', npcType, {}, null, folderOf.town);
   await newCharacter('stranger', npcType, { hideNameForPlayers: true }, null, folderOf.town);
@@ -148,24 +161,24 @@ export async function seed(users, lang) {
   for (const [key, monster, abilities] of [['goblin', 'goblinWarrior', { dex: 15 }], ['skeleton', 'skeleton', { dex: 14 }]]) await gm.put(`/character/${characters[key]}/sheet`, { monster, abilities, created: true }).catch(() => {});
   await gm.put(`/character/${characters.king}/sheet`, { classKey: 'fighter', level: 8, abilities: { str: 18, con: 18, dex: 12 }, created: true });
   const token = (key, stage, x, y) => gm.post(`/token/${characters[key]}/${stage.id}`, { positionX: at(x), positionY: at(y), rotation: 0 });
-  for (const [key, x, y] of [['lyra', 15, 12], ['brom', 14, 13], ['sorin', 12, 12], ['innkeeper', 13, 7], ['stranger', 9, 7], ['goblin', 24, 9], ['goblin', 26, 12], ['goblin', 23, 17]]) await token(key, inn.stage, x, y);
-  for (const [key, x, y] of [['skeleton', 17, 12], ['skeleton', 17, 15], ['king', 21, 13]]) await token(key, crypt.stage, x, y);
+  for (const [stage, places] of [[inn.stage, TOKENS_AT.inn], [crypt.stage, { king: TOKENS_AT.crypt.king, skeleton: TOKENS_AT.crypt.skeleton }]])
+    for (const [key, cells] of Object.entries(places)) for (const [x, y] of Array.isArray(cells[0]) ? cells : [cells]) await token(key, stage, x, y);
 
   // --- What the table left behind ---
   for (const [name, description, quantity] of T.items) await gm.post(`/character/${characters.lyra}/inventory`, { name, description, quantity });
   for (const [title, content, isShared] of T.notes) await theo.post(`/character/${characters.lyra}/notes?campaignId=${campaign}`, { title, content, isShared, isPinned: isShared });
   for (const [i, [title, content, folder]] of T.pins.entries())
-    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([13.4, 17.6, 25.6][i]), posY: at([6.2, 12.4, 10.6][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1 }).catch(async (e) => { console.log('pin:', e.message.slice(0, 160)); });
+    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1 });
   for (const [i, [title, content, isPublic]] of T.journal.entries()) await gm.post('/journal', { title, content, isPublic, campaignId: campaign, sessionDate: `2026-11-${10 + i * 7}T19:00:00Z` });
   for (const [i, [title, content, isPublic, tags]] of T.lore.entries()) await gm.post(`/world/${world.id}/lore`, { worldId: world.id, title, content, isPublic, tags, order: i });
   for (const [i, [fictiveDate, title, description]] of T.timeline.entries()) await gm.post(`/world/${world.id}/timeline`, { worldId: world.id, fictiveDate, title, description, sortOrder: i, isPublic: true });
-  await gm.post(`/campaign/${campaign}/encounter-templates`, { name: T.encounters[0], entries: [{ characterId: characters.goblin, count: 4 }] }).catch((e) => console.log('encounter:', e.message.slice(0, 160)));
+  await gm.post(`/campaign/${campaign}/encounter-templates`, { name: T.encounters[0], entries: [{ characterId: characters.goblin, count: 4 }] });
   await gm.post(`/campaign/${campaign}/encounter-templates`, { name: T.encounters[1], entries: [{ characterId: characters.skeleton, count: 3 }, { characterId: characters.king, count: 1 }] }).catch(() => {});
   const playlist = await gm.post(`/playlist/campaign/${campaign}`, { name: T.playlist[0] });
   const music = await gm.folder('Campaign', campaign, T.playlist[0]);
   for (const [i, title] of T.playlist[1].entries()) {
     const mediaFileId = await gm.upload(music, `${title}.wav`, silence(90 + i * 40), 'audio/wav');
-    await gm.post(`/playlist/${playlist.id ?? playlist.dto?.id}/tracks`, { title, sourceType: 'file', mediaFileId, order: i }).catch((e) => console.log('track:', e.message.slice(0, 160)));
+    await gm.post(`/playlist/${playlist.id ?? playlist.dto?.id}/tracks`, { title, sourceType: 'file', mediaFileId, order: i });
   }
   await gm.post(`/map/stage/${inn.stage.id}/activate`);
   const say = (user, content, extra = {}) => user.post('/chat', { content, campaignId: campaign, ...extra });

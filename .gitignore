@@ -5,6 +5,7 @@ node_modules
 backend/Noctaris/uploads
 docs/.vitepress/dist
 docs/.vitepress/cache
+docs/demo/.cache
 .agents
 .vscode
 .env

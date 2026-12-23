@@ -7,7 +7,9 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 > **Status:** active development, not yet released. Interfaces and data may still change between versions.
 
-![The table as the GM sees it: an inn at night, in the rain](docs/public/shots/en/table-gm.webp)
+![The table as the GM sees it: an inn at dusk, in the rain](docs/public/shots/en/table-gm.webp)
+
+<sub>Cartography by [Dyson Logos](https://dysonlogos.blog/). Portraits: see the [credits](docs/en/play/credits.md).</sub>
 
 **Documentation:** [play](docs/en/play/index.md) · [run a game](docs/en/gm/index.md) · [host](docs/en/host/index.md) · [contribute](docs/en/dev/index.md)
 

@@ -22,6 +22,13 @@ Bundled in `frontend/public/sounds/` — full list with sources in [`frontend/pu
 
 The magic door, the weather ambience loops, the interface sounds, ambiances, pings and the generative home music are synthesized in the browser (Web Audio) and contain no recorded audio.
 
+## Documentation images
+
+The sample campaign shown in `docs/`, its screenshots and the README uses maps and portraits made by artists. They are not part of the app. Details and changes: [`docs/demo/CREDITS.md`](docs/demo/CREDITS.md).
+
+- **Cartography by Dyson Logos** (https://dysonlogos.blog/), from his maps released under a free commercial licence with credit.
+- Portraits by **Justin Nichol** (Flare Portrait Pack, GPL 3.0), and by **Kathrin Polikeit (Kitty)**, **Bora Orcal (bera)**, **Chris Wilson (Valkier)** and **Emilien Rotival (LordBob)** for The Battle for Wesnoth (GPL 2.0 or later).
+
 ## Game rules
 
 The **5E (SRD 5.2.1)** game system (`frontend/src/game-systems/srd5e/`, `backend/Noctaris/GameSystems/Srd5e/`) uses game rules, terms, data and texts (the descriptions of features, feats, species traits and the 339 spells and the 330 creature stat blocks in `frontend/src/game-systems/srd5e/texts/`; spell and creature data in `srd5e/spells.ts`, `srd5e/creatures.ts`, `backend/Noctaris/GameSystems/Srd5eSpells.cs` and `Srd5eCreatures.cs`) of the System Reference Document 5.2.1, in English and in its official French version:

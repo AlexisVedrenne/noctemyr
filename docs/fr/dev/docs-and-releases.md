@@ -29,7 +29,7 @@ L'interface a changé ? On relance le script :
 2. `node docs/demo/shots.mjs fr`, puis une base vide à nouveau, et `node docs/demo/shots.mjs en`.
 3. Pour n'en refaire que certaines : `node docs/demo/shots.mjs fr 'combat|sky'`.
 
-`docs/demo/shot-list.mjs` décrit chaque capture. Les cartes et les jetons de l'exemple sont dessinés par `docs/demo/art.js` : aucune image extérieure.
+`docs/demo/shot-list.mjs` décrit chaque capture. Les cartes et les portraits de l'exemple viennent d'artistes, à créditer : voir les [crédits](/fr/play/credits). `docs/demo/make-art.mjs` les prépare. N'y mettez jamais d'image générée par une IA.
 
 ## Publier une version
 
