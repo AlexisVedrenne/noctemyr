@@ -1,3 +1,4 @@
+using Noctaris.GameSystems;
 using Noctaris.Mappers;
 using Noctaris.DTOs.Encounter;
 using Noctaris.DTOs.Map;
@@ -28,11 +29,13 @@ namespace Noctaris.Services.Encounter
         private readonly ITokenRepository _tokens;
         private readonly IInventoryService _inventory;
         private readonly ICharacterViewResolver _views;
+        private readonly GameSystemRegistry _systems;
 
         public EncounterService(IEncounterRepository repo, IRealtimeNotifier realtime,
             ICampaignAccessService access, IMapRepository maps, ICharacterRepository characters, ITokenRepository tokens,
-            IInventoryService inventory, ICharacterViewResolver views)
+            IInventoryService inventory, ICharacterViewResolver views, GameSystemRegistry systems)
         {
+            _systems = systems;
             _views = views;
             _inventory = inventory;
             _repo = repo;
@@ -154,6 +157,8 @@ namespace Noctaris.Services.Encounter
                 throw new AppException("Personnage introuvable dans cette campagne.", 400);
 
             var gridSize = stage.Map?.GridSize is > 0 ? stage.Map.GridSize : 80;
+            var systemKey = stage.Map?.Campaign?.GameSystemKey;
+            var system = systemKey != null && _systems.Has(systemKey) ? _systems.Get(systemKey) : null;
 
             var characters = await _characters.FetchByIdsAsync(template.Entries.Select(e => e.CharacterId));
             // Version this campaign uses (shared character with the sync off: its own copy).
@@ -196,7 +201,8 @@ namespace Noctaris.Services.Encounter
                     PositionY = (top + cells[i].Y) * gridSize,
                     Rotation = 0,
                     // Unlinked character: each spawned token gets its own copy of the sheet.
-                    SheetData = sheet.TokensShareSheet ? null : sheet.SheetData,
+                    // (the system may change each copy: a 5E creature's rolled Hit Points)
+                    SheetData = sheet.TokensShareSheet ? null : (system?.NewTokenSheet(sheet.SheetData) ?? sheet.SheetData),
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 });

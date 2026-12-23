@@ -76,5 +76,11 @@ namespace Noctaris.GameSystems
 
         /// <summary>Sheet patch setting the current HP (ComputeSheet clamps it). Front mirror: adapter getHpPatch.</summary>
         string GetHpPatch(int current) => JsonSerializer.Serialize(new Dictionary<string, int> { ["pvCurrent"] = current });
+
+        /// <summary>
+        /// Sheet of a new token that gets its own copy (character not linked to its tokens): a system may change it
+        /// (5E: a creature's Hit Points rolled). Default: the copy as it is.
+        /// </summary>
+        string? NewTokenSheet(string? sheetData) => sheetData;
     }
 }

@@ -33,7 +33,9 @@ namespace Noctaris.GameSystems
     /// - spells (lot 7d): cantrips and prepared spells from the class's list (Bard 10, Magical Secrets: Cleric, Druid,
     ///   Wizard lists too), as many as the class table allows (Thaumaturge / Magician: one more cantrip), level 1+
     ///   spells of a level the class has slots for; a Wizard prepares from the spellbook (Wizard spells only);
-    ///   Concentration: damage asks a Constitution save, DC 10 or half the damage (at most 30); lost at 0 HP.
+    ///   Concentration: damage asks a Constitution save, DC 10 or half the damage (at most 30); lost at 0 HP;
+    /// - creatures (lot 7e): a sheet with a creature key takes its Armor Class, Hit Points (average, or the dice
+    ///   rolled when its token is placed), initiative and Proficiency Bonus from the stat block; no Death Saving Throws.
     /// </summary>
     public class Srd5eGameSystem : IGameSystem
     {
@@ -225,7 +227,9 @@ namespace Noctaris.GameSystems
             var absorbed = Math.Min(temp, amount);
             patch["hpTemp"] = temp - absorbed;
             var rest = amount - absorbed;
-            if (rest > 0 && current == 0)
+            var creature = Str(sheet["monster"]) is string mk && Srd5eCreatures.All.ContainsKey(mk);
+            if (creature) { /* A creature at 0 HP dies or is knocked out (no Death Saving Throws). */ }
+            else if (rest > 0 && current == 0)
             {
                 // Damage at 0 HP: a Death Saving Throw failure; damage of at least the maximum: dead.
                 patch["deathFailures"] = rest >= max ? 3 : Math.Min(3, (Int(sheet["deathFailures"]) ?? 0) + 1);
@@ -258,10 +262,10 @@ namespace Noctaris.GameSystems
         private static readonly HashSet<string> IntFields =
         [
             "level", "xp", "pvCurrent", "hpTemp", "hpMaxBonus", "hitDiceSpent", "deathSuccesses", "deathFailures", "exhaustion",
-            "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed", "concentrationDc",
+            "acManual", "acBonus", "initiativeBonus", "speedBonus", "pactSlotsUsed", "concentrationDc", "hpRolled",
         ];
-        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes", "speciesOption", "size"];
-        private static readonly HashSet<string> BoolFields = ["inspiration", "shield", "subclass", "raging", "created"];
+        private static readonly HashSet<string> StringFields = ["classKey", "speciesKey", "backgroundKey", "hpMethod", "acMode", "armorKey", "languages", "training", "notes", "speciesOption", "size", "monster"];
+        private static readonly HashSet<string> BoolFields = ["inspiration", "shield", "subclass", "raging", "created", "rollHp"];
 
         /// <summary>Copies a field of the patch; objects (abilities, skills, currency) are merged key by key.</summary>
         private static void Apply(JsonObject sheet, string key, JsonNode? value)
@@ -300,6 +304,7 @@ namespace Noctaris.GameSystems
 
         private static void Normalize(JsonObject s)
         {
+            var rawCurrent = s["pvCurrent"] == null ? (int?)null : Int(s["pvCurrent"]);
             var level = Math.Clamp(Int(s["level"]) ?? 1, 1, 20);
             s["level"] = level;
             s["xp"] = Math.Max(0, Int(s["xp"]) ?? 0);
@@ -453,6 +458,54 @@ namespace Noctaris.GameSystems
             s["features"] = CleanList(s["features"], CleanFeature);
             foreach (var f in new[] { "languages", "training" }) s[f] = Text(s[f], 500);
             s["notes"] = Text(s["notes"], 20000);
+            NormalizeCreature(s, rawCurrent);
+        }
+
+        // ── Creatures (lot 7e) ───────────────────────────────────────────────
+
+        /// <summary>A creature's numbers come from its stat block: AC, HP (average or rolled), initiative, PB.</summary>
+        private static void NormalizeCreature(JsonObject s, int? rawCurrent)
+        {
+            var key = Str(s["monster"]);
+            if (key == null || !Srd5eCreatures.All.TryGetValue(key, out var c))
+            {
+                s["monster"] = null;
+                s["rollHp"] = false;
+                s["hpRolled"] = 0;
+                return;
+            }
+            s["rollHp"] = s["rollHp"] is JsonValue rv && rv.TryGetValue<bool>(out var roll) && roll;
+            var rolled = Math.Clamp(Int(s["hpRolled"]) ?? 0, 0, DiceMax(c.HitDice));
+            s["hpRolled"] = rolled;
+            var max = rolled > 0 ? rolled : c.Hp;
+            var current = rawCurrent == null ? max : Math.Clamp(rawCurrent.Value, 0, max);
+            s["pvMax"] = max;
+            s["pvCurrent"] = current;
+            s["ac"] = c.Ac;
+            s["initiative"] = c.Initiative - 2 * (Int(s["exhaustion"]) ?? 0);
+            s["proficiencyBonus"] = c.Pb;
+            s["deathSuccesses"] = 0;
+            s["deathFailures"] = 0;
+            if (current <= 0) { s["concentration"] = null; s["concentrationDc"] = 0; }
+        }
+
+        private static (int Count, int Sides, int Plus)? ParseDice(string dice)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(dice, @"^(\d+)d(\d+)([+-]\d+)?$");
+            return m.Success ? (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0) : null;
+        }
+        private static int DiceMax(string dice) => ParseDice(dice) is { } d ? Math.Max(1, d.Count * d.Sides + d.Plus) : 999;
+
+        /// <summary>A new token of a creature whose HP are rolled: its own HP from the dice of the stat block.</summary>
+        public string? NewTokenSheet(string? sheetData)
+        {
+            var sheet = Parse(sheetData);
+            if (Str(sheet["monster"]) is not string key || !Srd5eCreatures.All.TryGetValue(key, out var c)) return sheetData;
+            if (!(sheet["rollHp"] is JsonValue rv && rv.TryGetValue<bool>(out var roll) && roll) || ParseDice(c.HitDice) is not { } d) return sheetData;
+            var total = d.Plus;
+            for (var i = 0; i < d.Count; i++) total += Random.Shared.Next(1, d.Sides + 1);
+            total = Math.Max(1, total);
+            return ComputeSheet(sheetData, new JsonObject { ["hpRolled"] = total, ["pvCurrent"] = total }.ToJsonString());
         }
 
         // ── Spells (lot 7d) ──────────────────────────────────────────────────

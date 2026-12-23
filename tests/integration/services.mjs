@@ -1321,6 +1321,30 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [p5.id], amount: 3 + r5.pvMax, kind: 'damage' });
   r5 = await read5();
   check('5E combat: damage left after 0 HP of at least the maximum kills (3 failures)', r5.pvCurrent === 0 && r5.deathFailures === 3, `${r5.deathFailures}`);
+  // Lot 7e: an SRD creature takes its numbers from its stat block; HP rolled for each new token; no Death Saving Throws.
+  const gob = (await must('POST', '/character', gm.token, { name: 'Sv5Gob', type: { id: typeId }, campaign: { id: c5.id } })).dto;
+  const gobSheet = async (patch) => JSON.parse((await must('PUT', `/character/${gob.id}/sheet`, gm.token, patch)).sheetData);
+  let g5 = await gobSheet({ monster: 'goblinWarrior' });
+  check('5E 7e: Goblin Warrior: AC 15, HP 10 (average), initiative +2, PB +2', g5.monster === 'goblinWarrior' && g5.ac === 15 && g5.pvMax === 10
+    && g5.pvCurrent === 10 && g5.initiative === 2 && g5.proficiencyBonus === 2, JSON.stringify({ ac: g5.ac, hp: g5.pvMax, i: g5.initiative }));
+  g5 = await gobSheet({ hpRolled: 999, pvCurrent: 999 });
+  check('5E 7e: rolled HP kept within the dice (3d6: 18 at most)', g5.pvMax === 18 && g5.pvCurrent === 18, `${g5.pvMax} ${g5.pvCurrent}`);
+  g5 = await gobSheet({ monster: 'nope' });
+  check('5E 7e: an unknown creature dropped (back to a character sheet)', g5.monster === null && g5.hpRolled === 0, JSON.stringify({ m: g5.monster }));
+  await gobSheet({ monster: 'goblinWarrior', rollHp: true, hpRolled: 0, pvCurrent: 10 });
+  await must('PUT', '/character', gm.token, { ...gob, type: { id: typeId }, tokensShareSheet: false });
+  await must('POST', `/token/${gob.id}/${stage5}`, gm.token, { positionX: 200, positionY: 0, rotation: 0 });
+  await must('POST', `/token/${gob.id}/${stage5}`, gm.token, { positionX: 300, positionY: 0, rotation: 0 });
+  const gobTokens = (await must('GET', `/token/all/stage/${stage5}`, gm.token)).filter((t) => t.character?.id === gob.id);
+  const gs = gobTokens.map((t) => JSON.parse(t.sheetData ?? '{}'));
+  check('5E 7e: each new token rolls its HP (3d6: 3 to 18), current = maximum',
+    gs.length === 2 && gs.every((x) => x.hpRolled >= 3 && x.hpRolled <= 18 && x.pvMax === x.hpRolled && x.pvCurrent === x.pvMax), JSON.stringify(gs.map((x) => [x.hpRolled, x.pvMax, x.pvCurrent])));
+  const joinG = await must('POST', `${CB5}/${fight5.id}/join`, gm.token, { tokenId: gobTokens[0].id, initiative: 1 });
+  check('5E 7e: the combat rolls the creature\'s initiative (+2)', joinG.roll.bonus === 2, JSON.stringify(joinG.roll));
+  const pG = joinG.session.participants.find((p) => p.tokenId === gobTokens[0].id);
+  await must('POST', `${CB5}/${fight5.id}/hp`, gm.token, { participantIds: [pG.id], amount: 99, kind: 'damage' });
+  const gAfter = JSON.parse((await must('GET', `/token/all/stage/${stage5}`, gm.token)).find((t) => t.id === gobTokens[0].id).sheetData);
+  check('5E 7e: a creature at 0 HP gets no Death Saving Throw failures', gAfter.pvCurrent === 0 && gAfter.deathFailures === 0, `${gAfter.pvCurrent} ${gAfter.deathFailures}`);
   await must('DELETE', `${CB5}/${fight5.id}`, gm.token);
   await must('DELETE', `/world/${w5.id}`, gm.token);
 }

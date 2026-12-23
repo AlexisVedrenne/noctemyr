@@ -1,4 +1,5 @@
-﻿using Noctaris.Mappers;
+﻿using Noctaris.GameSystems;
+using Noctaris.Mappers;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.Token;
 using Noctaris.Exceptions;
@@ -24,10 +25,12 @@ namespace Noctaris.Services.TokenService
         private readonly IInventoryService _inventoryService;
         private readonly ICharacterViewResolver _views;
         private readonly ICampaignAccessService _access;
+        private readonly GameSystemRegistry _systems;
 
         public TokenService(ITokenRepository tokenRepository, ICharacterRepository characterRepository, IMapRepository mapRepository, ICampaignRepository campaignRepository, IRealtimeNotifier realtime, IInventoryService inventoryService,
-            ICharacterViewResolver views, ICampaignAccessService access)
+            ICharacterViewResolver views, ICampaignAccessService access, GameSystemRegistry systems)
         {
+            _systems = systems;
             _views = views;
             _access = access;
             _inventoryService = inventoryService;
@@ -53,6 +56,8 @@ namespace Noctaris.Services.TokenService
              var campaignId = await _access.GetCampaignIdForStageAsync(stage.Id)
                  ?? throw new AppException("La carte n'existe pas.", 404);
              var version = await _views.ForCampaignAsync(character, campaignId);
+             var campaign = await _campaignRepository.FetchCampaignByIdAsync(campaignId);
+             var system = campaign != null && _systems.Has(campaign.GameSystemKey) ? _systems.Get(campaign.GameSystemKey) : null;
 
              var token = new Token
              {
@@ -61,7 +66,8 @@ namespace Noctaris.Services.TokenService
                  PositionY = tokenDto.PositionY,
                  Rotation = tokenDto.Rotation,
                  // Perso non lié : chaque token part d'une copie de la fiche.
-                 SheetData = version.Fields.TokensShareSheet ? null : version.Fields.SheetData,
+                 // (the system may change the copy: a 5E creature's rolled Hit Points)
+                 SheetData = version.Fields.TokensShareSheet ? null : (system?.NewTokenSheet(version.Fields.SheetData) ?? version.Fields.SheetData),
                  StageId = stage.Id,
                  Stage = stage,
                  CreatedAt = DateTime.UtcNow,
