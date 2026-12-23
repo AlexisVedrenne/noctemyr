@@ -34,4 +34,4 @@ The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their c
 
 ## Publishing
 
-`.github/workflows/docs.yml` publishes to GitHub Pages, by hand only ("Run workflow"). It needs a public repository (or a paid plan) and Settings › Pages › Source = GitHub Actions.
+`.github/workflows/docs.yml` publishes to GitHub Pages, by hand only ("Run workflow"). It needs a public repository (or a paid plan) and Settings › Pages › Source = GitHub Actions. With a custom domain, set it in Settings › Pages before running the workflow: the links of the site depend on it.

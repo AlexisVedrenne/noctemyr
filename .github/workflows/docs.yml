@@ -28,10 +28,13 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: docs/package-lock.json
+      # Path of the site: /<repository>, or nothing with a custom domain (Settings > Pages).
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Build
         working-directory: docs
         env:
-          DOCS_BASE: /${{ github.event.repository.name }}/
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
         run: npm ci && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
