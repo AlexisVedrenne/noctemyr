@@ -18,5 +18,10 @@ gameSystemRegistry.register({
   },
   genres: { fr: ['Fantasy', 'Héroïque', '5E'], en: ['Fantasy', 'Heroic', '5E'] },
   messages,
+  actorCatalog: {
+    label: { fr: 'Créature du SRD', en: 'SRD creature' },
+    icon: 'mdi-paw',
+    dialog: defineAsyncComponent(() => import('./Srd5eCreaturePicker.vue')),
+  },
   loadRules: (locale) => (locale === 'en' ? import('./rules.en.md?raw') : import('./rules.fr.md?raw')).then((m) => m.default),
 })

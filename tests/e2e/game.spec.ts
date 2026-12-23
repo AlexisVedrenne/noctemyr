@@ -2,7 +2,7 @@
 // (opening, the players' level, moves, chat and dice, combat, light-limited visibility, torch and boss, no freeze,
 // roofs, clouds, day / night, light animations, notes, pings, live cursors, push-to-talk).
 import { test, expect } from './fixtures/test';
-import { openGame, openPanel, pinia, mapPoint, actorRow } from './fixtures/helpers';
+import { openGame, openPanel, pinia, mapPoint, actorRow, characterOf } from './fixtures/helpers';
 import { unique } from './fixtures/data';
 
 type Tok = { id: string; positionX: number; positionY: number; character?: { id: string } } & Record<string, unknown>;
@@ -959,6 +959,47 @@ test('5E spells: always prepared by the subclass, the manager keeps the class ta
   await sheet.getByRole('button', { name: 'Jet de Constitution (DD 10)' }).click();
   await expect(gm.locator('.chat-roll').last()).toContainText('Concentration (Bénédiction)', { timeout: 15_000 });
   await expect.poll(async () => (await read()).concentrationDc).toBe(0);
+});
+
+test('5E creatures: the GM adds an SRD creature from the Actors panel, each token rolls its HP, the stat block rolls', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'srd5e' });
+  await openGame(gm, c.id);
+  await openPanel(gm, 'Acteurs');
+  await gm.getByRole('button', { name: 'Créature du SRD' }).click();
+  const dlg = gm.locator('.crp');
+  await dlg.getByLabel('Chercher une créature').fill('combattant gob');
+  await dlg.locator('.crp-item', { hasText: 'Combattant gobelin' }).click();
+  await expect(dlg.locator('.sb')).toContainText('Cimeterre');
+  await dlg.getByText('PV lancés pour chaque jeton').click();
+  await dlg.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(dlg).toContainText('Combattant gobelin ajouté', { timeout: 15_000 });
+  await gm.keyboard.press('Escape');
+  await expect(actorRow(gm, 'Combattant gobelin')).toBeVisible();
+
+  // Two tokens: each rolls its own HP (3d6), one sheet each.
+  const gob = await characterOf<{ id: string; tokensShareSheet: boolean }>(gm, 'Combattant gobelin');
+  expect(gob?.tokensShareSheet).toBe(false);
+  await data.token(gob!.id, c.stageId, 300, 100);
+  await data.token(gob!.id, c.stageId, 400, 100);
+  const tokens = (await gmApi.must('GET', `/token/all/stage/${c.stageId}`) as { character?: { id: string }; sheetData?: string }[])
+    .filter((t) => t.character?.id === gob!.id).map((t) => JSON.parse(t.sheetData ?? '{}') as { hpRolled: number; pvMax: number });
+  expect(tokens).toHaveLength(2);
+  for (const t of tokens) { expect(t.hpRolled).toBeGreaterThanOrEqual(3); expect(t.hpRolled).toBeLessThanOrEqual(18); expect(t.pvMax).toBe(t.hpRolled); }
+
+  // The stat block on the sheet: AC, an attack rolled to the chat (secret for the GM).
+  await openGame(gm, c.id, { tokens: 2 });
+  await expect(async () => {
+    const p = await mapPoint(gm, 325, 125);
+    await gm.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(gm, 's.token.selected.tokenId')).not.toBeNull();
+  }).toPass({ timeout: 15_000 });
+  await gm.locator('.sg-tokenbar').getByRole('button', { name: 'Fiche' }).click();
+  const block = gm.locator('.dnd-sheet .sb').last();
+  await expect(block.locator('.dnd-ac-val')).toHaveText('15');
+  await openPanel(gm, 'Chat');
+  await block.locator('.dnd-attack').first().click();
+  await expect(gm.locator('.chat-roll').last()).toContainText('Attaque : Cimeterre', { timeout: 15_000 });
+  await gm.screenshot({ path: test.info().outputPath('creature.png') });
 });
 
 test('5E guided creation: a never saved sheet opens the steps, the character is built by the rules, then levels up', async ({ gm, player, data, gmApi }) => {

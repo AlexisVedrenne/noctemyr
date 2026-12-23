@@ -33,6 +33,11 @@ export interface GameSystemFrontend {
    * useSystemI18n(key). Same message syntax as src/i18n (compiled by vue-i18n at run time).
    */
   messages?: Localized<Record<string, unknown>>
+  /**
+   * A catalog of ready-made characters (5E: the SRD creatures), opened from the Actors panel by the GM. The dialog
+   * gets `campaignId` and `folderId` (null = no folder) and creates the characters itself.
+   */
+  actorCatalog?: { label: Localized; icon: string; dialog: Component }
 }
 
 type MessagesSink = (key: string, messages: Localized<Record<string, unknown>>) => void

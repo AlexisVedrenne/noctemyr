@@ -5,6 +5,7 @@ import {
 import { computeAc, effectiveAbilities, initiativeValue, proficiencyBonus, pvMaxOf } from './rules'
 import { FEAT_KEYS, SPECIES_OPTIONS, type FeatKey } from './progression'
 import { spellOf } from './spells'
+import { creatureOf } from './creatures'
 
 export interface Srd5eAttack {
   id: string
@@ -111,6 +112,12 @@ export interface Srd5eSheet {
   concentration: { key: string; level: number } | null
   /** DC of the Constitution save asked after damage while concentrating (0 = none pending). */
   concentrationDc: number
+  /** SRD creature of the sheet (stat block; null = a character built with a class). */
+  monster: string | null
+  /** Hit Points rolled for each new token of the creature (else the average). */
+  rollHp: boolean
+  /** Hit Point maximum rolled for this token (0 = the average). */
+  hpRolled: number
   weapons: Srd5eWeapon[]
   /** Kinds of weapons whose mastery property the character uses (Weapon Mastery). */
   masteries: WeaponKey[]
@@ -172,7 +179,10 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   const hpMethod = raw.hpMethod === 'rolled' ? 'rolled' : 'fixed'
   const hpRolls = (Array.isArray(raw.hpRolls) ? raw.hpRolls : []).slice(0, 19).map((r) => clamp(num(r, 1), 1, die))
   const hpMaxBonus = clamp(num(raw.hpMaxBonus, 0), -999, 999)
-  const pvMax = pvMaxOf({ classKey, level, subclass, speciesKey, abilities, hpMethod, hpRolls, hpMaxBonus })
+  // An SRD creature: AC, HP (average or rolled for its token), initiative and PB from its stat block.
+  const creature = typeof raw.monster === 'string' ? creatureOf(raw.monster) : null
+  const hpRolled = creature ? clamp(num(raw.hpRolled, 0), 0, 9999) : 0
+  const pvMax = creature ? (hpRolled || creature.hp) : pvMaxOf({ classKey, level, subclass, speciesKey, abilities, hpMethod, hpRolls, hpMaxBonus })
   const pvCurrent = raw.pvCurrent == null ? pvMax : clamp(num(raw.pvCurrent, pvMax), 0, pvMax)
 
   const acMode = raw.acMode === 'manual' ? 'manual' : 'unarmored'
@@ -260,9 +270,12 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     languages: str(raw.languages),
     training: str(raw.training),
     notes: str(raw.notes),
+    monster: creature ? (raw.monster as string) : null,
+    rollHp: !!creature && raw.rollHp === true,
+    hpRolled,
     pvMax,
-    ac: computeAc({ classKey, level, subclass, abilities, armorKey, shield, acMode, acManual, acBonus, backgroundKey, feats }),
-    initiative: initiativeValue({ abilities, initiativeBonus, exhaustion, level, backgroundKey, feats }),
-    proficiencyBonus: proficiencyBonus(level),
+    ac: creature ? creature.ac : computeAc({ classKey, level, subclass, abilities, armorKey, shield, acMode, acManual, acBonus, backgroundKey, feats }),
+    initiative: creature ? creature.i - 2 * exhaustion : initiativeValue({ abilities, initiativeBonus, exhaustion, level, backgroundKey, feats }),
+    proficiencyBonus: creature ? creature.pb : proficiencyBonus(level),
   }
 }

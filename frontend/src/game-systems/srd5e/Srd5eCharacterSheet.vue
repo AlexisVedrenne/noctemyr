@@ -32,6 +32,7 @@ import Srd5eFeatures from './Srd5eFeatures.vue'
 import Srd5eWizard from './Srd5eWizard.vue'
 import Srd5eLevelUp from './Srd5eLevelUp.vue'
 import Srd5eSpells from './Srd5eSpells.vue'
+import Srd5eStatBlock from './Srd5eStatBlock.vue'
 import { concentrationDc, freeCastRecharge, grantedSpells } from './spellcasting'
 import { parseSheet, type Srd5eAttack, type Srd5eFeature, type Srd5eSheet, type Srd5eWeapon } from './types'
 
@@ -590,6 +591,11 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
       <span class="dnd-compact-val">{{ s.pvCurrent }}/{{ s.pvMax }}<template v-if="s.hpTemp"> +{{ s.hpTemp }}</template></span>
       <span class="dnd-compact-ac"><q-icon name="mdi-shield-half-full" size="13px" />{{ s.ac }}</span>
     </div>
+  </div>
+
+  <!-- ═══ An SRD creature: its stat block ═══ -->
+  <div v-else-if="s.monster" class="dnd-sheet p5 p5-creature">
+    <Srd5eStatBlock :creature="s.monster" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" :roll-d20="rollD20" />
   </div>
 
   <!-- ═══ The parchment sheet ═══ -->

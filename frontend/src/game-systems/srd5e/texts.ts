@@ -70,3 +70,23 @@ export function textBlocks(paras: string[]): TextBlock[] {
   }
   return out
 }
+
+/** n = name, ty = size / type / alignment line, f = [label, value] lines, x = sections { t title, i intro, e [name, text] }. */
+export interface CreatureText { n: string; ty: string; f: [string, string][]; x: { t: string; i: string[]; e: [string, string][] }[] }
+type CreatureTexts = Record<string, CreatureText>
+const creatureCache: Partial<Record<'fr' | 'en', Promise<CreatureTexts>>> = {}
+function loadCreatures(lang: 'fr' | 'en'): Promise<CreatureTexts> {
+  creatureCache[lang] ??= (lang === 'fr' ? import('./texts/creatures.fr.json') : import('./texts/creatures.en.json')).then((m) => m.default as unknown as CreatureTexts)
+  return creatureCache[lang]
+}
+/** Stat block texts in the page's language (~400 kB, loaded when a creature is shown). */
+export function useCreatureTexts() {
+  const { locale } = useI18n()
+  const creatures = shallowRef<CreatureTexts>({})
+  watch(() => (locale.value === 'en' ? 'en' : 'fr'), (lang) => { void loadCreatures(lang).then((t) => { creatures.value = t }) }, { immediate: true })
+  return {
+    creaturesReady: computed(() => Object.keys(creatures.value).length > 0),
+    creatureName: (key: string) => creatures.value[key]?.n ?? key,
+    creatureText: (key: string): CreatureText | null => creatures.value[key] ?? null,
+  }
+}

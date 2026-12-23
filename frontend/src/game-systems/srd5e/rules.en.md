@@ -192,6 +192,16 @@ The **339 SRD spells** are in the sheet, with their official text in English or 
 - **Cast**: pick the slot (a higher level = a stronger spell), Pact Magic, **Ritual** (10 more minutes, no slot) or the cast **without a slot** a feature gives. The slot is spent, then the chat gets the spell cast with its save and DC, the **attack roll** (critical on a 20: dice doubled), the **damage** (more dice per slot level, cantrips stronger at levels 5, 11 and 17, the darts and rays of Magic Missile, Scorching Ray, Eldritch Blast), the **healing** (Disciple of Life and Supreme Healing included) or the Temporary HP. Potent Spellcasting, Empowered Evocation and Agonizing Blast add to the damage. A Smite offers the Critical Hit. Hunter's Mark or Hex roll no dice: their extra damage is rolled from the Concentration banner.
 - **Concentration**: casting a Concentration spell ends the previous one. The "Concentration" badge shows at the top of the sheet. Damage taken (sheet or combat) asks a **Constitution save**, DC 10 or half the damage (30 at most): the button rolls it and keeps or ends the Concentration from the result. At 0 HP and after a Long Rest, Concentration ends.
 
+### Creatures (GM)
+
+The **330 SRD creatures and animals** are in the catalog, with their official stat block in English or French.
+
+- **Add**: **Actors** panel › **SRD creature** button (paw). Search by name, filter by Challenge Rating (CR) and type, stat block in preview. **Add** creates a character of type Creature with **one sheet per token** (5 goblins = 5 sheets) and a token of the creature's size (Large = 2 cells, Huge = 3, Gargantuan = 4). It then works like any actor, in encounters too.
+- **Hit Points**: the SRD average; with **Roll HP for each token**, each new token rolls the formula (2d6…) and has its own HP.
+- **The sheet is the stat block**: AC, initiative, HP with damage / healing (Temporary HP first; no Death Saving Throws), abilities with their modifier and saving throw to click, skills to click, traits, actions, bonus actions, reactions, legendary actions.
+- **Actions**: **Attack +4** rolls the attack (on a 20, the next damage dice are doubled), then one button per damage ("1d6+2 Slashing"). A saving throw it imposes shows its DC and rolls the damage with "half on a success". **Recharge 5–6**: the action is marked "Used", the **Recharge** button rolls 1d6 and makes it ready again. Uses per day, **Legendary Resistance** and **Legendary Actions** are counted with pips. A creature's spells open with their text.
+- **Restore**: HP to the maximum, uses and recharges back. The GM's rolls are secret.
+
 ## 5. Hit Points and rests
 
 - **Hit Point maximum**: level 1 = top of the Hit Point Die + Con; every later level = fixed value (half the die + 1) or the die roll, + Con, at least 1 per level. A Constitution change applies to every level. A click on the maximum picks the method and takes the rolls.

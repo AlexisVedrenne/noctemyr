@@ -192,6 +192,16 @@ Les **339 sorts du SRD** sont dans la fiche, avec leur texte officiel en frança
 - **Lancer** : choisissez l'emplacement (un niveau plus haut = sort plus puissant), la Magie de pacte, le **rituel** (10 minutes de plus, sans emplacement) ou le lancer **sans emplacement** que donne une aptitude. L'emplacement est dépensé, puis le chat reçoit le sort lancé avec le DD et la sauvegarde, le **jet d'attaque** (critique sur 20 : dés doublés), les **dégâts** (dés en plus par niveau d'emplacement, sorts mineurs plus forts aux niveaux 5, 11 et 17, projectiles de Projectile magique, Rayon ardent, Décharge occulte), les **soins** (Disciple de la Vie, Guérison suprême compris) ou les PV temporaires. Incantation puissante, Évocation améliorée et Décharge déchirante s'ajoutent aux dégâts. Un Châtiment propose le coup critique. Marque du chasseur ou Maléfice ne lancent pas de dés : leurs dégâts en plus se relancent depuis la concentration.
 - **Concentration** : lancer un sort à Concentration remplace le précédent. La pastille « Concentration » apparaît en haut de la fiche. Des dégâts subis (fiche ou combat) demandent un **jet de Constitution** de DD 10 ou la moitié des dégâts (30 au plus) : le bouton le lance et garde ou retire la concentration selon le résultat. À 0 PV et après un repos long, la concentration prend fin.
 
+### Créatures (MJ)
+
+Les **330 créatures et animaux du SRD** sont au catalogue, avec leur bloc de stats officiel en français ou en anglais.
+
+- **Ajouter** : panneau **Acteurs** › bouton **Créature du SRD** (patte). Recherche par nom, filtre par facteur de puissance (FP) et par type, bloc de stats en aperçu. **Ajouter** crée un personnage de type Créature avec **une fiche par jeton** (5 gobelins = 5 fiches) et un jeton à la taille de la créature (G = 2 cases, TG = 3, Gig = 4). Il sert ensuite comme n'importe quel acteur, dans les rencontres aussi.
+- **Points de vie** : la moyenne du SRD ; avec **PV lancés pour chaque jeton**, chaque nouveau jeton lance la formule (2d6…) et a ses propres PV.
+- **La fiche est le bloc de stats** : CA, initiative, PV avec dégâts / soins (PV temporaires d'abord ; pas de jets contre la mort), caractéristiques avec modificateur et jet de sauvegarde à cliquer, compétences à cliquer, traits, actions, actions bonus, réactions, actions légendaires.
+- **Actions** : **Attaque +4** lance l'attaque (sur 20, les dés de dégâts suivants sont doublés), puis un bouton par dégât (« 1d6+2 Tranchant »). Une sauvegarde imposée montre son DD et lance les dégâts avec « moitié si réussi ». **Recharge 5–6** : l'action se marque « Utilisée », le bouton **Recharge** lance 1d6 et la rend prête. Utilisations par jour, **Résistance légendaire** et **actions légendaires** se comptent par pastilles. Les sorts d'une créature s'ouvrent avec leur texte.
+- **Remettre à neuf** : PV au maximum, utilisations et recharges rendues. Les jets du MJ sont secrets.
+
 ## 5. Points de vie et repos
 
 - **PV maximum** : niveau 1 = maximum du dé de vie + Con ; chaque niveau suivant = valeur fixe (moitié du dé + 1) ou le jet du dé, + Con, au moins 1 par niveau. Un changement de Constitution s'applique à tous les niveaux. Un clic sur le maximum permet de choisir la méthode et de saisir les jets.

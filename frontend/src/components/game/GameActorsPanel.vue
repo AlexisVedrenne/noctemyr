@@ -28,6 +28,10 @@
         <q-icon name="mdi-account-multiple-plus-outline" size="18px" />
         <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ $t('game.actorsPanel.tooltipAddFromWorld') }}</q-tooltip>
       </button>
+      <button v-if="catalog" type="button" class="ap-icon" :aria-label="catalog.label[localeKey]" @click="onOpenCatalog">
+        <q-icon :name="catalog.icon" size="18px" />
+        <q-tooltip class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 6]">{{ catalog.label[localeKey] }}</q-tooltip>
+      </button>
       <button type="button" class="ap-create" :aria-label="$t('game.actorsPanel.tooltipNewActor')" @click="onCreateCharacter(null)">
         <q-icon name="mdi-plus" size="16px" />{{ $t('game.actorsPanel.actorBtnLabel') }}
       </button>
@@ -135,6 +139,7 @@ import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ActorRow from 'src/components/game/ActorRow.vue';
 import ActorFolderTree from 'src/components/game/ActorFolderTree.vue';
 import AddWorldCharacterDialog from 'src/components/game/AddWorldCharacterDialog.vue';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 
 /** Actors panel of the game: the campaign's characters, in folders, to place on the map. */
 const { t: $t } = useI18n();
@@ -256,6 +261,19 @@ function onDeleteFolder(folder: CharacterFolderDto) {
 }
 
 provide('actorFolderActions', { openFolderForm, onDeleteFolder, collapsedFolders, createCharacter: onCreateCharacter });
+
+/** Catalog of ready-made characters of the campaign's game system (5E: SRD creatures). */
+const catalog = computed(() => {
+  const key = campaignStore.currentCampaign?.gameSystemKey;
+  return (key && gameSystemRegistry.get(key)?.actorCatalog) || null;
+});
+const { locale } = useI18n();
+const localeKey = computed(() => (locale.value === 'en' ? 'en' : 'fr'));
+function onOpenCatalog() {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId || !catalog.value) return;
+  $q.dialog({ component: catalog.value.dialog, componentProps: { campaignId, folderId: null } });
+}
 
 /** Adds a character of another campaign of the world (the same one, never a copy). */
 function onAddFromWorld() {
