@@ -1,0 +1,92 @@
+export const notify = {
+  admin: {
+    loadUsersError: 'Error loading users',
+    userUpdated: 'User updated.',
+    userDeleted: 'User deleted.',
+    deleteError: 'Deletion error',
+    loadInvitationsError: 'Error loading invitations',
+    invitationRevoked: 'Invitation revoked.',
+    revokeError: 'Revocation error',
+    resetEmailSent: 'Reset email sent.',
+    sendEmailError: 'Error sending email',
+    invitationExtended: 'Invitation extended by 7 days.',
+    extendError: 'Extension error',
+  },
+  auth: {
+    loggedOut: 'You have been signed out.',
+    profileUpdated: 'Profile updated.',
+    passwordChanged: 'Password changed.',
+  },
+  campaign: {
+    updated: 'Campaign updated',
+    statusError: 'Error updating status',
+    playerAdded: 'Player added.',
+    addPlayerError: 'Error while adding.',
+    playerRemoved: 'Player removed.',
+    removePlayerError: 'Error while removing.',
+    roleError: 'Error updating role.',
+    profileError: 'Error updating profile.',
+    settingsUpdated: 'Settings updated.',
+    settingsError: 'Error updating settings.',
+    inviteLinkError: 'Error generating link.',
+    accessRevoked: 'You have been removed from this campaign.',
+    roleChanged: 'Your role in the campaign has changed.',
+    inviteInvalid: 'Invalid or expired link.',
+  },
+  condition: {
+    created: 'Condition created',
+    updated: 'Condition updated',
+    deleted: 'Condition deleted',
+  },
+  encounter: {
+    spawned: 'Encounter spawned!',
+  },
+  exploration: {
+    loadError: 'Error loading exploration',
+    saveError: 'Error saving exploration',
+    updateError: 'Error updating exploration',
+    deleteError: 'Error deleting exploration',
+    deleted: 'Exploration deleted',
+  },
+  inventory: {
+    loadError: 'Error loading inventory',
+    added: 'Item added',
+    deleted: 'Item deleted',
+    pickedUp: 'Item picked up',
+    given: 'Item given',
+  },
+  map: {
+    sceneUpdated: 'Scene updated',
+    stageUpdated: 'Stage updated',
+    stageDeleted: 'Stage deleted',
+    fogResetError: 'Error resetting fog.',
+    activateSceneError: 'Error activating scene.',
+    sceneConfigSaved: 'Scene configuration saved',
+  },
+  pin: {
+    created: 'Pin created.',
+    updated: 'Pin updated.',
+    deleted: 'Pin deleted.',
+  },
+  media: {
+    deleted: 'File deleted',
+    uploaded: 'File uploaded',
+  },
+  token: {
+    created: 'Token created',
+    deleted: 'Token deleted',
+  },
+  world: {
+    updated: 'World updated',
+  },
+  portal: {
+    selectToken: 'Select a token to use this portal.',
+  },
+  api: {
+    sessionExpired: 'Your session has expired. Please sign in again.',
+    accountDisabled: 'Your account has been disabled by the administrator.',
+  },
+  journal: {
+    nowPublic: 'Journal: "{title}" is now visible to players.',
+  },
+};

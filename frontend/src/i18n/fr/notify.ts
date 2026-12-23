@@ -1,0 +1,92 @@
+export const notify = {
+  admin: {
+    loadUsersError: 'Erreur lors du chargement des utilisateurs',
+    userUpdated: 'Utilisateur mis à jour.',
+    userDeleted: 'Utilisateur supprimé.',
+    deleteError: 'Erreur lors de la suppression',
+    loadInvitationsError: 'Erreur lors du chargement des invitations',
+    invitationRevoked: 'Invitation révoquée.',
+    revokeError: 'Erreur lors de la révocation',
+    resetEmailSent: 'Email de réinitialisation envoyé.',
+    sendEmailError: "Erreur lors de l'envoi de l'email",
+    invitationExtended: 'Invitation prolongée de 7 jours.',
+    extendError: 'Erreur lors de la prolongation',
+  },
+  auth: {
+    loggedOut: 'Vous êtes déconnecté.',
+    profileUpdated: 'Profil mis à jour.',
+    passwordChanged: 'Mot de passe modifié.',
+  },
+  campaign: {
+    updated: 'Campagne mise à jour',
+    statusError: 'Erreur lors de la mise à jour du statut',
+    playerAdded: 'Joueur ajouté.',
+    addPlayerError: "Erreur lors de l'ajout.",
+    playerRemoved: 'Joueur retiré.',
+    removePlayerError: 'Erreur lors du retrait.',
+    roleError: 'Erreur lors de la mise à jour du rôle.',
+    profileError: 'Erreur lors de la mise à jour du profil.',
+    settingsUpdated: 'Paramètres mis à jour.',
+    settingsError: 'Erreur lors de la mise à jour des paramètres.',
+    inviteLinkError: 'Erreur lors de la génération du lien.',
+    inviteInvalid: 'Lien invalide ou expiré.',
+    accessRevoked: 'Vous avez été retiré de cette campagne.',
+    roleChanged: 'Votre rôle dans la campagne a changé.',
+  },
+  condition: {
+    created: 'Condition créée',
+    updated: 'Condition mise à jour',
+    deleted: 'Condition supprimée',
+  },
+  encounter: {
+    spawned: 'Rencontre invoquée !',
+  },
+  exploration: {
+    loadError: "Erreur lors du chargement de l'exploration",
+    saveError: "Erreur lors de la sauvegarde de l'exploration",
+    updateError: "Erreur lors de la mise à jour de l'exploration",
+    deleteError: "Erreur lors de la suppression de l'exploration",
+    deleted: 'Exploration supprimée',
+  },
+  inventory: {
+    loadError: "Erreur lors du chargement de l'inventaire",
+    added: 'Objet ajouté',
+    deleted: 'Objet supprimé',
+    pickedUp: 'Objet ramassé',
+    given: 'Objet donné',
+  },
+  map: {
+    sceneUpdated: 'Scène mise à jour',
+    stageUpdated: 'Étage mis à jour',
+    stageDeleted: 'Étage supprimé',
+    fogResetError: 'Erreur lors de la réinitialisation du brouillard.',
+    activateSceneError: "Erreur lors de l'activation de la scène.",
+    sceneConfigSaved: 'Configuration de la scène enregistrée',
+  },
+  pin: {
+    created: 'Épingle créée.',
+    updated: 'Épingle mise à jour.',
+    deleted: 'Épingle supprimée.',
+  },
+  media: {
+    deleted: 'Fichier supprimé',
+    uploaded: 'Fichier importé',
+  },
+  token: {
+    created: 'Jeton créé',
+    deleted: 'Jeton supprimé',
+  },
+  world: {
+    updated: 'Monde mis à jour',
+  },
+  portal: {
+    selectToken: 'Sélectionnez un jeton pour emprunter ce portail.',
+  },
+  api: {
+    sessionExpired: 'Votre session a expiré. Reconnectez-vous.',
+    accountDisabled: "Votre compte a été désactivé par l'administrateur.",
+  },
+  journal: {
+    nowPublic: 'Journal : « {title} » est maintenant visible par les joueurs.',
+  },
+};
