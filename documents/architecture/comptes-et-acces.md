@@ -48,8 +48,9 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 **Inscription libre (lot 10, déc. 2026)** : réglage de l'instance (`InstanceSettings`, une seule ligne ; `GET` / `PUT api/admin/settings`, SuperAdmin), **coupé par défaut**, impossible à activer sans serveur mail (400).
 - `POST /api/auth/signup { email, campaignToken? }` : l'instance crée une `Invitation` **sans auteur** (`CreatedById` null, rôle `Player`, 24 h) et envoie son lien. Le compte n'existe donc qu'une fois l'adresse vérifiée ; la suite est l'inscription par invitation. `campaignToken` revient dans le lien (`&campaign=`) pour rejoindre la campagne ensuite.
 - **La réponse ne dit jamais si l'adresse a déjà un compte** : un mail part dans les deux cas (« vous avez déjà un compte »), et une panne d'envoi rend 502 dans les deux cas.
-- Limites : 5 demandes par heure et par adresse IP (`auth-signup`, `RateLimits:SignupPerHour`), un mail par adresse toutes les 5 minutes.
+- Limites : 5 demandes par heure et par adresse IP (`auth-signup`), un mail par adresse toutes les 5 minutes.
 - Couper le réglage annule aussi les liens déjà envoyés. Ces liens ne sont pas listés dans l'Admin ; les expirés sont effacés à la demande suivante.
+- Écrans : interrupteur `AdminRegistration.vue` (Admin › Comptes) ; lien « Créer un compte » de la connexion, visible si c'est ouvert ; `SignupPage.vue` (route `/signup`) demande l'adresse, puis `RegisterPage.vue` finit l'inscription. Une invitation de campagne suit tout du long (`utils/campaignJoinPath.ts`) : `redirect` de la connexion → `?campaign=` → lien du mail → retour sur l'invitation après la première connexion.
 - `GET /api/auth/signup/status` → `{ open }`, public. Service : `AccountInvitationService` (invitations et demandes), textes des mails FR / EN dans `SignupMails`, gabarit commun `Notice.html`.
 
 ## Rôles
