@@ -1,0 +1,40 @@
+/* Looks shared by the parts of the Vestigia sheet, imported as a scoped style by each of them. */
+.section {
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--sh-title-font);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--sh-ink);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stat-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  transition: background 0.15s;
+  cursor: default;
+
+  &.filled {
+    background: var(--sh-accent);
+    border-color: var(--sh-accent);
+  }
+
+  &.possible {
+    border-color: color-mix(in srgb, var(--sh-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--sh-accent) 15%, transparent);
+    cursor: pointer;
+  }
+}
+// Narrow sheet (phone, combat side panel): name and covered actions on one line, dice / dots /
+// − + below, bigger dots for a finger.
+@container sheet (max-width: 440px) {
+  .stat-pip { width: 14px; height: 14px; }
+}
