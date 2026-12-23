@@ -9,9 +9,10 @@
     <template v-else-if="state === 'invalid'">
       <div class="auth-banner auth-banner--error" role="alert">
         <q-icon name="mdi-alert-circle-outline" size="18px" />
-        <span>{{ $t('register.invalidToken') }} {{ $t('register.invalidHelp') }}</span>
+        <span>{{ $t('register.invalidToken') }} {{ signupOpen ? '' : $t('register.invalidHelp') }}</span>
       </div>
       <div class="auth-link">
+        <router-link v-if="signupOpen" class="seuil-text-btn" :to="{ name: 'signup', query: campaign ? { campaign } : {} }">{{ $t('register.askNewLink') }}</router-link>
         <router-link class="seuil-text-btn" :to="{ name: 'login' }">{{ $t('register.backToLogin') }}</router-link>
       </div>
     </template>
@@ -148,13 +149,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import notify from 'src/plugin/notify';
 import session from 'src/plugin/localStorage';
 import { apiErrorMessage } from 'src/plugin/apiError';
+import { campaignJoinPath } from 'src/utils/campaignJoinPath';
+import { useSignupOpen } from 'src/composables/auth/useSignupOpen';
 import { isStrongPassword } from 'src/utils/passwordPolicy';
 import AuthShell from 'src/components/graphic/AuthShell.vue';
 import PasswordRules from 'src/components/form/user/PasswordRules.vue';
@@ -172,6 +175,10 @@ const loading = ref(false);
 const showPwd = ref(false);
 const errorMsg = ref('');
 const form = ref({ pseudo: '', firstName: '', lastName: '', email: '', password: '' });
+
+const { signupOpen } = useSignupOpen();
+// Open registration started from a campaign invitation: joined right after the first sign-in.
+const campaign = computed(() => (typeof route.query.campaign === 'string' ? route.query.campaign : ''));
 
 const token = () => (route.query.token as string | undefined) ?? '';
 
@@ -211,7 +218,10 @@ async function submit() {
       ...(needsEmail.value ? { email: form.value.email.trim() } : {}),
     });
     notify.doneNotify(t('register.successMsg'));
-    await router.push({ name: 'login', query: { pseudo: form.value.pseudo.trim() } });
+    await router.push({ name: 'login', query: {
+      pseudo: form.value.pseudo.trim(),
+      ...(campaign.value ? { redirect: campaignJoinPath(campaign.value) } : {}),
+    } });
   } catch (e: unknown) {
     const message = apiErrorMessage(e);
     // The link may have expired or been used meanwhile: ask the server instead of parsing its message.

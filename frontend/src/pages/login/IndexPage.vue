@@ -85,14 +85,18 @@
         </div>
       </q-form>
 
-      <p class="door-foot">{{ $t('login.noAccount') }}</p>
+      <p v-if="signupOpen" class="door-foot">
+        {{ $t('login.noAccountOpen') }}
+        <router-link class="link link--foot seuil-text-btn" :to="signupTo">{{ $t('login.createAccount') }}</router-link>
+      </p>
+      <p v-else class="door-foot">{{ $t('login.noAccount') }}</p>
       <LangSwitch dark />
     </main>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue';
+import { computed, ref, onMounted, nextTick } from 'vue';
 import { useQuasar, type QInput } from 'quasar';
 import { useRouter, useRoute } from 'vue-router';
 import type { LoginDto } from 'src/interfaces/ui/auth/loginDto';
@@ -106,6 +110,8 @@ import session from 'src/plugin/localStorage';
 import { useAmbianceSound } from 'src/ambiances/useAmbianceSound';
 import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 import { useThreshold } from 'src/composables/ui/useThreshold';
+import { useSignupOpen } from 'src/composables/auth/useSignupOpen';
+import { campaignTokenOf } from 'src/utils/campaignJoinPath';
 
 const LEAVE_MS = 900;
 const q = useQuasar();
@@ -115,6 +121,12 @@ const route = useRoute();
 const { enabled, setEnabled } = useAmbianceSound();
 const { reduced } = useReducedMotion();
 const { markArrival } = useThreshold();
+const { signupOpen } = useSignupOpen();
+// On the way to a campaign invitation: the new account comes back to it.
+const signupTo = computed(() => {
+  const campaign = campaignTokenOf(route.query.redirect);
+  return { name: 'signup', query: campaign ? { campaign } : {} };
+});
 
 const login = ref<LoginDto>({ pseudo: '', password: '' });
 const isPwd = ref(true);
@@ -251,6 +263,7 @@ async function submit() {
   white-space: nowrap;
 }
 .link { --cartouche-inset: -2px -12px; margin-right: 12px; }
+.link--foot { margin: 0 12px; }
 .door-error {
   display: flex; align-items: flex-start; gap: 8px;
   padding: 8px 16px; border-radius: 4px;

@@ -20,6 +20,13 @@ export const admin = {
     clearFilters: 'Effacer les filtres',
     noInvitationMatch: 'Aucune invitation ne correspond.',
   },
+  registration: {
+    title: 'Inscription libre',
+    off: 'Seules les personnes invitées peuvent créer un compte.',
+    on: "Toute personne avec une adresse mail peut créer un compte. Elle peut jouer, mais aussi créer ses univers et envoyer des fichiers.",
+    noMail: "Demande un serveur mail (réglages SMTP de l'instance) : le lien d'inscription part par mail.",
+    mailLost: "Plus de serveur mail : personne ne peut s'inscrire pour l'instant.",
+  },
   roleDesc: {
     SuperAdmin: "Toute l'administration : comptes, invitations, conditions, systèmes de jeu.",
     Admin: 'Joue et mène des parties, et gère en plus les conditions des jetons.',

@@ -13,6 +13,8 @@ export const login = {
   hidePassword: 'Masquer le mot de passe',
   invalidCredentials: 'Identifiant ou mot de passe incorrect.',
   noAccount: "Pas de compte ? L'inscription se fait sur invitation de votre MJ.",
+  noAccountOpen: 'Pas de compte ?',
+  createAccount: 'Créer un compte',
   language: 'Langue',
   accountDisabled: "Ce compte est désactivé. Contactez l'administrateur.",
 };
@@ -29,9 +31,23 @@ export const auth = {
   },
 };
 
+export const signup = {
+  title: 'Créer un compte',
+  subtitle: 'Donnez votre adresse mail : vous recevrez un lien pour finir votre inscription.',
+  checking: 'Un instant…',
+  closed: "L'inscription se fait sur invitation. Demandez un lien à votre MJ ou à l'administrateur.",
+  forCampaign: 'Votre invitation vous attend\u00a0: vous rejoindrez la campagne après votre première connexion.',
+  emailHint: 'Servira aussi à réinitialiser votre mot de passe.',
+  submitBtn: 'Recevoir le lien',
+  sent: 'Un mail vient de partir vers {email}.',
+  sentHint: 'Ouvrez son lien pour choisir votre pseudo ; il est valable 24 heures. Rien reçu ? Regardez dans les indésirables, puis réessayez dans 5 minutes.',
+  changeAddress: "Changer d'adresse",
+  tooMany: 'Trop de demandes depuis votre connexion. Réessayez dans une heure.',
+};
+
 export const register = {
   title: 'Créer votre compte',
-  subtitle: 'Vous avez été invité à rejoindre Noctaris.',
+  subtitle: 'Choisissez votre pseudo et votre mot de passe.',
   invalidToken: 'Ce lien d\'invitation est invalide ou a expiré.',
   pseudoLabel: 'Pseudo *',
   firstNameLabel: 'Prénom *',
@@ -47,6 +63,7 @@ export const register = {
   loggedInAs: 'Vous êtes connecté en tant que {pseudo}. Déconnectez-vous pour créer un nouveau compte avec ce lien.',
   logoutBtn: 'Se déconnecter',
   backToLogin: 'Retour à la connexion',
+  askNewLink: 'Demander un nouveau lien',
 };
 
 export const setup = {

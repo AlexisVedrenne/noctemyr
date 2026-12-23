@@ -8,6 +8,7 @@ import type {
   AdminUpdateUserDto,
   AdminInvitationDto,
   CreateInvitationDto,
+  InstanceSettingsDto,
   InvitationCreatedDto,
 } from 'src/interfaces/api/admin/adminDto';
 
@@ -21,6 +22,16 @@ export const AdminStore = defineStore('admin', {
   }),
 
   actions: {
+    /** Settings of the instance. Both throw on failure: the panel shows the message. */
+    async fetchSettings() {
+      const { data } = await api.get<InstanceSettingsDto>(`${baseUrl}/settings`);
+      return data;
+    },
+    async updateSettings(dto: Pick<InstanceSettingsDto, 'openRegistration'>) {
+      const { data } = await api.put<InstanceSettingsDto>(`${baseUrl}/settings`, dto);
+      return data;
+    },
+
     async fetchUsers() {
       this.loading = true;
       try {

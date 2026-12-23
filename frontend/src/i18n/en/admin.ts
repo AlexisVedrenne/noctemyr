@@ -20,6 +20,13 @@ export const admin = {
     clearFilters: 'Clear filters',
     noInvitationMatch: 'No invitation matches.',
   },
+  registration: {
+    title: 'Open registration',
+    off: 'Only invited people can create an account.',
+    on: 'Anyone with an email address can create an account. They can play, but also create their own worlds and upload files.',
+    noMail: "Needs a mail server (the instance's SMTP settings): the sign-up link is sent by mail.",
+    mailLost: 'No mail server any more: nobody can sign up for now.',
+  },
   roleDesc: {
     SuperAdmin: 'All of the administration: accounts, invitations, conditions, game systems.',
     Admin: 'Plays and runs games, and also manages token conditions.',

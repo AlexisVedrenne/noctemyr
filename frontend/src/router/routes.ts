@@ -14,6 +14,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('src/pages/auth/ResetPasswordPage.vue'),
       },
       {
+        // Open registration: ask for a sign-up link by mail.
+        path: 'signup',
+        name: 'signup',
+        meta: { public: true },
+        component: () => import('src/pages/auth/SignupPage.vue'),
+      },
+      {
         path: 'register',
         name: 'register',
         meta: { public: true },

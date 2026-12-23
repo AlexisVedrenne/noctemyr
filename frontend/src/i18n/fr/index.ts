@@ -2,7 +2,7 @@
 // A new block is exported from its topic file, then listed here.
 import { common, errors } from './common';
 import { layout, notFound, pwa } from './layout';
-import { login, auth, register, setup, resetPassword, forgotPassword, profile } from './account';
+import { login, auth, signup, register, setup, resetPassword, forgotPassword, profile } from './account';
 import { media, docReader } from './media';
 import { ambiances, sound } from './audio';
 import { map } from './map';
@@ -19,6 +19,7 @@ export default {
   common,
   login,
   auth,
+  signup,
   register,
   setup,
   resetPassword,

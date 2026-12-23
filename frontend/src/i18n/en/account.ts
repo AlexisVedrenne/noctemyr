@@ -13,6 +13,8 @@ export const login = {
   hidePassword: 'Hide password',
   invalidCredentials: 'Incorrect username or password.',
   noAccount: 'No account? Sign-up is by invitation from your GM.',
+  noAccountOpen: 'No account?',
+  createAccount: 'Create an account',
   language: 'Language',
   accountDisabled: 'This account is disabled. Contact the administrator.',
 };
@@ -29,9 +31,23 @@ export const auth = {
   },
 };
 
+export const signup = {
+  title: 'Create an account',
+  subtitle: 'Enter your email address: you will get a link to finish signing up.',
+  checking: 'One moment…',
+  closed: 'Sign-up is by invitation. Ask your GM or the administrator for a link.',
+  forCampaign: 'Your invitation is waiting: you will join the campaign after your first sign-in.',
+  emailHint: 'Also used to reset your password.',
+  submitBtn: 'Send me the link',
+  sent: 'A mail has just been sent to {email}.',
+  sentHint: 'Open its link to choose your username; it is valid for 24 hours. Nothing received? Check your spam folder, then try again in 5 minutes.',
+  changeAddress: 'Change the address',
+  tooMany: 'Too many requests from your connection. Try again in an hour.',
+};
+
 export const register = {
   title: 'Create your account',
-  subtitle: 'You have been invited to join Noctaris.',
+  subtitle: 'Choose your username and password.',
   invalidToken: 'This invitation link is invalid or has expired.',
   pseudoLabel: 'Username *',
   firstNameLabel: 'First name *',
@@ -47,6 +63,7 @@ export const register = {
   loggedInAs: 'You are signed in as {pseudo}. Sign out to create a new account with this link.',
   logoutBtn: 'Sign out',
   backToLogin: 'Back to login',
+  askNewLink: 'Ask for a new link',
 };
 
 export const setup = {

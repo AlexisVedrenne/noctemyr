@@ -51,3 +51,9 @@ export interface AdminInvitationDto {
   createdByPseudo: string;
   isExpired: boolean;
 }
+
+/** Settings of the whole instance. mailConfigured is read only. */
+export interface InstanceSettingsDto {
+  openRegistration: boolean;
+  mailConfigured: boolean;
+}
