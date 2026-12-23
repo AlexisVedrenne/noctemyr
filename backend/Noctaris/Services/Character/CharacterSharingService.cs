@@ -8,6 +8,7 @@ using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.EncounterRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
+using Noctaris.Services.InventoryService;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.CharacterService
@@ -26,6 +27,8 @@ namespace Noctaris.Services.CharacterService
         Task RehomeCharactersOfAsync(Guid campaignId);
         /// <summary>CharacterUpdated to each of these campaigns, each with its own version.</summary>
         Task BroadcastCharacterAsync(Character character, IEnumerable<Guid> campaignIds);
+        /// <summary>Turns the sync of a shared character on / off in a campaign other than its origin.</summary>
+        Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId);
     }
 
     public class CharacterSharingService : ICharacterSharingService
@@ -37,9 +40,12 @@ namespace Noctaris.Services.CharacterService
         private readonly IEncounterRepository _encounters;
         private readonly ICharacterViewResolver _views;
         private readonly IRealtimeNotifier _realtime;
+        private readonly IInventoryService _inventory;
+        private readonly CharacterBroadcaster _broadcaster;
 
         public CharacterSharingService(ICharacterRepository characters, ICampaignRepository campaigns, ICampaignAccessService access,
-            ITokenRepository tokens, IEncounterRepository encounters, ICharacterViewResolver views, IRealtimeNotifier realtime)
+            ITokenRepository tokens, IEncounterRepository encounters, ICharacterViewResolver views, IRealtimeNotifier realtime,
+            IInventoryService inventory, CharacterBroadcaster broadcaster)
         {
             _characters = characters;
             _campaigns = campaigns;
@@ -48,6 +54,8 @@ namespace Noctaris.Services.CharacterService
             _encounters = encounters;
             _views = views;
             _realtime = realtime;
+            _inventory = inventory;
+            _broadcaster = broadcaster;
         }
 
         public async Task<List<AvailableCharacterDto>> FetchAvailableAsync(Guid campaignId, Guid userId)
@@ -156,7 +164,7 @@ namespace Noctaris.Services.CharacterService
             await _views.ApplyAsync([result], campaignId);
             await _realtime.BroadcastCharacterCreated(campaignId.ToString(), result, originClientId);
             // Its other campaigns: the list of campaigns changed (shared badge).
-            await BroadcastToCampaignsAsync(character, campaignIds, originClientId);
+            await _broadcaster.SendUpdatedAsync(character, campaignIds, originClientId);
             return result;
         }
 
@@ -187,7 +195,7 @@ namespace Noctaris.Services.CharacterService
             }
 
             await _realtime.BroadcastCharacterDeleted(campaignId.ToString(), characterId.ToString(), originClientId);
-            await BroadcastToCampaignsAsync(character, campaignIds.Where(id => id != campaignId), originClientId);
+            await _broadcaster.SendUpdatedAsync(character, campaignIds.Where(id => id != campaignId), originClientId);
         }
 
         public async Task RehomeCharactersOfAsync(Guid campaignId)
@@ -196,7 +204,7 @@ namespace Noctaris.Services.CharacterService
             {
                 var others = (await _characters.FetchCampaignIdsAsync(character.Id)).Where(id => id != campaignId).ToList();
                 await RehomeAsync(character);
-                await BroadcastToCampaignsAsync(character, others, string.Empty);
+                await _broadcaster.SendUpdatedAsync(character, others, string.Empty);
             }
         }
 
@@ -209,16 +217,58 @@ namespace Noctaris.Services.CharacterService
         }
 
         public Task BroadcastCharacterAsync(Character character, IEnumerable<Guid> campaignIds)
-            => BroadcastToCampaignsAsync(character, campaignIds, string.Empty);
+            => _broadcaster.SendUpdatedAsync(character, campaignIds, string.Empty);
 
-        private async Task BroadcastToCampaignsAsync(Character character, IEnumerable<Guid> campaignIds, string originClientId)
+        public async Task<CharacterDto> SetSyncAsync(Guid characterId, Guid campaignId, bool isSynced, string? originClientId)
         {
-            foreach (var id in campaignIds.Distinct())
+            var character = await _characters.FetchCharacterByIdAsync(characterId)
+                ?? throw new AppException("Personnage introuvable.", 404);
+            if (character.Campaign.Id == campaignId)
+                throw new AppException("La campagne d'origine porte la version de référence du personnage.", 400);
+            var link = await _characters.FetchLinkAsync(characterId, campaignId)
+                ?? throw new AppException("Le personnage ne fait pas partie de cette campagne.", 400);
+
+            if (link.IsSynced != isSynced)
             {
-                var dto = character.ToCharacterDto();
-                await _views.ApplyAsync([dto], id);
-                await _realtime.BroadcastCharacterUpdated(id.ToString(), dto, originClientId);
+                if (!isSynced)
+                {
+                    // Turned off: this campaign starts from a copy of the reference version.
+                    CharacterSplitFields.Copy(character, link);
+                    link.IsSynced = false;
+                    await _characters.UpdateLinkAsync(link);
+                    await _inventory.CopyReferenceToLinkAsync(character, link);
+                }
+                else
+                {
+                    // Turned back on: this campaign's copy and items are dropped, its tokens follow
+                    // the reference version's modes again.
+                    link.IsSynced = true;
+                    await _characters.UpdateLinkAsync(link);
+                    await _inventory.DropLinkItemsAsync(link);
+                    await ApplyModesToCampaignTokensAsync(character, campaignId);
+                }
             }
+
+            var dto = character.ToCharacterDto();
+            await _views.ApplyAsync([dto], campaignId);
+            await _realtime.BroadcastCharacterUpdated(campaignId.ToString(), dto, originClientId ?? string.Empty);
+            return dto;
+        }
+
+        /// <summary>After a re-sync: the campaign's tokens use the reference version's sheet and inventory modes.</summary>
+        private async Task ApplyModesToCampaignTokensAsync(Character character, Guid campaignId)
+        {
+            var tokens = await _tokens.FetchAllTokenByCharacterIdAsync(character.Id, campaignId);
+            foreach (var token in tokens)
+            {
+                var next = character.TokensShareSheet ? null : (token.SheetData ?? character.SheetData);
+                if (next == token.SheetData) continue;
+                token.SheetData = next;
+                token.UpdatedAt = DateTime.UtcNow;
+                await _tokens.UpdateTokenAsync(token);
+                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, string.Empty);
+            }
+            await _inventory.AlignCampaignTokensAsync(new CharacterVersion(character, null), tokens.Select(t => t.Id).ToList());
         }
     }
 }

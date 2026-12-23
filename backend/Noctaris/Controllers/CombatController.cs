@@ -14,11 +14,13 @@ namespace Noctaris.Controllers
     public class CombatController : ControllerBase
     {
         private readonly ICombatService _combatService;
+        private readonly ICombatHpService _hpService;
         private readonly ICampaignAccessService _access;
 
-        public CombatController(ICombatService combatService, ICampaignAccessService access)
+        public CombatController(ICombatService combatService, ICombatHpService hpService, ICampaignAccessService access)
         {
             _combatService = combatService;
+            _hpService = hpService;
             _access = access;
         }
 
@@ -104,7 +106,7 @@ namespace Noctaris.Controllers
             var userId = GetUserId();
             var pseudo = User.FindFirstValue(ClaimTypes.Name) ?? "Inconnu";
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _combatService.ApplyHpAsync(campaignId, sessionId, userId, pseudo, dto, clientId);
+            var result = await _hpService.ApplyHpAsync(campaignId, sessionId, userId, pseudo, dto, clientId);
             return Ok(result);
         }
 

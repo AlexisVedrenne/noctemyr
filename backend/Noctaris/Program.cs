@@ -68,7 +68,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
 using Noctaris.Helpers;
 
-
 var builder = WebApplication.CreateBuilder(args);
 var env = builder.Environment.EnvironmentName;
 Console.WriteLine($"Environment: {env}");
@@ -170,6 +169,9 @@ builder.Services.AddScoped<IWorldService, WorldService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<ICampaignInvitationService, CampaignInvitationService>();
 builder.Services.AddScoped<ICharacterService, CharacterService>();
+builder.Services.AddScoped<ICharacterSheetService, CharacterSheetService>();
+builder.Services.AddScoped<ICharacterFolderService, CharacterFolderService>();
+builder.Services.AddScoped<CharacterBroadcaster>();
 builder.Services.AddScoped<ICharacterViewResolver, CharacterViewResolver>();
 builder.Services.AddScoped<ICharacterSharingService, CharacterSharingService>();
 builder.Services.AddScoped<ICharacterTypeService, CharacterTypeService>();
@@ -180,6 +182,8 @@ builder.Services.AddScoped<IWallService, WallService>();
 builder.Services.AddScoped<IRoofService, RoofService>();
 builder.Services.AddScoped<ILightService, LightService>();
 builder.Services.AddScoped<IMapExportService, MapExportService>();
+builder.Services.AddScoped<MapExporter>();
+builder.Services.AddScoped<MapImporter>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -188,6 +192,10 @@ builder.Services.AddScoped<IJournalService, JournalService>();
 builder.Services.AddScoped<Noctaris.Services.CharacterNote.ICharacterNoteService, Noctaris.Services.CharacterNote.CharacterNoteService>();
 builder.Services.AddScoped<IMapPinService, MapPinService>();
 builder.Services.AddScoped<ICombatService, CombatService>();
+builder.Services.AddScoped<ICombatHpService, CombatHpService>();
+builder.Services.AddScoped<CombatHpVisibility>();
+builder.Services.AddScoped<CombatInitiative>();
+builder.Services.AddScoped<CombatSheetReader>();
 builder.Services.AddScoped<ILoreService, LoreService>();
 builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IEncounterService, EncounterService>();
@@ -327,7 +335,6 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
-
 
 // --- Build ---
 var app = builder.Build();

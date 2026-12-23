@@ -1,12 +1,7 @@
 {
-  "backend/Noctaris/Data/NoctarisContext.cs": 530,
-  "backend/Noctaris/GameSystems/Srd5eGameSystem.cs": 682,
   "backend/Noctaris/Hubs/GameHub.cs": 435,
-  "backend/Noctaris/Services/Character/CharacterService.cs": 608,
-  "backend/Noctaris/Services/Combat/CombatService.cs": 546,
   "backend/Noctaris/Services/InventoryService/InventoryService.cs": 419,
   "backend/Noctaris/Services/Map/MapService.cs": 452,
-  "backend/Noctaris/Services/MapExport/MapExportService.cs": 526,
   "frontend/src/ambiances/soundEngine.ts": 456,
   "frontend/src/components/admin/AdminAccounts.vue": 430,
   "frontend/src/components/campaign/settings/GenericSystemEditor.vue": 427,

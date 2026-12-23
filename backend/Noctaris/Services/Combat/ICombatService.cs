@@ -13,11 +13,6 @@ namespace Noctaris.Services.Combat
         Task RemoveParticipantAsync(Guid campaignId, Guid sessionId, Guid participantId, Guid requestingUserId, string clientId);
         /// <summary>Sets the turn order (initiative untouched); the participant whose turn it is keeps it. GM only.</summary>
         Task<CombatSessionDto> ReorderParticipantsAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, ReorderCombatParticipantsDto dto, string clientId);
-        /// <summary>
-        /// Damage / heal on participants (HP clamped to 0..max, written to the sheet when the participant has one)
-        /// and a chat log line. GM: any participant; player: participants of their own characters.
-        /// </summary>
-        Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId);
         Task<CombatSessionDto> AdvanceTurnAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string clientId);
         Task<JoinCombatResultDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, JoinCombatDto dto, string clientId);
     }

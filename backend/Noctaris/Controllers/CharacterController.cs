@@ -14,11 +14,16 @@ public class CharacterController : ControllerBase
     private readonly ICharacterService _characterService;
     private readonly ICampaignAccessService _access;
     private readonly ICharacterSharingService _sharing;
-    public CharacterController(ICharacterService characterService, ICampaignAccessService access, ICharacterSharingService sharing)
+    private readonly ICharacterSheetService _sheets;
+    private readonly ICharacterFolderService _folders;
+    public CharacterController(ICharacterService characterService, ICampaignAccessService access, ICharacterSharingService sharing,
+        ICharacterSheetService sheets, ICharacterFolderService folders)
     {
         _characterService = characterService;
         _access = access;
         _sharing = sharing;
+        _sheets = sheets;
+        _folders = folders;
     }
 
     private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
@@ -47,7 +52,6 @@ public class CharacterController : ControllerBase
         var result = await _characterService.FetchAllByIdCampaign(idCampaign);
         return Ok(result);
     }
-
 
     [HttpGet("{id}")]
     [Authorize]
@@ -87,7 +91,7 @@ public class CharacterController : ControllerBase
         if (string.IsNullOrEmpty(userIdClaim)) return Unauthorized();
         var userId = Guid.Parse(userIdClaim);
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-        var dto = await _characterService.UpdateSheet(id, tokenId, campaignId, patch.GetRawText(), userId, originClientId);
+        var dto = await _sheets.UpdateSheet(id, tokenId, campaignId, patch.GetRawText(), userId, originClientId);
         return Ok(dto);
     }
 
@@ -129,7 +133,7 @@ public class CharacterController : ControllerBase
         var originClientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
         await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
         await _access.EnsureGameMasterAsync(campaignId, UserId);
-        var dto = await _characterService.SetSyncAsync(id, campaignId, body.IsSynced, originClientId);
+        var dto = await _sharing.SetSyncAsync(id, campaignId, body.IsSynced, originClientId);
         return Ok(dto);
     }
 
@@ -138,7 +142,7 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> GetFolders([FromRoute] Guid campaignId)
     {
         await _access.EnsureMemberAsync(campaignId, UserId);
-        var folders = await _characterService.FetchFoldersByCampaign(campaignId);
+        var folders = await _folders.FetchFoldersByCampaign(campaignId);
         return Ok(folders);
     }
 
@@ -147,7 +151,7 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> CreateFolder([FromBody] CharacterFolderDto folderDto)
     {
         await _access.EnsureGameMasterAsync(folderDto.CampaignId, UserId);
-        var dto = await _characterService.CreateFolder(folderDto);
+        var dto = await _folders.CreateFolder(folderDto);
         return Ok(new { dto, message = "Dossier créé." });
     }
 
@@ -156,7 +160,7 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> UpdateFolder([FromBody] CharacterFolderDto folderDto)
     {
         await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForCharacterFolderAsync(folderDto.Id), UserId);
-        var dto = await _characterService.UpdateFolder(folderDto);
+        var dto = await _folders.UpdateFolder(folderDto);
         return Ok(new { dto, message = "Dossier mis à jour." });
     }
 
@@ -165,7 +169,7 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> DeleteFolder([FromRoute] Guid id)
     {
         await _access.EnsureGameMasterAsync(await _access.GetCampaignIdForCharacterFolderAsync(id), UserId);
-        await _characterService.DeleteFolder(id);
+        await _folders.DeleteFolder(id);
         return Ok(new { message = "Dossier supprimé." });
     }
 
