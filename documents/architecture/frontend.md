@@ -56,6 +56,14 @@ interfaces/      → DTOs TypeScript miroir du backend
 
 - **Champs de couleur (17 déc. 2026)** — **toujours `components/form/ColorField.vue`** (jamais `<input type="color">` seul ni un code en lecture seule) : code hex tapé ou collé (`#ffaa00`, `ffaa00`, `#fa0` ; `utils/color.ts` `normalizeHex`), pastille, pipette `q-color` ; le modèle ne reçoit qu'un `#rrggbb` valide en minuscules ; `@change` = choix terminé (Entrée, sortie du champ, fermeture de la pipette) pour qui enregistre à chaque choix (couleur d'un joueur). Utilisé par la lumière posée, la lumière du personnage, `StageColorField` (ambiance, brouillard, lumière globale), la couleur des joueurs, le générateur de jeton et les conditions.
 
+## Nom de l'appli
+
+Affiché depuis deux endroits seulement (23 déc. 2026) : `productName` dans `frontend/package.json` (écran d'accueil, onglet, textes, appli installée) et `AppInfo.Name` dans `backend/Noctaris/Helpers/AppInfo.cs` (mails ; `{{app}}` dans les modèles). Les changer ensemble. Les tests navigateur lisent `productName`.
+
+Gardent l'ancien nom exprès : émetteur du JWT (sinon tout le monde est déconnecté), clés `localStorage` (réglages des joueurs), `id` du manifeste (appli déjà installée), base et réglages Docker, espaces de noms du code.
+
+À faire à la main lors d'un vrai changement : site `docs/` et ses captures, README, `NOTICE.md`, icônes, images Docker, dépôt.
+
 ## PWA et chargement
 
 - **Overlay chargement scène ✅** — `StageLoadingOverlay.vue` au changement de scène.

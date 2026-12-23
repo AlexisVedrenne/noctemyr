@@ -1,7 +1,7 @@
 {
   "name": "noctaris-front",
   "version": "0.0.1",
-  "description": "Noctoris Jdr",
+  "description": "Virtual tabletop for role-playing games",
   "productName": "Noctaris",
   "author": "Alexis Vedrenne",
   "license": "AGPL-3.0-or-later",

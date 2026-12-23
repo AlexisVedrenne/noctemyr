@@ -1,7 +1,7 @@
 // The doors of the app ("Le Seuil"): sign-in, sign-up, unknown address, joining a campaign.
 import { test, expect } from './fixtures/test';
 import { Api } from './fixtures/api';
-import { FRONT, LOCALE, PASSWORD, VIEWPORT } from './fixtures/env';
+import { APP_NAME, FRONT, LOCALE, PASSWORD, VIEWPORT } from './fixtures/env';
 
 test('sign-in door: refusal said in the panel, password kept out, then the home page without a second entry screen', async ({ browser, accounts, pageErrors }) => {
   const context = await browser.newContext({ viewport: VIEWPORT, locale: LOCALE, baseURL: FRONT });
@@ -9,7 +9,7 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   page.on('pageerror', (e) => pageErrors.push(`door: ${e.message}`));
   await page.goto('/#/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Noctaris' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: APP_NAME })).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/seuil/);
   const sound = page.getByRole('button', { name: 'Entrer avec le son' });
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
@@ -33,7 +33,7 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/app\/home$/);
   await expect(page.locator('.stage-title')).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Noctaris' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: APP_NAME })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem('noctaris_threshold_seen'))).toBe('1');
   await context.close();
 });

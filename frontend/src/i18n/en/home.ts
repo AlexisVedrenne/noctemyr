@@ -78,7 +78,7 @@ export const home = {
     text: 'Your GM sent you an invitation link? Paste it here.',
     label: 'Invitation link',
     button: 'Join',
-    invalid: 'This is not a Noctaris invitation link.',
+    invalid: "This is not a @:{'app.name'} invitation link.",
   },
   worlds: {
     title: 'Your worlds',

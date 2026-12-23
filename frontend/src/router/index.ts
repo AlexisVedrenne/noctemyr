@@ -1,3 +1,4 @@
+import { APP_NAME } from 'src/config/appName';
 import { defineRouter } from '#q-app/wrappers';
 import {
   createMemoryHistory,
@@ -62,7 +63,7 @@ export default defineRouter(function (/* { store, ssrContext } */) {
   Router.afterEach((to) => {
     const key = `layout.titles.${String(to.name ?? '')}`;
     const label = to.name ? t(key) : '';
-    document.title = label && label !== key ? `${label} · Noctaris` : 'Noctaris';
+    document.title = label && label !== key ? `${label} · ${APP_NAME}` : APP_NAME;
   });
 
   return Router;

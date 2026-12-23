@@ -44,7 +44,7 @@ export const notFound = {
 export const pwa = {
   update: {
     title: 'Mise à jour disponible',
-    message: 'Une nouvelle version de Noctaris est disponible.',
+    message: "Une nouvelle version de @:{'app.name'} est disponible.",
     hint: "« Mettre à jour » applique les changements et recharge l'application.",
     button: 'Mettre à jour',
   },

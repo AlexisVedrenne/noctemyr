@@ -78,7 +78,7 @@ export const home = {
     text: 'Votre MJ vous a envoyé un lien d\'invitation ? Collez-le ici.',
     label: 'Lien d\'invitation',
     button: 'Rejoindre',
-    invalid: 'Ce n\'est pas un lien d\'invitation Noctaris.',
+    invalid: "Ce n'est pas un lien d'invitation @:{'app.name'}.",
   },
   worlds: {
     title: 'Vos univers',

@@ -1,6 +1,7 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using Noctaris.Helpers;
 
 namespace Noctaris.Services.Email
 {
@@ -27,7 +28,7 @@ namespace Noctaris.Services.Email
             if (!File.Exists(path))
                 throw new FileNotFoundException($"Template introuvable: {path}");
 
-            var html = File.ReadAllText(path);
+            var html = File.ReadAllText(path).Replace("{{app}}", AppInfo.Name);
 
             foreach (var item in datas)
             {
@@ -44,7 +45,8 @@ namespace Noctaris.Services.Email
             var smtp = _config.GetSection("Smtp");
 
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(smtp["FromName"], smtp["FromAddress"]));
+            var fromName = string.IsNullOrWhiteSpace(smtp["FromName"]) ? AppInfo.Name : smtp["FromName"];
+            message.From.Add(new MailboxAddress(fromName, smtp["FromAddress"]));
             message.To.Add(new MailboxAddress(toName, toEmail));
             message.Subject = subject;
             message.Body = new TextPart("html") { Text = LoadTemplate(templateName, datas) };

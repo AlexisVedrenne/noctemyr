@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/test';
 import type { Campaign } from './fixtures/data';
-import { FRONT, LOCALE, VIEWPORT, authFile } from './fixtures/env';
+import { APP_NAME, FRONT, LOCALE, VIEWPORT, authFile } from './fixtures/env';
 
 let camp: Campaign;
 const HERO = 'Héroïne accueil';
@@ -25,7 +25,7 @@ test('entry screen: once per session, focus kept on the choices, Escape enters i
   page.on('pageerror', (e) => pageErrors.push(`gm: ${e.message}`));
   await page.goto('/#/app/home');
 
-  const threshold = page.getByRole('dialog', { name: 'Noctaris' });
+  const threshold = page.getByRole('dialog', { name: APP_NAME });
   await expect(threshold).toBeVisible();
   const withSound = threshold.getByRole('button', { name: 'Franchir le seuil' });
   const silent = threshold.getByRole('button', { name: 'Entrer en silence' });
@@ -43,14 +43,14 @@ test('entry screen: once per session, focus kept on the choices, Escape enters i
   // Same session: not shown again.
   await page.reload();
   await expect(stageTitle(page)).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Noctaris' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: APP_NAME })).toHaveCount(0);
 
   // "Revoir le seuil" from the sound panel of the rail.
   await page.locator('.rail .sound-btn').click();
   await page.getByRole('button', { name: 'Revoir le seuil' }).click();
-  await expect(page.getByRole('dialog', { name: 'Noctaris' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: APP_NAME })).toBeVisible();
   await page.getByRole('button', { name: 'Entrer en silence' }).click();
-  await expect(page.getByRole('dialog', { name: 'Noctaris' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: APP_NAME })).toHaveCount(0);
   await context.close();
 });
 
@@ -103,7 +103,7 @@ test('join a table: a wrong link is refused in the field, a real one opens the i
   const field = player.getByLabel("Lien d'invitation");
   await field.fill('pas un lien');
   await player.getByRole('button', { name: 'Rejoindre', exact: true }).click();
-  await expect(player.getByRole('alert')).toHaveText("Ce n'est pas un lien d'invitation Noctaris.");
+  await expect(player.getByRole('alert')).toHaveText(`Ce n'est pas un lien d'invitation ${APP_NAME}.`);
   await expect(player).toHaveURL(/#\/app\/home$/);
 
   await field.fill(`${FRONT}/#/campaign/join/${token}`);

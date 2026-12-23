@@ -5,6 +5,7 @@ Détail : `documents/architecture/frontend.md`, `fenetres-et-design.md`. Design 
 ## Règles
 
 - Composants Quasar d'abord. Tout texte passe par `t()` : `src/i18n/fr` est la source, `en` le miroir : un fichier par sujet, mêmes noms des deux côtés, la partie dans `game/`.
+- Nom de l'appli : jamais écrit en dur. `@:{'app.name'}` dans un texte, `APP_NAME` (`config/appName.ts`) ailleurs, « l'appli » dans les `rules.*.md`. Il vient de `productName` (`package.json`) ; côté serveur, `Helpers/AppInfo.cs`.
 - `frontend/.env` est à l'utilisateur : ne pas le modifier. Pour compiler vers une autre API : `.env.local.prod`, à supprimer ensuite.
 - Pas de changement optimiste sans retour arrière : en cas d'échec, afficher `apiErrorMessage` et revenir à l'état du serveur.
 - Fiche : lire et écrire par `game-systems/core/sheetAccess.ts`, jamais `token.character.sheetData`. Inventaire : `inventoryRef`.

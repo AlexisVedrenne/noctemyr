@@ -5,7 +5,7 @@
     <!-- Rail (desktop) : icônes, nom au survol, profil et déconnexion en bas -->
     <q-drawer v-if="!isMobile" :model-value="true" :width="80" :breakpoint="0" class="rail" behavior="desktop">
       <div class="rail-inner">
-        <router-link :to="{ name: 'home' }" class="rail-logo" :aria-label="`Noctaris — ${$t('layout.nav.home')}`">
+        <router-link :to="{ name: 'home' }" class="rail-logo" :aria-label="`${$t('app.name')} — ${$t('layout.nav.home')}`">
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="20" r="18" fill="#0250CC" stroke="#FDC800" stroke-width="2" />
             <path d="M24 9a11 11 0 1 0 7 19A9 9 0 0 1 24 9z" fill="#FDC800" />

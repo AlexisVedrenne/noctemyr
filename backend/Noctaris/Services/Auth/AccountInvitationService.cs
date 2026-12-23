@@ -79,7 +79,7 @@ namespace Noctaris.Services.Auth
             {
                 try
                 {
-                    await _emailService.SendAsync(email, email, "Invitation Noctaris", "Invitation", new Dictionary<string, string>
+                    await _emailService.SendAsync(email, email, $"Invitation {Noctaris.Helpers.AppInfo.Name}", "Invitation", new Dictionary<string, string>
                         {
                             { "{{inviteLink}}", inviteLink },
                             { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },

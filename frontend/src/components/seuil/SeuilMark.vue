@@ -7,22 +7,23 @@
       <path class="star" d="M42 42l2.5 5.5 6 .8-4.4 4.1 1.1 6-5.2-3-5.2 3 1.1-6-4.4-4.1 6-.8z" />
     </svg>
     <!-- A page with its own title shows the name as decoration only. -->
-    <component :is="decorative ? 'div' : 'h1'" :id="titleId" class="wordmark" :aria-label="decorative ? undefined : 'Noctaris'">
+    <component :is="decorative ? 'div' : 'h1'" :id="titleId" class="wordmark" :aria-label="decorative ? undefined : APP_NAME">
       <span v-for="(ch, i) in WORD" :key="i" :style="{ '--i': i }" aria-hidden="true">{{ ch }}</span>
     </component>
   </div>
 </template>
 
 <script setup lang="ts">
+import { APP_NAME } from 'src/config/appName';
 import { useReducedMotion } from 'src/composables/ui/useReducedMotion';
 
 /**
- * The mark of the doors: the moon emblem draws itself, then NOCTARIS letter by
+ * The mark of the doors: the moon emblem draws itself, then the name letter by
  * letter. `pace` scales the whole timeline (1 = entry screen, smaller = faster).
  */
 withDefaults(defineProps<{ pace?: number; titleId?: string; compact?: boolean; decorative?: boolean }>(), { pace: 1, compact: false, decorative: false });
 
-const WORD = [...'NOCTARIS'];
+const WORD = [...APP_NAME.toUpperCase()];
 const { reduced } = useReducedMotion();
 </script>
 

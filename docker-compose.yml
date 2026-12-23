@@ -43,7 +43,7 @@ services:
       Smtp__Username: ${SMTP_USERNAME:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-noctaris@localhost}
-      Smtp__FromName: ${SMTP_FROM_NAME:-Noctaris}
+      Smtp__FromName: ${SMTP_FROM_NAME:-}
     volumes:
       - api_uploads:/app/uploads
       - api_data:/app/data

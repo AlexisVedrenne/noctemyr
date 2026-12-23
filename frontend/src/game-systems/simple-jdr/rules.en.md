@@ -79,7 +79,7 @@ Clicking an attribute on the sheet rolls it in the chat.
 
 ### Initiative
 
-Everyone rolls **1d20 + Agility** (+2 with *Nimble*). Highest goes first. Noctaris rolls it when the combat starts.
+Everyone rolls **1d20 + Agility** (+2 with *Nimble*). Highest goes first. The app rolls it when the combat starts.
 
 ### The turn
 

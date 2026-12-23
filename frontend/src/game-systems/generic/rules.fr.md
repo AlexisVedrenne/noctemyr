@@ -1,6 +1,6 @@
 # Générique
 
-Un système **sur mesure** : il ne porte pas de règles à lui. Le MJ y décrit son jeu (caractéristiques, compétences, jauges, défense, dés) et toutes les fiches de la campagne suivent. Pour jouer à un jeu que Noctaris ne connaît pas, ou à vos propres règles.
+Un système **sur mesure** : il ne porte pas de règles à lui. Le MJ y décrit son jeu (caractéristiques, compétences, jauges, défense, dés) et toutes les fiches de la campagne suivent. Pour jouer à un jeu que l'appli ne connaît pas, ou à vos propres règles.
 
 ## L'essentiel
 

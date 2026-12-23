@@ -79,7 +79,7 @@ Un clic sur une caractéristique de la fiche lance le jet dans le chat.
 
 ### Initiative
 
-Chacun lance **1d20 + Agilité** (+2 avec *Agile*). On agit du plus haut au plus bas. Noctaris fait le jet quand le combat commence.
+Chacun lance **1d20 + Agilité** (+2 avec *Agile*). On agit du plus haut au plus bas. L'appli fait le jet quand le combat commence.
 
 ### Le tour
 

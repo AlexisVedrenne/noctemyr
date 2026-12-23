@@ -1,6 +1,6 @@
 # Generic
 
-A **custom** system: it has no rules of its own. The GM describes their game (stats, skills, gauges, defense, dice) and every sheet of the campaign follows. To play a game Noctaris does not know, or your own rules.
+A **custom** system: it has no rules of its own. The GM describes their game (stats, skills, gauges, defense, dice) and every sheet of the campaign follows. To play a game the app does not know, or your own rules.
 
 ## The essentials
 

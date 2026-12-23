@@ -1,3 +1,5 @@
+using Noctaris.Helpers;
+
 namespace Noctaris.Services.Auth
 {
     /// <summary>Texts of the open registration mails, in the visitor's language.</summary>
@@ -5,8 +7,8 @@ namespace Noctaris.Services.Auth
     {
         public const string Template = "Notice";
 
-        public static string NewSubject(bool english) => english ? "Create your Noctaris account" : "Créez votre compte Noctaris";
-        public static string KnownSubject(bool english) => english ? "You already have a Noctaris account" : "Vous avez déjà un compte Noctaris";
+        public static string NewSubject(bool english) => english ? $"Create your {AppInfo.Name} account" : $"Créez votre compte {AppInfo.Name}";
+        public static string KnownSubject(bool english) => english ? $"You already have a {AppInfo.Name} account" : $"Vous avez déjà un compte {AppInfo.Name}";
 
         public static Dictionary<string, string> New(bool english, string link, int hours) => english
             ? Build("en", NewSubject(true), "Your address is confirmed by this link: open it to choose your username and password.", $"This link expires in {hours} hours.", "Create my account", link, true)

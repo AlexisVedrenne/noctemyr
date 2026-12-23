@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+/** Name of the app, read where the front reads it. */
+export const APP_NAME = (JSON.parse(readFileSync(new URL('../../../frontend/package.json', import.meta.url), 'utf8')) as { productName: string }).productName;
 
 // Where the app under test runs. Defaults = the throwaway test environment
 // (backend 5099 on an empty database, front 9100), never the dev instance.

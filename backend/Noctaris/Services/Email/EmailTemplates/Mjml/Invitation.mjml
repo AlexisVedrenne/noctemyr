@@ -1,6 +1,6 @@
 <mjml>
   <mj-head>
-    <mj-preview>Invitation à rejoindre Noctaris</mj-preview>
+    <mj-preview>Invitation à rejoindre {{app}}</mj-preview>
 
     <mj-attributes>
       <mj-all font-family="Arial, sans-serif" />
@@ -19,11 +19,11 @@
         <mj-column>
 
           <mj-text font-size="22px" font-weight="bold" align="center">
-            Invitation à rejoindre Noctaris
+            Invitation à rejoindre {{app}}
           </mj-text>
 
           <mj-text align="center">
-            Vous avez été invité à créer un compte sur <strong>Noctaris</strong>.
+            Vous avez été invité à créer un compte sur <strong>{{app}}</strong>.
           </mj-text>
 
           <mj-text align="center">
