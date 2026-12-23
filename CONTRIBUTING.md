@@ -60,7 +60,7 @@ Quasar only reads `API_BASE_URL` when it is declared in `frontend/.env`.
 
 ## Tests
 
-The integration suites need a backend on an **empty** database (they create their own accounts), started with `Bootstrap__Token=bootstrap` (the first-run token they send). Never point them at real data. The header of `tests/integration/access-control.mjs` gives the exact setup; CI (`.github/workflows/ci.yml`) runs them in this order:
+The integration suites need a backend on an **empty** database (they create their own accounts), started with `Bootstrap__Token=bootstrap` (the first-run token they send). Never point them at real data. The header of `tests/integration/access-control.mjs` gives the exact setup; run them in this order:
 
 ```bash
 node tests/integration/access-control.mjs
@@ -117,7 +117,7 @@ A new file goes in the folder of its domain; a new domain gets its own folder ra
 - One topic per pull request, with a clear description of what changes and why.
 - Add or update tests when you change behaviour.
 - Screenshots or a short video for any visible change.
-- CI must pass.
+- CI must pass: file sizes, types, lint and the API build. It does not run the integration and browser suites on a pull request (a maintainer starts them by hand): run them locally first.
 
 ---
 

@@ -1,128 +1,67 @@
+# GitHub bills every minute of every job on a private repository, so nothing runs on a push:
+#   - pull request: one short job (sizes, types, lint, API build), about 4 minutes;
+#   - "Run workflow" button (Actions tab): the same, then the long tests (integration + browser).
+# Day to day, the tests run locally: tests/CLAUDE.md.
+# If a branch rule ever requires this check, remove paths-ignore: a docs-only pull request would wait forever.
 name: CI
 
 on:
-  push:
-    branches: [dev, main]
   pull_request:
+    paths-ignore: ['**/*.md', 'documents/**']
+  workflow_dispatch:
 
+permissions:
+  contents: read
+
+# A new commit on the pull request stops the run of the previous one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend build
+  check:
+    name: Sizes, types, lint, API build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24' # npm 11, same as the one that writes package-lock.json
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tests/e2e/package-lock.json
+      - name: File sizes (400 lines at most)
+        run: node scripts/check-file-size.mjs
+      - name: Install front
+        working-directory: frontend
+        run: npm ci
+      - name: Typecheck front
+        working-directory: frontend
+        run: npx vue-tsc --noEmit -p tsconfig.json
+      - name: Lint front
+        working-directory: frontend
+        run: npm run lint
+      - name: Typecheck browser tests
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npm run typecheck
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Build (Release, like the Docker image)
+      - name: Build API (Release, like the Docker image)
         working-directory: backend/Noctaris
         run: dotnet build -c Release -nologo
 
-  frontend:
-    name: Frontend typecheck + lint
+  # One job for both suites: they share the API, the front packages and the database.
+  tests:
+    name: Integration and browser tests
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24' # npm 11, same as the one that writes package-lock.json
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: File sizes (400 lines at most)
-        run: node scripts/check-file-size.mjs
-      - name: Install
-        working-directory: frontend
-        run: npm ci
-      - name: Typecheck
-        working-directory: frontend
-        run: npx vue-tsc --noEmit -p tsconfig.json
-      - name: Lint
-        working-directory: frontend
-        run: npm run lint
-
-  integration:
-    name: Integration tests (API + SignalR)
-    runs-on: ubuntu-latest
-    needs: backend
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: noctaris_test
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6380:6379
-    env:
-      # Throwaway values: CI only, empty database.
-      JwtKey: ci-only-jwt-key-0123456789-0123456789-0123456789-0123456789-abcdef
-      # First-run token the test suites send to create the SuperAdmin.
-      Bootstrap__Token: bootstrap
-      ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
-      # Snapshot cache on, so the cached path is what the tests exercise.
-      ConnectionStrings__Redis: localhost:6380
-      # Unreachable SMTP: no real mail leaves CI, and the invitation test
-      # needs the send to fail (emailSent false).
-      Smtp__Host: 127.0.0.1
-      Smtp__Port: "1"
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: http://localhost:5099
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24' # npm 11, same as the one that writes package-lock.json
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install SignalR client (used by the tests)
-        working-directory: frontend
-        run: npm ci --ignore-scripts
-      - name: Build backend
-        working-directory: backend/Noctaris
-        run: dotnet build -c Release -nologo -o ${{ runner.temp }}/api
-      - name: Start backend (applies migrations on startup)
-        working-directory: backend/Noctaris
-        run: |
-          nohup dotnet ${{ runner.temp }}/api/Noctaris.dll > ${{ runner.temp }}/api.log 2>&1 &
-          for i in $(seq 1 60); do
-            if grep -q "Application started" ${{ runner.temp }}/api.log; then echo "backend up"; exit 0; fi
-            sleep 2
-          done
-          echo "backend did not start"; cat ${{ runner.temp }}/api.log; exit 1
-      - name: Access control
-        run: node tests/integration/access-control.mjs
-      - name: Per-token sheets
-        run: node tests/integration/token-sheet.mjs
-      - name: Stage snapshot cache
-        run: node tests/integration/snapshot-cache.mjs
-      - name: Admin, auth, chat, encounters, invitations
-        run: node tests/integration/services.mjs
-      - name: Characters shared across campaigns
-        run: node tests/integration/shared-characters.mjs
-      - name: Backend log on failure
-        if: failure()
-        run: tail -n 200 ${{ runner.temp }}/api.log
-
-  e2e:
-    name: Browser tests (Playwright)
-    runs-on: ubuntu-latest
-    needs: backend
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16-alpine
@@ -179,9 +118,6 @@ jobs:
       - name: Install tests
         working-directory: tests/e2e
         run: npm ci
-      - name: Typecheck tests
-        working-directory: tests/e2e
-        run: npm run typecheck
       - name: Cache Playwright browser
         uses: actions/cache@v6
         with:
@@ -194,15 +130,28 @@ jobs:
         working-directory: backend/Noctaris
         run: dotnet build -c Release -nologo -o ${{ runner.temp }}/api
       - name: Start backend (applies migrations on startup)
+        id: api
         working-directory: backend/Noctaris
         run: |
           nohup dotnet ${{ runner.temp }}/api/Noctaris.dll > ${{ runner.temp }}/api.log 2>&1 &
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             if grep -q "Application started" ${{ runner.temp }}/api.log; then echo "backend up"; exit 0; fi
             sleep 2
           done
           echo "backend did not start"; cat ${{ runner.temp }}/api.log; exit 1
+      - name: Access control
+        run: node tests/integration/access-control.mjs
+      - name: Per-token sheets
+        run: node tests/integration/token-sheet.mjs
+      - name: Stage snapshot cache
+        run: node tests/integration/snapshot-cache.mjs
+      - name: Admin, auth, chat, encounters, invitations
+        run: node tests/integration/services.mjs
+      - name: Characters shared across campaigns
+        run: node tests/integration/shared-characters.mjs
       - name: Browser tests
+        # Runs even when an integration suite failed: one run says everything.
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         working-directory: tests/e2e
         env:
           E2E_SPA_DIR: ${{ github.workspace }}/frontend/dist/spa

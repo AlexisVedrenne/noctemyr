@@ -130,7 +130,7 @@ documents/          Design notes, roadmap, guides (mostly in French)
 
 ## Use of AI
 
-Noctaris is developed with the help of an AI coding assistant (Claude); commits written with it say so. Every change is reviewed and covered by the integration and end-to-end test suites run in CI.
+Noctaris is developed with the help of an AI coding assistant (Claude); commits written with it say so. Every change is reviewed and covered by the integration and end-to-end test suites.
 The product ships **no AI-generated images, art or game text**. See [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai) for the rules on AI-assisted contributions.
 
 ---

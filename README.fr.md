@@ -130,7 +130,7 @@ documents/          Notes de conception, feuille de route, guides
 
 ## Usage de l'IA
 
-Noctaris est développé avec l'aide d'un assistant de code IA (Claude) ; les commits écrits avec lui l'indiquent. Chaque modification est relue et couverte par les suites de tests d'intégration et de bout en bout lancées en CI.
+Noctaris est développé avec l'aide d'un assistant de code IA (Claude) ; les commits écrits avec lui l'indiquent. Chaque modification est relue et couverte par les suites de tests d'intégration et de bout en bout.
 Le produit ne contient **aucune image, illustration ni texte de jeu générés par IA**. Règles pour les contributions faites avec l'IA : [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai).
 
 ---
