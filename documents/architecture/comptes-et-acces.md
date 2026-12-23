@@ -35,7 +35,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - `POST /api/auth/reset-password` — consomme le token, met à jour le mdp
 - Token stocké en DB (`PasswordResetToken`), TTL 1h, usage unique
 - `ForgotPasswordDialog.vue` + `ResetPasswordPage.vue` + route `/reset-password`
-- Config SMTP dans `appsettings.json` (host/port/user/password/fromName)
+- Config SMTP dans `appsettings.json` (host/port/user/password/fromName). `UseSsl` à `false` = connexion en clair puis chiffrée si le serveur le propose (port 587) ; sans `Username`, pas d'authentification
 
 ## Invitations
 
@@ -44,6 +44,13 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - `POST /api/auth/register/invitation` — inscription via token
 - Email envoyé automatiquement si une adresse est fournie
 - `RegisterPage.vue` + route `/register?token=...`
+
+**Inscription libre (lot 10, déc. 2026)** : réglage de l'instance (`InstanceSettings`, une seule ligne ; `GET` / `PUT api/admin/settings`, SuperAdmin), **coupé par défaut**, impossible à activer sans serveur mail (400).
+- `POST /api/auth/signup { email, campaignToken? }` : l'instance crée une `Invitation` **sans auteur** (`CreatedById` null, rôle `Player`, 24 h) et envoie son lien. Le compte n'existe donc qu'une fois l'adresse vérifiée ; la suite est l'inscription par invitation. `campaignToken` revient dans le lien (`&campaign=`) pour rejoindre la campagne ensuite.
+- **La réponse ne dit jamais si l'adresse a déjà un compte** : un mail part dans les deux cas (« vous avez déjà un compte »), et une panne d'envoi rend 502 dans les deux cas.
+- Limites : 5 demandes par heure et par adresse IP (`auth-signup`, `RateLimits:SignupPerHour`), un mail par adresse toutes les 5 minutes.
+- Couper le réglage annule aussi les liens déjà envoyés. Ces liens ne sont pas listés dans l'Admin ; les expirés sont effacés à la demande suivante.
+- `GET /api/auth/signup/status` → `{ open }`, public. Service : `AccountInvitationService` (invitations et demandes), textes des mails FR / EN dans `SignupMails`, gabarit commun `Notice.html`.
 
 ## Rôles
 

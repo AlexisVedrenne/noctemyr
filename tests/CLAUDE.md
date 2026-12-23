@@ -6,7 +6,7 @@ Ce que couvre chaque suite : `documents/architecture/tests.md`. Écrire un test 
 
 - API de test sur **5099**, front de test sur **9100**. Jamais l'instance de développement (5270 / 9000).
 - Si l'API de développement tourne, compiler ailleurs : `dotnet build -o <dossier temporaire>`.
-- `Bootstrap__Token=bootstrap`, `Smtp__Host=127.0.0.1`, `Smtp__Port=1` : aucun mail ne doit partir.
+- `Bootstrap__Token=bootstrap`, `Smtp__Host=127.0.0.1`, `Smtp__Port=2525`, `Smtp__UseSsl=false`, `Smtp__Username=` (vide), `RateLimits__SignupPerHour=12` : aucun mail ne sort de la machine. Seule `signup.mjs` écoute sur 2525 et lit les mails.
 - Attendre 70 s entre deux séries qui se connectent (5 connexions par minute).
 - N'arrêter que les processus lancés pour les tests.
 
@@ -21,6 +21,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `snapshot-cache.mjs` (avec Redis) | 10 PASS |
 | `services.mjs` | 464 |
 | `shared-characters.mjs` | 57 |
+| `signup.mjs` (faux serveur mail) | 25 |
 
 ## Navigateur
 
