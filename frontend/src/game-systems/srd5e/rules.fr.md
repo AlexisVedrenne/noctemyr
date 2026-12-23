@@ -26,7 +26,7 @@ Le haut de la fiche montre le blason de la classe, le niveau, l'espèce, l'histo
 | Espèce | taille, Vitesse, Vision dans le noir ; Nain : Ténacité naine (+1 PV maximum par niveau) |
 | Historique | maîtrise de ses deux compétences ; le don, les outils et les caractéristiques proposées sont rappelés sous l'identité |
 
-Les PX sont notés à part ; la fiche indique le seuil du niveau suivant, mais c'est vous qui montez de niveau.
+Les PX sont notés à part ; la fiche indique le seuil du niveau suivant, mais c'est vous qui montez de niveau. En partie, le MJ a **Donner les PX** dans le panneau Combat, proposé aussi quand il termine un combat où une créature du SRD est vaincue : les PX des créatures cochées (vaincues d'office) sont partagés à parts égales entre les personnages cochés, ajoutés à leurs fiches et annoncés dans le chat.
 
 ### Les douze classes
 

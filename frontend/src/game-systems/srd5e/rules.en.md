@@ -26,7 +26,7 @@ The top of the sheet shows the class crest, level, species, background and XP. *
 | Species | size, Speed, Darkvision; Dwarf: Dwarven Toughness (+1 Hit Point maximum per level) |
 | Background | proficiency in its two skills; its feat, tools and ability scores are recalled under the identity |
 
-XP are written apart; the sheet shows the next level's threshold, but you level up yourself.
+XP are written apart; the sheet shows the next level's threshold, but you level up yourself. In a game, the GM has **Award XP** in the Combat panel, offered too when they end a combat where an SRD creature is defeated: the XP of the ticked creatures (the defeated ones by default) is split evenly between the ticked characters, added to their sheets and said in the chat.
 
 ### The twelve classes
 

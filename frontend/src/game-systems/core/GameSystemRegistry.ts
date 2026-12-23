@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import type { IGameSystemAdapter } from './IGameSystemAdapter'
 import type { SheetTheme } from './sheetTheme'
 import type { SupportedLocale } from 'src/i18n'
+import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto'
 
 /** Text given in every language of the app. */
 export type Localized<T = string> = Record<SupportedLocale, T>
@@ -38,6 +39,16 @@ export interface GameSystemFrontend {
    * gets `campaignId` and `folderId` (null = no folder) and creates the characters itself.
    */
   actorCatalog?: { label: Localized; icon: string; dialog: Component }
+  /**
+   * Rewards of a combat (5E: Award XP), a button of the GM in the combat panel. The dialog gets `campaignId` and
+   * `participants` (read when it opens). `offerAtEnd`: open it by itself when the GM ends a combat worth it.
+   */
+  combatReward?: {
+    label: Localized
+    icon: string
+    dialog: Component
+    offerAtEnd?: (participants: readonly CombatParticipantDto[]) => boolean
+  }
 }
 
 type MessagesSink = (key: string, messages: Localized<Record<string, unknown>>) => void

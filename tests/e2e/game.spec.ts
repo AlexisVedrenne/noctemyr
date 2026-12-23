@@ -1002,6 +1002,39 @@ test('5E creatures: the GM adds an SRD creature from the Actors panel, each toke
   await gm.screenshot({ path: test.info().outputPath('creature.png') });
 });
 
+test('5E XP: ending a combat with a defeated SRD creature offers its XP, split between the characters and said in the chat', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'srd5e' });
+  const cast = await data.cast(c);
+  const bren = await data.character(c, 'Bren');
+  const brenToken = await data.token(bren.id, c.stageId, 150, 100);
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { classKey: 'wizard', level: 1, xp: 0 });
+  await gmApi.must('PUT', `/character/${bren.id}/sheet`, { classKey: 'fighter', level: 1, xp: 10 });
+  // Two goblin warriors (50 XP each), one sheet per token; the first is down.
+  for (const tok of [cast.goblin1, cast.goblin2]) await gmApi.must('PUT', `/character/${cast.goblin.id}/sheet?tokenId=${tok}`, { monster: 'goblinWarrior' });
+  await gmApi.must('PUT', `/character/${cast.goblin.id}/sheet?tokenId=${cast.goblin1}`, { pvCurrent: 0 });
+  const fight = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  for (const tok of [cast.ariaToken, brenToken, cast.goblin1, cast.goblin2]) await gmApi.call('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: tok, initiative: 10 });
+
+  await openGame(gm, c.id, { tokens: 4 });
+  await openPanel(gm, 'Combat');
+  await expect(gm.locator('.cp-tools')).toContainText('Donner les PX');
+  await gm.locator('.cp-tool--end').click();
+  await gm.locator('.seuil-dialog-danger, .seuil-dialog-ok').filter({ hasText: 'Terminer' }).click();
+
+  // Offered by itself: only the defeated goblin ticked, 50 XP for Aria and Bren.
+  const dlg = gm.locator('.xpa');
+  await expect(dlg).toBeVisible({ timeout: 15_000 });
+  await expect(dlg.locator('.xpa-tag')).toHaveCount(1);
+  await expect(dlg.locator('.xpa-total')).toContainText('Total : 50 PX');
+  await dlg.getByRole('button', { name: 'Donner 25 PX chacun' }).click();
+  await expect(dlg).toBeHidden({ timeout: 15_000 });
+  await openPanel(gm, 'Chat');
+  await expect(gm.locator('.sg-chat')).toContainText('50 PX gagnés, 25 chacun', { timeout: 15_000 });
+  const xpOf = async (id: string) => (JSON.parse((await data.getCharacter(id)).sheetData ?? '{}') as { xp: number }).xp;
+  expect(await xpOf(cast.aria.id)).toBe(25);
+  expect(await xpOf(bren.id)).toBe(35);
+});
+
 test('5E guided creation: a never saved sheet opens the steps, the character is built by the rules, then levels up', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign({ gameSystemKey: 'srd5e' });
   await data.permissions(c.id, true);

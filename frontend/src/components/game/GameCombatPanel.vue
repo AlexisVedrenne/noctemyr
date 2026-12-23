@@ -36,6 +36,9 @@
         <button type="button" class="cp-tool" :disabled="!stageId" @click="batchDialogOpen = true">
           <q-icon name="mdi-account-multiple-plus-outline" size="16px" />{{ t('game.combatPanel.tooltipAddParticipants') }}
         </button>
+        <button v-if="reward" type="button" class="cp-tool" @click="openReward(combatStore.orderedParticipants)">
+          <q-icon :name="reward.icon" size="16px" />{{ reward.label[localeKey] }}
+        </button>
         <button
           type="button" class="cp-tool cp-tool--danger cp-tool--end" :disabled="combatStore.loading"
           :aria-label="t('game.combatPanel.tooltipEndCombat')" @click="onEndCombat"
@@ -112,6 +115,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
@@ -130,7 +135,8 @@ const props = defineProps<{ isMJ: boolean; stageId: string | null }>();
 /** `focus`: centre the map on a fighter's token (same as the initiative strip). */
 const emit = defineEmits<{ focus: [tokenId: string] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const $q = useQuasar();
 
 const combatStore = CombatStore();
 const campaignStore = CampaignStore();
@@ -252,6 +258,18 @@ function onDragEnd() {
   dropTarget.value = null;
 }
 
+// Rewards of the campaign's game system (5E: Award XP), GM only.
+const reward = computed(() => {
+  const key = campaignStore.currentCampaign?.gameSystemKey;
+  return (props.isMJ && key && gameSystemRegistry.get(key)?.combatReward) || null;
+});
+const localeKey = computed(() => (locale.value === 'en' ? 'en' : 'fr'));
+function openReward(participants: readonly CombatParticipantDto[]) {
+  const campaignId = campaignStore.currentCampaignId;
+  if (!campaignId || !reward.value) return;
+  $q.dialog({ component: reward.value.dialog, componentProps: { campaignId, participants: [...participants] } });
+}
+
 // Combat actions (MJ)
 // The fight takes place on the GM's level: in automatic initiative, the players' tokens there join at once.
 async function onStartCombat() {
@@ -269,7 +287,10 @@ async function onEndCombat() {
     danger: true,
   });
   if (!ok || !campaignStore.currentCampaignId || !combatStore.session) return;
+  // Read before the end: the participants go with the session.
+  const fighters = [...combatStore.orderedParticipants];
   await combatStore.endSession(campaignStore.currentCampaignId, combatStore.session.id);
+  if (!combatStore.hasActiveSession && reward.value?.offerAtEnd?.(fighters)) openReward(fighters);
 }
 
 // GM: next turn; player: ends their own turn.

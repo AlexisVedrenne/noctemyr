@@ -3,6 +3,7 @@ import { gameSystemRegistry } from '../core/GameSystemRegistry'
 import { srd5eAdapter } from './adapter'
 import logo from './logo.svg'
 import messages from './i18n'
+import { hasXpToAward } from './xp'
 
 // Fifth edition rules of the System Reference Document 5.2.1 (CC-BY-4.0); the attribution is in rules.*.md and NOTICE.md.
 gameSystemRegistry.register({
@@ -22,6 +23,12 @@ gameSystemRegistry.register({
     label: { fr: 'Créature du SRD', en: 'SRD creature' },
     icon: 'mdi-paw',
     dialog: defineAsyncComponent(() => import('./Srd5eCreaturePicker.vue')),
+  },
+  combatReward: {
+    label: { fr: 'Donner les PX', en: 'Award XP' },
+    icon: 'mdi-star-four-points',
+    dialog: defineAsyncComponent(() => import('./Srd5eXpAward.vue')),
+    offerAtEnd: hasXpToAward,
   },
   loadRules: (locale) => (locale === 'en' ? import('./rules.en.md?raw') : import('./rules.fr.md?raw')).then((m) => m.default),
 })
