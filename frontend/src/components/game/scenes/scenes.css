@@ -1,0 +1,16 @@
+/* Looks shared by the parts of the Maps panel, imported as a scoped style by each of them. */
+.mp-act {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.mp-act:hover { color: var(--ink); background: var(--night-2); }
+.mp-act--danger:hover { color: var(--danger); }
+.mp-act:focus-visible { outline: none; box-shadow: var(--sg-focus); }
