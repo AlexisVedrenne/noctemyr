@@ -25,6 +25,19 @@ Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCa
 
 `originClientId` = header `X-Client-Id` pour éviter l'écho. Header absent → `string.Empty` dans les contrôleurs : **toujours diffuser** (la diffusion invalide aussi le cache snapshot).
 
+## Ajouter un événement
+
+Un fichier par domaine, avec les mêmes noms des deux côtés (jetons, personnages, épingles, objets de carte, cartes, chat, campagne, journal, combat, musique) :
+
+1. `Hubs/GameHub.cs` : la méthode dans `IGameClient`.
+2. `Services/Realtime/Contracts/IRealtimeNotifier.<Domaine>.cs` et `Notifier/RealtimeNotifier.<Domaine>.cs` : la méthode `Broadcast…`. Le fichier sans suffixe garde ce qui est commun (cache des instantanés, groupes).
+3. `frontend/src/realtime/events/<domaine>.ts` : le type `on<Événement>` et sa ligne dans la liste du bas. Si la ligne manque, la vérification des types échoue. `true` = arguments passés tels quels ; une fonction complète ceux qui manquent.
+4. Le composable qui l'écoute, dans `composables/realtime/`.
+
+Ce qui n'est jamais enregistré (pings, curseurs, règle, dessins, présence, voix) est dans `events/live.ts` ; le hub l'envoie lui-même, sans `RealtimeNotifier`.
+
+`frontend/src/realtime/RealtimeClient.ts` tient la connexion (reprise, groupes, envois) et `HandlerRegistry.ts` les abonnés. Les composants importent toujours `realtime` depuis `src/boot/realtime`.
+
 ## Connexion et reprise
 
 - **Temps réel** : `realtime.status` (connected / reconnecting / disconnected), reconnexion sans fin, `realtime.resyncs` → `game.resync()` recharge tout après une coupure. `GameConnectionBanner`, `GameLoadState` (erreur / refus / carte vide).

@@ -30,7 +30,7 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 
 ## Temps réel
 
-- Diffuser par `IRealtimeNotifier`. Toujours diffuser, même sans en-tête `X-Client-Id`.
+- Diffuser par `IRealtimeNotifier` (un fichier par domaine ; ajouter un événement : `documents/architecture/temps-reel.md`). Toujours diffuser, même sans en-tête `X-Client-Id`.
 - Ce qui change le contenu d'un niveau (jetons, personnages, états, murs, lumières) invalide son instantané.
 - SignalR n'envoie pas les `null`.
 - Identité de l'expéditeur : celle du JWT, jamais celle donnée par le client. Limiter la fréquence des messages éphémères.
