@@ -58,7 +58,7 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 
 - **Bugs murs ✅ CORRIGÉS (juin 2026)** — vision polygone + collision sub-grid (voir section murs ci-dessous).
 - **Collision murs flush ✅ (juin 2026)** — `clampMovementToWall` : marge 1px supprimée. Token s'arrête bord visuel flush contre le mur (`minT` direct, plus de `safeT`). Pour murs sur ligne de grille, token atterrit sur position grille correcte.
-- **Vision porte temps réel ✅ (juin 2026)** — Ouverture/fermeture porte déclenche maintenant `updateCurrentVision` immédiatement. Fix : le watcher `walls` dans `PixiStage.vue` appelle `fogLayer.updateCurrentVision(visionShapes, lightShapes)` après `buildBaseFog`. Le `computed` `visionShapes` dépend de `walls` → recalcul polygones automatique.
+- **Vision porte temps réel ✅ (juin 2026)** — Ouverture/fermeture porte déclenche maintenant `updateCurrentVision` immédiatement. Fix : le watcher `walls` dans `composables/map/stage/useStageWalls.ts` appelle `fogLayer.updateCurrentVision(visionShapes, lightShapes)` après `buildBaseFog`. Le `computed` `visionShapes` dépend de `walls` → recalcul polygones automatique.
 
 ## Performance du brouillard
 

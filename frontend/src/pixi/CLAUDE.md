@@ -3,6 +3,8 @@
 Détail : `documents/architecture/carte-et-vision.md`, `meteo-et-lumieres.md`.
 
 - **Ordre des couches** : Background → Wall → Token → Pin → DayNight → anneaux de parole → Light → Cloud → Fog. `DayNightLayer` est créée avant `LightLayer`.
+- **`PixiStage.vue` crée les couches ; ce qui les met à jour est dans `composables/map/stage/`** : fond, jetons, brouillard, murs, ciel. L'ordre des appels dans `PixiStage.vue` compte (ordre des watchers).
+- `weather/` : ce dont chaque météo est faite (`weatherRecipes.ts`), textures, éclairs, ronds de pluie. `token/` : image, états et anneaux de parole d'un jeton.
 - **Vision et brouillard sont indépendants** : la vision marche brouillard coupé. Lumières et brouillard aussi.
 - Vision (`visionRaycasting.ts`) : mur plein et porte fermée bloquent ; fenêtre, mur invisible et porte ouverte laissent passer.
 - Collision (`wallCollision.ts`) : mur plein, mur invisible, porte et fenêtre fermées bloquent. Marge `COLLISION_INSET_RATIO` = 0,45, choisie par l'utilisateur.

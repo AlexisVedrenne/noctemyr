@@ -12,7 +12,6 @@
   "frontend/src/components/game/combat/GameCombatPanel.vue": 439,
   "frontend/src/components/game/hud/GameToolbar.vue": 462,
   "frontend/src/components/game/journal/GameJournalPanel.vue": 524,
-  "frontend/src/components/game/map/PixiStage.vue": 828,
   "frontend/src/components/game/pins/GamePinsPanel.vue": 505,
   "frontend/src/components/game/pins/MapPinEditor.vue": 415,
   "frontend/src/components/game/playlist/GamePlaylistPanel.vue": 406,
@@ -38,7 +37,5 @@
   "frontend/src/pages/campaign/GamePage.vue": 1459,
   "frontend/src/pixi/DayNightLayer.ts": 453,
   "frontend/src/pixi/LightLayer.ts": 402,
-  "frontend/src/pixi/TokenSprite.ts": 596,
-  "frontend/src/pixi/VFXLayer.ts": 412,
-  "frontend/src/pixi/WeatherLayer.ts": 892
+  "frontend/src/pixi/VFXLayer.ts": 412
 }
