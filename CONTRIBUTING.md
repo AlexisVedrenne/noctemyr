@@ -94,6 +94,19 @@ cd backend/Noctaris && dotnet build
 
 The architecture and the project's rules are described in depth in `CLAUDE.md` (in French).
 
+### Where things go
+
+| Folder | Content |
+|---|---|
+| `frontend/src/components/game/` | The game screen. `hud/` bars, rail and party panel; `map/` the Pixi stage and what sits on the map (overlays, pings, cursors, radial menu); one folder per side panel (`actors/`, `chat/`, `combat/`, `journal/`, `pins/`, `lights/`, `weather/`, `scenes/`, `rules/`, `playlist/`, `encounter/`), `sheet/` character sheet, inventory, notes, `dice/`. No file at the root. |
+| `frontend/src/composables/` | `map/` map, tools, vision, fog, walls, roofs, rulers; `realtime/` SignalR handlers; `audio/` sounds and voice; `game/` game screen logic (keyboard, view, status, combat rules); `ui/` shared helpers (dialogs, motion, editor); `campaigns/`, `worlds/` pages outside the game. |
+| `frontend/src/game-systems/<key>/` | Everything of one game system (sheet, rules, texts, docs). |
+| `frontend/src/stores/`, `utils/`, `pixi/` | One Pinia store per domain; small pure helpers; Pixi layers. Flat on purpose. |
+| `backend/Noctaris/Entities/` | EF Core entities by domain (`Users`, `Worlds`, `Campaigns`, `Characters`, `Maps`, `Combat`, `Chat`, `Media`, `Audio`). Their namespace stays `Noctaris.Entities` whatever the folder: the EF model snapshot names types by namespace. |
+| `backend/Noctaris/Services/`, `Repositories/`, `DTOs/` | One folder per domain; controllers flat, one per resource. |
+
+A new file goes in the folder of its domain; a new domain gets its own folder rather than growing a flat one.
+
 ---
 
 ## Pull requests

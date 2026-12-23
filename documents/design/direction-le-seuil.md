@@ -112,7 +112,7 @@ La première version ramait ; ces règles sont **obligatoires** :
 9. Vérifier : 60 images/s en bougeant la souris sur la scène (script de mesure : `requestAnimationFrame` + métriques CDP, voir l'historique de la maquette). **Mesurer sur la vraie carte graphique** : Chromium sans écran compose sinon en logiciel (SwiftShader) et sous-estime tout ce qui est fondu ou agrandissement plein écran ; lancer Chromium avec `--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist --enable-gpu-rasterization` (sous Windows) et vérifier le rendu (`WEBGL_debug_renderer_info`).
 
 ### Accessibilité du mouvement
-`prefers-reduced-motion` **ou** le réglage **« Animations réduites »** du profil (fait à l'étape 5, mémorisé sur l'appareil) : plus de particules, de profondeur, de grain ni d'entrée animée ; transitions instantanées. Une seule source : `composables/useReducedMotion.ts` (`reduced`), reflétée par `html.reduce-motion` pour le CSS (règle globale sous `body.seuil` dans `seuil.css`).
+`prefers-reduced-motion` **ou** le réglage **« Animations réduites »** du profil (fait à l'étape 5, mémorisé sur l'appareil) : plus de particules, de profondeur, de grain ni d'entrée animée ; transitions instantanées. Une seule source : `composables/ui/useReducedMotion.ts` (`reduced`), reflétée par `html.reduce-motion` pour le CSS (règle globale sous `body.seuil` dans `seuil.css`).
 
 ---
 
@@ -205,7 +205,7 @@ Le décor, les particules, la musique et les sons de scène forment une **ambian
 « Le Seuil » **remplace « Arcane Studio »** (ancien `design-system.md`, archivé dans `documents/archives/design-system-arcane-studio.md`) sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles (variables `--color-*`, Inter, Gloock).
 
 ## 10. Mise en œuvre dans l'appli
-- **Accueil** (étape 4) : `pages/home/IndexPage.vue` (données, son, actions) + `components/home/` (`HomeStage`, `HomeTables`, `HomeHeroes`, `HomeJoin`, `HomeWorlds`, `HomeSearch`, `homeModel.ts`). Inclinaison des cartes = `composables/useTilt.ts` (classe `.tilt`, reflet via `--gx` / `--gy`, `data-lift` pour l'élément relevé) ; moins d'animations = `composables/useReducedMotion.ts`. Puces d'état = `.seuil-chip` (`--active`, `--prep`, `--paused`, `--ended`, `--gm`, `--player`) ; reflet d'un bouton doré = `.seuil-gleam`.
+- **Accueil** (étape 4) : `pages/home/IndexPage.vue` (données, son, actions) + `components/home/` (`HomeStage`, `HomeTables`, `HomeHeroes`, `HomeJoin`, `HomeWorlds`, `HomeSearch`, `homeModel.ts`). Inclinaison des cartes = `composables/ui/useTilt.ts` (classe `.tilt`, reflet via `--gx` / `--gy`, `data-lift` pour l'élément relevé) ; moins d'animations = `composables/ui/useReducedMotion.ts`. Puces d'état = `.seuil-chip` (`--active`, `--prep`, `--paused`, `--ended`, `--gm`, `--player`) ; reflet d'un bouton doré = `.seuil-gleam`.
 - `frontend/src/css/seuil.css` : tous les styles « Le Seuil » globaux, **toujours sous `body.seuil`**. `MainLayout` pose la classe sur `<body>` et la retire en le quittant : la partie (`EmptyLayout`) n'est pas touchée, les fenêtres et menus Quasar (rattachés à `<body>`) en profitent.
 - Jetons : `--gold`, `--royal`, `--night-0/1/2`, `--line`, `--line-soft`, `--ink`, `--ink-muted`, `--font-display`, `--font-mono`, `--ease-out`, `--focus-ring`. Les anciennes variables `--color-*` y sont remappées vers la nuit.
 - Quasar : `--q-primary` = or ; le texte des éléments `bg-primary` est forcé en sombre (`#111827`). Boutons en New Rocker, graisse 400 forcée (une seule graisse : pas de faux gras).

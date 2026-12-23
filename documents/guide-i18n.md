@@ -12,7 +12,7 @@ src/i18n/
   fr/index.ts       — traductions françaises (langue par défaut)
   en/index.ts       — traductions anglaises
 src/boot/i18n.ts    — initialisation : détection locale + Quasar lang
-src/composables/useLocale.ts  — toggle langue depuis n'importe quel composant
+src/composables/ui/useLocale.ts  — toggle langue depuis n'importe quel composant
 ```
 
 ---
@@ -33,7 +33,7 @@ Les clés manquantes dans une locale tombent automatiquement sur `fr` (fallbackL
 
 ```vue
 <script setup lang="ts">
-import { useLocale } from 'src/composables/useLocale';
+import { useLocale } from 'src/composables/ui/useLocale';
 
 const { locale, setLocale, SUPPORTED_LOCALES } = useLocale();
 </script>
