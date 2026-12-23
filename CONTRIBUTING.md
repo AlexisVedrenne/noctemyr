@@ -77,6 +77,7 @@ Before opening a pull request:
 ```bash
 cd frontend && npx vue-tsc --noEmit && npm run lint
 cd backend/Noctaris && dotnet build
+node scripts/check-file-size.mjs      # from the repository root
 ```
 
 ---
@@ -90,9 +91,10 @@ cd backend/Noctaris && dotnet build
 - **Access control:** every content endpoint checks membership / GM rights through `ICampaignAccessService`; data reserved to the GM is only sent to the `:gm` SignalR sub-group.
 - **Database:** never write an EF Core migration by hand. Change the entities, then run `dotnet ef migrations add <Name>`.
 - **Frontend:** Quasar components first; Pixi layers for anything drawn on the map; respect reduced motion (`useReducedMotion`).
+- **File size:** one responsibility per file, 300 lines as a target and 400 at most (`scripts/check-file-size.mjs`). Files that were already longer are listed in `scripts/file-size-baseline.json` and may only shrink: move a part out before adding to them. Split by topic (child component, composable, service), not at an arbitrary line. Generated data is exempt.
 - **Line endings:** keep the line endings of the file you edit.
 
-The architecture and the project's rules are described in depth in `CLAUDE.md` (in French).
+The project's rules are in `CLAUDE.md` (root and main folders) and the architecture in `documents/architecture/` (both in French).
 
 ### Where things go
 
