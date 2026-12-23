@@ -27,6 +27,6 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 - Front compilé avec `API_BASE_URL=http://localhost:5099/api` déclaré dans un fichier `.env*` : Quasar ignore la variable du shell.
 - `cd tests/e2e && E2E_SPA_DIR=../../frontend/dist/spa npx playwright test <fichier> -g "<nom>"`
 - **`door.spec.ts` fait partie de chaque série.**
-- Attendu en entier : 62 passent, 16 ignorés (`test.fixme`, anciens tests de la partie à réécrire).
+- Attendu en entier : 63 passent, 16 ignorés (`test.fixme`, anciens tests de la partie à réécrire).
 - Cibler par rôle et nom accessible, puis par classe stable. Pas de pause fixe : `expect` réessaie.
 - Intercepter une route par son chemin (`u.pathname.endsWith(...)`) : beaucoup portent `?campaignId=`.
