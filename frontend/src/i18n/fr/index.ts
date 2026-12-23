@@ -1110,7 +1110,7 @@ export default {
       tooltipAddParticipants: 'Ajouter des participants',
       tooltipNextTurn: 'Tour suivant',
       tooltipEndCombat: 'Terminer le combat',
-      endShort: 'Terminer',
+      actionsBtn: 'Actions',
       emptyTitle: 'Aucun combat en cours',
       emptyGm: "Le combat se déroule sur le niveau affiché. En initiative automatique, les jetons des joueurs y entrent seuls.",
       emptyPlayer: 'Quand le MJ lance un combat, sélectionnez votre jeton pour y entrer.',

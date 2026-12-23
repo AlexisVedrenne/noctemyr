@@ -1109,7 +1109,7 @@ export default {
       tooltipAddParticipants: 'Add participants',
       tooltipNextTurn: 'Next turn',
       tooltipEndCombat: 'End combat',
-      endShort: 'End',
+      actionsBtn: 'Actions',
       emptyTitle: 'No combat running',
       emptyGm: 'The fight takes place on the level shown. With automatic initiative, the players\' tokens there join on their own.',
       emptyPlayer: 'When the GM starts a combat, select your token to join it.',

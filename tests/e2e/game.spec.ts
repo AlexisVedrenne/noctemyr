@@ -743,7 +743,7 @@ test('generic system: the player\'s sheet follows the GM\'s settings live; a rol
   await player.keyboard.type('Crochetage');
   await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(sheet.locator('.g-medal-name', { hasText: 'Crochetage' })).toBeVisible();
-  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').extras?.[0])
+  await expect.poll(async () => JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}')).extras?.[0])
     .toMatchObject({ name: 'Crochetage', groupId: 'g1' });
 
   // The GM opens the sheet from the character's configuration (a modal window): typing reaches the sheet.
@@ -845,11 +845,11 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await expect(last.locator('.chat-die--dropped')).toHaveCount(1);
 
   // 3 damage: the 2 Temporary HP go first, then 1 HP.
-  const max = JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').pvMax as number;
+  const max = JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}')).pvMax as number;
   await sheet.getByLabel('Montant').fill('3');
   await sheet.getByRole('button', { name: 'Dégâts', exact: true }).click();
   await expect.poll(async () => {
-    const s5 = JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}');
+    const s5 = JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}'));
     return `${s5.hpTemp}/${s5.pvCurrent}`;
   }).toBe(`0/${max - 1}`);
 
@@ -876,7 +876,7 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await sheet.locator('.p5-add-weapon input').fill('Arc co');
   await player.locator('.q-menu .q-item', { hasText: 'Arc court' }).click();
   await expect(sheet.locator('.dnd-weapon', { hasText: 'Arc court' })).toBeVisible();
-  await expect.poll(async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}').weapons?.length).toBe(2);
+  await expect.poll(async () => JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}')).weapons?.length).toBe(2);
 
   // The window stretches by its corner (the sheet lays itself out wider), the size is kept, double click = back.
   const card = player.locator('.sheet-card').last();
@@ -904,7 +904,7 @@ test('5E spells: always prepared by the subclass, the manager keeps the class ta
   const cast = await data.cast(c);
   // A level 3 Cleric (Life Domain), Wis 16: 3 cantrips, 6 prepared spells, slots 4 + 2.
   await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { classKey: 'cleric', level: 3, subclass: true, abilities: { wis: 16, con: 14 }, created: true });
-  const read = async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}');
+  const read = async () => JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}'));
   await openGame(gm, c.id, { tokens: 3 });
   await openGame(player, c.id, { tokens: 3 });
   await expect(async () => {
@@ -1017,9 +1017,12 @@ test('5E XP: ending a combat with a defeated SRD creature offers its XP, split b
 
   await openGame(gm, c.id, { tokens: 4 });
   await openPanel(gm, 'Combat');
-  await expect(gm.locator('.cp-tools').getByRole('button', { name: 'Donner les PX' })).toBeVisible();
-  await expect(gm.locator('.cp-tool--end'), 'end button still in view next to it').toBeInViewport();
-  await gm.locator('.cp-tool--end').click();
+  // GM tools in one menu: add, award XP, end.
+  await expect(gm.locator('.cp-actions')).toBeInViewport();
+  await gm.locator('.cp-actions').click();
+  const menu = gm.locator('.q-menu.sg-pop');
+  await expect(menu.getByText('Donner les PX')).toBeVisible();
+  await menu.getByText('Terminer le combat').click();
   await gm.locator('.seuil-dialog-danger, .seuil-dialog-ok').filter({ hasText: 'Terminer' }).click();
 
   // Offered by itself: only the defeated goblin ticked, 50 XP for Aria and Bren.
@@ -1031,7 +1034,7 @@ test('5E XP: ending a combat with a defeated SRD creature offers its XP, split b
   await expect(dlg).toBeHidden({ timeout: 15_000 });
   await openPanel(gm, 'Chat');
   await expect(gm.locator('.sg-chat')).toContainText('50 PX gagnés, 25 chacun', { timeout: 15_000 });
-  const xpOf = async (id: string) => (JSON.parse((await data.getCharacter(id)).sheetData ?? '{}') as { xp: number }).xp;
+  const xpOf = async (id: string) => (JSON.parse(String((await data.getCharacter(id)).sheetData ?? '{}')) as { xp: number }).xp;
   expect(await xpOf(cast.aria.id)).toBe(25);
   expect(await xpOf(bren.id)).toBe(35);
 });
@@ -1092,7 +1095,7 @@ test('5E guided creation: a never saved sheet opens the steps, the character is 
   await expect(wiz).toBeHidden();
 
   type S = { classKey: string; abilities: Record<string, number>; skills: Record<string, number>; weapons: { key: string; qty: number }[]; currency: { gp: number }; created: boolean; speciesOption: string; pvMax: number; ac: number; initiative: number; level: number; choices: Record<string, string[]> }
-  const read = async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}') as S;
+  const read = async () => JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}')) as S;
   await expect.poll(async () => (await read()).created).toBe(true);
   const s5 = await read();
   expect(s5.classKey).toBe('rogue');

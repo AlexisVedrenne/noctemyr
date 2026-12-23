@@ -31,24 +31,28 @@
         </button>
       </header>
 
-      <!-- GM tools -->
+      <!-- GM tools: one menu, the narrow panel never cuts a button -->
       <div v-if="isMJ" class="cp-tools">
-        <button type="button" class="cp-tool" :disabled="!stageId" @click="batchDialogOpen = true">
-          <q-icon name="mdi-account-multiple-plus-outline" size="16px" />{{ t('game.combatPanel.tooltipAddParticipants') }}
-        </button>
-        <button
-          v-if="reward" type="button" class="cp-tool cp-tool--icon" :aria-label="reward.label[localeKey]"
-          @click="openReward(combatStore.orderedParticipants)"
-        >
-          <q-icon :name="reward.icon" size="16px" />
-          <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ reward.label[localeKey] }}</q-tooltip>
-        </button>
-        <button
-          type="button" class="cp-tool cp-tool--danger cp-tool--end" :disabled="combatStore.loading"
-          :aria-label="t('game.combatPanel.tooltipEndCombat')" @click="onEndCombat"
-        >
-          <q-icon name="mdi-stop-circle-outline" size="16px" />{{ t('game.combatPanel.endShort') }}
-          <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ t('game.combatPanel.tooltipEndCombat') }}</q-tooltip>
+        <button type="button" class="cp-tool cp-actions" :disabled="combatStore.loading" aria-haspopup="menu">
+          <q-icon name="mdi-dots-vertical" size="16px" />{{ t('game.combatPanel.actionsBtn') }}
+          <q-icon name="mdi-chevron-down" size="16px" class="cp-actions-caret" />
+          <q-menu class="sg-pop" anchor="bottom left" self="top left" :offset="[0, 4]">
+            <q-list dense style="min-width: 220px">
+              <q-item v-close-popup clickable :disable="!stageId" @click="batchDialogOpen = true">
+                <q-item-section avatar><q-icon name="mdi-account-multiple-plus-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.combatPanel.tooltipAddParticipants') }}</q-item-section>
+              </q-item>
+              <q-item v-if="reward" v-close-popup clickable @click="openReward(combatStore.orderedParticipants)">
+                <q-item-section avatar><q-icon :name="reward.icon" size="16px" /></q-item-section>
+                <q-item-section>{{ reward.label[localeKey] }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item v-close-popup clickable class="sg-danger" @click="onEndCombat">
+                <q-item-section avatar><q-icon name="mdi-stop-circle-outline" size="16px" /></q-item-section>
+                <q-item-section>{{ t('game.combatPanel.tooltipEndCombat') }}</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
         </button>
       </div>
 
@@ -355,11 +359,9 @@ async function onNextTurn() {
   transition: color 0.12s, border-color 0.12s, transform 80ms var(--sg-ease);
 }
 .cp-tool:hover:not(:disabled) { color: var(--gold); border-color: var(--line); }
-.cp-tool--danger:hover:not(:disabled) { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); }
 .cp-tool:active:not(:disabled) { transform: scale(0.97); }
 .cp-tool:disabled { opacity: 0.45; cursor: default; }
-.cp-tool--end { margin-left: auto; }
-.cp-tool--icon { width: 30px; padding: 0; justify-content: center; }
+.cp-actions-caret { margin-left: 2px; opacity: 0.7; }
 .cp-icon {
   width: 30px;
   height: 30px;
@@ -389,7 +391,7 @@ async function onNextTurn() {
 .cp-now { flex: 1; min-width: 0; line-height: 1.25; }
 .cp-now-name { display: block; font-family: var(--font-display); font-size: 1.1rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.cp-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
+.cp-tools { display: flex; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
 
 /* Join */
 .cp-join {
