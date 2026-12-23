@@ -50,8 +50,12 @@ namespace Noctaris.Services.Email
             message.Body = new TextPart("html") { Text = LoadTemplate(templateName, datas) };
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(smtp["Host"], int.Parse(smtp["Port"]!), SecureSocketOptions.SslOnConnect);
-            await client.AuthenticateAsync(smtp["Username"], smtp["Password"]);
+            // UseSsl off: a server that starts in clear (port 587, 25), encrypted as soon as it offers to.
+            await client.ConnectAsync(smtp["Host"], int.Parse(smtp["Port"]!),
+                smtp.GetValue("UseSsl", true) ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable);
+            // A relay on the local network may ask for no account.
+            if (!string.IsNullOrEmpty(smtp["Username"]))
+                await client.AuthenticateAsync(smtp["Username"], smtp["Password"]);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
         }
