@@ -9,7 +9,7 @@
 - `Campaign.GameSystemKey` (string, défaut `"simple-jdr"`) + `Character.SheetData` (JSONB)
 - `GET /api/gamesystems` + `PUT /api/character/{id}/sheet` (validation + calcul dérivés)
 - `SimpleJdrGameSystem` : 4 stats (Force/Agilité/Esprit/Social, pool 12pts), PV max, Défense, Mana max, 4 armes, 3 armures, 4 talents, 9 sorts, 8 techniques
-- `SimpleJdrCharacterSheet.vue` : mode compact (barres HP/Mana) + mode full (stats cliquables → `/r`, équipements, sorts, techniques)
+- `SimpleJdrCharacterSheet.vue` et `sheet/` : mode compact (barres HP/Mana) + mode full (stats cliquables → `/r`, équipements, sorts, techniques)
 - `diceFormulas.ts` : initiative, attaque mêlée/distance/magique, dégâts
 - VFX bus (`vfxBus.ts`) pour effets combat
 - Extension : créer `XxxGameSystem.cs` + enregistrer + `frontend/src/game-systems/xxx/` — zéro modification code existant
@@ -21,6 +21,15 @@
 - Architecture : `documents/game-systeme/game-systems-architecture.md`.
 - Frontend : `game-systems/core/` (`GameSystemRegistry.ts`, `IGameSystemAdapter.ts`, `ISheetComponentProps.ts`) + un dossier par système (`adapter.ts`, `types.ts`, `index.ts`, fiche Vue).
 - Dé d'initiative configurable par système (combat).
+
+## Organisation d'une fiche (23 déc. 2026)
+
+Chaque fiche tient en un composant principal court et ses parties, dans `game-systems/<key>/sheet/` :
+
+- `sheetContext.ts` : fiche lue, droits, `patch`, jets au chat, et ce qui doit survivre au démontage d'une partie (saisie en cours quand un combat commence, choix ouvert). `provideSheet` est appelé une fois par la fiche ; une partie lit l'état par `injectSheet()`. Un composable appelé **par la fiche elle-même** reçoit le contexte en paramètre : `inject` ne voit pas ce que le même composant fournit (`useGauges` du générique).
+- Une partie = un composant (`SheetHitPoints.vue`, `SheetWeapons.vue`…) ; une logique qui sert à plusieurs parties = un composable (`useWeaponRolls.ts`, `useStats.ts`…).
+- `sheet.css` / `sheet.scss` : style commun, pris en `<style scoped src>` par les parties qui s'en servent. La 5E a aussi `attacks.css` (lignes d'attaque, boutons de jet) et `forms.css`. Une règle placée dans la fiche principale n'atteint pas l'intérieur des parties.
+- 5E : la création guidée suit le même modèle dans `srd5e/wizard/` (une étape par composant, `useWizardScores`, `useWizardChoices`, `useWizardGear`).
 
 ## Système générique
 

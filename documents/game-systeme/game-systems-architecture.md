@@ -346,7 +346,8 @@ frontend/src/
 │   │   ├── adapter.ts                 ← SimpleJdrAdapter : IGameSystemAdapter
 │   │   ├── diceFormulas.ts            ← Formules de dés
 │   │   ├── vfx.ts                     ← Mappings VFX Simple JDR
-│   │   ├── SimpleJdrCharacterSheet.vue ← Composant fiche
+│   │   ├── SimpleJdrCharacterSheet.vue ← Composant fiche (court)
+│   │   ├── sheet/                     ← Parties de la fiche, contexte partagé, style commun
 │   │   └── assets/                    ← Icônes, images spécifiques
 │   │
 │   ├── dnd5e/                         ← Module D&D 5e (exemple futur)
