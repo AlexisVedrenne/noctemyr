@@ -31,6 +31,8 @@ import { useSrdTexts } from './texts'
 import Srd5eFeatures from './Srd5eFeatures.vue'
 import Srd5eWizard from './Srd5eWizard.vue'
 import Srd5eLevelUp from './Srd5eLevelUp.vue'
+import Srd5eSpells from './Srd5eSpells.vue'
+import { concentrationDc, freeCastRecharge, grantedSpells } from './spellcasting'
 import { parseSheet, type Srd5eAttack, type Srd5eFeature, type Srd5eSheet, type Srd5eWeapon } from './types'
 
 const props = defineProps<SheetComponentProps>()
@@ -89,6 +91,11 @@ function modeFor(e?: MouseEvent | KeyboardEvent): RollMode {
 async function send(formula: string, label: string): Promise<ChatMessageDto | null> {
   if (!props.campaignId) return null
   return chatStore.sendMessage(`${isMJ.value ? '/sr' : '/r'} ${formula} [${label}]`, props.campaignId, String(props.authorId))
+}
+/** A line of text to the chat (a GM's stay secret: nothing sent). */
+async function say(text: string): Promise<void> {
+  if (!props.campaignId || isMJ.value) return
+  await chatStore.sendMessage(text, props.campaignId, String(props.authorId))
 }
 
 /**
@@ -339,6 +346,11 @@ async function applyDamage() {
   const fields: Partial<Record<keyof Srd5eSheet, unknown>> = { hpTemp: v.hpTemp - absorbed, pvCurrent: Math.max(0, v.pvCurrent - rest) }
   if (rest > 0 && v.pvCurrent === 0) fields.deathFailures = rest >= v.pvMax ? 3 : Math.min(3, v.deathFailures + 1)
   else if (rest > 0 && rest - v.pvCurrent >= v.pvMax) fields.deathFailures = 3
+  // Concentration: a Constitution save after damage (DC 10 or half the damage, the highest pending), lost at 0 HP.
+  if (v.concentration && amount > 0) {
+    if (v.pvCurrent - rest <= 0) { fields.concentration = null; fields.concentrationDc = 0 }
+    else fields.concentrationDc = Math.max(v.concentrationDc, concentrationDc(amount))
+  }
   hpAmount.value = null
   await patch(fields)
 }
@@ -382,6 +394,9 @@ function rechargeFeatures(kinds: ('short' | 'long')[]): Srd5eFeature[] {
 function restUses(kind: 'short' | 'long'): Record<string, number> {
   const out: Record<string, number> = {}
   for (const [key, spent] of Object.entries(s.value.featureUses)) {
+    // Spells cast without a slot (keys "spell:…"): back after a Long Rest (Signature Spells: after a Short one too).
+    const free = key.startsWith('spell:') ? freeCastRecharge(s.value, key) : null
+    if (free) { if (kind === 'short' && free === 'long') out[key] = spent; continue }
     const u = USES[key] ? usesOf(s.value, key) : null
     if (!u || kind === 'long' || u.recharge === 'short') continue
     const left = Math.max(0, spent - (u.shortRegain ?? 0))
@@ -403,6 +418,8 @@ async function longRest() {
     pvCurrent: s.value.pvMax, hpTemp: 0, hitDiceSpent: 0, deathSuccesses: 0, deathFailures: 0,
     exhaustion: Math.max(0, s.value.exhaustion - 1), spellSlotsUsed: Array(9).fill(0), pactSlotsUsed: 0,
     features: rechargeFeatures(['short', 'long']), featureUses: restUses('long'), raging: false,
+    // Sleep: Concentration ends (Incapacitated).
+    concentration: null, concentrationDc: 0,
     // Resourceful (Human): Heroic Inspiration whenever you finish a Long Rest.
     ...(s.value.speciesKey === 'human' ? { inspiration: true } : {}),
   })
@@ -726,6 +743,10 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
       <span v-if="darkvision" class="p5-seal tag" :title="st('darkvision', { n: locale === 'fr' ? numberFormat.format(feetToMeters(darkvision)) : darkvision })">
         <q-icon name="mdi-moon-waning-crescent" /><span class="p5-lbl">{{ st('darkvisionLabel') }}</span>{{ distance(darkvision) }}
       </span>
+      <button v-if="s.concentration" type="button" class="p5-seal p5-conc" :class="{ check: s.concentrationDc > 0 }"
+        :title="s.concentrationDc > 0 ? st('sp.concCheck', { dc: s.concentrationDc }) : st('sp.concentration')" @click="tab = 'spells'">
+        <q-icon name="mdi-head-snowflake-outline" /><span class="p5-lbl">{{ st('sp.concentration') }}</span><b v-if="s.concentrationDc > 0">{{ st('sp.dcShort', { dc: s.concentrationDc }) }}</b>
+      </button>
     </div>
 
     <!-- 4. Endurance: Hit Point Dice, Exhaustion, rests -->
@@ -964,9 +985,9 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
 
     <!-- Spells: casting numbers and slots -->
     <div v-show="tab === 'spells'" class="p5-panel" role="tabpanel">
-      <p v-if="!spellAbility(s)" class="p5-faint">{{ st('notCaster') }}</p>
-      <p v-else-if="spellsBlocked(s)" class="p5-warn-line"><q-icon name="mdi-alert-outline" />{{ armorUntrained(s) ? st('noSpellsArmor') : st('noSpellsRage') }}</p>
-      <template v-else>
+      <p v-if="!spellAbility(s) && !grantedSpells(s).length" class="p5-faint">{{ st('notCaster') }}</p>
+      <p v-if="spellsBlocked(s) && (spellAbility(s) || grantedSpells(s).length)" class="p5-warn-line"><q-icon name="mdi-alert-outline" />{{ armorUntrained(s) ? st('noSpellsArmor') : st('noSpellsRage') }}</p>
+      <template v-else-if="spellAbility(s)">
         <div class="p5-spellstats">
           <div class="p5-sstat" :title="st('spellAbility')"><b class="p5-num">{{ st(`abbr.${spellAbility(s)}`) }}</b><span class="p5-cap">{{ st('spellAbilityShort') }}</span></div>
           <div class="p5-sstat dnd-spell-dc" :title="st('spellDc')"><b class="p5-num">{{ spellDc(s) }}</b><span class="p5-cap">{{ st('spellDcShort') }}</span></div>
@@ -994,6 +1015,7 @@ const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const
         </div>
         <p v-if="pact" class="p5-faint">{{ st('pactRecharge') }}</p>
       </template>
+      <Srd5eSpells v-if="tab === 'spells' && !spellsBlocked(s)" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" :roll-d20="rollD20" :say="say" />
     </div>
 
     <!-- Features, coins, proficiencies, languages, notes -->
@@ -1251,6 +1273,9 @@ span.p5-temp.empty { display: none; }
 .p5-seal .q-icon { font-size: 13px; color: var(--gold); }
 .p5-seal b { font-size: 1rem; color: var(--ink); font-weight: 400; }
 .p5-seal.tag { background: transparent; border-style: dashed; }
+.p5-conc { cursor: pointer; border-color: var(--gold); color: var(--ink); }
+.p5-conc.check { border-color: var(--crimson); color: var(--crimson); box-shadow: 0 0 0 1px var(--crimson) inset; }
+.p5-conc.check b { color: var(--crimson); font-size: 0.8rem; font-weight: 700; }
 
 /* ── 4. Endurance ── */
 .p5-endure { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }

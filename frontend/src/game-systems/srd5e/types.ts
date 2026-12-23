@@ -4,6 +4,7 @@ import {
 } from './data'
 import { computeAc, effectiveAbilities, initiativeValue, proficiencyBonus, pvMaxOf } from './rules'
 import { FEAT_KEYS, SPECIES_OPTIONS, type FeatKey } from './progression'
+import { spellOf } from './spells'
 
 export interface Srd5eAttack {
   id: string
@@ -100,6 +101,16 @@ export interface Srd5eSheet {
   speedBonus: number
   spellSlotsUsed: number[]
   pactSlotsUsed: number
+  /** Cantrips known from the class list (spell keys). */
+  cantrips: string[]
+  /** Level 1+ spells prepared from the class lists (Wizard: from the spellbook). */
+  prepared: string[]
+  /** Wizard's spellbook (level 1+ spells). */
+  spellbook: string[]
+  /** Spell the character concentrates on (null = none). */
+  concentration: { key: string; level: number } | null
+  /** DC of the Constitution save asked after damage while concentrating (0 = none pending). */
+  concentrationDc: number
   weapons: Srd5eWeapon[]
   /** Kinds of weapons whose mastery property the character uses (Weapon Mastery). */
   masteries: WeaponKey[]
@@ -190,6 +201,11 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
   const slots = (Array.isArray(raw.spellSlotsUsed) ? raw.spellSlotsUsed : []).slice(0, 9).map((u) => clamp(num(u, 0), 0, 4))
   while (slots.length < 9) slots.push(0)
   const rawCurrency = (raw.currency ?? {}) as Record<string, unknown>
+  const spellList = (v: unknown, cantrip: boolean, max: number) => [...new Set((Array.isArray(v) ? v : [])
+    .filter((k): k is string => typeof k === 'string' && !!spellOf(k) && (spellOf(k)!.l === 0) === cantrip))].slice(0, max)
+  const rawConc = raw.concentration as { key?: unknown; level?: unknown } | null | undefined
+  const concentration = rawConc && typeof rawConc.key === 'string' && spellOf(rawConc.key)
+    ? { key: rawConc.key, level: clamp(num(rawConc.level, spellOf(rawConc.key)!.l), 0, 9) } : null
 
   return {
     level,
@@ -228,6 +244,11 @@ export function parseSheet(json: string | null | undefined): Srd5eSheet {
     speedBonus: clamp(num(raw.speedBonus, 0), -120, 120),
     spellSlotsUsed: slots,
     pactSlotsUsed: clamp(num(raw.pactSlotsUsed, 0), 0, 4),
+    cantrips: spellList(raw.cantrips, true, 12),
+    prepared: spellList(raw.prepared, false, 30),
+    spellbook: classKey === 'wizard' ? spellList(raw.spellbook, false, 200) : [],
+    concentration: pvCurrent > 0 ? concentration : null,
+    concentrationDc: concentration && pvCurrent > 0 ? clamp(num(raw.concentrationDc, 0), 0, 30) : 0,
     weapons,
     masteries: keptMasteries,
     attacks: (Array.isArray(raw.attacks) ? raw.attacks : []) as Srd5eAttack[],

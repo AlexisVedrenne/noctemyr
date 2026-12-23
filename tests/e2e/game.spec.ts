@@ -898,6 +898,69 @@ test('5E sheet: computed values, Shift = Advantage in the chat, Temporary HP los
   await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before.width));
 });
 
+test('5E spells: always prepared by the subclass, the manager keeps the class table, casting spends a slot and rolls, Concentration asks a save', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'srd5e' });
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  // A level 3 Cleric (Life Domain), Wis 16: 3 cantrips, 6 prepared spells, slots 4 + 2.
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { classKey: 'cleric', level: 3, subclass: true, abilities: { wis: 16, con: 14 }, created: true });
+  const read = async () => JSON.parse((await data.getCharacter(cast.aria.id)).sheetData ?? '{}');
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar').getByRole('button', { name: 'Fiche' }).click();
+  const sheet = player.locator('.dnd-sheet').last();
+  await sheet.getByRole('tab', { name: 'Sorts' }).click();
+  await expect(sheet.locator('.ss-count', { hasText: 'Sorts mineurs' })).toHaveText('Sorts mineurs 0 / 3');
+  await expect(sheet.locator('.ss-count', { hasText: 'Préparés' })).toHaveText('Préparés 0 / 6');
+  // Life Domain Spells: always prepared, with the official text.
+  const bless = sheet.locator('[data-spell="bless"]');
+  await expect(bless).toContainText('Toujours préparé');
+  await bless.getByRole('button', { name: 'Bénédiction', exact: true }).click();
+  await expect(bless).toContainText('Temps d’incantation');
+
+  // The manager: a cantrip, a prepared spell found by its name.
+  await sheet.getByRole('button', { name: 'Gérer les sorts' }).click();
+  const dlg = player.locator('.ss-dialog');
+  await dlg.getByRole('tab', { name: 'Sorts mineurs' }).click();
+  await dlg.locator('.ss-option', { hasText: 'Flamme sacrée' }).click();
+  await dlg.getByRole('tab', { name: 'Préparés' }).click();
+  await dlg.getByLabel('Chercher un sort').fill('rayon tra');
+  await dlg.locator('.ss-option', { hasText: 'Rayon traçant' }).click();
+  await expect.poll(async () => { const s5 = await read(); return `${s5.cantrips?.join()}|${s5.prepared?.join()}`; }).toBe('sacredFlame|guidingBolt');
+  await player.keyboard.press('Escape');
+  await expect(sheet.locator('[data-spell="guidingBolt"]')).toBeVisible();
+
+  // Cure Wounds with a level 1 slot: 2d8 + Wis 3 + Disciple of Life (2 + 1) to the chat, the slot spent.
+  await openPanel(gm, 'Chat');
+  await sheet.locator('[data-spell="cureWounds"]').getByRole('button', { name: 'Lancer Soins' }).click();
+  const castDlg = player.locator('.ss-dialog');
+  await expect(castDlg.locator('.ss-way.on')).toContainText('Emplacement de niveau 1');
+  await castDlg.getByRole('button', { name: 'Lancer', exact: true }).click();
+  await expect(gm.locator('.chat-roll').last()).toContainText('Soins : Soins', { timeout: 15_000 });
+  await expect(gm.locator('.chat-roll').last()).toContainText('2d8+6');
+  await expect.poll(async () => (await read()).spellSlotsUsed?.[0]).toBe(1);
+
+  // Bless (Concentration), then damage: a Constitution save DC 10; the roll settles it.
+  await bless.getByRole('button', { name: 'Lancer Bénédiction' }).click();
+  await castDlg.getByRole('button', { name: 'Lancer', exact: true }).click();
+  await expect(sheet.locator('.ss-conc')).toContainText('Concentration : Bénédiction');
+  await expect.poll(async () => (await read()).concentration?.key).toBe('bless');
+  await sheet.getByRole('tab', { name: 'Caractéristiques' }).click();
+  await sheet.getByLabel('Montant').fill('4');
+  await sheet.getByRole('button', { name: 'Dégâts', exact: true }).click();
+  await expect.poll(async () => (await read()).concentrationDc).toBe(10);
+  await sheet.getByRole('tab', { name: 'Sorts' }).click();
+  await player.screenshot({ path: test.info().outputPath('spells.png') });
+  await sheet.getByRole('button', { name: 'Jet de Constitution (DD 10)' }).click();
+  await expect(gm.locator('.chat-roll').last()).toContainText('Concentration (Bénédiction)', { timeout: 15_000 });
+  await expect.poll(async () => (await read()).concentrationDc).toBe(0);
+});
+
 test('5E guided creation: a never saved sheet opens the steps, the character is built by the rules, then levels up', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign({ gameSystemKey: 'srd5e' });
   await data.permissions(c.id, true);

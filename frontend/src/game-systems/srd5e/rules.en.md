@@ -122,7 +122,7 @@ Some features act: **Enter Rage** (not in Heavy armor; Rage Damage, Advantage on
 | Drow, Wood Elf | Darkvision 120 feet / Speed 35 feet |
 | Resourceful (Human) | Heroic Inspiration on every Long Rest |
 
-Features typed by hand stay possible under **Other features**. Spells (domain, lineage, Magic Initiate…) come with the spell catalog.
+Features typed by hand stay possible under **Other features**. The spells features give (domain, lineage, Magic Initiate…) are in the **Spells** tab.
 
 ## 2. Abilities, saving throws, skills
 
@@ -181,6 +181,16 @@ When the combat target is chosen, the roll names it with its AC. **Critical Hit*
 ### Spellcasting
 
 In the **Spells** tab, for a spellcasting class: **spell save DC** = 8 + modifier + Proficiency Bonus, **spell attack** = modifier + Proficiency Bonus, and the class table's **spell slots** (full casters; Paladin and Ranger; the Warlock's Pact Magic, regained on a Short Rest). A click on a slot spends or regains it.
+
+### Spells
+
+The **339 SRD spells** are in the sheet, with their official text in English or French (click the name): school, casting time, range, components, duration, tables included. **C** = Concentration, **R** = Ritual.
+
+- **Manage spells**: **cantrips** and **prepared spells** are chosen from the class's list, **no more than the class table allows** ("Prepared 4 / 6" counter; Thaumaturge and Magician: one more cantrip). Prepared spells are of a level the class has slots for. Bard 10 (**Magical Secrets**): the Cleric, Druid and Wizard lists too. Clerics, Druids, Paladins and Wizards change their spells after a Long Rest; the others change one when they gain a level.
+- **Wizard**: the **spellbook** (6 spells at level 1, then 2 per level; copying others costs 2 hours and 50 GP per spell level); the Wizard prepares from the book and casts the Ritual spells in it (**Ritual Adept**).
+- **Always prepared**, added and not counted, with what gives them: domain, circle (for the land chosen), oath, draconic and Fiend spells; Druidic (Speak with Animals); Paladin's Smite (Divine Smite, once without a slot); Favored Enemy (Hunter's Mark, without a slot as many times as the table says); Elven Lineage, Fiendish Legacy, Gnomish Lineage, Otherworldly Presence; Magic Initiate; Eldritch Invocations that cast a spell without a slot, Pact of the Tome, Mystic Arcanum; Magical Discoveries, Spell Mastery, Signature Spells. The choices they ask for (spells, spellcasting ability, Magic Initiate's list) are under **Manage spells › Other spells**.
+- **Cast**: pick the slot (a higher level = a stronger spell), Pact Magic, **Ritual** (10 more minutes, no slot) or the cast **without a slot** a feature gives. The slot is spent, then the chat gets the spell cast with its save and DC, the **attack roll** (critical on a 20: dice doubled), the **damage** (more dice per slot level, cantrips stronger at levels 5, 11 and 17, the darts and rays of Magic Missile, Scorching Ray, Eldritch Blast), the **healing** (Disciple of Life and Supreme Healing included) or the Temporary HP. Potent Spellcasting, Empowered Evocation and Agonizing Blast add to the damage. A Smite offers the Critical Hit. Hunter's Mark or Hex roll no dice: their extra damage is rolled from the Concentration banner.
+- **Concentration**: casting a Concentration spell ends the previous one. The "Concentration" badge shows at the top of the sheet. Damage taken (sheet or combat) asks a **Constitution save**, DC 10 or half the damage (30 at most): the button rolls it and keeps or ends the Concentration from the result. At 0 HP and after a Long Rest, Concentration ends.
 
 ## 5. Hit Points and rests
 

@@ -33,3 +33,40 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 export function paragraphHtml(p: string): string {
   return escape(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
 }
+
+/** n = name, t = paragraphs ("|a|b|" = a table row, "**x**" bold), ct / r / cp / d = casting time, range, components, duration. */
+export interface SpellText { n: string; t: string[]; ct: string; r: string; cp: string; d: string }
+type SpellTexts = Record<string, SpellText>
+const spellCache: Partial<Record<'fr' | 'en', Promise<SpellTexts>>> = {}
+function loadSpells(lang: 'fr' | 'en'): Promise<SpellTexts> {
+  spellCache[lang] ??= (lang === 'fr' ? import('./texts/spells.fr.json') : import('./texts/spells.en.json')).then((m) => m.default as SpellTexts)
+  return spellCache[lang]
+}
+/** Spell texts in the page's language (~300 kB, loaded when the Spells tab opens). */
+export function useSpellTexts() {
+  const { locale } = useI18n()
+  const spells = shallowRef<SpellTexts>({})
+  watch(() => (locale.value === 'en' ? 'en' : 'fr'), (lang) => { void loadSpells(lang).then((t) => { spells.value = t }) }, { immediate: true })
+  return {
+    spellsReady: computed(() => Object.keys(spells.value).length > 0),
+    spellName: (key: string) => spells.value[key]?.n ?? key,
+    spellText: (key: string): SpellText | null => spells.value[key] ?? null,
+  }
+}
+
+/** Paragraphs as blocks: consecutive "|…|" rows become one table (bold cells = header). */
+export type TextBlock = { kind: 'p'; text: string } | { kind: 'table'; rows: { head: boolean; cells: string[] }[] }
+export function textBlocks(paras: string[]): TextBlock[] {
+  const out: TextBlock[] = []
+  for (const p of paras) {
+    if (p.startsWith('|')) {
+      const cells = p.slice(1, -1).split('|')
+      const head = cells.every((c) => !c || /^\*\*.*\*\*$/.test(c))
+      const row = { head, cells: cells.map((c) => c.replace(/^\*\*|\*\*$/g, '')) }
+      const last = out[out.length - 1]
+      if (last?.kind === 'table') last.rows.push(row)
+      else out.push({ kind: 'table', rows: [row] })
+    } else out.push({ kind: 'p', text: p })
+  }
+  return out
+}

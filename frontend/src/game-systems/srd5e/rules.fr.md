@@ -122,7 +122,7 @@ Certaines aptitudes agissent : **Entrer en Rage** (pas en armure lourde ; dégâ
 | Drow, Elfe sylvestre | Vision dans le noir 36 m / Vitesse 10,50 m |
 | Ingénieux (Humain) | Inspiration héroïque à chaque repos long |
 
-Les aptitudes libres (ajoutées à la main) restent possibles sous **Autres aptitudes**. Les sorts (domaine, lignage, Initié à la magie…) arrivent avec le catalogue des sorts.
+Les aptitudes libres (ajoutées à la main) restent possibles sous **Autres aptitudes**. Les sorts qu'elles donnent (domaine, lignage, Initié à la magie…) sont dans l'onglet **Sorts**.
 
 ## 2. Caractéristiques, sauvegardes, compétences
 
@@ -181,6 +181,16 @@ Si la cible du combat est choisie, le jet l'indique avec sa CA. **Coup critique*
 ### Incantation
 
 Dans l'onglet **Sorts**, pour une classe qui lance des sorts : **DD de sauvegarde des sorts** = 8 + modificateur + bonus de maîtrise, **attaque de sort** = modificateur + bonus de maîtrise, et les **emplacements de sorts** de la table de la classe (lanceurs complets ; Paladin et Rôdeur ; Magie de pacte de l'Occultiste, rechargée par un repos court). Un clic sur un emplacement le dépense ou le récupère.
+
+### Sorts
+
+Les **339 sorts du SRD** sont dans la fiche, avec leur texte officiel en français ou en anglais (clic sur le nom) : école, temps d'incantation, portée, composantes, durée, tableaux compris. **C** = Concentration, **R** = Rituel.
+
+- **Gérer les sorts** : les **sorts mineurs** et les **sorts préparés** se choisissent dans la liste de la classe, **pas plus que la table de la classe** (compteur « Préparés 4 / 6 » ; Thaumaturge et Mage : un sort mineur de plus). Les sorts préparés sont d'un niveau pour lequel la classe a des emplacements. Barde 10 (**Secrets magiques**) : aussi les listes du Clerc, du Druide et du Magicien. Clerc, Druide, Paladin et Magicien changent leurs sorts après un repos long ; les autres en changent un quand ils gagnent un niveau.
+- **Magicien** : le **grimoire** (6 sorts au niveau 1, puis 2 par niveau ; en copier d'autres coûte 2 heures et 50 po par niveau du sort) ; il prépare ses sorts dans son grimoire et lance en rituel ceux qui y sont (**Savoir rituel**).
+- **Toujours préparés**, ajoutés d'office et hors compte, avec ce qui les donne : sorts de domaine, de cercle (selon la terre choisie), de serment, draconiques, du Fiélon ; Druidique (Communication avec les animaux) ; Châtiment de paladin (Châtiment divin, une fois sans emplacement) ; Ennemi juré (Marque du chasseur, sans emplacement autant de fois que la table) ; Lignage elfique, Héritage fiélon, Lignage gnome, Présence d’outre-monde ; Initié à la magie ; manifestations qui lancent un sort sans emplacement, Pacte du grimoire, Arcanum mystique ; Découvertes magiques, Maîtrise des sorts, Sorts de prédilection. Les choix qu'ils demandent (sorts, caractéristique d'incantation, liste d'Initié à la magie) sont dans **Gérer les sorts › Autres sorts**.
+- **Lancer** : choisissez l'emplacement (un niveau plus haut = sort plus puissant), la Magie de pacte, le **rituel** (10 minutes de plus, sans emplacement) ou le lancer **sans emplacement** que donne une aptitude. L'emplacement est dépensé, puis le chat reçoit le sort lancé avec le DD et la sauvegarde, le **jet d'attaque** (critique sur 20 : dés doublés), les **dégâts** (dés en plus par niveau d'emplacement, sorts mineurs plus forts aux niveaux 5, 11 et 17, projectiles de Projectile magique, Rayon ardent, Décharge occulte), les **soins** (Disciple de la Vie, Guérison suprême compris) ou les PV temporaires. Incantation puissante, Évocation améliorée et Décharge déchirante s'ajoutent aux dégâts. Un Châtiment propose le coup critique. Marque du chasseur ou Maléfice ne lancent pas de dés : leurs dégâts en plus se relancent depuis la concentration.
+- **Concentration** : lancer un sort à Concentration remplace le précédent. La pastille « Concentration » apparaît en haut de la fiche. Des dégâts subis (fiche ou combat) demandent un **jet de Constitution** de DD 10 ou la moitié des dégâts (30 au plus) : le bouton le lance et garde ou retire la concentration selon le résultat. À 0 PV et après un repos long, la concentration prend fin.
 
 ## 5. Points de vie et repos
 
