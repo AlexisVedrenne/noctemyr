@@ -11,7 +11,7 @@ export const genericSheet = {
   ownLine: "This character's own",
   addTo: 'Add to {group}',
   hintUnder: 'success if {die} ≤ value',
-  hint_dnd: 'D&D-style modifier',
+  hint_dnd: '5E-style modifier',
   hint_half: 'half the value',
   hint_none: 'die only',
   extraName: 'New line (e.g. Lockpicking)',

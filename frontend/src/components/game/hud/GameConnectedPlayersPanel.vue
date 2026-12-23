@@ -50,6 +50,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
@@ -68,6 +69,7 @@ const props = defineProps<{
   isMJ?: boolean;
 }>();
 
+const { t } = useI18n();
 const campaign = CampaignStore();
 const characterStore = CharacterStore();
 const currentUserId = session.getUser()?.id ?? '';
@@ -105,7 +107,7 @@ const members = computed(() => {
       isGm,
       color: p.color ?? '#AEB9D3',
       title: character?.name ?? pseudo,
-      subtitle: character ? `${pseudo}${pronouns}` : `${isGm ? 'MJ' : ''}${pronouns}`,
+      subtitle: character ? `${pseudo}${pronouns}` : `${isGm ? t('game.chatPanel.gmOnly') : ''}${pronouns}`,
       initials: (character?.name ?? pseudo).slice(0, 2).toUpperCase(),
       portrait: character?.mediaFileId ? mediaUrl(character.mediaFileId, true) : null,
       online: campaign.connectedUserIds.includes(id),

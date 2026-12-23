@@ -112,7 +112,7 @@ export const campaignSettings = {
     modifier: 'Bonus ajouté au dé',
     mod_value: 'La valeur',
     mod_valueHint: 'Force 3 → +3',
-    mod_dnd: 'Façon D&D',
+    mod_dnd: 'Façon 5E',
     mod_dndHint: '(valeur − 10) ÷ 2 : Force 14 → +2',
     mod_half: 'La moitié',
     mod_halfHint: 'Force 7 → +3 (arrondi en dessous)',

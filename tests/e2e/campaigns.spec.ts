@@ -148,7 +148,7 @@ test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&
 
   // D&D modifier on the first group: the medallion shows the bonus, the value in small (sample 15 -> +2).
   await editor.getByRole('combobox', { name: 'Bonus ajouté au dé' }).first().click();
-  await gm.locator('.q-menu .q-item', { hasText: 'Façon D&D' }).click();
+  await gm.locator('.q-menu .q-item', { hasText: 'Façon 5E' }).click();
   await expect(preview.locator('.g-medal').first().locator('.g-medal-main')).toHaveText('+2');
   await expect(preview.locator('.g-medal').first().locator('.g-medal-sub')).toHaveText('15');
   await expect(editor.locator('.gse-rolls')).toContainText('1d20+2');

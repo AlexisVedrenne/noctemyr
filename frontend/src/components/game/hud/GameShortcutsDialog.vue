@@ -4,10 +4,10 @@
       <SeuilDialogHead :title="t('game.shortcuts.title')" icon="mdi-keyboard-outline" :title-id="titleId" @close="onDialogCancel" />
       <div class="seuil-dialog-body">
         <dl class="keys">
-          <template v-for="k in keys" :key="k.key">
+          <div v-for="k in keys" :key="k.key" class="key-row">
             <dt><kbd v-for="part in k.key.split(' ')" :key="part">{{ part }}</kbd></dt>
             <dd>{{ t(k.label) }}</dd>
-          </template>
+          </div>
         </dl>
       </div>
     </div>
@@ -33,8 +33,8 @@ const titleId = `keys-${Math.random().toString(36).slice(2, 8)}`;
 const keys = computed(() => [
   ...HUD_SHORTCUTS.filter((k) => props.isMJ || !k.gmOnly).map((k) => ({ key: k.key.toUpperCase(), label: k.label })),
   { key: '← ↑ → ↓', label: 'game.shortcuts.move' },
-  { key: 'Suppr', label: 'game.shortcuts.delete' },
-  { key: 'Échap', label: 'game.shortcuts.escape' },
+  { key: t('game.shortcuts.deleteKey'), label: 'game.shortcuts.delete' },
+  { key: t('game.shortcuts.escapeKey'), label: 'game.shortcuts.escape' },
   { key: t('game.shortcuts.pingKey'), label: 'game.shortcuts.ping' },
   { key: t('game.shortcuts.alertKey'), label: 'game.shortcuts.alert' },
   ...(props.isMJ ? [{ key: t('game.shortcuts.focusKey'), label: 'game.shortcuts.focus' }] : []),
@@ -43,10 +43,11 @@ const keys = computed(() => [
 </script>
 
 <style scoped>
-.shortcuts-dialog { width: 560px; }
-.keys { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 10px 14px; margin: 0; align-items: center; }
-.keys dt { display: flex; gap: 4px; justify-content: flex-end; }
-.keys dd { margin: 0; color: var(--sd-ink-muted); }
+.shortcuts-dialog { width: 720px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px 24px; margin: 0; }
+.key-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.keys dt { flex: none; min-width: 64px; display: flex; gap: 4px; }
+.keys dd { margin: 0; min-width: 0; color: var(--sd-ink-muted); }
 kbd {
   min-width: 26px;
   padding: 2px 6px;
@@ -56,5 +57,6 @@ kbd {
   color: var(--sd-gold);
   font: 500 0.75rem var(--sd-mono);
   text-align: center;
+  white-space: nowrap;
 }
 </style>

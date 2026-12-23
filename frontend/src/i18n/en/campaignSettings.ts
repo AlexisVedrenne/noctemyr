@@ -112,7 +112,7 @@ export const campaignSettings = {
     modifier: 'Bonus added to the die',
     mod_value: 'The value',
     mod_valueHint: 'Strength 3 → +3',
-    mod_dnd: 'D&D style',
+    mod_dnd: '5E style',
     mod_dndHint: '(value − 10) ÷ 2: Strength 14 → +2',
     mod_half: 'Half',
     mod_halfHint: 'Strength 7 → +3 (rounded down)',

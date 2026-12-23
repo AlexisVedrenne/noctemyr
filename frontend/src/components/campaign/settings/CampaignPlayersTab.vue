@@ -290,7 +290,9 @@ async function savePlayerProfile(playerId: string, color: string | null, pronoun
 @use './settings-form';
 /* Player list */
 .player-list {
-  :deep(.q-item) { border-bottom: 1px solid var(--sd-line-soft); padding: 12px 16px; }
+  :deep(.q-item) { flex-wrap: wrap; border-bottom: 1px solid var(--sd-line-soft); padding: 12px 16px; }
+  /* The fields under the name: beside it, they covered it. */
+  :deep(.q-item__section--side:not(.q-item__section--avatar)) { flex: 1 1 100%; align-items: flex-start; padding: 8px 0 0 56px; }
   :deep(.q-item:last-child) { border-bottom: none; }
 }
 /* The initial in the player's colour (as on the tables' faces). */

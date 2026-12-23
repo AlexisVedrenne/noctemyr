@@ -438,7 +438,7 @@ defineExpose({ goTo, openSearch });
 .doc-content :deep(h3) { font-family: var(--dr-mono); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em; color: var(--dr-ink); margin: 0.9em 0 0.3em; scroll-margin-top: 56px; }
 .doc-content :deep(h2:focus), .doc-content :deep(h3:focus) { outline: none; }
 .doc-content :deep(strong) { color: var(--dr-ink); }
-.doc-content :deep(em) { color: var(--dr-gold); }
+.doc-content :deep(em), .doc-content :deep(a) { color: var(--dr-gold); overflow-wrap: anywhere; }
 .doc-content :deep(ul), .doc-content :deep(ol) { padding-left: 1.4rem; margin: 0.4em 0 0.7em; }
 .doc-content :deep(blockquote) { border-left: 2px solid var(--dr-gold-line); padding-left: 12px; color: var(--dr-muted); margin: 0.5em 0; }
 .doc-content :deep(table) { width: 100%; border-collapse: collapse; margin: 0.4em 0 0.9em; font-size: 0.875rem; }

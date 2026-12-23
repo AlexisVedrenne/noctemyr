@@ -356,7 +356,7 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
 .tb-muted { color: var(--ink-muted); }
 .tb-gold { color: var(--gold); }
 
-.tb-where { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.tb-where { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; } .tb-where > .sg-chip { flex-shrink: 0; }
 .sg-crumb {
   height: 36px;
   display: inline-flex;
@@ -369,7 +369,7 @@ const weatherLabel = computed(() => t(`game.weather.${weather.value.key}`));
   color: var(--ink-muted);
   cursor: pointer;
   font: inherit;
-  max-width: 280px;
+  min-width: 0; max-width: 280px;
 }
 .sg-crumb:hover { border-color: var(--line-soft); background: var(--night-1); color: var(--ink); }
 .sg-crumb--static { cursor: default; }
