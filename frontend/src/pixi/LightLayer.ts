@@ -7,8 +7,7 @@ import { GRADIENT_RT_SCALE, makeGradientRT, renderGradientToRT } from 'src/pixi/
 import {
   WAVE_COUNT, animateLight, freshState, speedFactor, strengthFactor, type LightAnimState,
 } from 'src/pixi/lightAnimations';
-
-const PPM = 50;
+import { PLACED_LIGHT_UNIT_PX, cellsToPx } from 'src/pixi/lightUnits';
 
 // Rounding step (px) for the nearby-walls cache during drags: the wall set
 // only changes when crossing this step, so the filter+join is skipped per frame.
@@ -165,7 +164,7 @@ export class LightLayer {
       if (!t.character?.lightEnabled) continue;
       // A light is seen from afar, except one limited by its visibility range: hidden with its token.
       if (lightHiddenWithToken(t, visibleIds)) continue;
-      const range = (t.character.lightRangeMeters ?? 0) * PPM;
+      const range = cellsToPx(t.character.lightRangeMeters, gridSize);
       if (range <= 0) continue;
       const intensity = t.character.lightIntensity ?? 1;
       items.push({
@@ -174,7 +173,7 @@ export class LightLayer {
         cy: t.positionY + half,
         range,
         alpha: Math.min(1, intensity * 0.55),
-        brightPct: Math.max(0, (range - (t.character.lightAttenuationMeters ?? 0) * PPM) / range),
+        brightPct: Math.max(0, (range - cellsToPx(t.character.lightAttenuationMeters, gridSize)) / range),
         colorHex: t.character.lightColorHex ?? '#ffc864',
         animation: t.character.lightAnimation ?? '',
         speed: t.character.lightAnimationSpeed ?? 0.5,
@@ -188,7 +187,7 @@ export class LightLayer {
     const items: LightParams[] = [];
     for (const l of sources) {
       if (!l.isActive) continue;
-      const range = l.rangeMeters * PPM;
+      const range = l.rangeMeters * PLACED_LIGHT_UNIT_PX;
       if (range <= 0) continue;
       const intensity = l.intensity ?? 1;
       items.push({
@@ -197,7 +196,7 @@ export class LightLayer {
         cy: l.positionY,
         range,
         alpha: Math.min(1, intensity * 0.55),
-        brightPct: Math.max(0, (range - (l.attenuationMeters ?? 0) * PPM) / range),
+        brightPct: Math.max(0, (range - (l.attenuationMeters ?? 0) * PLACED_LIGHT_UNIT_PX) / range),
         colorHex: l.colorHex ?? '#ffc864',
         animation: l.animation ?? 'none',
         speed: l.animationSpeed ?? 0.5,
@@ -304,7 +303,7 @@ export class LightLayer {
     if (fogEnabled) {
       for (const t of viewerTokens) {
         if (!t.character?.visionEnabled) continue;
-        const range = (t.character.visionRangeMeters ?? 0) * PPM;
+        const range = cellsToPx(t.character.visionRangeMeters, gridSize);
         if (range <= 0) continue;
         const mode = t.character.visionMode ?? 'basic';
         if (mode === 'basic') continue;
@@ -318,14 +317,15 @@ export class LightLayer {
         const cy = t.positionY + half;
 
         const existing = this.visions.get(t.id);
-        if (existing) {
+        const key = `${mode}|${range}`;
+        if (existing?.label === key) {
           existing.position.set(cx, cy);
           continue;
         }
-
+        existing?.destroy({ texture: true });
         const [r, g, b, a] = tintColor;
         const rt = makeGradientRT(this.app.renderer, range, r, g, b, a, 0.7);
-        const sprite = new Sprite(rt);
+        const sprite = new Sprite({ texture: rt, label: key });
         sprite.anchor.set(0.5);
         sprite.scale.set(1 / GRADIENT_RT_SCALE);
         sprite.position.set(cx, cy);

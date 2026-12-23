@@ -33,7 +33,7 @@ export function useStageSky(props: StageProps, layers: StageLayers, reducedMotio
 
   // DayNight — re-render when time, lights, walls or the tokens seen change (limited lights hide)
   watch(
-    () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens, props.visibleTokenIds] as const,
+    () => [props.dayNightEnabled, props.timeOfDay, props.staticLights, props.walls, props.tokens, props.visibleTokenIds, props.gridSize] as const,
     () => {
       syncDayNight();
       if (props.dayNightEnabled) {

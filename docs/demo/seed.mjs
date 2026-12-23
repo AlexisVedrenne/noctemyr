@@ -144,9 +144,9 @@ export async function seed(users, lang) {
     await gm.put('/character', { ...full, type: { id: typeId }, mediaFileId: file, tokenMediaFileId: file, ...extra });
     characters[key] = dto.id;
   };
-  const eyes = { visionEnabled: true, visionRangeMeters: 18, visionAngleDeg: 360 };
+  const eyes = { visionEnabled: true, visionRangeMeters: 9, visionAngleDeg: 360 };
   await newCharacter('lyra', pcType, { ...eyes, visionMode: 'darkvision' }, theo);
-  await newCharacter('brom', pcType, { ...eyes, lightEnabled: true, lightRangeMeters: 8, lightAttenuationMeters: 5, lightIntensity: 0.4, lightColorHex: '#ff9329', lightAnimation: 'torch' }, nora);
+  await newCharacter('brom', pcType, { ...eyes, lightEnabled: true, lightRangeMeters: 4, lightAttenuationMeters: 2.5, lightIntensity: 0.4, lightColorHex: '#ff9329', lightAnimation: 'torch' }, nora);
   await newCharacter('sorin', pcType, eyes, sam);
   await newCharacter('innkeeper', npcType, {}, null, folderOf.town);
   await newCharacter('stranger', npcType, { hideNameForPlayers: true }, null, folderOf.town);

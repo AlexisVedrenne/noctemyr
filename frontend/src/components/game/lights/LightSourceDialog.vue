@@ -137,13 +137,12 @@ import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
 import LightAnimationPreview from 'src/components/game/lights/LightAnimationPreview.vue';
 import ColorField from 'src/components/form/ColorField.vue';
 import { LIGHT_ANIMATIONS, LIGHT_PRESETS, type LightAnimation } from 'src/pixi/lightAnimations';
+import { PLACED_LIGHT_UNIT_PX } from 'src/pixi/lightUnits';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
 const { t } = useI18n();
 const $q = useQuasar();
 const titleId = `ld-${Math.random().toString(36).slice(2, 8)}`;
-
-const PPM = 50;
 
 type AnimationType = LightAnimation;
 
@@ -164,8 +163,8 @@ const props = defineProps<{
 }>();
 
 const rangeCells = computed({
-  get: () => Math.round((form.value.rangeMeters * PPM / (props.gridSize ?? 64)) * 10) / 10,
-  set: (v: number) => { form.value.rangeMeters = v * (props.gridSize ?? 64) / PPM; },
+  get: () => Math.round((form.value.rangeMeters * PLACED_LIGHT_UNIT_PX / (props.gridSize ?? 64)) * 10) / 10,
+  set: (v: number) => { form.value.rangeMeters = v * (props.gridSize ?? 64) / PLACED_LIGHT_UNIT_PX; },
 });
 
 const emit = defineEmits<{

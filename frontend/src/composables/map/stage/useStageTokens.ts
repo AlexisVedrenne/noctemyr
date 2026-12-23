@@ -56,7 +56,7 @@ export function useStageTokens(props: StageProps, layers: StageLayers, reducedMo
 
   // Lights — structural changes: immediate rebuild
   watch(
-    () => [props.tokens, props.visibleTokenIds, props.fogEnabled, props.staticLights, props.isMJ] as const,
+    () => [props.tokens, props.visibleTokenIds, props.fogEnabled, props.staticLights, props.isMJ, props.gridSize] as const,
     () => syncLights(),
     { deep: true },
   );

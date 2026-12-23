@@ -89,6 +89,7 @@ Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documen
 
 - [x] **7. 5E (SRD 5.2.1)** : fait ; puis Docker pour tous, anciens tests e2e, inscription libre et espace par compte (lots 8 à 10) : faits
 - [x] **Site de documentation** (joueurs, MJ, hébergeurs, contributeurs) en français et en anglais, publié au lancement
+- [x] **Vision et lumière d'un personnage** : vraiment en cases, quelle que soit la grille
 - [ ] **Lancement open source** (rien de publié : reste le nettoyage de l'historique au moment de publier) ; plus tard plateforme web, client lourd
 - [ ] Autres systèmes (Call of Cthulhu, …)
 

@@ -1,5 +1,6 @@
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import { cellsToPx } from 'src/pixi/lightUnits';
 
 /**
  * Walls that stop sight, fog clearing and light. Windows and invisible walls never do
@@ -27,7 +28,7 @@ export function isPointSeenBy(
   return viewers.some((v) => {
     const vx = v.positionX + half;
     const vy = v.positionY + half;
-    const range = (v.character?.visionRangeMeters ?? 0) * 50;
+    const range = cellsToPx(v.character?.visionRangeMeters, gridSize);
     return Math.hypot(x - vx, y - vy) <= range && !isVisionOccluded(vx, vy, x, y, walls);
   });
 }

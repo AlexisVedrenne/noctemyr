@@ -8,6 +8,7 @@ Détail : `documents/architecture/carte-et-vision.md`, `meteo-et-lumieres.md`.
 - **Vision et brouillard sont indépendants** : la vision marche brouillard coupé. Lumières et brouillard aussi.
 - Vision (`visionRaycasting.ts`) : mur plein et porte fermée bloquent ; fenêtre, mur invisible et porte ouverte laissent passer.
 - Collision (`wallCollision.ts`) : mur plein, mur invisible, porte et fenêtre fermées bloquent. Marge `COLLISION_INSET_RATIO` = 0,45, choisie par l'utilisateur.
+- Portées d'un personnage en cases : `cellsToPx()` (`lightUnits.ts`) ; lumières posées : unités de 50 px.
 - « Ce point est-il vu ? » : `isPointSeenBy`, règle unique.
 - Polygone de vision sous 140 sommets : earcut échoue sans erreur vers 196.
 - **Ne jamais recalculer toute l'exploration dans un geste** ; les polygones sont en cache dans `FogLayer`.

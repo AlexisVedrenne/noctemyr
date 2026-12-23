@@ -5,8 +5,7 @@ import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon, wallIntersectsCircle } from 'src/pixi/visionRaycasting';
 import { GRADIENT_RT_SCALE, makeEraserRT, renderEraserToRT } from 'src/pixi/shaders/radialGradient';
-
-const PPM = 50;
+import { PLACED_LIGHT_UNIT_PX, cellsToPx } from 'src/pixi/lightUnits';
 
 // Full-map RenderTextures rendered at quarter linear resolution — darkness and
 // light erasers are soft gradients, so scaling the display sprite ×4 is
@@ -285,7 +284,7 @@ export class DayNightLayer {
       ...tokenLights.map((t) => `t:${t.id}:${t.positionX}:${t.positionY}:${t.character?.lightRangeMeters ?? 0}:${t.character?.lightAttenuationMeters ?? 0}`),
       ...staticLights.map((l) => `s:${l.id}:${l.positionX}:${l.positionY}:${l.rangeMeters}:${l.attenuationMeters ?? 0}:${l.isActive}`),
     ].join('|');
-    const paramsKey = `${doorStateKey}|${lightKey}`;
+    const paramsKey = `${gridSize}|${doorStateKey}|${lightKey}`;
 
     if (paramsKey === this.lastParamsKey) return;
     this.lastParamsKey = paramsKey;
@@ -352,9 +351,9 @@ export class DayNightLayer {
     const items: EraserParams[] = [];
     for (const t of tokenLights) {
       if (!t.character?.lightEnabled) continue;
-      const range = (t.character.lightRangeMeters ?? 0) * PPM;
+      const range = cellsToPx(t.character.lightRangeMeters, gridSize);
       if (range <= 0) continue;
-      const attenuation = (t.character.lightAttenuationMeters ?? 0) * PPM;
+      const attenuation = cellsToPx(t.character.lightAttenuationMeters, gridSize);
       items.push({
         id: `t_${t.id}`,
         cx: t.positionX + half,
@@ -365,15 +364,15 @@ export class DayNightLayer {
     }
     for (const l of staticLights) {
       if (!l.isActive) continue;
-      const range = l.rangeMeters * PPM;
+      const range = l.rangeMeters * PLACED_LIGHT_UNIT_PX;
       if (range <= 0) continue;
-      const attPPM = (l.attenuationMeters ?? 0) * PPM;
+      const attenuation = (l.attenuationMeters ?? 0) * PLACED_LIGHT_UNIT_PX;
       items.push({
         id: `s_${l.id}`,
         cx: l.positionX,
         cy: l.positionY,
         range,
-        brightPct: Math.max(0, (range - attPPM) / range),
+        brightPct: Math.max(0, (range - attenuation) / range),
       });
     }
     return items;

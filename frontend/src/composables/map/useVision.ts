@@ -2,8 +2,7 @@ import { computed } from 'vue';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 import { computeVisionPolygon, isVisionOccluded } from 'src/pixi/visionRaycasting';
-
-const PPM = 50;
+import { cellsToPx } from 'src/pixi/lightUnits';
 
 export type VisionShape = {
   cx: number;
@@ -88,7 +87,7 @@ export function useVision(
         return;
       }
 
-      const range = (t.character.visionRangeMeters ?? 0) * PPM;
+      const range = cellsToPx(t.character.visionRangeMeters, gridSize());
       const mode = t.character.visionMode ?? 'basic';
       const forcedFull = mode === 'blindsight' || mode === 'truesight';
       const angleDeg = forcedFull ? 360 : (t.character.visionAngleDeg ?? 360);
@@ -124,7 +123,7 @@ export function useVision(
 
     for (const t of tokens()) {
       if (!t.character?.lightEnabled) continue;
-      const range = (t.character.lightRangeMeters ?? 0) * PPM;
+      const range = cellsToPx(t.character.lightRangeMeters, gridSize());
       if (range <= 0) continue;
 
       const cx = t.positionX + half;
@@ -185,7 +184,7 @@ export function useVision(
         continue;
       }
       for (const viewer of visionViewers) {
-        const range = (viewer.character?.visionRangeMeters ?? 0) * PPM;
+        const range = cellsToPx(viewer.character?.visionRangeMeters, gridSize());
         if (seenWithin(tx, ty, range, [viewer])) {
           visible.add(target.id);
           break;
