@@ -1,0 +1,32 @@
+# Security and privacy
+
+## To do on an online instance
+
+- Serve it over **HTTPS** only.
+- Give the database a long random password. Do not reuse the examples.
+- Create the administrator account right after the first start.
+- Do not expose the database or Redis to the internet. The provided `docker-compose.yml` does not.
+- Update, and back up.
+
+## What Noctaris does
+
+- **The GM's secrets stay with the GM**: what a player must not see is not sent to their browser.
+- **Every request is checked** by the server: being signed in is not enough, you must be a member of the campaign.
+- Passwords are stored one-way encrypted. Sign-in attempts are limited.
+- Photos lose their GPS position when uploaded.
+- Disabling an account ends its session at once.
+
+## Which data?
+
+Everything is on your machine: accounts (username, name, address), campaigns, messages and files. There is no audience measurement, no advertising and no third-party service, except:
+
+- **YouTube**, if a GM plays a YouTube track: everyone's browser connects to it;
+- **your mail server**, if you set one up.
+
+Voice is neither sent nor recorded: see [Voice and sound](/play/voice-and-sound).
+
+If you open your instance to others, you are responsible for their data. Deleting an account erases its worlds and its files.
+
+## Reporting a vulnerability
+
+**No public issue.** On GitHub, **Security** tab › **Report a vulnerability**. Details in [SECURITY.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/SECURITY.md).

@@ -1,0 +1,74 @@
+import { defineConfig, type DefaultTheme } from 'vitepress'
+import { sidebar, type Lang } from './sidebar'
+
+const REPO = 'https://github.com/AlexisVedrenne/noctaris'
+
+const nav = (lang: Lang): DefaultTheme.NavItem[] => {
+  const root = lang === 'fr' ? '/fr' : ''
+  const t = lang === 'fr'
+    ? ['Jouer', 'Mener', 'Systèmes de jeu', 'Héberger', 'Technique']
+    : ['Play', 'Run a game', 'Game systems', 'Host', 'Technical']
+  return ['play', 'gm', 'systems', 'host', 'dev'].map((dir, i) => ({
+    text: t[i]!, link: `${root}/${dir}/`, activeMatch: `^${root}/${dir}/`,
+  }))
+}
+
+const search: DefaultTheme.LocalSearchOptions = {
+  locales: {
+    fr: {
+      translations: {
+        button: { buttonText: 'Rechercher', buttonAriaLabel: 'Rechercher' },
+        modal: {
+          displayDetails: 'Afficher le détail', resetButtonTitle: 'Effacer la recherche', backButtonTitle: 'Fermer la recherche',
+          noResultsText: 'Aucun résultat pour',
+          footer: { selectText: 'ouvrir', navigateText: 'parcourir', closeText: 'fermer' },
+        },
+      },
+    },
+  },
+}
+
+// English pages live in en/ and are served at the root, French ones in fr/ (same files in both).
+export default defineConfig({
+  title: 'Noctaris',
+  // GitHub Pages serves a project under /<repository>/: DOCS_BASE=/noctaris/ (see .github/workflows/docs.yml).
+  base: process.env.DOCS_BASE ?? '/',
+  cleanUrls: true,
+  lastUpdated: false,
+  srcExclude: ['README.md', 'demo/**'],
+  rewrites: { 'en/:rest*': ':rest*' },
+  appearance: 'dark',
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}logo.svg` }],
+    ['meta', { name: 'theme-color', content: '#04080F' }],
+  ],
+  markdown: { image: { lazyLoading: true } },
+  vite: { server: { fs: { allow: ['..'] } } },
+  themeConfig: {
+    logo: '/logo.svg',
+    socialLinks: [{ icon: 'github', link: REPO }],
+    search: { provider: 'local', options: search },
+  },
+  locales: {
+    root: {
+      label: 'English', lang: 'en',
+      description: 'A self-hosted virtual tabletop: maps with walls, lights and fog of war, sheets, dice and combat.',
+      themeConfig: {
+        nav: nav('en'), sidebar: sidebar('en'), outline: { level: [2, 3], label: 'On this page' },
+        footer: { message: 'Free software, AGPL-3.0-or-later.' },
+      },
+    },
+    fr: {
+      label: 'Français', lang: 'fr',
+      description: 'Une table virtuelle à héberger soi-même : cartes avec murs, lumières et brouillard, fiches, dés et combat.',
+      themeConfig: {
+        nav: nav('fr'), sidebar: sidebar('fr'), outline: { level: [2, 3], label: 'Sur cette page' },
+        docFooter: { prev: 'Page précédente', next: 'Page suivante' },
+        darkModeSwitchLabel: 'Thème', lightModeSwitchTitle: 'Passer au thème clair', darkModeSwitchTitle: 'Passer au thème sombre',
+        sidebarMenuLabel: 'Menu', returnToTopLabel: 'Haut de page', langMenuLabel: 'Changer de langue', skipToContentLabel: 'Aller au contenu',
+        notFound: { title: 'Page introuvable', quote: "Cette page n'existe pas, ou plus.", linkText: "Retour à l'accueil", linkLabel: "Retour à l'accueil" },
+        footer: { message: 'Logiciel libre, AGPL-3.0-or-later.' },
+      },
+    },
+  },
+})

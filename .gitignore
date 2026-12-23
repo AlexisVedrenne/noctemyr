@@ -3,6 +3,8 @@ yarn.lock
 node_modules
 .octogent
 backend/Noctaris/uploads
+docs/.vitepress/dist
+docs/.vitepress/cache
 .agents
 .vscode
 .env
