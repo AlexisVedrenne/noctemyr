@@ -1,0 +1,55 @@
+# Frontend
+
+> Organisation du front et règles transversales. Repris de l'ancien `CLAUDE.md` le 23 déc. 2026 ; si le code dit autre chose, le code a raison et ce fichier est à corriger.
+
+## Pile technique
+
+**Frontend** : `frontend/src/`
+- Vue 3 Composition API + TypeScript
+- Quasar 2.x (Material Design)
+- Pinia (stores)
+- Pixi.js 8 (canvas unifié — toutes les couches carte : background, tokens, lumières, épingles, brouillard)
+- SignalR client (@microsoft/signalr)
+- Axios
+- vue-i18n (Composition API, `legacy: false`) — FR (défaut) + EN, voir `documents/guide-i18n.md`
+- PWA (Quasar PWA, `src-pwa/`, `boot/pwa-update.ts` + `SWUpdateDialog.vue`)
+
+## Dossiers
+
+```
+pages/           → login, home, world (index+detail), campaign (index+GamePage)
+components/game/ → **plus rien à la racine** (lot 8 bis, 23 déc. 2026) : `hud/` (GameToolbar, GameSidebar, GameToolDock, GameTokenBar, GameInitiativeStrip, groupe, voix, raccourcis, Boss, bandeau de connexion, états de chargement), `map/` (PixiStage, GameMapStage et tout ce qui se pose sur la carte : règle, statuts, combat, portes, lumières, curseurs, pings, toits, portails, menu radial, son de porte), un dossier par panneau (`actors/`, `chat/`, `combat/` — panneau + ligne participant + dialogs, règles dans `composables/game/useCombatRules.ts` —, `journal/`, `pins/`, `lights/`, `weather/`, `scenes/`, `rules/`, `playlist/`, `encounter/`), `sheet/` (fiche, inventaire, notes, garde-robe), `dice/`
+pages/campaign/GamePage.vue → orchestrateur (~1 000 lignes, découpé nov 2026, voir documents/refactor-gamepage.md). L'ORDRE des appels de composables y est significatif (watchers enregistrés à l'appel). `realtime.setHandlers` = bus multi-abonnés (nov. 2026) : chaque handler s'ajoute aux autres, retour = désabonnement, auto-désabonné au démontage si appelé pendant le `setup` ; **après un `await`, garder le retour et l'appeler à l'unmount**.
+pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/
+stores/          → 25 stores Pinia (token, campaign, character, map, media, encounterTemplate, wall, lightSource, inventory, playlist, combat, condition, journal, lore, timeline, mapPin, chat, game, gameSystem, admin, auth, world, explorationHistory, characterType...)
+composables/     → par domaine (lot 8 bis) : `map/` (usePanZoom, useVision, useFogExploration, useWallEditor, useRoofEditor, useRuler, usePingSystem, useLiveCursors, useTokenInteraction…), `realtime/` (useRealtime*, useGameRealtimeHandlers), `audio/` (useAmbientAudio, usePlaylistAudio, useLocalAudioMix, useVoiceInput + useSpeakingIndicators…), `game/` (useGameKeyboard, useHudShortcuts, useGameView, useCampaignStatus, usePlayerStage, useCombatRules…), `ui/` (useEscapeToCancel, useReducedMotion, useSeuilConfirm, useLocale…), `campaigns/`, `worlds/`. Nouveau fichier = dossier de son domaine ; carte des dossiers dans CONTRIBUTING
+game-systems/    → core/ (registry + adapter interface), simple-jdr/, vestigia/, les-cendres/ (adapter + fiche Vue + types), vfxBus
+i18n/            → fr/ (défaut), en/ — `SupportedLocale = 'fr' | 'en'`
+boot/            → realtime.ts (SignalR, reconnexion auto + rejoin groupes), i18n.ts, pwa-update.ts, axios.ts, data.ts, interaction-guard.ts
+interfaces/      → DTOs TypeScript miroir du backend
+```
+
+## GamePage
+
+- **Refactor `GamePage.vue`** — 2 339 → ~1 040 lignes, 6 composants + 9 composables extraits sans changement de comportement. Plan, pièges et structure : `documents/refactor-gamepage.md`. **L'ordre des appels de composables dans GamePage est significatif.**
+
+## Échecs et suppressions
+
+- **Vocabulaire** : une **carte** contient des **niveaux** (`MapStage`) ; panneau « Cartes ». `map.fetchAll(campaignId, { followActive })` garde la vue du MJ. Niveau sans image = 30 × 20 cases. Supprimer le niveau / la carte des joueurs active un autre niveau (serveur).
+- **Échecs** : jamais de bascule optimiste sans retour arrière — stores `wall`, `token` (`updateTokenNow` recharge les jetons), météo / heure (`fetchAll`) affichent `apiErrorMessage` puis reviennent à l'état serveur.
+- **Suppressions** : `ConfirmDeleteDialog` partout en partie (jeton, lumière, portail, épingle, carte avec nom à retaper) ; mur = toast « Annuler ». Seul le MJ retire un jeton de la carte (403 serveur).
+
+## Traductions
+
+- **i18n ⏸ en pause depuis nov. 2026** — vue-i18n FR/EN. Recompté le 11 déc. 2026 : 149 `.vue`, tous passent par `t()` sauf ceux sans texte (du texte en dur peut rester dans des fichiers qui utilisent `t()`) ; les fiches des systèmes sont traduites depuis le lot 5 bis (22 déc. 2026, textes dans `game-systems/<clé>/i18n.ts`, voir Phase 5.1). Tout nouveau composant utilise `t()` dès le départ. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
+
+- **i18n** — mis en pause (65/92).
+
+## Champs de couleur
+
+- **Champs de couleur (17 déc. 2026)** — **toujours `components/form/ColorField.vue`** (jamais `<input type="color">` seul ni un code en lecture seule) : code hex tapé ou collé (`#ffaa00`, `ffaa00`, `#fa0` ; `utils/color.ts` `normalizeHex`), pastille, pipette `q-color` ; le modèle ne reçoit qu'un `#rrggbb` valide en minuscules ; `@change` = choix terminé (Entrée, sortie du champ, fermeture de la pipette) pour qui enregistre à chaque choix (couleur d'un joueur). Utilisé par la lumière posée, la lumière du personnage, `StageColorField` (ambiance, brouillard, lumière globale), la couleur des joueurs, le générateur de jeton et les conditions.
+
+## PWA et chargement
+
+- **Overlay chargement scène ✅** — `StageLoadingOverlay.vue` au changement de scène.
+- **PWA ✅** — service worker, `pwa-update.ts` attend `controllerchange` avant reload.

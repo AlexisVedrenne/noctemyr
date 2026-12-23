@@ -1,0 +1,32 @@
+# Tests
+
+Ce que couvre chaque suite : `documents/architecture/tests.md`. Écrire un test navigateur : `tests/e2e/README.md`.
+
+## Règles
+
+- API de test sur **5099**, front de test sur **9100**. Jamais l'instance de développement (5270 / 9000).
+- Si l'API de développement tourne, compiler ailleurs : `dotnet build -o <dossier temporaire>`.
+- `Bootstrap__Token=bootstrap`, `Smtp__Host=127.0.0.1`, `Smtp__Port=1` : aucun mail ne doit partir.
+- Attendre 70 s entre deux séries qui se connectent (5 connexions par minute).
+- N'arrêter que les processus lancés pour les tests.
+
+## Intégration
+
+Sur une **base vide**, dans cet ordre, sur la même API :
+
+| Suite | Attendu |
+|---|---|
+| `access-control.mjs` | 186 |
+| `token-sheet.mjs` | 44 |
+| `snapshot-cache.mjs` (avec Redis) | 10 PASS |
+| `services.mjs` | 459 |
+| `shared-characters.mjs` | 57 |
+
+## Navigateur
+
+- Front compilé avec `API_BASE_URL=http://localhost:5099/api` déclaré dans un fichier `.env*` : Quasar ignore la variable du shell.
+- `cd tests/e2e && E2E_SPA_DIR=../../frontend/dist/spa npx playwright test <fichier> -g "<nom>"`
+- **`door.spec.ts` fait partie de chaque série.**
+- Attendu en entier : 62 passent, 16 ignorés (`test.fixme`, anciens tests de la partie à réécrire).
+- Cibler par rôle et nom accessible, puis par classe stable. Pas de pause fixe : `expect` réessaie.
+- Intercepter une route par son chemin (`u.pathname.endsWith(...)`) : beaucoup portent `?campaignId=`.
