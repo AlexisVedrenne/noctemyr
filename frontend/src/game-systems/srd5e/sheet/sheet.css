@@ -1,0 +1,34 @@
+/* Looks shared by the parts of the 5E sheet, imported as a scoped style by each of them. */
+.p5 button { font: inherit; color: inherit; }
+.p5 button:disabled { cursor: default; }
+.p5 :focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+.p5-num { font-family: Gloock, Georgia, serif; font-variant-numeric: lining-nums; }
+.p5-faint { color: var(--ink-3); font-size: 0.78rem; }
+.p5-ico-n { display: none !important; }
+.p5-seal-shape { fill: var(--seal); stroke: var(--gold); }
+.p5-seal-inner { stroke: var(--line); }
+.p5-cap { display: block; font-size: 0.58rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+.p5-rule { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--ink-2); }
+.p5-rule::before, .p5-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent); opacity: 0.7; }
+.p5-rule span { font-size: 1rem; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 6px; }
+.p5-rule span::before, .p5-rule span::after { content: '◆'; font-size: 0.5rem; color: var(--gold); }
+.p5-btn { border: 1px solid var(--line); background: var(--seal); border-radius: 8px; padding: 5px 10px; font-size: 0.76rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.p5-btn:not(:disabled):hover { border-color: var(--gold); }
+.p5-btn:disabled { opacity: 0.5; }
+.p5-btn .q-icon { font-size: 15px; }
+.p5-btn.dmg { background: var(--crimson); color: var(--crimson-ink); border-color: transparent; }
+.p5-btn.heal { background: var(--good); color: #fff; border-color: transparent; }
+.p5-btn.ghost { background: transparent; }
+.p5-btn.small { padding: 3px 8px; font-size: 0.7rem; }
+.p5-adv { color: var(--good); font-size: 0.7rem; margin-left: 3px; cursor: help; }
+.p5-in { position: relative; text-align: center; }
+.p5-big { font-size: 2.1rem; line-height: 1; display: block; }
+.p5-dead { color: var(--bad); font-weight: 700; }
+.p5-dis { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 2px; border-radius: 4px; background: var(--bad); color: #fff; font: 700 0.55rem/1 Inter, sans-serif; cursor: help; }
+.p5-dis--corner { position: absolute; top: -4px; right: -4px; }
+/* Combat panel and phone: icons instead of words (full name in the tooltip and for screen readers) */
+@container sheet (max-width: 420px) {
+  .p5-lbl { display: none !important; }
+  .p5-ico-n { display: inline-flex !important; }
+  .p5-big { font-size: 1.55rem; }
+}

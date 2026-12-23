@@ -1,0 +1,11 @@
+/* Forms and small windows of the 5E sheet (scoped style of the parts that have one). */
+/* Popup editors of the sheet (rendered in <body>, night look of the game) */
+.dnd-pop-body { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 240px; max-width: 320px; }
+.dnd-hint { color: var(--sh-ink-muted, #aeb9d3); font-size: 0.72rem; line-height: 1.3; }
+.p5-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px; border: 1px dashed var(--ink-3); border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; font-size: 0.78rem; margin-bottom: 8px; }
+.p5-add:hover { border-color: var(--crimson); color: var(--crimson); }
+.p5-form { display: flex; flex-direction: column; gap: 6px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--gold); border-radius: 10px; background: var(--seal); }
+.p5-form :deep(.q-field__native), .p5-form :deep(.q-field__label), .p5-form :deep(.q-toggle__label) { color: var(--ink); }
+.p5-form :deep(.q-field--outlined .q-field__control::before) { border-color: var(--line); }
+.p5-form-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.p5-ok { background: var(--crimson); color: var(--crimson-ink); }

@@ -1,0 +1,35 @@
+/* Rows of the weapons and the attacks, with their roll buttons (scoped style of those parts). */
+.p5-atk-name, .p5-rule span { font-family: 'New Rocker', Georgia, serif; font-weight: 400; }
+.p5.mode-adv .p5-roll:not(:disabled):hover { box-shadow: 0 0 0 2px var(--good); }
+.p5.mode-dis .p5-roll:not(:disabled):hover { box-shadow: 0 0 0 2px var(--bad); }
+.p5-atk { display: grid; grid-template-columns: 34px 1fr auto auto auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+.p5-atk-ico { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 18px; }
+.p5-atk-name { font-size: 1rem; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; }
+.p5-atk-name small { display: block; font: 0.68rem Inter, sans-serif; color: var(--ink-3); }
+.p5-atk-edit { display: inline-flex; color: var(--ink-3); }
+.p5-roll { display: inline-flex; flex-direction: column; align-items: center; min-width: 64px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--seal); }
+.p5-roll:not(:disabled) { cursor: pointer; }
+.p5-roll b { font-size: 1.15rem; font-weight: 400; line-height: 1.05; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.p5-roll-cap { font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.p5-roll:not(:disabled):hover { border-color: var(--gold); }
+.p5-roll.crit { background: linear-gradient(180deg, #ffe9a8, #d8a93b); border-color: #a87a1f; color: #2a1a05; box-shadow: 0 0 12px rgba(216, 169, 59, 0.7); animation: p5-glow 1.6s ease-in-out infinite; }
+.p5-roll.crit .p5-roll-cap { color: #5a3a08; }
+@keyframes p5-glow { 50% { box-shadow: 0 0 4px rgba(216, 169, 59, 0.4); } }
+.p5-weapon { display: flex; flex-wrap: wrap; align-items: center; }
+.p5-weapon-main { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.p5-weapon-rolls { display: flex; flex-wrap: wrap; gap: 6px; }
+.p5-weapon-rolls .p5-roll { position: relative; }
+/* Combat panel and phone: icons instead of words (full name in the tooltip and for screen readers) */
+@container sheet (max-width: 420px) {
+  .p5-atk { grid-template-columns: 1fr auto auto; padding: 6px 8px; gap: 6px; }
+  .p5-atk-ico { display: none; }
+  .p5-atk-edit { grid-column: 1 / -1; justify-self: end; margin-top: -4px; }
+  .p5-roll { min-width: 0; padding: 4px 8px; }
+  .p5-roll-cap { display: none; }
+  .p5-roll b { font-size: 1rem; }
+  .p5-roll .q-icon { font-size: 13px; opacity: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p5-roll.crit { animation: none; }
+}
+.p5.still .p5-roll.crit { animation: none; }
