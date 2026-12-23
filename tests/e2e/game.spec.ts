@@ -194,6 +194,29 @@ test('GM: selecting and deselecting tokens does not freeze the page after a long
   expect(longest, `longest blocking task: ${Math.round(longest)} ms (${steps})`).toBeLessThan(1_500);
 });
 
+test('prepare and back, several times: a single map stays on screen, the ruler keeps its cursor', async ({ gm, data }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  await openGame(gm, c.id, { tokens: 3 });
+  // The key of the map clashed with the one of a v-if: each round stacked one more map.
+  for (let i = 0; i < 2; i++) {
+    await gm.getByRole('button', { name: 'Préparer' }).click();
+    await expect(gm.locator('.spawn-point-marker')).toBeVisible();
+    await gm.getByRole('button', { name: 'Jouer' }).click();
+    await expect(gm.locator('.spawn-point-marker')).toHaveCount(0);
+    await expect(gm.locator('.pixi-stage-root')).toHaveCount(1);
+  }
+
+  // Ruler on: the mouse leaves the map for the tool dock and comes back.
+  const ruler = gm.getByRole('button', { name: 'Règle', exact: true });
+  await ruler.click();
+  const p = await mapPoint(gm, 700, 500);
+  await gm.mouse.move(p.x, p.y);
+  await ruler.hover();
+  await gm.mouse.move(p.x, p.y);
+  await expect(gm.locator('.map-stage')).toHaveCSS('cursor', 'crosshair');
+});
+
 test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Delete removes it', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   await data.cast(c);
