@@ -4,7 +4,7 @@
 import zlib from 'node:zlib';
 import { test, expect } from '../fixtures/test';
 import type { Campaign, Cast } from '../fixtures/data';
-import { actorRow, closeNotes, openGame, openPanel, pinia, serverError } from '../fixtures/helpers';
+import { closeNotes, openGame, openPanel, pinia, rowAction, serverError } from '../fixtures/helpers';
 
 /** Opaque PNG, red on the left half, blue on the right half. */
 function makePng(w: number, h: number): Buffer {
@@ -43,25 +43,27 @@ test.beforeAll(async ({ data }) => {
   cast = await data.cast(c);
 });
 
-test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image', async ({ gm, gmApi }) => {
+test('generator: 2 x 1 token, framing, failure, saved as the token image', async ({ gm, gmApi }) => {
   test.setTimeout(120_000);
   await openGame(gm, c.id);
   await openPanel(gm, 'Acteurs');
-  await actorRow(gm, 'Gobelin').locator('button[aria-label="Configurer"]').click();
+  await rowAction(gm, 'Gobelin', 'Configurer');
   await gm.locator('.q-tab', { hasText: 'Apparence' }).click();
   await gm.locator('.q-field', { hasText: 'Largeur' }).locator('input').fill('2');
   const stampBtn = gm.locator('button', { hasText: 'Créer un jeton' });
   await expect(stampBtn).toHaveCount(1);
 
   await stampBtn.click();
-  const dlg = gm.locator('.stamp-dialog');
-  await expect(dlg).toHaveAttribute('aria-label', 'Créer un jeton');
+  const dlg = gm.getByRole('dialog', { name: 'Créer un jeton' });
+  const source = (name: string) => dlg.getByRole('button', { name, exact: true });
+  const create = source('Créer le jeton');
+  await expect(dlg).toBeVisible();
   await expect(dlg.locator('.size-info'), 'output follows the 2 x 1 token').toContainText('800 × 400 px');
   expect(await dlg.locator('canvas.preview').evaluate((el) => [(el as HTMLCanvasElement).width, (el as HTMLCanvasElement).height])).toEqual([800, 400]);
-  await expect(dlg.locator('.btn-submit'), 'no source yet: create disabled').toBeDisabled();
+  await expect(create, 'no source yet: create disabled').toBeDisabled();
   await expect(dlg).toContainText('Choisissez une image de départ.');
-  await expect(dlg.locator('.btn-source', { hasText: 'Portrait' })).toBeDisabled();
-  await expect(dlg.locator('.btn-source', { hasText: 'Image actuelle du jeton' })).toBeDisabled();
+  await expect(source('Portrait')).toBeDisabled();
+  await expect(source('Image actuelle du jeton')).toBeDisabled();
   await gm.keyboard.press('Escape');
   await expect(dlg, 'Escape closes it (nothing framed)').toHaveCount(0);
   await expect(gm.locator('.q-tab', { hasText: 'Apparence' }), 'settings stay open').toHaveCount(1);
@@ -70,10 +72,10 @@ test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image',
   await stampBtn.click();
   const [chooser] = await Promise.all([
     gm.waitForEvent('filechooser'),
-    dlg.locator('.btn-source', { hasText: "Fichier de l'ordinateur" }).click(),
+    source("Fichier de l'ordinateur").click(),
   ]);
   await chooser.setFiles({ name: 'face.png', mimeType: 'image/png', buffer: makePng(64, 64) });
-  await expect(dlg.locator('.btn-submit'), 'image loaded: create enabled').toBeEnabled();
+  await expect(create, 'image loaded: create enabled').toBeEnabled();
   const gold = dlg.locator('.frame-btn', { hasText: 'Doré' });
   await gold.click();
   await expect(gold).toHaveAttribute('aria-pressed', 'true');
@@ -92,10 +94,10 @@ test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image',
 
   // Failure, then success.
   await gm.route('**/media/upload', (r) => r.fulfill(serverError));
-  await dlg.locator('.btn-submit').click();
+  await create.click();
   await expect(dlg.locator('.dialog-error'), 'failure shown in the dialog').toContainText('Erreur serveur simulée');
   await gm.unroute('**/media/upload');
-  await dlg.locator('.btn-submit').click();
+  await create.click();
   await expect(dlg, 'closes after saving').toHaveCount(0);
   await closeNotes(gm);
 
@@ -107,9 +109,9 @@ test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image',
   expect(file, 'PNG saved in the "Jetons" folder of the character').toBeTruthy();
 
   // The image shown in the settings (thumbnail URL) -> the full file: a centred circle.
-  await expect(gm.locator('.image-thumb img')).toBeVisible();
+  await expect(gm.locator('.cc-token-box img')).toBeVisible();
   const shape = await gm.evaluate(async () => {
-    const url = (document.querySelector('.image-thumb img')?.getAttribute('src') ?? '').replace('&thumbnail=true', '');
+    const url = (document.querySelector('.cc-token-box img')?.getAttribute('src') ?? '').replace('&thumbnail=true', '');
     const bmp = await createImageBitmap(await (await fetch(url)).blob());
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const ctx = cv.getContext('2d')!; ctx.drawImage(bmp, 0, 0);
@@ -119,7 +121,7 @@ test.fixme('generator: 2 x 1 token, framing, failure, saved as the token image',
   });
   expect(shape, '800 x 400, transparent corner and sides, opaque centre and top').toEqual({ w: 800, h: 400, corner: 0, side: 0, centre: 255, top: 255 });
 
-  await gm.locator('.q-dialog .btn-submit').last().click();
+  await gm.locator('.char-config').getByRole('button', { name: 'Enregistrer' }).click();
   await expect.poll(() => pinia(gm, `s.character.currentCharacters.find(c => c.id === '${cast.goblin.id}')?.tokenMediaFileId ?? null`),
     { message: 'the stamp is the goblin\'s token image' }).toBe(file?.id);
 });

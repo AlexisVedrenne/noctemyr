@@ -4,7 +4,7 @@
 // types without managing them. No types tab in the profile.
 import { test, expect } from '../fixtures/test';
 import { unique, type Campaign, type Cast } from '../fixtures/data';
-import { openGame, openPanel } from '../fixtures/helpers';
+import { actorRow, openGame, openPanel } from '../fixtures/helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -26,13 +26,13 @@ test('profile has no types tab', async ({ gm }) => {
   await expect(gm.locator('.profile-dialog .q-tab', { hasText: 'Types de personnage' })).toHaveCount(0);
 });
 
-test.fixme('world owner: create, rename, delete, delete with replacement', async ({ gm, gmApi }) => {
+test('world owner: create, rename, delete, delete with replacement', async ({ gm, gmApi }) => {
   const beast = unique('Bête');
   const wild = unique('Bête sauvage');
   await openGame(gm, c.id);
   await openPanel(gm, 'Acteurs');
-  await gm.locator('.actors-panel .btn-create').click();
-  const form = gm.locator('.q-dialog').last();
+  await gm.locator('.actors-panel').getByRole('button', { name: 'Nouveau personnage' }).click();
+  const form = gm.getByRole('dialog', { name: 'Nouveau personnage' });
   const typeField = form.locator('.q-select').first();
   const menu = gm.locator('.q-menu');
   // Opens the type list unless it is already open (after a creation it stays open).
@@ -61,7 +61,7 @@ test.fixme('world owner: create, rename, delete, delete with replacement', async
   // Rename: taken name refused in the dialog, then renamed.
   await openList();
   await menu.locator(`button[aria-label="Renommer ${beast}"]`).click();
-  const rename = gm.locator('.rename-dialog');
+  const rename = gm.getByRole('dialog', { name: 'Renommer le type' });
   await expect(rename.locator('input')).toHaveValue(beast);
   await rename.locator('input').fill('PNJ');
   await rename.locator('button[type=submit]').click();
@@ -75,7 +75,7 @@ test.fixme('world owner: create, rename, delete, delete with replacement', async
   // Delete an unused type: plain confirmation.
   await openList();
   await menu.locator(`button[aria-label="Supprimer ${wild}"]`).click();
-  let confirm = gm.locator('.confirm-dialog').last();
+  const confirm = gm.getByRole('alertdialog', { name: 'Supprimer le type' });
   await expect(confirm).toContainText('Aucun personnage ne l’utilise');
   await confirm.getByRole('button', { name: 'Supprimer le type' }).click();
   await expect(confirm).toHaveCount(0);
@@ -87,7 +87,6 @@ test.fixme('world owner: create, rename, delete, delete with replacement', async
   // Delete a used type: asks for a replacement.
   await openList();
   await menu.locator(`button[aria-label="Supprimer ${humanoid}"]`).click();
-  confirm = gm.locator('.confirm-dialog').last();
   await expect(confirm).toContainText('utilisé par 2 personnages');
   await expect(confirm.locator('.q-select')).toHaveCount(1);
   await confirm.locator('.q-select').click();
@@ -99,14 +98,14 @@ test.fixme('world owner: create, rename, delete, delete with replacement', async
 
   await gm.keyboard.press('Escape');
   await gm.keyboard.press('Escape');
-  await expect(gm.locator('.actors-panel .actor-item', { hasText: 'Gobelin' }), 'panel shows the new type').toContainText('PNJ');
+  await expect(actorRow(gm, 'Gobelin'), 'panel shows the new type').toContainText('PNJ');
 });
 
-test.fixme('invited GM: the owner\'s types, no management', async ({ admin }) => {
+test('invited GM: the owner\'s types, no management', async ({ admin }) => {
   await openGame(admin, c.id);
   await openPanel(admin, 'Acteurs');
-  await admin.locator('.actors-panel .btn-create').click();
-  const form = admin.locator('.q-dialog').last();
+  await admin.locator('.actors-panel').getByRole('button', { name: 'Nouveau personnage' }).click();
+  const form = admin.getByRole('dialog', { name: 'Nouveau personnage' });
   await expect(form).toBeVisible();
   await expect(form, 'no "create a type" hint').not.toContainText('Tapez un nom puis Entrée');
   await form.locator('.q-select').first().click();

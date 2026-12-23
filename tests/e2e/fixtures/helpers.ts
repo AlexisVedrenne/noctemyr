@@ -81,6 +81,13 @@ export async function openPanel(page: Page, name: string): Promise<void> {
 export const actorRow = (page: Page, name: string): Locator =>
   page.locator('.ar', { has: page.locator('.ar-name', { hasText: new RegExp(`^${name}$`) }) });
 
+/** Clicks an action of a character's row: they show when the row is hovered. */
+export async function rowAction(page: Page, name: string, action: string): Promise<void> {
+  const row = actorRow(page, name);
+  await row.hover();
+  await row.getByRole('button', { name: action, exact: true }).click();
+}
+
 /** Clicks an option of the open list (q-select / q-menu). */
 export async function pickOption(page: Page, text: string | RegExp): Promise<void> {
   await page.locator('.q-menu .q-item', { hasText: text }).first().click();
