@@ -1034,6 +1034,25 @@ namespace Noctaris.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Noctaris.Entities.InstanceSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AccountStorageLimitMb")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("OpenRegistration")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InstanceSettings");
+                });
+
             modelBuilder.Entity("Noctaris.Entities.InventoryItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1099,7 +1118,7 @@ namespace Noctaris.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("CreatedById")
+                    b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Email")
@@ -2038,6 +2057,9 @@ namespace Noctaris.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("StorageLimitMb")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2476,8 +2498,7 @@ namespace Noctaris.Migrations
                     b.HasOne("Noctaris.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("CreatedBy");
                 });

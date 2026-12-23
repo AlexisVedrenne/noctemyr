@@ -17,6 +17,7 @@ namespace Noctaris.Repositories.InvitationRepo
         {
             return await _context.Invitations
                 .Include(i => i.CreatedBy)
+                .Where(i => i.CreatedById != null)
                 .OrderByDescending(i => i.CreatedAt)
                 .ToListAsync();
         }
@@ -48,6 +49,16 @@ namespace Noctaris.Repositories.InvitationRepo
         public async Task DeleteAsync(Invitation invitation)
         {
             _context.Invitations.Remove(invitation);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task ReplaceSignupAsync(Invitation invitation)
+        {
+            var now = DateTime.UtcNow;
+            await _context.Invitations
+                .Where(i => i.CreatedById == null && !i.Used && (i.Email == invitation.Email || i.ExpiresAt < now))
+                .ExecuteDeleteAsync();
+            _context.Invitations.Add(invitation);
             await _context.SaveChangesAsync();
         }
 

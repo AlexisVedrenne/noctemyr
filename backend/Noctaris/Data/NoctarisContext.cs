@@ -28,6 +28,7 @@ namespace Noctaris.Data
         public DbSet<ExplorationHistory> ExplorationHistories { get; set; }
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<Invitation> Invitations { get; set; }
+        public DbSet<InstanceSettings> InstanceSettings { get; set; }
         public DbSet<JournalEntry> JournalEntries { get; set; }
         public DbSet<MapPin> MapPins { get; set; }
         public DbSet<MapPinTriggerLog> MapPinTriggerLogs { get; set; }
@@ -54,6 +55,7 @@ namespace Noctaris.Data
         {
             base.OnModelCreating(modelBuilder);
             // One file per domain in Data/Model.
+            AccountsModel.Configure(modelBuilder);
             CampaignsModel.Configure(modelBuilder);
             CharactersModel.Configure(modelBuilder);
             MapsModel.Configure(modelBuilder);

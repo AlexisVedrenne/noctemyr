@@ -10,11 +10,19 @@ using Noctaris.Services.Admin;
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
+    private readonly IInstanceSettingsService _settings;
 
-    public AdminController(IAdminService adminService)
+    public AdminController(IAdminService adminService, IInstanceSettingsService settings)
     {
         _adminService = adminService;
+        _settings = settings;
     }
+
+    [HttpGet("settings")]
+    public async Task<IActionResult> GetSettings() => Ok(await _settings.GetAsync());
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> UpdateSettings([FromBody] InstanceSettingsDto dto) => Ok(await _settings.UpdateAsync(dto));
 
     [HttpGet("users")]
     public async Task<IActionResult> GetAllUsers()

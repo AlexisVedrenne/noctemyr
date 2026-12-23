@@ -1,4 +1,4 @@
-﻿using Noctaris.DTOs.Auth;
+using Noctaris.DTOs.Auth;
 using Noctaris.DTOs.User;
 
 namespace Noctaris.Services.Auth
@@ -12,12 +12,9 @@ namespace Noctaris.Services.Auth
         Task ChangePassword(Guid userId, ChangePasswordDto dto);
         Task ForgotPassword(ForgotPasswordDto dto);
         Task ResetPassword(ResetPasswordDto dto);
-        Task<InvitationCreatedDto> CreateInvitation(Guid createdById, CreateInvitationDto dto);
-        Task RegisterByInvitation(RegisterByInvitationDto dto);
         /// <summary>True while the instance has no account (the first-run page is shown).</summary>
         Task<bool> BootstrapNeeded();
         Task Bootstrap(RegisterByInvitationDto dto);
-        Task<InvitationCheckDto> CheckInvitation(string token);
         Task<bool> CheckResetToken(string token);
     }
 }

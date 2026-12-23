@@ -88,7 +88,10 @@ jobs:
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=noctaris_test;Username=test;Password=test
       ConnectionStrings__Redis: localhost:6380
       Smtp__Host: 127.0.0.1
-      Smtp__Port: "1"
+      Smtp__Port: "2525"
+      Smtp__UseSsl: "false"
+      Smtp__Username: ""
+      RateLimits__SignupPerHour: "12"
       Cors__AllowedOrigins: http://localhost:9100
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5099
@@ -149,6 +152,8 @@ jobs:
         run: node tests/integration/services.mjs
       - name: Characters shared across campaigns
         run: node tests/integration/shared-characters.mjs
+      - name: Open registration (reads the mails sent to port 2525)
+        run: node tests/integration/signup.mjs
       - name: Browser tests
         # Runs even when an integration suite failed: one run says everything.
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}

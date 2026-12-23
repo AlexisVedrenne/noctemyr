@@ -68,6 +68,7 @@ node tests/integration/token-sheet.mjs
 node tests/integration/snapshot-cache.mjs
 node tests/integration/services.mjs
 node tests/integration/shared-characters.mjs
+node tests/integration/signup.mjs   # reads the mails: see the settings in its header
 ```
 
 Browser tests (Playwright): see `tests/e2e/README.md`.

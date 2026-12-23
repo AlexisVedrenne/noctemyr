@@ -164,6 +164,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IUserStatusCache, UserStatusCache>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAccountInvitationService, AccountInvitationService>();
+builder.Services.AddScoped<IInstanceSettingsService, InstanceSettingsService>();
 builder.Services.AddSingleton<IBootstrapToken, BootstrapToken>();
 builder.Services.AddScoped<IWorldService, WorldService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
@@ -297,6 +299,19 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 3,
+                Window = TimeSpan.FromHours(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
+    // Open registration: each request sends a mail. The tests raise the limit (RateLimits:SignupPerHour).
+    var signupPerHour = builder.Configuration.GetValue("RateLimits:SignupPerHour", 5);
+    options.AddPolicy("auth-signup", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = signupPerHour,
                 Window = TimeSpan.FromHours(1),
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0

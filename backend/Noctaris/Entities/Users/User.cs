@@ -15,6 +15,10 @@
         // --- État ---
         public bool IsEnabled { get; set; } = true;
 
+        // --- Stockage ---
+        // Limit of this account in MB (0 = no limit); null = the instance's limit.
+        public int? StorageLimitMb { get; set; }
+
         // --- Relations ---
         public ICollection<Role> Roles { get; set; } = new List<Role>();
         public ICollection<World> Worlds { get; set; } = new List<World>();

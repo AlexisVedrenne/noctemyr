@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Noctaris.DTOs.Auth;
 using Noctaris.Exceptions;
+using Noctaris.Localization;
 using Noctaris.Services.Auth;
 using Noctaris.Services.Email;
 
@@ -12,10 +13,12 @@ using Noctaris.Services.Email;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IAccountInvitationService _invitations;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IAccountInvitationService invitations)
     {
         _authService = authService;
+        _invitations = invitations;
     }
 
     [HttpPost("register")]
@@ -50,13 +53,13 @@ public class AuthController : ControllerBase
         if (!Guid.TryParse(userIdClaim, out var userId))
             throw new AppException("Utilisateur non identifié.", 403);
 
-        return Ok(await _authService.CreateInvitation(userId, dto));
+        return Ok(await _invitations.CreateAsync(userId, dto));
     }
 
     /// <summary>Lets the sign-up page say up front that a link is invalid or expired.</summary>
     [HttpGet("invitation/check")]
     public async Task<IActionResult> CheckInvitation([FromQuery] string token)
-        => Ok(await _authService.CheckInvitation(token));
+        => Ok(await _invitations.CheckAsync(token));
 
     [HttpGet("reset-password/check")]
     public async Task<IActionResult> CheckResetToken([FromQuery] string token)
@@ -65,8 +68,21 @@ public class AuthController : ControllerBase
     [HttpPost("register/invitation")]
     public async Task<IActionResult> RegisterByInvitation([FromBody] RegisterByInvitationDto dto)
     {
-        await _authService.RegisterByInvitation(dto);
+        await _invitations.RegisterAsync(dto);
         return Ok(new { message = "Compte créé avec succès. Vous pouvez vous connecter." });
+    }
+
+    /// <summary>Whether visitors may ask for an account (the sign-in page shows the link).</summary>
+    [HttpGet("signup/status")]
+    public async Task<IActionResult> SignupStatus()
+        => Ok(new { open = await _invitations.IsSignupOpenAsync() });
+
+    [EnableRateLimiting("auth-signup")]
+    [HttpPost("signup")]
+    public async Task<IActionResult> RequestSignup([FromBody] SignupRequestDto dto)
+    {
+        await _invitations.RequestSignupAsync(dto, MessageTranslator.WantsEnglish(Request));
+        return Ok(new { message = "Un mail vient de partir vers cette adresse : ouvrez son lien pour continuer." });
     }
 
     [EnableRateLimiting("auth-forgot-password")]
