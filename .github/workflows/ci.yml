@@ -116,7 +116,7 @@ jobs:
         # alone is ignored): without it the SPA called its own origin. Same as the
         # Dockerfile.
         run: |
-          echo "API_BASE_URL=http://localhost:5099/api" > .env
+          echo "API_BASE_URL=/api" > .env
           npx quasar build
       - name: Install tests
         working-directory: tests/e2e

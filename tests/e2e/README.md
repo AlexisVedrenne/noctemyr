@@ -9,7 +9,7 @@ Il faut un backend de test et un front qui l'appelle. **Jamais l'instance de dev
 1. Backend sur **5099**, base de test (vide ou déjà utilisée par les tests d'intégration), `Cors__AllowedOrigins=http://localhost:9100`, SMTP injoignable (`Smtp__Host=127.0.0.1`, `Smtp__Port=2525`), jeton de premier lancement `Bootstrap__Token=bootstrap` (envoyé par `auth.setup.ts` pour créer l'admin sur une base vide).
 2. Front sur **9100**, au choix :
    - de dev : `cd frontend && API_BASE_URL=http://localhost:5099/api npx quasar dev --port 9100` ;
-   - compilé : `cd frontend && API_BASE_URL=http://localhost:5099/api npx quasar build`, puis `E2E_SPA_DIR=../../frontend/dist/spa` pour les tests, qui le servent eux-mêmes.
+   - compilé : `API_BASE_URL=/api` dans `frontend/.env.local.prod` (à supprimer ensuite), `npx quasar build`, puis `E2E_SPA_DIR=../../frontend/dist/spa` pour les tests, qui le servent eux-mêmes et relaient `/api` vers `E2E_API`, comme les images Docker.
 3. Tests :
 
 ```bash

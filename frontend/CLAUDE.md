@@ -10,6 +10,7 @@ Détail : `documents/architecture/frontend.md`, `fenetres-et-design.md`. Design 
 - Pas de changement optimiste sans retour arrière : en cas d'échec, afficher `apiErrorMessage` et revenir à l'état du serveur.
 - Fiche : lire et écrire par `game-systems/core/sheetAccess.ts`, jamais `token.character.sheetData`. Inventaire : `inventoryRef`.
 - Requête sur un personnage en partie : ajouter `campaignParams(characterId)`.
+- Télécharger une image dont on a l'adresse `mediaUrl()` : `fetchMedia(url)`, jamais `api.get(url)` (l'adresse de l'API serait mise deux fois en prod).
 - Couleur : `components/form/ColorField.vue`. Documentation affichée : `components/docs/DocReader.vue`.
 - Mouvement : lire `useReducedMotion()` ; animer `transform` et `opacity` seulement.
 - Son : volumes de `useLocalAudioMix`. Pas de son au survol ni de bruit continu.

@@ -46,7 +46,7 @@ La connexion est limitée à 5 essais par minute : attendez une minute entre deu
 
 ## Navigateur
 
-Compilez le front pour l'API de test, avec `API_BASE_URL=http://localhost:5099/api` dans un fichier `.env`, puis :
+Compilez le front avec `API_BASE_URL=/api` dans un fichier `.env`, comme les images Docker (le serveur des tests relaie `/api` vers le port 5099), puis :
 
 ```bash
 cd tests/e2e

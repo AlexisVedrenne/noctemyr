@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { api } from 'src/boot/axios';
+import { fetchMedia } from 'src/utils/mediaUrl';
 
 const _cache = new Map<string, Promise<Texture>>();
 
@@ -10,9 +10,7 @@ export async function loadTextureCached(url: string): Promise<Texture> {
   // Axios → Blob URL same-origin avoids WebGL texImage2D SecurityError.
   // Mirror of BackgroundLayer.loadTextureFromUrl pattern.
   const p: Promise<Texture> = (async () => {
-    const res = await api.get(url, { responseType: 'blob' });
-    const blob = res.data as Blob;
-    const blobUrl = URL.createObjectURL(blob);
+    const blobUrl = URL.createObjectURL(await fetchMedia(url));
     return new Promise<Texture>((resolve, reject) => {
       const img = new Image();
       img.onload = () => { URL.revokeObjectURL(blobUrl); resolve(Texture.from(img)); };
@@ -22,6 +20,8 @@ export async function loadTextureCached(url: string): Promise<Texture> {
   })();
 
   _cache.set(url, p);
+  // A failure is not kept: the next draw tries again.
+  p.catch(() => _cache.delete(url));
   return p;
 }
 

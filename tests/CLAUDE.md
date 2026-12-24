@@ -26,10 +26,10 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 
 ## Navigateur
 
-- Front compilé avec `API_BASE_URL=http://localhost:5099/api` déclaré dans un fichier `.env*` : Quasar ignore la variable du shell.
+- Front compilé avec `API_BASE_URL=/api` (comme les images Docker ; `serve.mjs` relaie vers 5099) dans un fichier `.env*` : Quasar ignore la variable du shell. Une adresse complète cache les défauts d'adresse relative.
 - `cd tests/e2e && E2E_SPA_DIR=../../frontend/dist/spa npx playwright test <fichier> -g "<nom>"`
 - **`door.spec.ts` fait partie de chaque série.**
-- Attendu en entier : 85 passent, aucun ignoré.
+- Attendu en entier : 86 passent, aucun ignoré.
 - Actions d'une ligne du panneau Acteurs : `rowAction(page, 'Aria', 'Configurer')` (elles n'apparaissent qu'au survol).
 
 ## CI

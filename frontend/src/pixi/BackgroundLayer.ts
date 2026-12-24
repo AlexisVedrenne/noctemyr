@@ -1,11 +1,10 @@
 import { Container, Sprite, Graphics, Texture, ColorMatrixFilter } from 'pixi.js';
-import { api } from 'src/boot/axios';
+import { fetchMedia } from 'src/utils/mediaUrl';
 
 // Assets.load (fetch) et new Image() sans crossOrigin → texImage2D SecurityError WebGL.
 // Solution : fetch via Axios (headers auth) → Blob URL same-origin → texImage2D OK.
 async function loadTextureFromUrl(url: string): Promise<Texture> {
-  const response = await api.get(url, { responseType: 'blob' });
-  const blobUrl = URL.createObjectURL(response.data as Blob);
+  const blobUrl = URL.createObjectURL(await fetchMedia(url));
 
   return new Promise((resolve, reject) => {
     const img = new Image();

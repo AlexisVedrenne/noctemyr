@@ -46,7 +46,7 @@ Signing in is limited to 5 attempts per minute: wait a minute between two runs. 
 
 ## Browser
 
-Build the front end for the test API, with `API_BASE_URL=http://localhost:5099/api` in a `.env` file, then:
+Build the front end with `API_BASE_URL=/api` in a `.env` file, like the Docker images (the test server passes `/api` on to port 5099), then:
 
 ```bash
 cd tests/e2e
