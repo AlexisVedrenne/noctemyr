@@ -1,7 +1,7 @@
 {
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#2d1b69",
+  "background_color": "#04080F",
+  "theme_color": "#04080F",
   "icons": [
     {
       "src": "icons/icon-128x128.png",
