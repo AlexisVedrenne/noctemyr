@@ -1,4 +1,4 @@
-# Noctaris web image: the compiled app served by nginx, which also relays /api (REST, SignalR, media) to the API.
+# Noctemyr web image: the compiled app served by nginx, which also relays /api (REST, SignalR, media) to the API.
 # One address for everything: the same image works on localhost, on a home network or behind a domain.
 FROM --platform=$BUILDPLATFORM node:22 AS build
 WORKDIR /app

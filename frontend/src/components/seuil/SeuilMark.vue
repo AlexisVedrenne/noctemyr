@@ -43,7 +43,9 @@ const { reduced } = useReducedMotion();
 
 .wordmark {
   font-family: var(--font-display); font-weight: 400;
-  font-size: clamp(3rem, 8vw, 6rem); letter-spacing: 0.18em; line-height: 1; margin: 0; color: var(--ink);
+  /* One line whatever the name: it may be wider than the panel under it, not than the phone. */
+  white-space: nowrap;
+  font-size: clamp(min(3rem, 12vw), 8vw, 6rem); letter-spacing: 0.18em; line-height: 1; margin: 0; color: var(--ink);
   /* The last letter's spacing would push the word off centre. */
   margin-right: -0.18em;
 }
@@ -58,7 +60,7 @@ const { reduced } = useReducedMotion();
 /* Smaller, for a page that holds a form under it. */
 .mark--compact { gap: 16px; }
 .mark--compact .emblem { width: 96px; height: 96px; }
-.mark--compact .wordmark { font-size: clamp(2.5rem, 6vw, 4.25rem); }
+.mark--compact .wordmark { font-size: clamp(min(2.5rem, 12vw), 6vw, 4.25rem); }
 
 /* Less motion: drawn at once. */
 .mark--still * { animation: none !important; }

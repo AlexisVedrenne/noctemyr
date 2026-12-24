@@ -1,7 +1,7 @@
 ---
 layout: home
 hero:
-  name: Noctaris
+  name: Noctemyr
   text: Your role-playing table, at home
   tagline: Maps that live, sheets that do the maths, and your data on your own machine.
   image: { src: /shots/en/table-gm.webp, alt: "The GM's table: an inn at night, lit by its hearth" }

@@ -1,7 +1,7 @@
 ---
 layout: home
 hero:
-  name: Noctaris
+  name: Noctemyr
   text: Votre table de jeu de rôle, chez vous
   tagline: Des cartes qui vivent, des fiches qui calculent, et vos données sur votre machine.
   image: { src: /shots/fr/table-gm.webp, alt: "La table du MJ : une auberge de nuit, éclairée par sa cheminée" }

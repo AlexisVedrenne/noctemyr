@@ -1,4 +1,4 @@
-# Noctaris API image. Built for the target platform from the build machine's SDK (amd64 + arm64 without emulation).
+# Noctemyr API image. Built for the target platform from the build machine's SDK (amd64 + arm64 without emulation).
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG TARGETARCH
 WORKDIR /src

@@ -1,4 +1,4 @@
-# Noctaris — Roadmap & Vision produit
+# Noctemyr — Roadmap & Vision produit
 
 > Document vivant. Dernière mise à jour : 22 déc. 2026 (nettoyage : ce qui est fait tient en une ligne ; retours de la deuxième session ; système générique, suite).
 
@@ -6,7 +6,7 @@
 
 ## Vision globale
 
-Noctaris est un **outil de JDR complet** combinant deux axes :
+Noctemyr est un **outil de JDR complet** combinant deux axes :
 
 1. **Table virtuelle** (VTT) — carte interactive, tokens, brouillard de guerre, temps réel multi-joueurs, murs/lumières dynamiques (à la Foundry VTT)
 2. **Plateforme narrative** — gestion d'univers, timelines, lore public/privé, campagnes comme arcs narratifs dans un univers
@@ -90,6 +90,7 @@ Plan : `documents/feature-systemes-de-jeu-v2.md` (un lot à la fois) et `documen
 - [x] **7. 5E (SRD 5.2.1)** : fait ; puis Docker pour tous, anciens tests e2e, inscription libre et espace par compte (lots 8 à 10) : faits
 - [x] **Site de documentation** (joueurs, MJ, hébergeurs, contributeurs) en français et en anglais, publié au lancement
 - [x] **Vision et lumière d'un personnage** : vraiment en cases, quelle que soit la grille
+- [x] **Nouveau nom, Noctemyr**, et nouvelle icône
 - [ ] **Lancement open source** (rien de publié : reste le nettoyage de l'historique au moment de publier) ; plus tard plateforme web, client lourd
 - [ ] Autres systèmes (Call of Cthulhu, …)
 

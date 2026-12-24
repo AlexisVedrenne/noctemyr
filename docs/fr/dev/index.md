@@ -1,6 +1,6 @@
 # Lancer le projet
 
-Noctaris, c'est une API .NET, un front Vue et une base PostgreSQL. Cette page vous mène du dépôt à une appli qui tourne sur votre machine.
+Noctemyr, c'est une API .NET, un front Vue et une base PostgreSQL. Cette page vous mène du dépôt à une appli qui tourne sur votre machine.
 
 ## Il vous faut
 

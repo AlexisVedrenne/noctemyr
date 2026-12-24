@@ -1,4 +1,4 @@
-# Noctaris
+# Noctemyr
 
 **Une table virtuelle (VTT) auto-hébergée pour le jeu de rôle.**
 Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, météo et jour / nuit, jeu en temps réel pour le MJ et les joueurs, gestion des campagnes et des univers, et un compagnon mobile.
@@ -130,13 +130,13 @@ documents/          Notes de conception, feuille de route, guides
 
 ## Usage de l'IA
 
-Noctaris est développé avec l'aide d'un assistant de code IA (Claude) ; les commits écrits avec lui l'indiquent. Chaque modification est relue et couverte par les suites de tests d'intégration et de bout en bout.
+Noctemyr est développé avec l'aide d'un assistant de code IA (Claude) ; les commits écrits avec lui l'indiquent. Chaque modification est relue et couverte par les suites de tests d'intégration et de bout en bout.
 Le produit ne contient **aucune image, illustration ni texte de jeu générés par IA**. Règles pour les contributions faites avec l'IA : [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai).
 
 ---
 
 ## Licence
 
-Noctaris est un logiciel libre, sous [GNU Affero General Public License v3.0 ou ultérieure](LICENSE).
+Noctemyr est un logiciel libre, sous [GNU Affero General Public License v3.0 ou ultérieure](LICENSE).
 Si vous faites tourner une version modifiée comme service en ligne, vous devez en proposer le code source à ses utilisateurs.
 Composants tiers et leurs licences : [NOTICE.md](NOTICE.md).

@@ -24,4 +24,4 @@ The **Party** tab shows the tokens of the players' level, sorted by type, with t
 
 ## Install the app
 
-Noctaris can be installed like an app from the browser: "Install" or "Add to home screen". The instance must use HTTPS. You still need a connection to play.
+Noctemyr can be installed like an app from the browser: "Install" or "Add to home screen". The instance must use HTTPS. You still need a connection to play.

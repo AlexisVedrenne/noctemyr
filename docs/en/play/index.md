@@ -1,10 +1,10 @@
-# What is Noctaris?
+# What is Noctemyr?
 
-Noctaris is a **virtual tabletop**: a website where a game master (GM) and their players share a map, tokens, sheets and dice, in real time. You host it yourself, or you join someone else's instance.
+Noctemyr is a **virtual tabletop**: a website where a game master (GM) and their players share a map, tokens, sheets and dice, in real time. You host it yourself, or you join someone else's instance.
 
 <Shot name="table-gm" alt="The table as the GM sees it: the map in the middle, tools on the left, panels on the right, the party at the bottom" />
 
-Noctaris carries neither voice nor video: keep your usual chat tool open beside it. It can only show [who is speaking](/play/voice-and-sound).
+Noctemyr carries neither voice nor video: keep your usual chat tool open beside it. It can only show [who is speaking](/play/voice-and-sound).
 
 ## Words to know
 
@@ -32,4 +32,4 @@ These roles are set campaign by campaign: you can be the GM of one and a player 
 
 - You run the game: [Your first game as a GM](/play/first-game).
 - You were invited: [Join a game](/play/join).
-- You want to install Noctaris: [Install with Docker](/host/).
+- You want to install Noctemyr: [Install with Docker](/host/).

@@ -1,4 +1,4 @@
-# API Noctaris
+# API Noctemyr
 
 Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.md`, `comptes-et-acces.md`.
 

@@ -1,4 +1,4 @@
-# Noctaris — self-hosting. Guide: docs/en/host/ (FR: docs/fr/host/).
+# Noctemyr — self-hosting. Guide: docs/en/host/ (FR: docs/fr/host/).
 #
 #   Local (try it, home network):   docker compose up -d          → http://localhost:8080
 #   Online with a domain (HTTPS):   in .env  DOMAIN=jdr.example.org, POSTGRES_PASSWORD=..., COMPOSE_PROFILES=https

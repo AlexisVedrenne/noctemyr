@@ -2,7 +2,7 @@
 
 ## Qui parle ?
 
-Noctaris ne transmet pas la voix : parlez-vous avec votre outil habituel. En revanche, il peut entourer votre jeton d'un anneau **quand vous parlez**, pour que tout le monde sache qui a la parole.
+Noctemyr ne transmet pas la voix : parlez-vous avec votre outil habituel. En revanche, il peut entourer votre jeton d'un anneau **quand vous parlez**, pour que tout le monde sache qui a la parole.
 
 Votre micro ne quitte pas votre ordinateur. Seuls « parle / se tait » et un niveau (doux, normal, fort) sont envoyés.
 

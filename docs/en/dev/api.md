@@ -1,6 +1,6 @@
 # REST API
 
-The API the app uses. It is not frozen yet: it can change from one version to the next while Noctaris is in `0.x`.
+The API the app uses. It is not frozen yet: it can change from one version to the next while Noctemyr is in `0.x`.
 
 In development, **Swagger** lists every route and lets you try them: `http://localhost:5270/swagger`.
 

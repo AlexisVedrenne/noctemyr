@@ -8,7 +8,7 @@
 - N'exposez ni la base ni Redis sur internet. Le `docker-compose.yml` fourni ne le fait pas.
 - Mettez à jour, et sauvegardez.
 
-## Ce que Noctaris fait
+## Ce que Noctemyr fait
 
 - **Les secrets du MJ restent au MJ** : ce qu'un joueur ne doit pas voir n'est pas envoyé à son navigateur.
 - **Chaque demande est vérifiée** par le serveur : être connecté ne suffit pas, il faut être membre de la campagne.

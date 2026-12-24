@@ -1,4 +1,4 @@
-# Contributing to Noctaris
+# Contributing to Noctemyr
 
 Thanks for your interest! Bug reports, ideas, translations, game systems and code are all welcome.
 
@@ -21,7 +21,7 @@ Good first contributions:
 
 ---
 
-## Running Noctaris locally
+## Running Noctemyr locally
 
 Requirements: .NET 10 SDK, Node.js 24 (npm 11), Docker (for PostgreSQL), and the EF Core tool (`dotnet tool install --global dotnet-ef`).
 
@@ -125,7 +125,7 @@ A new file goes in the folder of its domain; a new domain gets its own folder ra
 
 ## Developer Certificate of Origin (DCO)
 
-Noctaris uses the [Developer Certificate of Origin](https://developercertificate.org/). By signing off a commit, you certify that you wrote the change or otherwise have the right to submit it under the project's license (AGPL-3.0-or-later).
+Noctemyr uses the [Developer Certificate of Origin](https://developercertificate.org/). By signing off a commit, you certify that you wrote the change or otherwise have the right to submit it under the project's license (AGPL-3.0-or-later).
 
 Sign off every commit with `-s`:
 

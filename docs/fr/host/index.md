@@ -1,6 +1,6 @@
 # Installer avec Docker
 
-Noctaris tourne chez vous, sur un PC, un petit serveur ou un VPS. Il vous faut **Docker** avec Compose : Docker Desktop sous Windows et macOS, Docker Engine sous Linux.
+Noctemyr tourne chez vous, sur un PC, un petit serveur ou un VPS. Il vous faut **Docker** avec Compose : Docker Desktop sous Windows et macOS, Docker Engine sous Linux.
 
 ## Essayer sur son ordinateur
 

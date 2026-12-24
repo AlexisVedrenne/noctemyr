@@ -1,4 +1,4 @@
-# Guide i18n — Noctaris
+# Guide i18n — Noctemyr
 
 Système de traduction basé sur **vue-i18n** (Composition API, `legacy: false`).
 

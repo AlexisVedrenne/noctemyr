@@ -4,6 +4,6 @@ namespace Noctaris.Helpers
     public static class AppInfo
     {
         // The JWT issuer and audience keep their own fixed value: changing them signs everybody out.
-        public const string Name = "Noctaris";
+        public const string Name = "Noctemyr";
     }
 }

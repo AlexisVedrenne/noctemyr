@@ -1,10 +1,10 @@
-# Qu'est-ce que Noctaris ?
+# Qu'est-ce que Noctemyr ?
 
-Noctaris est une **table virtuelle** : un site où un maître du jeu (MJ) et ses joueurs partagent une carte, des jetons, des fiches et des dés, en temps réel. Vous l'hébergez vous-même, ou vous rejoignez l'instance de quelqu'un.
+Noctemyr est une **table virtuelle** : un site où un maître du jeu (MJ) et ses joueurs partagent une carte, des jetons, des fiches et des dés, en temps réel. Vous l'hébergez vous-même, ou vous rejoignez l'instance de quelqu'un.
 
 <Shot name="table-gm" alt="La table vue par le MJ : la carte au centre, les outils à gauche, les panneaux à droite, le groupe en bas" />
 
-Noctaris ne transporte ni la voix ni l'image : gardez votre outil de discussion habituel à côté. Il peut seulement montrer [qui est en train de parler](/fr/play/voice-and-sound).
+Noctemyr ne transporte ni la voix ni l'image : gardez votre outil de discussion habituel à côté. Il peut seulement montrer [qui est en train de parler](/fr/play/voice-and-sound).
 
 ## Les mots à connaître
 
@@ -32,4 +32,4 @@ Ces rôles valent campagne par campagne : on peut être MJ dans l'une et joueur 
 
 - Vous menez la partie : [Votre première partie de MJ](/fr/play/first-game).
 - On vous a invité : [Rejoindre une partie](/fr/play/join).
-- Vous voulez installer Noctaris : [Installer avec Docker](/fr/host/).
+- Vous voulez installer Noctemyr : [Installer avec Docker](/fr/host/).

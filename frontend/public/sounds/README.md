@@ -1,6 +1,6 @@
 # Sounds
 
-Every file here can be redistributed with Noctaris. Before adding one, check its license: **CC0** or **CC-BY** (credit added below and in `NOTICE.md`) only. Free-download sites whose license forbids redistributing the file itself (Pixabay, Mixkit, most "royalty-free" packs) are not allowed.
+Every file here can be redistributed with Noctemyr. Before adding one, check its license: **CC0** or **CC-BY** (credit added below and in `NOTICE.md`) only. Free-download sites whose license forbids redistributing the file itself (Pixabay, Mixkit, most "royalty-free" packs) are not allowed.
 
 Files were cut, joined, normalized (peak −1 dB, short fades) and encoded to MP3 for the widest browser support.
 

@@ -1,6 +1,6 @@
 # Mettre en ligne
 
-Pour jouer par internet, il faut un nom de domaine et du HTTPS. Noctaris s'occupe du certificat.
+Pour jouer par internet, il faut un nom de domaine et du HTTPS. Noctemyr s'occupe du certificat.
 
 ## Avec un nom de domaine
 

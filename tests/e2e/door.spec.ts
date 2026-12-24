@@ -9,7 +9,20 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   page.on('pageerror', (e) => pageErrors.push(`door: ${e.message}`));
   await page.goto('/#/');
 
-  await expect(page.getByRole('heading', { level: 1, name: APP_NAME })).toBeVisible();
+  const name = page.getByRole('heading', { level: 1, name: APP_NAME });
+  await expect(name).toBeVisible();
+  // The whole name on one line, inside the window, on a computer and on a small phone.
+  for (const width of [VIEWPORT.width, 320]) {
+    await page.setViewportSize({ width, height: VIEWPORT.height });
+    const box = await name.evaluate((el) => {
+      const letters = [...el.children].map((c) => c as HTMLElement);
+      return { tops: new Set(letters.map((l) => l.offsetTop)).size, left: letters[0]!.getBoundingClientRect().left, right: letters.at(-1)!.getBoundingClientRect().right };
+    });
+    expect(box.tops, `one line at ${width} px`).toBe(1);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize(VIEWPORT);
   await expect(page.locator('body')).toHaveClass(/seuil/);
   const sound = page.getByRole('button', { name: 'Entrer avec le son' });
   await expect(sound).toHaveAttribute('aria-pressed', 'false');

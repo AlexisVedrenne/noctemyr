@@ -18,4 +18,4 @@ A player can write the story of their character. Until they publish it, it is a 
 
 **Add an event**: a free **fictional date** ("Year 342 of King Aldric"), a title, a text.
 
-The order is yours: move an event earlier or later, since Noctaris cannot guess your calendar. Each event is private or published.
+The order is yours: move an event earlier or later, since Noctemyr cannot guess your calendar. Each event is private or published.

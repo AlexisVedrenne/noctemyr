@@ -18,4 +18,4 @@ Un joueur peut écrire l'histoire de son personnage. Tant qu'il ne la publie pas
 
 **Ajouter un événement** : une **date fictive** libre (« An 342 du Roi Aldric »), un titre, un texte.
 
-L'ordre est le vôtre : **Placer plus tôt** et **Placer plus tard**, puisque Noctaris ne peut pas deviner votre calendrier. Chaque événement est privé ou publié.
+L'ordre est le vôtre : **Placer plus tôt** et **Placer plus tard**, puisque Noctemyr ne peut pas deviner votre calendrier. Chaque événement est privé ou publié.

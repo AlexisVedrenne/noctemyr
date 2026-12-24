@@ -1,4 +1,4 @@
-# Noctaris documentation site
+# Noctemyr documentation site
 
 VitePress site, in English (`en/`, served at the root) and French (`fr/`): same files in both.
 

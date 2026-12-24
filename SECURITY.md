@@ -19,14 +19,14 @@ Until the first stable release, only the latest commit of the default branch rec
 
 ## Scope
 
-In scope: the Noctaris backend, frontend, SignalR hub and the provided Docker configuration.
+In scope: the Noctemyr backend, frontend, SignalR hub and the provided Docker configuration.
 
 Out of scope: vulnerabilities of a specific self-hosted instance caused by its own configuration (weak secrets, exposed database, missing HTTPS), and denial of service by sheer volume.
 
 ## Hardening tips for self-hosters
 
 - Use long random values for `JWT_KEY` and `POSTGRES_PASSWORD`; never reuse the examples.
-- Serve Noctaris over HTTPS only (Traefik configuration provided).
+- Serve Noctemyr over HTTPS only (Traefik configuration provided).
 - Create the administrator account on the First run page right after the first start. It needs the first-run token from the API logs (or `BOOTSTRAP_TOKEN`); if you set `BOOTSTRAP_TOKEN`, use a long random value.
 - Keep the database and Redis off the public network.
 - Update regularly.

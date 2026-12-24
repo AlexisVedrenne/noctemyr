@@ -24,4 +24,4 @@ L'onglet **Groupe** montre les jetons du niveau des joueurs, rangés par type, a
 
 ## Installer l'application
 
-Noctaris s'installe comme une application depuis le navigateur : « Installer » ou « Ajouter à l'écran d'accueil ». L'instance doit être en HTTPS. Il faut toujours une connexion pour jouer.
+Noctemyr s'installe comme une application depuis le navigateur : « Installer » ou « Ajouter à l'écran d'accueil ». L'instance doit être en HTTPS. Il faut toujours une connexion pour jouer.

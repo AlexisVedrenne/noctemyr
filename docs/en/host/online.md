@@ -1,6 +1,6 @@
 # Put it online
 
-To play over the internet, you need a domain name and HTTPS. Noctaris takes care of the certificate.
+To play over the internet, you need a domain name and HTTPS. Noctemyr takes care of the certificate.
 
 ## With a domain name
 

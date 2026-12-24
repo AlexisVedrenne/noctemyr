@@ -2,7 +2,7 @@
 
 ## Who is speaking?
 
-Noctaris does not carry voice: talk with your usual tool. What it can do is put a ring around your token **while you speak**, so that everyone knows who has the floor.
+Noctemyr does not carry voice: talk with your usual tool. What it can do is put a ring around your token **while you speak**, so that everyone knows who has the floor.
 
 Your microphone never leaves your computer. Only "speaking / silent" and a level (soft, normal, loud) are sent.
 

@@ -39,7 +39,7 @@ body:
   - type: dropdown
     id: hosting
     attributes:
-      label: How is Noctaris run?
+      label: How is Noctemyr run?
       options:
         - Docker (self-hosted)
         - Local development

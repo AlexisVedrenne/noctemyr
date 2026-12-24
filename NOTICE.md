@@ -1,6 +1,6 @@
 # Third-party notices
 
-Noctaris is licensed under the [AGPL-3.0-or-later](LICENSE). It bundles or depends on the third-party components below, each under its own license.
+Noctemyr is licensed under the [AGPL-3.0-or-later](LICENSE). It bundles or depends on the third-party components below, each under its own license.
 
 ## Fonts
 

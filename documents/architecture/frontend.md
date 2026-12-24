@@ -62,7 +62,9 @@ Affiché depuis deux endroits seulement (23 déc. 2026) : `productName` dans `fr
 
 Gardent l'ancien nom exprès : émetteur du JWT (sinon tout le monde est déconnecté), clés `localStorage` (réglages des joueurs), `id` du manifeste (appli déjà installée), base et réglages Docker, espaces de noms du code.
 
-À faire à la main lors d'un vrai changement : site `docs/` et ses captures, README, `NOTICE.md`, icônes, images Docker, dépôt.
+**Icônes** : toutes tirées de l'emblème de la lune (`SeuilMark.vue`) par `node scripts/make-icons.mjs`.
+
+**Noctaris est devenu Noctemyr le 24 déc. 2026** : appli, mails, documentation et captures. Restent l'installation (images Docker, réglages `NOCTARIS_…`, adresse du dépôt), puis, si on le veut, le code (`backend/Noctaris`, espaces de noms).
 
 ## PWA et chargement
 

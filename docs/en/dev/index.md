@@ -1,6 +1,6 @@
 # Run the project
 
-Noctaris is a .NET API, a Vue front end and a PostgreSQL database. This page takes you from the repository to an app running on your machine.
+Noctemyr is a .NET API, a Vue front end and a PostgreSQL database. This page takes you from the repository to an app running on your machine.
 
 ## You need
 

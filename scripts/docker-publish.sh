@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Noctaris images for amd64 + arm64 and push them to a registry (GitHub by default).
+# Build the Noctemyr images for amd64 + arm64 and push them to a registry (GitHub by default).
 # Run by hand while the CI is off. Needs Docker with buildx and a login to the registry:
 #   echo <token with write:packages> | docker login ghcr.io -u <github user> --password-stdin
 #

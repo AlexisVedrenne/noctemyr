@@ -1,4 +1,4 @@
-# Noctaris — Direction « Le Seuil » (design immersif + son)
+# Noctemyr — Direction « Le Seuil » (design immersif + son)
 
 > Règles issues de la maquette validée par l'utilisateur le 10 déc. 2026 : [`documents/maquettes/accueil-v3.html`](../maquettes/accueil-v3.html) (s'ouvre dans un navigateur, « Franchir le seuil » active le son).
 > Base : skill de design « fantasy » (awesome-design-skills), recherches sur les tables virtuelles, les lanceurs de jeux et le sound design (sources en fin de document).
@@ -133,7 +133,7 @@ Harpe à cordes pincées (synthèse Karplus-Strong, une note calculée une fois 
 | Néant | gamme par tons `0 2 4 6 8 10` | 261,6 Hz | 0,95 s | étrange |
 | Sanctuaire | sol pentatonique majeur `0 2 4 7 9` | 196 Hz | 0,50 s | lumineux |
 
-- **Motif d'ouverture commun** (identité Noctaris) : degrés `0 2 4 3 4`, joué à chaque entrée dans une ambiance, puis improvisation.
+- **Motif d'ouverture commun** (identité Noctemyr) : degrés `0 2 4 3 4`, joué à chaque entrée dans une ambiance, puis improvisation.
 - **Improvisation** : phrases de 4 à 9 notes, marche par degrés voisins (±1 surtout, ±2 parfois), 22 % de silences, basse en début de phrase, respiration de 2 à 5,5 s entre les phrases, léger décalage humain (±15 ms), panoramique aléatoire.
 - **Sons de scène** (clairsemés) : braises (crépitements courts, 0,25-1,4 s), vague (montée 1,4 s, retrait 3 s, toutes les 6-12 s), carillons (6-11 s), oiseaux (4-9 s).
 - **Fondu enchaîné** de 2 à 2,5 s entre deux ambiances.

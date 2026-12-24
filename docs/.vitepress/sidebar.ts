@@ -8,7 +8,7 @@ type Group = [en: string, fr: string, pages: Page[]]
 export const MENU: Record<string, Group[]> = {
   play: [
     ['Discover', 'Découvrir', [
-      ['play/', 'What is Noctaris?', "Qu'est-ce que Noctaris ?"],
+      ['play/', 'What is Noctemyr?', "Qu'est-ce que Noctemyr ?"],
       ['play/first-game', 'Your first game as a GM', 'Votre première partie de MJ'],
     ]],
     ['Player guide', 'Guide du joueur', [

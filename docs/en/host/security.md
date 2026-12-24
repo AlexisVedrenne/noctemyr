@@ -8,7 +8,7 @@
 - Do not expose the database or Redis to the internet. The provided `docker-compose.yml` does not.
 - Update, and back up.
 
-## What Noctaris does
+## What Noctemyr does
 
 - **The GM's secrets stay with the GM**: what a player must not see is not sent to their browser.
 - **Every request is checked** by the server: being signed in is not enough, you must be a member of the campaign.

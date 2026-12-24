@@ -1,4 +1,4 @@
-# Architecture Modulaire — Systèmes de Jeu Noctaris
+# Architecture Modulaire — Systèmes de Jeu Noctemyr
 
 > **Guide d'implémentation et d'extension — document de référence**  
 > Dernière mise à jour : juin 2026  
@@ -1382,4 +1382,4 @@ game-systems/
 
 ---
 
-*Document rédigé sur la base d'un audit complet du code source de Noctaris (juin 2026). À mettre à jour lors de chaque ajout de système ou refactoring de l'architecture core.*
+*Document rédigé sur la base d'un audit complet du code source de Noctemyr (juin 2026). À mettre à jour lors de chaque ajout de système ou refactoring de l'architecture core.*

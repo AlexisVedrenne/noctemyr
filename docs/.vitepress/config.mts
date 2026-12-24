@@ -30,7 +30,7 @@ const search: DefaultTheme.LocalSearchOptions = {
 
 // English pages live in en/ and are served at the root, French ones in fr/ (same files in both).
 export default defineConfig({
-  title: 'Noctaris',
+  title: 'Noctemyr',
   // GitHub Pages serves a project under /<repository>/: DOCS_BASE=/noctaris/ (see .github/workflows/docs.yml).
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,

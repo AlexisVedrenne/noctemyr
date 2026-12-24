@@ -1,6 +1,6 @@
 # API REST
 
-L'API que l'appli utilise. Elle n'est pas encore figée : elle peut changer d'une version à l'autre tant que Noctaris est en `0.x`.
+L'API que l'appli utilise. Elle n'est pas encore figée : elle peut changer d'une version à l'autre tant que Noctemyr est en `0.x`.
 
 En développement, **Swagger** liste toutes les routes et permet de les essayer : `http://localhost:5270/swagger`.
 

@@ -1,4 +1,4 @@
-# Noctaris
+# Noctemyr
 
 Table virtuelle de jeu de rôle, auto-hébergée : campagnes, cartes, jetons, fiches, temps réel. Licence AGPL-3.0-or-later.
 
