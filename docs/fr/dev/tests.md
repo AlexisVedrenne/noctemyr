@@ -22,7 +22,7 @@ Les suites créent et suppriment des comptes. Donnez-leur une base **vide**.
 Lancez une API à part, sur le port 5099 :
 
 ```bash
-export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=noctaris_test;Username=dev;Password=dev"
+export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=noctemyr_test;Username=dev;Password=dev"
 export ASPNETCORE_URLS=http://localhost:5099
 export Bootstrap__Token=bootstrap
 export Smtp__Host=127.0.0.1 Smtp__Port=2525 Smtp__UseSsl=false Smtp__Username=
@@ -54,7 +54,7 @@ npm ci && npx playwright install chromium
 E2E_SPA_DIR=../../frontend/dist/spa npx playwright test
 ```
 
-Un seul fichier : `npx playwright test game -g "combat"`. Le [mode d'emploi](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/tests/e2e/README.md) détaille les outils fournis : pages du MJ et du joueur déjà connectées, données créées par l'API.
+Un seul fichier : `npx playwright test game -g "combat"`. Le [mode d'emploi](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/tests/e2e/README.md) détaille les outils fournis : pages du MJ et du joueur déjà connectées, données créées par l'API.
 
 ## Écrire un test
 

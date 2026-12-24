@@ -13,7 +13,7 @@ Every service must be `healthy`.
 
 | Problem | Solution |
 |---|---|
-| Port 8080 is already in use | `NOCTARIS_PORT=8090` in `.env` |
+| Port 8080 is already in use | `NOCTEMYR_PORT=8090` in `.env` |
 | The server refuses to start with `DOMAIN` | `POSTGRES_PASSWORD` is missing |
 | Database password error after changing it | It is set at creation. Put the old one back, or change it in PostgreSQL too |
 | No HTTPS certificate | The DNS must already point to the machine and port 80 be reachable. `docker compose logs caddy` |

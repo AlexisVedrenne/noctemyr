@@ -29,4 +29,4 @@ Si vous ouvrez votre instance à d'autres, vous êtes responsable de leurs donn�
 
 ## Signaler une faille
 
-**Pas de ticket public.** Sur GitHub, onglet **Security** › **Report a vulnerability**. Détails dans [SECURITY.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/SECURITY.md).
+**Pas de ticket public.** Sur GitHub, onglet **Security** › **Report a vulnerability**. Détails dans [SECURITY.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/SECURITY.md).

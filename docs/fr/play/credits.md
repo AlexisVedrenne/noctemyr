@@ -25,4 +25,4 @@ Les cartes ont été recadrées et posées sur un fond couleur papier. Les portr
 
 ## Dans l'appli
 
-Les polices, les sons et les règles de la 5E ont leurs propres mentions, dans [NOTICE.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/NOTICE.md).
+Les polices, les sons et les règles de la 5E ont leurs propres mentions, dans [NOTICE.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/NOTICE.md).

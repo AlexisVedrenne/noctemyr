@@ -29,4 +29,4 @@ If you open your instance to others, you are responsible for their data. Deletin
 
 ## Reporting a vulnerability
 
-**No public issue.** On GitHub, **Security** tab › **Report a vulnerability**. Details in [SECURITY.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/SECURITY.md).
+**No public issue.** On GitHub, **Security** tab › **Report a vulnerability**. Details in [SECURITY.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/SECURITY.md).

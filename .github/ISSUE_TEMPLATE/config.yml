@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Question or idea
-    url: https://github.com/AlexisVedrenne/noctaris/discussions
+    url: https://github.com/AlexisVedrenne/noctemyr/discussions
     about: Ask questions and discuss ideas in GitHub Discussions.
   - name: Security vulnerability
-    url: https://github.com/AlexisVedrenne/noctaris/security/advisories/new
+    url: https://github.com/AlexisVedrenne/noctemyr/security/advisories/new
     about: Report security problems privately, never in a public issue.

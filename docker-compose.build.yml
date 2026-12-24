@@ -2,8 +2,8 @@
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   web:
-    image: noctaris-web:local
+    image: noctemyr-web:local
     build: ./frontend
   api:
-    image: noctaris-api:local
+    image: noctemyr-api:local
     build: ./backend/Noctaris

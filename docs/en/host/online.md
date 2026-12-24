@@ -12,12 +12,12 @@ To play over the internet, you need a domain name and HTTPS. Noctemyr takes care
    DOMAIN=jdr.example.org
    COMPOSE_PROFILES=https
    POSTGRES_PASSWORD=a-long-random-password
-   NOCTARIS_BIND=127.0.0.1
+   NOCTEMYR_BIND=127.0.0.1
    ```
 
 4. `docker compose up -d`.
 
-Caddy gets the Let's Encrypt certificate within a minute, then renews it by itself. `NOCTARIS_BIND=127.0.0.1` closes port 8080 to the outside.
+Caddy gets the Let's Encrypt certificate within a minute, then renews it by itself. `NOCTEMYR_BIND=127.0.0.1` closes port 8080 to the outside.
 
 ::: warning The database password
 It is read **when the database is created**: set it before the very first start. With `DOMAIN` and no password, the server refuses to start.
@@ -28,7 +28,7 @@ It is read **when the database is created**: set it before the very first start.
 If you already run Traefik, Nginx Proxy Manager or Caddy:
 
 - leave `COMPOSE_PROFILES` empty;
-- set `NOCTARIS_BIND=127.0.0.1`, or use a shared Docker network;
+- set `NOCTEMYR_BIND=127.0.0.1`, or use a shared Docker network;
 - point the proxy to the **web** container, port 80 (or `localhost:8080`);
 - let **WebSockets** through on `/api/hubs/`;
 - set `DOMAIN` or `PUBLIC_URL`, for the links.

@@ -28,8 +28,8 @@ Requirements: .NET 10 SDK, Node.js 24 (npm 11), Docker (for PostgreSQL), and the
 ### Database
 
 ```bash
-docker run -d --name noctaris-dev-db -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev \
-  -e POSTGRES_DB=noctaris_dev -p 5432:5432 postgres:16-alpine
+docker run -d --name noctemyr-dev-db -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev \
+  -e POSTGRES_DB=noctemyr_dev -p 5432:5432 postgres:16-alpine
 ```
 
 ### Backend
@@ -39,7 +39,7 @@ Secrets stay out of the repository: use `dotnet user-secrets`.
 ```bash
 cd backend/Noctaris
 dotnet user-secrets set JwtKey "<any random string of 64+ characters>"
-dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=noctaris_dev;Username=dev;Password=dev"
+dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=noctemyr_dev;Username=dev;Password=dev"
 dotnet run
 ```
 

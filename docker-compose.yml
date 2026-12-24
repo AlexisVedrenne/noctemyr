@@ -5,20 +5,23 @@
 #   Build from the sources:         docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #
 # Nothing has to be filled in to try it locally: see .env.example for every setting.
+#
+# Noctemyr was called Noctaris: the NOCTARIS_* settings of an older .env still work, and the database keeps
+# "noctaris" as its default name and user. Changing them would cut an existing instance from its data.
 
 services:
 
   web:
-    image: ${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctaris-web:${NOCTARIS_VERSION:-latest}
+    image: ${NOCTEMYR_IMAGE_PREFIX:-${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}}/noctemyr-web:${NOCTEMYR_VERSION:-${NOCTARIS_VERSION:-latest}}
     ports:
-      - "${NOCTARIS_BIND:-0.0.0.0}:${NOCTARIS_PORT:-8080}:80"
+      - "${NOCTEMYR_BIND:-${NOCTARIS_BIND:-0.0.0.0}}:${NOCTEMYR_PORT:-${NOCTARIS_PORT:-8080}}:80"
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
   api:
-    image: ${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctaris-api:${NOCTARIS_VERSION:-latest}
+    image: ${NOCTEMYR_IMAGE_PREFIX:-${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}}/noctemyr-api:${NOCTEMYR_VERSION:-${NOCTARIS_VERSION:-latest}}
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-noctaris};Username=${POSTGRES_USER:-noctaris};Password=${POSTGRES_PASSWORD:-noctaris}
@@ -30,7 +33,7 @@ services:
       # Address of the instance (links in mails and in the logs): PUBLIC_URL, else https://DOMAIN, else http://localhost:PORT.
       Deploy__PublicUrl: ${PUBLIC_URL:-}
       Deploy__Domain: ${DOMAIN:-}
-      Deploy__Port: ${NOCTARIS_PORT:-8080}
+      Deploy__Port: ${NOCTEMYR_PORT:-${NOCTARIS_PORT:-8080}}
       Deploy__DbPasswordSet: ${POSTGRES_PASSWORD:+yes}
       # The API is only reached through the web container (and Caddy): trust their X-Forwarded-For.
       Proxy__TrustForwardedHeaders: "true"
@@ -42,7 +45,7 @@ services:
       Smtp__UseSsl: ${SMTP_USE_SSL:-true}
       Smtp__Username: ${SMTP_USERNAME:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
-      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-noctaris@localhost}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-noctemyr@localhost}
       Smtp__FromName: ${SMTP_FROM_NAME:-}
     volumes:
       - api_uploads:/app/uploads

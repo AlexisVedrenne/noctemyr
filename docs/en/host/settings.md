@@ -1,13 +1,13 @@
 # Settings
 
-Settings go in a `.env` file, next to `docker-compose.yml`. Start from [`.env.example`](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/.env.example). None is required locally. Apply them with `docker compose up -d`.
+Settings go in a `.env` file, next to `docker-compose.yml`. Start from [`.env.example`](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/.env.example). None is required locally. Apply them with `docker compose up -d`.
 
 ## Address
 
 | Setting | Default | Role |
 |---|---|---|
-| `NOCTARIS_PORT` | `8080` | Port of the app on the machine |
-| `NOCTARIS_BIND` | `0.0.0.0` | Who can reach it. `127.0.0.1`: this machine only |
+| `NOCTEMYR_PORT` | `8080` | Port of the app on the machine |
+| `NOCTEMYR_BIND` | `0.0.0.0` | Who can reach it. `127.0.0.1`: this machine only |
 | `DOMAIN` | — | Domain name |
 | `COMPOSE_PROFILES` | — | `https` for Caddy, `redis` for the cache, `https,redis` for both |
 | `PUBLIC_URL` | from `DOMAIN` | Address written in links, if it is different |
@@ -45,5 +45,5 @@ docker compose logs api | grep "Password reset"
 |---|---|---|
 | `STORAGE_RESERVE_MB` | `2048` | Space kept free, in MB. Below it, uploads are refused so that the database keeps working |
 | `REDIS_URL` | — | `redis:6379` with the `redis` profile. Makes level changes faster on large tables |
-| `NOCTARIS_VERSION` | `latest` | A fixed version, for example `0.2.0` |
-| `NOCTARIS_IMAGE_PREFIX` | `ghcr.io/alexisvedrenne` | Another registry, for a fork |
+| `NOCTEMYR_VERSION` | `latest` | A fixed version, for example `0.2.0` |
+| `NOCTEMYR_IMAGE_PREFIX` | `ghcr.io/alexisvedrenne` | Another registry, for a fork |

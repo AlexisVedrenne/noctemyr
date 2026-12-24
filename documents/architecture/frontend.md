@@ -64,7 +64,7 @@ Gardent l'ancien nom exprès : émetteur du JWT (sinon tout le monde est déconn
 
 **Icônes** : toutes tirées de l'emblème de la lune (`SeuilMark.vue`) par `node scripts/make-icons.mjs`.
 
-**Noctaris est devenu Noctemyr le 24 déc. 2026** : appli, mails, documentation et captures. Restent l'installation (images Docker, réglages `NOCTARIS_…`, adresse du dépôt), puis, si on le veut, le code (`backend/Noctaris`, espaces de noms).
+**Noctaris est devenu Noctemyr le 24 déc. 2026** : appli, mails, documentation et captures. L'installation suit : images `noctemyr-api` / `noctemyr-web`, réglages `NOCTEMYR_…` (les `NOCTARIS_…` marchent encore), base et volumes inchangés. Reste, si on le veut, le code (`backend/Noctaris`, espaces de noms).
 
 ## PWA et chargement
 

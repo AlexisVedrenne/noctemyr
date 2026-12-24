@@ -14,7 +14,7 @@ PREFIX="${PREFIX:-ghcr.io/alexisvedrenne}"
 PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64}"
 PUSH_LATEST="${PUSH_LATEST:-1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SOURCE="https://github.com/alexisvedrenne/noctaris"
+SOURCE="https://github.com/alexisvedrenne/noctemyr"
 
 docker buildx inspect noctaris-builder >/dev/null 2>&1 || docker buildx create --name noctaris-builder >/dev/null
 docker buildx use noctaris-builder
@@ -31,6 +31,6 @@ publish() {
     --push "$context"
 }
 
-publish noctaris-api "$ROOT/backend/Noctaris"
-publish noctaris-web "$ROOT/frontend"
+publish noctemyr-api "$ROOT/backend/Noctaris"
+publish noctemyr-web "$ROOT/frontend"
 echo "Done. Self-hosters get it with: docker compose pull && docker compose up -d"

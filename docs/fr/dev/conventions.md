@@ -34,5 +34,5 @@ git commit -s -m "fix(game): keep the ping arrow above the rail"
 
 - Dépendances compatibles avec l'**AGPL-3.0-or-later**.
 - Sons en CC0, en CC-BY avec crédit, ou générés par le code.
-- Jamais de marque de jeu : on dit « 5E (SRD 5.2.1) », avec la mention CC-BY telle quelle. Voir [NOTICE.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/NOTICE.md).
-- Les règles sur l'usage d'un assistant IA sont dans [CONTRIBUTING.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/CONTRIBUTING.md#use-of-ai).
+- Jamais de marque de jeu : on dit « 5E (SRD 5.2.1) », avec la mention CC-BY telle quelle. Voir [NOTICE.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/NOTICE.md).
+- Les règles sur l'usage d'un assistant IA sont dans [CONTRIBUTING.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/CONTRIBUTING.md#use-of-ai).

@@ -41,6 +41,6 @@ git push origin v0.2.0
 scripts/docker-publish.sh 0.2.0
 ```
 
-Le script construit les images `noctaris-api` et `noctaris-web` pour amd64 et arm64, puis les envoie sur `ghcr.io`. Connectez-vous d'abord avec `docker login ghcr.io`. Pour un fork : `PREFIX=ghcr.io/votre-compte`.
+Le script construit les images `noctemyr-api` et `noctemyr-web` pour amd64 et arm64, puis les envoie sur `ghcr.io`. Connectez-vous d'abord avec `docker login ghcr.io`. Pour un fork : `PREFIX=ghcr.io/votre-compte`.
 
 Un numéro publié ne change plus de contenu : un oubli se corrige avec le numéro suivant.

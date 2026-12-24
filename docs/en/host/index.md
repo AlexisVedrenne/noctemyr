@@ -5,8 +5,8 @@ Noctemyr runs at home, on a PC, a small server or a VPS. You need **Docker** wit
 ## Try it on your computer
 
 ```bash
-git clone https://github.com/AlexisVedrenne/noctaris.git
-cd noctaris
+git clone https://github.com/AlexisVedrenne/noctemyr.git
+cd noctemyr
 docker compose up -d
 ```
 

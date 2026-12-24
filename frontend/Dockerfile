@@ -11,9 +11,9 @@ RUN echo "API_BASE_URL=${API_BASE_URL}" > .env && npm run build
 
 FROM nginx:1.29-alpine
 COPY --from=build /app/dist/pwa /usr/share/nginx/html
-# nginx's image turns templates into conf files at start (envsubst on NOCTARIS_* variables only).
+# nginx's image turns templates into conf files at start (envsubst on NOCTEMYR_* variables only).
 COPY nginx.conf /etc/nginx/templates/default.conf.template
-ENV NOCTARIS_API_UPSTREAM=api:8080 \
-    NGINX_ENVSUBST_FILTER=NOCTARIS_
+ENV NOCTEMYR_API_UPSTREAM=api:8080 \
+    NGINX_ENVSUBST_FILTER=NOCTEMYR_
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

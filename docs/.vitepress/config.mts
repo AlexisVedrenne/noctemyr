@@ -1,7 +1,7 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { sidebar, type Lang } from './sidebar'
 
-const REPO = 'https://github.com/AlexisVedrenne/noctaris'
+const REPO = 'https://github.com/AlexisVedrenne/noctemyr'
 
 const nav = (lang: Lang): DefaultTheme.NavItem[] => {
   const root = lang === 'fr' ? '/fr' : ''

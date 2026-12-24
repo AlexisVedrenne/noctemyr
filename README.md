@@ -74,8 +74,8 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 Requirements: Docker with Compose (Docker Desktop on Windows / macOS). Nothing to fill in to try it.
 
 ```bash
-git clone https://github.com/AlexisVedrenne/noctaris.git
-cd noctaris
+git clone https://github.com/AlexisVedrenne/noctemyr.git
+cd noctemyr
 # Prebuilt images (from the first release on):
 docker compose up -d
 # Or build them from the sources (a few minutes):

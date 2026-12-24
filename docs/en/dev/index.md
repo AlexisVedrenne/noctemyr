@@ -12,8 +12,8 @@ Noctemyr is a .NET API, a Vue front end and a PostgreSQL database. This page tak
 ## The database
 
 ```bash
-docker run -d --name noctaris-dev-db \
-  -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=noctaris_dev \
+docker run -d --name noctemyr-dev-db \
+  -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=noctemyr_dev \
   -p 5432:5432 postgres:17-alpine
 ```
 
@@ -24,7 +24,7 @@ Secrets stay out of the repository, in `user-secrets`:
 ```bash
 cd backend/Noctaris
 dotnet user-secrets set JwtKey "<64 random characters, or more>"
-dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=noctaris_dev;Username=dev;Password=dev"
+dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=noctemyr_dev;Username=dev;Password=dev"
 dotnet run
 ```
 
@@ -49,7 +49,7 @@ cd backend/Noctaris && dotnet build
 node scripts/check-file-size.mjs
 ```
 
-Then the [tests](/dev/tests), and the rules of [CONTRIBUTING.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/CONTRIBUTING.md), including the sign-off with `git commit -s`.
+Then the [tests](/dev/tests), and the rules of [CONTRIBUTING.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/CONTRIBUTING.md), including the sign-off with `git commit -s`.
 
 ## Where to enter the code
 

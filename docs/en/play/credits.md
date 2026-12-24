@@ -25,4 +25,4 @@ The maps were cropped and laid on a paper-coloured background. The portraits wer
 
 ## In the app
 
-The fonts, the sounds and the 5E rules have their own notices, in [NOTICE.md](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/NOTICE.md).
+The fonts, the sounds and the 5E rules have their own notices, in [NOTICE.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/NOTICE.md).

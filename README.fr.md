@@ -68,8 +68,8 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 Prérequis : Docker avec Compose (Docker Desktop sous Windows / macOS). Rien à remplir pour essayer.
 
 ```bash
-git clone https://github.com/AlexisVedrenne/noctaris.git
-cd noctaris
+git clone https://github.com/AlexisVedrenne/noctemyr.git
+cd noctemyr
 # Images prêtes (à partir de la première version publiée) :
 docker compose up -d
 # Ou compilées depuis les sources (quelques minutes) :

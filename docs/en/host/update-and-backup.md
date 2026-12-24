@@ -11,7 +11,7 @@ Everything is in Docker volumes:
 | `api_data` | The key that signs the sessions |
 
 ```bash
-docker compose exec db pg_dump -U noctaris noctaris > noctaris-$(date +%F).sql
+docker compose exec db pg_dump -U noctaris noctaris > noctemyr-$(date +%F).sql
 docker run --rm -v <project>_api_uploads:/data -v "$PWD":/backup alpine tar czf /backup/uploads.tgz -C /data .
 ```
 
@@ -25,7 +25,7 @@ On a fresh instance, before creating an account:
 
 ```bash
 docker compose up -d db
-docker compose exec -T db psql -U noctaris noctaris < noctaris-2026-12-23.sql
+docker compose exec -T db psql -U noctaris noctaris < noctemyr-2026-12-23.sql
 docker run --rm -v <project>_api_uploads:/data -v "$PWD":/backup alpine tar xzf /backup/uploads.tgz -C /data
 docker compose up -d
 ```
@@ -40,7 +40,7 @@ docker compose pull && docker compose up -d
 
 1. **Back up first.** The database updates itself on startup, and there is no way back without a backup.
 2. Avoid doing it during a game: it is down for a few seconds.
-3. If `.env` contains `NOCTARIS_VERSION`, change the number.
+3. If `.env` contains `NOCTEMYR_VERSION`, change the number.
 4. Check with `docker compose ps` that everything is `healthy`.
 
 From the sources: `git pull`, then the command with `docker-compose.build.yml`.
@@ -50,6 +50,17 @@ From the sources: `git pull`, then the command with `docker-compose.build.yml`.
 ::: danger Do not add -v
 `docker compose down -v` and `docker volume prune` erase your data.
 :::
+
+## Coming from Noctaris
+
+Noctemyr used to be called Noctaris. For an instance already running:
+
+1. [Back up](#backing-up).
+2. Replace `docker-compose.yml` with the new one. **Keep the same folder, with the same name**: Docker names the volumes after it, and another folder would start from an empty instance.
+3. Keep your `.env`: the `NOCTARIS_…` settings still work. A number in `NOCTARIS_VERSION` must exist under the new name, from `0.2.0` on.
+4. `docker compose pull && docker compose up -d`.
+
+The database keeps `noctaris` as its name and user: do not change them. Accounts, campaigns and sign-ins are kept.
 
 ## Version numbers
 

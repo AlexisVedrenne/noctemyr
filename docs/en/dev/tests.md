@@ -22,7 +22,7 @@ The suites create and delete accounts. Give them an **empty** database.
 Start a separate API, on port 5099:
 
 ```bash
-export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=noctaris_test;Username=dev;Password=dev"
+export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=noctemyr_test;Username=dev;Password=dev"
 export ASPNETCORE_URLS=http://localhost:5099
 export Bootstrap__Token=bootstrap
 export Smtp__Host=127.0.0.1 Smtp__Port=2525 Smtp__UseSsl=false Smtp__Username=
@@ -54,7 +54,7 @@ npm ci && npx playwright install chromium
 E2E_SPA_DIR=../../frontend/dist/spa npx playwright test
 ```
 
-A single file: `npx playwright test game -g "combat"`. The [instructions](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/tests/e2e/README.md) describe the tools provided: GM and player pages already signed in, data created through the API.
+A single file: `npx playwright test game -g "combat"`. The [instructions](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/tests/e2e/README.md) describe the tools provided: GM and player pages already signed in, data created through the API.
 
 ## Writing a test
 

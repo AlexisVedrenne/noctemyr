@@ -1,13 +1,13 @@
 # Réglages
 
-Les réglages vont dans un fichier `.env`, à côté de `docker-compose.yml`. Partez de [`.env.example`](https://github.com/AlexisVedrenne/noctaris/blob/HEAD/.env.example). Aucun n'est obligatoire en local. Appliquez-les avec `docker compose up -d`.
+Les réglages vont dans un fichier `.env`, à côté de `docker-compose.yml`. Partez de [`.env.example`](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/.env.example). Aucun n'est obligatoire en local. Appliquez-les avec `docker compose up -d`.
 
 ## Adresse
 
 | Réglage | Par défaut | Rôle |
 |---|---|---|
-| `NOCTARIS_PORT` | `8080` | Port de l'appli sur la machine |
-| `NOCTARIS_BIND` | `0.0.0.0` | Qui peut y accéder. `127.0.0.1` : cette machine seulement |
+| `NOCTEMYR_PORT` | `8080` | Port de l'appli sur la machine |
+| `NOCTEMYR_BIND` | `0.0.0.0` | Qui peut y accéder. `127.0.0.1` : cette machine seulement |
 | `DOMAIN` | — | Nom de domaine |
 | `COMPOSE_PROFILES` | — | `https` pour Caddy, `redis` pour le cache, `https,redis` pour les deux |
 | `PUBLIC_URL` | selon `DOMAIN` | Adresse écrite dans les liens, si elle est différente |
@@ -45,5 +45,5 @@ L'[inscription libre](/fr/host/administration#l-inscription-libre) demande un se
 |---|---|---|
 | `STORAGE_RESERVE_MB` | `2048` | Espace gardé libre, en Mo. En dessous, les envois sont refusés pour que la base continue de fonctionner |
 | `REDIS_URL` | — | `redis:6379` avec le profil `redis`. Accélère les changements de niveau sur les grandes tables |
-| `NOCTARIS_VERSION` | `latest` | Une version fixe, par exemple `0.2.0` |
-| `NOCTARIS_IMAGE_PREFIX` | `ghcr.io/alexisvedrenne` | Un autre registre, pour un fork |
+| `NOCTEMYR_VERSION` | `latest` | Une version fixe, par exemple `0.2.0` |
+| `NOCTEMYR_IMAGE_PREFIX` | `ghcr.io/alexisvedrenne` | Un autre registre, pour un fork |
