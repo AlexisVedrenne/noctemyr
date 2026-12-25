@@ -1,0 +1,7 @@
+# The documentation site next to an instance. Only for the project's own server: an instance does not need it.
+# In .env:  COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.docs.yml
+# Caddy:    docs.example.org { reverse_proxy docs:80 }
+services:
+  docs:
+    image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-docs:latest
+    restart: unless-stopped

@@ -6,6 +6,7 @@
 # Usage: scripts/docker-publish.sh <version>          e.g. scripts/docker-publish.sh 0.1.0
 #        PREFIX=ghcr.io/someone scripts/docker-publish.sh 0.1.0   (a fork)
 #        PUSH_LATEST=0 ...                            (keep "latest" where it is)
+#        scripts/docker-publish.sh docs               (only the documentation site)
 set -euo pipefail
 
 VERSION="${1:-}"
@@ -21,6 +22,7 @@ docker buildx use noctaris-builder
 
 publish() {
   local name="$1" context="$2"
+  shift 2
   local tags=(-t "$PREFIX/$name:$VERSION")
   [ "$PUSH_LATEST" = "1" ] && tags+=(-t "$PREFIX/$name:latest")
   echo "==> $PREFIX/$name:$VERSION ($PLATFORMS)"
@@ -28,8 +30,16 @@ publish() {
     --label "org.opencontainers.image.source=$SOURCE" \
     --label "org.opencontainers.image.version=$VERSION" \
     --label "org.opencontainers.image.licenses=AGPL-3.0-or-later" \
-    --push "$context"
+    --push "$@" "$context"
 }
+
+# The documentation has no version of its own: always "latest".
+if [ "$VERSION" = "docs" ]; then
+  VERSION=latest PUSH_LATEST=0
+  publish noctemyr-docs "$ROOT" -f "$ROOT/docs/Dockerfile"
+  echo "Done. On the server: docker compose pull docs && docker compose up -d docs"
+  exit 0
+fi
 
 publish noctemyr-api "$ROOT/backend/Noctaris"
 publish noctemyr-web "$ROOT/frontend"

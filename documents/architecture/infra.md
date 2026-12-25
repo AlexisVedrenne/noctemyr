@@ -6,6 +6,10 @@
 
 **Infra (auto-hébergement, lot 8, 23 déc. 2026)** : `docker-compose.yml` = images `ghcr.io/alexisvedrenne/noctemyr-api` / `noctemyr-web` (publiées à la main par `scripts/docker-publish.sh <version>`, amd64 + arm64, tant que la CI est coupée) ; `docker-compose.build.yml` = compiler depuis les sources. **Une seule adresse** : le conteneur `web` (nginx, gabarit `frontend/nginx.conf`) sert l'appli et relaie `/api` + WebSockets `/api/hubs/` vers `api:8080` ; le front est compilé avec `API_BASE_URL=/api` (jamais d'adresse en dur dans une image). Local = `docker compose up -d` → `http://localhost:8080`, rien à remplir ; en ligne = `.env` `DOMAIN` + `COMPOSE_PROFILES=https` (Caddy, `Caddyfile`) + `POSTGRES_PASSWORD` obligatoire (`SelfHosting.EnsureSafeDeployment` refuse de démarrer sinon). Serveur (`Helpers/SelfHosting.cs`) : `JwtKey` absente = tirée au 1er démarrage dans `data/jwt.key` (volume `api_data`), adresse publique `Deploy:PublicUrl` → sinon `https://Deploy:Domain` → sinon `http://localhost:Deploy:Port` (fixe `FrontendUrl` et CORS) ; `Proxy:TrustForwardedHeaders` = vraie IP du joueur derrière le proxy (sinon la limite de connexions était commune à tous), clés DataProtection dans `data/keys`, pas de redirection HTTPS ; `GET /api/health` (healthchecks) ; **sans SMTP** (`IEmailService.IsConfigured`) les liens de mot de passe oublié sont écrits dans les journaux. Redis (`COMPOSE_PROFILES=redis`) et SMTP facultatifs. Guides : `docs/en/host/` (EN) / `docs/fr/host/` (FR), bascule de l'ancienne prod Traefik + `api.DOMAINE` : `documents/docker/migration-prod-2026-12.md`. Volumes gardés : `postgres_data`, `api_uploads`. `*.sh` en LF (`.gitattributes`).
 
+## Site de documentation
+
+`docs.noctemyr.com` (25 déc. 2026) : image `noctemyr-docs` (`docs/Dockerfile`, contexte = racine du dépôt, nginx), publiée par `scripts/docker-publish.sh docs`. Service `docs` dans `docker-compose.docs.yml`, à part pour ne pas l'imposer aux hébergeurs ; ajouté sur le serveur du projet par `COMPOSE_FILE` dans `.env`, adresse dans `Caddyfile.local`.
+
 ## Avant le lot 8
 
 **Déploiement :**

@@ -34,4 +34,13 @@ The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their c
 
 ## Publishing
 
-`.github/workflows/docs.yml` publishes to GitHub Pages, by hand only ("Run workflow"). It needs a public repository (or a paid plan) and Settings › Pages › Source = GitHub Actions. With a custom domain, set it in Settings › Pages before running the workflow: the links of the site depend on it.
+On the project's server (`docs.noctemyr.com`), as a Docker image:
+
+```bash
+scripts/docker-publish.sh docs                              # from the root, in Git Bash
+docker compose pull docs && docker compose up -d docs       # on the server
+```
+
+The image is `docs/Dockerfile`, the service `docker-compose.docs.yml` (its header gives the settings).
+
+Or on GitHub Pages: `.github/workflows/docs.yml` publishes to GitHub Pages, by hand only ("Run workflow"). It needs a public repository (or a paid plan) and Settings › Pages › Source = GitHub Actions. With a custom domain, set it in Settings › Pages before running the workflow: the links of the site depend on it.

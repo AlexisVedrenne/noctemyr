@@ -1,0 +1,8 @@
+# Only what the site needs: nothing else of the repository reaches the build.
+*
+!docs
+!frontend/src/game-systems/*/rules.*.md
+docs/node_modules
+docs/demo
+docs/.vitepress/dist
+docs/.vitepress/cache
