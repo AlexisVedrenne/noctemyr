@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CharacterTypeDtoSchema } from './characterTypeDto';
 import { OwnerDtoSchema } from '../user/ownerDto';
 import { CampaignLightDtoSchema } from './campaignLightDto';
+import { PublicSheetDtoSchema } from './publicSheetDto';
 
 export const CharacterDtoSchema = z.object({
   id: z.string(), // Guid en TS = string
@@ -46,6 +47,8 @@ export const CharacterDtoSchema = z.object({
   hideNameForPlayers: z.boolean().optional(),
   folderId: z.string().nullable().optional(),
   sheetData: z.string().nullable().optional(),
+  // Players only, in place of the sheet of a GM's character.
+  publicSheet: PublicSheetDtoSchema.nullable().optional(),
   // true (défaut) = tous les tokens partagent la fiche ; false = une copie par token.
   tokensShareSheet: z.boolean().nullable().optional(),
   // false = each token has its own inventory (the character's is the template).

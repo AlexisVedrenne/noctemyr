@@ -3,7 +3,7 @@ import { TokenStore } from 'src/stores/token';
 import { CombatStore } from 'src/stores/combat';
 import { CampaignStore } from 'src/stores/campaign';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
-import { tokenSheet } from 'src/game-systems/core/sheetAccess';
+import { publicSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 import type { CombatTarget } from 'src/game-systems/combatTypes';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 
@@ -52,6 +52,8 @@ export function useSelectedTokenSheet(getTokens: () => TokenDto[]) {
     // Fiche du token (copie propre si perso non lié), lue via l'adapter du système de jeu.
     const rawSheet = tokenSheet(token);
     const adapter = gameSystemRegistry.get(campaignStore.currentCampaign?.gameSystemKey ?? '')?.adapter;
+    // A GM's character seen by a player: no sheet, only what the campaign lets them know.
+    const known = publicSheet(token);
     const hp = rawSheet && adapter ? adapter.getHp(rawSheet) : null;
     const characterId = token?.character?.id ?? p.characterId;
     return {
@@ -59,9 +61,11 @@ export function useSelectedTokenSheet(getTokens: () => TokenDto[]) {
       ...(characterId ? { characterId } : {}),
       ...(token ? { tokenId: token.id } : {}),
       name: p.name,
-      defense: rawSheet && adapter ? adapter.getDefense(rawSheet) : undefined,
-      currentHp: hp?.current ?? p.currentHp,
-      maxHp: hp?.max ?? p.maxHp,
+      defense: known ? (known.defense ?? undefined) : rawSheet && adapter ? adapter.getDefense(rawSheet) : undefined,
+      // Hidden HP arrive as 0 / 0: said unknown rather than "0 left".
+      ...(known && (p.hpVisible === false || p.maxHp <= 0)
+        ? {}
+        : { currentHp: hp?.current ?? p.currentHp, maxHp: hp?.max ?? p.maxHp }),
     };
   });
 

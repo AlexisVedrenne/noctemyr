@@ -20,7 +20,7 @@
   "frontend/src/game-systems/srd5e/spellcasting.ts": 402,
   "frontend/src/game-systems/srd5e/Srd5eFeatures.vue": 437,
   "frontend/src/game-systems/srd5e/Srd5eSpells.vue": 493,
-  "frontend/src/pixi/DayNightLayer.ts": 453,
+  "frontend/src/pixi/DayNightLayer.ts": 452,
   "frontend/src/pixi/LightLayer.ts": 402,
   "frontend/src/pixi/VFXLayer.ts": 412
 }

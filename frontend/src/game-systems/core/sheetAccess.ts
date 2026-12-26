@@ -3,6 +3,7 @@ import { TokenStore } from 'src/stores/token';
 import { CharacterStore } from 'src/stores/character';
 import { campaignParams } from 'src/utils/campaignContext';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { PublicSheetDto } from 'src/interfaces/api/world/publicSheetDto';
 import type { SheetUpdateResultDto } from 'src/interfaces/api/gameSystemDto';
 import type { CombatTarget } from '../combatTypes';
 
@@ -29,6 +30,14 @@ export function tokenSheet(token: TokenDto | null | undefined): string | null | 
   return token.sheetData ?? token.character?.sheetData;
 }
 
+/**
+ * What a player knows of a GM's character, whose sheet they never receive; null = the sheet is not
+ * hidden (GM, or a player's character), read it with `tokenSheet`.
+ */
+export function publicSheet(token: TokenDto | null | undefined): PublicSheetDto | null {
+  return token?.publicSheet ?? token?.character?.publicSheet ?? null;
+}
+
 function findToken(tokenId: string): TokenDto | undefined {
   return TokenStore().allTokens.find((t) => t.id === tokenId);
 }
@@ -42,6 +51,11 @@ export function readSheet(ref: SheetRef): string | null | undefined {
   const character = CharacterStore().currentCharacters.find((c) => String(c.id) === String(ref.characterId));
   if (character?.sheetData) return character.sheetData;
   return ref.tokenId ? findToken(ref.tokenId)?.character?.sheetData : undefined;
+}
+
+/** `publicSheet` of the token behind a ref. */
+export function readPublicSheet(ref: SheetRef): PublicSheetDto | null {
+  return ref.tokenId ? publicSheet(findToken(ref.tokenId)) : null;
 }
 
 /** Apply a sheet change (local save or realtime event) to every store that holds it. */

@@ -56,6 +56,9 @@ namespace Noctaris.Services.Access
         Task<(Guid CampaignId, bool IsGameMaster)> EnsureCharacterMemberAsync(Guid characterId, Guid userId,
             Guid? campaignId = null, string? notInCampaign = null);
 
+        /// <summary>Whether the character belongs to a player (else it is one of the GM's).</summary>
+        Task<bool> HasPlayerAsync(Guid characterId);
+
         /// <summary>Campaign of the token's stage, 404 when the token does not exist.</summary>
         Task<Guid> GetCampaignIdForTokenAsync(Guid tokenId);
 
@@ -94,6 +97,9 @@ namespace Noctaris.Services.Access
                 .Select(s => (Guid?)s.Map.Campaign.Id)
                 .SingleOrDefaultAsync();
         }
+
+        public Task<bool> HasPlayerAsync(Guid characterId)
+            => _context.Characters.AnyAsync(c => c.Id == characterId && c.Owner != null);
 
         public async Task<bool> EnsureMemberAsync(Guid campaignId, Guid userId)
         {

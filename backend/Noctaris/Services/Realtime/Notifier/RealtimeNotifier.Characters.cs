@@ -1,21 +1,21 @@
+using Microsoft.EntityFrameworkCore;
 using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.World;
 using Noctaris.Hubs;
-using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.Realtime
 {
     // Characters, their notes and their inventory.
     public sealed partial class RealtimeNotifier
     {
-        public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
-            => ToCampaignSplit(campaignId, character, HiddenNames.PlayersView(character), (c, ch) => c.CharacterCreated(campaignId, ch, originClientId));
+        public async Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
+            => await ToCampaignSplit(campaignId, character, await _playersViews.OfAsync(Guid.Parse(campaignId), character), (c, ch) => c.CharacterCreated(campaignId, ch, originClientId));
 
         public async Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId)
         {
             await InvalidateCampaignStagesAsync(campaignId);
-            await ToCampaignSplit(campaignId, payload, HiddenNames.PlayersView(payload), (c, ch) => c.CharacterUpdated(campaignId, ch, originClientId));
+            await ToCampaignSplit(campaignId, payload, await _playersViews.OfAsync(Guid.Parse(campaignId), payload), (c, ch) => c.CharacterUpdated(campaignId, ch, originClientId));
         }
 
         public async Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)
@@ -24,11 +24,16 @@ namespace Noctaris.Services.Realtime
             await _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterDeleted(campaignId, characterId, originClientId);
         }
 
-        public Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemAdded(campaignId, characterId, item, originClientId);
+        // What a GM's character carries goes to the GMs only, like its sheet. (A removal tells nothing: only ids.)
+        private async Task<IGameClient> InventoryReadersAsync(string campaignId, string characterId)
+            => _hub.Clients.Group(Guid.TryParse(characterId, out var id) && await _context.Characters.AnyAsync(c => c.Id == id && c.Owner != null)
+                ? HubGroups.Campaign(campaignId) : HubGroups.CampaignGm(campaignId));
 
-        public Task BroadcastInventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemUpdated(campaignId, characterId, item, originClientId);
+        public async Task BroadcastInventoryItemAdded(string campaignId, string characterId, InventoryItemDto item, string originClientId)
+            => await (await InventoryReadersAsync(campaignId, characterId)).InventoryItemAdded(campaignId, characterId, item, originClientId);
+
+        public async Task BroadcastInventoryItemUpdated(string campaignId, string characterId, InventoryItemDto item, string originClientId)
+            => await (await InventoryReadersAsync(campaignId, characterId)).InventoryItemUpdated(campaignId, characterId, item, originClientId);
 
         public Task BroadcastInventoryItemRemoved(string campaignId, string characterId, string itemId, string originClientId)
             => _hub.Clients.Group(GroupName("campaign", campaignId)).InventoryItemRemoved(campaignId, characterId, itemId, originClientId);

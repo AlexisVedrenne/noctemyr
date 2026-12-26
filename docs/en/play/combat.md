@@ -22,4 +22,4 @@ A banner tells you it is your turn and your token gets a ring. Move, attack from
 
 ## What you see
 
-The GM can hide the hit points of the opponents. A **Boss** has a large bar at the top of the screen: it shows how they are doing, without the numbers.
+The GM can hide the hit points and the Defense of the opponents. A **Boss** has a large bar at the top of the screen: it shows how they are doing, without the numbers.

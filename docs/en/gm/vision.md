@@ -37,6 +37,10 @@ Level configuration › **Fog**.
 
 ## What players cannot see
 
-Hit points hidden in the combat tracker, private notes and journal entries, hidden pins, hidden names and secret rolls are not sent to their browser.
+The following is not sent to their browser:
 
-However, a player's page receives the position of every token of the level and the sheets of the opponents: it uses them for vision, for the Boss bar and for a target's Defense. The screen does not show them, but a player who knows how to dig into their browser can read them.
+- hidden hit points, hidden names and secret rolls;
+- private notes and journal, hidden pins;
+- the sheet and inventory of your characters. A player only knows the [Defense of their target](/gm/combat#what-players-see), if you allow it, and the share of health a Boss has left.
+
+However, a player's page receives the position of every token of the level, because it works out by itself what they see. The screen hides the others, but a player who knows how to dig into their browser can find them. For a real surprise, place the token at the last moment.

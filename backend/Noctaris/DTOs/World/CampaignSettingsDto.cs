@@ -33,6 +33,10 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("showHpToPlayers")]
         public bool ShowHpToPlayers { get; set; } = true;
+
+        /// <summary>Whether a player sees the Defense of the GM's character they target.</summary>
+        [JsonPropertyName("showDefenseToPlayers")]
+        public bool ShowDefenseToPlayers { get; set; } = true;
     }
 
     public class CampaignGameplaySettings

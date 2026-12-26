@@ -22,4 +22,4 @@ Le serveur lance l'initiative, avec le bonus de votre fiche.
 
 ## Ce que vous voyez
 
-Le MJ peut masquer les points de vie des adversaires. Un **Boss** a une grande barre en haut de l'écran : elle montre où il en est, sans les chiffres.
+Le MJ peut masquer les points de vie et la Défense des adversaires. Un **Boss** a une grande barre en haut de l'écran : elle montre où il en est, sans les chiffres.

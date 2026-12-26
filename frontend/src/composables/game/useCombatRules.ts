@@ -8,13 +8,13 @@ import type { CombatHpKind } from 'src/interfaces/api/combat/applyCombatHpDto';
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
-import { saveSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
+import { publicSheet, saveSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 
 /**
  * Game-system rules used by the combat tracker: participant HP (initiative is rolled by the server).
  * HP of a participant with a token come from the sheet (the token's own sheet when the
  * character is not linked, the system's defaults for a sheet never saved); the participant's HP
- * only back entries without token.
+ * back entries without token, and a GM's character seen by a player (its sheet is not sent).
  */
 export function useCombatRules() {
   const combatStore = CombatStore();
@@ -34,7 +34,7 @@ export function useCombatRules() {
   /** HP read from the sheet (max derived by the game system, not editable here). */
   function isSheetBacked(p: CombatParticipantDto): boolean {
     const token = participantToken(p);
-    return !!(token?.character && getAdapter());
+    return !!(token?.character && getAdapter()) && !publicSheet(token);
   }
 
   function participantHp(p: CombatParticipantDto): { current: number; max: number } {

@@ -1,5 +1,6 @@
 ﻿import { defineStore, acceptHMRUpdate } from 'pinia';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { PublicSheetDto } from 'src/interfaces/api/world/publicSheetDto';
 import type { TokenConditionDto } from 'src/interfaces/api/map/tokenConditionDto';
 import { api } from 'src/boot/axios';
 import axios from 'axios';
@@ -64,9 +65,11 @@ export const TokenStore = defineStore('token', {
       this.selected.stageId = null;
       this.selected.tokenId = null;
     },
-    setTokenSheet(stageId: string, tokenId: string, sheetData: string | null) {
+    setTokenSheet(stageId: string, tokenId: string, sheetData: string | null, publicSheet: PublicSheetDto | null = null) {
       const t = (this.tokensByStage[stageId] || []).find((k) => k.id === tokenId);
-      if (t) t.sheetData = sheetData;
+      if (!t) return;
+      t.sheetData = sheetData;
+      t.publicSheet = publicSheet;
     },
     addTokenCondition(stageId: string, tokenId: string, condition: TokenConditionDto) {
       const arr = this.tokensByStage[stageId] || [];

@@ -47,9 +47,9 @@ export function useGameRealtimeHandlers(
       if (originClientId === clientId) return;
       pinStore.updatePinVisibility(stageId, pinId, isVisible);
     },
-    onTokenSheetUpdated: (stageId, tokenId, sheetData, originClientId) => {
+    onTokenSheetUpdated: (stageId, tokenId, sheetData, originClientId, publicSheet) => {
       if (originClientId === clientId) return;
-      tokenStore.setTokenSheet(stageId, tokenId, sheetData);
+      tokenStore.setTokenSheet(stageId, tokenId, sheetData, publicSheet ?? null);
     },
     onConditionAdded: (stageId, tokenId, condition, originClientId) => {
       if (originClientId === clientId) return;

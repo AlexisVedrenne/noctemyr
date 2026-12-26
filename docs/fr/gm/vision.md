@@ -37,6 +37,10 @@ Configuration du niveau › **Brouillard**.
 
 ## Ce que les joueurs ne peuvent pas voir
 
-Les points de vie masqués dans le suivi du combat, les notes et le journal privés, les épingles cachées, les noms masqués et les jets secrets ne sont pas envoyés à leur navigateur.
+Ces informations ne sont pas envoyées à leur navigateur :
 
-En revanche, la page d'un joueur reçoit la position de tous les jetons du niveau et la fiche des adversaires : elle s'en sert pour la vision, la barre des Boss et la Défense d'une cible. L'écran ne les montre pas, mais un joueur qui sait fouiller dans son navigateur peut les lire.
+- les points de vie masqués, les noms masqués et les jets secrets ;
+- les notes et le journal privés, les épingles cachées ;
+- la fiche et l'inventaire de vos personnages. Un joueur en connaît seulement la [Défense de sa cible](/fr/gm/combat#ce-que-voient-les-joueurs), si vous le voulez, et la part de vie qui reste à un Boss.
+
+En revanche, la page d'un joueur reçoit la position de tous les jetons du niveau, car elle calcule elle-même ce qu'il voit. L'écran cache les autres, mais un joueur qui sait fouiller dans son navigateur peut les trouver. Pour une vraie surprise, posez le jeton au dernier moment.

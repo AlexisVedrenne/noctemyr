@@ -4,6 +4,7 @@ import { useSystemI18n } from 'src/game-systems/core/useSystemI18n'
 import type { CombatTarget } from 'src/game-systems/combatTypes'
 import type { SheetSummary } from 'src/game-systems/sheetSummary'
 import notify from 'src/plugin/notify'
+import session from 'src/plugin/localStorage'
 import { t as tr } from 'src/plugin/i18n'
 import { apiErrorMessage } from 'src/plugin/apiError'
 import { CampaignStore } from 'src/stores/campaign'
@@ -48,6 +49,13 @@ function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
   const characterId = computed(() => props.characterId)
   const isMage = computed(() => sheet.value.talent === 'mage_ne')
 
+  /** Whether this user may change the target's sheet: the GM, or the player it belongs to. */
+  function mayChange(t: CombatTarget): boolean {
+    if (isMJ.value) return true
+    const userId = session.getUser()?.id
+    return !!userId && tokenStore.allTokens.find(tk => tk.id === t.tokenId)?.character?.owner?.id === userId
+  }
+
   /** Open choice of a spell (by tier) or of a technique (by slot): choosing a talent closes both. */
   const pickerTier = ref<SpellTier | null>(null)
   const pickerTechSlot = ref<number | null>(null)
@@ -89,7 +97,7 @@ function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
 
   return {
     st, sheet, canEdit, campaignId, inCombat, target, characterId, isMage, pickerTier, pickerTechSlot,
-    patch, patchField, say, sendRoll, updateTarget, charPos,
+    patch, patchField, say, sendRoll, updateTarget, mayChange, charPos,
   }
 }
 

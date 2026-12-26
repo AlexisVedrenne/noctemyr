@@ -29,7 +29,14 @@ For the opponents, **Actions** › **Add participants**: tick them, then confirm
 
 Hit points are those of the sheet: both always agree.
 
-The **HP visible to players** setting hides them from everyone but you. A player always sees their own.
+## What players see
+
+In **Campaign settings** › **Combat**:
+
+- **HP visible to players**: off, only you see the hit points. A player always sees their own.
+- **Target's Defense visible to players**: off, a player who attacks does not know the Defense of their target. You say whether the blow lands.
+
+The rest of your characters' sheets is never sent to the players.
 
 ## Boss
 

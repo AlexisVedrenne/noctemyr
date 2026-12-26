@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { CharacterTypeDtoSchema } from '../world/characterTypeDto';
 import { OwnerDtoSchema } from '../user/ownerDto';
+import { PublicSheetDtoSchema } from '../world/publicSheetDto';
 import type { TokenConditionDto } from './tokenConditionDto';
 
 export const MapStageLightDtoSchema = z.object({
@@ -49,6 +50,8 @@ export const CharacterLightDtoSchema = z.object({
   lightVisibilityRange: z.number().optional(),
   isBoss: z.boolean().optional(),
   sheetData: z.string().nullable().optional(),
+  // Players only, in place of the sheet of a GM's character. Read it with publicSheet().
+  publicSheet: PublicSheetDtoSchema.nullable().optional(),
   tokensShareSheet: z.boolean().nullable().optional(),
   tokensShareInventory: z.boolean().nullable().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
@@ -65,6 +68,7 @@ export const TokenDtoSchema = z.object({
   character: z.lazy(() => CharacterLightDtoSchema),
   // Fiche propre au token (perso non lié). Lire via tokenSheet(), jamais directement.
   sheetData: z.string().nullable().optional(),
+  publicSheet: PublicSheetDtoSchema.nullable().optional(),
   conditions: z.array(z.any()).optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

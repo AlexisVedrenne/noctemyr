@@ -17,9 +17,11 @@ public class TokenController : ControllerBase
     private readonly ITokenService _tokenService;
     private readonly IConditionService _conditionService;
     private readonly ICampaignAccessService _access;
+    private readonly PlayersViews _playersViews;
 
-    public TokenController(ITokenService tokenService, IConditionService conditionService, ICampaignAccessService access)
+    public TokenController(ITokenService tokenService, IConditionService conditionService, ICampaignAccessService access, PlayersViews playersViews)
     {
+        _playersViews = playersViews;
         _tokenService = tokenService;
         _conditionService = conditionService;
         _access = access;
@@ -29,9 +31,9 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAllTokenInStage([FromRoute] Guid stageId)
     {
-        var (_, isGm) = await _access.EnsureStageMemberAsync(stageId, GetUserId());
+        var (campaignId, isGm) = await _access.EnsureStageMemberAsync(stageId, GetUserId());
         var result = await _tokenService.FetchAllTokenInStage(stageId);
-        return Ok(HiddenNames.ForViewer(result, isGm));
+        return Ok(await _playersViews.ForViewerAsync(campaignId, result, isGm));
     }
     [HttpGet("all/character/{idCharacter}")]
     [Authorize]
@@ -40,7 +42,7 @@ public class TokenController : ControllerBase
         // Only the tokens of this campaign: a shared character also has tokens in its other campaigns.
         var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId(), campaignId);
         var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter, contextId);
-        return Ok(HiddenNames.ForViewer(result, isGm));
+        return Ok(await _playersViews.ForViewerAsync(contextId, result, isGm));
     }
 
     [HttpGet("campaign/{campaignId}/my-stage")]

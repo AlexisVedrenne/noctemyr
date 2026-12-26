@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
+import { readPublicSheet, saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
 import { vfxBus } from 'src/game-systems/vfxBus'
 import { WEAPONS, type StatKey } from '../types'
 import { attackVFX, deathVFX } from '../vfx'
@@ -10,7 +10,7 @@ interface AttackConfig { labelKey: string; atkStat: StatKey; dmgStat: StatKey; i
 
 /** Attacks of the talent and the weapon; on a target: hit or miss against its defense, damage taken off. */
 export function useAttacks() {
-  const { st, sheet, campaignId, target, characterId, say, sendRoll, updateTarget, charPos } = injectSheet()
+  const { st, sheet, campaignId, target, characterId, say, sendRoll, updateTarget, mayChange, charPos } = injectSheet()
   const resolving = ref(false)
 
   const attackConfigs = computed((): AttackConfig[] => {
@@ -64,13 +64,15 @@ export function useAttacks() {
     try {
       const die = d20(), total = die + totalBonus
       const isNat20 = die === 20, isNat1 = die === 1
+      // Defense hidden from the players: the GM says whether it hits, the damage is rolled all the same.
+      const blind = t.defense === undefined && !!readPublicSheet(targetSheetRef(t))
       const defense = t.defense ?? 10
-      const hit = isNat20 || (!isNat1 && total >= defense)
-      let msg = st('chat.attack', { label, name: t.name, def: defense, die, bonus: bonusStr, total })
+      const hit = isNat20 || (!isNat1 && (blind || total >= defense))
+      let msg = st(blind ? 'chat.attackBlind' : 'chat.attack', { label, name: t.name, def: defense, die, bonus: bonusStr, total })
       if (isNat20) msg += ` ${st('chat.crit')}`
       else if (isNat1) msg += ` ${st('chat.fumble')}`
-      else if (hit) msg += ` ${st('chat.hit')}`
-      else msg += ` ${st('chat.miss')}`
+      else if (hit && !blind) msg += ` ${st('chat.hit')}`
+      else if (!blind) msg += ` ${st('chat.miss')}`
       const srcPos = charPos(characterId.value)
       const tgtPos = charPos(t.characterId)
       if (tgtPos) {
@@ -81,13 +83,16 @@ export function useAttacks() {
         const { total: rawDmg, detail: dmgDetail } = evalFormula(finalDmgFormula)
         const dmg = isNat20 ? rawDmg * 2 : rawDmg
         msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''}`, dmg })}`
-        const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
-        msg += ` ${st('chat.targetHpAfter', { name: t.name, hp: newHp, max: t.maxHp ?? '?' })}`
-        await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
-        await updateTarget(t.participantId, newHp)
-        if (newHp === 0) {
-          msg += ` ${st('chat.unconscious')}`
-          if (tgtPos) vfxBus.emit(deathVFX(tgtPos.x, tgtPos.y))
+        // Someone else's character: the damage is said, the GM takes it off.
+        if (mayChange(t)) {
+          const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
+          msg += ` ${st('chat.targetHpAfter', { name: t.name, hp: newHp, max: t.maxHp ?? '?' })}`
+          await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
+          await updateTarget(t.participantId, newHp)
+          if (newHp === 0) {
+            msg += ` ${st('chat.unconscious')}`
+            if (tgtPos) vfxBus.emit(deathVFX(tgtPos.x, tgtPos.y))
+          }
         }
       }
       await say(msg)

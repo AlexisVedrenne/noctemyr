@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { CombatStore } from 'src/stores/combat'
-import { readSheet } from '../../core/sheetAccess'
+import { readPublicSheet, readSheet } from '../../core/sheetAccess'
 import { parseSheet, statPool, type StatKey } from '../types'
 import { injectSheet } from './sheetContext'
 
@@ -54,8 +54,11 @@ export function useAttributes() {
       if (target) {
         let resistance = 0
         if (target.characterId) {
-          const targetSheet = readSheet({ characterId: target.characterId, tokenId: target.tokenId })
-          if (targetSheet) {
+          const ref = { characterId: target.characterId, tokenId: target.tokenId }
+          const known = readPublicSheet(ref)
+          const targetSheet = known ? null : readSheet(ref)
+          if (known) resistance = known.defense ?? 0
+          else if (targetSheet) {
             try { resistance = parseSheet(targetSheet).resistance } catch { resistance = 0 }
           }
         }

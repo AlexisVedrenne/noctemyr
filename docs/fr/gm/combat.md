@@ -29,7 +29,14 @@ Pour les adversaires, **Actions** › **Ajouter des participants** : cochez, pui
 
 Les points de vie sont ceux de la fiche : les deux restent d'accord.
 
-**PV visibles par les joueurs**, dans les paramètres, les masque pour tout le monde sauf vous. Un joueur voit toujours les siens.
+## Ce que voient les joueurs
+
+Dans **Paramètres de campagne** › **Combat** :
+
+- **PV visibles par les joueurs** : éteint, vous êtes seul à voir les points de vie. Un joueur voit toujours les siens.
+- **Défense de la cible visible par les joueurs** : éteint, un joueur qui attaque ne connaît pas la Défense de sa cible. C'est vous qui dites si le coup touche.
+
+Le reste de la fiche de vos personnages n'est jamais envoyé aux joueurs.
 
 ## Boss
 

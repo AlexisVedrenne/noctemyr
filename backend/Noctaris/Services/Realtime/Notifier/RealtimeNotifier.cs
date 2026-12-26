@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Hubs;
+using Noctaris.Services.CharacterService;
 using Noctaris.Services.StageSnapshot;
 
 namespace Noctaris.Services.Realtime
@@ -15,11 +16,13 @@ namespace Noctaris.Services.Realtime
         private readonly IHubContext<GameHub, IGameClient> _hub;
         private readonly IStageSnapshotCache _snapshotCache;
         private readonly NoctarisContext _context;
+        private readonly PlayersViews _playersViews;
 
         // Rule: every event that changes something inside StageSnapshotPayload (tokens with their
         // character and conditions, walls, lights) must invalidate the cached snapshot of that stage.
-        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache, NoctarisContext context)
+        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache, NoctarisContext context, PlayersViews playersViews)
         {
+            _playersViews = playersViews;
             _hub = hub;
             _snapshotCache = snapshotCache;
             _context = context;

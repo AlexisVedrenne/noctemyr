@@ -23,6 +23,9 @@ namespace Noctaris.DTOs.Map
         // Fiche propre au token ; null = utiliser Character.SheetData.
         [JsonPropertyName("sheetData")]
         public string? SheetData { get; set; }
+        // Output only: players' view of the token's own sheet; null = Character.PublicSheet applies.
+        [JsonPropertyName("publicSheet")]
+        public PublicSheetDto? PublicSheet { get; set; }
         [JsonPropertyName("conditions")]
         public ICollection<TokenConditionDto> Conditions { get; set; } = new List<TokenConditionDto>();
         [JsonPropertyName("updatedAt")]
@@ -30,11 +33,13 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; }
 
-        /// <summary>Copy with another view of its character (players' view of a hidden name).</summary>
-        public TokenDto WithCharacter(CharacterTokenDto character)
+        /// <summary>Copy for the players: their view of the character, no sheet (PlayersViews).</summary>
+        public TokenDto ForPlayers(CharacterTokenDto character, PublicSheetDto? publicSheet)
         {
             var copy = (TokenDto)MemberwiseClone();
             copy.Character = character;
+            copy.SheetData = null;
+            copy.PublicSheet = publicSheet;
             return copy;
         }
     }

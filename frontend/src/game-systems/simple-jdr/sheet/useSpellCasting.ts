@@ -8,7 +8,7 @@ import { injectSheet } from './sheetContext'
 
 /** Casting a spell: its cost, its effect on the map, damage or healing on the target of the fight. */
 export function useSpellCasting() {
-  const { st, sheet, campaignId, inCombat, target, characterId, patch, say, sendRoll, updateTarget, charPos } = injectSheet()
+  const { st, sheet, campaignId, inCombat, target, characterId, patch, say, sendRoll, updateTarget, mayChange, charPos } = injectSheet()
   const casting = ref<SpellKey | null>(null)
 
   async function castSpell(key: SpellKey) {
@@ -44,6 +44,8 @@ export function useSpellCasting() {
     const t = inCombat.value && target.value?.characterId ? target.value : null
     if (t) {
       const { total: dmg, detail } = evalFormula(formula)
+      // Someone else's character: the damage is said, the GM takes it off.
+      if (!mayChange(t)) return say(st('chat.dmgOnFoe', { label, name: t.name, detail, dmg }))
       const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
       await saveSheet(targetSheetRef(t), { pvCurrent: newHp })
       await updateTarget(t.participantId, newHp)
@@ -64,6 +66,7 @@ export function useSpellCasting() {
       await say(st('chat.noTarget', { label }))
       return
     }
+    if (t && !mayChange(t)) return say(st('chat.healOther', { label, name: t.name, detail, heal }))
     if (t) {
       const newHp = Math.min(t.maxHp ?? 999, (t.currentHp ?? 0) + heal)
       await saveSheet(targetSheetRef(t), { pvCurrent: newHp })

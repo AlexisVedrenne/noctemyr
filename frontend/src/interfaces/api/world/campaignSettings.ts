@@ -8,6 +8,8 @@ export interface CampaignSettings {
   combat: {
     initiativeMode: 'auto' | 'manual';
     showHpToPlayers: boolean;
+    /** A player sees the Defense of the GM's character they target. */
+    showDefenseToPlayers: boolean;
   };
   gameplay: {
     tokenSnapEnabled: boolean;
@@ -17,7 +19,7 @@ export interface CampaignSettings {
 export function defaultCampaignSettings(): CampaignSettings {
   return {
     permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: false },
-    combat: { initiativeMode: 'auto', showHpToPlayers: true },
+    combat: { initiativeMode: 'auto', showHpToPlayers: true, showDefenseToPlayers: true },
     gameplay: { tokenSnapEnabled: true },
   };
 }

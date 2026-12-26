@@ -9,6 +9,7 @@ using Noctaris.DTOs.Map;
 using Noctaris.DTOs.MapPin;
 using Noctaris.DTOs.Playlist;
 using Noctaris.Services.Access;
+using Noctaris.Services.CharacterService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.Realtime;
 using Noctaris.Services.StageSnapshot;
@@ -25,7 +26,7 @@ namespace Noctaris.Hubs
         Task TokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId);
         Task TokenDeleted(string stageId, string tokenId, string originClientId);
         // Fiche propre au token (perso non lié). sheetData null = le token repasse sur la fiche du perso.
-        Task TokenSheetUpdated(string stageId, string tokenId, string? sheetData, string originClientId);
+        Task TokenSheetUpdated(string stageId, string tokenId, string? sheetData, string originClientId, PublicSheetDto? publicSheet);
         Task StageSnapshot(string stageId, StageSnapshotPayload payload);
         //Character
         Task CharacterCreated(string campaignId, CharacterDto character, string originClientId);
@@ -188,9 +189,11 @@ namespace Noctaris.Hubs
         private readonly ILightService _lightService;
         private readonly IStageSnapshotCache _snapshotCache;
         private readonly ICampaignAccessService _access;
+        private readonly PlayersViews _playersViews;
 
-        public GameHub(ITokenService tokenService, IWallService wallService, ILightService lightService, IStageSnapshotCache snapshotCache, ICampaignAccessService access)
+        public GameHub(ITokenService tokenService, IWallService wallService, ILightService lightService, IStageSnapshotCache snapshotCache, ICampaignAccessService access, PlayersViews playersViews)
         {
+            _playersViews = playersViews;
             _tokenService = tokenService;
             _wallService = wallService;
             _lightService = lightService;
@@ -315,19 +318,16 @@ namespace Noctaris.Hubs
                 throw new HubException("Accès refusé à cette scène.");
             var id = Guid.Parse(stageId);
 
-            var cached = await _snapshotCache.GetAsync(stageId);
-            if (cached is not null)
+            var payload = await _snapshotCache.GetAsync(stageId);
+            if (payload is null)
             {
-                await Clients.Caller.StageSnapshot(stageId, cached.ForViewer(isGm));
-                return;
+                payload = new StageSnapshotPayload(await _tokenService.FetchAllTokenInStage(id),
+                    await _wallService.GetWalls(id), await _lightService.GetLightSources(id));
+                await _snapshotCache.SetAsync(stageId, payload);
             }
-
-            var tokens = await _tokenService.FetchAllTokenInStage(id);
-            var walls = await _wallService.GetWalls(id);
-            var lights = await _lightService.GetLightSources(id);
-            var payload = new StageSnapshotPayload(tokens, walls, lights);
-            await _snapshotCache.SetAsync(stageId, payload);
-            await Clients.Caller.StageSnapshot(stageId, payload.ForViewer(isGm));
+            if (!isGm && await _access.GetCampaignIdForStageAsync(id) is Guid campaignId)
+                payload = payload with { Tokens = await _playersViews.ForViewerAsync(campaignId, payload.Tokens, isGm) };
+            await Clients.Caller.StageSnapshot(stageId, payload);
         }
 
         /// <summary>

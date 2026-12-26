@@ -24,8 +24,8 @@ public class WorldCharacterController : ControllerBase
     {
         if (!await _worldRepo.IsWorldAccessibleAsync(worldId, GetUserId()))
             throw new AppException("Accès refusé.", 403);
-        var result = await _characterService.FetchLoreByWorldAsync(worldId);
-        return Ok(result);
+        // Presentation only: the sheets stay in the campaigns, whose players may not have them.
+        return Ok(PlayersViews.WithoutSheets(await _characterService.FetchLoreByWorldAsync(worldId)));
     }
 
     [HttpGet]

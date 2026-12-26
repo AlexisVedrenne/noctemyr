@@ -154,6 +154,7 @@ namespace Noctaris.Services.CharacterService
             if (character == null)
                 throw new AppException("Personnage introuvable.", 404);
 
+            var hadPlayer = character.Owner != null;
             // --- Validation du propriétaire ---
             if (characterDto.Owner != null)
             {
@@ -210,6 +211,7 @@ namespace Noctaris.Services.CharacterService
             var version = await _views.ForCampaignAsync(character, campaignId);
             var v = version.Fields;
             v.HideNameForPlayers = characterDto.HideNameForPlayers;
+            var bossChanged = v.IsBoss != characterDto.IsBoss;
             v.IsBoss = characterDto.IsBoss;
             var sheetLinkChanged = characterDto.TokensShareSheet.HasValue
                 && characterDto.TokensShareSheet.Value != v.TokensShareSheet;
@@ -260,6 +262,7 @@ namespace Noctaris.Services.CharacterService
                 await _inventoryService.ApplyShareModeAsync(version);
             // Identity and lore changed for every campaign; each gets its own version.
             await _broadcaster.SendUpdatedAsync(character, await _characterRepository.FetchCampaignIdsAsync(character.Id), originClientId);
+            if (bossChanged || hadPlayer != (character.Owner != null)) await ResendTokenSheetsAsync(character);
         }
 
         /// <summary>
@@ -270,10 +273,10 @@ namespace Noctaris.Services.CharacterService
         private async Task ApplySheetLinkToTokens(CharacterVersion version)
         {
             var v = version.Fields;
-            var tokens = new List<Token>();
+            var tokens = new List<(Guid CampaignId, Token Token)>();
             foreach (var campaignId in await _views.CampaignIdsAsync(version))
-                tokens.AddRange(await _tokenRepository.FetchAllTokenByCharacterIdAsync(version.Character.Id, campaignId));
-            foreach (var token in tokens)
+                tokens.AddRange((await _tokenRepository.FetchAllTokenByCharacterIdAsync(version.Character.Id, campaignId)).Select(t => (campaignId, t)));
+            foreach (var (campaignId, token) in tokens)
             {
                 var next = v.TokensShareSheet ? null : (token.SheetData ?? v.SheetData);
                 if (next == token.SheetData) continue;
@@ -281,7 +284,21 @@ namespace Noctaris.Services.CharacterService
                 token.UpdatedAt = DateTime.UtcNow;
                 await _tokenRepository.UpdateTokenAsync(token);
                 // Server-side effect: no origin, so the author's client applies it too.
-                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, string.Empty);
+                await _realtime.BroadcastTokenSheetUpdated(campaignId, token, version, string.Empty);
+            }
+        }
+
+        /// <summary>
+        /// The character was given to a player, taken back, or became a boss: what the players get of its
+        /// tokens' own sheets changes (the character's own sheet goes with CharacterUpdated).
+        /// </summary>
+        private async Task ResendTokenSheetsAsync(Character character)
+        {
+            foreach (var campaignId in await _characterRepository.FetchCampaignIdsAsync(character.Id))
+            {
+                var version = await _views.ForCampaignAsync(character, campaignId);
+                foreach (var token in (await _tokenRepository.FetchAllTokenByCharacterIdAsync(character.Id, campaignId)).Where(t => t.SheetData != null))
+                    await _realtime.BroadcastTokenSheetUpdated(campaignId, token, version, string.Empty);
             }
         }
 

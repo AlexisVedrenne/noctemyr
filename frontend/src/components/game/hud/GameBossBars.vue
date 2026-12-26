@@ -30,7 +30,7 @@ import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
 import { CombatStore } from 'src/stores/combat';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
-import { tokenSheet } from 'src/game-systems/core/sheetAccess';
+import { publicSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { useHpFlash } from 'src/composables/game/useHpFlash';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
@@ -52,10 +52,17 @@ const campaign = CampaignStore();
 const combat = CombatStore();
 const adapter = computed(() => gameSystemRegistry.get(campaign.currentCampaign?.gameSystemKey ?? '')?.adapter);
 
+function hpPercent(tk: TokenDto): number | null {
+  // A player does not have the sheet: the server gives the share.
+  const known = publicSheet(tk);
+  if (known) return known.hpPercent ?? null;
+  const hp = adapter.value?.getHp(tokenSheet(tk) ?? '');
+  return hp && hp.max > 0 ? Math.max(0, Math.min(100, Math.round((hp.current / hp.max) * 100))) : null;
+}
+
 const bosses = computed(() => bossTokensInCombat(combat.orderedParticipants, props.tokens)
   .map((tk) => {
-    const hp = adapter.value?.getHp(tokenSheet(tk) ?? '');
-    const pct = hp && hp.max > 0 ? Math.max(0, Math.min(100, Math.round((hp.current / hp.max) * 100))) : null;
+    const pct = hpPercent(tk);
     const name = !props.isMJ && tk.character.hideNameForPlayers ? t('game.boss.unknown') : tokenLabel(tk, props.tokens);
     return { id: tk.id, name, pct };
   }));

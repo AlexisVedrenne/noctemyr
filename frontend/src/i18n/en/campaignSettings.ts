@@ -146,5 +146,7 @@ export const campaignSettings = {
     initiativeHint: 'The server always rolls initiative. Automatic: when combat starts, the players\' tokens on the level enter by themselves. Manual: each player clicks “Roll initiative”.',
     showHp: 'HP visible to players',
     showHpHint: 'Shows or hides hit points from players.',
+    showDefense: 'Target\'s Defense visible to players',
+    showDefenseHint: 'A player who targets one of your characters sees its Defense. The rest of the sheet is never sent to them.',
   },
 };

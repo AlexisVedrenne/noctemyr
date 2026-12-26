@@ -113,6 +113,10 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("sheetData")]
         public string? SheetData { get; set; }
 
+        // Output only: set in the players' view of a GM's character, in place of its sheet.
+        [JsonPropertyName("publicSheet")]
+        public PublicSheetDto? PublicSheet { get; set; }
+
         // Null en entrée = inchangé (anciens clients qui n'envoient pas le champ).
         [JsonPropertyName("tokensShareSheet")]
         public bool? TokensShareSheet { get; set; }
@@ -141,11 +145,14 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        /// <summary>Copy under another name (players' view of a hidden name).</summary>
-        public CharacterDto WithName(string name)
+        /// <summary>Copy for the players: without the sheet nor the old inventory text (PlayersViews).</summary>
+        public CharacterDto ForPlayers(string name, PublicSheetDto publicSheet)
         {
             var copy = (CharacterDto)MemberwiseClone();
             copy.Name = name;
+            copy.SheetData = null;
+            copy.Inventory = null;
+            copy.PublicSheet = publicSheet;
             return copy;
         }
     }

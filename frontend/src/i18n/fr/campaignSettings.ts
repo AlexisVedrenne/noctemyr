@@ -146,5 +146,7 @@ export const campaignSettings = {
     initiativeHint: "Le serveur lance toujours l'initiative. Automatique : au début du combat, les jetons des joueurs présents sur le niveau entrent seuls. Manuel : chaque joueur clique sur « Lancer l'initiative ».",
     showHp: 'PV visibles par les joueurs',
     showHpHint: 'Affiche ou masque les points de vie aux joueurs.',
+    showDefense: 'Défense de la cible visible par les joueurs',
+    showDefenseHint: 'Un joueur qui cible un de vos personnages voit sa Défense. Le reste de la fiche ne lui est jamais envoyé.',
   },
 };

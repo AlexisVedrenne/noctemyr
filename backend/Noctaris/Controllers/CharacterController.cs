@@ -16,9 +16,11 @@ public class CharacterController : ControllerBase
     private readonly ICharacterSharingService _sharing;
     private readonly ICharacterSheetService _sheets;
     private readonly ICharacterFolderService _folders;
+    private readonly PlayersViews _playersViews;
     public CharacterController(ICharacterService characterService, ICampaignAccessService access, ICharacterSharingService sharing,
-        ICharacterSheetService sheets, ICharacterFolderService folders)
+        ICharacterSheetService sheets, ICharacterFolderService folders, PlayersViews playersViews)
     {
+        _playersViews = playersViews;
         _characterService = characterService;
         _access = access;
         _sharing = sharing;
@@ -49,7 +51,7 @@ public class CharacterController : ControllerBase
     public async Task<IActionResult> GetAllCharacter([FromRoute] Guid idCampaign)
     {
         var isGm = await _access.EnsureMemberAsync(idCampaign, UserId);
-        var result = HiddenNames.ForViewer(await _characterService.FetchAllByIdCampaign(idCampaign), isGm);
+        var result = await _playersViews.ForViewerAsync(idCampaign, await _characterService.FetchAllByIdCampaign(idCampaign), isGm);
         return Ok(result);
     }
 
@@ -59,7 +61,7 @@ public class CharacterController : ControllerBase
     {
         var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
         CharacterDto characterDto = await _characterService.FetchCharacterById(id, contextId);
-        if (!isGm) characterDto = HiddenNames.PlayersView(characterDto) ?? characterDto;
+        if (!isGm) characterDto = await _playersViews.OfAsync(contextId, characterDto) ?? characterDto;
         return Ok(characterDto);
     }
 

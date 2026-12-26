@@ -234,6 +234,14 @@ namespace Noctaris.Repositories.CampaignRepo
             await _context.SaveChangesAsync();
         }
 
+        public async Task<(string? GameSystemKey, string? GameSystemConfig, string? SettingsJson)> GetSheetRulesAsync(Guid id)
+        {
+            var c = await _context.Campaigns.Where(c => c.Id == id)
+                .Select(c => new { c.GameSystemKey, c.GameSystemConfig, c.SettingsJson })
+                .FirstOrDefaultAsync();
+            return (c?.GameSystemKey, c?.GameSystemConfig, c?.SettingsJson);
+        }
+
         public async Task<string?> GetSettingsJsonAsync(Guid id)
         {
             return await _context.Campaigns

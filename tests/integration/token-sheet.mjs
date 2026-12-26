@@ -73,7 +73,7 @@ const conn = new signalR.HubConnectionBuilder()
   .withUrl(`${BASE}/hubs/game`, { accessTokenFactory: () => player.token })
   .configureLogging(signalR.LogLevel.None).build();
 const sheetEvents = [];
-conn.on('TokenSheetUpdated', (sid, tokenId, sheetData, origin) => sheetEvents.push({ sid, tokenId, sheetData, origin }));
+conn.on('TokenSheetUpdated', (sid, tokenId, sheetData, origin, publicSheet) => sheetEvents.push({ sid, tokenId, sheetData, origin, publicSheet }));
 await conn.start();
 await conn.invoke('JoinCampaign', camp.id);
 await conn.invoke('JoinStage', stageId);
@@ -96,7 +96,7 @@ await updateCharacter(goblin, { tokensShareSheet: false });
 await sleep(300);
 [g0] = await goblinTokens();
 check('Unlink: existing token receives a copy', pv(g0.sheetData) === 14);
-check('Unlink: realtime event sent (no origin, applies to author too)', sheetEvents.some((e) => e.tokenId === g0.id && pv(e.sheetData) === 14 && e.origin === ''));
+check('Unlink: realtime event sent (no origin, applies to author too)', sheetEvents.some((e) => e.tokenId === g0.id && e.sheetData === null && e.publicSheet?.defense > 0 && e.origin === ''));
 
 await must('POST', `/token/${goblin.id}/${stageId}`, gm.token, { positionX: 50, positionY: 0, rotation: 0 }, GM_CLIENT);
 const gTokens = await goblinTokens();
@@ -113,7 +113,7 @@ check('Other token untouched', pv(after.find((t) => t.id === g0.id).sheetData) =
 check('Hit token persisted', pv(after.find((t) => t.id === g1.id).sheetData) === 3);
 const goblinNow = await must('GET', `/character/${goblin.id}`, gm.token);
 check('Character sheet untouched', pv((goblinNow.dto ?? goblinNow).sheetData) === 14);
-check('Realtime: player receives TokenSheetUpdated', sheetEvents.some((e) => e.tokenId === g1.id && pv(e.sheetData) === 3 && e.origin === GM_CLIENT));
+check('Realtime: player receives TokenSheetUpdated', sheetEvents.some((e) => e.tokenId === g1.id && e.sheetData === null && e.publicSheet?.defense > 0 && e.origin === GM_CLIENT));
 const rChar = await must('PUT', `/character/${goblin.id}/sheet`, gm.token, { pvCurrent: 20 }, GM_CLIENT);
 check('Patch without tokenId still edits the character (model)', rChar.tokenId == null && pv(rChar.sheetData) === 20);
 check('Model edit does not touch placed tokens', pv((await goblinTokens()).find((t) => t.id === g1.id).sheetData) === 3);
@@ -156,7 +156,8 @@ const snap = await new Promise((resolve) => {
   setTimeout(() => resolve(null), 3000);
 });
 const snapTokens = snap?.[1]?.tokens ?? [];
-check('Stage snapshot includes token sheetData', snapTokens.some((t) => t.character?.id === goblin.id && pv(t.sheetData) === 20));
+check('Stage snapshot: the player gets the public numbers of a token, not its sheet',
+  snapTokens.some((t) => t.character?.id === goblin.id && !t.sheetData && t.publicSheet?.defense > 0) && snapTokens.some((t) => t.character?.id === pc.id));
 
 // ---------- map export -> import round trip (import runs in one transaction) ----------
 await must('PUT', `/map/stage/${stageId}/weather`, gm.token, { weatherType: 'none', weatherIntensity: 0.5, windAngle: null, cloudDensity: 0.7, cloudSpeed: 0.2 });

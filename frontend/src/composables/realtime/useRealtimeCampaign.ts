@@ -4,14 +4,15 @@ import { CharacterStore } from 'src/stores/character';
 import { TokenStore } from 'src/stores/token';
 import { MapStore } from 'src/stores/map';
 import { CampaignStore } from 'src/stores/campaign';
+import { CombatStore } from 'src/stores/combat';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import { InventoryStore } from 'src/stores/inventory';
 import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 
 // SignalR payloads leave out null fields: a field the GM cleared (player, images, wardrobe, folder)
-// is absent from CharacterUpdated and must be cleared here, not kept from the old copy.
-const CLEARABLE_FIELDS = ['owner', 'mediaFileId', 'tokenMediaFileId', 'wardrobeFolderId', 'folderId'] as const;
+// (or, for a player, the sheet of a GM's character) is absent from CharacterUpdated and must be cleared here, not kept from the old copy.
+const CLEARABLE_FIELDS = ['owner', 'mediaFileId', 'tokenMediaFileId', 'wardrobeFolderId', 'folderId', 'sheetData', 'publicSheet'] as const;
 function mergeCharacter<T extends object>(old: T, incoming: CharacterDto): T {
   const next: Record<string, unknown> = { ...old, ...incoming };
   for (const key of CLEARABLE_FIELDS) {
@@ -43,6 +44,7 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
   const mapStore = MapStore();
   const campaignStore = CampaignStore();
   const inventoryStore = InventoryStore();
+  const combatStore = CombatStore();
 
   // Handlers
   realtime.setHandlers({
@@ -198,6 +200,11 @@ export function useRealtimeCampaign(getCampaignId: () => string | null) {
       if (current !== campaignId) return;
       if (campaignStore.currentCampaign) {
         campaignStore.currentCampaign = { ...campaignStore.currentCampaign, settingsJson };
+      }
+      // What a player receives depends on the settings (HP in the fight, Defense of the targets).
+      if (campaignStore.myRole !== 'Owner' && campaignStore.myRole !== 'GameMaster') {
+        for (const stageId of Object.keys(tokenStore.tokensByStage)) void tokenStore.fetchAllByStage(stageId);
+        if (combatStore.session) void combatStore.fetchActive(campaignId);
       }
     },
     // Always applied (no origin check): the GM's other pages follow too.

@@ -34,7 +34,10 @@ public class InventoryController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetInventory([FromRoute] Guid characterId, [FromQuery] Guid? tokenId, [FromQuery] Guid? campaignId)
     {
-        var (contextId, _) = await _access.EnsureCharacterMemberAsync(characterId, GetUserId(), await ContextAsync(campaignId, tokenId));
+        var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(characterId, GetUserId(), await ContextAsync(campaignId, tokenId));
+        // What a GM's character carries is part of its sheet: not for the players.
+        if (!isGm && !await _access.HasPlayerAsync(characterId))
+            throw new AppException("Seul le MJ peut voir cet inventaire.", 403);
         var items = await _inventoryService.GetInventoryAsync(characterId, tokenId, contextId);
         return Ok(items);
     }

@@ -23,7 +23,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - **Hébergement** : images Docker, une seule adresse, HTTPS automatique.
 - **Site de documentation**, en français et en anglais.
 - **Page « À propos »** : licence, code source, crédits, usage de l'IA.
-- **Secrets du MJ gardés par le serveur** : épingles cachées, noms masqués, chat.
+- **Secrets du MJ gardés par le serveur** : épingles cachées, noms masqués, chat, fiches de ses personnages (Défense de la cible au choix).
 
 ## À faire
 
@@ -34,7 +34,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 
 ### Jeu
 
-- [ ] Ne plus envoyer aux joueurs la fiche des adversaires ni les jetons hors de vue (barre des Boss et Défense de la cible à part)
+- [ ] Ne plus envoyer aux joueurs les jetons hors de vue (la vision est calculée par leur page)
 - [ ] Thèmes de fiche par système de jeu
 - [ ] Macros : raccourcis pour les actions répétées
 - [ ] « Créer un toit depuis cette pièce »

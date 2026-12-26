@@ -266,7 +266,7 @@ namespace Noctaris.Services.CharacterService
                 token.SheetData = next;
                 token.UpdatedAt = DateTime.UtcNow;
                 await _tokens.UpdateTokenAsync(token);
-                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, string.Empty);
+                await _realtime.BroadcastTokenSheetUpdated(campaignId, token, new CharacterVersion(character, null), string.Empty);
             }
             await _inventory.AlignCampaignTokensAsync(new CharacterVersion(character, null), tokens.Select(t => t.Id).ToList());
         }

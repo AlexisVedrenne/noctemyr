@@ -58,7 +58,8 @@ async function connect(token, label) {
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
     'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved', 'PlayerSpeaking', 'PlayerStoppedSpeaking',
-    'TokenCreated', 'TokenMovedToStage', 'CharacterCreated', 'CharacterUpdated', 'CombatStarted', 'CombatParticipantUpdated']) {
+    'TokenCreated', 'TokenMovedToStage', 'CharacterCreated', 'CharacterUpdated', 'CombatStarted', 'CombatParticipantUpdated',
+    'TokenSheetUpdated', 'InventoryItemAdded', 'InventoryItemUpdated']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -373,6 +374,81 @@ const npcToken = stageTokens.find((t) => t.character?.id === npc.id);
   check('No GM secret in any answer to the player', leaks.length === 0 && read >= 12, `${read} read ${leaks.join(', ')}`);
   await must('DELETE', `/campaign/${camp.id}/combat/${fight.id}`, gm.token);
   await must('DELETE', `/character/${spy.id}`, gm.token);
+}
+
+// --- sheets of the GM's characters: a player gets the few numbers the screen shows, never the sheet ---
+{
+  // Every sheet found under a character without a player, wherever it is nested.
+  const sheetsIn = (v, path = '') => {
+    if (!v || typeof v !== 'object') return [];
+    if (Array.isArray(v)) return v.flatMap((x, i) => sheetsIn(x, `${path}[${i}]`));
+    const npcToken = v.character && typeof v.character === 'object' && !v.character.owner;
+    const npcSelf = 'tokenWidthCells' in v && !v.owner;
+    const here = (npcToken || npcSelf) && (v.sheetData || (npcSelf && v.inventory)) ? [path] : [];
+    return here.concat(Object.entries(v).flatMap(([k, x]) => sheetsIn(x, `${path}.${k}`)));
+  };
+  const LOOT = 'SECRET-LOOT-' + Date.now();
+  const type = { id: typeId };
+  const ogre = (await must('POST', '/character', gm.token, { name: 'Ogre', type, campaign: { id: camp.id } }, 'gm-client')).dto;
+  await must('PUT', '/character', gm.token, { ...ogre, type, isBoss: true, isLore: true, tokensShareSheet: false, inventory: LOOT }, 'gm-client');
+  const base = JSON.parse((await must('PUT', `/character/${ogre.id}/sheet`, gm.token, { pvCurrent: 4 }, 'gm-client')).sheetData);
+  await must('POST', `/token/${ogre.id}/${stageId}`, gm.token, { positionX: 300, positionY: 300, rotation: 0 }, 'gm-client');
+  await must('POST', `/character/${ogre.id}/inventory`, gm.token, { name: LOOT, quantity: 1 }, 'gm-client');
+  const tokenAs = async (who) => (await must('GET', `/token/all/stage/${stageId}`, who.token)).find((t) => t.character?.id === ogre.id);
+  const token = await tokenAs(gm);
+  const share = (hp) => Math.round((100 * hp) / base.pvMax);
+  const fight = await must('POST', `/campaign/${camp.id}/combat`, gm.token, { mapStageId: stageId }, 'gm-client');
+  await must('POST', `/campaign/${camp.id}/combat/${fight.id}/join`, gm.token, { tokenId: token.id }, 'gm-client');
+  // The GM changes the sheet itself (not the combat panel).
+  await must('PUT', `/character/${ogre.id}/sheet?tokenId=${token.id}`, gm.token, { pvCurrent: 2 }, 'gm-client');
+  await tryInvoke(cPl2, 'RequestStageSnapshot', stageId);
+  await sleep(500);
+  const mine = await tokenAs(player);
+  check('Sheet: the GM has it, the player only the Defense and the share of a boss\'s HP',
+    !!token.sheetData && !token.publicSheet && mine.sheetData === null && mine.character.sheetData === null
+      && mine.publicSheet?.defense === base.defense && mine.publicSheet?.hpPercent === share(2) && mine.character.publicSheet?.hpPercent === share(4), JSON.stringify(mine.publicSheet));
+  const live = received(cPl2, 'TokenSheetUpdated', (a) => a[1] === token.id).at(-1)?.args;
+  check('Sheet: changed live, the player gets the numbers only', live?.[2] === null && live[4]?.hpPercent === share(2) && live[4]?.defense === base.defense, JSON.stringify(live));
+  check('Sheet: changed live, the GM gets it whole', JSON.parse(received(cGm, 'TokenSheetUpdated', (a) => a[1] === token.id).at(-1)?.args[2] ?? '{}').pvCurrent === 2);
+  const fighter = received(cPl2, 'CombatParticipantUpdated', (a) => a[1].tokenId === token.id).at(-1)?.args[1];
+  check('Sheet: changed during a fight, the player sees the new HP there', fighter?.currentHp === 2 && fighter?.maxHp === base.pvMax, JSON.stringify(fighter));
+
+  await must('PUT', '/character', gm.token, { ...ogre, type, isBoss: false, isLore: true, tokensShareSheet: false }, 'gm-client');
+  await sleep(300);
+  check('Sheet: no longer a boss, no share of HP', received(cPl2, 'TokenSheetUpdated', (a) => a[1] === token.id).at(-1)?.args[4]?.hpPercent == null && (await tokenAs(player)).publicSheet?.hpPercent == null);
+  const settings = (showDefenseToPlayers) => ({ permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: false }, combat: { initiativeMode: 'auto', showHpToPlayers: true, showDefenseToPlayers }, gameplay: {} });
+  const before = (await must('GET', `/campaign/${camp.id}`, gm.token)).settingsJson;
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, settings(false));
+  const blind = await tokenAs(player);
+  check('Sheet: Defense hidden by the campaign setting', !!blind.publicSheet && blind.publicSheet.defense == null && blind.character.publicSheet?.defense == null, JSON.stringify(blind.publicSheet));
+  await must('PUT', `/campaign/${camp.id}/settings`, gm.token, before ? JSON.parse(before) : settings(true));
+
+  check('Inventory of a GM\'s character: refused to the player, given to the GM',
+    is403(await st('GET', `/character/${ogre.id}/inventory`, player.token)) && (await must('GET', `/character/${ogre.id}/inventory`, gm.token)).length === 1);
+  check('Inventory of a GM\'s character: the GM is told live, not the player',
+    received(cGm, 'InventoryItemAdded', (a) => a[2].name === LOOT).length === 1 && received(cPl2, 'InventoryItemAdded', (a) => a[2].name === LOOT).length === 0);
+  // Given to a player, then taken back: its sheet follows.
+  await must('PUT', '/character', gm.token, { ...ogre, type, tokensShareSheet: false, owner: { id: player.user.id } }, 'gm-client');
+  await sleep(300);
+  const given = received(cPl2, 'TokenSheetUpdated', (a) => a[1] === token.id).at(-1)?.args;
+  check('Sheet: a character given to a player comes with its sheet', !!given?.[2] && given[4] == null && !!(await tokenAs(player)).sheetData);
+  await must('PUT', '/character', gm.token, { ...ogre, type, isLore: true, tokensShareSheet: false, owner: null }, 'gm-client');
+  await sleep(300);
+  check('Sheet: taken back, hidden again', received(cPl2, 'TokenSheetUpdated', (a) => a[1] === token.id).at(-1)?.args[2] === null && (await tokenAs(player)).sheetData === null);
+
+  const events = cPl2.events.filter((e) => !(['CharacterUpdated', 'TokenSheetUpdated'].includes(e.ev) && JSON.stringify(e).includes(player.user.id)));
+  check('Sheet: none in anything the player socket received', sheetsIn(events).length === 0 && !rawPayloads(cPl2).includes(LOOT), sheetsIn(events).slice(0, 3).join(' '));
+  check('Sheet: the same search finds them on the GM socket', sheetsIn(cGm.events).length > 0 && rawPayloads(cGm).includes(LOOT));
+  const leaks = [];
+  for (const path of [`/campaign/${camp.id}`, '/campaign/all', '/character/all', `/character/${ogre.id}`, `/character/all/campaign/${camp.id}`, `/world/${world.id}/characters/lore`,
+    `/token/all/stage/${stageId}`, `/token/all/character/${ogre.id}`, `/campaign/${camp.id}/combat`, `/map/${camp.id}/all`]) {
+    const { status, data } = await http('GET', path, player.token);
+    if (status !== 200 || sheetsIn(data).length || JSON.stringify(data).includes(LOOT)) leaks.push(`${status} ${path}`);
+  }
+  check('Sheet: none in any answer to the player', leaks.length === 0, leaks.join(', '));
+  check('Sheet: a lore character is still listed', (await must('GET', `/world/${world.id}/characters/lore`, player.token)).some((c) => c.id === ogre.id));
+  await must('DELETE', `/campaign/${camp.id}/combat/${fight.id}`, gm.token);
+  await must('DELETE', `/character/${ogre.id}`, gm.token);
 }
 
 // --- maps / stages ---

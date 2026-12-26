@@ -10,7 +10,7 @@
 
 ## What Noctemyr does
 
-- **The GM's secrets stay with the GM**: notes, private journal, hidden pins, hidden names and secret rolls are not sent to the players. There is a [limit](/gm/vision#what-players-cannot-see) for the tokens and the sheets of the opponents.
+- **The GM's secrets stay with the GM**: notes, private journal, hidden pins, hidden names, secret rolls and the sheets of their characters are not sent to the players. There is a [limit](/gm/vision#what-players-cannot-see) for the position of the tokens.
 - **Every request is checked** by the server: being signed in is not enough, you must be a member of the campaign.
 - Passwords are stored one-way encrypted. Sign-in attempts are limited.
 - Photos lose their GPS position when uploaded.

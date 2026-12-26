@@ -23,6 +23,10 @@
             <q-toggle v-model="settings.combat.showHpToPlayers" color="primary" :label="$t('campaignSettings.combat.showHp')" />
             <div class="field-hint">{{ $t('campaignSettings.combat.showHpHint') }}</div>
           </div>
+          <div class="toggle-item">
+            <q-toggle v-model="settings.combat.showDefenseToPlayers" color="primary" :label="$t('campaignSettings.combat.showDefense')" />
+            <div class="field-hint">{{ $t('campaignSettings.combat.showDefenseHint') }}</div>
+          </div>
         </div>
         <div class="row justify-end q-mt-sm">
           <q-btn no-caps class="btn-submit" icon="mdi-content-save-outline" :label="$t('campaignSettings.saveBtn')" :loading="savingSettings" @click="emit('save-settings')" />

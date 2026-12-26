@@ -8,6 +8,7 @@ using Noctaris.Repositories.CharacterRepo;
 using Noctaris.Repositories.TokenRepo;
 using Noctaris.Repositories.WorldRepo;
 using Noctaris.Services.Access;
+using Noctaris.Services.Combat;
 using Noctaris.Services.Realtime;
 
 namespace Noctaris.Services.CharacterService
@@ -34,9 +35,11 @@ namespace Noctaris.Services.CharacterService
         private readonly GameSystemRegistry _gameSystemRegistry;
         private readonly ICharacterViewResolver _views;
         private readonly CharacterBroadcaster _broadcaster;
+        private readonly CombatHpMirror _combatHp;
 
-        public CharacterSheetService(ICharacterRepository characterRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ITokenRepository tokenRepository, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, ICharacterViewResolver views, CharacterBroadcaster broadcaster)
+        public CharacterSheetService(ICharacterRepository characterRepository, ICampaignRepository campaignRepository, IWorldRepository worldRepository, ITokenRepository tokenRepository, IRealtimeNotifier realtime, GameSystemRegistry gameSystemRegistry, ICharacterViewResolver views, CharacterBroadcaster broadcaster, CombatHpMirror combatHp)
         {
+            _combatHp = combatHp;
             _characterRepository = characterRepository;
             _campaignRepository = campaignRepository;
             _worldRepository = worldRepository;
@@ -89,7 +92,9 @@ namespace Noctaris.Services.CharacterService
                 CampaignPlayState.EnsurePlayerCanAct(campaign.Status, PlayerActionScope.Character);
             }
 
-            return await ApplySheetPatchAsync(character, token, campaign.Id, campaign.GameSystemKey, campaign.GameSystemConfig, patchJson, originClientId);
+            var result = await ApplySheetPatchAsync(character, token, campaign.Id, campaign.GameSystemKey, campaign.GameSystemConfig, patchJson, originClientId);
+            await _combatHp.FollowSheetAsync(character, token);
+            return result;
         }
 
         public async Task<SheetUpdateResultDto> ApplySheetPatchAsync(Character character, Token? token, Guid campaignId, string gameSystemKey, string? gameSystemConfig, string patchJson, string? originClientId)
@@ -109,7 +114,7 @@ namespace Noctaris.Services.CharacterService
 
                 // Always broadcast: it also invalidates the stage snapshot cache (a caller without
                 // X-Client-Id used to leave other clients and the cache with the old sheet).
-                await _realtime.BroadcastTokenSheetUpdated(token.StageId.ToString(), token.Id.ToString(), token.SheetData, originClientId ?? string.Empty);
+                await _realtime.BroadcastTokenSheetUpdated(campaignId, token, version, originClientId ?? string.Empty);
 
                 return new SheetUpdateResultDto { CharacterId = character.Id, TokenId = token.Id, SheetData = token.SheetData };
             }
