@@ -78,6 +78,7 @@ Le détail de chaque chantier est dans `CLAUDE.md`, `features.md` et les plans d
 - **Bug de la météo synchronisée absente sur un autre niveau (session 2, 22 déc. 2026)** — fait : un niveau changé pendant qu'on regardait ailleurs est relu à l'arrivée.
 - **Bug « vue MJ » après un changement d'onglet (session 2, 22 déc. 2026)** — fait : contexte WebGL perdu = carte masquée puis canvas reconstruit (brouillard, vision, lumières revenaient vides).
 - **Page « À propos » (licence, code source, crédits, usage de l'IA) (26 déc. 2026)** — fait.
+- **Épingles cachées et noms masqués gardés par le serveur (26 déc. 2026)** — fait.
 - **Petits correctifs** — fait : ordre du combat et dégâts / soins, statut de campagne côté serveur, système de jeu gardé à l'enregistrement, `Microsoft.Bcl.Cryptography` épinglé.
 
 ---
@@ -117,6 +118,7 @@ Infra FR / EN faite, presque tous les composants passent par `t()` (`documents/g
 
 ### Technique
 
+- [ ] Ne plus envoyer aux joueurs la fiche des adversaires (les PV du Boss et la Défense de la cible à part) ni les jetons hors de vue
 - [ ] **Régénérer le mot de passe SMTP Mailgun** (resté dans l'historique git), puis `dotnet user-secrets set Smtp:Password <nouveau>` — à faire par l'utilisateur
 - [ ] Réduction des 159 warnings nullable C#
 - [ ] Nettoyage backend : `catch` qui remplacent l'exception d'origine (perte de la cause), `Guid == null` toujours faux

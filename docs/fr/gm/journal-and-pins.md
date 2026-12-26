@@ -24,8 +24,10 @@ Une épingle est un repère sur la carte, qui ouvre un **texte**, une **image** 
 | Réglage | Effet |
 |---|---|
 | **Visible aux joueurs** | Sinon, vous seul la voyez. |
-| **Cliquable** | Son contenu s'ouvre au clic. |
+| **Cliquable** | Son contenu s'ouvre au clic. Cachée, elle s'ouvre si un joueur clique au bon endroit, sans rien annoncer. |
 | **Ramassable** | Un joueur peut la prendre : elle devient un objet de son inventaire. |
 | **Déclenchement à l'approche** | Elle s'ouvre quand un jeton arrive à la distance choisie. Limitez le nombre de fois si besoin. |
+
+Le contenu d'une épingle cachée n'arrive chez un joueur qu'au moment où il la trouve. Pour une note que personne ne doit trouver, décochez aussi **Cliquable**, qui est coché au départ.
 
 Le panneau liste les épingles de **toute la campagne**, par carte et par niveau. Cliquer sur une épingle d'un autre niveau y emmène votre vue, sans déplacer les joueurs.

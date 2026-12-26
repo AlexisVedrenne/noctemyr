@@ -31,7 +31,7 @@ In 5E, the paw button adds an **SRD creature** with its stat block already fille
 
 - **Portrait**, name, type, folder, and **owner**: the player who controls it.
 - **All tokens share the sheet**: on for a hero. Off, each token has its own copy, with its own hit points: what you want for five goblins. The **inventory** has the same setting.
-- **Hide name from players**: they are not shown its name.
+- **Hide name from players**: they read "???" instead of its name, in combat too. The name is not sent to them, unless the character belongs to a player.
 - **Boss**: a large health bar at the top of the screen during fights.
 - **Part of the story**: it appears in the **Characters** tab of the world.
 

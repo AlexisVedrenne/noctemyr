@@ -13,7 +13,7 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 **Ordre z Viewport Pixi (critique) :** `BackgroundLayer → WallLayer → PixiTokenLayer → PinLayer → DayNightLayer → speakingRingsContainer → LightLayer → FogLayer`
 
-Ne jamais coupler la logique de vision à `FogOfWar.vue`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
+Ne jamais coupler la logique de vision à `FogLayer.ts`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
 Voir `documents/archives/feature-vision-lighting.md` et `documents/archives/feature-lighting-daynnight.md` pour le détail d'implémentation.
 Voir `documents/archives/design-vision-light-fog.md` pour les règles de séparation Vision / Lumière / Fog (décision juin 2026).

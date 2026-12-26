@@ -10,7 +10,7 @@
 
 ## Ce que Noctemyr fait
 
-- **Les secrets du MJ restent au MJ** : ce qu'un joueur ne doit pas voir n'est pas envoyé à son navigateur.
+- **Les secrets du MJ restent au MJ** : notes, journal privé, épingles cachées, noms masqués et jets secrets ne sont pas envoyés aux joueurs. Il y a une [limite](/fr/gm/vision#ce-que-les-joueurs-ne-peuvent-pas-voir) pour les jetons et les fiches des adversaires.
 - **Chaque demande est vérifiée** par le serveur : être connecté ne suffit pas, il faut être membre de la campagne.
 - Les mots de passe sont chiffrés à sens unique. Les tentatives de connexion sont limitées.
 - Les photos perdent leur position GPS à l'envoi.

@@ -31,7 +31,7 @@ En 5E, le bouton patte ajoute une **créature du SRD** avec son bloc de statisti
 
 - **Portrait**, nom, type, dossier, et **propriétaire** : le joueur qui le contrôle.
 - **Tous les jetons partagent la fiche** : activé pour un héros. Désactivé, chaque jeton a sa copie, avec ses propres points de vie : c'est ce qu'il faut pour cinq gobelins. L'**inventaire** a le même réglage.
-- **Masquer le nom aux joueurs** : son nom ne leur est pas montré.
+- **Masquer le nom aux joueurs** : ils lisent « ??? » au lieu de son nom, y compris dans le combat. Le nom ne leur est pas envoyé, sauf si le personnage appartient à un joueur.
 - **Boss** : une grande barre de vie en haut de l'écran pendant les combats.
 - **Fait partie de l'histoire** : il apparaît dans l'onglet **Personnages** de l'univers.
 
