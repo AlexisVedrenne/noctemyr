@@ -93,7 +93,7 @@ docker compose logs api | grep setup
 # No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
-Open that link. The token is random, drawn at each start while no account exists. Registration is then by invitation (Administration page).
+Open that link. The token is random, drawn at each start while no account exists. Registration is then by invitation, or open to everyone if you turn it on (Administration page).
 
 ### Online with a domain
 
@@ -138,7 +138,7 @@ documents/          Design notes, roadmap, guides (mostly in French)
 ## Use of AI
 
 Noctemyr is developed with the help of an AI coding assistant (Claude); commits written with it say so. Every change is reviewed and covered by the integration and end-to-end test suites.
-The product ships **no AI-generated images, art or game text**. See [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai) for the rules on AI-assisted contributions.
+No image, music or voice generator was used. The app's sceneries, moon emblem, game system logos and synthesized sounds are **code**, written with the assistant like the rest, and the assistant helped write the rules pages and their translations. The homebrew game systems were designed by the author. Maps, portraits, fonts and recorded sounds are the work of credited people ([NOTICE.md](NOTICE.md)). See [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai) for the rules on AI-assisted contributions.
 
 ---
 

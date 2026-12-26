@@ -17,7 +17,7 @@
 ## Dossiers
 
 ```
-pages/           → login, home, world (index+detail), campaign (index+GamePage)
+pages/           → AboutPage (publique : licence, code source, crédits ; adresses dans `config/project.ts`, lues dans `package.json`), login, home, world (index+detail), campaign (index+GamePage)
 components/game/ → **plus rien à la racine** (lot 8 bis, 23 déc. 2026) : `hud/` (GameToolbar, GameSidebar, GameToolDock, GameTokenBar, GameInitiativeStrip, groupe, voix, raccourcis, Boss, bandeau de connexion, états de chargement), `map/` (PixiStage, GameMapStage et tout ce qui se pose sur la carte : règle, statuts, combat, portes, lumières, curseurs, pings, toits, portails, menu radial, son de porte), un dossier par panneau (`actors/`, `chat/`, `combat/` — panneau + ligne participant + dialogs, règles dans `composables/game/useCombatRules.ts` —, `journal/`, `pins/`, `lights/`, `weather/`, `scenes/`, `rules/`, `playlist/`, `encounter/`), `sheet/` (fiche, inventaire, notes, garde-robe), `dice/`
 pages/campaign/GamePage.vue → orchestrateur (~1 000 lignes, découpé nov 2026, voir documents/refactor-gamepage.md). L'ORDRE des appels de composables y est significatif (watchers enregistrés à l'appel). `realtime.setHandlers` = bus multi-abonnés (nov. 2026) : chaque handler s'ajoute aux autres, retour = désabonnement, auto-désabonné au démontage si appelé pendant le `setup` ; **après un `await`, garder le retour et l'appeler à l'unmount**.
 pixi/            → BackgroundLayer, PixiTokenLayer, TokenSprite, LightLayer, PinLayer, FogLayer, WallLayer, DayNightLayer, VFXLayer, WeatherLayer, RulerLayer, visionRaycasting, wallCollision, PixiTextureCache, shaders/

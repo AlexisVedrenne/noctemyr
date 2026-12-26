@@ -34,6 +34,6 @@ L'accueil met en avant votre dernière table. **Franchir le seuil** active le so
 
 Cliquez sur vos initiales en bas de la barre de gauche.
 
-- **Profil** : pseudo, nom, adresse, langue de l'interface, et **animations réduites** pour des décors immobiles.
+- **Profil** : pseudo, nom, adresse, langue de l'interface, et **animations réduites** pour des décors immobiles. **À propos** mène à la licence, au code source et aux crédits.
 - **Sécurité** : changer de mot de passe.
 - **Stockage** : la place prise par vos fichiers, et de quoi supprimer les plus gros.

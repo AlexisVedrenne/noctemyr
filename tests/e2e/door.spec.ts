@@ -95,3 +95,27 @@ test('joining a campaign: its scenery behind the invitation, for someone not yet
   await expect(admin.getByRole('button', { name: 'Rejoindre la campagne' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Pas maintenant' })).toBeVisible();
 });
+
+test('about page: source code, licences and the SRD notice, from the sign-in page and from the profile', async ({ browser, gm, pageErrors }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: LOCALE, baseURL: FRONT });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => pageErrors.push(`about: ${e.message}`));
+  await page.goto('/#/');
+  await page.getByRole('link', { name: 'À propos' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: `À propos de ${APP_NAME}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Code source' })).toHaveAttribute('href', /^https:\/\/github\.com\/[^/]+\/[^/]+$/);
+  await expect(page.getByRole('link', { name: 'Documentation' })).toHaveAttribute('href', /\/fr\/$/);
+  await expect(page.getByText('Cette oeuvre inclut du matériel issu du System Reference Document 5.2.1')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll on a phone').toBeLessThanOrEqual(360);
+  await page.getByRole('link', { name: 'Retour' }).click();
+  await expect(page.locator('input[name=username]')).toBeVisible();
+  await context.close();
+
+  // Signed in: from the profile, then back to the home page.
+  await gm.goto('/#/campaign');
+  await gm.locator('.rail-profile').click();
+  await gm.getByRole('link', { name: 'À propos' }).click();
+  await expect(gm.getByRole('heading', { level: 1, name: `À propos de ${APP_NAME}` })).toBeVisible();
+  await gm.getByRole('link', { name: 'Retour' }).click();
+  await expect(gm).toHaveURL(/#\/app\/home$/);
+});

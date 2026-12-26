@@ -27,6 +27,10 @@ La voix n'est ni transmise ni enregistrée : voir [Voix et son](/fr/play/voice-a
 
 Si vous ouvrez votre instance à d'autres, vous êtes responsable de leurs données. Supprimer un compte efface ses univers et ses fichiers.
 
+## Si vous modifiez l'appli
+
+Noctemyr est sous licence AGPL-3.0. Si d'autres personnes utilisent votre version modifiée en ligne, vous devez leur en proposer le code source. Mettez l'adresse de votre dépôt dans `repository`, dans `frontend/package.json` : le bouton **Code source** de la page **À propos** la suivra. Sans modification, il n'y a rien à faire.
+
 ## Signaler une faille
 
 **Pas de ticket public.** Sur GitHub, onglet **Security** › **Report a vulnerability**. Détails dans [SECURITY.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/SECURITY.md).

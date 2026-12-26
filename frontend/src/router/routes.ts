@@ -8,6 +8,13 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
       {
+        // Licence, source code and credits: reachable signed in or not.
+        path: 'about',
+        name: 'about',
+        meta: { public: true },
+        component: () => import('src/pages/AboutPage.vue'),
+      },
+      {
         path: 'reset-password',
         name: 'resetPassword',
         meta: { public: true },

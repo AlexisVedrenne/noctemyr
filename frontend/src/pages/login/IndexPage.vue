@@ -91,6 +91,7 @@
       </p>
       <p v-else class="door-foot">{{ $t('login.noAccount') }}</p>
       <LangSwitch dark />
+      <router-link class="link link--foot seuil-text-btn" :to="{ name: 'about' }">{{ $t('about.open') }}</router-link>
     </main>
   </q-page>
 </template>

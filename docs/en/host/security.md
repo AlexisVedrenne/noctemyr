@@ -27,6 +27,10 @@ Voice is neither sent nor recorded: see [Voice and sound](/play/voice-and-sound)
 
 If you open your instance to others, you are responsible for their data. Deleting an account erases its worlds and its files.
 
+## If you modify the app
+
+Noctemyr is licensed under the AGPL-3.0. If other people use your modified version online, you must offer them its source code. Put the address of your repository in `repository`, in `frontend/package.json`: the **Source code** button of the **About** page follows it. Without changes, there is nothing to do.
+
 ## Reporting a vulnerability
 
 **No public issue.** On GitHub, **Security** tab › **Report a vulnerability**. Details in [SECURITY.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/SECURITY.md).

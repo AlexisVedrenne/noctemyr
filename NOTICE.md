@@ -11,7 +11,7 @@ Bundled in `frontend/src/css/fonts/`.
 | New Rocker | SIL Open Font License 1.1 (`OFL-NewRocker.txt`) |
 | IBM Plex Mono | SIL Open Font License 1.1 (`OFL-IBMPlexMono.txt`) |
 | Inter | SIL Open Font License 1.1 (`OFL-Inter.txt`) |
-| Gloock | SIL Open Font License 1.1 (license file to add) |
+| Gloock | SIL Open Font License 1.1 (`OFL-Gloock.txt`) |
 
 ## Sounds
 

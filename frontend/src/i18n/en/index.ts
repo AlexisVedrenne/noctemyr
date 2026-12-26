@@ -1,6 +1,7 @@
 // English texts: same files and same keys as fr/. A missing key falls back to French.
 import { common, errors } from './common';
 import { layout, notFound, pwa } from './layout';
+import { about } from './about';
 import { login, auth, signup, register, setup, resetPassword, forgotPassword, profile } from './account';
 import { media, storage, docReader } from './media';
 import { ambiances, sound } from './audio';
@@ -16,6 +17,7 @@ import game from './game';
 
 export default {
   common,
+  about,
   login,
   auth,
   signup,

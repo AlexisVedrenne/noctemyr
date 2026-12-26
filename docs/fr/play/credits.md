@@ -1,6 +1,6 @@
 # Crédits
 
-Les cartes et les portraits de ce site ont été dessinés par des artistes, qui les partagent sous licence libre. Aucune image n'est générée par une IA.
+Les cartes et les portraits de ce site ont été dessinés par des artistes, qui les partagent sous licence libre. Aucun ne vient d'un générateur d'images.
 
 ## Cartes
 
@@ -24,5 +24,9 @@ Il en propose plus de 700, à utiliser dans vos parties. Vous pouvez le [souteni
 Les cartes ont été recadrées et posées sur un fond couleur papier. Les portraits ont été découpés en rond, sur un fond coloré.
 
 ## Dans l'appli
+
+La page **À propos** (lien sous la connexion, ou dans votre profil) donne la licence, le code source et les crédits.
+
+Les décors, l'emblème de la lune et les logos des systèmes de jeu sont dessinés par le code de l'appli, écrit avec l'aide d'un assistant IA.
 
 Les polices, les sons et les règles de la 5E ont leurs propres mentions, dans [NOTICE.md](https://github.com/AlexisVedrenne/noctemyr/blob/HEAD/NOTICE.md).

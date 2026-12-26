@@ -154,4 +154,4 @@ AI coding assistants are allowed, under the same rules as any other code:
 - you **say so** in the pull request description when an assistant wrote a significant part;
 - the sign-off (DCO) is yours: you are responsible for the change.
 
-Not accepted: **AI-generated images, art, sounds or game text** in the product, and large unreviewed generated pull requests.
+Not accepted: images, art, music or sounds made with an **AI generator**, game text an AI made up, and large unreviewed generated pull requests. New art comes from a person, under a licence compatible with the AGPL, and is credited in `NOTICE.md`.

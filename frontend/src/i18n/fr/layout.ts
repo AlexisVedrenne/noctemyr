@@ -9,6 +9,7 @@ export const layout = {
   },
   titles: {
     login: 'Connexion',
+    about: 'À propos',
     signup: 'Créer un compte',
     register: 'Créer un compte',
     setup: 'Premier lancement',

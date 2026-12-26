@@ -2,6 +2,7 @@
 // A new block is exported from its topic file, then listed here.
 import { common, errors } from './common';
 import { layout, notFound, pwa } from './layout';
+import { about } from './about';
 import { login, auth, signup, register, setup, resetPassword, forgotPassword, profile } from './account';
 import { media, storage, docReader } from './media';
 import { ambiances, sound } from './audio';
@@ -17,6 +18,7 @@ import game from './game';
 
 export default {
   common,
+  about,
   login,
   auth,
   signup,

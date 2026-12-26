@@ -123,6 +123,11 @@
               />
             </div>
 
+            <div class="lang-row">
+              <span class="lang-label">{{ $t('about.title') }}</span>
+              <q-btn flat no-caps dense color="primary" icon="mdi-information-outline" :label="$t('about.open')" :to="{ name: 'about' }" />
+            </div>
+
             <div v-if="profileError" class="form-error" role="alert">
               <q-icon name="mdi-alert-circle-outline" size="18px" />
               <span>{{ profileError }}</span>

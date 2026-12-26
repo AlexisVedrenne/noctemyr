@@ -87,7 +87,7 @@ docker compose logs api | grep setup
 # No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
-Ouvrez ce lien. Le jeton est tiré au hasard à chaque démarrage tant qu'aucun compte n'existe. L'inscription se fait ensuite sur invitation (page Administration).
+Ouvrez ce lien. Le jeton est tiré au hasard à chaque démarrage tant qu'aucun compte n'existe. L'inscription se fait ensuite sur invitation, ou librement si vous l'activez (page Administration).
 
 ### En ligne avec un nom de domaine
 
@@ -131,7 +131,7 @@ documents/          Notes de conception, feuille de route, guides
 ## Usage de l'IA
 
 Noctemyr est développé avec l'aide d'un assistant de code IA (Claude) ; les commits écrits avec lui l'indiquent. Chaque modification est relue et couverte par les suites de tests d'intégration et de bout en bout.
-Le produit ne contient **aucune image, illustration ni texte de jeu générés par IA**. Règles pour les contributions faites avec l'IA : [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai).
+Aucun générateur d'images, de musique ou de voix n'a été utilisé. Les décors de l'appli, l'emblème de la lune, les logos des systèmes de jeu et les sons synthétisés sont du **code**, écrit avec l'assistant comme le reste ; il a aussi aidé à rédiger les pages de règles et leurs traductions. Les systèmes de jeu maison ont été inventés par l'auteur. Les cartes, les portraits, les polices et les sons enregistrés sont l'œuvre de personnes créditées ([NOTICE.md](NOTICE.md)). Règles pour les contributions faites avec l'IA : [CONTRIBUTING.md](CONTRIBUTING.md#use-of-ai).
 
 ---
 

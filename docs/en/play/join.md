@@ -34,6 +34,6 @@ The home page puts your last table forward. **Cross the threshold** turns the in
 
 Click your initials at the bottom of the left bar.
 
-- **Profile**: username, name, address, interface language, and **reduced animations** for still scenery.
+- **Profile**: username, name, address, interface language, and **reduced animations** for still scenery. **About** leads to the licence, the source code and the credits.
 - **Security**: change your password.
 - **Storage**: the space your files take, and a way to delete the largest.
