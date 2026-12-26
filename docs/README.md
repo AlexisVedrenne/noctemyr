@@ -8,7 +8,8 @@ npm run dev      # http://localhost:5173
 npm run build    # check.mjs (missing pages, screenshots) then the build (dead links)
 ```
 
-- Menu: `.vitepress/sidebar.ts`. A new page needs a file in each language and a line there.
+- Menu: `.vitepress/sidebar.ts`. A new page needs a file in each language, a line there and one in `descriptions.ts`.
+- Search engines: `.vitepress/descriptions.ts` holds the summary of each page, `.vitepress/seo.ts` the titles, the official addresses and the link previews.
 - Rules of the game systems: read from `frontend/src/game-systems/<key>/rules.*.md`, never copied.
 - Screenshots: `<Shot name="…" alt="…" />` shows `public/shots/<language>/<name>.webp`.
 
@@ -30,7 +31,7 @@ node docs/demo/shots.mjs en            # on a new empty database
 node docs/demo/shots.mjs en 'combat'   # only some, on the same database
 ```
 
-The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their credit wherever the images or the screenshots go. No AI-generated image, here or in the app.
+The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their credit wherever the images or the screenshots go. Never an image from an AI generator, here or in the app.
 
 ## Publishing
 

@@ -1,5 +1,6 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { sidebar, type Lang } from './sidebar'
+import { SITE, pageHead, pageSeo } from './seo'
 
 const REPO = 'https://github.com/AlexisVedrenne/noctemyr'
 
@@ -35,6 +36,9 @@ export default defineConfig({
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,
   lastUpdated: false,
+  sitemap: { hostname: SITE },
+  transformPageData: pageSeo,
+  transformHead: ({ pageData, title, description }) => pageHead(pageData, title, description),
   srcExclude: ['README.md', 'demo/**'],
   rewrites: { 'en/:rest*': ':rest*' },
   appearance: 'dark',
