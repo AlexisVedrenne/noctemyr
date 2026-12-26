@@ -29,20 +29,20 @@
 | # | Extraction | Contenu | Risque | Statut |
 |---|-----------|---------|--------|--------|
 | 0 | Référence | Environnement de test (backend + base jetable + front dev), checklist de référence passée sur le code actuel | — | ✅ 39/39 (×2) |
-| 1 | `GameRulerOverlay.vue` | Overlay SVG : règle locale, règles distantes, tracés | faible | ✅ `4403d12` |
-| 2 | `GameStatusOverlays.vue` | Overlays préparation / pause / fin, spawn, mode don | faible | ✅ `12ab360` |
-| 3 | `GameFloatingChat.vue` | Chat flottant + popup dés (`useCustomDice` dedans) | faible | ✅ `f8b5d8c` |
-| 4 | `useChatToasts` | Toasts + handler `onMessageCreated` | moyen | ✅ `78688bd` |
-| 5 | `useCampaignStatus` | Statut, couleur, libellé, `changeStatus` | faible | ✅ `d58f16c` |
-| 6 | `GameCombatOverlays.vue` + `useCombatView` | Overlays combat, cible, fiche auto au tour | moyen | ✅ `dcd01a9` (composable nommé `useSelectedTokenSheet`) |
-| 7 | `GameDoorButtons.vue` | Boutons porte/fenêtre + filtre visibilité par vision | moyen | ✅ `d711a56` |
-| 8 | `GameLightMarkers.vue` + `useLightPlacement` | Marqueurs, drag, éditeur lumière | moyen | ✅ `0494c6f` |
-| 9 | `useSpeakingIndicators` | Rings de parole + micro | faible | ✅ `652278f` |
-| 10 | `useGameAudio` | Ambiance, météo, playlist, auto-advance | **élevé** | ✅ `d6a63f4` |
-| 11 | `useRuler` | Règle locale + envoi throttlé + exclusion dessin | moyen | ✅ `cf99d90` |
-| 12 | `useStageLifecycle` | Chargement, switch de scène, snapshot, auto-sélection | **élevé** | ✅ `b544107` |
-| 13 | `useMapInputRouter` | pointer down/move/up, click, dblclick, contextmenu, drag mur | **élevé** | ✅ `1b7306e` |
-| 14 | Init / teardown | `onMounted` / `onBeforeUnmount` lisibles, ordre inchangé et commenté | **élevé** | ✅ `a2d158c` |
+| 1 | `GameRulerOverlay.vue` | Overlay SVG : règle locale, règles distantes, tracés | faible | ✅ `8c6f165` |
+| 2 | `GameStatusOverlays.vue` | Overlays préparation / pause / fin, spawn, mode don | faible | ✅ `de14505` |
+| 3 | `GameFloatingChat.vue` | Chat flottant + popup dés (`useCustomDice` dedans) | faible | ✅ `ff4f1c2` |
+| 4 | `useChatToasts` | Toasts + handler `onMessageCreated` | moyen | ✅ `d20b538` |
+| 5 | `useCampaignStatus` | Statut, couleur, libellé, `changeStatus` | faible | ✅ `4f57de0` |
+| 6 | `GameCombatOverlays.vue` + `useCombatView` | Overlays combat, cible, fiche auto au tour | moyen | ✅ `e0a68be` (composable nommé `useSelectedTokenSheet`) |
+| 7 | `GameDoorButtons.vue` | Boutons porte/fenêtre + filtre visibilité par vision | moyen | ✅ `263fdff` |
+| 8 | `GameLightMarkers.vue` + `useLightPlacement` | Marqueurs, drag, éditeur lumière | moyen | ✅ `c054f5c` |
+| 9 | `useSpeakingIndicators` | Rings de parole + micro | faible | ✅ `bd231f8` |
+| 10 | `useGameAudio` | Ambiance, météo, playlist, auto-advance | **élevé** | ✅ `b08de8b` |
+| 11 | `useRuler` | Règle locale + envoi throttlé + exclusion dessin | moyen | ✅ `971c454` |
+| 12 | `useStageLifecycle` | Chargement, switch de scène, snapshot, auto-sélection | **élevé** | ✅ `8fb756c` |
+| 13 | `useMapInputRouter` | pointer down/move/up, click, dblclick, contextmenu, drag mur | **élevé** | ✅ `ab69e47` |
+| 14 | Init / teardown | `onMounted` / `onBeforeUnmount` lisibles, ordre inchangé et commenté | **élevé** | ✅ `4b31636` |
 
 ## Test navigateur automatisé
 
@@ -121,7 +121,7 @@ Bugs trouvés et corrigés à cette occasion :
 ## Bugs repérés pendant le refactor — ✅ corrigés (2026-11-16)
 
 - **Handlers journal déclarés 3 fois** → une seule version gardée (`useRealtimeJournal` : filtre campagne, transitions public/privé, notification MJ « maintenant public » qui n'était jamais déclenchée). Retirés de `useGameRealtimeHandlers` et `useRealtimeCampaign`.
-- **Boutons porte/fenêtre invisibles pour le MJ en Préparation** → le double-clic « dialog son » et la classe `door-btn--prep` sont de nouveau atteignables (le filtre datait d'avant l'ajout du mode préparation, `92743ac` vs `bf71396`).
+- **Boutons porte/fenêtre invisibles pour le MJ en Préparation** → le double-clic « dialog son » et la classe `door-btn--prep` sont de nouveau atteignables (le filtre datait d'avant l'ajout du mode préparation, `bcf2939` vs `a896b40`).
 - **Templates de rencontre chargés pour les joueurs (403)** → chargés seulement pour le MJ.
 - **Refus de permission en 401 dans `CampaignService`** (8 cas) → 403. Le front déconnecte l'utilisateur sur 401 (« session expirée »), donc un simple refus le renvoyait au login.
 - Code mort `selectedTokenCanEdit` supprimé ; indentation `:viewerTokens` corrigée (étape 14).

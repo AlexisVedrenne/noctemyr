@@ -1,6 +1,6 @@
 # Personnages partagés entre les campagnes d'un univers — analyse
 
-> État : **fait** (10 déc. 2026), étapes 1 → 8 commitées (`45b97b2` analyse, `482ce42` entité + migration 52, `732acee` requêtes, `94c9607` accès, `b81415b` version par campagne + diffusions, `06d64ab` ajout / retrait / rattachement + suite `shared-characters.mjs`, `723d858` interface). Vérifié : 5 suites d'intégration (148 / 42 / 10 / 293 / 55), Playwright `sharedv` 23/23 (MJ + joueur, deux campagnes), `f7v`, `f8v`, `f9v`, `f12v` rejoués. Reste à voir sur l'instance de l'utilisateur.
+> État : **fait** (10 déc. 2026), étapes 1 → 8 commitées (`d8ec307` analyse, `04242ac` entité + migration 52, `e45557a` requêtes, `b71b569` accès, `7cd1e83` version par campagne + diffusions, `5dc62cf` ajout / retrait / rattachement + suite `shared-characters.mjs`, `169951e` interface). Vérifié : 5 suites d'intégration (148 / 42 / 10 / 293 / 55), Playwright `sharedv` 23/23 (MJ + joueur, deux campagnes), `f7v`, `f8v`, `f9v`, `f12v` rejoués. Reste à voir sur l'instance de l'utilisateur.
 
 ## 1. Objectif et décisions prises
 
