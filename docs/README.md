@@ -35,7 +35,7 @@ The maps and portraits are the work of artists (`demo/CREDITS.md`). Keep their c
 
 ## Publishing
 
-On the project's server (`docs.noctemyr.com`), as a Docker image:
+On the project's server (`noctemyr.com`; the app is at `app.noctemyr.com`, both in `.vitepress/site.ts`), as a Docker image:
 
 ```bash
 scripts/docker-publish.sh docs                              # from the root, in Git Bash

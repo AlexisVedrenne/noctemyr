@@ -1,14 +1,15 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { sidebar, type Lang } from './sidebar'
-import { SITE, pageHead, pageSeo } from './seo'
+import { pageHead, pageSeo } from './seo'
+import { OLD_APP_LINKS, SITE } from './site'
 
 const REPO = 'https://github.com/AlexisVedrenne/noctemyr'
 
 const nav = (lang: Lang): DefaultTheme.NavItem[] => {
   const root = lang === 'fr' ? '/fr' : ''
   const t = lang === 'fr'
-    ? ['Jouer', 'Mener', 'Systèmes de jeu', 'Héberger', 'Technique']
-    : ['Play', 'Run a game', 'Game systems', 'Host', 'Technical']
+    ? ['Joueurs', 'MJ', 'Systèmes de jeu', 'Héberger', 'Technique']
+    : ['Players', 'GMs', 'Game systems', 'Host', 'Technical']
   return ['play', 'gm', 'systems', 'host', 'dev'].map((dir, i) => ({
     text: t[i]!, link: `${root}/${dir}/`, activeMatch: `^${root}/${dir}/`,
   }))
@@ -43,6 +44,7 @@ export default defineConfig({
   rewrites: { 'en/:rest*': ':rest*' },
   appearance: 'dark',
   head: [
+    ['script', {}, OLD_APP_LINKS],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}logo.svg` }],
     ['meta', { name: 'theme-color', content: '#04080F' }],
   ],

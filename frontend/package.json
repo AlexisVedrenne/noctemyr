@@ -5,7 +5,7 @@
   "productName": "Noctemyr",
   "author": "Alexis Vedrenne",
   "license": "AGPL-3.0-or-later",
-  "homepage": "https://docs.noctemyr.com",
+  "homepage": "https://noctemyr.com",
   "repository": "https://github.com/AlexisVedrenne/noctemyr",
   "type": "module",
   "private": true,

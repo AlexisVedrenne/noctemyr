@@ -1,9 +1,7 @@
 // Search engines and link previews: title, description, official address and other language of every page.
 import type { HeadConfig, PageData } from 'vitepress'
 import { DESCRIPTIONS } from './descriptions'
-
-/** Official address of the site, also in public/robots.txt. */
-export const SITE = 'https://docs.noctemyr.com'
+import { SITE } from './site'
 
 const HOME = ['Noctemyr: free, self-hosted virtual tabletop (VTT)', 'Noctemyr : table virtuelle de jeu de rôle, libre et gratuite'] as const
 const GUIDES: Record<string, readonly [string, string]> = {

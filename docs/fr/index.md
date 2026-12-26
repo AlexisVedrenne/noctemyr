@@ -6,7 +6,7 @@ hero:
   tagline: Des cartes qui vivent, des fiches qui calculent, et vos données sur votre machine.
   image: { src: /shots/fr/table-gm.webp, alt: "La table du MJ : une auberge de nuit, éclairée par sa cheminée" }
   actions:
-    - { theme: brand, text: Préparer sa première partie, link: /fr/play/first-game }
+    - { theme: brand, text: Découvrir Noctemyr, link: /fr/play/ }
     - { theme: alt, text: Installer, link: /fr/host/ }
     - { theme: alt, text: Je suis joueur, link: /fr/play/join }
 features:
@@ -15,3 +15,31 @@ features:
   - { title: Sur téléphone aussi, details: "Fiche, dés, combat et chat sans la carte, pour jouer autour d'une vraie table.", link: /fr/play/phone }
   - { title: Chez vous, details: "Une commande Docker, une seule adresse. Vos cartes et vos fiches restent sur votre machine.", link: /fr/host/ }
 ---
+
+## Une carte qui réagit
+
+Les murs arrêtent la vue et la lumière. La nuit tombe, l'orage éclate, et toute la table le voit au même moment.
+
+<div class="shots-pair">
+<Shot name="table-player" alt="La vue d'un joueur : seulement ce que voit son personnage" />
+<Shot name="sky-storm" alt="La même auberge sous l'orage" />
+</div>
+
+[Préparer des cartes](/fr/gm/maps) · [Lumières](/fr/gm/lights) · [Vision et brouillard](/fr/gm/vision) · [Heure et météo](/fr/gm/sky)
+
+## Des fiches et un combat qui calculent
+
+Cliquez sur une valeur, le jet part au chat. L'ordre du tour reste en haut de la carte, et les dégâts et les soins se règlent en quelques clics.
+
+<div class="shots-pair">
+<Shot name="sheet" alt="Une fiche de personnage" />
+<Shot name="combat" alt="Un combat : l'ordre du tour en haut de la carte" />
+</div>
+
+[Choisir un système de jeu](/fr/systems/) · [Mener un combat](/fr/gm/combat)
+
+## Libre, et chez vous
+
+Noctemyr est un logiciel libre (AGPL-3.0), sans publicité ni mesure d'audience. Il s'installe sur votre ordinateur ou votre serveur, et vos campagnes y restent.
+
+[Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game)

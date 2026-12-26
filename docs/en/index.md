@@ -6,7 +6,7 @@ hero:
   tagline: Maps that live, sheets that do the maths, and your data on your own machine.
   image: { src: /shots/en/table-gm.webp, alt: "The GM's table: an inn at night, lit by its hearth" }
   actions:
-    - { theme: brand, text: Prepare your first game, link: /play/first-game }
+    - { theme: brand, text: Discover Noctemyr, link: /play/ }
     - { theme: alt, text: Install, link: /host/ }
     - { theme: alt, text: I am a player, link: /play/join }
 features:
@@ -15,3 +15,31 @@ features:
   - { title: On a phone too, details: "Sheet, dice, combat and chat without the map, to play around a real table.", link: /play/phone }
   - { title: At home, details: "One Docker command, one address. Your maps and sheets stay on your machine.", link: /host/ }
 ---
+
+## A map that reacts
+
+Walls stop sight and light. Night falls, a storm breaks, and the whole table sees it at the same moment.
+
+<div class="shots-pair">
+<Shot name="table-player" alt="A player's view: only what their character sees" />
+<Shot name="sky-storm" alt="The same inn under the storm" />
+</div>
+
+[Prepare maps](/gm/maps) · [Lights](/gm/lights) · [Vision and fog](/gm/vision) · [Time and weather](/gm/sky)
+
+## Sheets and combat that do the maths
+
+Click a value and the roll goes to the chat. The turn order stays at the top of the map, and damage and healing take a few clicks.
+
+<div class="shots-pair">
+<Shot name="sheet" alt="A character sheet" />
+<Shot name="combat" alt="A fight: the turn order at the top of the map" />
+</div>
+
+[Choose a game system](/systems/) · [Run a fight](/gm/combat)
+
+## Free, and at home
+
+Noctemyr is free software (AGPL-3.0), with no advertising and no audience measurement. It installs on your computer or your server, and your campaigns stay there.
+
+[Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game)

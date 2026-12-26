@@ -8,7 +8,7 @@
 
 ## Site de documentation
 
-`docs.noctemyr.com` (25 déc. 2026) : image `noctemyr-docs` (`docs/Dockerfile`, contexte = racine du dépôt, nginx), publiée par `scripts/docker-publish.sh docs`. Service `docs` dans `docker-compose.docs.yml`, à part pour ne pas l'imposer aux hébergeurs ; ajouté sur le serveur du projet par `COMPOSE_FILE` dans `.env`, adresse dans `Caddyfile.local`.
+`noctemyr.com` depuis le 26 déc. 2026 (d'abord `docs.noctemyr.com`, qui redirige) ; l'appli du projet est sur `app.noctemyr.com` (`docs/.vitepress/site.ts`). L'appli occupait `noctemyr.com` : `docs/public/sw.js` vide celle gardée par les appareils, un script de l'en-tête renvoie les anciens liens `/#/…`. Image `noctemyr-docs` (`docs/Dockerfile`, contexte = racine du dépôt, nginx), publiée par `scripts/docker-publish.sh docs`. Service `docs` dans `docker-compose.docs.yml`, à part pour ne pas l'imposer aux hébergeurs ; ajouté sur le serveur du projet par `COMPOSE_FILE` dans `.env`, adresse dans `Caddyfile.local`.
 
 ## Avant le lot 8
 
