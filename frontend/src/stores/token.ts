@@ -9,6 +9,9 @@ import { t } from 'src/plugin/i18n';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';
 
+/** Last save under way of each token: two at once could reach the server in the wrong order. */
+const saving = new Map<string, Promise<boolean>>();
+
 export const TokenStore = defineStore('token', {
   state: () => ({
     tokensByStage: {} as Record<string, TokenDto[]>,
@@ -169,8 +172,18 @@ export const TokenStore = defineStore('token', {
     /**
      * Saves a token's position. On a refusal or a failure the stage's tokens are reloaded, so
      * the token goes back to where the server (and everyone else) has it; returns false.
+     * Saves of a token go one after the other, each with the position it has when it leaves.
      */
     async updateTokenNow(stageId: string, tokenId: string): Promise<boolean> {
+      const save = (saving.get(tokenId) ?? Promise.resolve(true)).then(() => this._saveToken(stageId, tokenId));
+      saving.set(tokenId, save);
+      try {
+        return await save;
+      } finally {
+        if (saving.get(tokenId) === save) saving.delete(tokenId);
+      }
+    },
+    async _saveToken(stageId: string, tokenId: string): Promise<boolean> {
       const arr = this.tokensByStage[stageId] || [];
       const t = arr.find((k) => k.id === tokenId);
       if (!t) return true;
