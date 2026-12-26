@@ -1,5 +1,5 @@
 /**
- * Animated scenes of the ambiances (mockup documents/maquettes/accueil-v3.html).
+ * Animated scenes of the ambiances.
  * Static SVG markup (no user data), drawn on a 1600 × 900 box anchored at the
  * bottom. Each layer moves with the pointer by its depth (parallax).
  *

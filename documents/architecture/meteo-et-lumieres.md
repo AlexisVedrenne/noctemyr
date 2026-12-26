@@ -8,7 +8,7 @@
 
 ## Météo
 
-- **Météo plus belle ✅ (17 déc. 2026)** — `WeatherLayer` = gestionnaire de **scènes** (`WeatherScene` : une météo, son conteneur) avec **fondu enchaîné de 1,5 s** à chaque changement (une scène qui s'efface ne lance plus d'éclair ; première météo de la page et redimensionnement sans fondu). Textures dessinées une fois et partagées (bruit fractal raccordable `noiseTexture`, traits `streakTexture`, points). Particules en **profondeur** (taille / opacité / vitesse), **rafales** (`gust()`), feuilles « tiling » tournées dans le vent (`_sheet`) pour rideaux de pluie, brouillard, voile de blizzard et de sable, ronds de pluie au sol, éclairs ramifiés (déplacement du point milieu, 3 passes, éclats répétés ; toujours dessinés + traînée `BOLT_AFTERGLOW_MS` du blanc au bleu pâle, choix de l'utilisateur : sur une carte l'œil doit voir l'éclair). Rotation le long du vent = `-rad` (0 = vers le bas). Un `ParticleContainer` par texture. Mesuré 60 images/s sur la carte graphique. Détail : plan `plan-session-1-et-mobile.md` D3.
+- **Météo plus belle ✅ (17 déc. 2026)** — `WeatherLayer` = gestionnaire de **scènes** (`WeatherScene` : une météo, son conteneur) avec **fondu enchaîné de 1,5 s** à chaque changement (une scène qui s'efface ne lance plus d'éclair ; première météo de la page et redimensionnement sans fondu). Textures dessinées une fois et partagées (bruit fractal raccordable `noiseTexture`, traits `streakTexture`, points). Particules en **profondeur** (taille / opacité / vitesse), **rafales** (`gust()`), feuilles « tiling » tournées dans le vent (`_sheet`) pour rideaux de pluie, brouillard, voile de blizzard et de sable, ronds de pluie au sol, éclairs ramifiés (déplacement du point milieu, 3 passes, éclats répétés ; toujours dessinés + traînée `BOLT_AFTERGLOW_MS` du blanc au bleu pâle, choix de l'utilisateur : sur une carte l'œil doit voir l'éclair). Rotation le long du vent = `-rad` (0 = vers le bas). Un `ParticleContainer` par texture. Mesuré 60 images/s sur la carte graphique.
 
 - **Météo direction vent ✅ (juin 2026)** — `WeatherWindAngle float?` sur `MapStage`. `WeatherLayer.ts` : direction sin/cos depuis angle, `DEFAULT_WIND_ANGLE` par type. `GameWeatherPanel.vue` : compass 3×3 (8 directions + reset). Migration `AddWeatherWindAngle`.
 
@@ -22,7 +22,7 @@
 
 ## Jour et nuit
 
-- **Jour / nuit plus beau ✅ (17 déc. 2026)** — voir « Cycle jour/nuit » (section Vision ≠ Fog) ; détail : plan `plan-session-1-et-mobile.md` D3. Heure reçue par SignalR (`TimeOfDayChanged`) : `GamePage` patche aussi le niveau du store (`patchStageTimeOfDay`), sinon l'horloge de la barre du joueur gardait l'ancienne heure.
+- **Jour / nuit plus beau ✅ (17 déc. 2026)** — voir « Cycle jour/nuit » (section Vision ≠ Fog). Heure reçue par SignalR (`TimeOfDayChanged`) : `GamePage` patche aussi le niveau du store (`patchStageTimeOfDay`), sinon l'horloge de la barre du joueur gardait l'ancienne heure.
 
 ## Animations des lumières
 

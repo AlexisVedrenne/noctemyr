@@ -1,5 +1,5 @@
 /**
- * Catalogue of the campaign ambiances (documents/feature-le-seuil.md § 3).
+ * Catalogue of the campaign ambiances.
  * An ambiance = an animated scene (scenes.ts) + a musical mood (moods.ts).
  * The server keeps the same list of keys (AmbianceCatalog) and refuses others.
  */

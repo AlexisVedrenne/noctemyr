@@ -65,8 +65,8 @@ Les `CLAUDE.md` des dossiers se chargent quand on y ouvre un fichier : `backend/
 | Systèmes de jeu | `documents/architecture/systemes-de-jeu.md`, `documents/game-systeme/` |
 | Partie sur téléphone | `documents/architecture/compagnon.md` |
 | Docker, publication d'images | `documents/architecture/infra.md`, `docs/fr/host/` |
-| Site de documentation, captures, campagne d'exemple | `docs/README.md`, `documents/feature-site-doc.md` |
+| Site de documentation, captures, campagne d'exemple | `docs/README.md` |
 
-Chantiers en cours : `documents/feature-systemes-de-jeu-v2.md`, `documents/roadmap.md`. Historique : `documents/archives/`.
+Ce qui reste à faire : `documents/roadmap.md`.
 
 Ce fichier reste sous 200 lignes : seulement ce qui sert à chaque session. Un détail va dans le `CLAUDE.md` du dossier ou dans `documents/architecture/`.

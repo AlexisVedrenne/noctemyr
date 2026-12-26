@@ -48,7 +48,7 @@ Ce qui n'est jamais enregistré (pings, curseurs, règle, dessins, présence, vo
 
 ## Optimisations
 
-- **Optimisations temps réel ✅ (juin 2026)** — voir `documents/archives/optimisation-realtime.md` pour détail. Résumé :
+- **Optimisations temps réel ✅ (juin 2026)** :
   - `TokenUpdated` = payload delta `{id, x, y, rotation}` (pas le DTO complet)
   - Queue flush globale tokens : `_pendingUpdates + _flushTimer` unique dans `token.ts` → N drags = 1 flush `Promise.all` au lieu de N timers étalés
   - Rate-limit `SendRuler` serveur : 80ms min entre broadcasts par connexion (~12 Hz), `ConcurrentDictionary` nettoyé au disconnect

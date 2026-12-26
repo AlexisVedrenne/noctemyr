@@ -136,7 +136,7 @@ CampaignUserRole (jointure joueurs/rôles par campagne)
 51. `AddMapLevelSync` — `Map.SyncWeather` / `Map.SyncDayNight` (défaut false) : météo / jour-nuit communs aux niveaux d'une carte
 52. `AddCampaignCharacters` — table `CampaignCharacter` (personnage partagé : participation à une campagne autre que son origine, dossier Acteurs propre, `IsSynced` + copie des champs séparables) + `InventoryItem.CampaignCharacterId` (inventaire d'une campagne désynchronisée). Voir `documents/feature-personnages-partages.md`
 53. `AddCharacterTypeOwner` — `CharacterType.OwnerId` (FK User, cascade) : types de personnage propres à chaque compte. Facultatif en base seulement pour les types d'avant, convertis au démarrage. Voir `documents/feature-types-personnage.md`
-54. `AddCampaignAmbiance` — `Campaign.AmbianceKey` (`varchar(40)`, facultatif) : ambiance de la campagne (décor animé + musique) prise dans le catalogue ; `null` = celle de son système de jeu. Voir `documents/feature-le-seuil.md`
+54. `AddCampaignAmbiance` — `Campaign.AmbianceKey` (`varchar(40)`, facultatif) : ambiance de la campagne (décor animé + musique) prise dans le catalogue ; `null` = celle de son système de jeu. Catalogue : `frontend/src/ambiances/catalog.ts`
 55. `AddActiveStageChangedAt` — `Campaign.ActiveStageChangedAt` (facultatif) : date du dernier changement du niveau des joueurs par le MJ, pour la règle « niveau d'un joueur » (`my-stage`)
 56. `AddTokenIsBoss` — `Token.IsBoss` : première version du Boss (marqué sur le jeton), retirée par la 57
 57. `MoveBossToCharacter` — `Character.IsBoss` + `CampaignCharacter.IsBoss` (champ séparable), `Token.IsBoss` supprimé : le Boss est un réglage du personnage (configuration, onglet Général)

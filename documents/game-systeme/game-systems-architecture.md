@@ -109,7 +109,7 @@ type VFXEffectType = string  // Convention: effets core non préfixés, effets s
 
 ### 1.5 Ce qui est déjà propre
 
-- **Backend** : pattern Strategy propre. Ajouter `Dnd5eGameSystem.cs` + 1 ligne `Program.cs` = backend opérationnel.
+- **Backend** : pattern Strategy propre. Ajouter `MySystemGameSystem.cs` + 1 ligne `Program.cs` = backend opérationnel.
 - **`GameSystemDefinition` (DB)** : proposé / obsolète / ordre sur l'instance ; tout le reste est livré avec le code (§1.6).
 - **`GameSystemRegistry.Has(key)`** : le controller expose `hasImplementation` pour signaler si un système DB a un module code correspondant.
 - **`stores/gameSystem.ts`** : liste chargée depuis l'API, `getLabel(key)` disponible partout. Plus de maps hardcodées dans `CampaignSettingsDialog` ni `CampaignForm`.
@@ -311,7 +311,7 @@ type VFXEffectType = string  // Convention: "system-key:effect-name" ou effets c
 // Effets core (non préfixés, toujours disponibles) :
 // 'hit', 'crit', 'miss', 'death', 'heal', 'shield'
 // Effets système (préfixés) :
-// 'simple-jdr:frost', 'simple-jdr:lightning', 'dnd5e:fireball', etc.
+// 'simple-jdr:frost', 'simple-jdr:lightning', 'my-system:fireball', etc.
 
 // Le VFX layer filtre/ignore les effets qu'il ne connaît pas
 ```
@@ -350,12 +350,12 @@ frontend/src/
 │   │   ├── sheet/                     ← Parties de la fiche, contexte partagé, style commun
 │   │   └── assets/                    ← Icônes, images spécifiques
 │   │
-│   ├── dnd5e/                         ← Module D&D 5e (exemple futur)
+│   ├── my-system/                         ← Votre système (exemple)
 │   │   ├── index.ts
 │   │   ├── types.ts
 │   │   ├── adapter.ts
 │   │   ├── diceFormulas.ts
-│   │   ├── Dnd5eCharacterSheet.vue
+│   │   ├── MySystemCharacterSheet.vue
 │   │   └── assets/
 │   │
 │   └── index.ts                       ← Import + registration de tous les modules
@@ -374,8 +374,8 @@ backend/Noctaris/
 │   ├── IGameSystem.cs                 ← Interface backend (inchangée)
 │   ├── GameSystemRegistry.cs          ← Registry backend + Has(key)
 │   ├── SimpleJdrGameSystem.cs         ← Logique Simple JDR
-│   └── Dnd5e/
-│       └── Dnd5eGameSystem.cs         ← Futur système
+│   └── MySystem/
+│       └── MySystemGameSystem.cs         ← Votre système
 │
 └── Controllers/
     └── GameSystemController.cs        ← ✅ Lit DB + admin PUT/GET
@@ -385,14 +385,14 @@ backend/Noctaris/
 
 | Artefact | Convention | Exemple |
 |----------|-----------|---------|
-| Clé système | `kebab-case` | `simple-jdr`, `dnd-5e`, `call-of-cthulhu` |
-| Dossier frontend | `kebab-case` | `game-systems/dnd-5e/` |
-| Classe backend | `PascalCaseGameSystem` | `Dnd5eGameSystem` |
-| Composant Vue | `PascalCaseCharacterSheet.vue` | `Dnd5eCharacterSheet.vue` |
-| Adapter TS | `PascalCaseAdapter` | `Dnd5eAdapter` |
-| Types TS | `PascalCaseSheet` | `Dnd5eSheet` |
-| Effets VFX | `system-key:effect-name` | `dnd-5e:fireball` |
-| Migration EF | `Add[System]GameSystem` | `AddDnd5eGameSystem` (si entités DB) |
+| Clé système | `kebab-case` | `simple-jdr`, `my-system`, `call-of-cthulhu` |
+| Dossier frontend | `kebab-case` | `game-systems/my-system/` |
+| Classe backend | `PascalCaseGameSystem` | `MySystemGameSystem` |
+| Composant Vue | `PascalCaseCharacterSheet.vue` | `MySystemCharacterSheet.vue` |
+| Adapter TS | `PascalCaseAdapter` | `MySystemAdapter` |
+| Types TS | `PascalCaseSheet` | `MySystemSheet` |
+| Effets VFX | `system-key:effect-name` | `my-system:fireball` |
+| Migration EF | `Add[System]GameSystem` | `AddMySystemGameSystem` (si entités DB) |
 
 ### 3.3 Responsabilités par couche
 
@@ -1321,8 +1321,8 @@ Pour des dizaines de systèmes, envisager un découpage par paquet :
 
 ```typescript
 // Chargement conditionnel par famille de système
-if (needsDndSystems) {
-  await import('./dnd5e')
+if (needsMySystem) {
+  await import('./my-system')
   await import('./pathfinder-2e')
 }
 ```

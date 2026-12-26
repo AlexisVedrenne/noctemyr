@@ -1,6 +1,6 @@
 # Tests navigateur (Playwright)
 
-Vérifient l'interface comme un MJ et un joueur, en parallèle, sur un backend de test. Plan et choix : `documents/feature-tests-e2e.md`.
+Vérifient l'interface comme un MJ et un joueur, en parallèle, sur un backend de test.
 
 ## Lancer en local
 

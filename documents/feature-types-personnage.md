@@ -6,7 +6,7 @@
 
 ## 1. Objectif
 
-Aujourd'hui les types de personnage sont communs à toute l'instance et seul le super-admin les gère : s'il en manque, il faut lui demander. Un MJ sans type ne peut créer aucun personnage, et rien ne lui dit pourquoi (F7-3 de `documents/audit/audit-ux-game.md`, reporté pour ce chantier).
+Aujourd'hui les types de personnage sont communs à toute l'instance et seul le super-admin les gère : s'il en manque, il faut lui demander. Un MJ sans type ne peut créer aucun personnage, et rien ne lui dit pourquoi.
 
 **Décision de l'utilisateur (10 déc. 2026)** : les types appartiennent à **un compte**. Chaque compte crée, renomme et supprime les siens, et les utilise dans ses campagnes. Plus de types globaux, plus de gestion par le super-admin.
 

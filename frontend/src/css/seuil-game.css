@@ -1,10 +1,9 @@
 /* ============================================================
-   « LE SEUIL » EN PARTIE — socle du HUD (lot 1, feature-seuil-partie.md)
+   « LE SEUIL » EN PARTIE — socle du HUD
    Jetons limités à la page de jeu (.seuil-game) et aux volets Quasar
    qu'elle ouvre (rattachés à <body> : classe .sg-pop sur q-menu / q-tooltip).
    Règles : surfaces opaques (jamais de backdrop-filter au-dessus du canevas),
    animations en transform / opacity, un seul bouton or par zone.
-   Maquette : documents/maquettes/partie-v2.html
    ============================================================ */
 /* .sg-chat: the chat panel is also shown by the mobile game page, outside .seuil-game */
 .seuil-game,

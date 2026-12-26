@@ -15,8 +15,7 @@ Ces deux systèmes sont **indépendants** et doivent le rester dans le code :
 
 Ne jamais coupler la logique de vision à `FogLayer.ts`. Si fog désactivé, la vision (POV joueur, restriction ownership) doit continuer à fonctionner.
 
-Voir `documents/archives/feature-vision-lighting.md` et `documents/archives/feature-lighting-daynnight.md` pour le détail d'implémentation.
-Voir `documents/archives/design-vision-light-fog.md` pour les règles de séparation Vision / Lumière / Fog (décision juin 2026).
+Vision, lumière et brouillard sont trois systèmes séparés (décision de juin 2026).
 
 ## Contexte WebGL perdu
 
@@ -70,7 +69,7 @@ Voir `documents/archives/design-vision-light-fog.md` pour les règles de sépara
 
 ## Lumières sur la carte graphique
 
-- **Refactoring GPU lumières ✅ (juin 2026)** — `LightLayer` + `DayNightLayer` : canvas 2D long-lived remplacés par `RenderTexture` (pattern hybride canvas temp → RT → `canvas.width=0`). Helper `renderGradientToRT`/`makeGradientRT`/`renderEraserToRT`/`makeEraserRT` dans `src/pixi/shaders/radialGradient.ts`. Élimine double stockage VRAM (~8MB→4MB/lumière) et `CanvasSource` long-lived. Contexte WebGL stable — plus de `CONTEXT_LOST_WEBGL`. Détail : `documents/archives/plan-refactor-light-gpu.md`.
+- **Refactoring GPU lumières ✅ (juin 2026)** — `LightLayer` + `DayNightLayer` : canvas 2D long-lived remplacés par `RenderTexture` (pattern hybride canvas temp → RT → `canvas.width=0`). Helper `renderGradientToRT`/`makeGradientRT`/`renderEraserToRT`/`makeEraserRT` dans `src/pixi/shaders/radialGradient.ts`. Élimine double stockage VRAM (~8MB→4MB/lumière) et `CanvasSource` long-lived. Contexte WebGL stable — plus de `CONTEXT_LOST_WEBGL`.
 
 ## Jetons : déplacement et caméra
 
