@@ -79,7 +79,9 @@ namespace Noctaris.Services.CharacterService
         {
             var character = new Character
             {
-                Name = ValidName(characterDto.Name)
+                Name = ValidName(characterDto.Name),
+                // Known before the first message to the players: they never get the name.
+                HideNameForPlayers = characterDto.HideNameForPlayers
             };
 
             // --- Vérifie le type ---

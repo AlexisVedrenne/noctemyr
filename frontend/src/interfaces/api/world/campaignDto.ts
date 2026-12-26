@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { WorldDtoSchema } from './worldDto';
 import { CampaignPlayerDtoSchema } from './campaignPlayerDto';
-import { MapDtoSchema } from '../map/mapDto';
-import { CharacterDtoSchema } from './characterDto';
-import { ChatMessageDtoSchema } from './chatMessageDto';
 import { MediaFileDtoSchema } from '../media/MediaFileDto';
 
 export const CampaignDtoSchema = z.object({
@@ -27,18 +24,6 @@ export const CampaignDtoSchema = z.object({
     .optional(),
   worldId: z.string().nullable().optional(),
   players: z.array(CampaignPlayerDtoSchema).nullable().optional(),
-  maps: z
-    .array(z.lazy(() => MapDtoSchema))
-    .nullable()
-    .optional(),
-  characters: z
-    .array(z.lazy(() => CharacterDtoSchema))
-    .nullable()
-    .optional(),
-  messages: z
-    .array(z.lazy(() => ChatMessageDtoSchema))
-    .nullable()
-    .optional(),
   updatedAt: z.string().nullable().optional(),
   createdAt: z.string().nullable().optional(),
 });

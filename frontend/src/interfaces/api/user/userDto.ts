@@ -4,7 +4,6 @@ import { RoleDtoSchema } from './roleDto';
 import { MediaFileDtoSchema } from '../media/MediaFileDto';
 import { WorldDtoSchema } from '../world/worldDto';
 import { CampaignDtoSchema } from '../world/campaignDto';
-import { CharacterDtoSchema } from '../world/characterDto';
 
 export const UserDtoSchema = z.object({
   id: z.string().nullable().optional(),
@@ -16,7 +15,6 @@ export const UserDtoSchema = z.object({
   roles: z.array(RoleDtoSchema).nullable().optional(),
   worlds: z.array(WorldDtoSchema).nullable().optional(),
   campaigns: z.array(CampaignDtoSchema).nullable().optional(),
-  characters: z.array(CharacterDtoSchema).nullable().optional(),
   lastLogin: z.string(), // Date en JSON = string ISO
 });
 

@@ -2,6 +2,7 @@ using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Inventory;
 using Noctaris.DTOs.World;
 using Noctaris.Hubs;
+using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.Realtime
 {
@@ -9,12 +10,12 @@ namespace Noctaris.Services.Realtime
     public sealed partial class RealtimeNotifier
     {
         public Task BroadcastCharacterCreated(string campaignId, CharacterDto character, string originClientId)
-            => _hub.Clients.Group(GroupName("campaign", campaignId)).CharacterCreated(campaignId, character, originClientId);
+            => ToCampaignSplit(campaignId, character, HiddenNames.PlayersView(character), (c, ch) => c.CharacterCreated(campaignId, ch, originClientId));
 
         public async Task BroadcastCharacterUpdated(string campaignId, CharacterDto payload, string originClientId)
         {
             await InvalidateCampaignStagesAsync(campaignId);
-            await _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterUpdated(campaignId, payload, originClientId);
+            await ToCampaignSplit(campaignId, payload, HiddenNames.PlayersView(payload), (c, ch) => c.CharacterUpdated(campaignId, ch, originClientId));
         }
 
         public async Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)

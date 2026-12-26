@@ -120,6 +120,14 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        /// <summary>Copy under another name (players' view of a hidden name).</summary>
+        public CharacterTokenDto WithName(string name)
+        {
+            var copy = (CharacterTokenDto)MemberwiseClone();
+            copy.Name = name;
+            return copy;
+        }
     }
 
 }

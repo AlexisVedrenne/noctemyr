@@ -311,14 +311,14 @@ namespace Noctaris.Hubs
 
         public async Task RequestStageSnapshot(string stageId)
         {
-            if (await AuthorizeStageAsync(stageId) is null)
+            if (await AuthorizeStageAsync(stageId) is not bool isGm)
                 throw new HubException("Accès refusé à cette scène.");
             var id = Guid.Parse(stageId);
 
             var cached = await _snapshotCache.GetAsync(stageId);
             if (cached is not null)
             {
-                await Clients.Caller.StageSnapshot(stageId, cached);
+                await Clients.Caller.StageSnapshot(stageId, cached.ForViewer(isGm));
                 return;
             }
 
@@ -327,7 +327,7 @@ namespace Noctaris.Hubs
             var lights = await _lightService.GetLightSources(id);
             var payload = new StageSnapshotPayload(tokens, walls, lights);
             await _snapshotCache.SetAsync(stageId, payload);
-            await Clients.Caller.StageSnapshot(stageId, payload);
+            await Clients.Caller.StageSnapshot(stageId, payload.ForViewer(isGm));
         }
 
         /// <summary>

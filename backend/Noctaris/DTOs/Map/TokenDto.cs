@@ -29,5 +29,13 @@ namespace Noctaris.DTOs.Map
         public DateTime UpdatedAt { get; set; }
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; }
+
+        /// <summary>Copy with another view of its character (players' view of a hidden name).</summary>
+        public TokenDto WithCharacter(CharacterTokenDto character)
+        {
+            var copy = (TokenDto)MemberwiseClone();
+            copy.Character = character;
+            return copy;
+        }
     }
 }

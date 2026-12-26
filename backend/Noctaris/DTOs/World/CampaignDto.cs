@@ -45,12 +45,8 @@ namespace Noctaris.DTOs.World
         public string? SettingsJson { get; set; }
         [JsonPropertyName("players")]
         public ICollection<CampaignPlayerDto>? Players { get; set; }
-        [JsonPropertyName("maps")]
-        public ICollection<MapDto>? Maps { get; set; }
-        [JsonPropertyName("characters")]
-        public ICollection<CharacterDto>? Characters { get; set; }
-        [JsonPropertyName("messages")]
-        public ICollection<ChatMessageDto>? Messages { get; set; }
+        // No maps, characters or messages here: every member reads this answer, and these lists hold what
+        // the GM hides. Each has its own route, which filters.
         [JsonPropertyName("updatedAt")]
         public DateTime UpdatedAt { get; set; }
         [JsonPropertyName("createdAt")]

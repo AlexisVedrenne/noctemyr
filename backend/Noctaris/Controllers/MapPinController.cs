@@ -74,6 +74,15 @@ public class MapPinController : ControllerBase
         return Ok(new { message = "Visibilité mise à jour." });
     }
 
+    /// <summary>Épingles cachées que le joueur vient de trouver (jeton déplacé ou clic) : jamais envoyées avant.</summary>
+    [HttpPost("stage/{stageId}/reveal")]
+    [Authorize]
+    public async Task<IActionResult> Reveal([FromRoute] Guid stageId, [FromBody] RevealMapPinsDto dto)
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return Ok(await _service.Reveal(stageId, dto, userId));
+    }
+
     [HttpPost("{id}/trigger")]
     [Authorize]
     public async Task<IActionResult> LogTrigger([FromRoute] Guid id)

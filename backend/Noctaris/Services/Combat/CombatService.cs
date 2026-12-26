@@ -108,7 +108,7 @@ namespace Noctaris.Services.Combat
 
             var result = created.ToCombatSessionDto();
             await _realtime.BroadcastCombatStarted(campaignId, result, clientId,
-                CombatHpVisibility.PlayersView(created, result, !settings.Combat.ShowHpToPlayers));
+                await _hpVisibility.PlayersViewAsync(created, result, !settings.Combat.ShowHpToPlayers));
             return result;
         }
 
@@ -150,8 +150,7 @@ namespace Noctaris.Services.Combat
 
             var created = await _repo.AddParticipantAsync(participant);
             var result = created.ToCombatParticipantDto();
-            var hideAdded = !created.HpVisible || await _hpVisibility.HpHiddenAsync(campaignId);
-            await _realtime.BroadcastCombatParticipantAdded(session.CampaignId, result, clientId, hideAdded ? CombatHpVisibility.WithoutHp(result) : null);
+            await _realtime.BroadcastCombatParticipantAdded(session.CampaignId, result, clientId, await _hpVisibility.PlayersViewAsync(campaignId, created, result));
             return result;
         }
 
@@ -174,8 +173,7 @@ namespace Noctaris.Services.Combat
 
             var updated = await _repo.UpdateParticipantAsync(participant);
             var result = updated.ToCombatParticipantDto();
-            var hideUpdated = !updated.HpVisible || await _hpVisibility.HpHiddenAsync(campaignId);
-            await _realtime.BroadcastCombatParticipantUpdated(session.CampaignId, result, clientId, hideUpdated ? CombatHpVisibility.WithoutHp(result) : null);
+            await _realtime.BroadcastCombatParticipantUpdated(session.CampaignId, result, clientId, await _hpVisibility.PlayersViewAsync(campaignId, updated, result));
             return result;
         }
 
@@ -210,7 +208,7 @@ namespace Noctaris.Services.Combat
             await _realtime.BroadcastCombatParticipantRemoved(session.CampaignId, participantId, clientId);
             var afterRemove = session.ToCombatSessionDto();
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, afterRemove, clientId,
-                CombatHpVisibility.PlayersView(session, afterRemove, await _hpVisibility.HpHiddenAsync(campaignId)));
+                await _hpVisibility.PlayersViewAsync(session, afterRemove, await _hpVisibility.HpHiddenAsync(campaignId)));
         }
 
         /// <summary>
@@ -239,7 +237,7 @@ namespace Noctaris.Services.Combat
 
             var updatedSession = session.ToCombatSessionDto();
             var hidden = !CampaignSettingsHelper.Parse(campaign.SettingsJson).Combat.ShowHpToPlayers;
-            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId, CombatHpVisibility.PlayersView(session, updatedSession, hidden));
+            await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, updatedSession, clientId, await _hpVisibility.PlayersViewAsync(session, updatedSession, hidden));
             return new JoinCombatResultDto
             {
                 Session = await _hpVisibility.ForViewerAsync(campaignId, session, updatedSession, hidden, requestingUserId),
@@ -268,7 +266,7 @@ namespace Noctaris.Services.Combat
             var updated = await _repo.UpdateAsync(session);
             var result = updated.ToCombatSessionDto();
             await _realtime.BroadcastCombatSessionUpdated(session.CampaignId, result, clientId,
-                CombatHpVisibility.PlayersView(updated, result, await _hpVisibility.HpHiddenAsync(campaignId)));
+                await _hpVisibility.PlayersViewAsync(updated, result, await _hpVisibility.HpHiddenAsync(campaignId)));
             return result;
         }
 
@@ -305,7 +303,7 @@ namespace Noctaris.Services.Combat
             var updated = await _repo.UpdateAsync(session);
             var result = updated.ToCombatSessionDto();
             var hidden = await _hpVisibility.HpHiddenAsync(campaignId);
-            await _realtime.BroadcastCombatTurnAdvanced(session.CampaignId, result, clientId, CombatHpVisibility.PlayersView(updated, result, hidden));
+            await _realtime.BroadcastCombatTurnAdvanced(session.CampaignId, result, clientId, await _hpVisibility.PlayersViewAsync(updated, result, hidden));
             return await _hpVisibility.ForViewerAsync(campaignId, updated, result, hidden, requestingUserId);
         }
     }

@@ -48,8 +48,8 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAllCharacter([FromRoute] Guid idCampaign)
     {
-        await _access.EnsureMemberAsync(idCampaign, UserId);
-        var result = await _characterService.FetchAllByIdCampaign(idCampaign);
+        var isGm = await _access.EnsureMemberAsync(idCampaign, UserId);
+        var result = HiddenNames.ForViewer(await _characterService.FetchAllByIdCampaign(idCampaign), isGm);
         return Ok(result);
     }
 
@@ -57,8 +57,9 @@ public class CharacterController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetCharacter([FromRoute] Guid id, [FromQuery] Guid? campaignId)
     {
-        var (contextId, _) = await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
+        var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(id, UserId, campaignId);
         CharacterDto characterDto = await _characterService.FetchCharacterById(id, contextId);
+        if (!isGm) characterDto = HiddenNames.PlayersView(characterDto) ?? characterDto;
         return Ok(characterDto);
     }
 

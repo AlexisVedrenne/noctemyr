@@ -29,7 +29,7 @@ export type MapInputContext =
   & Pick<ReturnType<typeof useWallEditor>, 'wallMode' | 'selectedWallId' | 'onWallClick' | 'onWallMouseMove' | 'startWallDragSetup'>
   & { snapWallPoint: ReturnType<typeof useWallEditor>['snapPoint'] }
   & Pick<ReturnType<typeof usePinInteraction>,
-    'hitTestPin' | 'startPinDrag' | 'onPinClick' | 'onPinEdit'
+    'hitTestPin' | 'startPinDrag' | 'onPinClick' | 'onPinEdit' | 'findHiddenPins'
     | 'placingPin' | 'editingPin' | 'pendingPinPos' | 'pinEditorOpen' | 'hoveredPinId'>
   & Pick<ReturnType<typeof useTokenInteraction>, 'hitTestToken' | 'isOwnerOf' | 'startTokenDrag' | 'handleSelect'>
   & Pick<ReturnType<typeof useStageLifecycle>, 'handleSmartDeselect'>
@@ -63,7 +63,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
     rulerMode, rulerColor, startRuler, moveRuler, endRuler,
     drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
     wallMode, selectedWallId, onWallClick, onWallMouseMove, startWallDragSetup, snapWallPoint,
-    hitTestPin, startPinDrag, onPinClick, onPinEdit,
+    hitTestPin, startPinDrag, onPinClick, onPinEdit, findHiddenPins,
     placingPin, editingPin, pendingPinPos, pinEditorOpen, hoveredPinId,
     hitTestToken, isOwnerOf, startTokenDrag, handleSelect, handleSmartDeselect,
     startPingTimer, updatePing, cancelPing,
@@ -263,6 +263,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
 
     const pinHit = hitTestPin(x, y);
     if (pinHit) { onPinClick(pinHit); return; }
+    void findHiddenPins({ x, y });
 
     const hit = hitTestToken(x, y);
     if (hit && isOwnerOf(hit)) { handleSelect(hit.id); }

@@ -85,6 +85,7 @@ namespace Noctaris.Repositories.CombatRepo
             await _context.SaveChangesAsync();
             return await _context.CombatParticipants
                 .Include(p => p.Character)
+                    .ThenInclude(c => c!.Owner)
                 .SingleAsync(p => p.Id == participant.Id);
         }
 
@@ -95,6 +96,7 @@ namespace Noctaris.Repositories.CombatRepo
             await _context.SaveChangesAsync();
             return await _context.CombatParticipants
                 .Include(p => p.Character)
+                    .ThenInclude(c => c!.Owner)
                 .SingleAsync(p => p.Id == participant.Id);
         }
 

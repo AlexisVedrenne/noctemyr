@@ -28,9 +28,6 @@ namespace Noctaris.DTOs.World
         [JsonPropertyName("campaign")]
         public CampaignDto? Campaign { get; set; }
 
-        [JsonPropertyName("tokens")]
-        public ICollection<TokenDto>? Tokens { get; set; }
-
         // Médias
         [JsonPropertyName("mediaFileId")]
         public Guid? MediaFileId { get; set; }
@@ -143,6 +140,14 @@ namespace Noctaris.DTOs.World
 
         [JsonPropertyName("createdAt")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        /// <summary>Copy under another name (players' view of a hidden name).</summary>
+        public CharacterDto WithName(string name)
+        {
+            var copy = (CharacterDto)MemberwiseClone();
+            copy.Name = name;
+            return copy;
+        }
     }
 
 }

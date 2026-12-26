@@ -1,6 +1,7 @@
 using Noctaris.DTOs.Condition;
 using Noctaris.DTOs.Map;
 using Noctaris.DTOs.Token;
+using Noctaris.Services.CharacterService;
 
 namespace Noctaris.Services.Realtime
 {
@@ -10,7 +11,7 @@ namespace Noctaris.Services.Realtime
         public async Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await _hub.Clients.Group(GroupName("stage", stageId)).TokenCreated(stageId, token, originClientId);
+            await ToStageSplit(stageId, token, HiddenNames.PlayersView(token), (c, t) => c.TokenCreated(stageId, t, originClientId));
         }
 
         public async Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
@@ -35,7 +36,8 @@ namespace Noctaris.Services.Realtime
         {
             await _snapshotCache.InvalidateAsync(sourceStageId);
             await _snapshotCache.InvalidateAsync(targetStageId);
-            await _hub.Clients.Group(GroupName("campaign", campaignId)).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, originClientId ?? string.Empty);
+            await ToCampaignSplit(campaignId, token, HiddenNames.PlayersView(token),
+                (c, t) => c.TokenMovedToStage(campaignId, sourceStageId, targetStageId, t, originClientId ?? string.Empty));
         }
 
         public async Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId)

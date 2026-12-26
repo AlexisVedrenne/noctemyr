@@ -57,7 +57,8 @@ async function connect(token, label) {
   for (const ev of ['MapPinCreated', 'MapPinUpdated', 'MapPinDeleted', 'MapPinVisibilityChanged',
     'JournalEntryCreated', 'JournalEntryUpdated', 'JournalEntryDeleted', 'PingReceived', 'RulerUpdated', 'StageSnapshot', 'StageUpdated',
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
-    'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved', 'PlayerSpeaking', 'PlayerStoppedSpeaking']) {
+    'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved', 'PlayerSpeaking', 'PlayerStoppedSpeaking',
+    'TokenCreated', 'TokenMovedToStage', 'CharacterCreated', 'CharacterUpdated', 'CombatStarted', 'CombatParticipantUpdated']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -128,17 +129,18 @@ check('Player received snapshot', received(cPl, 'StageSnapshot').length === 1);
 // ---------- pins ----------
 const pinBase = { mapStageId: stageId, posX: 10, posY: 10, type: 'Text', triggerRadius: 1, isPickupable: false };
 const SECRET = 'SECRET-GM-NOTE-' + Date.now();
+const TRAP = 'SECRET-TRAP-' + Date.now();
 const note = await must('POST', '/mappin', gm.token, { ...pinBase, title: 'note', content: SECRET, isVisibleToPlayers: false, isClickable: false, triggerOnApproach: false }, 'gm-client');
-const trap = await must('POST', '/mappin', gm.token, { ...pinBase, title: 'trap', content: 'trap', isVisibleToPlayers: false, isClickable: false, triggerOnApproach: true }, 'gm-client');
+const trap = await must('POST', '/mappin', gm.token, { ...pinBase, title: 'trap', content: TRAP, isVisibleToPlayers: false, isClickable: false, triggerOnApproach: true }, 'gm-client');
 await sleep(400);
 check('Hidden GM note: GM socket gets it', received(cGm, 'MapPinCreated', (a) => a[1].id === note.id).length === 1);
 check('Hidden GM note: player socket does NOT get it', received(cPl, 'MapPinCreated', (a) => a[1].id === note.id).length === 0);
 check('Hidden GM note content never reaches player socket', !rawPayloads(cPl).includes(SECRET));
-check('Hidden approach pin: player gets it (needed client-side)', received(cPl, 'MapPinCreated', (a) => a[1].id === trap.id).length === 1);
+check('Hidden approach pin: player socket does NOT get it', received(cPl, 'MapPinCreated', (a) => a[1].id === trap.id).length === 0 && !rawPayloads(cPl).includes(TRAP));
 
 const plPins = await http('GET', `/mappin/stage/${stageId}`, player.token);
 const gmPins = await http('GET', `/mappin/stage/${stageId}`, gm.token);
-check('REST pins: player list excludes GM note', plPins.status === 200 && !plPins.data.some((p) => p.id === note.id) && plPins.data.some((p) => p.id === trap.id));
+check('REST pins: player list has no hidden pin, not even an approach one', plPins.status === 200 && plPins.data.length === 0);
 check('REST pins: GM list includes GM note', gmPins.status === 200 && gmPins.data.some((p) => p.id === note.id));
 check('REST pins: outsider refused (403)', (await http('GET', `/mappin/stage/${stageId}`, outsider.token)).status === 403);
 {
@@ -303,6 +305,75 @@ await must('POST', `/token/${npc.id}/${stageId}`, gm.token, { positionX: 50, pos
 const stageTokens = await must('GET', `/token/all/stage/${stageId}`, gm.token);
 const pcToken = stageTokens.find((t) => t.character?.id === pc.id);
 const npcToken = stageTokens.find((t) => t.character?.id === npc.id);
+
+// --- hidden pins: given by the server to the player who finds them ---
+{
+  const reveal = (body, who = player) => http('POST', `/mappin/stage/${stageId}/reveal`, who.token, body);
+  const pin = (over) => must('POST', '/mappin', gm.token, { ...pinBase, isVisibleToPlayers: false, isClickable: false, triggerOnApproach: false, ...over }, 'gm-client');
+  const chest = await pin({ posX: 900, posY: 900, title: 'chest', content: 'chest', isClickable: true });
+  const once = await pin({ posX: 20, posY: 20, title: 'once', content: 'once', triggerOnApproach: true, triggerMaxCount: 1 });
+  const far = await pin({ posX: 400, posY: 400, title: 'far', content: 'far', triggerOnApproach: true });
+  const ids = (r) => (Array.isArray(r.data) ? r.data.map((p) => p.id) : []);
+
+  const near = await reveal({ tokenId: pcToken.id });
+  check('Reveal: approach pins near the token come with their content', near.status === 200 && near.data.find((p) => p.id === trap.id)?.content === TRAP && ids(near).includes(once.id));
+  check('Reveal: a far approach pin, a clickable one and a GM note do not come', ![far.id, chest.id, note.id].some((id) => ids(near).includes(id)));
+  check('Reveal: the number of triggers is held by the server', !ids(await reveal({ tokenId: pcToken.id })).includes(once.id));
+  check('Reveal: a click on a clickable pin', ids(await reveal({ x: 910, y: 905 })).join() === chest.id);
+  check('Reveal: a click elsewhere, or on a pin that is not clickable, gives nothing',
+    ids(await reveal({ x: 600, y: 600 })).length === 0 && ids(await reveal({ x: 10, y: 10 })).length === 0);
+  check('Reveal: with the token of someone else (403)', (await reveal({ tokenId: npcToken.id })).status === 403);
+  check('Reveal: outsider refused (403)', (await reveal({ x: 910, y: 905 }, outsider)).status === 403);
+  for (const p of [chest, once, far]) await must('DELETE', `/mappin/${p.id}`, gm.token);
+}
+
+// --- hidden names: replaced before they leave the server ---
+{
+  const NAME = 'SECRET-NAME-' + Date.now();
+  const spy = (await must('POST', '/character', gm.token, { name: NAME, type: { id: typeId }, campaign: { id: camp.id }, hideNameForPlayers: true }, 'gm-client')).dto;
+  if (!spy.hideNameForPlayers) await must('PUT', '/character', gm.token, { ...spy, type: { id: typeId }, hideNameForPlayers: true }, 'gm-client');
+  await must('POST', `/token/${spy.id}/${stageId}`, gm.token, { positionX: 200, positionY: 200, rotation: 0 }, 'gm-client');
+  await must('PUT', '/character', gm.token, { ...spy, type: { id: typeId }, hideNameForPlayers: true }, 'gm-client');
+  const token = (await must('GET', `/token/all/stage/${stageId}`, gm.token)).find((t) => t.character?.id === spy.id);
+  const fight = await must('POST', `/campaign/${camp.id}/combat`, gm.token, { mapStageId: stageId }, 'gm-client');
+  const joined = (await must('POST', `/campaign/${camp.id}/combat/${fight.id}/join`, gm.token, { tokenId: token.id }, 'gm-client')).session;
+  const fighter = joined.participants.find((p) => p.characterId === spy.id);
+  await must('PUT', `/campaign/${camp.id}/combat/${fight.id}/participants/${fighter.id}`, gm.token, { currentHp: 5, maxHp: 9 }, 'gm-client');
+  await must('POST', `/campaign/${camp.id}/combat/${fight.id}/hp`, gm.token, { participantIds: [fighter.id], amount: 1, kind: 'damage' }, 'gm-client');
+  await tryInvoke(cPl2, 'RequestStageSnapshot', stageId);
+  await tryInvoke(cGm, 'RequestStageSnapshot', stageId);
+  await sleep(500);
+  const seen = received(cPl2, 'CombatSessionUpdated').at(-1)?.args[1]?.participants.find((p) => p.characterId === spy.id);
+  check('Hidden name: "???" for the player, HP still sent', seen?.name === '???' && seen?.maxHp > 0, JSON.stringify(seen));
+  check('Hidden name: token and character events reach the player without it',
+    received(cPl2, 'TokenCreated', (a) => a[1].character?.name === '???').length === 1 && received(cPl2, 'CharacterUpdated', (a) => a[1].id === spy.id && a[1].name === '???').length >= 1);
+  check('Hidden name: never in anything the player socket received', !rawPayloads(cPl2).includes(NAME));
+  check('Hidden name: the GM gets it (events, snapshot, fight)', ['CharacterUpdated', 'TokenCreated', 'StageSnapshot', 'CombatSessionUpdated'].every((ev) => JSON.stringify(received(cGm, ev)).includes(NAME)));
+  for (const path of [`/character/all/campaign/${camp.id}`, `/character/${spy.id}`, `/token/all/stage/${stageId}`, `/token/all/character/${spy.id}`, `/campaign/${camp.id}/combat`, `/chat/campaign/${camp.id}`]) {
+    const mine = await http('GET', path, player.token);
+    const theirs = await http('GET', path, gm.token);
+    const label = path.replace(camp.id, '…').replace(spy.id, '…').replace(stageId, '…');
+    if (mine.status === 404 && theirs.status === 404) { check(`Hidden name: route exists ${label}`, false); continue; }
+    check(`Hidden name: not in ${label} for the player, there for the GM`, !JSON.stringify(mine.data).includes(NAME) && JSON.stringify(theirs.data).includes(NAME), `${mine.status}/${theirs.status}`);
+  }
+  // Lists nested in an answer have leaked these before (campaign → messages, campaign → characters): look everywhere.
+  const ROLL = 'SECRET-ROLL-' + Date.now();
+  await must('POST', '/chat', gm.token, { content: `/sr 1d20 [${ROLL}]`, campaignId: camp.id }, 'gm-client');
+  check('Secret roll: the GM reads it back', JSON.stringify((await http('GET', `/chat/campaign/${camp.id}`, gm.token)).data).includes(ROLL));
+  const leaks = [];
+  let read = 0;
+  for (const path of ['/campaign/all', `/campaign/${camp.id}`, '/world/all', `/world/${world.id}`, '/character/all', `/character/${pc.id}`, `/character/all/campaign/${camp.id}`,
+    `/map/${camp.id}/all`, `/map/stage/${stageId}`, `/token/all/stage/${stageId}`, `/campaign/${camp.id}/combat`, `/chat/campaign/${camp.id}`, `/journal/campaign/${camp.id}`,
+    `/playlist/campaign/${camp.id}`, `/characterType/campaign/${camp.id}`, `/mappin/stage/${stageId}`, '/user/profile', '/media/resources']) {
+    const { status, data } = await http('GET', path, player.token);
+    if (status === 200) read++;
+    const text = JSON.stringify(data) ?? '';
+    for (const secret of [NAME, ROLL, TRAP, SECRET]) if (text.includes(secret)) leaks.push(`${secret.slice(0, 11)} in ${path}`);
+  }
+  check('No GM secret in any answer to the player', leaks.length === 0 && read >= 12, `${read} read ${leaks.join(', ')}`);
+  await must('DELETE', `/campaign/${camp.id}/combat/${fight.id}`, gm.token);
+  await must('DELETE', `/character/${spy.id}`, gm.token);
+}
 
 // --- maps / stages ---
 check('Map list: outsider refused', is403(await st('GET', `/map/${camp.id}/all`, outsider.token)));

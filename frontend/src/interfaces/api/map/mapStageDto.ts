@@ -1,6 +1,5 @@
 // src/interfaces/api/mapStage.ts
 import { z } from 'zod';
-import { TokenDtoSchema } from './tokenDto';
 import { StagePortalDtoSchema } from './stagePortalDto';
 
 export const MapStageDtoSchema = z.object({
@@ -47,7 +46,6 @@ export const MapStageDtoSchema = z.object({
   dayNightAffectsVision: z.boolean().optional(),
   nightVisionMultiplier: z.number().optional(),
   portals: z.array(StagePortalDtoSchema).optional(),
-  tokens: z.array(z.lazy(() => TokenDtoSchema)).nullable(),
   isActive: z.boolean().optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

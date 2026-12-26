@@ -149,7 +149,7 @@ export function useGamePage() {
   const {
     visiblePins, placingPin, pinViewerOpen, pinEditorOpen, viewingPin, editingPin,
     pendingPinPos, pinDrag, hoveredPinId, hitTestPin, startPinDrag, checkPinProximity,
-    onPinClick, onPinEdit, onPinCreated, onPinUpdated, cancelPlacingPin,
+    onPinClick, onPinEdit, onPinCreated, onPinUpdated, cancelPlacingPin, findHiddenPins,
   } = usePinInteraction(
     () => GRID_SIZE.value,
     () => isMJ.value,
@@ -310,7 +310,7 @@ export function useGamePage() {
     rulerMode, rulerColor, startRuler, moveRuler, endRuler,
     drawingMode, isDrawing, startDrawing, continueDrawing, finishDrawing,
     wallMode, selectedWallId, onWallClick, onWallMouseMove, startWallDragSetup, snapWallPoint,
-    hitTestPin, startPinDrag, onPinClick, onPinEdit,
+    hitTestPin, startPinDrag, onPinClick, onPinEdit, findHiddenPins,
     placingPin, editingPin, pendingPinPos, pinEditorOpen, hoveredPinId,
     hitTestToken, isOwnerOf, startTokenDrag, handleSelect, handleSmartDeselect,
     startPingTimer, updatePing, cancelPing,

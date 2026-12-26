@@ -113,7 +113,6 @@ export function payloadFromForm(character: CharacterDto, f: CharacterConfigForm,
     folderId: f.folderId || null,
     campaign: { id: campaignId },
     inventory: character.inventory,
-    tokens: character.tokens,
   } as unknown as CharacterDto;
 }
 

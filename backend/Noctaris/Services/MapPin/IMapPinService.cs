@@ -11,6 +11,8 @@ namespace Noctaris.Services.MapPinService
         Task<MapPinDto> Update(Guid id, UpdateMapPinDto dto, Guid userId, string? originClientId);
         Task Delete(Guid id, Guid userId, string? originClientId);
         Task SetVisibility(Guid id, bool isVisible, Guid userId, string? originClientId);
+        /// <summary>Hidden pins the player just found: near their token (approach) or under their click. Nothing for a GM.</summary>
+        Task<ICollection<MapPinDto>> Reveal(Guid stageId, RevealMapPinsDto dto, Guid userId);
         Task LogTrigger(Guid id, Guid userId);
     }
 }

@@ -2,7 +2,6 @@
 import { z } from 'zod';
 import { CharacterTypeDtoSchema } from './characterTypeDto';
 import { OwnerDtoSchema } from '../user/ownerDto';
-import { TokenDtoSchema } from '../map/tokenDto';
 import { CampaignLightDtoSchema } from './campaignLightDto';
 
 export const CharacterDtoSchema = z.object({
@@ -12,7 +11,6 @@ export const CharacterDtoSchema = z.object({
   inventory: z.string().nullable(),
   owner: z.lazy(() => OwnerDtoSchema).nullable(),
   campaign: z.lazy(() => CampaignLightDtoSchema),
-  tokens: z.array(z.lazy(() => TokenDtoSchema)),
   mediaFileId: z.string().nullable(),
   tokenMediaFileId: z.string().nullable().optional(),
   wardrobeFolderId: z.string().nullable().optional(),

@@ -128,10 +128,10 @@ namespace Noctaris.Services.Combat
             var result = updated.ToCombatSessionDto();
             var settings = CampaignSettingsHelper.Parse(campaign.SettingsJson);
             var hidden = !settings.Combat.ShowHpToPlayers;
-            await _realtime.BroadcastCombatSessionUpdated(campaignId, result, clientId, CombatHpVisibility.PlayersView(updated, result, hidden));
+            await _realtime.BroadcastCombatSessionUpdated(campaignId, result, clientId, await _hpVisibility.PlayersViewAsync(updated, result, hidden));
 
-            // Hidden HP (campaign setting or participant flag): the log goes to the GMs and the author only.
-            var gmOnly = hidden || targets.Any(p => !p.HpVisible);
+            // Hidden HP (campaign setting or participant flag) or name: the log goes to the GMs and the author only.
+            var gmOnly = hidden || targets.Any(p => !p.HpVisible) || (await _hpVisibility.HiddenNamesAsync(campaignId, targets)).Count > 0;
             var what = heal ? $"{dto.Amount} PV soignés" : $"{dto.Amount} dégâts";
             await _chat.PostCombatLogAsync(campaignId, requestingUserId, userPseudo, $"{what} : {string.Join(", ", lines)}", gmOnly, clientId);
 

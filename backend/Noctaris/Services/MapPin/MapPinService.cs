@@ -3,6 +3,8 @@ using Noctaris.DTOs.MapPin;
 using Noctaris.Entities;
 using Noctaris.Exceptions;
 using Noctaris.Repositories.MapPinRepo;
+using Noctaris.Repositories.MapRepo;
+using Noctaris.Repositories.TokenRepo;
 using Noctaris.Services.Access;
 using Noctaris.Services.Realtime;
 
@@ -12,10 +14,17 @@ namespace Noctaris.Services.MapPinService
     {
         private readonly IMapPinRepository _repo;
         private readonly IRealtimeNotifier _realtime;
-        private readonly ICampaignAccessService _access;
+        // Smallest reach of a click on a pin, in map pixels (same as the front, usePinInteraction).
+        private const float ClickRadius = 22f;
 
-        public MapPinService(IMapPinRepository repo, IRealtimeNotifier realtime, ICampaignAccessService access)
+        private readonly ICampaignAccessService _access;
+        private readonly IMapRepository _maps;
+        private readonly ITokenRepository _tokens;
+
+        public MapPinService(IMapPinRepository repo, IRealtimeNotifier realtime, ICampaignAccessService access, IMapRepository maps, ITokenRepository tokens)
         {
+            _maps = maps;
+            _tokens = tokens;
             _repo = repo;
             _realtime = realtime;
             _access = access;
@@ -123,6 +132,45 @@ namespace Noctaris.Services.MapPinService
             if (originClientId != null)
                 await _realtime.BroadcastMapPinVisibilityChanged(pin.MapStageId.ToString(), pin.ToMapPinDto(), originClientId);
         }
+
+        public async Task<ICollection<MapPinDto>> Reveal(Guid stageId, RevealMapPinsDto dto, Guid userId)
+        {
+            var (_, isGm) = await _access.EnsureStageMemberAsync(stageId, userId);
+            var found = new List<MapPin>();
+            if (isGm) return found.ToMapPinDtos();
+
+            // Where the token really is, not where the client says.
+            Token? token = null;
+            if (dto.TokenId is Guid tokenId)
+            {
+                await _access.EnsureCanControlTokenAsync(tokenId, userId);
+                token = await _tokens.FetchTokenByIdAsync(tokenId);
+                if (token?.StageId != stageId) throw new AppException("Ce jeton n'est pas sur ce niveau.", 400);
+            }
+
+            var hidden = (await _repo.FetchAllByStageAsync(stageId)).Where(p => !p.IsVisibleToPlayers && !p.IsPickedUp).ToList();
+            if (hidden.Count == 0) return found.ToMapPinDtos();
+            var grid = (await _maps.FetchMapStageAsync(stageId))!.Map.GridSize;
+
+            foreach (var pin in hidden)
+            {
+                if (token != null && pin.TriggerOnApproach && Distance(pin, token.PositionX, token.PositionY) <= pin.TriggerRadius * grid)
+                {
+                    var count = (await _repo.GetTriggerLogAsync(pin.Id, userId))?.TriggerCount ?? 0;
+                    if (pin.TriggerMaxCount is int max && count >= max) continue;
+                    await LogTrigger(pin.Id, userId);
+                    found.Add(pin);
+                }
+                else if (dto.X is float x && dto.Y is float y && pin.IsClickable
+                    && Distance(pin, x, y) <= Math.Max(ClickRadius, pin.TriggerRadius * grid))
+                {
+                    found.Add(pin);
+                }
+            }
+            return found.ToMapPinDtos();
+        }
+
+        private static float Distance(MapPin pin, float x, float y) => MathF.Sqrt((pin.PosX - x) * (pin.PosX - x) + (pin.PosY - y) * (pin.PosY - y));
 
         public async Task LogTrigger(Guid id, Guid userId)
         {

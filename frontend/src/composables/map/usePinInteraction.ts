@@ -36,7 +36,7 @@ export function usePinInteraction(
     const notPickedUp = pins.value.filter((p) => !p.isPickedUp);
     return getIsMJ()
       ? notPickedUp
-      : notPickedUp.filter((p) => p.isVisibleToPlayers || p.isClickable);
+      : notPickedUp.filter((p) => p.isVisibleToPlayers);
   });
 
   function isPinInPlayerVision(pin: MapPinDto): boolean {
@@ -93,9 +93,25 @@ export function usePinInteraction(
     window.addEventListener('mouseup', onUp, { once: true });
   }
 
+  /**
+   * Hidden pins are not in the player's browser: the server is told what they did (a token moved, a
+   * click on the map) and answers with the pins just found, if any.
+   */
+  async function findHiddenPins(found: { tokenId: string } | { x: number; y: number }) {
+    const stageId = getStageId();
+    if (!stageId || getIsMJ()) return;
+    const onClick = 'x' in found;
+    if (onClick && !isSeenByPlayer(found.x, found.y)) return;
+    const pin = (await pinStore.revealPins(stageId, found)).find((p) => !onClick || isPinInPlayerVision(p));
+    if (!pin || getStageId() !== stageId) return;
+    viewingPin.value = pin;
+    pinViewerOpen.value = true;
+  }
+
   function checkPinProximity(tokenId: string, tokenX: number, tokenY: number) {
     const stageId = getStageId();
     if (!stageId) return;
+    void findHiddenPins({ tokenId });
     const approachPins = pinStore.getPinsByStage(stageId).filter((p) => p.triggerOnApproach);
     for (const pin of approachPins) {
       if (!pinStore.shouldTrigger(pin)) continue;
@@ -110,8 +126,7 @@ export function usePinInteraction(
 
   function onPinClick(pin: MapPinDto) {
     if (!getIsMJ() && !isPinInPlayerVision(pin)) {
-      // A hidden pin stays a secret: only a pin the player can see says it is too far.
-      if (pin.isVisibleToPlayers) notify.infoNotify(t('game.pinsPanel.tooFar'));
+      notify.infoNotify(t('game.pinsPanel.tooFar'));
       return;
     }
     viewingPin.value = pin;
@@ -147,6 +162,7 @@ export function usePinInteraction(
     hitTestPin,
     startPinDrag,
     checkPinProximity,
+    findHiddenPins,
     onPinClick,
     onPinEdit,
     onPinCreated,

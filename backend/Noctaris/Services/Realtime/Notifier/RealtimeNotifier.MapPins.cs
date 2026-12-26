@@ -6,11 +6,9 @@ namespace Noctaris.Services.Realtime
     // Map pins.
     public sealed partial class RealtimeNotifier
     {
-        // Hidden, non-interactive pins (GM notes) are GM-only.
-        // Hidden pins that are clickable or trigger on approach are still sent to players:
-        // they are revealed client-side when triggered.
-        public static bool IsPinSentToPlayers(MapPinDto pin)
-            => pin.IsVisibleToPlayers || pin.IsClickable || pin.TriggerOnApproach;
+        // A hidden pin is GM-only, even clickable or opening on approach: the server gives it to the
+        // player who finds it, at that moment (MapPinService.Reveal).
+        public static bool IsPinSentToPlayers(MapPinDto pin) => pin.IsVisibleToPlayers;
 
         public Task BroadcastMapPinCreated(string stageId, MapPinDto pin, string originClientId)
             => IsPinSentToPlayers(pin)

@@ -175,6 +175,17 @@ export const MapPinStore = defineStore('mapPin', {
       }
     },
 
+    /** Hidden pins the player just found (approach of their token, or click): kept by the server until then. */
+    async revealPins(stageId: string, found: { tokenId: string } | { x: number; y: number }): Promise<MapPinDto[]> {
+      try {
+        const { data } = await api.post<MapPinDto[]>(`mappin/stage/${stageId}/reveal`, found);
+        return data;
+      } catch {
+        // Nothing the player asked for: no message.
+        return [];
+      }
+    },
+
     async logTrigger(id: string) {
       try {
         this.incrementTriggerLog(id);

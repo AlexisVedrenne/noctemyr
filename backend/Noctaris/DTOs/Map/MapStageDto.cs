@@ -19,9 +19,6 @@ namespace Noctaris.DTOs.Map
         [JsonPropertyName("level")]
         public int Level { get; set; } = 0;
 
-        [JsonPropertyName("tokens")]
-        public ICollection<TokenDto>? Tokens { get; set; }
-
         [JsonPropertyName("mediaFileId")]
         public Guid? MediaFileId { get; set; }
 

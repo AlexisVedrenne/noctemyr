@@ -25,7 +25,6 @@ namespace Noctaris.Repositories.CampaignRepo
                         .ThenInclude(u => u.Picture)
                 .Include(c => c.Maps)
                     .ThenInclude(m => m.Stages)
-                .Include(c => c.Messages)
                 .SingleOrDefaultAsync(c => c.Id == id);
             if (campaign != null)
                 campaign.Cover = await _mediaRepository.GetLinkedMediaAsync(campaign.Id, "Campaign");

@@ -5,6 +5,7 @@ using Noctaris.DTOs.Map;
 using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
 using Noctaris.Services.Access;
+using Noctaris.Services.CharacterService;
 using Noctaris.Services.ConditionService;
 using Noctaris.Services.TokenService;
 using System.Security.Claims;
@@ -28,18 +29,18 @@ public class TokenController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAllTokenInStage([FromRoute] Guid stageId)
     {
-        await _access.EnsureStageMemberAsync(stageId, GetUserId());
+        var (_, isGm) = await _access.EnsureStageMemberAsync(stageId, GetUserId());
         var result = await _tokenService.FetchAllTokenInStage(stageId);
-        return Ok(result);
+        return Ok(HiddenNames.ForViewer(result, isGm));
     }
     [HttpGet("all/character/{idCharacter}")]
     [Authorize]
     public async Task<IActionResult> GetAllTokenByCharacter([FromRoute] Guid idCharacter, [FromQuery] Guid? campaignId)
     {
         // Only the tokens of this campaign: a shared character also has tokens in its other campaigns.
-        var (contextId, _) = await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId(), campaignId);
+        var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId(), campaignId);
         var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter, contextId);
-        return Ok(result);
+        return Ok(HiddenNames.ForViewer(result, isGm));
     }
 
     [HttpGet("campaign/{campaignId}/my-stage")]
