@@ -24,6 +24,8 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `signup.mjs` (faux serveur mail) | 26 |
 | `storage.mjs` | 37 |
 
+Mode démo : `demo.mjs` (34) et `playwright.demo.config.ts` (6), chacun sur une API à part lancée avec `Demo__Enabled=true` ; réglages en tête de `demo.mjs`.
+
 ## Navigateur
 
 - Front compilé avec `API_BASE_URL=/api` (comme les images Docker ; `serve.mjs` relaie vers 5099) dans un fichier `.env*` : Quasar ignore la variable du shell. Une adresse complète cache les défauts d'adresse relative.

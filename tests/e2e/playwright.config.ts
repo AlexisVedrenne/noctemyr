@@ -27,6 +27,8 @@ export default defineConfig({
     {
       name: 'chromium',
       testMatch: /.*\.spec\.ts/,
+      // Needs an API in demo mode: playwright.demo.config.ts.
+      testIgnore: /demo[\\/]/,
       use: { ...devices['Desktop Chrome'], viewport: VIEWPORT, locale: LOCALE },
       dependencies: ['setup'],
     },
