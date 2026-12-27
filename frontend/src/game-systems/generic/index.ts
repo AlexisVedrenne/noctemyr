@@ -5,7 +5,7 @@ import logo from './logo.svg'
 
 gameSystemRegistry.register({
   key: 'generic',
-  label: 'Générique',
+  label: { fr: 'Générique', en: 'Generic' },
   sheetComponent: defineAsyncComponent(() => import('./GenericCharacterSheet.vue')),
   adapter: genericAdapter,
   logo,

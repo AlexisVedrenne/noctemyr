@@ -24,7 +24,7 @@
           <q-icon v-else name="mdi-dice-d20-outline" size="22px" />
         </div>
         <div class="sys-who">
-          <h3 class="sys-label">{{ sys.label }}</h3>
+          <h3 class="sys-label">{{ gameSystemRegistry.getLabel(sys.key, sys.label) }}</h3>
           <div class="sys-key">{{ sys.key }}</div>
           <p v-if="meta.summary(sys.key)" class="sys-summary">{{ meta.summary(sys.key) }}</p>
         </div>
@@ -57,7 +57,7 @@
             flat round
             icon="mdi-arrow-up"
             :disable="index === 0 || reordering"
-            :aria-label="t('admin.gameSystems.moveUp', { name: sys.label })"
+            :aria-label="t('admin.gameSystems.moveUp', { name: gameSystemRegistry.getLabel(sys.key, sys.label) })"
             @click="move(index, -1)"
           >
             <q-tooltip>{{ t('admin.gameSystems.moveUpShort') }}</q-tooltip>
@@ -66,7 +66,7 @@
             flat round
             icon="mdi-arrow-down"
             :disable="index === sortedSystems.length - 1 || reordering"
-            :aria-label="t('admin.gameSystems.moveDown', { name: sys.label })"
+            :aria-label="t('admin.gameSystems.moveDown', { name: gameSystemRegistry.getLabel(sys.key, sys.label) })"
             @click="move(index, 1)"
           >
             <q-tooltip>{{ t('admin.gameSystems.moveDownShort') }}</q-tooltip>
@@ -75,7 +75,7 @@
             flat no-caps
             icon="mdi-book-open-page-variant-outline"
             :label="t('admin.gameSystems.docs')"
-            :aria-label="t('admin.gameSystems.docsAria', { name: sys.label })"
+            :aria-label="t('admin.gameSystems.docsAria', { name: gameSystemRegistry.getLabel(sys.key, sys.label) })"
             @click="openDocs(sys)"
           />
         </div>
@@ -96,6 +96,7 @@ import { GameSystemStore } from 'src/stores/gameSystem';
 import notify from 'src/plugin/notify';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import GameSystemInfoDialog from 'src/components/campaign/GameSystemInfoDialog.vue';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
 

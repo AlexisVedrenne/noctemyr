@@ -1,7 +1,7 @@
 <template>
   <q-dialog v-model="open">
     <div class="seuil-dialog seuil-dialog--wide system-info-dialog" role="dialog" :aria-labelledby="titleId">
-      <SeuilDialogHead :title="system?.label ?? ''" :title-id="titleId" icon="mdi-book-open-page-variant-outline" @close="open = false" />
+      <SeuilDialogHead :title="system ? gameSystemRegistry.getLabel(system.key, system.label) : ''" :title-id="titleId" icon="mdi-book-open-page-variant-outline" @close="open = false" />
       <div class="seuil-dialog-body system-info-body">
         <div class="system-info-head">
           <img v-if="logo" :src="logo" class="system-info-logo" alt="" />
@@ -22,6 +22,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { GameSystemDto } from 'src/interfaces/api/gameSystemDto';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import { useSystemRules } from 'src/game-systems/core/useSystemRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';

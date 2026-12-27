@@ -1149,7 +1149,7 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   check('Generic: HP mirror read from the sheet', gp?.currentHp === 12 && gp?.maxHp === 12, `${gp?.currentHp}/${gp?.maxHp}`);
   await must('DELETE', `${GCB}/${fight.id}`, gm.token);
 
-  // D&D-style modifier on the group: Réflexes 55 -> (55 - 10) / 2 rounded down = +22.
+  // 5E-style modifier on the group: Réflexes 55 -> (55 - 10) / 2 rounded down = +22.
   const dnd = await http('PUT', cfgUrl, gm.token, { ...cfg, rollMode: 'add', dieSides: 20, groups: [{ ...cfg.groups[0], modifier: 'dnd' }] });
   check('Generic: modifier saved with its group', dnd.status === 200 && dnd.data.groups[0].modifier === 'dnd', JSON.stringify(dnd.data?.groups));
   const fight2 = await must('POST', GCB, gm.token, {});

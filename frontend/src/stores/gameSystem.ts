@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { api } from 'src/boot/axios'
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry'
 import type { GameSystemDto, UpdateGameSystemDto } from 'src/interfaces/api/gameSystemDto'
 
 export const GameSystemStore = defineStore('gameSystem', {
@@ -13,7 +14,7 @@ export const GameSystemStore = defineStore('gameSystem', {
       state.systems.find(s => s.key === key),
 
     getLabel: (state) => (key: string) =>
-      state.systems.find(s => s.key === key)?.label ?? key,
+      gameSystemRegistry.getLabel(key, state.systems.find(s => s.key === key)?.label),
 
     /** Offered when creating a campaign (same rule as the server, EnsureOfferableAsync). */
     visibleSystems: (state) =>

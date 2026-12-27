@@ -63,6 +63,14 @@ test('player: "I play", the GM named, no GM tools', async ({ player }) => {
   await expect(player.getByRole('button', { name: `Supprimer — ${camp.name}` })).toHaveCount(0);
 });
 
+test('GM in English: the generic system has an English name', async ({ gm }) => {
+  await gm.goto('/#/campaign');
+  await gm.evaluate(() => localStorage.setItem('noctaris_locale', 'en'));
+  await gm.reload();
+  await gm.getByRole('button', { name: 'Create a campaign' }).first().click();
+  await expect(gm.locator('.system-card-name')).toHaveText('Generic');
+});
+
 test('GM: a new campaign picks its game system in the picker (list, genres, rules, search in the page)', async ({ gm, data }) => {
   await gm.goto(`/#/world/detail/${camp.worldId}?tab=campaigns`);
   await gm.getByRole('button', { name: 'Créer une campagne' }).click();
@@ -125,7 +133,7 @@ test('GM: a new campaign picks its game system in the picker (list, genres, rule
   expect(all.owned.find((c) => c.name === name)?.gameSystemKey).toBe('vestigia');
 });
 
-test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&D modifier, then roll under, saved', async ({ gm, data, gmApi }) => {
+test('GM: the generic system\'s editor (full screen, live preview): a stat, a 5E modifier, then roll under, saved', async ({ gm, data, gmApi }) => {
   const gc = await data.campaign({ gameSystemKey: 'generic' });
   await gm.goto('/#/campaign');
   await gm.locator('.table-row', { hasText: gc.name }).hover();
@@ -146,7 +154,7 @@ test('GM: the generic system\'s editor (full screen, live preview): a stat, a D&
   await gm.keyboard.type('Chance');
   await expect(preview.locator('.g-medal-name', { hasText: 'Chance' })).toBeVisible();
 
-  // D&D modifier on the first group: the medallion shows the bonus, the value in small (sample 15 -> +2).
+  // 5E modifier on the first group: the medallion shows the bonus, the value in small (sample 15 -> +2).
   await editor.getByRole('combobox', { name: 'Bonus ajouté au dé' }).first().click();
   await gm.locator('.q-menu .q-item', { hasText: 'Façon 5E' }).click();
   await expect(preview.locator('.g-medal').first().locator('.g-medal-main')).toHaveText('+2');

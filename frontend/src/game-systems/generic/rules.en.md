@@ -28,11 +28,11 @@ In *die + value* mode, each group picks what is added to the die:
 | Setting | Bonus | Example |
 |---|---|---|
 | The value | the value as is | Strength 3 → +3 |
-| D&D style | (value − 10) ÷ 2, rounded down | Strength 14 → +2, Strength 9 → −1 |
+| 5E style | (value − 10) ÷ 2, rounded down | Strength 14 → +2, Strength 9 → −1 |
 | Half | value ÷ 2, rounded down | Strength 7 → +3 |
 | None | nothing: the die only | the value is for the GM |
 
-A classic: *Stats* D&D style (values 3 to 18) and *Skills* with their value. On the sheet, the medallion shows the bonus large and the value small. The initiative follows its line's bonus.
+A classic: *Stats* 5E style (values 3 to 18) and *Skills* with their value. On the sheet, the medallion shows the bonus large and the value small. The initiative follows its line's bonus.
 
 ### Gauges
 

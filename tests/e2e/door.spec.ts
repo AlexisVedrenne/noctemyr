@@ -51,6 +51,18 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   await context.close();
 });
 
+test('first run: the link of the logs opened in the tab already on the page fills the token in', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: LOCALE, baseURL: FRONT });
+  const page = await context.newPage();
+  await page.route((u) => u.pathname.endsWith('/auth/bootstrap/status'), (r) => r.fulfill({ json: { needed: true } }));
+  await page.goto('/#/setup');
+  const token = page.getByLabel('Jeton de premier lancement');
+  await expect(token).toHaveValue('');
+  await page.goto('/#/setup?token=from-the-logs');
+  await expect(token).toHaveValue('from-the-logs');
+  await context.close();
+});
+
 test('sign-up door: a bad link is said with a way back; a good one opens the form with the password rules', async ({ browser, accounts, pageErrors }) => {
   const { link } = await new Api(accounts.admin.token).must<{ link: string }>('POST', '/auth/invitation', { assignedRole: 'Player', expiresInHours: 1 });
   const token = new URL(link.replace('/#/', '/')).searchParams.get('token') ?? '';

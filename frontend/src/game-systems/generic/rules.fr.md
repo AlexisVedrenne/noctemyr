@@ -28,11 +28,11 @@ En mode *dé + valeur*, chaque groupe choisit ce qui s'ajoute au dé :
 | Réglage | Bonus | Exemple |
 |---|---|---|
 | La valeur | la valeur telle quelle | Force 3 → +3 |
-| Façon D&D | (valeur − 10) ÷ 2, arrondi en dessous | Force 14 → +2, Force 9 → −1 |
+| Façon 5E | (valeur − 10) ÷ 2, arrondi en dessous | Force 14 → +2, Force 9 → −1 |
 | La moitié | valeur ÷ 2, arrondi en dessous | Force 7 → +3 |
 | Aucun | rien : le dé seul | la valeur sert au MJ |
 
-Exemple classique : *Caractéristiques* façon D&D (valeurs de 3 à 18) et *Compétences* avec leur valeur. Sur la fiche, le médaillon montre le bonus en grand et la valeur en petit. L'initiative suit le bonus de sa ligne.
+Exemple classique : *Caractéristiques* façon 5E (valeurs de 3 à 18) et *Compétences* avec leur valeur. Sur la fiche, le médaillon montre le bonus en grand et la valeur en petit. L'initiative suit le bonus de sa ligne.
 
 ### Jauges
 

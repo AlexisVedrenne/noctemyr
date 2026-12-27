@@ -37,7 +37,7 @@ const campaignStore = CampaignStore();
 const meta = useSystemMeta();
 
 const systemKey = computed(() => campaignStore.currentCampaign?.gameSystemKey ?? null);
-const label = computed(() => (systemKey.value ? gameSystemRegistry.get(systemKey.value)?.label ?? systemKey.value : ''));
+const label = computed(() => (systemKey.value ? gameSystemRegistry.getLabel(systemKey.value) : ''));
 const logo = computed(() => meta.logo(systemKey.value));
 const memoryKey = computed(() => `${campaignStore.currentCampaign?.id ?? ''}:${systemKey.value ?? ''}:${meta.lang.value}`);
 const { markdown, loading, error } = useSystemRules(systemKey, ref(true));

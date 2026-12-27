@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import type { IGameSystemAdapter } from './IGameSystemAdapter'
 import type { SheetTheme } from './sheetTheme'
 import type { SupportedLocale } from 'src/i18n'
+import { currentLocale } from 'src/plugin/i18n'
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto'
 
 /** Text given in every language of the app. */
@@ -15,7 +16,8 @@ export type Localized<T = string> = Record<SupportedLocale, T>
  */
 export interface GameSystemFrontend {
   key: string
-  label: string
+  /** Name; per language only when it is a common noun (the generic system). */
+  label: string | Localized
   sheetComponent: Component
   adapter: IGameSystemAdapter
   /** Own look of the sheet (accent, surfaces, fonts); absent = "Le Seuil" night and gold. See sheetTheme.ts. */
@@ -80,8 +82,10 @@ class GameSystemFrontendRegistry {
     return [...this.map.values()]
   }
 
-  getLabel(key: string): string {
-    return this.map.get(key)?.label ?? key
+  /** Name in the app's language; `fallback` for a system without front code. */
+  getLabel(key: string, fallback = key): string {
+    const label = this.map.get(key)?.label ?? fallback
+    return typeof label === 'string' ? label : label[currentLocale()]
   }
 
   has(key: string): boolean {

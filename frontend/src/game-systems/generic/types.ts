@@ -186,7 +186,7 @@ export function gaugeOf(sheet: GenericSheet, gauge: GenericGauge, config?: Gener
   return { current: clamp(own ? own.current : max, 0, max), max, bonus, formula: config ? formulaText(config, gauge.max, gauge) : null }
 }
 
-/** Bonus added to the die for a value (same as GenericGameSystem.Bonus): D&D = (v - 10) / 2 rounded down. */
+/** Bonus added to the die for a value (same as GenericGameSystem.Bonus): 5E = (v - 10) / 2 rounded down. */
 export function bonusOf(modifier: Modifier, value: number): number {
   switch (modifier) {
     case 'dnd': return Math.floor((value - 10) / 2)

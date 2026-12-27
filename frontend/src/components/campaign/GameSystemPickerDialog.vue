@@ -59,7 +59,7 @@
               <q-icon v-else name="mdi-dice-multiple-outline" size="32px" class="picker-option-logo" />
               <div class="picker-option-text">
                 <div class="picker-option-name">
-                  {{ sys.label }}
+                  {{ gameSystemRegistry.getLabel(sys.key, sys.label) }}
                   <span v-if="sys.key === selected" class="picker-option-badge">{{ t('campaign.systemPicker.current') }}</span>
                 </div>
                 <div class="picker-option-summary">{{ meta.summary(sys.key) }}</div>
@@ -73,11 +73,11 @@
         </section>
 
         <!-- Right: the system clicked, with its full rules -->
-        <section v-if="previewSystem" class="picker-preview" :aria-label="previewSystem.label" aria-live="polite">
+        <section v-if="previewSystem" class="picker-preview" :aria-label="gameSystemRegistry.getLabel(previewSystem.key, previewSystem.label)" aria-live="polite">
           <div class="picker-preview-head">
             <img v-if="meta.logo(previewSystem.key)" :src="meta.logo(previewSystem.key)!" class="picker-preview-logo" alt="" />
             <div class="picker-preview-intro">
-              <h3 class="picker-preview-name">{{ previewSystem.label }}</h3>
+              <h3 class="picker-preview-name">{{ gameSystemRegistry.getLabel(previewSystem.key, previewSystem.label) }}</h3>
               <p class="picker-preview-summary">{{ meta.summary(previewSystem.key) }}</p>
               <ul v-if="meta.genres(previewSystem.key).length" class="picker-preview-genres" :aria-label="t('campaign.form.systemGenres')">
                 <li v-for="g in meta.genres(previewSystem.key)" :key="g">{{ g }}</li>
@@ -109,6 +109,7 @@
 import { ref, computed, nextTick, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { GameSystemStore } from 'src/stores/gameSystem';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import { useSystemRules } from 'src/game-systems/core/useSystemRules';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
@@ -145,7 +146,7 @@ const filtered = computed(() => {
   return systems.value.filter((s) => {
     if (genre.value && !meta.genres(s.key).includes(genre.value)) return false;
     if (!q) return true;
-    return fold([s.label, meta.summary(s.key), ...meta.genres(s.key)].join(' ')).includes(q);
+    return fold([gameSystemRegistry.getLabel(s.key, s.label), meta.summary(s.key), ...meta.genres(s.key)].join(' ')).includes(q);
   });
 });
 

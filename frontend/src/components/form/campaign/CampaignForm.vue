@@ -83,7 +83,7 @@
             <img v-if="meta.logo(form.gameSystemKey)" :src="meta.logo(form.gameSystemKey)!" class="system-card-logo" alt="" />
             <q-icon v-else name="mdi-dice-multiple-outline" size="40px" class="system-card-logo" />
             <div class="system-card-text">
-              <div class="system-card-name">{{ selectedSystem?.label ?? form.gameSystemKey }}</div>
+              <div class="system-card-name">{{ systemName }}</div>
               <div v-if="meta.summary(form.gameSystemKey)" class="system-card-summary">{{ meta.summary(form.gameSystemKey) }}</div>
             </div>
             <q-btn
@@ -91,7 +91,7 @@
               class="system-card-change"
               icon="mdi-swap-horizontal"
               :label="$t('campaign.form.systemChange')"
-              :aria-label="$t('campaign.form.systemChangeAria', { name: selectedSystem?.label ?? '' })"
+              :aria-label="$t('campaign.form.systemChangeAria', { name: systemName })"
               @click="pickerOpen = true"
             />
           </div>
@@ -145,6 +145,7 @@ import { WorldStore } from 'src/stores/world';
 import GameSystemPickerDialog from 'src/components/campaign/GameSystemPickerDialog.vue';
 import { GameSystemStore } from 'src/stores/gameSystem';
 import type { CampaignDto } from 'src/interfaces/api/world/campaignDto';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { useSystemMeta } from 'src/game-systems/core/useSystemMeta';
 import MediaUploader from 'src/components/media/MediaUploader.vue';
 import { apiErrorMessage } from 'src/plugin/apiError';
@@ -198,6 +199,7 @@ const form = ref<CampaignDto>({
   world: { id: props.worldId || routeWorldId },
   worldId: props.worldId || routeWorldId,
 });
+const systemName = computed(() => gameSystemRegistry.getLabel(form.value.gameSystemKey ?? '', selectedSystem.value?.label));
 
 // Ambiance: the system's one first; it follows the system as long as it was not changed by hand.
 const ambiance = ref<AmbianceKey>(defaultAmbianceFor(form.value.gameSystemKey));

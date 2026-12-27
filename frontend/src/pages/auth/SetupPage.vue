@@ -155,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
@@ -171,13 +171,16 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 
-const linkToken = typeof route.query.token === 'string' ? route.query.token : '';
-const tokenFromLink = !!linkToken;
+const linkToken = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
+const tokenFromLink = computed(() => !!linkToken.value);
 const state = ref<'checking' | 'done' | 'form'>('checking');
 const loading = ref(false);
 const showPwd = ref(false);
 const errorMsg = ref('');
-const form = ref({ token: linkToken, pseudo: '', firstName: '', lastName: '', email: '', password: '' });
+const form = ref({ token: linkToken.value, pseudo: '', firstName: '', lastName: '', email: '', password: '' });
+
+// The link of the logs opened in a tab already on this page: only the address changes.
+watch(linkToken, (token) => { if (token) form.value.token = token; });
 
 /** True while the instance has no account yet. */
 async function setupNeeded(): Promise<boolean> {
