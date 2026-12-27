@@ -22,8 +22,7 @@ const texts = Object.fromEntries(await Promise.all(Object.entries(names).map(asy
 
 const users = await accounts(API, locale, 'Demo-Password-123!');
 const T = TEXTS[lang];
-const list = await users.gm.get('/campaign/all');
-const found = (Array.isArray(list) ? list : list.campaigns ?? []).find((x) => x.name === T.campaign[0]);
+const found = (await users.gm.get('/campaign/all')).owned.find((x) => x.name === T.campaign[0]);
 const demo = found ? null : await seed(users, lang);
 const campaign = found?.id ?? demo.campaign;
 const maps = await users.gm.get(`/map/${campaign}/all`);
