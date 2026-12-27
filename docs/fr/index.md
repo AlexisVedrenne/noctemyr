@@ -6,8 +6,9 @@ hero:
   tagline: Des cartes qui vivent, des fiches qui calculent, et vos données sur votre machine.
   image: { src: /shots/fr/table-gm.webp, alt: "La table du MJ : une auberge de nuit, éclairée par sa cheminée" }
   actions:
-    - { theme: brand, text: Découvrir Noctemyr, link: /fr/play/ }
+    - { theme: brand, text: Essayer sans compte, link: 'https://demo.noctemyr.com', target: _self }
     - { theme: alt, text: Installer, link: /fr/host/ }
+    - { theme: alt, text: Découvrir, link: /fr/play/ }
     - { theme: alt, text: Je suis joueur, link: /fr/play/join }
 features:
   - { title: Des cartes vivantes, details: "Murs, portes, lumières animées, brouillard de guerre, météo, jour et nuit. Chaque joueur ne voit que ce que voit son personnage.", link: /fr/gm/maps }

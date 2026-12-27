@@ -11,6 +11,8 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 <sub>Cartography by [Dyson Logos](https://dysonlogos.blog/). Portraits: see the [credits](https://noctemyr.com/play/credits).</sub>
 
+**[Try it in your browser](https://demo.noctemyr.com)**: a table of your own for three hours, no account, nothing to install.
+
 **Website and documentation: [noctemyr.com](https://noctemyr.com)** — [play](https://noctemyr.com/play/) · [run a game](https://noctemyr.com/gm/) · [host](https://noctemyr.com/host/) · [contribute](https://noctemyr.com/dev/)
 
 ---

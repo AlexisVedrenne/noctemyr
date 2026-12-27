@@ -7,6 +7,8 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 > **État :** projet jeune, en développement actif. Les interfaces et les données peuvent encore changer d'une version à l'autre : voir le [journal des versions](CHANGELOG.md) (en anglais).
 
+**[Essayer dans le navigateur](https://demo.noctemyr.com)** : une table à vous pendant trois heures, sans compte ni installation.
+
 **Site et documentation : [noctemyr.com](https://noctemyr.com/fr/)** — [jouer](https://noctemyr.com/fr/play/) · [mener une partie](https://noctemyr.com/fr/gm/) · [héberger](https://noctemyr.com/fr/host/) · [contribuer](https://noctemyr.com/fr/dev/)
 
 ---

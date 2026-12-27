@@ -20,6 +20,8 @@ Petit service Node sans dépendance (image `noctemyr-demo`, `scripts/docker-publ
 
 Un projet Compose à part. Services nommés `demo-…` **exprès** : ils partagent le réseau de Caddy avec la vraie instance, où `web` et `api` répondent déjà. Aucun volume nommé, base sans écriture sûre (`fsync=off`) : rien n'est à garder. Mémoire et processeur plafonnés.
 
+Sur le serveur du projet : dossier `~/projet/noctemyr-demo`, `demo.noctemyr.com`, 40 tables et 0,8 processeur (2 processeurs partagés), `DEMO_NETWORK=noctaris_default`, bloc `demo.noctemyr.com` dans `Caddyfile.local` avec `X-Robots-Tag: noindex`.
+
 ## Charge (`tests/load/demo.mjs`, 27 déc. 2026)
 
 PC de l'auteur, API limitée à 1 processeur et 768 Mo. Table prête en 2 à 2,5 s. **100 tables jouées en même temps** (200 connexions, curseurs, jetons, dés) : médiane 19 ms, 95 % sous 37 ms, environ 50 % d'un processeur, 300 Mo pour l'API, 125 Mo pour la base. 40 tables pendant que le service en prépare d'autres : 95 % sous 96 ms, processeur presque plein. Une table = environ 0,8 Mo d'images. Tout effacer après un redémarrage : environ 1 s par table. Plafond du fichier Docker : 80 ; à revoir sur le serveur réel.

@@ -6,8 +6,9 @@ hero:
   tagline: Maps that live, sheets that do the maths, and your data on your own machine.
   image: { src: /shots/en/table-gm.webp, alt: "The GM's table: an inn at night, lit by its hearth" }
   actions:
-    - { theme: brand, text: Discover Noctemyr, link: /play/ }
+    - { theme: brand, text: Try it without an account, link: 'https://demo.noctemyr.com', target: _self }
     - { theme: alt, text: Install, link: /host/ }
+    - { theme: alt, text: Discover, link: /play/ }
     - { theme: alt, text: I am a player, link: /play/join }
 features:
   - { title: Living maps, details: "Walls, doors, animated lights, fog of war, weather, day and night. Each player only sees what their character sees.", link: /gm/maps }
