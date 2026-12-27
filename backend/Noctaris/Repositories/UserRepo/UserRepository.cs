@@ -57,6 +57,14 @@ namespace Noctaris.Repositories.UserRepo
                 .ToListAsync();
         }
 
+        public async Task<List<Guid>> GetIdsByEmailDomainAsync(string domain, DateTime createdBefore)
+        {
+            return await _context.Users
+                .Where(u => u.Email.EndsWith(domain) && u.CreatedAt < createdBefore)
+                .Select(u => u.Id)
+                .ToListAsync();
+        }
+
         public async Task<bool> AnyUserAsync()
         {
             return await _context.Users.AnyAsync();

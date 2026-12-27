@@ -1,3 +1,4 @@
+using Noctaris.Services.Demo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ public class MediaController : ControllerBase
     [RequestSizeLimit(200 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload")]
+    [NotInDemo]
     [Authorize()]
     public async Task<IActionResult> UploadInFolder([FromForm] IFormFile file,[FromForm] Guid folderId)
     {
@@ -42,6 +44,7 @@ public class MediaController : ControllerBase
     [RequestSizeLimit(200 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 200 * 1024 * 1024L)]
     [HttpPost("upload/file")]
+    [NotInDemo]
     [Authorize()]
     public async Task<IActionResult> UploadFile([FromForm] IFormFile file, [FromForm] Guid entityId, [FromForm] string entityType)
     {

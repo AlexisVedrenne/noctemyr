@@ -1,6 +1,5 @@
 using Noctaris.Mappers;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
 using Noctaris.DTOs.Auth;
 using Noctaris.DTOs.User;
 using Noctaris.Entities;
@@ -9,9 +8,6 @@ using Noctaris.Repositories.PasswordResetRepo;
 using Noctaris.Repositories.RoleRepo;
 using Noctaris.Repositories.UserRepo;
 using Noctaris.Services.Email;
-using System.Security.Claims;
-using System.Text;
-using System.IdentityModel.Tokens.Jwt;
 
 namespace Noctaris.Services.Auth
 {
@@ -24,11 +20,14 @@ namespace Noctaris.Services.Auth
         private readonly IPasswordResetRepository _passwordResetRepository;
         private readonly ILogger<AuthService> _logger;
         private readonly IBootstrapToken _bootstrapToken;
+        private readonly SessionTokens _tokens;
+        private static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(8);
 
         public AuthService(IUserRepository userRepository, IRoleRepository roleRepository, IConfiguration config, IEmailService emailService,
             IPasswordResetRepository passwordResetRepository, ILogger<AuthService> logger,
-            IBootstrapToken bootstrapToken)
+            IBootstrapToken bootstrapToken, SessionTokens tokens)
         {
+            _tokens = tokens;
             _bootstrapToken = bootstrapToken;
             _logger = logger;
             _userRepository = userRepository;
@@ -110,41 +109,7 @@ namespace Noctaris.Services.Auth
 
             await _userRepository.SetLastLoginAsync(user.Id, DateTime.UtcNow);
 
-            // Création de la liste de claims
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Pseudo),
-                new Claim(ClaimTypes.Email, user.Email ?? "")
-            };
-
-            // Ajout d’un claim par rôle (clé ici)
-            if (user.Roles != null)
-            {
-                foreach (var role in user.Roles)
-                {
-                    if (!string.IsNullOrWhiteSpace(role.Name))
-                        claims.Add(new Claim(ClaimTypes.Role, role.Name));
-                }
-            }
-
-            // Génération du token JWT
-            var key = Encoding.ASCII.GetBytes(_config["JwtKey"]);
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(claims),
-                Issuer = "Noctaris",
-                Audience = "NoctarisAPI",
-                Expires = DateTime.UtcNow.AddHours(8),
-                SigningCredentials = new SigningCredentials(
-                    new SymmetricSecurityKey(key),
-                    SecurityAlgorithms.HmacSha256Signature
-                )
-            };
-
-            var tokenHandler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            var tokenString = tokenHandler.WriteToken(token);
+            var tokenString = _tokens.Issue(user, SessionLifetime);
 
             // Mapping de l'entité User vers UserDto
             var userDto = user.ToUserDto();

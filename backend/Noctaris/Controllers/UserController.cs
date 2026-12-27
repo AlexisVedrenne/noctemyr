@@ -1,3 +1,4 @@
+using Noctaris.Services.Demo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.User;
@@ -26,6 +27,7 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("profile")]
+    [NotInDemo]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
         var userId = GetUserId();
@@ -34,6 +36,7 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("password")]
+    [NotInDemo]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
     {
         var userId = GetUserId();

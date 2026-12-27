@@ -11,6 +11,7 @@ namespace Noctaris.Repositories.UserRepo
         Task UpdateUserAsync(User user);
         Task<ICollection<User>> GetAllAsync();
         Task<bool> AnyUserAsync();
+        Task<List<Guid>> GetIdsByEmailDomainAsync(string domain, DateTime createdBefore);
 
         /// <summary>Null when the user does not exist.</summary>
         Task<bool?> IsEnabledAsync(Guid id);

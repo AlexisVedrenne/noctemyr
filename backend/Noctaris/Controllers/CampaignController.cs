@@ -1,3 +1,4 @@
+using Noctaris.Services.Demo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.World;
@@ -75,6 +76,7 @@ public class CampaignController : ControllerBase
     }
 
     [HttpPost("player")]
+    [NotInDemo]
     [Authorize]
     public async Task<IActionResult> AddPlayerCampaign([FromBody] AddPlayerDto dto)
     {
@@ -169,6 +171,7 @@ public class CampaignController : ControllerBase
     }
 
     [HttpPost("{id}/invite")]
+    [NotInDemo]
     [Authorize]
     public async Task<IActionResult> CreateInviteLink([FromRoute] Guid id)
     {
@@ -178,11 +181,13 @@ public class CampaignController : ControllerBase
 
     /// <summary>Shown on the join page before the user confirms.</summary>
     [HttpGet("join/{token}")]
+    [NotInDemo]
     [Authorize]
     public async Task<IActionResult> PreviewCampaignInvite([FromRoute] string token)
         => Ok(await _invitationService.PreviewAsync(token, GetUserId()));
 
     [HttpPost("join/{token}")]
+    [NotInDemo]
     [Authorize]
     public async Task<IActionResult> JoinViaCampaignInvite([FromRoute] string token)
     {

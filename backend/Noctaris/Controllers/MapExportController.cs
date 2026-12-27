@@ -1,3 +1,4 @@
+using Noctaris.Services.Demo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.Exceptions;
@@ -43,6 +44,7 @@ public class MapExportController : ControllerBase
     }
 
     [HttpPost("import")]
+    [NotInDemo]
     [Authorize]
     [DisableRequestSizeLimit]
     [UploadRoom(WithinAccount = true)]

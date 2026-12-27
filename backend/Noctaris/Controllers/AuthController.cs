@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Noctaris.Services.Demo;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Noctaris.DTOs.Auth;
@@ -66,6 +67,7 @@ public class AuthController : ControllerBase
         => Ok(new { valid = await _authService.CheckResetToken(token) });
 
     [HttpPost("register/invitation")]
+    [NotInDemo]
     public async Task<IActionResult> RegisterByInvitation([FromBody] RegisterByInvitationDto dto)
     {
         await _invitations.RegisterAsync(dto);
@@ -79,6 +81,7 @@ public class AuthController : ControllerBase
 
     [EnableRateLimiting("auth-signup")]
     [HttpPost("signup")]
+    [NotInDemo]
     public async Task<IActionResult> RequestSignup([FromBody] SignupRequestDto dto)
     {
         await _invitations.RequestSignupAsync(dto, MessageTranslator.WantsEnglish(Request));
@@ -87,6 +90,7 @@ public class AuthController : ControllerBase
 
     [EnableRateLimiting("auth-forgot-password")]
     [HttpPost("forgot-password")]
+    [NotInDemo]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
         await _authService.ForgotPassword(dto);
@@ -94,6 +98,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("reset-password")]
+    [NotInDemo]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
     {
         await _authService.ResetPassword(dto);
