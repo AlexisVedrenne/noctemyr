@@ -60,3 +60,4 @@ Presque tous les composants passent par `t()` (`documents/guide-i18n.md`).
 ## À l'étude (non planifié)
 
 - **Créateur de systèmes de jeu dans l'appli**, façon « no code » : composer sa fiche, ses calculs, ses jets et ses règles de combat sans écrire de code. Le système générique en est la première marche.
+- **Version hébergée, sur abonnement**, pour ceux qui ne veulent pas gérer de serveur : toujours à jour, sauvegardée. Seul le stockage se paie, jamais une fonction. La version à installer soi-même reste libre, gratuite et complète.
