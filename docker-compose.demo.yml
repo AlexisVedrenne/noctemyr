@@ -10,6 +10,11 @@
 # The names start with "demo-" on purpose: this network is shared with the real instance, where "web" and "api" already answer.
 # Nothing is worth keeping: no named volume, and the database trades safety for speed.
 
+# Logs hold addresses when something fails: small, the oldest lines go away.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "5m", max-file: "2" }
+
 services:
 
   demo-web:
@@ -22,6 +27,7 @@ services:
         condition: service_healthy
     mem_limit: 64m
     restart: unless-stopped
+    logging: *logging
 
   demo-api:
     image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-api:${DEMO_VERSION:-latest}
@@ -34,6 +40,11 @@ services:
       Proxy__TrustForwardedHeaders: "true"
       Storage__ReserveMb: ${DEMO_STORAGE_RESERVE_MB:-5120}
       Smtp__Host: ""
+      # Legal pages of whoever runs the instance, shown in "About" (empty = nothing shown).
+      Instance__LegalUrl: ${LEGAL_URL:-}
+      Instance__LegalUrlFr: ${LEGAL_URL_FR:-}
+      Instance__PrivacyUrl: ${PRIVACY_URL:-}
+      Instance__PrivacyUrlFr: ${PRIVACY_URL_FR:-}
       Demo__Enabled: "true"
       Demo__TableMinutes: ${DEMO_TABLE_MINUTES:-180}
       Demo__IdleMinutes: ${DEMO_IDLE_MINUTES:-30}
@@ -45,6 +56,7 @@ services:
     mem_limit: ${DEMO_API_MEMORY:-768m}
     cpus: ${DEMO_API_CPUS:-1}
     restart: unless-stopped
+    logging: *logging
 
   demo-db:
     image: postgres:17
@@ -61,6 +73,7 @@ services:
     mem_limit: 384m
     cpus: 0.5
     restart: unless-stopped
+    logging: *logging
 
   demo-keeper:
     image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-demo:${DEMO_VERSION:-latest}
@@ -76,6 +89,7 @@ services:
     mem_limit: 128m
     cpus: 0.5
     restart: unless-stopped
+    logging: *logging
 
 networks:
   edge:

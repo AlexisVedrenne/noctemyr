@@ -39,6 +39,15 @@ docker compose logs api | grep "Password reset"
 
 L'[inscription libre](/fr/host/administration#l-inscription-libre) demande un serveur mail.
 
+## Pages légales
+
+Si votre instance est ouverte à d'autres personnes, vous devez dire qui la tient et ce qu'elle garde. Donnez l'adresse de vos pages : la page **À propos** y mène.
+
+| Réglage | Par défaut | Rôle |
+|---|---|---|
+| `LEGAL_URL`, `PRIVACY_URL` | — | Mentions légales et confidentialité |
+| `LEGAL_URL_FR`, `PRIVACY_URL_FR` | les mêmes | Leur version française |
+
 ## Disque, cache, version
 
 | Réglage | Par défaut | Rôle |

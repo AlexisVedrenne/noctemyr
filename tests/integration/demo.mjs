@@ -1,7 +1,8 @@
 // Demo instance: a table per visitor, what is refused there, and tables deleted when their time is up.
 //
 // Needs an API of its own, on an empty database: Demo__Enabled=true, Demo__TableMinutes=2, Demo__IdleMinutes=1,
-// Demo__StartsPerHour=2, Demo__MaxTables=2, Bootstrap__Token=bootstrap, Proxy__TrustForwardedHeaders=true. Takes about three minutes.
+// Demo__StartsPerHour=2, Demo__MaxTables=2, Bootstrap__Token=bootstrap, Proxy__TrustForwardedHeaders=true,
+// Instance__LegalUrl=https://example.org/legal, Instance__PrivacyUrl=javascript:alert(1). Takes about three minutes.
 import { Client } from '../../docs/demo/seed.mjs';
 import { prepareTable } from '../../docs/demo/table.mjs';
 
@@ -34,6 +35,9 @@ const keeper = await guest.login('keeper', PWD);
 
 const status = await http('GET', '/demo/status');
 check('status is public', status.status === 200 && status.data.enabled === true && status.data.tableMinutes === 2 && status.data.idleMinutes === 1);
+const links = (await http('GET', '/instance/links')).data;
+check('legal pages: the given address, also for French when it has none of its own', links.legal.en === 'https://example.org/legal' && links.legal.fr === links.legal.en, JSON.stringify(links));
+check('an address that is not a web page is left out', links.privacy.en === null && links.privacy.fr === null);
 check('no table ready: full, and it says so', (await start('fr', '1.0.0.1')).status === 409);
 check('the pool is for the administrator', (await http('GET', '/demo/tables', { token: keeper.token })).status === 403 && (await http('GET', '/demo/tables')).status === 401);
 check('a setup session is for the administrator', (await http('POST', '/demo/session', { token: keeper.token, body: { pseudo: 'keeper' } })).status === 403);

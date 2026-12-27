@@ -39,6 +39,15 @@ docker compose logs api | grep "Password reset"
 
 [Open registration](/host/administration#open-registration) needs a mail server.
 
+## Legal pages
+
+If your instance is open to other people, you must say who runs it and what it keeps. Give the address of your pages: the **About** page links to them.
+
+| Setting | Default | Role |
+|---|---|---|
+| `LEGAL_URL`, `PRIVACY_URL` | — | Legal notice and privacy |
+| `LEGAL_URL_FR`, `PRIVACY_URL_FR` | the same | Their French version |
+
 ## Disk, cache, version
 
 | Setting | Default | Role |

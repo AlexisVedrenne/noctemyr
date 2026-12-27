@@ -32,6 +32,10 @@
     <h2 class="about-head">{{ $t('about.aiTitle') }}</h2>
     <p class="about-text">{{ $t('about.ai') }}</p>
 
+    <p v-if="legalLinks.length" class="about-legal">
+      <a v-for="link in legalLinks" :key="link.href" :href="link.href" target="_blank" rel="noopener">{{ link.label }}</a>
+    </p>
+
     <div class="auth-link">
       <router-link class="seuil-text-btn" :to="{ name: signedIn ? 'home' : 'login' }">{{ $t('about.back') }}</router-link>
     </div>
@@ -44,6 +48,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AuthShell from 'src/components/graphic/AuthShell.vue';
 import { DOCS_URL, SOURCE_URL } from 'src/config/project';
+import { useInstanceLinks } from 'src/composables/ui/useInstanceLinks';
 import { useLocale } from 'src/composables/ui/useLocale';
 import session from 'src/plugin/localStorage';
 
@@ -51,6 +56,7 @@ const THUNDER_URL = 'https://opengameart.org/content/thunder-lightning-ambience-
 
 const { t } = useI18n();
 const { locale } = useLocale();
+const { legalLinks } = useInstanceLinks();
 const signedIn = !!session.getSession();
 
 const links = computed(() => [
@@ -74,5 +80,7 @@ const links = computed(() => [
   color: var(--gold);
 }
 .about-list { margin: 0; padding-left: 20px; color: var(--ink); font-size: 0.875rem; line-height: 1.55; }
-.about-list a { color: var(--gold); }
+
+.about-legal { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; font-size: 0.875rem; }
+.about-legal a, .about-list a { color: var(--gold); }
 </style>

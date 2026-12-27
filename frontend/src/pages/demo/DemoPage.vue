@@ -46,6 +46,9 @@
       {{ t('demo.page.credits') }}
       <a class="seuil-text-btn" :href="docsUrl('play/credits')" target="_blank" rel="noopener">{{ t('demo.bar.credits') }}</a>
     </p>
+    <p v-if="legalLinks.length" class="auth-link demo-legal">
+      <a v-for="link in legalLinks" :key="link.href" class="seuil-text-btn" :href="link.href" target="_blank" rel="noopener">{{ link.label }}</a>
+    </p>
   </AuthShell>
 </template>
 
@@ -57,6 +60,7 @@ import { useRouter } from 'vue-router';
 import AuthShell from 'src/components/graphic/AuthShell.vue';
 import { api } from 'src/boot/axios';
 import { useScreen } from 'src/composables/ui/useScreen';
+import { useInstanceLinks } from 'src/composables/ui/useInstanceLinks';
 import { useDocsUrl } from 'src/composables/demo/useDocsUrl';
 import { UserDtoSchema } from 'src/interfaces/api/user/userDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
@@ -70,6 +74,7 @@ const { t, locale } = useI18n();
 const router = useRouter();
 const { isMobile } = useScreen();
 const { docsUrl } = useDocsUrl();
+const { legalLinks } = useInstanceLinks();
 interface DemoStatus { enabled: boolean; tableMinutes: number; idleMinutes: number }
 const status = ref<DemoStatus | null>(null);
 const loading = ref(false);
@@ -129,5 +134,6 @@ function resume() {
 <style scoped>
 .demo-facts { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; }
 .demo-credits { margin: 16px 0 0; text-align: center; font-size: 0.75rem; }
+.demo-legal { margin: 4px 0 0; font-size: 0.75rem; }
 .demo-restart { border: 0; background: none; cursor: pointer; }
 </style>

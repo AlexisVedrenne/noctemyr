@@ -14,6 +14,8 @@ export const about = {
   aiTitle: 'Usage de l\'IA',
   ai: 'Le code est écrit avec l\'aide d\'un assistant IA, y compris les décors, l\'emblème, les logos des systèmes de jeu et les sons d\'ambiance, qui sont dessinés ou joués par ce code. Aucun générateur d\'images n\'a été utilisé.',
   srdTitle: 'Règles de la 5E',
+  legal: 'Mentions légales',
+  privacy: 'Confidentialité',
   back: 'Retour',
   srd: 'Cette oeuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l\'adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l\'adresse https://creativecommons.org/licenses/by/4.0/legalcode.',
 };

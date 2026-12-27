@@ -9,6 +9,11 @@
 # Noctemyr was called Noctaris: the NOCTARIS_* settings of an older .env still work, and the database keeps
 # "noctaris" as its default name and user. Changing them would cut an existing instance from its data.
 
+# Logs hold addresses when something fails: small, the oldest lines go away.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "5m", max-file: "2" }
+
 services:
 
   web:
@@ -19,6 +24,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   api:
     image: ${NOCTEMYR_IMAGE_PREFIX:-${NOCTARIS_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}}/noctemyr-api:${NOCTEMYR_VERSION:-${NOCTARIS_VERSION:-latest}}
@@ -47,6 +53,11 @@ services:
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-noctemyr@localhost}
       Smtp__FromName: ${SMTP_FROM_NAME:-}
+      # Legal pages of whoever runs the instance, shown in "About" (empty = nothing shown).
+      Instance__LegalUrl: ${LEGAL_URL:-}
+      Instance__LegalUrlFr: ${LEGAL_URL_FR:-}
+      Instance__PrivacyUrl: ${PRIVACY_URL:-}
+      Instance__PrivacyUrlFr: ${PRIVACY_URL_FR:-}
     volumes:
       - api_uploads:/app/uploads
       - api_data:/app/data
@@ -54,6 +65,7 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   db:
     image: postgres:17
@@ -69,6 +81,7 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    logging: *logging
 
   # HTTPS with a domain (COMPOSE_PROFILES=https): Let's Encrypt certificate made and renewed by Caddy.
   caddy:
@@ -87,6 +100,7 @@ services:
     depends_on:
       - web
     restart: unless-stopped
+    logging: *logging
 
   # Optional cache of the scene snapshots (COMPOSE_PROFILES=redis and REDIS_URL=redis:6379).
   redis:
@@ -98,6 +112,7 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   postgres_data:
