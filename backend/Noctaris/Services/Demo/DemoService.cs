@@ -16,6 +16,8 @@ namespace Noctaris.Services.Demo
         /// <summary>Session of a demo account that may still upload: to prepare its table, without going through the sign-in limit.</summary>
         Task<DemoSessionDto> OpenSetupSessionAsync(string pseudo);
         Task AddTableAsync(NewDemoTableDto dto);
+        /// <summary>A page of the visitor is open: their table is not given back yet.</summary>
+        void Seen(Guid accountId);
         Task<DemoStartDto> StartAsync(string language, IPAddress? address);
     }
 
@@ -36,7 +38,14 @@ namespace Noctaris.Services.Demo
             _tokens = tokens;
         }
 
-        public DemoStatusDto GetStatus() => new() { Enabled = _options.Enabled, TableMinutes = (int)_options.TableLifetime.TotalMinutes };
+        public DemoStatusDto GetStatus() => new()
+        {
+            Enabled = _options.Enabled,
+            TableMinutes = (int)_options.TableLifetime.TotalMinutes,
+            IdleMinutes = (int)_options.IdleAfter.TotalMinutes,
+        };
+
+        public void Seen(Guid accountId) => _tables.Seen(accountId, DateTime.UtcNow);
 
         public DemoPoolDto GetPool()
         {

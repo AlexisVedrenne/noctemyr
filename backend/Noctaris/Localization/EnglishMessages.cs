@@ -349,6 +349,8 @@ namespace Noctaris.Localization
             ["Cette action n'est pas disponible dans la démo."] = "This is not available in the demo.",
             ["La démo est complète pour le moment. Réessayez dans quelques minutes."] = "The demo is full right now. Try again in a few minutes.",
             ["La démo n'est pas activée sur cette instance."] = "The demo is not turned on on this instance.",
+            ["Envoi trop gros pour la démo."] = "Too large for the demo.",
+            ["Trop d'actions d'un coup pour la démo. Attendez un instant."] = "Too many actions at once for the demo. Wait a moment.",
             ["Vous avez déjà ouvert plusieurs tables de démo. Réessayez dans une heure."] = "You have already opened several demo tables. Try again in an hour.",
         };
     }

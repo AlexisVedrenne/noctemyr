@@ -391,6 +391,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseDemoLimits();
 
 app.MapControllers();
 app.MapHub<GameHub>("/api/hubs/game");

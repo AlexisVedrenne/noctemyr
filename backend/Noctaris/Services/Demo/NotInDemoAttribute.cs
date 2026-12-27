@@ -20,7 +20,7 @@ namespace Noctaris.Services.Demo
         {
             var http = context.HttpContext;
             if (http.RequestServices.GetRequiredService<DemoOptions>().Enabled
-                && !http.User.IsInRole("SuperAdmin") && !http.User.HasClaim(c => c.Type == SetupClaim))
+                && (DemoLimits.IsVisitor(http.User, out _) || http.User.Identity?.IsAuthenticated != true))
                 throw new AppException("Cette action n'est pas disponible dans la démo.", 403);
             return next();
         }

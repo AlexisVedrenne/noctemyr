@@ -7,6 +7,7 @@ namespace Noctaris.DTOs.Demo
     {
         public bool Enabled { get; set; }
         public int TableMinutes { get; set; }
+        public int IdleMinutes { get; set; }
     }
 
     /// <summary>What the preparation of the tables needs to know: how many are left per language.</summary>

@@ -12,6 +12,8 @@ namespace Noctaris.Services.Demo
         public bool Enabled { get; }
         /// <summary>How long a visitor keeps their table.</summary>
         public TimeSpan TableLifetime { get; }
+        /// <summary>A table nobody shows any more is given back after this, long before its time is up.</summary>
+        public TimeSpan IdleAfter { get; }
         /// <summary>Tables in use at the same time; beyond, the demo says it is full.</summary>
         public int MaxTables { get; }
         /// <summary>Tables one address may open per hour.</summary>
@@ -21,6 +23,7 @@ namespace Noctaris.Services.Demo
         {
             Enabled = config.GetValue("Demo:Enabled", false);
             TableLifetime = TimeSpan.FromMinutes(Math.Clamp(config.GetValue("Demo:TableMinutes", 180), 1, 24 * 60));
+            IdleAfter = TimeSpan.FromMinutes(Math.Max(1, config.GetValue("Demo:IdleMinutes", 30)));
             MaxTables = Math.Max(1, config.GetValue("Demo:MaxTables", 40));
             StartsPerHour = Math.Max(1, config.GetValue("Demo:StartsPerHour", 3));
         }

@@ -7,9 +7,22 @@ namespace Noctaris.Services.Demo
         {
             services.AddSingleton<DemoOptions>();
             services.AddSingleton<DemoTables>();
+            services.AddSingleton<DemoLimits>();
             services.AddScoped<IDemoService, DemoService>();
             services.AddHostedService<DemoCleanup>();
             return services;
+        }
+
+        /// <summary>After the authentication: the limits are per account.</summary>
+        public static void UseDemoLimits(this WebApplication app)
+        {
+            if (!app.Services.GetRequiredService<DemoOptions>().Enabled) return;
+            var limits = app.Services.GetRequiredService<DemoLimits>();
+            app.Use((http, next) =>
+            {
+                limits.Check(http);
+                return next(http);
+            });
         }
     }
 }

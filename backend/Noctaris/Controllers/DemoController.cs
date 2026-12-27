@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Noctaris.DTOs.Demo;
@@ -22,6 +23,15 @@ public class DemoController : ControllerBase
     [HttpPost("start")]
     public async Task<IActionResult> Start([FromBody] StartDemoDto dto) =>
         Ok(await _demo.StartAsync(dto.Language, HttpContext.Connection.RemoteIpAddress));
+
+    /// <summary>Sent every minute by the pages of a visitor: a table nobody shows is given back early.</summary>
+    [HttpPost("alive")]
+    [Authorize]
+    public IActionResult Alive()
+    {
+        _demo.Seen(Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+        return NoContent();
+    }
 
     // --- Preparation of the tables (the administrator account of the demo) ---
 

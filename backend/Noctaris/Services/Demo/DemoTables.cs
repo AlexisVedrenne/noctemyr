@@ -7,6 +7,8 @@ namespace Noctaris.Services.Demo
     public sealed record DemoTable(string Language, Guid CampaignId, Guid GameMasterId, Guid PlayerId, IReadOnlyList<Guid> AccountIds)
     {
         public DateTime? EndsAt { get; init; }
+        /// <summary>Last time a page of the visitor said it was open.</summary>
+        public DateTime SeenAt { get; init; }
     }
 
     public enum DemoRefusal { None, TooManyStarts, Full }
@@ -46,19 +48,29 @@ namespace Noctaris.Services.Demo
 
                 starts.Add(now);
                 _starts[visitor] = starts;
-                var table = ready with { EndsAt = now + _options.TableLifetime };
+                var table = ready with { EndsAt = now + _options.TableLifetime, SeenAt = now };
                 _ready.Remove(ready);
                 _open.Add(table);
                 return (table, DemoRefusal.None);
             }
         }
 
-        /// <summary>Removes and returns the tables whose time is up.</summary>
+        /// <summary>A page of this account is still open.</summary>
+        public void Seen(Guid accountId, DateTime now)
+        {
+            lock (_lock)
+            {
+                var index = _open.FindIndex(t => t.AccountIds.Contains(accountId));
+                if (index >= 0) _open[index] = _open[index] with { SeenAt = now };
+            }
+        }
+
+        /// <summary>Removes and returns the tables whose time is up, or that their visitor left.</summary>
         public List<DemoTable> TakeExpired(DateTime now)
         {
             lock (_lock)
             {
-                var expired = _open.Where(t => t.EndsAt <= now).ToList();
+                var expired = _open.Where(t => t.EndsAt <= now || t.SeenAt <= now - _options.IdleAfter).ToList();
                 _open.RemoveAll(expired.Contains);
                 foreach (var visitor in _starts.Where(s => s.Value.All(at => at <= now - StartsWindow)).Select(s => s.Key).ToList())
                     _starts.Remove(visitor);

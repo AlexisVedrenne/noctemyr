@@ -4,7 +4,7 @@ using Noctaris.Services.Admin;
 namespace Noctaris.Services.Demo
 {
     /// <summary>
-    /// Deletes the tables whose time is up, with their accounts, campaigns and files. Also the demo accounts no table
+    /// Deletes the tables whose time is up or that were left, with their accounts, campaigns and files. Also the demo accounts no table
     /// knows: all of them after a restart, later those of a preparation that failed halfway.
     /// </summary>
     public sealed class DemoCleanup : BackgroundService
@@ -13,13 +13,15 @@ namespace Noctaris.Services.Demo
         private static readonly TimeSpan PreparationTime = TimeSpan.FromMinutes(15);
         private readonly DemoOptions _options;
         private readonly DemoTables _tables;
+        private readonly DemoLimits _limits;
         private readonly IServiceScopeFactory _scopes;
         private readonly ILogger<DemoCleanup> _logger;
 
-        public DemoCleanup(DemoOptions options, DemoTables tables, IServiceScopeFactory scopes, ILogger<DemoCleanup> logger)
+        public DemoCleanup(DemoOptions options, DemoTables tables, DemoLimits limits, IServiceScopeFactory scopes, ILogger<DemoCleanup> logger)
         {
             _options = options;
             _tables = tables;
+            _limits = limits;
             _scopes = scopes;
             _logger = logger;
         }
@@ -38,7 +40,11 @@ namespace Noctaris.Services.Demo
                 {
                     await RunAsync(async () =>
                     {
-                        foreach (var table in _tables.TakeExpired(DateTime.UtcNow)) await DeleteAsync(table.AccountIds);
+                        foreach (var table in _tables.TakeExpired(DateTime.UtcNow))
+                        {
+                            await DeleteAsync(table.AccountIds);
+                            _limits.Forget(table.AccountIds);
+                        }
                     });
                     await RunAsync(() => DeleteUnknownAsync(DateTime.UtcNow - PreparationTime));
                 }
