@@ -7,7 +7,7 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 > **Status:** young and in active development. Interfaces and data may still change between versions: see the [changelog](CHANGELOG.md).
 
-![The table as the GM sees it: an inn at dusk, in the rain](docs/public/shots/en/table-gm.webp)
+[![Noctemyr in motion: night falls on an inn, a door opens and shows the room, a fight begins](docs/public/film/noctemyr-en-loop.webp)](https://demo.noctemyr.com)
 
 <sub>Cartography by [Dyson Logos](https://dysonlogos.blog/). Portraits: see the [credits](https://noctemyr.com/play/credits).</sub>
 

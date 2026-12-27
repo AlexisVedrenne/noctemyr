@@ -17,6 +17,8 @@ features:
   - { title: Chez vous, details: "Une commande Docker, une seule adresse. Vos cartes et vos fiches restent sur votre machine.", link: /fr/host/ }
 ---
 
+<Film label="Présentation de Noctemyr, sans son : la nuit et l'orage tombent sur une auberge, une porte s'ouvre et révèle la pièce, une fiche lance les dés, un combat commence." />
+
 ## Une carte qui réagit
 
 Les murs arrêtent la vue et la lumière. La nuit tombe, l'orage éclate, et toute la table le voit au même moment.

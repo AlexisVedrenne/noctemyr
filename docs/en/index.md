@@ -17,6 +17,8 @@ features:
   - { title: At home, details: "One Docker command, one address. Your maps and sheets stay on your machine.", link: /host/ }
 ---
 
+<Film label="Noctemyr in a few seconds, silent: night and storm fall on an inn, a door opens and shows the room, a sheet rolls the dice, a fight begins." />
+
 ## A map that reacts
 
 Walls stop sight and light. Night falls, a storm breaks, and the whole table sees it at the same moment.

@@ -7,6 +7,10 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 > **État :** projet jeune, en développement actif. Les interfaces et les données peuvent encore changer d'une version à l'autre : voir le [journal des versions](CHANGELOG.md) (en anglais).
 
+[![Noctemyr en mouvement : la nuit tombe sur une auberge, une porte s'ouvre et révèle la pièce, un combat commence](docs/public/film/noctemyr-fr-loop.webp)](https://demo.noctemyr.com)
+
+<sub>Cartes de [Dyson Logos](https://dysonlogos.blog/). Portraits : voir les [crédits](https://noctemyr.com/fr/play/credits).</sub>
+
 **[Essayer dans le navigateur](https://demo.noctemyr.com)** : une table à vous pendant trois heures, sans compte ni installation.
 
 **Site et documentation : [noctemyr.com](https://noctemyr.com/fr/)** — [jouer](https://noctemyr.com/fr/play/) · [mener une partie](https://noctemyr.com/fr/gm/) · [héberger](https://noctemyr.com/fr/host/) · [contribuer](https://noctemyr.com/fr/dev/)

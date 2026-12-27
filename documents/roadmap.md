@@ -32,7 +32,8 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - [ ] Dépôt et images Docker publics
 - [x] Démo publique sur `demo.noctemyr.com` : une table par visiteur, effacée après 3 heures
 - [x] Mentions légales, confidentialité, adresse de contact
-- [ ] Vidéo et annonces
+- [x] Vidéo de présentation, tournée par l'appli elle-même
+- [ ] Annonces
 
 ### Jeu
 
