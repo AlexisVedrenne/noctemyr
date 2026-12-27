@@ -7,6 +7,7 @@
 #        PREFIX=ghcr.io/someone scripts/docker-publish.sh 0.1.0   (a fork)
 #        PUSH_LATEST=0 ...                            (keep "latest" where it is)
 #        scripts/docker-publish.sh docs               (only the documentation site)
+#        scripts/docker-publish.sh demo               (only what prepares the tables of the public demo)
 set -euo pipefail
 
 VERSION="${1:-}"
@@ -38,6 +39,13 @@ if [ "$VERSION" = "docs" ]; then
   VERSION=latest PUSH_LATEST=0
   publish noctemyr-docs "$ROOT" -f "$ROOT/docs/Dockerfile"
   echo "Done. On the server: docker compose pull docs && docker compose up -d docs"
+  exit 0
+fi
+
+# The public demo of the project (docker-compose.demo.yml): the service that prepares its tables.
+if [ "$VERSION" = "demo" ]; then
+  VERSION=latest PUSH_LATEST=0
+  publish noctemyr-demo "$ROOT/docs/demo"
   exit 0
 fi
 

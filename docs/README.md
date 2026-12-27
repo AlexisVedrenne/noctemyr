@@ -21,7 +21,7 @@ npm run build    # check.mjs (missing pages, screenshots) then the build (dead l
 | `make-art.mjs` | Prepares them into `images/` from the originals (downloaded into `.cache/`) |
 | `layout.mjs` | Walls, lights and tokens, placed on the drawings |
 | `texts.mjs`, `seed.mjs` | Creates the campaign through the API, in either language |
-| `table.mjs` | Prepares one table of a demo instance with that campaign |
+| `table.mjs`, `keeper.mjs`, `Dockerfile` | Prepares the tables of a demo instance with that campaign, and keeps some ready |
 | `shots.mjs`, `shot-list.mjs` | Takes the screenshots |
 
 The browser is the one of `tests/e2e` (`npm ci` there first). `shots.mjs` needs an API on port 5099 with an **empty** database, started with `Bootstrap__Token=bootstrap`, and the front end built for it and served on 9100 (`tests/CLAUDE.md`). One language per empty database:

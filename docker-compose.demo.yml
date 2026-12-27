@@ -1,0 +1,83 @@
+# Public demo: a temporary table for each visitor (docs/en/dev/server.md, "Demo mode").
+# An instance of its own, next to the real one: its database, its files, its keys. NEVER turn Demo__Enabled on where people play.
+#
+#   docker compose -p noctemyr-demo -f docker-compose.demo.yml --env-file .env.demo up -d
+#   Caddy:  demo.example.org { reverse_proxy demo-web:80 }
+#
+# .env.demo: DEMO_DOMAIN, DEMO_DB_PASSWORD, DEMO_BOOTSTRAP_TOKEN, DEMO_ADMIN_PASSWORD (12 characters or more, with an
+# upper-case letter, a digit and a symbol), DEMO_NETWORK (network of the instance that runs Caddy).
+#
+# The names start with "demo-" on purpose: this network is shared with the real instance, where "web" and "api" already answer.
+# Nothing is worth keeping: no named volume, and the database trades safety for speed.
+
+services:
+
+  demo-web:
+    image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-web:${DEMO_VERSION:-latest}
+    environment:
+      NOCTEMYR_API_UPSTREAM: demo-api:8080
+    networks: [default, edge]
+    depends_on:
+      demo-api:
+        condition: service_healthy
+    mem_limit: 64m
+    restart: unless-stopped
+
+  demo-api:
+    image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-api:${DEMO_VERSION:-latest}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=demo-db;Port=5432;Database=demo;Username=demo;Password=${DEMO_DB_PASSWORD:?set it in .env.demo}
+      Bootstrap__Token: ${DEMO_BOOTSTRAP_TOKEN:?set it in .env.demo}
+      Deploy__Domain: ${DEMO_DOMAIN:?set it in .env.demo}
+      Deploy__DbPasswordSet: "yes"
+      Proxy__TrustForwardedHeaders: "true"
+      Storage__ReserveMb: ${DEMO_STORAGE_RESERVE_MB:-5120}
+      Smtp__Host: ""
+      Demo__Enabled: "true"
+      Demo__TableMinutes: ${DEMO_TABLE_MINUTES:-180}
+      Demo__IdleMinutes: ${DEMO_IDLE_MINUTES:-30}
+      Demo__MaxTables: ${DEMO_MAX_TABLES:-80}
+      Demo__StartsPerHour: ${DEMO_STARTS_PER_HOUR:-3}
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    mem_limit: ${DEMO_API_MEMORY:-768m}
+    cpus: ${DEMO_API_CPUS:-1}
+    restart: unless-stopped
+
+  demo-db:
+    image: postgres:17
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?set it in .env.demo}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+    cpus: 0.5
+    restart: unless-stopped
+
+  demo-keeper:
+    image: ${NOCTEMYR_IMAGE_PREFIX:-ghcr.io/alexisvedrenne}/noctemyr-demo:${DEMO_VERSION:-latest}
+    environment:
+      DEMO_API: http://demo-api:8080/api
+      BOOTSTRAP_TOKEN: ${DEMO_BOOTSTRAP_TOKEN}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?set it in .env.demo}
+      DEMO_READY_FR: ${DEMO_READY_FR:-5}
+      DEMO_READY_EN: ${DEMO_READY_EN:-5}
+    depends_on:
+      demo-api:
+        condition: service_healthy
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+
+networks:
+  edge:
+    external: true
+    name: ${DEMO_NETWORK:?set it in .env.demo}
