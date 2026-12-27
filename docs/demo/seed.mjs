@@ -58,7 +58,8 @@ const HEROES = {
   sorin: { classKey: 'wizard', speciesKey: 'human', backgroundKey: 'sage', level: 3, abilities: { str: 8, dex: 14, con: 13, int: 17, wis: 12, cha: 10 }, skills: { arcana: 1, history: 1 }, cantrips: ['fireBolt', 'light', 'mageHand'], spellbook: ['magicMissile', 'shield', 'sleep', 'detectMagic', 'mageArmor', 'mistyStep'], prepared: ['magicMissile', 'shield', 'sleep', 'mageArmor', 'mistyStep'], created: true },
 };
 
-export async function seed(users, lang) {
+/** `music: false` leaves out the playlist: its tracks are silent, they only fill the screenshots. */
+export async function seed(users, lang, { music = true } = {}) {
   const T = TEXTS[lang];
   const { gm, theo, nora, sam } = users;
   const world = await gm.post('/world', { name: T.world[0], description: T.world[1], owner: { id: gm.id } });
@@ -174,10 +175,10 @@ export async function seed(users, lang) {
   for (const [i, [fictiveDate, title, description]] of T.timeline.entries()) await gm.post(`/world/${world.id}/timeline`, { worldId: world.id, fictiveDate, title, description, sortOrder: i, isPublic: true });
   await gm.post(`/campaign/${campaign}/encounter-templates`, { name: T.encounters[0], entries: [{ characterId: characters.goblin, count: 4 }] });
   await gm.post(`/campaign/${campaign}/encounter-templates`, { name: T.encounters[1], entries: [{ characterId: characters.skeleton, count: 3 }, { characterId: characters.king, count: 1 }] }).catch(() => {});
-  const playlist = await gm.post(`/playlist/campaign/${campaign}`, { name: T.playlist[0] });
-  const music = await gm.folder('Campaign', campaign, T.playlist[0]);
-  for (const [i, title] of T.playlist[1].entries()) {
-    const mediaFileId = await gm.upload(music, `${title}.wav`, silence(90 + i * 40), 'audio/wav');
+  const playlist = music && await gm.post(`/playlist/campaign/${campaign}`, { name: T.playlist[0] });
+  const musicFolder = music && await gm.folder('Campaign', campaign, T.playlist[0]);
+  if (music) for (const [i, title] of T.playlist[1].entries()) {
+    const mediaFileId = await gm.upload(musicFolder, `${title}.wav`, silence(90 + i * 40), 'audio/wav');
     await gm.post(`/playlist/${playlist.id ?? playlist.dto?.id}/tracks`, { title, sourceType: 'file', mediaFileId, order: i });
   }
   await gm.post(`/map/stage/${inn.stage.id}/activate`);
