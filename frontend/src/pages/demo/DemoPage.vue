@@ -7,7 +7,7 @@
 
     <ul class="demo-facts">
       <li>{{ t('demo.page.own') }}</li>
-      <li>{{ t('demo.page.time', { time: duration }) }}</li>
+      <li>{{ t('demo.page.time', { time: duration, idle: status?.idleMinutes ?? 30 }) }}</li>
       <li>{{ t('demo.page.limits') }}</li>
       <li v-if="isMobile">{{ t('demo.page.phone') }}</li>
     </ul>
@@ -64,7 +64,8 @@ interface StartDto { campaignId: string; secondsLeft: number; gameMaster: SeatDt
 const { t, locale } = useI18n();
 const router = useRouter();
 const { isMobile } = useScreen();
-const status = ref<{ enabled: boolean; tableMinutes: number } | null>(null);
+interface DemoStatus { enabled: boolean; tableMinutes: number; idleMinutes: number }
+const status = ref<DemoStatus | null>(null);
 const loading = ref(false);
 const errorMsg = ref('');
 const hasTable = computed(() => !!demoTable.value && !!demoSession());
@@ -77,7 +78,7 @@ const duration = computed(() => {
 
 onMounted(async () => {
   try {
-    const { data } = await api.get<{ enabled: boolean; tableMinutes: number }>('demo/status');
+    const { data } = await api.get<DemoStatus>('demo/status');
     if (data.enabled) status.value = data;
     else await router.replace({ name: 'login' });
   } catch (e: unknown) {

@@ -3,7 +3,7 @@ export const demo = {
     title: "Try @:{'app.name'}",
     subtitle: 'A table ready to play, with no account and nothing to install.',
     own: 'This table is yours alone: nobody sees what you do with it.',
-    time: 'It stays open for {time}, then it is deleted.',
+    time: 'It stays open for {time}, then it is deleted. If you close everything, it goes after {idle} minutes.',
     hours: '{n} hour | {n} hours',
     minutes: '{n} minutes',
     limits: 'File uploads and invitations are turned off in the demo.',
