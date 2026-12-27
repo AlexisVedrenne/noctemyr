@@ -2,7 +2,7 @@
 # Cuts the scenes of video.mjs into the film: one picture into the next, no sound.
 #   docs/demo/video-edit.sh <folder of the scenes> <name>      in Git Bash or on Linux, with Docker (ffmpeg comes with it)
 # Makes <name>.mp4 (1080p), <name>-small.mp4 (720p, for the site), <name>.webp (its first picture),
-# <name>-loop.webp (moving picture for the README) and <name>.gif (for places that take nothing else), next to the folder.
+# and <name>.gif (for places that take nothing else), next to the folder. The picture of the README: video-loop.sh.
 set -euo pipefail
 folder="$(cd "$1" && (pwd -W 2>/dev/null || pwd))"
 MSYS_NO_PATHCONV=1 docker run --rm -i -v "$(dirname "$folder"):/film" -w "/film/$(basename "$folder")" --entrypoint bash linuxserver/ffmpeg:latest -s "$2" <<'IN'
@@ -28,7 +28,6 @@ ff -i "$name.mp4" -vf "scale=1280:-2:flags=lanczos,fps=30" -c:v libx264 -preset 
 ff -ss 1 -i "$name.mp4" -frames:v 1 -vf "scale=1280:-2" -quality 82 "$name.webp" &
 # The first two scenes and the fight: what moves the most, for places that only take pictures.
 three=(-ss 1 -i cut-sky.mp4 -i cut-door.mp4 -i cut-fight.mp4)
-ff "${three[@]}" -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1,fps=12,scale=800:-1:flags=lanczos" -c:v libwebp_anim -quality 55 -compression_level 6 -loop 0 "$name-loop.webp" &
 ff "${three[@]}" -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1,fps=10,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" "$name.gif" &
 wait; rm cut-*.mp4
 ls -lh "$name"* | awk '{ print "  " $5, $9 }'

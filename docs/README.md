@@ -22,7 +22,7 @@ npm run build    # check.mjs (missing pages, screenshots) then the build (dead l
 | `layout.mjs` | Walls, lights and tokens, placed on the drawings |
 | `texts.mjs`, `seed.mjs` | Creates the campaign through the API, in either language |
 | `table.mjs`, `keeper.mjs`, `Dockerfile` | Prepares the tables of a demo instance with that campaign, and keeps some ready |
-| `video.mjs`, `video-scenes.mjs`, `video-edit.sh` | Films the presentation in either language, then cuts it |
+| `video.mjs`, `video-scenes.mjs`, `video-edit.sh`, `video-loop.sh` | Films the presentation in either language, cuts it, then makes the moving picture of the README |
 | `shots.mjs`, `shot-list.mjs` | Takes the screenshots |
 
 The browser is the one of `tests/e2e` (`npm ci` there first). `shots.mjs` needs an API on port 5099 with an **empty** database, started with `Bootstrap__Token=bootstrap`, and the front end built for it and served on 9100 (`tests/CLAUDE.md`). One language per empty database:
@@ -42,9 +42,10 @@ Played by the app itself, on a computer with a graphics card. Same API and front
 ```bash
 node docs/demo/video.mjs fr film/fr
 docs/demo/video-edit.sh film/fr noctemyr-fr     # ffmpeg comes in Docker
+docs/demo/video-loop.sh film/noctemyr-fr.mp4 docs/public/film/noctemyr-fr-loop.webp
 ```
 
-Only `-small.mp4` (renamed `noctemyr-fr.mp4`), `.webp` and `-loop.webp` go to `public/film/`. The 1080p film and the GIF are for announcements. The last picture credits the artists: keep it.
+Only `-small.mp4` (renamed `noctemyr-fr.mp4`) and `.webp` go to `public/film/`, with the `-loop.webp` made by `video-loop.sh`. The 1080p film and the GIF are for announcements. The last picture credits the artists: keep it.
 
 ## Publishing
 
