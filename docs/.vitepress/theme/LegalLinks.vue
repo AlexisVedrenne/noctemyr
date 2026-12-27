@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { APP } from '../site'
 
 /** Under every page: the footer of the site only shows on the home page. */
 const { lang } = useData()
 const links = computed(() => (lang.value === 'fr'
-  ? [['/fr/legal/', 'Mentions légales'], ['/fr/legal/privacy', 'Confidentialité']]
-  : [['/legal/', 'Legal notice'], ['/legal/privacy', 'Privacy']]))
+  ? [['/fr/legal/', 'Mentions légales'], ['/fr/legal/privacy', 'Confidentialité'], [APP, 'Connexion']]
+  : [['/legal/', 'Legal notice'], ['/legal/privacy', 'Privacy'], [APP, 'Log in']]))
 </script>
 
 <template>

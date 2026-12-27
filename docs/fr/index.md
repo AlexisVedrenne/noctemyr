@@ -10,6 +10,7 @@ hero:
     - { theme: alt, text: Installer, link: /fr/host/ }
     - { theme: alt, text: Découvrir, link: /fr/play/ }
     - { theme: alt, text: Je suis joueur, link: /fr/play/join }
+demoNote: Une table à vous pendant 3 heures, rien à installer.
 features:
   - { title: Des cartes vivantes, details: "Murs, portes, lumières animées, brouillard de guerre, météo, jour et nuit. Chaque joueur ne voit que ce que voit son personnage.", link: /fr/gm/maps }
   - { title: Votre jeu, details: "5E (SRD 5.2.1) avec création guidée, des systèmes originaux, et un système générique à régler pour n'importe quel jeu.", link: /fr/systems/ }
@@ -18,6 +19,8 @@ features:
 ---
 
 <Film label="Présentation de Noctemyr, sans son : la nuit et l'orage tombent sur une auberge, une porte s'ouvre et révèle la pièce, une fiche lance les dés, un combat commence." />
+
+<TryDemo label="Essayer cette table sans compte" />
 
 ## Une carte qui réagit
 
@@ -44,5 +47,7 @@ Cliquez sur une valeur, le jet part au chat. L'ordre du tour reste en haut de la
 ## Libre, et chez vous
 
 Noctemyr est un logiciel libre (AGPL-3.0), sans publicité ni mesure d'audience. Il s'installe sur votre ordinateur ou votre serveur, et vos campagnes y restent.
+
+<TryDemo label="Essayer d'abord, sans compte" note="Une table à vous pendant 3 heures, puis tout est effacé." />
 
 [Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game)

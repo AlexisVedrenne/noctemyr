@@ -1,6 +1,8 @@
 /** Official address of this site, also in public/robots.txt and in frontend/package.json ("homepage"). */
 export const SITE = 'https://noctemyr.com'
-/** The project's own instance, behind the "Play" button. */
+/** A private table for each visitor, without an account: behind every "Try it" button. */
+export const DEMO = 'https://demo.noctemyr.com'
+/** The project's own instance, behind "Log in": closed to new accounts, so never offered to a newcomer. */
 export const APP = 'https://app.noctemyr.com'
 
 /**

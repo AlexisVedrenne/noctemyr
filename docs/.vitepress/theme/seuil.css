@@ -43,11 +43,12 @@
 .shots-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; }
 .shots-pair .shot { margin: 12px 0; }
 
-/* Tablet: the five guides and the "Play" button on one line. */
-@media (min-width: 768px) and (max-width: 899px) {
-  .VPNavBarTitle .title span { display: none; }
+/* Tablet and laptop: the five guides and the "Try it" button on one line, the search as an icon. */
+@media (min-width: 768px) and (max-width: 1439px) {
   .VPNavBarMenu .VPNavBarMenuLink { padding: 0 6px; }
+  .VPNavBarSearch .DocSearch-Button-Placeholder, .VPNavBarSearch .DocSearch-Button-Keys { display: none; }
 }
+@media (min-width: 768px) and (max-width: 959px) { .VPNavBarTitle .title span { display: none; } }
 
 /* Home page: the table itself, not a small emblem. */
 .VPHero .image-bg { display: none; }

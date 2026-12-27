@@ -48,7 +48,7 @@ Only `-small.mp4` (renamed `noctemyr-fr.mp4`), `.webp` and `-loop.webp` go to `p
 
 ## Publishing
 
-On the project's server (`noctemyr.com`; the app is at `app.noctemyr.com`, both in `.vitepress/site.ts`), as a Docker image:
+On the project's server (`noctemyr.com`; the app is at `app.noctemyr.com`, the demo at `demo.noctemyr.com`, all in `.vitepress/site.ts`), as a Docker image:
 
 ```bash
 scripts/docker-publish.sh docs                              # from the root, in Git Bash

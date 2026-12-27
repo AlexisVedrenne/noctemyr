@@ -10,6 +10,7 @@ hero:
     - { theme: alt, text: Install, link: /host/ }
     - { theme: alt, text: Discover, link: /play/ }
     - { theme: alt, text: I am a player, link: /play/join }
+demoNote: A table of your own for 3 hours, nothing to install.
 features:
   - { title: Living maps, details: "Walls, doors, animated lights, fog of war, weather, day and night. Each player only sees what their character sees.", link: /gm/maps }
   - { title: Your game, details: "5E (SRD 5.2.1) with a guided character creation, original systems, and a generic system to set up for any game.", link: /systems/ }
@@ -18,6 +19,8 @@ features:
 ---
 
 <Film label="Noctemyr in a few seconds, silent: night and storm fall on an inn, a door opens and shows the room, a sheet rolls the dice, a fight begins." />
+
+<TryDemo label="Try this table without an account" />
 
 ## A map that reacts
 
@@ -44,5 +47,7 @@ Click a value and the roll goes to the chat. The turn order stays at the top of 
 ## Free, and at home
 
 Noctemyr is free software (AGPL-3.0), with no advertising and no audience measurement. It installs on your computer or your server, and your campaigns stay there.
+
+<TryDemo label="Try it first, without an account" note="A table of your own for 3 hours, then everything is deleted." />
 
 [Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game)
