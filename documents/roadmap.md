@@ -56,3 +56,7 @@ Presque tous les composants passent par `t()` (`documents/guide-i18n.md`).
 - [ ] Réduire les avertissements « nullable » du serveur
 - [ ] Garder la cause d'origine dans les `catch` qui remplacent une exception
 - [ ] Mettre à jour les outils de compilation (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`, `typescript-eslint`)
+
+## À l'étude (non planifié)
+
+- **Créateur de systèmes de jeu dans l'appli**, façon « no code » : composer sa fiche, ses calculs, ses jets et ses règles de combat sans écrire de code. Le système générique en est la première marche.
