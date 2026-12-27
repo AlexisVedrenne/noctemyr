@@ -20,3 +20,9 @@
 ## Open source
 
 - **Open source (déc. 2026, en cours, rien de publié)** — décidé : **AGPL-3.0-or-later**, contributions par **DCO** (`Signed-off-by`), historique gardé mais nettoyé sur une copie au moment de publier (secrets + email de l'auteur). Fait : `LICENSE`, `README.md` anglais + `README.fr.md`, `CONTRIBUTING.md` (conventions, DCO, règles IA), `CODE_OF_CONDUCT.md`, `SECURITY.md`, `NOTICE.md`, modèles d'issues / PR ; `.env.local-docker` (vrai mot de passe SMTP) n'est plus suivi. AutoMapper remplacé par Mapperly (18 déc. 2026). **Bloquant avant publication** : origine et licence des sons de `public/sounds/`, nettoyage de l'historique au moment de publier (premier compte protégé par un jeton depuis le 18 déc. 2026). Ne jamais réintroduire de dépendance sous licence non compatible AGPL.
+
+## Pages légales et journaux
+
+- `docs/{fr,en}/legal/` : mentions légales et confidentialité **du serveur du projet seulement**. L'appli n'y renvoie jamais d'elle-même : les liens viennent de `LEGAL_URL` / `PRIVACY_URL` (`_FR` pour le français), servis par `GET /api/instance/links` et affichés dans « À propos » et sur la page de démo.
+- **Tenir la page de confidentialité à jour** : toute nouvelle donnée personnelle, tout service tiers ou toute durée changée s'y écrit, dans les deux langues.
+- nginx n'enregistre pas les visites (`access_log off`) ; journaux Docker limités à 2 × 5 Mo par conteneur. Ne pas ajouter `log` au `Caddyfile` sans changer la page.

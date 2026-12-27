@@ -70,6 +70,12 @@ export const MENU: Record<string, Group[]> = {
       ['host/troubleshooting', 'Troubleshooting', 'Dépannage'],
     ]],
   ],
+  legal: [
+    ['Legal', 'Légal', [
+      ['legal/', 'Legal notice', 'Mentions légales'],
+      ['legal/privacy', 'Privacy', 'Confidentialité'],
+    ]],
+  ],
   dev: [
     ['Start', 'Commencer', [
       ['dev/', 'Run the project', 'Lancer le projet'],

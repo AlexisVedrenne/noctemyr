@@ -4,6 +4,11 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [0.4.1] - 2026-12-27
+
+- The web server no longer records visits (addresses of the players), and logs are kept small.
+- `LEGAL_URL` and `PRIVACY_URL`: the "About" page links to the legal pages of your instance.
+
 ## [0.4.0] - 2026-12-27
 
 - [Public demo](https://demo.noctemyr.com): a private table for each visitor, without an account, deleted after three hours.
@@ -47,5 +52,6 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.1
 [0.4.0]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.0
 [0.3.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.3.1

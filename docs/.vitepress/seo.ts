@@ -9,6 +9,7 @@ const GUIDES: Record<string, readonly [string, string]> = {
   gm: ['GM guide', 'guide du MJ'],
   systems: ['game systems', 'systèmes de jeu'],
   host: ['self-hosting', 'hébergement'],
+  legal: ['legal', 'légal'],
   dev: ['technical docs', 'doc technique'],
 }
 
