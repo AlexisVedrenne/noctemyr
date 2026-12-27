@@ -11,6 +11,7 @@ export const demo = {
     start: 'Ouvrir ma table',
     resume: 'Revenir à ma table',
     restart: 'Ouvrir une table neuve',
+    credits: 'Cartes : Dyson Logos.',
     learnMore: 'En savoir plus',
     ended: 'Votre table est fermée. Vous pouvez en ouvrir une autre.',
     tooMany: 'Vous avez déjà ouvert plusieurs tables. Réessayez dans une heure.',
@@ -22,6 +23,7 @@ export const demo = {
     asPlayer: 'Voir comme joueur (nouvel onglet)',
     guide: 'Quoi essayer',
     install: 'Installer chez moi',
+    credits: 'Artistes et crédits',
     leave: 'Quitter la table',
   },
   guide: {

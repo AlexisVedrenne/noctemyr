@@ -11,6 +11,7 @@ export const demo = {
     start: 'Open my table',
     resume: 'Back to my table',
     restart: 'Open a new table',
+    credits: 'Cartography by Dyson Logos.',
     learnMore: 'Learn more',
     ended: 'Your table is closed. You can open another one.',
     tooMany: 'You have already opened several tables. Try again in an hour.',
@@ -22,6 +23,7 @@ export const demo = {
     asPlayer: 'See it as a player (new tab)',
     guide: 'What to try',
     install: 'Install it at home',
+    credits: 'Artists and credits',
     leave: 'Leave the table',
   },
   guide: {

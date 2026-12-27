@@ -39,8 +39,13 @@
     />
     <div class="auth-link">
       <button v-if="hasTable" type="button" class="seuil-text-btn demo-restart" :disabled="loading" @click="start">{{ t('demo.page.restart') }}</button>
-      <a v-else class="seuil-text-btn" :href="DOCS_URL">{{ t('demo.page.learnMore') }}</a>
+      <a v-else class="seuil-text-btn" :href="docsUrl()">{{ t('demo.page.learnMore') }}</a>
     </div>
+    <!-- Asked by the licence of the maps: visible without opening anything. -->
+    <p class="auth-link demo-credits">
+      {{ t('demo.page.credits') }}
+      <a class="seuil-text-btn" :href="docsUrl('play/credits')" target="_blank" rel="noopener">{{ t('demo.bar.credits') }}</a>
+    </p>
   </AuthShell>
 </template>
 
@@ -52,7 +57,7 @@ import { useRouter } from 'vue-router';
 import AuthShell from 'src/components/graphic/AuthShell.vue';
 import { api } from 'src/boot/axios';
 import { useScreen } from 'src/composables/ui/useScreen';
-import { DOCS_URL } from 'src/config/project';
+import { useDocsUrl } from 'src/composables/demo/useDocsUrl';
 import { UserDtoSchema } from 'src/interfaces/api/user/userDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
 import { demoOver, demoSession, demoTable, setDemoTable } from 'src/plugin/demoSession';
@@ -64,6 +69,7 @@ interface StartDto { campaignId: string; secondsLeft: number; gameMaster: SeatDt
 const { t, locale } = useI18n();
 const router = useRouter();
 const { isMobile } = useScreen();
+const { docsUrl } = useDocsUrl();
 interface DemoStatus { enabled: boolean; tableMinutes: number; idleMinutes: number }
 const status = ref<DemoStatus | null>(null);
 const loading = ref(false);
@@ -122,5 +128,6 @@ function resume() {
 
 <style scoped>
 .demo-facts { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; }
+.demo-credits { margin: 16px 0 0; text-align: center; font-size: 0.75rem; }
 .demo-restart { border: 0; background: none; cursor: pointer; }
 </style>

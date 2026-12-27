@@ -16,9 +16,13 @@
             <q-item-section avatar><q-icon name="mdi-map-marker-question-outline" size="20px" /></q-item-section>
             <q-item-section>{{ t('demo.bar.guide') }}</q-item-section>
           </q-item>
-          <q-item v-close-popup clickable tag="a" :href="INSTALL_URL" target="_blank" rel="noopener">
+          <q-item v-close-popup clickable tag="a" :href="docsUrl('host/')" target="_blank" rel="noopener">
             <q-item-section avatar><q-icon name="mdi-download-outline" size="20px" /></q-item-section>
             <q-item-section>{{ t('demo.bar.install') }}</q-item-section>
+          </q-item>
+          <q-item v-close-popup clickable tag="a" :href="docsUrl('play/credits')" target="_blank" rel="noopener">
+            <q-item-section avatar><q-icon name="mdi-palette-outline" size="20px" /></q-item-section>
+            <q-item-section>{{ t('demo.bar.credits') }}</q-item-section>
           </q-item>
           <q-item v-close-popup clickable :to="{ name: 'demo' }">
             <q-item-section avatar><q-icon name="mdi-logout" size="20px" /></q-item-section>
@@ -38,13 +42,13 @@ import { useRoute } from 'vue-router';
 import DemoGuideDialog from 'src/components/demo/DemoGuideDialog.vue';
 import { useDemoCountdown } from 'src/composables/demo/useDemoCountdown';
 import { useScreen } from 'src/composables/ui/useScreen';
-import { DOCS_URL } from 'src/config/project';
+import { useDocsUrl } from 'src/composables/demo/useDocsUrl';
 import { demoSeat, demoTable } from 'src/plugin/demoSession';
 
 /** Demo instance: time left, the player's seat in a second tab, what to try. Above every page of the visitor's table. */
 const GUIDE_SEEN = 'noctaris-demo-guide';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const $q = useQuasar();
 const route = useRoute();
 const { minutesLeft, timeLeft } = useDemoCountdown();
@@ -52,7 +56,7 @@ const seat = demoSeat();
 /** A corner each page leaves free: beside the tools of the map, beside the rail, above the tabs of a phone. */
 const { isMobile } = useScreen();
 const place = computed(() => (route.name === 'gameCampaign' ? 'map' : route.name === 'gameCampaignMobile' || isMobile.value ? 'tabs' : 'rail'));
-const INSTALL_URL = computed(() => `${DOCS_URL.replace(/\/$/, '')}${locale.value === 'fr' ? '/fr' : ''}/host/`);
+const { docsUrl } = useDocsUrl();
 
 function openPlayer() {
   const id = demoTable.value?.campaignId;
