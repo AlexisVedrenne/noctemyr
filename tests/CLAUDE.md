@@ -24,7 +24,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `signup.mjs` (faux serveur mail) | 26 |
 | `storage.mjs` | 37 |
 
-Mode démo : `demo.mjs` (34) et `playwright.demo.config.ts` (6), chacun sur une API à part lancée avec `Demo__Enabled=true` ; réglages en tête de `demo.mjs`.
+Mode démo : `demo.mjs` (39) et `playwright.demo.config.ts` (6), chacun sur une API à part lancée avec `Demo__Enabled=true` ; réglages en tête de `demo.mjs`.
 
 ## Navigateur
 

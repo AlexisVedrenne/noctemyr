@@ -1,7 +1,7 @@
 // Demo instance: a table per visitor, what is refused there, and tables deleted when their time is up.
 //
-// Needs an API of its own, on an empty database: Demo__Enabled=true, Demo__TableMinutes=1, Demo__StartsPerHour=2,
-// Demo__MaxTables=2, Bootstrap__Token=bootstrap, Proxy__TrustForwardedHeaders=true. Takes about two minutes.
+// Needs an API of its own, on an empty database: Demo__Enabled=true, Demo__TableMinutes=2, Demo__IdleMinutes=1,
+// Demo__StartsPerHour=2, Demo__MaxTables=2, Bootstrap__Token=bootstrap, Proxy__TrustForwardedHeaders=true. Takes about three minutes.
 import { Client } from '../../docs/demo/seed.mjs';
 import { prepareTable } from '../../docs/demo/table.mjs';
 
@@ -33,7 +33,7 @@ await admin.post('/auth/register', { pseudo: 'keeper', password: PWD, firstName:
 const keeper = await guest.login('keeper', PWD);
 
 const status = await http('GET', '/demo/status');
-check('status is public', status.status === 200 && status.data.enabled === true && status.data.tableMinutes === 1);
+check('status is public', status.status === 200 && status.data.enabled === true && status.data.tableMinutes === 2 && status.data.idleMinutes === 1);
 check('no table ready: full, and it says so', (await start('fr', '1.0.0.1')).status === 409);
 check('the pool is for the administrator', (await http('GET', '/demo/tables', { token: keeper.token })).status === 403 && (await http('GET', '/demo/tables')).status === 401);
 check('a setup session is for the administrator', (await http('POST', '/demo/session', { token: keeper.token, body: { pseudo: 'keeper' } })).status === 403);
@@ -52,7 +52,7 @@ check('the pool counts them per language', pool.ready.fr === 2 && pool.ready.en 
 
 const a = await start('fr', '1.0.0.1');
 const openedAt = Date.now();
-check('a visitor gets a table without an account', a.status === 200 && a.data.campaignId === first.campaign && a.data.secondsLeft > 50 && a.data.secondsLeft <= 60, `${a.status}`);
+check('a visitor gets a table without an account', a.status === 200 && a.data.campaignId === first.campaign && a.data.secondsLeft > 110 && a.data.secondsLeft <= 120, `${a.status}`);
 const [gm, player] = [a.data.gameMaster.token, a.data.player.token];
 const role = async (token) => (await http('GET', `/campaign/${first.campaign}/my-role`, { token })).data?.role;
 check('one seat is the GM, the other a player', ['Owner', 'GameMaster'].includes(await role(gm)) && (await role(player)) === 'Player', `${await role(gm)} / ${await role(player)}`);
@@ -86,15 +86,32 @@ for (const [name, path, body] of [
 check('visitors have no administration', (await http('GET', '/admin/users', { token: gm })).status === 403);
 check('the rest works: a message in the chat', (await http('POST', '/chat', { token: player, body: { content: 'Bonjour', campaignId: first.campaign } })).status === 200);
 
-// --- Time up ---
+const chat = (content) => http('POST', '/chat', { token: b.data.player.token, body: { content, campaignId: english.campaign } });
+const huge = await chat('x'.repeat(3 * 1024 * 1024));
+check('a visitor cannot send a huge request', huge.status === 413, `${huge.status}`);
+const burst = await Promise.all(Array.from({ length: 220 }, (_, i) => chat(`${i}`)));
+const refused = burst.filter((r) => r.status === 429).length;
+check('nor write without end: a burst passes, then it is held back', refused > 0 && refused < 120, `${refused} of 220 refused`);
+check('the other table is not held back', (await http('POST', '/chat', { token: gm, body: { content: 'ok', campaignId: first.campaign } })).status === 200);
+
+// --- Time up, or left ---
 const files = (await http('GET', '/storage/files', { token: gm })).data;
 const image = files?.[0]?.id ?? files?.files?.[0]?.id;
 check('the table has its images', !!image && (await fetch(`${BASE}/media/file/${image}?access_token=${gm}`)).status === 200);
 const filesBefore = (await admin.get('/admin/storage')).fileCount;
 console.log('  waiting for the tables to end…');
-let gone = false;
-while (!gone && Date.now() - openedAt < 110_000) { await sleep(3000); gone = (await http('GET', '/user/profile', { token: gm })).status === 401; }
-check('time up: the visitor\'s session is over', gone, `${Math.round((Date.now() - openedAt) / 1000)} s`);
+// The first table says it is open, the English one is left.
+const over = async (token) => (await http('GET', '/user/profile', { token })).status === 401;
+const until = async (token, limit) => {
+  let gone = false;
+  while (!gone && Date.now() - openedAt < limit) { await sleep(3000); await http('POST', '/demo/alive', { token: player }); gone = await over(token); }
+  return Math.round((Date.now() - openedAt) / 1000);
+};
+const leftAt = await until(b.data.gameMaster.token, 110_000);
+check('a table that was left is given back early', leftAt >= 60 && leftAt < 110, `${leftAt} s`);
+check('the one still open stays', !(await over(gm)));
+const endedAt = await until(gm, 170_000);
+check('time up: the visitor\'s session is over', endedAt >= 119 && endedAt < 170, `${endedAt} s`);
 const fileCount = async () => (await admin.get('/admin/storage')).fileCount;
 const deleted = async (ids) => { const left = (await admin.get('/admin/users')).map((u) => u.id); return ids.every((id) => !left.includes(id)); };
 for (let i = 0; i < 15 && !(await deleted([...first.accountIds, ...english.accountIds])); i++) await sleep(3000);
