@@ -30,7 +30,9 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 ### Lancement
 
 - [ ] Dépôt et images Docker publics
-- [ ] Instance de démonstration : mode démo et préparation des tables faits ; reste la mise en ligne
+- [x] Démo publique sur `demo.noctemyr.com` : une table par visiteur, effacée après 3 heures
+- [ ] Mentions légales, confidentialité, adresse de contact
+- [ ] Vidéo et annonces
 
 ### Jeu
 

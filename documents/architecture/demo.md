@@ -1,6 +1,6 @@
 # Mode démo
 
-> Une table par visiteur, sans compte, effacée après 3 heures. Lots 1 (mode démo dans l'appli) et 2 (préparation des tables, limites, charge) faits le 27 déc. 2026 ; reste la mise en ligne.
+> Une table par visiteur, sans compte, effacée après 3 heures. Lots 1 (mode démo dans l'appli) et 2 (préparation des tables, limites, charge) faits, puis mise en ligne vérifiée, le 27 déc. 2026.
 
 ## Serveur (`Services/Demo/`)
 
