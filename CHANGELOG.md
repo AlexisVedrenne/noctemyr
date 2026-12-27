@@ -1,0 +1,45 @@
+# Changelog
+
+What changes for the people who play and host, newest version first. The format follows
+[Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
+[back up](https://noctemyr.com/host/update-and-backup) before updating.
+
+## [0.3.1] - 2026-12-27
+
+First public version. Earlier numbers were private.
+
+### The table
+
+- Maps in several levels, with walls, doors, windows, roofs and stairs.
+- Line of sight, fog of war that remembers what each character explored, animated lights.
+- Day and night, weather with sound, drifting clouds.
+- Turn order with initiative rolled by the server, encounters ready to place, conditions, boss bars.
+- Chat and dice, secret rolls, whispers, pins, notes, session journal, music.
+- Pings, live cursors, and a ring around the token of whoever speaks.
+- On a phone: the game without the map, for players and GMs.
+
+### Game systems
+
+- A generic system the GM sets up for almost any game.
+- 5E (SRD 5.2.1): guided creation, spells, creatures, experience.
+- Three homebrew systems: Simple JDR, Vestigia and Les Cendres.
+
+### Worlds and campaigns
+
+- Worlds with their lore and timeline; characters shared between campaigns.
+- Invitations, roles, and open registration if the administrator turns it on.
+
+### Privacy at the table
+
+- Hidden pins, hidden names, secret rolls, private notes and the sheets of the GM's characters stay on the
+  server. The GM chooses whether players see hit points and the Defense of their target.
+- Known limit: a player's browser receives the position of every token of the level.
+  [Details](https://noctemyr.com/gm/vision#what-players-cannot-see).
+
+### Hosting
+
+- Docker images for PCs, servers and ARM machines, with nothing to fill in to try it.
+- HTTPS with a domain name, optional mail and cache, disk space limit per account.
+- App and documentation in English and French.
+
+[0.3.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.3.1

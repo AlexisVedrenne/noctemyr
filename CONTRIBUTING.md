@@ -116,8 +116,9 @@ A new file goes in the folder of its domain; a new domain gets its own folder ra
 
 ## Pull requests
 
+- Start from the `dev` branch and target it. `master` is the latest published version.
 - One topic per pull request, with a clear description of what changes and why.
-- Add or update tests when you change behaviour.
+- Add or update tests when you change behaviour, and a line in `CHANGELOG.md` when players or hosts will notice.
 - Screenshots or a short video for any visible change.
 - CI must pass: file sizes, types, lint and the API build. It does not run the integration and browser suites on a pull request (a maintainer starts them by hand): run them locally first.
 

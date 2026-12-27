@@ -5,7 +5,7 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 [Français](README.fr.md) · [License: AGPL-3.0](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-> **Status:** active development, not yet released. Interfaces and data may still change between versions.
+> **Status:** young and in active development. Interfaces and data may still change between versions: see the [changelog](CHANGELOG.md).
 
 ![The table as the GM sees it: an inn at dusk, in the rain](docs/public/shots/en/table-gm.webp)
 

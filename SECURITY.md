@@ -15,7 +15,7 @@ You will get an answer within 7 days. Once the problem is confirmed, a fix is pr
 
 ## Supported versions
 
-Until the first stable release, only the latest commit of the default branch receives security fixes. A version table will be added with the first release.
+Until version 1.0, only the latest version receives security fixes: update to get them ([changelog](CHANGELOG.md)).
 
 ## Scope
 
