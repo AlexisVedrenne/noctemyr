@@ -15,6 +15,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('src/pages/AboutPage.vue'),
       },
       {
+        // Demo instance: a table without an account (elsewhere, the page sends back to the sign-in page).
+        path: 'demo',
+        name: 'demo',
+        meta: { public: true },
+        component: () => import('src/pages/demo/DemoPage.vue'),
+      },
+      {
         path: 'reset-password',
         name: 'resetPassword',
         meta: { public: true },

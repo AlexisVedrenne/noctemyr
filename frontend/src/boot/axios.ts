@@ -2,6 +2,7 @@ import { boot } from 'quasar/wrappers';
 import axios, { type AxiosInstance } from 'axios';
 import dark from 'src/plugin/dark';
 import session from 'src/plugin/localStorage';
+import { endDemo, isDemoVisit } from 'src/plugin/demoSession';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
 import clientId from 'src/plugin/clientId';
@@ -42,7 +43,9 @@ export default boot(({ app, router }) => {
     (error) => {
       const status = error.response?.status;
 
-      if (status === 401) {
+      if (status === 401 && isDemoVisit()) {
+        endDemo();
+      } else if (status === 401) {
         notify.warningNotify(t('notify.api.sessionExpired'));
         session.destroySession?.();
         void router.push({ name: 'login' });

@@ -155,7 +155,19 @@ onMounted(() => {
   // Remembered username: straight to the password.
   (login.value.pseudo ? passwordInput : pseudoInput).value?.focus();
   void openSetupIfFresh();
+  void openDemo();
 });
+
+/** Demo instance: visitors have no account. Its administrator signs in at /#/?admin. */
+async function openDemo() {
+  if ('admin' in route.query) return;
+  try {
+    const { data } = await api.get<{ enabled: boolean }>('demo/status');
+    if (data.enabled) await router.replace({ name: 'demo' });
+  } catch {
+    // Same as below: the form says what is wrong.
+  }
+}
 
 /** Fresh instance (no account yet): the first-run page comes first. */
 async function openSetupIfFresh() {

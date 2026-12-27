@@ -3,6 +3,7 @@ import * as signalR from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
 import { api } from 'src/boot/axios';
 import session from 'src/plugin/localStorage';
+import { endDemo, isDemoVisit } from 'src/plugin/demoSession';
 import clientId from 'src/plugin/clientId';
 import notify from 'src/plugin/notify';
 import { t } from 'src/plugin/i18n';
@@ -81,6 +82,7 @@ export class RealtimeClient {
       if (this.retryTimer) clearTimeout(this.retryTimer);
       this.status.value = 'idle';
       void conn?.stop();
+      if (isDemoVisit()) return endDemo();
       session.destroySession();
       notify.warningNotify(t('notify.api.accountDisabled'));
       window.location.hash = '#/login';

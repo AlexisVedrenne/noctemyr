@@ -10,6 +10,7 @@ export const layout = {
   titles: {
     login: 'Sign in',
     about: 'About',
+    demo: 'Demo',
     signup: 'Create an account',
     register: 'Create an account',
     setup: 'First run',

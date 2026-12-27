@@ -85,6 +85,7 @@ import SoundButton from 'src/components/sound/SoundButton.vue';
 import { useSeuilBody } from 'src/composables/ui/useSeuilBody';
 import { AuthStore } from 'src/stores/auth';
 import session from 'src/plugin/localStorage';
+import { demoTable } from 'src/plugin/demoSession';
 
 const i18n = useI18n();
 const { t } = i18n;
@@ -169,6 +170,8 @@ function openProfile() {
 }
 
 function doLogout() {
+  // A visitor of the demo has no way to sign in again: their table waits on the demo page.
+  if (demoTable.value) return void router.push({ name: 'demo' });
   authStore.logout();
   void router.push({ name: 'login' });
 }

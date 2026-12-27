@@ -1,5 +1,6 @@
 import { LocalStorage } from 'quasar';
 import type { UserDto } from 'src/interfaces/api/user/userDto';
+import { clearDemoTable, demoSession, forgetDemo } from 'src/plugin/demoSession';
 
 interface SessionData {
   accessToken: string;
@@ -16,14 +17,17 @@ const baseDarkMode = 'noctaris-dark-mode';
 
 // ✅ SESSION
 function setSession(session: SessionData): void {
+  // Signing in (the administrator of a demo instance) takes over from the visitor's table.
+  forgetDemo();
   LocalStorage.set(baseSession, session);
 }
 
 function getSession(): SessionData | null {
-  return LocalStorage.getItem<SessionData>(baseSession);
+  return demoSession() ?? LocalStorage.getItem<SessionData>(baseSession);
 }
 
 function destroySession(): void {
+  clearDemoTable();
   LocalStorage.remove(baseSession);
 }
 
