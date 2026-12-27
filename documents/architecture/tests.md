@@ -4,7 +4,7 @@
 
 ## Mode démo
 
-`tests/integration/demo.mjs` (34 vérifications, API à part : réglages en tête du fichier, environ 2 minutes) : table par visiteur, refus, plus de place, limite par adresse, table effacée à la fin avec ses comptes et ses images. `tests/e2e/demo/demo.spec.ts` (6, `npx playwright test -c playwright.demo.config.ts`, API lancée avec `Demo__Enabled=true`) : ouverture, deuxième onglet joueur, retour à la table, fin.
+`tests/integration/demo.mjs` (39 vérifications, API à part : réglages en tête du fichier, environ 3 minutes) : table par visiteur, refus, plus de place, limite par adresse, écritures limitées, table abandonnée ou finie effacée avec ses comptes et ses images. `tests/e2e/demo/demo.spec.ts` (6, `npx playwright test -c playwright.demo.config.ts`, API lancée avec `Demo__Enabled=true`) : ouverture, deuxième onglet joueur, retour à la table, fin. `tests/load/demo.mjs` : charge, à la main (mode d'emploi en tête).
 
 ## Couverture
 

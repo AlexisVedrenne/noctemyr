@@ -46,7 +46,8 @@ Opening a level asks for its tokens, walls and lights at once: this is a **snaps
 
 `Demo__Enabled=true` turns an instance into a public demo: each visitor gets a table of their own, without an account, deleted after `Demo__TableMinutes` (180). **Never on an instance where real people play**: file uploads and invitations are refused to everyone there.
 
-- `Services/Demo/`. The tables are prepared in advance by the administrator of the demo (`docs/demo/table.mjs`), then handed out by `POST /api/demo/start`.
+- `Services/Demo/`. The tables are prepared in advance by the administrator of the demo (`docs/demo/keeper.mjs`, which keeps a few ready), then handed out by `POST /api/demo/start`.
 - `[NotInDemo]` on a route refuses it to visitors. **Put it on any new route** that uploads a file, links two accounts or changes an account.
 - The cleanup only deletes accounts whose address ends with `@demo.invalid`.
-- Limits: `Demo__MaxTables` open tables (40), `Demo__StartsPerHour` per address (3).
+- Limits: `Demo__MaxTables` open tables (40), `Demo__StartsPerHour` per address (3), and a cap on what a visitor writes (`DemoLimits`). A table whose pages are all closed goes after `Demo__IdleMinutes` (30).
+- `docker-compose.demo.yml` runs all of it next to an instance; its settings are at the head of the file.

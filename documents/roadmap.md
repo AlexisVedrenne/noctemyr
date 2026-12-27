@@ -30,7 +30,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 ### Lancement
 
 - [ ] Dépôt et images Docker publics
-- [ ] Instance de démonstration : mode démo de l'appli fait ; restent la préparation des tables et la mise en ligne
+- [ ] Instance de démonstration : mode démo et préparation des tables faits ; reste la mise en ligne
 
 ### Jeu
 
