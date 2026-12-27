@@ -19,7 +19,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `access-control.mjs` | 219 |
 | `token-sheet.mjs` | 44 |
 | `snapshot-cache.mjs` (avec Redis) | 10 PASS |
-| `services.mjs` | 464 |
+| `services.mjs` | 465 |
 | `shared-characters.mjs` | 57 |
 | `signup.mjs` (faux serveur mail) | 26 |
 | `storage.mjs` | 37 |

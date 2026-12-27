@@ -4,6 +4,10 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [0.4.2] - 2026-12-27
+
+- In a fight, damage and healing are written to the chat in the language of whoever deals them, no longer always in French.
+
 ## [0.4.1] - 2026-12-27
 
 - The web server no longer records visits (addresses of the players), and logs are kept small.
@@ -52,6 +56,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.2]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.2
 [0.4.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.1
 [0.4.0]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.0
 [0.3.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.3.1

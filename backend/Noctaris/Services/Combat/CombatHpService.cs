@@ -20,9 +20,9 @@ namespace Noctaris.Services.Combat
     {
         /// <summary>
         /// Damage / heal on participants (HP clamped to 0..max, written to the sheet when the participant has one)
-        /// and a chat log line. GM: any participant; player: participants of their own characters.
+        /// and a chat log line, in the language of whoever acts. GM: any participant; player: participants of their own characters.
         /// </summary>
-        Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId);
+        Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId, bool english);
     }
 
     public class CombatHpService : ICombatHpService
@@ -54,7 +54,7 @@ namespace Noctaris.Services.Combat
             _hpVisibility = hpVisibility;
         }
 
-        public async Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId)
+        public async Task<CombatSessionDto> ApplyHpAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, ApplyCombatHpDto dto, string clientId, bool english)
         {
             var session = await _repo.FetchByIdAsync(sessionId);
             if (session is null || session.CampaignId != campaignId)
@@ -132,8 +132,14 @@ namespace Noctaris.Services.Combat
 
             // Hidden HP (campaign setting or participant flag) or name: the log goes to the GMs and the author only.
             var gmOnly = hidden || targets.Any(p => !p.HpVisible) || (await _hpVisibility.HiddenNamesAsync(campaignId, targets)).Count > 0;
-            var what = heal ? $"{dto.Amount} PV soignés" : $"{dto.Amount} dégâts";
-            await _chat.PostCombatLogAsync(campaignId, requestingUserId, userPseudo, $"{what} : {string.Join(", ", lines)}", gmOnly, clientId);
+            var what = (heal, english) switch
+            {
+                (true, true) => $"{dto.Amount} HP healed: ",
+                (false, true) => $"{dto.Amount} damage: ",
+                (true, false) => $"{dto.Amount} PV soignés : ",
+                (false, false) => $"{dto.Amount} dégâts : ",
+            };
+            await _chat.PostCombatLogAsync(campaignId, requestingUserId, userPseudo, what + string.Join(", ", lines), gmOnly, clientId);
 
             return await _hpVisibility.ForViewerAsync(campaignId, updated, result, hidden, requestingUserId);
         }

@@ -106,7 +106,8 @@ namespace Noctaris.Controllers
             var userId = GetUserId();
             var pseudo = User.FindFirstValue(ClaimTypes.Name) ?? "Inconnu";
             var clientId = Request.Headers["X-Client-Id"].FirstOrDefault() ?? string.Empty;
-            var result = await _hpService.ApplyHpAsync(campaignId, sessionId, userId, pseudo, dto, clientId);
+            var result = await _hpService.ApplyHpAsync(campaignId, sessionId, userId, pseudo, dto, clientId,
+                Noctaris.Localization.MessageTranslator.WantsEnglish(Request));
             return Ok(result);
         }
 

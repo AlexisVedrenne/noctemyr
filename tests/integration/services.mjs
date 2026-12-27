@@ -791,6 +791,8 @@ check('Combat order: ended session refused (409)', (await st('PUT', ORDER, gm.to
   const logs = (list, type) => list.filter((m) => m.messageType === type).map((m) => m.content);
   check('Combat HP: public log line', logs(await msgs(player.token), 4).includes('5 dégâts : SvHero (20 → 15)'), JSON.stringify(logs(await msgs(player.token), 4)));
   check('Combat HP: heal log line', logs(await msgs(gm.token), 4).includes('2 PV soignés : SvHero (15 → 17)'));
+  await fetch(BASE + HP, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-US', Authorization: `Bearer ${gm.token}` }, body: JSON.stringify(hpBody([orcId], 1, 'damage')) });
+  check('Combat HP: log line in the language of whoever acts', logs(await msgs(gm.token), 4).includes('1 damage: SvOrc (0 → 0)'), JSON.stringify(logs(await msgs(gm.token), 4)));
 
   // HP hidden from players: log for GMs + author only.
   await must('PUT', `/campaign/${camp.id}/settings`, gm.token, { permissions: { playersCanMoveTokens: true, playersCanRollDice: true, playersCanEditCharacters: false }, combat: { showHpToPlayers: false }, gameplay: {} });
