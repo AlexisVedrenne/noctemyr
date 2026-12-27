@@ -7,6 +7,8 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 > **État :** en développement actif, pas encore de version publiée. Les interfaces et les données peuvent encore changer d'une version à l'autre.
 
+**Site et documentation : [noctemyr.com](https://noctemyr.com/fr/)** — [jouer](https://noctemyr.com/fr/play/) · [mener une partie](https://noctemyr.com/fr/gm/) · [héberger](https://noctemyr.com/fr/host/) · [contribuer](https://noctemyr.com/fr/dev/)
+
 ---
 
 ## Fonctionnalités
@@ -65,14 +67,14 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 ## Auto-hébergement (Docker)
 
-Prérequis : Docker avec Compose (Docker Desktop sous Windows / macOS). Rien à remplir pour essayer.
+Prérequis : Git, et Docker avec Compose (Docker Desktop sous Windows / macOS). Rien à remplir pour essayer.
 
 ```bash
 git clone https://github.com/AlexisVedrenne/noctemyr.git
 cd noctemyr
-# Images prêtes (à partir de la première version publiée) :
+# Images prêtes :
 docker compose up -d
-# Ou compilées depuis les sources (quelques minutes) :
+# Ou, à la place, compilées depuis les sources (quelques minutes) :
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
@@ -83,7 +85,7 @@ Ouvrez **http://localhost:8080**. Une seule adresse sert tout (le conteneur web 
 Tant que l'instance n'a aucun compte, l'appli affiche la page **Premier lancement**, où l'on crée le compte administrateur avec un **jeton de premier lancement** (personne d'autre ne peut prendre une instance neuve) :
 
 ```bash
-docker compose logs api | grep setup
+docker compose logs api | grep setup            # dans PowerShell : | Select-String setup
 # No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
@@ -101,7 +103,7 @@ POSTGRES_PASSWORD=un-long-mot-de-passe-aleatoire
 
 `docker compose up -d` : Caddy obtient et renouvelle le certificat HTTPS. Le HTTPS est nécessaire pour jouer par internet : les navigateurs n'autorisent le micro que sur une adresse sûre (et `localhost`).
 
-Tous les réglages (port, mail, cache Redis, version) sont décrits dans [`.env.example`](.env.example). Guide complet : [docs/fr/host/](docs/fr/host/index.md) (sauvegardes, derrière votre propre proxy, mises à jour).
+Tous les réglages (port, mail, cache Redis, version) sont décrits dans [`.env.example`](.env.example). Guide complet : [noctemyr.com/fr/host](https://noctemyr.com/fr/host/) (sauvegardes, derrière votre propre proxy, mises à jour).
 
 ### Mettre à jour
 

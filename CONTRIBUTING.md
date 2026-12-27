@@ -29,7 +29,7 @@ Requirements: .NET 10 SDK, Node.js 24 (npm 11), Docker (for PostgreSQL), and the
 
 ```bash
 docker run -d --name noctemyr-dev-db -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=dev \
-  -e POSTGRES_DB=noctemyr_dev -p 5432:5432 postgres:16-alpine
+  -e POSTGRES_DB=noctemyr_dev -p 5432:5432 postgres:17-alpine
 ```
 
 ### Backend
@@ -51,10 +51,10 @@ Migrations are applied on startup. On an empty database the backend logs a first
 cd frontend
 npm ci
 echo "API_BASE_URL=http://localhost:5270/api" > .env    # the backend address
-npx quasar dev
+npx quasar dev                                           # http://localhost:9000
 ```
 
-Quasar only reads `API_BASE_URL` when it is declared in `frontend/.env`.
+Quasar only reads `API_BASE_URL` when it is declared in `frontend/.env`. On Windows PowerShell 5, create that file in an editor: `>` writes it in an encoding Quasar cannot read.
 
 ---
 

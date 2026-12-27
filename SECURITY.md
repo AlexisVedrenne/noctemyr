@@ -25,8 +25,8 @@ Out of scope: vulnerabilities of a specific self-hosted instance caused by its o
 
 ## Hardening tips for self-hosters
 
-- Use long random values for `JWT_KEY` and `POSTGRES_PASSWORD`; never reuse the examples.
-- Serve Noctemyr over HTTPS only (Traefik configuration provided).
+- Use a long random value for `POSTGRES_PASSWORD`; never reuse the example. Leave `JWT_KEY` empty: the server draws its own key at the first start.
+- Serve Noctemyr over HTTPS only (built in: set `DOMAIN` and `COMPOSE_PROFILES=https`, see the [guide](https://noctemyr.com/host/online)).
 - Create the administrator account on the First run page right after the first start. It needs the first-run token from the API logs (or `BOOTSTRAP_TOKEN`); if you set `BOOTSTRAP_TOKEN`, use a long random value.
 - Keep the database and Redis off the public network.
 - Update regularly.

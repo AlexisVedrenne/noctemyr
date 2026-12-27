@@ -16,7 +16,6 @@
 - Guide Debian historique supprimé du dépôt ; déploiement actuel : `docs/fr/host/` (site de doc, déc. 2026)
 - systemd service + Nginx reverse proxy + Let's Encrypt + bootstrap
 
-- **Docker/Traefik** — `docker-compose*.yml`, `traefik/`.
 
 ## Open source
 

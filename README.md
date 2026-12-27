@@ -9,9 +9,9 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 ![The table as the GM sees it: an inn at dusk, in the rain](docs/public/shots/en/table-gm.webp)
 
-<sub>Cartography by [Dyson Logos](https://dysonlogos.blog/). Portraits: see the [credits](docs/en/play/credits.md).</sub>
+<sub>Cartography by [Dyson Logos](https://dysonlogos.blog/). Portraits: see the [credits](https://noctemyr.com/play/credits).</sub>
 
-**Documentation:** [play](docs/en/play/index.md) · [run a game](docs/en/gm/index.md) · [host](docs/en/host/index.md) · [contribute](docs/en/dev/index.md)
+**Website and documentation: [noctemyr.com](https://noctemyr.com)** — [play](https://noctemyr.com/play/) · [run a game](https://noctemyr.com/gm/) · [host](https://noctemyr.com/host/) · [contribute](https://noctemyr.com/dev/)
 
 ---
 
@@ -71,14 +71,14 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 ## Self-hosting (Docker)
 
-Requirements: Docker with Compose (Docker Desktop on Windows / macOS). Nothing to fill in to try it.
+Requirements: Git, and Docker with Compose (Docker Desktop on Windows / macOS). Nothing to fill in to try it.
 
 ```bash
 git clone https://github.com/AlexisVedrenne/noctemyr.git
 cd noctemyr
-# Prebuilt images (from the first release on):
+# Prebuilt images:
 docker compose up -d
-# Or build them from the sources (a few minutes):
+# Or, instead, built from the sources (a few minutes):
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
@@ -89,7 +89,7 @@ Open **http://localhost:8080**. One address serves everything (the web container
 While the instance has no account, the app shows the **First run** page, where you create the administrator account with a **first-run token** (nobody else can claim a fresh instance):
 
 ```bash
-docker compose logs api | grep setup
+docker compose logs api | grep setup            # in PowerShell: | Select-String setup
 # No account yet. Create the administrator at http://localhost:8080/#/setup?token=...
 ```
 
@@ -107,7 +107,7 @@ POSTGRES_PASSWORD=a-long-random-password
 
 `docker compose up -d`: Caddy gets and renews the HTTPS certificate. HTTPS is needed to play over the internet: browsers only allow the microphone on secure addresses (and `localhost`).
 
-Every setting (port, mail, Redis cache, version) is described in [`.env.example`](.env.example). Full guide: [docs/en/host/](docs/en/host/index.md) (backups, behind your own proxy, updates).
+Every setting (port, mail, Redis cache, version) is described in [`.env.example`](.env.example). Full guide: [noctemyr.com/host](https://noctemyr.com/host/) (backups, behind your own proxy, updates).
 
 ### Updating
 
