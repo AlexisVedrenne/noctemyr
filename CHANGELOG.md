@@ -8,17 +8,17 @@ What changes for the people who play and host, newest version first. The format 
 
 - In a fight, damage and healing are written to the chat in the language of whoever deals them, no longer always in French.
 
-## [0.4.1] - 2026-12-27
+## 0.4.1 - 2026-12-27
 
 - The web server no longer records visits (addresses of the players), and logs are kept small.
 - `LEGAL_URL` and `PRIVACY_URL`: the "About" page links to the legal pages of your instance.
 
-## [0.4.0] - 2026-12-27
+## 0.4.0 - 2026-12-27
 
 - [Public demo](https://demo.noctemyr.com): a private table for each visitor, without an account, deleted after three hours.
 - The demo mode behind it is off by default: nothing changes for an existing instance.
 
-## [0.3.1] - 2026-12-27
+## 0.3.1 - 2026-12-27
 
 First public version. Earlier numbers were private.
 
@@ -57,6 +57,3 @@ First public version. Earlier numbers were private.
 - App and documentation in English and French.
 
 [0.4.2]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.2
-[0.4.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.1
-[0.4.0]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.0
-[0.3.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.3.1
