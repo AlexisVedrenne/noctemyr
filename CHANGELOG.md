@@ -4,6 +4,10 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [Unreleased]
+
+- Demo mode for a public demonstration: a private, temporary table for each visitor. Off by default.
+
 ## [0.3.1] - 2026-12-27
 
 First public version. Earlier numbers were private.

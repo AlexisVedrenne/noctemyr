@@ -64,6 +64,7 @@ Les `CLAUDE.md` des dossiers se chargent quand on y ouvre un fichier : `backend/
 | Jetons, combat, rencontres, états, Boss | `documents/architecture/jetons-et-combat.md` |
 | Systèmes de jeu | `documents/architecture/systemes-de-jeu.md`, `documents/game-systeme/` |
 | Partie sur téléphone | `documents/architecture/compagnon.md` |
+| Mode démo (table par visiteur) | `documents/architecture/demo.md` |
 | Docker, publication d'images | `documents/architecture/infra.md`, `docs/fr/host/` |
 | Site de documentation, captures, campagne d'exemple | `docs/README.md` |
 

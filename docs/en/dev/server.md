@@ -41,3 +41,12 @@ Opening a level asks for its tokens, walls and lights at once: this is a **snaps
 ## Configuration
 
 `appsettings.json`, environment variables (`Smtp__Host`) and `user-secrets`. `Helpers/SelfHosting.cs` adapts all of it to Docker: key drawn at the first start, public address, refusal to start online with the default password.
+
+## Demo mode
+
+`Demo__Enabled=true` turns an instance into a public demo: each visitor gets a table of their own, without an account, deleted after `Demo__TableMinutes` (180). **Never on an instance where real people play**: file uploads and invitations are refused to everyone there.
+
+- `Services/Demo/`. The tables are prepared in advance by the administrator of the demo (`docs/demo/table.mjs`), then handed out by `POST /api/demo/start`.
+- `[NotInDemo]` on a route refuses it to visitors. **Put it on any new route** that uploads a file, links two accounts or changes an account.
+- The cleanup only deletes accounts whose address ends with `@demo.invalid`.
+- Limits: `Demo__MaxTables` open tables (40), `Demo__StartsPerHour` per address (3).

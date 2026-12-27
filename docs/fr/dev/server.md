@@ -41,3 +41,12 @@ Ouvrir un niveau demande ses jetons, murs et lumières d'un coup : c'est un **in
 ## Configuration
 
 `appsettings.json`, variables d'environnement (`Smtp__Host`) et `user-secrets`. `Helpers/SelfHosting.cs` adapte le tout à Docker : clé tirée au premier démarrage, adresse publique, refus de démarrer en ligne avec le mot de passe par défaut.
+
+## Le mode démo
+
+`Demo__Enabled=true` change une instance en démo publique : chaque visiteur reçoit sa propre table, sans compte, effacée après `Demo__TableMinutes` (180). **Jamais sur une instance où de vraies personnes jouent** : les envois de fichiers et les invitations y sont refusés à tous.
+
+- `Services/Demo/`. Les tables sont préparées d'avance par l'administrateur de la démo (`docs/demo/table.mjs`), puis données par `POST /api/demo/start`.
+- `[NotInDemo]` sur une route la refuse aux visiteurs. **À poser sur toute nouvelle route** qui envoie un fichier, relie deux comptes ou modifie un compte.
+- Le nettoyage n'efface que les comptes dont l'adresse finit par `@demo.invalid`.
+- Limites : `Demo__MaxTables` tables ouvertes (40), `Demo__StartsPerHour` par adresse (3).
