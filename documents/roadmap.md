@@ -20,7 +20,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - **Cartes** : niveaux, murs, portes, toits, escaliers, vision en cases, brouillard, lumières animées, météo, jour et nuit, export et import.
 - **Partie** : combat, rencontres, états, Boss, épingles, notes, chat et dés, musique, pings, curseurs, voix.
 - **Téléphone** : la partie sans la carte, pour les joueurs et le MJ.
-- **Systèmes de jeu** : générique, 5E (SRD 5.2.1), Simple JDR, Vestigia, Les Cendres, en français et en anglais.
+- **Systèmes de jeu** : générique, 5E (SRD 5.2.1), D20 Express, Vestigia, Les Cendres, en français et en anglais.
 - **Design « Le Seuil »** : toute l'appli, avec ses ambiances et ses sons.
 - **Hébergement** : images Docker, une seule adresse, HTTPS automatique.
 - **Site de documentation**, en français et en anglais.
@@ -50,6 +50,7 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 ### À l'étude (non planifié)
 
 - **Créateur de systèmes de jeu** (nouveauté) : composer sa fiche, ses calculs, ses jets et ses règles de combat dans l'appli, sans écrire de code. Le système générique en est la première marche.
+- **Univers, scénarios et sessions** (mise à jour) : écrire son monde, préparer ses scénarios et raconter ses sessions, avec des outils bien plus complets que le lore, la chronologie et le journal d'aujourd'hui.
 - **Version hébergée** (nouveauté) : Noctemyr sans rien installer, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. Seul le stockage se paie, jamais une fonction. La version à installer soi-même restera libre, gratuite et complète.
 
 ## Suivi interne (pas sur le site)

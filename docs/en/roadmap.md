@@ -75,6 +75,7 @@ Ideas we care about, with no promise.
 
 <div class="road-grid">
 <RoadCard icon="builder" kind="new" title="Game system builder">Put together a sheet, its maths, its rolls and its combat rules inside the app, without writing code.</RoadCard>
+<RoadCard icon="book" kind="update" title="Worlds, scenarios and sessions">Write your world, prepare your scenarios and tell your sessions, with far more complete tools than today's lore, timeline and journal.</RoadCard>
 <RoadCard icon="cloud" kind="new" title="Hosted version">Noctemyr with nothing to install, by subscription: always up to date, backed up, no server to look after. The version you install yourself will stay free, open source and complete.</RoadCard>
 </div>
 
