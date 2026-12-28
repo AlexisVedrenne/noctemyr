@@ -40,6 +40,8 @@ test('sign-in door: refusal said in the panel, password kept out, then the home 
   await expect(page.getByText('Entrez votre email pour recevoir un lien de réinitialisation.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Entrez votre email pour recevoir un lien de réinitialisation.')).toHaveCount(0);
+  // Closing hands the focus back to the button a moment later: typing before that, Enter would open the dialog again.
+  await expect(page.getByRole('button', { name: 'Mot de passe oublié ?' })).toBeFocused();
 
   // The sign-in was the threshold: the home page does not show it again.
   await page.getByRole('textbox', { name: 'Mot de passe', exact: true }).fill(PASSWORD);
