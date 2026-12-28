@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Build the Noctemyr images for amd64 + arm64 and push them to a registry (GitHub by default).
+# Build the Noctemyr images for amd64 + arm64 and push them to a registry (GitHub by default), then write
+# the GitHub release of the version (github-release.sh: tag, notes from CHANGELOG.md).
 # Run by hand while the CI is off. Needs Docker with buildx and a login to the registry:
 #   echo <token with write:packages> | docker login ghcr.io -u <github user> --password-stdin
 #
 # Usage: scripts/docker-publish.sh <version>          e.g. scripts/docker-publish.sh 0.1.0
 #        PREFIX=ghcr.io/someone scripts/docker-publish.sh 0.1.0   (a fork)
-#        PUSH_LATEST=0 ...                            (keep "latest" where it is)
+#        PUSH_LATEST=0 ...                            (keep "latest" where it is; no release)
+#        RELEASE=0 ...                                (images only)
 #        scripts/docker-publish.sh docs               (only the documentation site)
 #        scripts/docker-publish.sh demo               (only what prepares the tables of the public demo)
 set -euo pipefail
@@ -49,6 +51,12 @@ if [ "$VERSION" = "demo" ]; then
   exit 0
 fi
 
+# A release only for the project's own images. Checked first: better to know before a long build.
+[ "$PREFIX" = "ghcr.io/alexisvedrenne" ] && [ "$PUSH_LATEST" = "1" ] || RELEASE=0
+RELEASE="${RELEASE:-1}"
+[ "$RELEASE" = "0" ] || "$ROOT/scripts/github-release.sh" "$VERSION" --check
+
 publish noctemyr-api "$ROOT/backend/Noctaris"
 publish noctemyr-web "$ROOT/frontend"
+[ "$RELEASE" = "0" ] || "$ROOT/scripts/github-release.sh" "$VERSION"
 echo "Done. Self-hosters get it with: docker compose pull && docker compose up -d"

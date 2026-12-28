@@ -33,14 +33,14 @@ L'interface a changé ? On relance le script :
 
 ## Publier une version
 
-Les numéros suivent [SemVer](https://semver.org/lang/fr/). Une fois les tests passés :
+Les numéros suivent [SemVer](https://semver.org/lang/fr/). Une fois les tests passés, écrivez la partie `## [0.2.0] - date` de `CHANGELOG.md` et envoyez le tout sur `master`. Puis :
 
 ```bash
-git tag -a v0.2.0 -m "Ce qui change"
-git push origin v0.2.0
 scripts/docker-publish.sh 0.2.0
 ```
 
-Le script construit les images `noctemyr-api` et `noctemyr-web` pour amd64 et arm64, puis les envoie sur `ghcr.io`. Connectez-vous d'abord avec `docker login ghcr.io`. Pour un fork : `PREFIX=ghcr.io/votre-compte`.
+Le script construit les images `noctemyr-api` et `noctemyr-web` pour amd64 et arm64, puis les envoie sur `ghcr.io`. Il crée ensuite la release GitHub : l'étiquette `v0.2.0` et le texte du `CHANGELOG.md`. S'il manque quelque chose (texte, commit, envoi sur `master`), il le dit avant de construire.
+
+Connectez-vous d'abord avec `docker login ghcr.io` et `gh auth login`. Images seules : `RELEASE=0`. Pour un fork : `PREFIX=ghcr.io/votre-compte`, sans release. La release seule : `scripts/github-release.sh 0.2.0`.
 
 Un numéro publié ne change plus de contenu : un oubli se corrige avec le numéro suivant.

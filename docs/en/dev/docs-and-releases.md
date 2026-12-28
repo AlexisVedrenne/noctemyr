@@ -33,14 +33,14 @@ The interface changed? Run the script again:
 
 ## Publishing a version
 
-Numbers follow [SemVer](https://semver.org/). Once the tests pass:
+Numbers follow [SemVer](https://semver.org/). Once the tests pass, write the `## [0.2.0] - date` section of `CHANGELOG.md` and push everything to `master`. Then:
 
 ```bash
-git tag -a v0.2.0 -m "What changes"
-git push origin v0.2.0
 scripts/docker-publish.sh 0.2.0
 ```
 
-The script builds the `noctemyr-api` and `noctemyr-web` images for amd64 and arm64, then pushes them to `ghcr.io`. Sign in first with `docker login ghcr.io`. For a fork: `PREFIX=ghcr.io/your-account`.
+The script builds the `noctemyr-api` and `noctemyr-web` images for amd64 and arm64, then pushes them to `ghcr.io`. It then creates the GitHub release: the `v0.2.0` tag and the text of `CHANGELOG.md`. If something is missing (text, commit, push to `master`), it says so before building.
+
+Sign in first with `docker login ghcr.io` and `gh auth login`. Images only: `RELEASE=0`. For a fork: `PREFIX=ghcr.io/your-account`, without a release. The release alone: `scripts/github-release.sh 0.2.0`.
 
 A published number never changes its content: an oversight is fixed with the next number.
