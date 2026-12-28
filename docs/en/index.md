@@ -13,7 +13,7 @@ hero:
 demoNote: A table of your own for 3 hours, nothing to install.
 features:
   - { title: Living maps, details: "Walls, doors, animated lights, fog of war, weather, day and night. Each player only sees what their character sees.", link: /gm/maps }
-  - { title: Your game, details: "5E (SRD 5.2.1) with a guided character creation, original systems, and a generic system to set up for any game.", link: /systems/ }
+  - { title: Five game systems, details: "5E (SRD 5.2.1), three original systems, and a generic system to set up for any game.", link: /systems/ }
   - { title: On a phone too, details: "Sheet, dice, combat and chat without the map, to play around a real table.", link: /play/phone }
   - { title: At home, details: "One Docker command, one address. Your maps and sheets stay on your machine.", link: /host/ }
 ---
@@ -22,14 +22,17 @@ features:
 
 <TryDemo label="Try this table without an account" />
 
+## Five game systems, yours included
+
+The sheet, the dice and the combat follow the system chosen for the campaign.
+
+<SystemCards />
+
 ## A map that reacts
 
 Walls stop sight and light. Night falls, a storm breaks, and the whole table sees it at the same moment.
 
-<div class="shots-pair">
-<Shot name="table-player" alt="A player's view: only what their character sees" />
-<Shot name="sky-storm" alt="The same inn under the storm" />
-</div>
+<Compare left="compare-gm" right="compare-player" left-label="GM's view" right-label="Player's view" label="Slide between the GM's view and the player's" caption="The same inn, at the same moment. Drag the bar: the player only sees what their character sees." />
 
 [Prepare maps](/gm/maps) · [Lights](/gm/lights) · [Vision and fog](/gm/vision) · [Time and weather](/gm/sky)
 
@@ -43,6 +46,51 @@ Click a value and the roll goes to the chat. The turn order stays at the top of 
 </div>
 
 [Choose a game system](/systems/) · [Run a fight](/gm/combat)
+
+## And after the demo? {#after-the-demo}
+
+The demo is deleted after 3 hours. For a real campaign, you install Noctemyr yourself, and the effort depends on how you play.
+
+<div class="ways">
+<div>
+<p class="level">The simplest</p>
+
+### At home, or around a table
+
+A PC with Docker and three commands. Your players open the address of that PC, on the same wifi. No domain, no server to rent.
+
+[Install with Docker](/host/)
+
+</div>
+<div>
+<p class="level">More technical</p>
+
+### Over the internet
+
+A server and a domain name. HTTPS sets itself up, but updates and backups are yours to do.
+
+[Put it online](/host/online)
+
+</div>
+<div>
+<p class="level">Not yet</p>
+
+### With nothing to look after
+
+A desktop app, without Docker or a server, is planned. A hosted version is under study.
+
+[See the roadmap](/roadmap)
+
+</div>
+</div>
+
+### And your players?
+
+**They install nothing.** A browser is enough, on a computer or a phone.
+
+1. You send them a sign-up link.
+2. They choose a username and a password.
+3. You add them to your campaign: it is waiting on their home page.
 
 ## What comes next?
 
@@ -58,7 +106,9 @@ Noctemyr keeps moving, and your feedback helps set the order.
 
 ## Free, and at home
 
-Noctemyr is free software (AGPL-3.0), with no advertising and no audience measurement. It installs on your computer or your server, and your campaigns stay there.
+Noctemyr is free software (AGPL-3.0), with no advertising and no audience measurement. It installs on your computer or your server, and your campaigns stay there. If development ever stopped, your table would keep working.
+
+The project is young, and it already runs real games. A question, a doubt, an idea? [Come and talk about it](https://github.com/AlexisVedrenne/noctemyr/discussions).
 
 <TryDemo label="Try it first, without an account" note="A table of your own for 3 hours, then everything is deleted." />
 

@@ -11,7 +11,7 @@ npm run build    # check.mjs (missing pages, screenshots) then the build (dead l
 - Menu: `.vitepress/sidebar.ts`. A new page needs a file in each language, a line there and one in `descriptions.ts`.
 - Search engines: `.vitepress/descriptions.ts` holds the summary of each page, `.vitepress/seo.ts` the titles, the official addresses and the link previews.
 - Rules of the game systems: read from `frontend/src/game-systems/<key>/rules.*.md`, never copied.
-- Screenshots: `<Shot name="…" alt="…" />` shows `public/shots/<language>/<name>.webp`.
+- Screenshots: `<Shot name="…" alt="…" />` shows `public/shots/<language>/<name>.webp`. `<Compare left="…" right="…" … />` lays two of them on each other, with a bar to drag.
 
 ## Sample campaign and screenshots (`demo/`)
 

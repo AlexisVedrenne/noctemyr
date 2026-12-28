@@ -32,6 +32,14 @@ export default (shot, c) => {
 
   shot('table-gm', async () => { await sky(inn, 'rain_light', 18.6); const g = await c.gmPage(); await c.game(g); await c.parkMouse(g); await c.save(g, 'table-gm'); });
   shot('table-player', async () => { await sky(inn, 'rain_light', 18.6); const p = await c.playerPage(); await c.game(p); await c.select(p, ...LYRA); await c.parkMouse(p); await c.save(p, 'table-player'); });
+  // The same moment for both, without the interface: the slider of the home page.
+  shot('compare', async () => {
+    await sky(inn, 'none', 20.5);
+    for (const [name, page] of [['compare-gm', await c.gmPage()], ['compare-player', await c.playerPage()]]) {
+      await c.game(page); await button(page, ui.zoom.fit).click(); await c.wait(page, 3000); await page.keyboard.press('h'); await c.parkMouse(page); await c.wait(page, 1500);
+      await c.save(page, name, page, { clip: { x: 320, y: 190, width: 960, height: 640 } }); await page.keyboard.press('h');
+    }
+  });
   shot('token-menu', async () => {
     const p = await c.playerPage(); if (!p.url().includes('/game/')) await c.game(p);
     await c.select(p, ...LYRA, 'right'); await c.wait(p, 500); const at = await c.point(p, LYRA[0] + 0.5, LYRA[1] + 0.5);

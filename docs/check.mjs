@@ -31,7 +31,7 @@ for (const lang of ['en', 'fr']) {
   const used = new Set();
   for (const p of pages[lang]) {
     const text = readFileSync(join(root, lang, p), 'utf8');
-    for (const [, name] of text.matchAll(/<Shot name="([^"]+)"/g)) {
+    for (const [, name] of text.matchAll(/(?:<Shot name|<Compare left| right)="([^"]+)"/g)) {
       used.add(name);
       if (!existsSync(join(root, 'public/shots', lang, `${name}.webp`))) problems.push(`${lang}/${p}: no screenshot "${name}"`);
     }

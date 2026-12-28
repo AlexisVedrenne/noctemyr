@@ -2,6 +2,7 @@
 *
 !docs
 !frontend/src/game-systems/*/rules.*.md
+!frontend/src/game-systems/*/logo.svg
 docs/node_modules
 docs/demo
 docs/.vitepress/dist
