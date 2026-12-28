@@ -1,4 +1,4 @@
-// Draws the banner of the mails (moon and name of the app, in its own font) for the API.
+// Draws the banner of the mails (moon and name of the app, in its own font), which the app serves.
 // To run again when the name (productName), the logo or the colours change: node scripts/mail-header.mjs
 // 558 = the 560 of the mail without its two borders. The browser is the one of tests/e2e ("npm ci" there first).
 import { readFileSync } from 'node:fs';
@@ -22,5 +22,5 @@ await page.setContent(`<style>
 </style>${logo}<span></span>`);
 await page.locator('span').evaluate((el, text) => { el.textContent = text; }, name);
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: fileURLToPath(at('backend/Noctaris/Services/Email/EmailTemplates/Html/header.jpg')), type: 'jpeg', quality: 90 });
+await page.screenshot({ path: fileURLToPath(at('frontend/public/mail-header.jpg')), type: 'jpeg', quality: 90 });
 await browser.close();

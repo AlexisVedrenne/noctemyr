@@ -18,6 +18,9 @@
       <mj-class name="muted" font-size="14px" color="#AEB9D3" />
     </mj-attributes>
 
+    <mj-style inline="inline">
+      .banner img { color: #F3F5FA; font-family: Georgia, serif !important; font-size: 30px !important; line-height: 96px; }
+    </mj-style>
     <mj-style>
       :root { color-scheme: dark; }
       @media (max-width: 480px) {
@@ -30,10 +33,11 @@
   <mj-body background-color="#04080F" width="560px">
     <mj-section padding="16px 0" />
 
-    <!-- Banner: drawn by scripts/mail-header.mjs, sent inside the mail (MailRenderer.cs). -->
+    <!-- Banner: drawn by scripts/mail-header.mjs, served by the app (frontend/public). Sent inside the mail, some
+         mail apps list it as an attachment. Without it, the name of the app shows in its place. -->
     <mj-section background-color="#04080F" border="1px solid #4F4517" border-bottom="0">
       <mj-column>
-        <mj-image src="cid:header@mail" alt="{{app}}" padding="0" fluid-on-mobile="true" />
+        <mj-image css-class="banner" src="{{banner}}" alt="{{app}}" padding="0" fluid-on-mobile="true" />
       </mj-column>
     </mj-section>
 

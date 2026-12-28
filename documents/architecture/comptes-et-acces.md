@@ -46,7 +46,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 Quatre mails (invitation, inscription, « vous avez déjà un compte », mot de passe), FR et EN, **un seul gabarit** aux couleurs de l'appli (28 déc. 2026).
 - Textes : `Services/Auth/AccountMails.cs`, en texte simple. `MailRenderer` les échappe, les met dans le gabarit et ajoute une version sans HTML.
 - Gabarit : `Services/Email/EmailTemplates/Mjml/Mail.mjml`. Après un changement, **`npm run build:emails`** à la racine (après `npm ci`) écrit `Html/Mail.html`, à ne pas modifier à la main.
-- Bandeau (`Html/header.jpg`) : dessiné par `node scripts/mail-header.mjs` avec le nom et le logo ; il part **dans** le mail, rien n'est chargé du web.
+- Bandeau (`frontend/public/mail-header.jpg`) : dessiné par `node scripts/mail-header.mjs` avec le nom et le logo, chargé depuis l'appli. **Pas dans le mail** : des messageries le montraient en pièce jointe (0.4.6). Image bloquée ou instance injoignable = le nom de l'appli à la place.
 - Langue : celle de la page de la personne qui demande (`Accept-Language`) ; pour une invitation ou un lien envoyé par l'Admin, celle de l'administrateur.
 
 ## Invitations

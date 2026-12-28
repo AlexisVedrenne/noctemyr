@@ -9,10 +9,8 @@ namespace Noctaris.Services.Email
     /// <summary>Puts the texts of a mail in the template, with a plain text version for the mail apps that ask for it.</summary>
     internal static partial class MailRenderer
     {
-        private const string HeaderId = "header@mail"; // the "cid:" of Mail.mjml
         private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Services", "Email", "EmailTemplates", "Html");
         private static readonly Lazy<string> Template = new(() => File.ReadAllText(Path.Combine(Folder, "Mail.html")));
-        private static readonly Lazy<byte[]> Header = new(() => File.ReadAllBytes(Path.Combine(Folder, "header.jpg")));
         // Accents stay readable in the source of the mail; what HTML reads as code does not.
         private static readonly HtmlEncoder Encoder = HtmlEncoder.Create(UnicodeRanges.All);
 
@@ -27,6 +25,8 @@ namespace Noctaris.Services.Email
             {
                 ["lang"] = mail.English ? "en" : "fr",
                 ["app"] = AppInfo.Name,
+                // The links are "<address of the app>/#/…".
+                ["banner"] = $"{mail.Link.Split("/#")[0]}/mail-header.jpg",
                 ["eyebrow"] = mail.Eyebrow,
                 ["title"] = mail.Title,
                 ["text"] = mail.Text,
@@ -44,9 +44,6 @@ namespace Noctaris.Services.Email
                 HtmlBody = Placeholder().Replace(Template.Value, m => Encoder.Encode(values[m.Groups[1].Value])),
                 TextBody = string.Join("\n\n", mail.Title, mail.Text, $"{mail.Button}{(mail.English ? ":" : "\u00a0:")}\n{mail.Link}", mail.Detail, mail.Ignore, $"{AppInfo.Name} · {site}"),
             };
-            // Inside the mail rather than on the web: shown at once, and nobody learns when it is opened.
-            var header = body.LinkedResources.Add("header.jpg", Header.Value, new ContentType("image", "jpeg"));
-            header.ContentId = HeaderId;
             return body.ToMessageBody();
         }
     }

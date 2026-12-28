@@ -121,7 +121,8 @@
 
       <!--[if mso | IE]></td></tr></table><![endif]-->
 
-      <!-- Banner: drawn by scripts/mail-header.mjs, sent inside the mail (MailRenderer.cs). -->
+      <!-- Banner: drawn by scripts/mail-header.mjs, served by the app (frontend/public). Sent inside the mail, some
+         mail apps list it as an attachment. Without it, the name of the app shows in its place. -->
 
       <!--[if mso | IE]><table align="center" border="0" cellpadding="0" cellspacing="0" class="" role="presentation" style="width:560px;" width="560" bgcolor="#04080F" ><tr><td style="line-height:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
 
@@ -137,15 +138,21 @@
                     <tbody>
                       <tr>
                         <td style="vertical-align: top; padding: 0">
-                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
+                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style width="100%">
                             <tbody>
                               <tr>
-                                <td align="center" style="font-size: 0px; padding: 0; word-break: break-word">
+                                <td align="center" class="banner" style="font-size: 0px; padding: 0; word-break: break-word">
                                   <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse: collapse; border-spacing: 0px" class="mj-full-width-mobile">
                                     <tbody>
                                       <tr>
                                         <td style="width: 558px" class="mj-full-width-mobile">
-                                          <img alt="{{app}}" src="cid:header@mail" style="border: 0; display: block; outline: none; text-decoration: none; height: auto; width: 100%; font-size: 13px" width="558" height="auto" />
+                                          <img
+                                            alt="{{app}}"
+                                            src="{{banner}}"
+                                            style="color: #f3f5fa; line-height: 96px; border: 0; display: block; outline: none; text-decoration: none; height: auto; width: 100%; font-family: Georgia, serif; font-size: 30px"
+                                            width="558"
+                                            height="auto"
+                                          />
                                         </td>
                                       </tr>
                                     </tbody>
@@ -181,7 +188,7 @@
                     <tbody>
                       <tr>
                         <td style="vertical-align: top; padding: 0">
-                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
+                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style width="100%">
                             <tbody>
                               <tr>
                                 <td align="left" style="font-size: 0px; padding: 0 40px; padding-bottom: 8px; word-break: break-word">
@@ -287,7 +294,7 @@
                     <tbody>
                       <tr>
                         <td style="vertical-align: top; padding: 0">
-                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
+                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style width="100%">
                             <tbody>
                               <tr>
                                 <td align="left" style="font-size: 0px; padding: 0 40px; padding-bottom: 4px; word-break: break-word">
@@ -331,7 +338,7 @@
                     <tbody>
                       <tr>
                         <td style="vertical-align: top; padding: 0">
-                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
+                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style width="100%">
                             <tbody>
                               <tr>
                                 <td align="center" style="font-size: 0px; padding: 0 40px; padding-bottom: 8px; word-break: break-word">

@@ -80,7 +80,8 @@ check('New address: the campaign invitation stays in the link, escaped', paramOf
 check('New address: mail in French, nothing left to fill in', mail.includes('Créer mon compte') && !mail.includes('{{'));
 const { text, parts } = mailbox.mails(fresh)[0];
 check('Mail: readable without HTML, same link', text.includes(link) && text.includes('Créer mon compte'), text);
-check('Mail: its picture travels inside, nothing is loaded from the web', parts.some((p) => p.type === 'image/jpeg' && mail.includes(`cid:${p.id}`)) && !/(src|background)="https?:/.test(mail));
+check('Mail: nothing attached, the banner comes from the app of the link', parts.map((p) => p.type).join() === 'text/plain,text/html'
+  && mail.includes(`src="${link.split('/#')[0]}/mail-header.jpg"`), parts.map((p) => p.type).join());
 const token = paramOf(link, 'token');
 
 check('Asked again at once: same answer, no second mail', (await ask(fresh)).status === 200 && mailsTo(fresh).length === 1);
