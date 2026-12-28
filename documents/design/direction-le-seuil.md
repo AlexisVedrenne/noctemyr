@@ -200,7 +200,7 @@ Ni fond pâle ni soulignement au survol (jugés datés par l'utilisateur), ni fl
 ---
 
 ## 9. Ambiances de campagne (décidé le 10 déc. 2026)
-Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Une campagne en choisit une dans un **catalogue** à sa création (aperçu animé et sonore), et peut en changer dans ses paramètres. Le **système de jeu présélectionne** une ambiance. Si la campagne a une **image de couverture**, elle remplace le décor dessiné ; particules, lanterne, musique et sons restent. Catalogue de départ : Cendres, Marées, Néant (présélection Vestigia), Sanctuaire (Simple JDR), Ruines (Les Cendres, post-apocalyptique), Taverne, Crypte, Cité nocturne. Modèle : `frontend/src/ambiances/catalog.ts`.
+Le décor, les particules, la musique et les sons de scène forment une **ambiance**. Une campagne en choisit une dans un **catalogue** à sa création (aperçu animé et sonore), et peut en changer dans ses paramètres. Le **système de jeu présélectionne** une ambiance. Si la campagne a une **image de couverture**, elle remplace le décor dessiné ; particules, lanterne, musique et sons restent. Catalogue de départ : Cendres, Marées, Néant (présélection Vestigia), Sanctuaire (D20 Express), Ruines (Les Cendres, post-apocalyptique), Taverne, Crypte, Cité nocturne. Modèle : `frontend/src/ambiances/catalog.ts`.
 
 « Le Seuil » **remplace « Arcane Studio »** sur toutes les pages sous `MainLayout`, en thème sombre uniquement ; la partie (`GamePage`) garde ses styles (variables `--color-*`, Inter, Gloock).
 

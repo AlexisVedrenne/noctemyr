@@ -1,4 +1,4 @@
-// Texts of the Simple JDR sheet (merged under systems.simple-jdr). English terms follow rules.en.md.
+// Texts of the D20 Express sheet (merged under systems.simple-jdr). English terms follow rules.en.md.
 // Message syntax of vue-i18n: {name} placeholders, 'one | many' plurals; no other '|' or '@'.
 export default {
   fr: {

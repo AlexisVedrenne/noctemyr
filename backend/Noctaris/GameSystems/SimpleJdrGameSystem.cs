@@ -6,7 +6,7 @@ namespace Noctaris.GameSystems
     public class SimpleJdrGameSystem : IGameSystem
     {
         public string Key => "simple-jdr";
-        public string Label => "Simple JDR";
+        public string Label => "D20 Express";
 
         private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonSerializerOptions _jsonWriteOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

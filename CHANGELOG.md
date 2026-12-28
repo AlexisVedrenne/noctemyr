@@ -4,9 +4,10 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
-## Unreleased
+## [0.4.5] - 2026-12-28
 
-- Simple JDR: the rage of the Berserker shows on the sheet, on the attack buttons and in the chat. It now starts below
+- The Simple JDR system is now called **D20 Express**. Same rules; campaigns and characters are kept as they are.
+- D20 Express: the rage of the Berserker shows on the sheet, on the attack buttons and in the chat. It now starts below
   half of the hit points, no longer below 10.
 
 ## [0.4.4] - 2026-12-28
@@ -74,6 +75,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.5]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.5
 [0.4.4]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.4
 [0.4.3]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.3
 [0.4.2]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.2

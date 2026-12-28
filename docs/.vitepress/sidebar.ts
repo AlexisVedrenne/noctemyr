@@ -53,7 +53,7 @@ export const MENU: Record<string, Group[]> = {
       ['systems/', 'Choose a system', 'Choisir un système'],
       ['systems/generic', 'Generic', 'Générique'],
       ['systems/srd5e', '5E (SRD 5.2.1)', '5E (SRD 5.2.1)'],
-      ['systems/simple-jdr', 'Simple JDR', 'Simple JDR'],
+      ['systems/d20-express', 'D20 Express', 'D20 Express'],
       ['systems/vestigia', 'Vestigia', 'Vestigia'],
       ['systems/les-cendres', 'Les Cendres', 'Les Cendres'],
     ]],

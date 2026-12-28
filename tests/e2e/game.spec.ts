@@ -703,7 +703,7 @@ test('rules: the player opens them with G, jumps to a section, widens the panel,
   await player.keyboard.press('g');
   const panel = player.locator('.sg-sidebar [role="tabpanel"]');
   await expect(panel.getByRole('heading', { level: 2, name: 'Règles' })).toBeVisible();
-  await expect(panel.locator('.rules-system-name')).toHaveText('Simple JDR');
+  await expect(panel.locator('.rules-system-name')).toHaveText('D20 Express');
 
   // A section from the table of contents, named in the sticky bar.
   const toc = panel.getByRole('button', { name: /Sommaire/ });
@@ -782,7 +782,7 @@ test('generic system: the player\'s sheet follows the GM\'s settings live; a rol
   await expect(gmSheet.locator('.g-medal-name', { hasText: 'Pistage' })).toBeVisible();
 });
 
-test('sheets in English: a player in English sees the Simple JDR and Les Cendres sheets in English, rolls in English; the GM stays in French', async ({ gm, player, data }) => {
+test('sheets in English: a player in English sees the D20 Express and Les Cendres sheets in English, rolls in English; the GM stays in French', async ({ gm, player, data }) => {
   const openSheet = async (tokenId: string, sheetLabel: RegExp) => {
     await expect(async () => {
       const p = await mapPoint(player, 125, 125);
@@ -792,7 +792,7 @@ test('sheets in English: a player in English sees the Simple JDR and Les Cendres
     await player.locator('.sg-tokenbar').getByRole('button', { name: sheetLabel }).click();
   };
 
-  // Simple JDR, in French first: names and data come from the system's own texts.
+  // D20 Express, in French first: names and data come from the system's own texts.
   const c = await data.campaign();
   await data.permissions(c.id, true);
   const cast = await data.cast(c);

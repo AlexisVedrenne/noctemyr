@@ -43,7 +43,7 @@ test('a phone opens the companion: the chosen character, dice to the chat, a bos
 
   // The rules of the campaign's system have their tab too.
   await page.locator('.cmp-tab', { hasText: 'Règles' }).click();
-  await expect(page.locator('.rules-system-name')).toHaveText('Simple JDR');
+  await expect(page.locator('.rules-system-name')).toHaveText('D20 Express');
   await expect(page.getByRole('heading', { level: 2, name: "L'essentiel" })).toBeVisible();
 
   // "See the map": the game page, remembered on this device.

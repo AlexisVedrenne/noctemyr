@@ -6,7 +6,7 @@ The system gives the sheets their abilities, their calculations and their dice. 
 |---|---|---|
 | [Generic](/systems/generic) | **Any game.** You name the abilities, the gauges and the dice. | Your choice |
 | [5E (SRD 5.2.1)](/systems/srd5e) | Fifth edition, with a guided creation, spells and creatures. | d20 |
-| [Simple JDR](/systems/simple-jdr) | A first game, or a single evening. | d20 |
+| [D20 Express](/systems/d20-express) | A first game, or a single evening. | d20 |
 | [Vestigia](/systems/vestigia) | Narrative play: the player describes what they want, no list of powers. | d10 pool |
 | [Les Cendres](/systems/les-cendres) | Surviving after the end of the world. | 2d6 |
 
@@ -14,7 +14,7 @@ The system gives the sheets their abilities, their calculations and their dice. 
 
 - **You already play a game** that is not in the list: the generic system. Set it up once, every sheet follows.
 - **You play fifth edition**: 5E. The sheet works out everything the rules let it deduce.
-- **You are new to role-playing**: Simple JDR takes five minutes to explain.
+- **You are new to role-playing**: D20 Express takes five minutes to explain.
 
 ## What they all share
 

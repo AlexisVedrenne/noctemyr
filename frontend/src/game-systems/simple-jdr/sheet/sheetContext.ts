@@ -113,6 +113,6 @@ export function provideSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmi
 
 export function injectSheet(): SimpleJdrSheetContext {
   const context = inject(key)
-  if (!context) throw new Error('Part of the Simple JDR sheet used outside of the sheet')
+  if (!context) throw new Error('Part of the D20 Express sheet used outside of the sheet')
   return context
 }

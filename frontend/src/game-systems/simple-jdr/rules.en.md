@@ -1,4 +1,4 @@
-# Simple JDR
+# D20 Express
 
 A very light system for test games, one-shots and prototypes: 4 attributes, one d20, and off you go.
 

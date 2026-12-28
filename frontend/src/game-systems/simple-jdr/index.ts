@@ -5,14 +5,14 @@ import logo from './logo.svg'
 import messages from './i18n'
 
 gameSystemRegistry.register({
-  key: 'simple-jdr',
-  label: 'Simple JDR',
+  key: 'simple-jdr', // its first name; saved in campaigns, so it stays
+  label: 'D20 Express',
   sheetComponent: defineAsyncComponent(() => import('./SimpleJdrCharacterSheet.vue')),
   adapter: simpleJdrAdapter,
   logo,
   summary: {
-    fr: 'Très léger : 4 caractéristiques, un d20, armes, talents, techniques et sorts simples. Idéal pour un one-shot ou une première partie.',
-    en: 'Very light: 4 attributes, one d20, weapons, talents, techniques and simple spells. Ideal for a one-shot or a first game.',
+    fr: 'Règles courtes : 4 caractéristiques, un dé à 20 faces (d20), armes, talents, techniques et sorts simples. Idéal pour un one-shot ou une première partie.',
+    en: 'Short rules: 4 attributes, a 20-sided die (d20), weapons, talents, techniques and simple spells. Ideal for a one-shot or a first game.',
   },
   genres: { fr: ['Générique', 'Fantasy', 'Débutants'], en: ['Generic', 'Fantasy', 'Beginners'] },
   messages,

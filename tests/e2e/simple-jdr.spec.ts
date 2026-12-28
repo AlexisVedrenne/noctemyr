@@ -1,4 +1,4 @@
-// Simple JDR in a fight: what an attack writes in the chat, takes off the target, and what a player may do.
+// D20 Express in a fight: what an attack writes in the chat, takes off the target, and what a player may do.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/test';
 import { mapPoint, openGame, openPanel, pinia } from './fixtures/helpers';

@@ -12,7 +12,7 @@ import SheetTalent from './sheet/SheetTalent.vue'
 import SheetTechniques from './sheet/SheetTechniques.vue'
 import { provideSheet, type SimpleJdrSheetEmits, type SimpleJdrSheetProps } from './sheet/sheetContext'
 
-/** Sheet of Simple JDR; its parts are in `sheet/`. */
+/** Sheet of D20 Express; its parts are in `sheet/`. */
 const props = defineProps<SimpleJdrSheetProps>()
 const emit = defineEmits<SimpleJdrSheetEmits>()
 

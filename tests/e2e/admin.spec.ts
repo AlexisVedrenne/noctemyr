@@ -34,7 +34,7 @@ test('super-admin: tabs with counts, accounts searched, old links open their tab
   // An old address opens its tab.
   await admin.goto('/#/admin/game-systems');
   await expect(admin.getByRole('tab', { name: /Systèmes de jeu/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(admin.getByRole('heading', { level: 3, name: 'Simple JDR' })).toBeVisible();
+  await expect(admin.getByRole('heading', { level: 3, name: 'D20 Express' })).toBeVisible();
 
   // Each system ships its docs with its code: logo, summary and rules in the window.
   await admin.getByRole('button', { name: 'Documentation de Vestigia' }).click();

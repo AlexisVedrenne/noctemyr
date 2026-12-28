@@ -6,7 +6,7 @@ Le système donne aux fiches leurs caractéristiques, leurs calculs et leurs dé
 |---|---|---|
 | [Générique](/fr/systems/generic) | **N'importe quel jeu.** Vous nommez les caractéristiques, les jauges et les dés. | Au choix |
 | [5E (SRD 5.2.1)](/fr/systems/srd5e) | La cinquième édition, avec création guidée, sorts et créatures. | d20 |
-| [Simple JDR](/fr/systems/simple-jdr) | Débuter, ou jouer un soir. | d20 |
+| [D20 Express](/fr/systems/d20-express) | Débuter, ou jouer un soir. | d20 |
 | [Vestigia](/fr/systems/vestigia) | Du narratif : le joueur décrit son intention, pas de liste de pouvoirs. | Réserve de d10 |
 | [Les Cendres](/fr/systems/les-cendres) | Survivre après la fin du monde. | 2d6 |
 
@@ -14,7 +14,7 @@ Le système donne aux fiches leurs caractéristiques, leurs calculs et leurs dé
 
 - **Vous jouez déjà à un jeu** qui n'est pas dans la liste : le générique. Réglez-le une fois, toutes les fiches suivent.
 - **Vous jouez à la cinquième édition** : 5E. La fiche calcule tout ce que les règles permettent de déduire.
-- **Vous découvrez le jeu de rôle** : Simple JDR s'explique en cinq minutes.
+- **Vous découvrez le jeu de rôle** : D20 Express s'explique en cinq minutes.
 
 ## Ce que tous partagent
 

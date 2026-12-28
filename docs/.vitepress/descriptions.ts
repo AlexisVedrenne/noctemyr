@@ -132,9 +132,9 @@ export const DESCRIPTIONS: Record<string, [en: string, fr: string]> = {
     'Play any role-playing game: describe its abilities, skills, gauges and dice, and every sheet of the campaign follows.',
     'Jouer à n\'importe quel jeu de rôle : décrivez ses caractéristiques, compétences, jauges et dés, toutes les fiches suivent.',
   ],
-  'systems/simple-jdr': [
-    'Simple JDR, a very light role-playing system for one-shots and first games: four abilities, one d20, and off you go.',
-    'Simple JDR, un système de jeu de rôle très léger pour les one-shots et les parties d\'essai : 4 caractéristiques, un d20, et c\'est parti.',
+  'systems/d20-express': [
+    'D20 Express, a very light role-playing system for one-shots and first games: four abilities, one d20, and off you go.',
+    'D20 Express, un système de jeu de rôle très léger pour les one-shots et les parties d\'essai : 4 caractéristiques, un d20, et c\'est parti.',
   ],
   'systems/vestigia': [
     'Vestigia, a free-form narrative role-playing system: no list of skills or spells, you say what you intend and roll a pool of d10.',

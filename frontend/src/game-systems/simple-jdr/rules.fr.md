@@ -1,4 +1,4 @@
-# Simple JDR
+# D20 Express
 
 Un système très léger pour les parties d'essai, les one-shots et les prototypes : 4 caractéristiques, un d20, et c'est parti.
 
