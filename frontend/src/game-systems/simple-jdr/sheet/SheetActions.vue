@@ -4,7 +4,7 @@ import { useAttacks } from './useAttacks'
 
 /** Target of the fight and attack buttons. */
 const { st, inCombat, target } = injectSheet()
-const { attackConfigs, resolving, resolveAttack } = useAttacks()
+const { attackConfigs, damageBonus, resolving, resolveAttack } = useAttacks()
 </script>
 
 <template>
@@ -19,7 +19,9 @@ const { attackConfigs, resolving, resolveAttack } = useAttacks()
     <div class="row q-col-gutter-xs">
       <div v-for="cfg in attackConfigs" :key="cfg.labelKey" :class="`col-${cfg.col}`">
         <q-btn unelevated dense no-caps size="sm" :class="`full-width atk-btn ${cfg.cssClass}`"
-          :icon="cfg.icon" :label="st(`attack.${cfg.labelKey}`)" :loading="resolving" @click="resolveAttack(cfg)" />
+          :icon="cfg.icon" :label="st(`attack.${cfg.labelKey}`)" :loading="resolving" @click="resolveAttack(cfg)">
+          <span v-if="damageBonus" class="atk-bonus">{{ st('rage.effect', { n: damageBonus }) }}</span>
+        </q-btn>
       </div>
     </div>
   </div>
@@ -33,6 +35,7 @@ const { attackConfigs, resolving, resolveAttack } = useAttacks()
 .target-def-chip { font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: 8px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
 /* ── Attack buttons ── */
 .atk-btn { font-size: 0.75rem !important; letter-spacing: 0.03em; transition: background 0.15s !important; }
+.atk-bonus { margin-left: 8px; padding: 0 6px; border-radius: 8px; font-size: 0.6875rem; font-weight: 700; background: rgba(0,0,0,0.35); color: #fed7aa; }
 .atk-berserker { background: rgba(185,28,28,0.55) !important; color: #fca5a5 !important; border: 1px solid rgba(239,68,68,0.35) !important; }
 .atk-berserker:hover { background: rgba(185,28,28,0.75) !important; }
 .atk-range { background: rgba(180,83,9,0.5) !important; color: #fde68a !important; border: 1px solid rgba(245,158,11,0.35) !important; }

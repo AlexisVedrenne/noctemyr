@@ -4,6 +4,11 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## Unreleased
+
+- Simple JDR: the rage of the Berserker shows on the sheet, on the attack buttons and in the chat. It now starts below
+  half of the hit points, no longer below 10.
+
 ## [0.4.4] - 2026-12-28
 
 - Chat notifications on the map: the GM's rolls no longer show twice, with one copy that stayed on the screen.

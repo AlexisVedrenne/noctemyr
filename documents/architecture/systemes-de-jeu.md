@@ -21,6 +21,7 @@
 - Architecture : `documents/game-systeme/game-systems-architecture.md`.
 - Frontend : `game-systems/core/` (`GameSystemRegistry.ts`, `IGameSystemAdapter.ts`, `ISheetComponentProps.ts`) + un dossier par système (`adapter.ts`, `types.ts`, `index.ts`, fiche Vue).
 - Dé d'initiative configurable par système (combat).
+- Simple JDR, rage du Berserker : `isRaging` dans `types.ts` (talent, plus de 0 PV, moins de la moitié du maximum), seule règle pour le bandeau `SheetRage.vue`, les boutons d'attaque et le calcul des dégâts.
 
 ## Organisation d'une fiche (23 déc. 2026)
 

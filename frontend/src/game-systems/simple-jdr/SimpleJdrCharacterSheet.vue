@@ -6,6 +6,7 @@ import SheetCompact from './sheet/SheetCompact.vue'
 import SheetGauges from './sheet/SheetGauges.vue'
 import SheetGear from './sheet/SheetGear.vue'
 import SheetMagic from './sheet/SheetMagic.vue'
+import SheetRage from './sheet/SheetRage.vue'
 import SheetStats from './sheet/SheetStats.vue'
 import SheetTalent from './sheet/SheetTalent.vue'
 import SheetTechniques from './sheet/SheetTechniques.vue'
@@ -33,6 +34,7 @@ watch(sheetSummary, (s) => emit('summary', s), { immediate: true })
   <div class="sheet-root q-pa-xs">
     <SheetCompact v-if="compact" />
     <SheetGauges v-else />
+    <SheetRage />
     <SheetStats />
     <SheetGear />
     <SheetTalent />

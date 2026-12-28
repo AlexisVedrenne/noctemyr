@@ -47,6 +47,12 @@ export const ARMORS: Record<ArmorKey, { defBonus: number; agiPenalty: number; re
 
 export const TALENT_KEYS: TalentKey[] = ['berserker', 'tireur', 'mage_ne', 'agile']
 
+/** Rage of the Berserker: this much more damage, standing with less than half of its hit points. */
+export const RAGE_DAMAGE = 2
+export function isRaging(sheet: SimpleJdrSheet): boolean {
+  return sheet.talent === 'berserker' && sheet.pvCurrent > 0 && sheet.pvCurrent * 2 < sheet.pvMax
+}
+
 export interface SpellDefinition {
   cost: number
   tier: SpellTier

@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { readPublicSheet, saveSheet, targetSheetRef } from 'src/game-systems/core/sheetAccess'
 import { vfxBus } from 'src/game-systems/vfxBus'
-import { WEAPONS, type StatKey } from '../types'
+import { isRaging, RAGE_DAMAGE, WEAPONS, type StatKey } from '../types'
 import { attackVFX, deathVFX } from '../vfx'
 import { d20, evalFormula } from './dice'
 import { injectSheet } from './sheetContext'
@@ -38,6 +38,9 @@ export function useAttacks() {
     }
   })
 
+  /** What the rage adds to every attack, shown on their buttons. */
+  const damageBonus = computed(() => (isRaging(sheet.value) ? RAGE_DAMAGE : 0))
+
   async function resolveAttack(config: AttackConfig) {
     if (!campaignId.value) return
     const atkStat = sheet.value[config.atkStat]
@@ -45,7 +48,7 @@ export function useAttacks() {
     const totalBonus = atkStat + talentBonus
     const bonusStr = totalBonus > 0 ? `+${totalBonus}` : totalBonus < 0 ? `${totalBonus}` : ''
     const atkFormula = `1d20${bonusStr}`
-    const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 10 ? 2 : 0
+    const rageBonus = damageBonus.value
     // A single bonus: neither evalFormula nor the server's dice read "1d8+3+2".
     const dmgBonus = sheet.value[config.dmgStat] + rageBonus
     const weaponD = sheet.value.weapon ? WEAPONS[sheet.value.weapon].dice : '1d4'
@@ -80,7 +83,7 @@ export function useAttacks() {
       if (hit && t.characterId) {
         const { total: rawDmg, detail: dmgDetail } = evalFormula(dmgFormula)
         const dmg = isNat20 ? rawDmg * 2 : rawDmg
-        msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''}`, dmg })}`
+        msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ` (${st('chat.rageBonus', { n: rageBonus })})` : ''}`, dmg })}`
         // Someone else's character: the damage is said, the GM takes it off.
         if (mayChange(t)) {
           const newHp = Math.max(0, (t.currentHp ?? 0) - dmg)
@@ -97,5 +100,5 @@ export function useAttacks() {
     } finally { resolving.value = false }
   }
 
-  return { attackConfigs, resolving, resolveAttack }
+  return { attackConfigs, damageBonus, resolving, resolveAttack }
 }

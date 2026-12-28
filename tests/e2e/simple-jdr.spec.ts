@@ -67,20 +67,36 @@ test('attack of the GM: hit, miss, natural 1 and critical, on the targeted gobli
   await expect(hpOf(gm, 'Gobelin 2')).toHaveText('20/20');
 });
 
-test('Berserker below 10 HP: 2 more damage, on a target and as a plain roll', async ({ gm, data, gmApi }) => {
-  const { c, cast } = await fight(data, gmApi, { talent: 'berserker', pvCurrent: 5 });
+test('Berserker under half of its HP: the rage shows, 2 more damage, on a target and as a plain roll', async ({ gm, data, gmApi }) => {
+  const { c, cast } = await fight(data, gmApi, { talent: 'berserker', pvCurrent: 14 });
   await openGame(gm, c.id, { tokens: 3 });
   const sheet = await aim(gm, cast.ariaToken, 'Gobelin 2');
+
+  // 26 HP: half is not enough, one less is; nor does it rage at 0 HP.
+  const rage = sheet.getByRole('status').filter({ hasText: 'Rage' });
+  const fierce = sheet.getByRole('button', { name: 'Attaque féroce' });
+  const less = sheet.getByRole('button', { name: /PV/ }).first();
+  await less.click();
+  await expect(sheet.locator('.res-current, .res-compact-val').first()).toContainText('13');
+  await expect(rage).toHaveCount(0);
+  await expect(fierce).not.toContainText('+2');
+  await less.click();
+  await expect(rage).toContainText('+2 dégâts');
+  await expect(fierce).toContainText('+2 dégâts');
+
   await loadDice(gm, 0.7);
   await sheet.getByRole('button', { name: 'Attaque féroce' }).click();
   await expect(hpOf(gm, 'Gobelin 2')).toHaveText('9/20');
-  await expect.poll(() => lastMessage(gm)).toMatch(/6\+5.*\*\*11\*\*/);
+  await expect.poll(() => lastMessage(gm)).toMatch(/6\+5 \(🔥 Rage \+2\) = \*\*11\*\*/);
 
   // Without a target, the server rolls: 1d8 + 5.
   await gm.locator('.cr', { hasText: 'Gobelin 2' }).locator('.cr-act--target').click({ force: true });
   await expect(sheet.locator('.target-info')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Attaque féroce' }).click();
   await expect.poll(() => pinia<string>(gm, 'JSON.stringify(s.chat.messages.slice(-2))'), { timeout: 10_000 }).toContain('1d8+5');
+
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { pvCurrent: 0 });
+  await expect(rage).toHaveCount(0);
 });
 
 test('attack of a player: the damage is said, the GM takes it off', async ({ gm, player, data, gmApi }) => {

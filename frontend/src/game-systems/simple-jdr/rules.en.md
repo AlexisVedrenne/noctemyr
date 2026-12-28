@@ -57,7 +57,7 @@ Each character may pick **one talent**.
 
 | Talent | Effect |
 | --- | --- |
-| **Berserker** | +2 damage below 10 HP |
+| **Berserker** | *Rage*: +2 damage on its attacks while its HP are below half of the maximum (and above 0). The sheet shows the rage as soon as it starts |
 | **Marksman** (Tireur) | +2 to ranged attacks |
 | **Born mage** (Mage né) | Mana = 10 + Mind |
 | **Nimble** (Agile) | +2 to initiative |

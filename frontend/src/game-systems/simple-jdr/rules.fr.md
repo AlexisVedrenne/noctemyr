@@ -57,7 +57,7 @@ Chaque personnage peut choisir **un talent**.
 
 | Talent | Effet |
 | --- | --- |
-| **Berserker** | +2 aux dégâts sous 10 PV |
+| **Berserker** | *Rage* : +2 aux dégâts de ses attaques tant que ses PV sont sous la moitié du maximum (et au-dessus de 0). La fiche affiche la rage dès qu'elle commence |
 | **Tireur** | +2 aux attaques à distance |
 | **Mage né** | Mana = 10 + Esprit |
 | **Agile** | +2 à l'initiative |
