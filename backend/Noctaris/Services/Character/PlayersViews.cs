@@ -32,11 +32,12 @@ namespace Noctaris.Services.CharacterService
                 if (System == null) return view;
                 try
                 {
-                    if (ShowDefense && !string.IsNullOrWhiteSpace(sheet)) view.Defense = System.GetDefense(sheet);
+                    // A sheet never saved still has the game system's Defense and HP (what the GM's screen counts with).
+                    if (string.IsNullOrWhiteSpace(sheet)) sheet = System.DefaultSheet();
+                    if (ShowDefense) view.Defense = System.GetDefense(sheet);
                     if (isBoss)
                     {
-                        // A sheet never saved still has the game system's HP (what the GM's bar shows).
-                        var (current, max) = System.GetHp(string.IsNullOrWhiteSpace(sheet) ? System.DefaultSheet() : sheet, Config);
+                        var (current, max) = System.GetHp(sheet, Config);
                         if (max > 0) view.HpPercent = (int)Math.Clamp(Math.Round(100.0 * current / max, MidpointRounding.AwayFromZero), 0, 100);
                     }
                 }
