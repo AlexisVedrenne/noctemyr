@@ -73,9 +73,10 @@ Un gros morceau, qui demande que le reste soit solide.
 
 Des idées auxquelles on tient, sans promesse.
 
-<div class="road-grid">
+<div class="road-grid road-grid--two">
 <RoadCard icon="builder" kind="new" title="Créateur de systèmes de jeu">Composer sa fiche, ses calculs, ses jets et ses règles de combat dans l'appli, sans écrire de code.</RoadCard>
 <RoadCard icon="book" kind="update" title="Univers, scénarios et sessions">Écrire son monde, préparer ses scénarios et raconter ses sessions, avec des outils bien plus complets que le lore, la chronologie et le journal d'aujourd'hui.</RoadCard>
+<RoadCard icon="sound" kind="new" title="Jouer autour d'une vraie table">Avec ou sans carte : fiches et dés sur les téléphones, et la tablette du MJ pour lancer ses propres bruitages sur l'enceinte et montrer des images à tous.</RoadCard>
 <RoadCard icon="cloud" kind="new" title="Version hébergée">Noctemyr sans rien installer, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. La version à installer soi-même restera libre, gratuite et complète.</RoadCard>
 </div>
 

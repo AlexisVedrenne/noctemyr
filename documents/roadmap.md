@@ -51,6 +51,7 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 - **Créateur de systèmes de jeu** (nouveauté) : composer sa fiche, ses calculs, ses jets et ses règles de combat dans l'appli, sans écrire de code. Le système générique en est la première marche.
 - **Univers, scénarios et sessions** (mise à jour) : écrire son monde, préparer ses scénarios et raconter ses sessions, avec des outils bien plus complets que le lore, la chronologie et le journal d'aujourd'hui.
+- **Jouer autour d'une vraie table** (nouveauté) : avec ou sans carte : fiches et dés sur les téléphones, et la tablette du MJ pour lancer ses propres bruitages sur l'enceinte et montrer des images à tous.
 - **Version hébergée** (nouveauté) : Noctemyr sans rien installer, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. Seul le stockage se paie, jamais une fonction. La version à installer soi-même restera libre, gratuite et complète.
 
 ## Suivi interne (pas sur le site)
