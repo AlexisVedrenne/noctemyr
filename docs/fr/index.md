@@ -44,10 +44,22 @@ Cliquez sur une valeur, le jet part au chat. L'ordre du tour reste en haut de la
 
 [Choisir un système de jeu](/fr/systems/) · [Mener un combat](/fr/gm/combat)
 
+## Et ensuite ?
+
+Noctemyr avance, et vos retours aident à choisir l'ordre.
+
+<div class="road-grid road-next">
+<RoadCard icon="roof" kind="new" title="Créer un toit depuis une pièce">Le toit prend la forme de la pièce fermée par vos murs, au lieu d'être dessiné coin par coin.</RoadCard>
+<RoadCard icon="macro" kind="new" title="Macros">Un bouton pour une action répétée : lancer un jet, appliquer un effet.</RoadCard>
+<RoadCard icon="dice" kind="new" title="Un nouveau système de jeu">On le choisira avec vous : un jeu que vous avez créé, ou un jeu dont la licence est gratuite et permet de l'intégrer.</RoadCard>
+</div>
+
+<p class="road-more"><a href="/fr/roadmap">Voir la roadmap</a></p>
+
 ## Libre, et chez vous
 
 Noctemyr est un logiciel libre (AGPL-3.0), sans publicité ni mesure d'audience. Il s'installe sur votre ordinateur ou votre serveur, et vos campagnes y restent.
 
 <TryDemo label="Essayer d'abord, sans compte" note="Une table à vous pendant 3 heures, puis tout est effacé." />
 
-[Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game) · [Ce qui arrive ensuite](/fr/roadmap)
+[Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game)

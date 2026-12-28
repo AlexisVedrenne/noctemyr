@@ -44,10 +44,22 @@ Click a value and the roll goes to the chat. The turn order stays at the top of 
 
 [Choose a game system](/systems/) · [Run a fight](/gm/combat)
 
+## What comes next?
+
+Noctemyr keeps moving, and your feedback helps set the order.
+
+<div class="road-grid road-next">
+<RoadCard icon="roof" kind="new" title="Create a roof from a room">The roof takes the shape of the room closed by your walls, instead of being drawn corner by corner.</RoadCard>
+<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
+<RoadCard icon="dice" kind="new" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
+</div>
+
+<p class="road-more"><a href="/roadmap">See the roadmap</a></p>
+
 ## Free, and at home
 
 Noctemyr is free software (AGPL-3.0), with no advertising and no audience measurement. It installs on your computer or your server, and your campaigns stay there.
 
 <TryDemo label="Try it first, without an account" note="A table of your own for 3 hours, then everything is deleted." />
 
-[Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game) · [What comes next](/roadmap)
+[Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game)

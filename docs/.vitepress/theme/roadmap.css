@@ -3,14 +3,18 @@
 .road-page .vp-doc h1 { margin-bottom: 12px; }
 .road-page .road-intro { max-width: 680px; margin: 0 0 48px; color: var(--vp-c-text-2); font-size: 18px; line-height: 1.6; }
 .road-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; }
+@media (min-width: 720px) { .road-grid--two { grid-template-columns: 1fr 1fr; } }
 .road-page .road-grid .shot { margin: 0; }
 .road-page .road-stage .try-demo { margin: 24px 0 0; text-align: left; }
 .road-ideas { padding: 32px 24px; border: 1px solid var(--vp-c-divider); border-radius: 12px; text-align: center; }
 .road-ideas h2 { margin: 0; padding: 0; border: 0; }
 .road-ideas p { margin: 8px auto 20px; max-width: 560px; color: var(--vp-c-text-2); }
-.road-ideas a { display: inline-block; padding: 10px 24px; border: 1px solid var(--vp-c-brand-1); border-radius: 24px; color: var(--vp-c-brand-1); font-weight: 600; text-decoration: none; }
-.road-ideas a:hover { background: var(--vp-c-brand-3); color: #111827; }
-.road-ideas a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+.road-ideas p a, .road-more a { display: inline-block; padding: 10px 24px; border: 1px solid var(--vp-c-brand-1); border-radius: 24px; color: var(--vp-c-brand-1); font-weight: 600; text-decoration: none; }
+.road-ideas p a:hover, .road-more a:hover { background: var(--vp-c-brand-3); color: #111827; }
+.road-ideas p a:focus-visible, .road-more a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .road-page .road-ideas p:last-child { margin: 0 auto; }
+/* Home page: a few things to come, then the way to the road. */
+.road-next { --lamp: var(--vp-c-brand-1); --edge: var(--vp-c-divider); --style: solid; margin-top: 20px; }
+.road-more { margin: 24px 0 40px !important; text-align: center; }
 /* No menu on the side: the footer of the site shows, with the same links. */
 .road-page .legal-links { display: none; }

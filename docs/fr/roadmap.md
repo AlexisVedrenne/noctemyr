@@ -34,9 +34,9 @@ pageClass: road-page
 Les prochains chantiers.
 
 <div class="road-grid">
-<RoadCard icon="eye" title="Une embuscade vraiment secrète">Un jeton hors de vue ne sera même plus envoyé aux joueurs. Fouiller dans son navigateur ne révélera rien.</RoadCard>
-<RoadCard icon="roof" title="Un toit en un clic">Vos murs ferment déjà la pièce : le toit se posera dessus, sans dessiner chaque coin.</RoadCard>
-<RoadCard icon="translate" title="Tout dans votre langue">Les derniers messages qui n'existent qu'en français seront traduits.</RoadCard>
+<RoadCard icon="eye" kind="fix" title="Jetons hors de vue">Aujourd'hui, le navigateur d'un joueur reçoit la position de tous les jetons du niveau, même ceux que son personnage ne voit pas. Le serveur n'enverra plus que les jetons visibles.</RoadCard>
+<RoadCard icon="translate" kind="fix" title="Traductions manquantes">Quelques textes de la partie et messages du serveur n'existent encore qu'en français.</RoadCard>
+<RoadCard icon="roof" kind="new" title="Créer un toit depuis une pièce">Le toit prend la forme de la pièce fermée par vos murs, au lieu d'être dessiné coin par coin.</RoadCard>
 </div>
 
 </RoadStage>
@@ -47,10 +47,11 @@ Les prochains chantiers.
 
 Prévu, une fois les premiers chantiers finis.
 
-<div class="road-grid">
-<RoadCard icon="macro" title="Vos raccourcis">Un bouton pour votre attaque préférée, au lieu de trois clics.</RoadCard>
-<RoadCard icon="palette" title="Des fiches à votre goût">Plusieurs apparences pour la fiche de votre jeu, au choix.</RoadCard>
-<RoadCard icon="dice" title="Un nouveau système de jeu">On le choisira avec vous : un jeu que vous avez créé, ou un jeu dont la licence est gratuite et permet de l'intégrer.</RoadCard>
+<div class="road-grid road-grid--two">
+<RoadCard icon="macro" kind="new" title="Macros">Un bouton pour une action répétée : lancer un jet, appliquer un effet.</RoadCard>
+<RoadCard icon="palette" kind="new" title="Thèmes de fiche">Choisir l'apparence de la fiche de personnage, pour chaque système de jeu.</RoadCard>
+<RoadCard icon="dice" kind="new" title="Un nouveau système de jeu">On le choisira avec vous : un jeu que vous avez créé, ou un jeu dont la licence est gratuite et permet de l'intégrer.</RoadCard>
+<RoadCard icon="update" kind="update" title="Bibliothèques et outils">Passage aux nouvelles versions majeures de Quasar et des outils de compilation. Rien ne change à l'écran.</RoadCard>
 </div>
 
 </RoadStage>
@@ -62,7 +63,7 @@ Prévu, une fois les premiers chantiers finis.
 Un gros morceau, qui demande que le reste soit solide.
 
 <div class="road-grid">
-<RoadCard icon="desktop" title="Une appli de bureau">Installer, ouvrir, jouer : Noctemyr sur Windows, macOS et Linux, sans Docker ni serveur. Gratuite, elle aussi.</RoadCard>
+<RoadCard icon="desktop" kind="new" title="Appli de bureau">Noctemyr sur Windows, macOS et Linux, sans Docker ni serveur. Gratuite, elle aussi.</RoadCard>
 </div>
 
 </RoadStage>
@@ -74,8 +75,8 @@ Un gros morceau, qui demande que le reste soit solide.
 Des idées auxquelles on tient, sans promesse.
 
 <div class="road-grid">
-<RoadCard icon="builder" title="Créer son système sans coder">Composer sa fiche, ses calculs, ses jets et ses règles de combat, directement dans l'appli.</RoadCard>
-<RoadCard icon="cloud" title="Noctemyr sans rien installer">Une version hébergée par nos soins, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. La version à installer soi-même restera libre, gratuite et complète.</RoadCard>
+<RoadCard icon="builder" kind="new" title="Créateur de systèmes de jeu">Composer sa fiche, ses calculs, ses jets et ses règles de combat dans l'appli, sans écrire de code.</RoadCard>
+<RoadCard icon="cloud" kind="new" title="Version hébergée">Noctemyr sans rien installer, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. La version à installer soi-même restera libre, gratuite et complète.</RoadCard>
 </div>
 
 </RoadStage>

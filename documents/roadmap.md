@@ -27,7 +27,33 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - **Page « À propos »** : licence, code source, crédits, usage de l'IA.
 - **Secrets du MJ gardés par le serveur** : épingles cachées, noms masqués, chat, fiches de ses personnages (Défense de la cible au choix).
 
-## À faire
+## À venir
+
+Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ordre peut changer selon les retours.
+
+### Bientôt
+
+- [ ] **Jetons hors de vue** (correction) : aujourd'hui, le navigateur d'un joueur reçoit la position de tous les jetons du niveau, même ceux que son personnage ne voit pas. Le serveur n'enverra plus que les jetons visibles.
+- [ ] **Traductions manquantes** (correction) : quelques textes de la partie et messages du serveur n'existent encore qu'en français.
+- [ ] **Créer un toit depuis une pièce** (nouveauté) : le toit prend la forme de la pièce fermée par les murs, au lieu d'être dessiné coin par coin.
+
+### Ensuite
+
+- [ ] **Macros** (nouveauté) : un bouton pour une action répétée, comme lancer un jet ou appliquer un effet.
+- [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
+- [ ] **Un nouveau système de jeu** (nouveauté) : choisi avec les joueurs, créé par son auteur ou sous une licence gratuite qui permet de l'intégrer.
+- [ ] **Bibliothèques et outils** (mise à jour) : nouvelles versions majeures de Quasar et des outils de compilation. Rien ne change à l'écran.
+
+### Plus tard
+
+- [ ] **Appli de bureau** (nouveauté) : Noctemyr sur Windows, macOS et Linux, sans Docker ni serveur. Gratuite, elle aussi.
+
+### À l'étude (non planifié)
+
+- **Créateur de systèmes de jeu** (nouveauté) : composer sa fiche, ses calculs, ses jets et ses règles de combat dans l'appli, sans écrire de code. Le système générique en est la première marche.
+- **Version hébergée** (nouveauté) : Noctemyr sans rien installer, sur abonnement : toujours à jour, sauvegardée, sans serveur à gérer. Seul le stockage se paie, jamais une fonction. La version à installer soi-même restera libre, gratuite et complète.
+
+## Suivi interne (pas sur le site)
 
 ### Lancement
 
@@ -37,29 +63,14 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - [x] Vidéo de présentation, tournée par l'appli elle-même
 - [ ] Annonces
 
-### Jeu
+### Détail des chantiers
 
-- [ ] Ne plus envoyer aux joueurs les jetons hors de vue (la vision est calculée par leur page)
-- [ ] Thèmes de fiche par système de jeu
-- [ ] Macros : raccourcis pour les actions répétées
-- [ ] « Créer un toit depuis cette pièce »
-- [ ] D'autres systèmes de jeu : créés par leurs auteurs, ou sous une licence gratuite qui permet de les intégrer
-
-### Traduction
-
-Presque tous les composants passent par `t()` (`documents/guide-i18n.md`).
-
-- [ ] Textes restés en dur dans quelques composants de la partie
-- [ ] Messages du serveur hors `MessageTranslator`
+- Jetons hors de vue : la vision est calculée par la page du joueur, il faudra la calculer sur le serveur.
+- Traductions : textes en dur dans quelques composants de la partie, messages du serveur hors `MessageTranslator` (`documents/guide-i18n.md`).
+- Bibliothèques et outils : Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`, `typescript-eslint`.
 
 ### Technique
 
 - [ ] Porter les derniers scripts de vérification de la carte dans `tests/e2e/`
 - [ ] Réduire les avertissements « nullable » du serveur
 - [ ] Garder la cause d'origine dans les `catch` qui remplacent une exception
-- [ ] Mettre à jour les outils de compilation (Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`, `typescript-eslint`)
-
-## À l'étude (non planifié)
-
-- **Créateur de systèmes de jeu dans l'appli**, façon « no code » : composer sa fiche, ses calculs, ses jets et ses règles de combat sans écrire de code. Le système générique en est la première marche.
-- **Version hébergée, sur abonnement**, pour ceux qui ne veulent pas gérer de serveur : toujours à jour, sauvegardée. Seul le stockage se paie, jamais une fonction. La version à installer soi-même reste libre, gratuite et complète.

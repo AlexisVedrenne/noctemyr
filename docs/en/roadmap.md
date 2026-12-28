@@ -31,12 +31,12 @@ Try it right now, with nothing to install.
 
 ## Soon
 
-What we work on next.
+What comes first.
 
 <div class="road-grid">
-<RoadCard icon="eye" title="An ambush that stays secret">A token out of sight will not even be sent to the players. Digging through the browser will reveal nothing.</RoadCard>
-<RoadCard icon="roof" title="A roof in one click">Your walls already close the room: the roof will fit on top, without drawing every corner.</RoadCard>
-<RoadCard icon="translate" title="Everything in your language">The last messages that only exist in French will be translated.</RoadCard>
+<RoadCard icon="eye" kind="fix" title="Tokens out of sight">Today, a player's browser receives the position of every token of the level, even those their character cannot see. The server will only send the visible ones.</RoadCard>
+<RoadCard icon="translate" kind="fix" title="Missing translations">A few texts of the game screen and messages from the server still only exist in French.</RoadCard>
+<RoadCard icon="roof" kind="new" title="Create a roof from a room">The roof takes the shape of the room closed by your walls, instead of being drawn corner by corner.</RoadCard>
 </div>
 
 </RoadStage>
@@ -47,10 +47,11 @@ What we work on next.
 
 Planned, once the first items are done.
 
-<div class="road-grid">
-<RoadCard icon="macro" title="Your own shortcuts">One button for your favourite attack, instead of three clicks.</RoadCard>
-<RoadCard icon="palette" title="Sheets to your taste">Several looks to choose from for the sheet of your game.</RoadCard>
-<RoadCard icon="dice" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
+<div class="road-grid road-grid--two">
+<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
+<RoadCard icon="palette" kind="new" title="Sheet themes">Choose the look of the character sheet, for each game system.</RoadCard>
+<RoadCard icon="dice" kind="new" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
+<RoadCard icon="update" kind="update" title="Libraries and tools">Move to the new major versions of Quasar and of the build tools. Nothing changes on screen.</RoadCard>
 </div>
 
 </RoadStage>
@@ -62,7 +63,7 @@ Planned, once the first items are done.
 A big one, which needs the rest to be solid.
 
 <div class="road-grid">
-<RoadCard icon="desktop" title="A desktop app">Install, open, play: Noctemyr on Windows, macOS and Linux, without Docker or a server. Free as well.</RoadCard>
+<RoadCard icon="desktop" kind="new" title="Desktop app">Noctemyr on Windows, macOS and Linux, without Docker or a server. Free as well.</RoadCard>
 </div>
 
 </RoadStage>
@@ -74,8 +75,8 @@ A big one, which needs the rest to be solid.
 Ideas we care about, with no promise.
 
 <div class="road-grid">
-<RoadCard icon="builder" title="Build your own system without code">Put together your sheet, its maths, its rolls and its combat rules, right inside the app.</RoadCard>
-<RoadCard icon="cloud" title="Noctemyr with nothing to install">A version hosted by us, by subscription: always up to date, backed up, no server to look after. The version you install yourself will stay free, open source and complete.</RoadCard>
+<RoadCard icon="builder" kind="new" title="Game system builder">Put together a sheet, its maths, its rolls and its combat rules inside the app, without writing code.</RoadCard>
+<RoadCard icon="cloud" kind="new" title="Hosted version">Noctemyr with nothing to install, by subscription: always up to date, backed up, no server to look after. The version you install yourself will stay free, open source and complete.</RoadCard>
 </div>
 
 </RoadStage>
