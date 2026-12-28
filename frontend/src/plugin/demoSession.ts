@@ -2,6 +2,9 @@ import { computed, ref } from 'vue';
 import { LocalStorage, SessionStorage } from 'quasar';
 import type { UserDto } from 'src/interfaces/api/user/userDto';
 
+/** Game system of the sample campaign (docs/demo/seed.mjs). */
+export const SAMPLE_SYSTEM = 'srd5e';
+
 /**
  * Demo instance: the visitor's table, with a session for each seat. The table is shared by the tabs of the browser,
  * the seat belongs to the tab: the game master in one, the player in the other. Read by plugin/localStorage, which

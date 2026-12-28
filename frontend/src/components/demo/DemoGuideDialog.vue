@@ -18,6 +18,7 @@
             </div>
           </li>
         </ol>
+        <DemoSystems />
         <p class="demo-note">{{ t('demo.guide.note') }}</p>
       </div>
       <div class="seuil-dialog-foot">
@@ -31,6 +32,7 @@
 <script setup lang="ts">
 import { useDialogPluginComponent } from 'quasar';
 import { useI18n } from 'vue-i18n';
+import DemoSystems from 'src/components/demo/DemoSystems.vue';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import type { DemoSeat } from 'src/plugin/demoSession';
 

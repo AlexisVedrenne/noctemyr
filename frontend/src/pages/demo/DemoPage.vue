@@ -2,12 +2,13 @@
   <AuthShell :title="t('demo.page.title')" :subtitle="t('demo.page.subtitle')">
     <div v-if="ended" class="auth-banner auth-banner--info q-mb-md" role="status">
       <q-icon name="mdi-timer-sand-complete" size="18px" />
-      <span>{{ t('demo.page.ended') }}</span>
+      <span>{{ t('demo.page.ended') }} <a class="demo-after" :href="docsUrl('#after-the-demo')">{{ t('demo.page.after') }}</a></span>
     </div>
 
     <ul class="demo-facts">
       <li>{{ t('demo.page.own') }}</li>
       <li>{{ t('demo.page.time', { time: duration, idle: status?.idleMinutes ?? 30 }) }}</li>
+      <li>{{ t('demo.systems.page', { system: gameSystemRegistry.getLabel(SAMPLE_SYSTEM), n: gameSystemRegistry.all().length - 1 }) }}</li>
       <li>{{ t('demo.page.limits') }}</li>
       <li v-if="isMobile">{{ t('demo.page.phone') }}</li>
     </ul>
@@ -62,9 +63,10 @@ import { api } from 'src/boot/axios';
 import { useScreen } from 'src/composables/ui/useScreen';
 import { useInstanceLinks } from 'src/composables/ui/useInstanceLinks';
 import { useDocsUrl } from 'src/composables/demo/useDocsUrl';
+import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { UserDtoSchema } from 'src/interfaces/api/user/userDto';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { demoOver, demoSession, demoTable, setDemoTable } from 'src/plugin/demoSession';
+import { demoOver, demoSession, demoTable, SAMPLE_SYSTEM, setDemoTable } from 'src/plugin/demoSession';
 
 /** Demo instance, the way in: a table of one's own, without an account. */
 interface SeatDto { token: string; user: unknown }
@@ -133,6 +135,7 @@ function resume() {
 
 <style scoped>
 .demo-facts { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; }
+.demo-after { color: inherit; font-weight: 600; }
 .demo-credits { margin: 16px 0 0; text-align: center; font-size: 0.75rem; }
 .demo-legal { margin: 4px 0 0; font-size: 0.75rem; }
 .demo-restart { border: 0; background: none; cursor: pointer; }

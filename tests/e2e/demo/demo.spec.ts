@@ -30,9 +30,12 @@ test('the sign-in page gives way to the demo; one click opens a table', async ()
   await page.goto('/#/');
   await expect(page.getByRole('heading', { level: 1, name: 'Essayer Noctemyr' })).toBeVisible();
   await expect(page.getByText('Elle reste ouverte 3 heures')).toBeVisible();
+  await expect(page.getByText('Elle est en 5E (SRD 5.2.1). L\'appli propose 4 autres systèmes de jeu.')).toBeVisible();
   await page.getByRole('button', { name: 'Ouvrir ma table' }).click();
   await mapReady(page);
   await expect(guide(page)).toContainText('Vous êtes le MJ');
+  // The sample campaign shows one system: the others are named.
+  await expect(guide(page).locator('.demo-systems li')).toHaveText(['D20 Express', 'Vestigia', 'Les Cendres', 'Générique', 'Découvrir les systèmes']);
   await page.getByRole('button', { name: "C'est parti" }).click();
   await expect(guide(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Démo, temps restant (3:00|2:59)/ })).toBeVisible();
@@ -109,6 +112,7 @@ test('time up: back to the demo page, which says so', async () => {
   await page.goto(`/${campaign}`);
   await page.reload();
   await closed(page);
+  await expect(page.getByRole('link', { name: 'Et pour jouer avec votre groupe ?' })).toHaveAttribute('href', /\/fr\/#after-the-demo$/);
   await expect(page.getByRole('button', { name: 'Ouvrir ma table' })).toBeVisible();
 });
 

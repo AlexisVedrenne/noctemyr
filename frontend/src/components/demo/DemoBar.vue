@@ -16,9 +16,13 @@
             <q-item-section avatar><q-icon name="mdi-map-marker-question-outline" size="20px" /></q-item-section>
             <q-item-section>{{ t('demo.bar.guide') }}</q-item-section>
           </q-item>
-          <q-item v-close-popup clickable tag="a" :href="docsUrl('host/')" target="_blank" rel="noopener">
-            <q-item-section avatar><q-icon name="mdi-download-outline" size="20px" /></q-item-section>
-            <q-item-section>{{ t('demo.bar.install') }}</q-item-section>
+          <q-item v-close-popup clickable tag="a" :href="docsUrl('systems/')" target="_blank" rel="noopener">
+            <q-item-section avatar><q-icon name="mdi-dice-multiple-outline" size="20px" /></q-item-section>
+            <q-item-section>{{ t('demo.bar.systems') }}</q-item-section>
+          </q-item>
+          <q-item v-close-popup clickable tag="a" :href="docsUrl('#after-the-demo')" target="_blank" rel="noopener">
+            <q-item-section avatar><q-icon name="mdi-account-group-outline" size="20px" /></q-item-section>
+            <q-item-section>{{ t('demo.bar.after') }}</q-item-section>
           </q-item>
           <q-item v-close-popup clickable tag="a" :href="docsUrl('play/credits')" target="_blank" rel="noopener">
             <q-item-section avatar><q-icon name="mdi-palette-outline" size="20px" /></q-item-section>

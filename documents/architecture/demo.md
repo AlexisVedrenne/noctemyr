@@ -32,6 +32,7 @@ PC de l'auteur, API limitée à 1 processeur et 768 Mo. Table prête en 2 à 2,5
 - Fin d'une table (`endDemo`) : tous les onglets reviennent à `/demo`, qui le dit. Une réponse 401 en retard passe par là aussi (`isDemoVisit`), jamais par la page de connexion.
 - Ouvrir une table recharge la page : la connexion temps réel garde sinon l'ancienne session.
 - `DemoBar` (`App.vue`, chargé seulement s'il y a une table) : temps restant, place du joueur, liste « Quoi essayer » (`DemoGuideDialog`), installation.
+- La table d'exemple est en 5E (`SAMPLE_SYSTEM`, la clé de `docs/demo/seed.mjs`) : `DemoSystems.vue` nomme les autres systèmes dans la liste, `/demo` les annonce. Le menu et la page de fin mènent à la partie « Et après la démo ? » de l'accueil du site (ancre `#after-the-demo`, la même dans les deux langues).
 - `/demo` (`pages/demo/DemoPage.vue`) remplace la page de connexion ; l'administrateur entre par `/#/?admin`.
 
 ## Tests
