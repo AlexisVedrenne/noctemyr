@@ -59,7 +59,7 @@ async function connect(token, label) {
     'ConnectedUsersSnapshot', 'UserConnected', 'UserDisconnected', 'CampaignPlayersChanged', 'CampaignAccessRevoked', 'CampaignRoleChanged', 'CombatSessionUpdated',
     'CharacterNoteSaved', 'CharacterNoteDeleted', 'CursorMoved', 'PlayerSpeaking', 'PlayerStoppedSpeaking',
     'TokenCreated', 'TokenMovedToStage', 'CharacterCreated', 'CharacterUpdated', 'CombatStarted', 'CombatParticipantUpdated',
-    'TokenSheetUpdated', 'InventoryItemAdded', 'InventoryItemUpdated']) {
+    'TokenSheetUpdated', 'InventoryItemAdded', 'InventoryItemUpdated', 'MessageCreated']) {
     conn.on(ev, (...args) => events.push({ ev, args }));
   }
   await conn.start();
@@ -263,6 +263,16 @@ await tryInvoke(cPl2, 'JoinCampaign', camp.id);
 await tryInvoke(cPl2, 'JoinStage', stageId);
 const pub2 = await must('POST', '/journal', gm.token, { title: 'after-reconnect', content: 'x', campaignId: camp.id, isPublic: true }, 'gm-client');
 await sleep(400);
+// A copy of a message is a second notification on the page.
+{
+  const copies = async (token) => {
+    const { dto } = await must('POST', '/chat', token, { content: '/sr 1d20', campaignId: camp.id });
+    await sleep(400);
+    return [cGm, cPl2].map((c) => received(c, 'MessageCreated', (a) => a[1].id === dto.id).length).join(' ');
+  };
+  check('Chat: a secret roll reaches a GM author once, not the player', (await copies(gm.token)) === '1 0');
+  check('Chat: a secret roll reaches a player author once, and the GM once', (await copies(player.token)) === '1 1');
+}
 check('Reconnect: player receives events again', received(cPl2, 'JournalEntryCreated', (a) => a[1].id === pub2.dto.id).length === 1);
 check('Speaking: a connection dropped while speaking sends "stopped"', received(cGm, 'PlayerStoppedSpeaking', (a) => a[1] === player.user.id).length === 2);
 check('Cursor: a closed connection clears its cursor on the others', received(cGm, 'CursorMoved', (a) => a[1] === player.user.id && a[2] === null).length >= 2);

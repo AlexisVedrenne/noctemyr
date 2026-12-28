@@ -15,20 +15,15 @@ namespace Noctaris.Services.Realtime
         public async Task BroadcastPrivateMessage(string senderId, string targetUserId, string campaignId, ChatMessageDto message, string originClientId)
         {
             await _hub.Clients.Group($"user:{senderId}").MessageCreated(campaignId, message, originClientId);
-            await _hub.Clients.Group($"user:{targetUserId}").MessageCreated(campaignId, message, originClientId);
-        }
-
-        // Secret roll result: its author and the GMs (a GM author gets it twice; clients drop the copy by id).
-        public async Task BroadcastSecretRoll(string userId, string campaignId, ChatMessageDto message, string originClientId)
-        {
-            await _hub.Clients.Group(HubGroups.User(userId)).MessageCreated(campaignId, message, originClientId);
-            await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).MessageCreated(campaignId, message, originClientId);
+            if (targetUserId != senderId)
+                await _hub.Clients.Group($"user:{targetUserId}").MessageCreated(campaignId, message, originClientId);
         }
 
         // "Secret roll, result hidden": the players (the GMs see the result itself).
         public Task BroadcastSecretRollNotice(string campaignId, ChatMessageDto message, string originClientId)
             => _hub.Clients.Group(HubGroups.CampaignPlayers(campaignId)).MessageCreated(campaignId, message, originClientId);
 
+        // A GM author is in the GMs' group already: once only, a page shows a notification for each copy.
         public async Task BroadcastGameMasterMessage(string campaignId, string authorId, bool authorIsGm, ChatMessageDto message, string originClientId)
         {
             await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).MessageCreated(campaignId, message, originClientId);

@@ -96,7 +96,8 @@ namespace Noctaris.Services.ChatService
             var isSecretRoll = secretPrefixes.Any(p => dto.Content.TrimStart().StartsWith(p, StringComparison.OrdinalIgnoreCase));
             var isDiceRoll = isSecretRoll || _dice.IsDiceRoll(dto.Content);
 
-            if (isDiceRoll && !await _access.IsGameMasterAsync(dto.CampaignId, userId))
+            var isGm = isDiceRoll && await _access.IsGameMasterAsync(dto.CampaignId, userId);
+            if (isDiceRoll && !isGm)
             {
                 var settings = CampaignSettingsHelper.Parse(await _campaignRepository.GetSettingsJsonAsync(dto.CampaignId));
                 if (!settings.Permissions.PlayersCanRollDice)
@@ -137,7 +138,7 @@ namespace Noctaris.Services.ChatService
                     };
                     var savedSecret = await _chatRepository.CreateAsync(secretMsg);
                     var secret = savedSecret.ToChatMessageDto();
-                    await _realtime.BroadcastSecretRoll(userId.ToString(), dto.CampaignId.ToString(), secret, originClientId ?? string.Empty);
+                    await _realtime.BroadcastGameMasterMessage(dto.CampaignId.ToString(), userId.ToString(), isGm, secret, originClientId ?? string.Empty);
 
                     // Notice (type 3) for the other players: a secret roll was made, result hidden. Saved, so a
                     // player opening the chat later still sees it (the GMs see the result itself).

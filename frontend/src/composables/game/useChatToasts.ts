@@ -35,6 +35,8 @@ export function useChatToasts(chatOpen: Ref<boolean>) {
 
   const chatToasts = ref<ChatToast[]>([])
   const toastTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  /** Messages already handled: a copy would be a second toast with the same key, which Vue never takes off the page. */
+  const received = new Set<string>()
 
   // The chat is a sidebar tab: opening it reads everything (toasts and badge cleared).
   watch(chatOpen, (val) => {
@@ -67,7 +69,8 @@ export function useChatToasts(chatOpen: Ref<boolean>) {
     const t = toastTimers.get(id); if (t) { clearTimeout(t); toastTimers.delete(id) }
   }
   function onChatMessageCreated(campaignId: string, msg: ChatMessageDto) {
-    if (campaignId !== campaign.currentCampaignId) return
+    if (campaignId !== campaign.currentCampaignId || received.has(msg.id)) return
+    received.add(msg.id)
     if (msg.messageType === 3) {
       playDiceSound()
       // Roller already sees the full result (type 2) — skip the masked notification for them
