@@ -2,7 +2,7 @@
 # One address for everything: the same image works on localhost, on a home network or behind a domain.
 FROM --platform=$BUILDPLATFORM node:22 AS build
 WORKDIR /app
-# The whole project before installing: postinstall runs "quasar prepare", which reads its config.
+# The whole project before installing: postinstall runs "quasar prepare", which reads its config, and installs src-pwa.
 COPY . .
 RUN npm ci --no-audit --no-fund
 # Relative API address: the browser calls the same origin, nginx forwards it.

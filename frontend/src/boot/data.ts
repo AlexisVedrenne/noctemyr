@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import { initData } from 'src/composables/game/useInitData';
 import 'src/game-systems';
 

@@ -1,4 +1,4 @@
-node_modules/
+**/node_modules/
 dist/
 .quasar/
 # Never the developer's own settings: the image writes its own .env (API_BASE_URL=/api).

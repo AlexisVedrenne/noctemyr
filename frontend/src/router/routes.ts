@@ -4,7 +4,7 @@ const routes: RouteRecordRaw[] = [
   // --- Connexion : la porte « Le Seuil » (pas de rail) ---
   {
     path: '/',
-    component: () => import('layouts/SeuilLayout.vue'),
+    component: () => import('src/layouts/SeuilLayout.vue'),
     children: [
       { path: '', name: 'login', component: () => import('src/pages/login/IndexPage.vue') },
       {
@@ -55,7 +55,7 @@ const routes: RouteRecordRaw[] = [
     path: '/campaign/join/:token',
     meta: { login: true },
     // A layout is needed: the page is drawn in an AuthShell (QPage), a "Le Seuil" door.
-    component: () => import('layouts/SeuilLayout.vue'),
+    component: () => import('src/layouts/SeuilLayout.vue'),
     children: [
       { path: '', name: 'joinCampaign', component: () => import('src/pages/campaign/JoinCampaignPage.vue') },
     ],
@@ -65,7 +65,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/app',
     meta: { login: true },
-    component: () => import('layouts/MainLayout.vue'),
+    component: () => import('src/layouts/MainLayout.vue'),
     children: [
       { path: '', redirect: { name: 'home' } },
       { path: 'home', name: 'home', component: () => import('src/pages/home/IndexPage.vue') },
@@ -75,7 +75,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/world',
     meta: { login: true },
-    component: () => import('layouts/MainLayout.vue'),
+    component: () => import('src/layouts/MainLayout.vue'),
     children: [
       { path: '', name: 'world', component: () => import('src/pages/world/IndexPage.vue') },
       {
@@ -89,7 +89,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/campaign',
     meta: { login: true },
-    component: () => import('layouts/MainLayout.vue'),
+    component: () => import('src/layouts/MainLayout.vue'),
     children: [
       { path: '', name: 'campaign', component: () => import('src/pages/campaign/IndexPage.vue') },
     ],
@@ -98,7 +98,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/character',
     meta: { login: true },
-    component: () => import('layouts/MainLayout.vue'),
+    component: () => import('src/layouts/MainLayout.vue'),
     children: [
       {
         path: '',
@@ -111,7 +111,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/admin',
     meta: { login: true, isAdmin: true },
-    component: () => import('layouts/MainLayout.vue'),
+    component: () => import('src/layouts/MainLayout.vue'),
     children: [
       // One page with tabs (?tab=); the old sub-pages open their tab.
       { path: '', name: 'admin', component: () => import('src/pages/admin/IndexPage.vue') },
@@ -126,7 +126,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/game',
     meta: { login: true },
-    component: () => import('layouts/EmptyLayout.vue'),
+    component: () => import('src/layouts/EmptyLayout.vue'),
     children: [
       {
         path: ':id',
@@ -143,8 +143,8 @@ const routes: RouteRecordRaw[] = [
 
   {
     path: '/:catchAll(.*)*',
-    component: () => import('layouts/SeuilLayout.vue'),
-    children: [{ path: '', component: () => import('pages/ErrorNotFound.vue') }],
+    component: () => import('src/layouts/SeuilLayout.vue'),
+    children: [{ path: '', component: () => import('src/pages/ErrorNotFound.vue') }],
   },
 ];
 

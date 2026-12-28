@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import { createI18n } from 'vue-i18n';
 import { setI18n } from 'src/plugin/i18n';
 import messages, { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from 'src/i18n';

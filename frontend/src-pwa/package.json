@@ -1,0 +1,16 @@
+{
+  "name": "noctemyr-pwa",
+  "version": "0.0.1",
+  "description": "What the installable version needs (service worker)",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "register-service-worker": "^1.7.2"
+  },
+  "devDependencies": {
+    "workbox-build": "^7.4.1"
+  },
+  "overrides": {
+    "glob": "^15.0.17"
+  }
+}

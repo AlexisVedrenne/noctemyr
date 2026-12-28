@@ -1,8 +1,8 @@
-import { boot } from 'quasar/wrappers';
+import { defineBoot } from '#q-app';
 import { Dialog } from 'quasar';
 import SWUpdateDialog from 'src/components/SWUpdateDialog.vue';
 
-export default boot(() => {
+export default defineBoot(() => {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
   document.addEventListener(

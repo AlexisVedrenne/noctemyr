@@ -15,7 +15,7 @@
     "test": "echo \"No test specified\" && exit 0",
     "dev": "quasar dev",
     "build": "quasar build -m pwa",
-    "postinstall": "quasar prepare"
+    "postinstall": "quasar prepare && cd src-pwa && npm ci --no-audit --no-fund"
   },
   "dependencies": {
     "@microsoft/signalr": "^9.0.6",
@@ -31,17 +31,16 @@
     "pinia": "^3.0.1",
     "pixi-viewport": "^6.0.3",
     "pixi.js": "^8",
-    "quasar": "^2.16.0",
-    "register-service-worker": "^1.7.2",
+    "quasar": "^2.37.0",
     "vue": "^3.5.22",
     "vue-i18n": "^11.0.0",
-    "vue-router": "^4.0.12",
+    "vue-router": "^5.0.6",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",
-    "@intlify/unplugin-vue-i18n": "^4.0.0",
-    "@quasar/app-vite": "^2.1.0",
+    "@intlify/unplugin-vue-i18n": "^11.3.0",
+    "@quasar/app-vite": "^3.11.0",
     "@types/node": "^20.5.9",
     "@vue/eslint-config-prettier": "^10.1.0",
     "@vue/eslint-config-typescript": "^14.4.0",
@@ -53,17 +52,10 @@
     "typescript": "^5.9.2",
     "vite-plugin-checker": "^0.11.0",
     "vue-eslint-parser": "^10.2.0",
-    "vue-tsc": "^3.0.7",
-    "workbox-build": "^7.0.0",
-    "workbox-cacheable-response": "^7.0.0",
-    "workbox-core": "^7.0.0",
-    "workbox-expiration": "^7.0.0",
-    "workbox-precaching": "^7.0.0",
-    "workbox-routing": "^7.0.0",
-    "workbox-strategies": "^7.0.0"
+    "vue-tsc": "^3.0.7"
   },
   "engines": {
-    "node": "^28 || ^26 || ^24 || ^22 || ^20",
+    "node": "^30 || ^28 || ^26 || ^24 || ^22.22.0",
     "npm": ">= 6.13.4",
     "yarn": ">= 1.21.1"
   },
@@ -78,6 +70,10 @@
     "@typescript-eslint/types": "8.46.1",
     "@typescript-eslint/typescript-estree": "8.46.1",
     "@typescript-eslint/utils": "8.46.1",
-    "@typescript-eslint/visitor-keys": "8.46.1"
+    "@typescript-eslint/visitor-keys": "8.46.1",
+    "minimatch@>=7": "^11.0.8",
+    "workbox-build": {
+      "glob": "^15.0.17"
+    }
   }
 }

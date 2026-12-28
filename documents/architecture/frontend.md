@@ -12,7 +12,8 @@
 - SignalR client (@microsoft/signalr)
 - Axios
 - vue-i18n (Composition API, `legacy: false`) — FR (défaut) + EN, voir `documents/guide-i18n.md`
-- PWA (Quasar PWA, `src-pwa/`, `boot/pwa-update.ts` + `SWUpdateDialog.vue`)
+- Compilation : Quasar app-vite 3. Alias gardés à la main (`src/`, `app/`) ; `API_BASE_URL` = seule valeur de `.env` donnée aux pages (`build.env`), `.env.local.prod` passe avant à la compilation. Dans Git Bash, `API_BASE_URL=/api` devant une commande devient un chemin Windows : passer par le fichier. Verrous npm à générer avec npm 10 (`npx npm@10 install --package-lock-only`), sinon l'image Docker (Node 22) les refuse.
+- PWA (Quasar PWA, `src-pwa/` avec son propre `package.json`, `boot/pwa-update.ts` + `SWUpdateDialog.vue`)
 
 ## Dossiers
 

@@ -1,6 +1,6 @@
-import { boot } from 'quasar/wrappers';
+import { defineBoot } from '#q-app';
 
-export default boot(() => {
+export default defineBoot(() => {
   function allowContext(el: EventTarget | null): boolean {
     const node = el as HTMLElement | null;
     if (!node) return false;

@@ -1,4 +1,4 @@
-import { boot } from 'quasar/wrappers';
+import { defineBoot } from '#q-app';
 import axios, { type AxiosInstance } from 'axios';
 import dark from 'src/plugin/dark';
 import session from 'src/plugin/localStorage';
@@ -15,7 +15,7 @@ declare module 'vue' {
 }
 
 const api = axios.create({
-  baseURL: process.env.API_BASE_URL!,
+  baseURL: import.meta.env.API_BASE_URL,
   timeout: 15000,
 });
 
@@ -36,7 +36,7 @@ api.interceptors.request.use(
 
 dark.enable();
 
-export default boot(({ app, router }) => {
+export default defineBoot(({ app, router }) => {
   // === Intercepteur de reponse ===
   api.interceptors.response.use(
     (response) => response,
