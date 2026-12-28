@@ -10,7 +10,7 @@ The app is in French and English, with **vue-i18n**. French is the source: a key
 | The sheets | `game-systems/<key>/i18n.ts` |
 | The rules of the systems | `game-systems/<key>/rules.<language>.md` |
 | The server's messages | `backend/Noctaris/Localization/MessageTranslator.cs` |
-| The mails | `Services/Auth/SignupMails.cs` and `Services/Email/EmailTemplates/` |
+| The mails | `backend/Noctaris/Services/Auth/AccountMails.cs` |
 | This site | `docs/<language>/` |
 
 The first word of a key is its block: `login.title` is in `export const login`. For `game.combatPanel.…`, it is the second one.

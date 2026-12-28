@@ -41,6 +41,14 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - `ForgotPasswordDialog.vue` + `ResetPasswordPage.vue` + route `/reset-password`
 - Config SMTP dans `appsettings.json` (host/port/user/password/fromName). `UseSsl` à `false` = connexion en clair puis chiffrée si le serveur le propose (port 587) ; sans `Username`, pas d'authentification
 
+## Mails
+
+Quatre mails (invitation, inscription, « vous avez déjà un compte », mot de passe), FR et EN, **un seul gabarit** aux couleurs de l'appli (28 déc. 2026).
+- Textes : `Services/Auth/AccountMails.cs`, en texte simple. `MailRenderer` les échappe, les met dans le gabarit et ajoute une version sans HTML.
+- Gabarit : `Services/Email/EmailTemplates/Mjml/Mail.mjml`. Après un changement, **`npm run build:emails`** à la racine (après `npm ci`) écrit `Html/Mail.html`, à ne pas modifier à la main.
+- Bandeau (`Html/header.jpg`) : dessiné par `node scripts/mail-header.mjs` avec le nom et le logo ; il part **dans** le mail, rien n'est chargé du web.
+- Langue : celle de la page de la personne qui demande (`Accept-Language`) ; pour une invitation ou un lien envoyé par l'Admin, celle de l'administrateur.
+
 ## Invitations
 
 **Système d'invitation :**
@@ -56,7 +64,7 @@ Groupes (`HubGroups`) : `stage:{id}` / `campaign:{id}` + sous-groupes `:gm` et `
 - Limites : 5 demandes par heure et par adresse IP (`auth-signup`), un mail par adresse toutes les 5 minutes.
 - Couper le réglage annule aussi les liens déjà envoyés. Ces liens ne sont pas listés dans l'Admin ; les expirés sont effacés à la demande suivante.
 - Écrans : interrupteur `AdminRegistration.vue` (Admin › Comptes) ; lien « Créer un compte » de la connexion, visible si c'est ouvert ; `SignupPage.vue` (route `/signup`) demande l'adresse, puis `RegisterPage.vue` finit l'inscription. Une invitation de campagne suit tout du long (`utils/campaignJoinPath.ts`) : `redirect` de la connexion → `?campaign=` → lien du mail → retour sur l'invitation après la première connexion.
-- `GET /api/auth/signup/status` → `{ open }`, public. Service : `AccountInvitationService` (invitations et demandes), textes des mails FR / EN dans `SignupMails`, gabarit commun `Notice.html`.
+- `GET /api/auth/signup/status` → `{ open }`, public. Service : `AccountInvitationService` (invitations et demandes), textes des mails dans `AccountMails` (section « Mails »).
 
 ## Rôles
 

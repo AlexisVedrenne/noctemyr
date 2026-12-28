@@ -10,7 +10,7 @@ namespace Noctaris.Services.Auth
         Task<UserDto> GetProfile(Guid userId);
         Task UpdateProfile(Guid userId, UpdateProfileDto dto);
         Task ChangePassword(Guid userId, ChangePasswordDto dto);
-        Task ForgotPassword(ForgotPasswordDto dto);
+        Task ForgotPassword(ForgotPasswordDto dto, bool english);
         Task ResetPassword(ResetPasswordDto dto);
         /// <summary>True while the instance has no account (the first-run page is shown).</summary>
         Task<bool> BootstrapNeeded();

@@ -78,6 +78,9 @@ const link = linkOf(mail);
 check('New address: one mail with the sign-up link', mailsTo(fresh).length === 1 && !!paramOf(link, 'token'), link ?? 'no link');
 check('New address: the campaign invitation stays in the link, escaped', paramOf(link, 'campaign') === 'camp/42&x=1', link);
 check('New address: mail in French, nothing left to fill in', mail.includes('Créer mon compte') && !mail.includes('{{'));
+const { text, parts } = mailbox.mails(fresh)[0];
+check('Mail: readable without HTML, same link', text.includes(link) && text.includes('Créer mon compte'), text);
+check('Mail: its picture travels inside, nothing is loaded from the web', parts.some((p) => p.type === 'image/jpeg' && mail.includes(`cid:${p.id}`)) && !/(src|background)="https?:/.test(mail));
 const token = paramOf(link, 'token');
 
 check('Asked again at once: same answer, no second mail', (await ask(fresh)).status === 200 && mailsTo(fresh).length === 1);
@@ -88,6 +91,17 @@ const knownMail = mailsTo(taken)[0];
 const other = await ask(`su-en-${run}@test.local`, {}, 'en-US');
 check('Known address: exactly the answer of a new one', known.status === other.status && JSON.stringify(known.data) === JSON.stringify(other.data), JSON.stringify([known, other]));
 check('Known address: its owner reads they have an account, no sign-up link', !!knownMail && knownMail.includes('already has one') && !linkOf(knownMail));
+
+// ---------- the other mails ----------
+const odd = `su-odd-${run}@test.local`;
+await must('POST', '/auth/register', admin.token, { pseudo: `<b>{{link}}</b>${run}`, password: PWD, firstName: 'O', lastName: 'D', email: odd, roles: [{ id: '33333333-3333-3333-3333-333333333333', name: 'Player' }] });
+await http('POST', '/auth/forgot-password', null, { email: odd }, 'en-US');
+const reset = mailsTo(odd)[0] ?? '';
+check('Password: mail in the language of the page, with its link', reset.includes('Choose a new password') && /href="[^"]*\/reset-password\?token=/.test(reset));
+check('Password: a username is text, never code', reset.includes('&lt;b&gt;{{link}}&lt;/b&gt;') && !reset.includes('<b>{{'));
+const guest = `su-guest-${run}@test.local`;
+const invited = await http('POST', '/auth/invitation', admin.token, { email: guest, assignedRole: 'Player', expiresInHours: 168 }, 'fr-FR');
+check('Invitation: sent, with its link and its length in days', invited.data?.emailSent === true && !!linkOf(mailsTo(guest)[0]) && /7.{0,6}jours/.test(mailsTo(guest)[0]), JSON.stringify(invited.data));
 
 // ---------- the link ----------
 const verified = await must('GET', `/auth/invitation/check?token=${encodeURIComponent(token)}`);

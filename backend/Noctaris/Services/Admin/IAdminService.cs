@@ -12,6 +12,6 @@ namespace Noctaris.Services.Admin
         Task<ICollection<AdminInvitationDto>> GetAllInvitations();
         Task RevokeInvitation(Guid invitationId);
         Task<AdminInvitationDto> ExtendInvitation(Guid invitationId);
-        Task SendPasswordReset(Guid userId);
+        Task SendPasswordReset(Guid userId, bool english);
     }
 }

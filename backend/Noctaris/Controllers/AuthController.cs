@@ -54,7 +54,7 @@ public class AuthController : ControllerBase
         if (!Guid.TryParse(userIdClaim, out var userId))
             throw new AppException("Utilisateur non identifié.", 403);
 
-        return Ok(await _invitations.CreateAsync(userId, dto));
+        return Ok(await _invitations.CreateAsync(userId, dto, MessageTranslator.WantsEnglish(Request)));
     }
 
     /// <summary>Lets the sign-up page say up front that a link is invalid or expired.</summary>
@@ -93,7 +93,7 @@ public class AuthController : ControllerBase
     [NotInDemo]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
-        await _authService.ForgotPassword(dto);
+        await _authService.ForgotPassword(dto, MessageTranslator.WantsEnglish(Request));
         return Ok(new { message = "Si cet email existe, un lien de réinitialisation a été envoyé." });
     }
 

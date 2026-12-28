@@ -1,0 +1,65 @@
+<mjml lang="{{lang}}">
+  <!-- The one template of every mail. After a change: "npm run build:emails" at the root writes Html/Mail.html.
+       The texts come from AccountMails.cs. Colours: the --sd-* of frontend/src/css/seuil.css. -->
+  <mj-head>
+    <mj-title>{{title}}</mj-title>
+    <mj-preview>{{text}}</mj-preview>
+    <mj-raw>
+      <meta name="color-scheme" content="dark">
+      <meta name="supported-color-schemes" content="dark">
+    </mj-raw>
+
+    <mj-attributes>
+      <mj-all font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" />
+      <mj-section padding="0" />
+      <mj-column padding="0" />
+      <mj-text color="#F3F5FA" font-size="16px" line-height="1.6" padding="0 40px" />
+      <mj-class name="mono" font-family="'IBM Plex Mono', Menlo, Consolas, 'Courier New', monospace" font-size="12px" color="#AEB9D3" />
+      <mj-class name="muted" font-size="14px" color="#AEB9D3" />
+    </mj-attributes>
+
+    <mj-style>
+      :root { color-scheme: dark; }
+      @media (max-width: 480px) {
+        .pad > table > tbody > tr > td > table > tbody > tr > td { padding-left: 22px !important; padding-right: 22px !important; }
+        .title div { font-size: 25px !important; }
+      }
+    </mj-style>
+  </mj-head>
+
+  <mj-body background-color="#04080F" width="560px">
+    <mj-section padding="16px 0" />
+
+    <!-- Banner: drawn by scripts/mail-header.mjs, sent inside the mail (MailRenderer.cs). -->
+    <mj-section background-color="#04080F" border="1px solid #4F4517" border-bottom="0">
+      <mj-column>
+        <mj-image src="cid:header@mail" alt="{{app}}" padding="0" fluid-on-mobile="true" />
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0A1630" border-left="1px solid #4F4517" border-right="1px solid #4F4517" border-top="1px solid #B38D00" padding="36px 0 32px">
+      <mj-column css-class="pad">
+        <mj-text mj-class="mono" letter-spacing="2px" text-transform="uppercase" padding-bottom="8px">{{eyebrow}}</mj-text>
+        <mj-text css-class="title" font-family="'New Rocker', Georgia, 'Times New Roman', serif" font-size="30px" line-height="1.25" padding-bottom="18px">{{title}}</mj-text>
+        <mj-text padding-bottom="26px">{{text}}</mj-text>
+        <mj-button href="{{link}}" align="left" padding="0 40px 24px" background-color="#FDC800" color="#111827" border-bottom="3px solid #B38D00"
+          border-radius="4px" font-size="16px" font-weight="700" inner-padding="14px 28px">{{button}}</mj-button>
+        <mj-text mj-class="muted">{{detail}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0A1630" border="1px solid #4F4517" border-top="1px solid #1E2A47" padding="20px 0 26px">
+      <mj-column css-class="pad">
+        <mj-text mj-class="muted" font-size="13px" padding-bottom="4px">{{fallback}}</mj-text>
+        <mj-text mj-class="mono"><a href="{{link}}" style="color:#FDC800;word-break:break-all;">{{link}}</a></mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="20px 0 32px">
+      <mj-column css-class="pad">
+        <mj-text mj-class="muted" font-size="13px" align="center" padding-bottom="8px">{{ignore}}</mj-text>
+        <mj-text mj-class="mono" align="center">{{app}} · {{site}}</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

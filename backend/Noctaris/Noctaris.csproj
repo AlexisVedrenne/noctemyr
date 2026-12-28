@@ -28,17 +28,12 @@
     <PackageReference Include="StackExchange.Redis" Version="2.13.23" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
-	<Content Include="Services\Email\EmailTemplates\Mjml\**\*.mjml">
-		<CopyToOutputDirectory>Never</CopyToOutputDirectory>
-	</Content>
-
-	<Content Include="Services\Email\EmailTemplates\Html\**\*.html">
+	<Content Include="Services\Email\EmailTemplates\Html\*">
 		<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	</Content>
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Services\Email\EmailTemplates\Html\" />
     <Folder Include="uploads\" />
   </ItemGroup>
 

@@ -167,7 +167,7 @@ namespace Noctaris.Services.Admin
             return MapToAdminInvitationDto(invitation);
         }
 
-        public async Task SendPasswordReset(Guid userId)
+        public async Task SendPasswordReset(Guid userId, bool english)
         {
             var user = await _userRepository.GetByIdAsync(userId)
                 ?? throw new AppException("Utilisateur introuvable.", 404);
@@ -175,7 +175,7 @@ namespace Noctaris.Services.Admin
             if (string.IsNullOrWhiteSpace(user.Email))
                 throw new AppException("Ce compte n'a pas d'adresse email : ajoutez-en une avant d'envoyer un lien.", 400);
 
-            await _authService.ForgotPassword(new ForgotPasswordDto { Email = user.Email });
+            await _authService.ForgotPassword(new ForgotPasswordDto { Email = user.Email }, english);
         }
 
         private static AdminInvitationDto MapToAdminInvitationDto(Invitation invitation) => new()

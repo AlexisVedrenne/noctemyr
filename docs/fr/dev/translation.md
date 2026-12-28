@@ -10,7 +10,7 @@ L'appli est en français et en anglais, avec **vue-i18n**. Le français est la s
 | Les fiches | `game-systems/<clé>/i18n.ts` |
 | Les règles des systèmes | `game-systems/<clé>/rules.<langue>.md` |
 | Les messages du serveur | `backend/Noctaris/Localization/MessageTranslator.cs` |
-| Les mails | `Services/Auth/SignupMails.cs` et `Services/Email/EmailTemplates/` |
+| Les mails | `backend/Noctaris/Services/Auth/AccountMails.cs` |
 | Ce site | `docs/<langue>/` |
 
 Le premier mot d'une clé est son bloc : `login.title` est dans `export const login`. Pour `game.combatPanel.…`, c'est le deuxième.

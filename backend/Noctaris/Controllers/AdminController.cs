@@ -75,7 +75,7 @@ public class AdminController : ControllerBase
     [HttpPost("users/{id}/send-reset")]
     public async Task<IActionResult> SendPasswordReset(Guid id)
     {
-        await _adminService.SendPasswordReset(id);
+        await _adminService.SendPasswordReset(id, Noctaris.Localization.MessageTranslator.WantsEnglish(Request));
         return NoContent();
     }
 

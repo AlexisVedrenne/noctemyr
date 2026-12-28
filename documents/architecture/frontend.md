@@ -59,7 +59,7 @@ interfaces/      → DTOs TypeScript miroir du backend
 
 ## Nom de l'appli
 
-Affiché depuis deux endroits seulement (23 déc. 2026) : `productName` dans `frontend/package.json` (écran d'accueil, onglet, textes, appli installée) et `AppInfo.Name` dans `backend/Noctaris/Helpers/AppInfo.cs` (mails ; `{{app}}` dans les modèles). Les changer ensemble. Les tests navigateur lisent `productName`.
+Affiché depuis deux endroits seulement (23 déc. 2026) : `productName` dans `frontend/package.json` (écran d'accueil, onglet, textes, appli installée) et `AppInfo.Name` dans `backend/Noctaris/Helpers/AppInfo.cs` (mails ; `{{app}}` dans les modèles). Les changer ensemble, puis `node scripts/mail-header.mjs` pour le bandeau des mails. Les tests navigateur lisent `productName`.
 
 Gardent l'ancien nom exprès : émetteur du JWT (sinon tout le monde est déconnecté), clés `localStorage` (réglages des joueurs), `id` du manifeste (appli déjà installée), base et réglages Docker, espaces de noms du code.
 

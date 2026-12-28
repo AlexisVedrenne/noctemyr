@@ -4,7 +4,8 @@ namespace Noctaris.Services.Auth
 {
     public interface IAccountInvitationService
     {
-        Task<InvitationCreatedDto> CreateAsync(Guid createdById, CreateInvitationDto dto);
+        /// <summary><paramref name="english"/>: language of the mail, if there is one to send.</summary>
+        Task<InvitationCreatedDto> CreateAsync(Guid createdById, CreateInvitationDto dto, bool english);
         /// <summary>Creates the account of a link, whoever asked for it.</summary>
         Task RegisterAsync(RegisterByInvitationDto dto);
         Task<InvitationCheckDto> CheckAsync(string token);

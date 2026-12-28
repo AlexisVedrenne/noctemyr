@@ -44,7 +44,7 @@ namespace Noctaris.Services.Auth
             _logger = logger;
         }
 
-        public async Task<InvitationCreatedDto> CreateAsync(Guid createdById, CreateInvitationDto dto)
+        public async Task<InvitationCreatedDto> CreateAsync(Guid createdById, CreateInvitationDto dto, bool english)
         {
             if (!InvitableRoles.Contains(dto.AssignedRole))
                 throw new AppException("Rôle inconnu.", 400);
@@ -79,11 +79,7 @@ namespace Noctaris.Services.Auth
             {
                 try
                 {
-                    await _emailService.SendAsync(email, email, $"Invitation {Noctaris.Helpers.AppInfo.Name}", "Invitation", new Dictionary<string, string>
-                        {
-                            { "{{inviteLink}}", inviteLink },
-                            { "{{expiresInHours}}", dto.ExpiresInHours.ToString() },
-                        });
+                    await _emailService.SendAsync(email, email, AccountMails.Invitation(english, inviteLink, dto.ExpiresInHours));
                     emailSent = true;
                 }
                 catch (Exception ex)
@@ -163,7 +159,7 @@ namespace Noctaris.Services.Auth
             {
                 if (await _userRepository.GetByEmailAsync(email) != null)
                 {
-                    await _emailService.SendAsync(email, email, SignupMails.KnownSubject(english), SignupMails.Template, SignupMails.Known(english, FrontendUrl() + "/"));
+                    await _emailService.SendAsync(email, email, AccountMails.AlreadyRegistered(english, FrontendUrl() + "/"));
                     return;
                 }
 
@@ -181,7 +177,7 @@ namespace Noctaris.Services.Auth
                 // Back to the campaign they were invited to, once the account exists.
                 if (!string.IsNullOrWhiteSpace(dto.CampaignToken))
                     link += $"&campaign={Uri.EscapeDataString(dto.CampaignToken)}";
-                await _emailService.SendAsync(email, email, SignupMails.NewSubject(english), SignupMails.Template, SignupMails.New(english, link, SignupHours));
+                await _emailService.SendAsync(email, email, AccountMails.Signup(english, link, SignupHours));
             }
             catch (Exception ex)
             {

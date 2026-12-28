@@ -168,7 +168,9 @@ namespace Noctaris.Services.Auth
             await _userRepository.UpdateUserAsync(user);
         }
 
-        public async Task ForgotPassword(ForgotPasswordDto dto)
+        private const int ResetHours = 1;
+
+        public async Task ForgotPassword(ForgotPasswordDto dto, bool english)
         {
             // Accounts without an email store "": never match them on a blank address.
             if (string.IsNullOrWhiteSpace(dto.Email)) return;
@@ -182,7 +184,7 @@ namespace Noctaris.Services.Auth
             {
                 UserId = user.Id,
                 Token = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
-                ExpiresAt = DateTime.UtcNow.AddHours(1),
+                ExpiresAt = DateTime.UtcNow.AddHours(ResetHours),
             };
             await _passwordResetRepository.ReplaceTokenAsync(token);
 
@@ -195,7 +197,7 @@ namespace Noctaris.Services.Auth
                 return;
             }
 
-            await _emailService.SendAsync(user.Email, user.Pseudo, "Réinitialisation de mot de passe", "ResetPassword", new Dictionary<string, string>{{ "{{pseudo}}", user.Pseudo },{ "{{resetLink}}", resetLink }});
+            await _emailService.SendAsync(user.Email, user.Pseudo, AccountMails.PasswordReset(english, user.Pseudo, resetLink, ResetHours));
         }
 
         public async Task ResetPassword(ResetPasswordDto dto)

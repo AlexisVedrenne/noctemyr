@@ -21,7 +21,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `snapshot-cache.mjs` (avec Redis) | 10 PASS |
 | `services.mjs` | 465 |
 | `shared-characters.mjs` | 57 |
-| `signup.mjs` (faux serveur mail) | 26 |
+| `signup.mjs` (faux serveur mail) | 31 |
 | `storage.mjs` | 37 |
 
 Mode démo : `demo.mjs` (41) et `playwright.demo.config.ts` (6), chacun sur une API à part lancée avec `Demo__Enabled=true` ; réglages en tête de `demo.mjs`.
