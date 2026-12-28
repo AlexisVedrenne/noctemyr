@@ -47,11 +47,10 @@ What comes first.
 
 Planned, once the first items are done.
 
-<div class="road-grid road-grid--two">
+<div class="road-grid">
 <RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Sheet themes">Choose the look of the character sheet, for each game system.</RoadCard>
 <RoadCard icon="dice" kind="new" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
-<RoadCard icon="update" kind="update" title="Libraries and tools">Move to the new major versions of Quasar and of the build tools. Nothing changes on screen.</RoadCard>
 </div>
 
 </RoadStage>

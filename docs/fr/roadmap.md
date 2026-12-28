@@ -47,11 +47,10 @@ Les prochains chantiers.
 
 Prévu, une fois les premiers chantiers finis.
 
-<div class="road-grid road-grid--two">
+<div class="road-grid">
 <RoadCard icon="macro" kind="new" title="Macros">Un bouton pour une action répétée : lancer un jet, appliquer un effet.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Thèmes de fiche">Choisir l'apparence de la fiche de personnage, pour chaque système de jeu.</RoadCard>
 <RoadCard icon="dice" kind="new" title="Un nouveau système de jeu">On le choisira avec vous : un jeu que vous avez créé, ou un jeu dont la licence est gratuite et permet de l'intégrer.</RoadCard>
-<RoadCard icon="update" kind="update" title="Bibliothèques et outils">Passage aux nouvelles versions majeures de Quasar et des outils de compilation. Rien ne change à l'écran.</RoadCard>
 </div>
 
 </RoadStage>

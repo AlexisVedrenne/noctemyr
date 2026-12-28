@@ -42,7 +42,6 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 - [ ] **Macros** (nouveauté) : un bouton pour une action répétée, comme lancer un jet ou appliquer un effet.
 - [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
 - [ ] **Un nouveau système de jeu** (nouveauté) : choisi avec les joueurs, créé par son auteur ou sous une licence gratuite qui permet de l'intégrer.
-- [ ] **Bibliothèques et outils** (mise à jour) : nouvelles versions majeures de Quasar et des outils de compilation. Rien ne change à l'écran.
 
 ### Plus tard
 
@@ -67,10 +66,12 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 - Jetons hors de vue : la vision est calculée par la page du joueur, il faudra la calculer sur le serveur.
 - Traductions : textes en dur dans quelques composants de la partie, messages du serveur hors `MessageTranslator` (`documents/guide-i18n.md`).
-- Bibliothèques et outils : Vite, `@quasar/app-vite`, `@intlify/unplugin-vue-i18n`, `typescript-eslint`.
 
 ### Technique
 
 - [ ] Porter les derniers scripts de vérification de la carte dans `tests/e2e/`
 - [ ] Réduire les avertissements « nullable » du serveur
+- [x] Outils de compilation à jour (Quasar app-vite 3, 28 déc. 2026)
+- [ ] Sortir du blocage de `typescript-eslint` en 8.46.1 (faux positifs dans les versions suivantes)
+- [ ] Gardes du routeur sans `next()` (déprécié par Vue Router 5)
 - [ ] Garder la cause d'origine dans les `catch` qui remplacent une exception

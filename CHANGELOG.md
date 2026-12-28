@@ -4,6 +4,12 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [0.4.4] - 2026-12-28
+
+- Chat notifications on the map: the GM's rolls no longer show twice, with one copy that stayed on the screen.
+- New build tools (Quasar app-vite 3), with no known flaw left. Nothing changes on the screen. To build from the
+  sources: Node 22.22 or later.
+
 ## [0.4.3] - 2026-12-28
 
 - Simple JDR: a Berserker below 10 HP deals its damage again. The attack hit, but took nothing off.
@@ -63,5 +69,6 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.4]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.4
 [0.4.3]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.3
 [0.4.2]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.2
