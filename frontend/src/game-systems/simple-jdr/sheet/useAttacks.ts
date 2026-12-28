@@ -45,19 +45,17 @@ export function useAttacks() {
     const totalBonus = atkStat + talentBonus
     const bonusStr = totalBonus > 0 ? `+${totalBonus}` : totalBonus < 0 ? `${totalBonus}` : ''
     const atkFormula = `1d20${bonusStr}`
-    const dmgStatVal = sheet.value[config.dmgStat]
-    const weaponD = sheet.value.weapon ? WEAPONS[sheet.value.weapon].dice : '1d4'
-    const dmgSign = dmgStatVal > 0 ? `+${dmgStatVal}` : dmgStatVal < 0 ? `${dmgStatVal}` : ''
-    const dmgFormula = `${weaponD}${dmgSign}`
-
     const rageBonus = sheet.value.talent === 'berserker' && sheet.value.pvCurrent < 10 ? 2 : 0
-    const finalDmgFormula = rageBonus > 0 ? `${dmgFormula}+${rageBonus}` : dmgFormula
+    // A single bonus: neither evalFormula nor the server's dice read "1d8+3+2".
+    const dmgBonus = sheet.value[config.dmgStat] + rageBonus
+    const weaponD = sheet.value.weapon ? WEAPONS[sheet.value.weapon].dice : '1d4'
+    const dmgFormula = `${weaponD}${dmgBonus > 0 ? '+' : ''}${dmgBonus || ''}`
 
     const label = st(`attack.${config.labelKey}`)
     const t = target.value
     if (!t) {
       await sendRoll(atkFormula, label)
-      await sendRoll(finalDmgFormula, `${st('chat.damageRoll', { label })}${rageBonus > 0 ? ` ${st('chat.rage')}` : ''}`)
+      await sendRoll(dmgFormula, `${st('chat.damageRoll', { label })}${rageBonus > 0 ? ` ${st('chat.rage')}` : ''}`)
       return
     }
     resolving.value = true
@@ -80,7 +78,7 @@ export function useAttacks() {
           vfxBus.emit(fx)
       }
       if (hit && t.characterId) {
-        const { total: rawDmg, detail: dmgDetail } = evalFormula(finalDmgFormula)
+        const { total: rawDmg, detail: dmgDetail } = evalFormula(dmgFormula)
         const dmg = isNat20 ? rawDmg * 2 : rawDmg
         msg += ` ${st('chat.damage', { detail: dmgDetail, extra: `${isNat20 ? ' ×2' : ''}${rageBonus > 0 ? ' 🔥' : ''}`, dmg })}`
         // Someone else's character: the damage is said, the GM takes it off.
