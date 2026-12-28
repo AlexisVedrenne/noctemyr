@@ -7,8 +7,11 @@ import MenuLogin from './MenuLogin.vue'
 import TryDemo from './TryDemo.vue'
 import Film from './Film.vue'
 import LegalLinks from './LegalLinks.vue'
+import RoadCard from './RoadCard.vue'
+import RoadStage from './RoadStage.vue'
 import Shot from './Shot.vue'
 import './seuil.css'
+import './roadmap.css'
 
 export default {
   extends: DefaultTheme,
@@ -18,5 +21,7 @@ export default {
     'home-hero-actions-after': () => h(HeroNote),
     'doc-after': () => h(LegalLinks),
   }),
-  enhanceApp({ app }) { app.component('Shot', Shot); app.component('Film', Film); app.component('TryDemo', TryDemo) },
+  enhanceApp({ app }) {
+    for (const [name, component] of Object.entries({ Film, RoadCard, RoadStage, Shot, TryDemo })) app.component(name, component)
+  },
 } satisfies Theme

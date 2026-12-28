@@ -24,6 +24,7 @@ export const MENU: Record<string, Group[]> = {
     ]],
     ['About', 'À propos', [
       ['play/credits', 'Credits', 'Crédits'],
+      ['roadmap', 'Roadmap', 'Roadmap'],
     ]],
   ],
   gm: [

@@ -4,6 +4,10 @@ export const DESCRIPTIONS: Record<string, [en: string, fr: string]> = {
     'Free, self-hosted virtual tabletop (VTT): maps with walls, animated lights and fog of war, 5E sheets, dice, combat and a phone view.',
     'Table virtuelle (VTT) libre et gratuite à héberger soi-même : cartes avec murs, lumières et brouillard de guerre, fiches 5E, dés, combat, vue téléphone.',
   ],
+  'roadmap': [
+    'What is coming to Noctemyr, the free virtual tabletop: next features, desktop app, and the ideas under study. Suggest yours.',
+    'Ce qui arrive dans Noctemyr, la table virtuelle libre : prochaines fonctions, appli de bureau, idées à l\'étude. Proposez la vôtre.',
+  ],
   'legal/index': [
     'Who publishes and hosts Noctemyr, its demo and its own instance, how to get in touch, and how to report content.',
     'Qui publie et héberge Noctemyr, sa démo et son instance, comment prendre contact, et comment signaler un contenu.',

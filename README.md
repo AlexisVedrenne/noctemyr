@@ -15,6 +15,8 @@ Interactive maps with walls, dynamic lights, fog of war, weather and day / night
 
 **Website and documentation: [noctemyr.com](https://noctemyr.com)** — [play](https://noctemyr.com/play/) · [run a game](https://noctemyr.com/gm/) · [host](https://noctemyr.com/host/) · [contribute](https://noctemyr.com/dev/)
 
+**What comes next: the [roadmap](https://noctemyr.com/roadmap).** Ideas are welcome in the [discussions](https://github.com/AlexisVedrenne/noctemyr/discussions/categories/ideas).
+
 ---
 
 ## Features

@@ -30,7 +30,9 @@ export function pageSeo(data: PageData): Partial<PageData> | void {
   return {
     description: DESCRIPTIONS[page.key]![page.lang],
     // "Combat" exists for the players and for the GM: the guide tells them apart.
-    ...(guide ? { titleTemplate: `:title | Noctemyr, ${guide[page.lang]}` } : { title: HOME[page.lang], titleTemplate: false }),
+    ...(page.key === 'index'
+      ? { title: HOME[page.lang], titleTemplate: false }
+      : { titleTemplate: `:title | Noctemyr${guide ? `, ${guide[page.lang]}` : ''}` }),
   }
 }
 

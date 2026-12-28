@@ -6,8 +6,8 @@ import { APP } from '../site'
 /** Under every page: the footer of the site only shows on the home page. */
 const { lang } = useData()
 const links = computed(() => (lang.value === 'fr'
-  ? [['/fr/legal/', 'Mentions légales'], ['/fr/legal/privacy', 'Confidentialité'], [APP, 'Connexion']]
-  : [['/legal/', 'Legal notice'], ['/legal/privacy', 'Privacy'], [APP, 'Log in']]))
+  ? [['/fr/roadmap', 'Roadmap'], ['/fr/legal/', 'Mentions légales'], ['/fr/legal/privacy', 'Confidentialité'], [APP, 'Connexion']]
+  : [['/roadmap', 'Roadmap'], ['/legal/', 'Legal notice'], ['/legal/privacy', 'Privacy'], [APP, 'Log in']]))
 </script>
 
 <template>

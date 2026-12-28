@@ -15,6 +15,8 @@ Cartes interactives avec murs, lumières dynamiques, brouillard de guerre, mét�
 
 **Site et documentation : [noctemyr.com](https://noctemyr.com/fr/)** — [jouer](https://noctemyr.com/fr/play/) · [mener une partie](https://noctemyr.com/fr/gm/) · [héberger](https://noctemyr.com/fr/host/) · [contribuer](https://noctemyr.com/fr/dev/)
 
+**Ce qui arrive ensuite : la [roadmap](https://noctemyr.com/fr/roadmap).** Vos idées sont les bienvenues dans les [discussions](https://github.com/AlexisVedrenne/noctemyr/discussions/categories/ideas).
+
 ---
 
 ## Fonctionnalités

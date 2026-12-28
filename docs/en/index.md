@@ -50,4 +50,4 @@ Noctemyr is free software (AGPL-3.0), with no advertising and no audience measur
 
 <TryDemo label="Try it first, without an account" note="A table of your own for 3 hours, then everything is deleted." />
 
-[Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game)
+[Install with Docker](/host/) · [Security and privacy](/host/security) · [Prepare your first game](/play/first-game) · [What comes next](/roadmap)

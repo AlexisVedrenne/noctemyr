@@ -1,5 +1,7 @@
 # Noctemyr : ce qui est fait, ce qui vient
 
+La version pour les joueurs est sur le site : `docs/fr/roadmap.md` et `docs/en/roadmap.md`, à changer en même temps que celle-ci.
+
 ## Le projet
 
 Un outil de jeu de rôle complet, à héberger soi-même :
@@ -29,7 +31,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 
 ### Lancement
 
-- [ ] Dépôt et images Docker publics
+- [x] Dépôt et images Docker publics (27 déc. 2026)
 - [x] Démo publique sur `demo.noctemyr.com` : une table par visiteur, effacée après 3 heures
 - [x] Mentions légales, confidentialité, adresse de contact
 - [x] Vidéo de présentation, tournée par l'appli elle-même
@@ -41,7 +43,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - [ ] Thèmes de fiche par système de jeu
 - [ ] Macros : raccourcis pour les actions répétées
 - [ ] « Créer un toit depuis cette pièce »
-- [ ] D'autres systèmes de jeu
+- [ ] D'autres systèmes de jeu : créés par leurs auteurs, ou sous une licence gratuite qui permet de les intégrer
 
 ### Traduction
 

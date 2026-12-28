@@ -50,4 +50,4 @@ Noctemyr est un logiciel libre (AGPL-3.0), sans publicité ni mesure d'audience.
 
 <TryDemo label="Essayer d'abord, sans compte" note="Une table à vous pendant 3 heures, puis tout est effacé." />
 
-[Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game)
+[Installer avec Docker](/fr/host/) · [Sécurité et vie privée](/fr/host/security) · [Préparer sa première partie](/fr/play/first-game) · [Ce qui arrive ensuite](/fr/roadmap)
