@@ -4,7 +4,7 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
-## Unreleased
+## [0.4.6] - 2026-12-28
 
 - Mails (invitation, sign-up, password) have the look of the app, and all come in English or in French.
 
@@ -79,6 +79,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.6]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.6
 [0.4.5]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.5
 [0.4.4]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.4
 [0.4.3]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.3
