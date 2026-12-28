@@ -17,6 +17,9 @@ namespace Noctaris.GameSystems
                 ? DefaultSheet()
                 : JsonSerializer.Deserialize<SimpleJdrSheet>(currentSheetData, _jsonOptions) ?? DefaultSheet();
 
+            // Saved without a talent before energy was given to everyone (0 / 0): full, as the sheet shows it.
+            if (sheet.ManaMax == 0) sheet.ManaCurrent = 10;
+
             var patch = JsonSerializer.Deserialize<SimpleJdrSheet>(patchJson, _jsonOptions);
             if (patch is not null)
                 ApplyPatch(sheet, patch, patchJson);
@@ -33,12 +36,7 @@ namespace Noctaris.GameSystems
             int agiliteEffective = sheet.Agilite + ArmorAgilityPenalty(sheet.Armor);
             sheet.Defense = 10 + agiliteEffective + ArmorDefenseBonus(sheet.Armor);
 
-            sheet.ManaMax = sheet.Talent switch
-            {
-                "mage_ne"   => 10 + sheet.Esprit,
-                not null    => 10,
-                _           => 0,
-            };
+            sheet.ManaMax = sheet.Talent == "mage_ne" ? 10 + sheet.Esprit : 10;
             if (sheet.ManaCurrent > sheet.ManaMax) sheet.ManaCurrent = sheet.ManaMax;
             if (sheet.ManaCurrent < 0) sheet.ManaCurrent = 0;
 
@@ -82,7 +80,7 @@ namespace Noctaris.GameSystems
         {
             Force = 0, Agilite = 0, Esprit = 0, Social = 0,
             PvMax = 20, PvCurrent = 20,
-            ManaMax = 0, ManaCurrent = 0,
+            ManaMax = 10, ManaCurrent = 10,
             Defense = 10,
             Weapon = null, Armor = null, Talent = null,
             Spells = [],
