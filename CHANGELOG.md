@@ -4,6 +4,13 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [0.4.3] - 2026-12-28
+
+- Simple JDR: a Berserker below 10 HP deals its damage again. The attack hit, but took nothing off.
+- Simple JDR: a character without a talent really spends its energy. It came back full after each technique.
+- Players see the Defense of an opponent whose sheet was never opened, unless the GM hides it. In Simple JDR,
+  their attack on it says whether it hits.
+
 ## [0.4.2] - 2026-12-27
 
 - In a fight, damage and healing are written to the chat in the language of whoever deals them, no longer always in French.
@@ -56,4 +63,5 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.3]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.3
 [0.4.2]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.2
