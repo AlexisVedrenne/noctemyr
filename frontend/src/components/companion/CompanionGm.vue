@@ -128,7 +128,7 @@ import { useBackLayer } from 'src/composables/game/useBackLayer';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { readSheet } from 'src/game-systems/core/sheetAccess';
-import { bossTokensInCombat } from 'src/utils/bossTokens';
+import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import CharacterSheetDialog from 'src/components/game/sheet/CharacterSheetDialog.vue';
 import GameCombatPanel from 'src/components/game/combat/GameCombatPanel.vue';
@@ -163,7 +163,7 @@ const typeStore = CharacterTypeStore();
 
 const stageId = computed(() => map.currentStage?.id ?? null);
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
-const bossInCombat = computed(() => combat.hasActiveSession && bossTokensInCombat(combat.orderedParticipants, tokens.value).length > 0);
+const { bossInCombat } = useBossesInCombat(() => tokens.value, () => true);
 
 // Party: every token of the players' level, one line each ("Gobelin 2"), grouped by character
 // type (types holding a player's character first, then the campaign's order); then the players'

@@ -91,7 +91,8 @@ test('combat: the turn mark shows for the GM; a torch seen only at 1 cell stays 
   await gmApi.must('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: bearerToken, initiative: 10 });
 
   await openGame(gm, c.id, { tokens: 2 });
-  await openGame(player, c.id, { tokens: 2 });
+  await openGame(player, c.id, { tokens: 1 });
+  expect(await pinia(player, 'Object.values(s.token.tokensByStage).flat().length'), 'the bearer stays on the server').toBe(1);
   await expect(gm.locator('.cbo-ring')).toHaveCount(1);
   await expect(player.locator('.cbo-ring'), 'bearer 20 cells away: hidden').toHaveCount(0);
 

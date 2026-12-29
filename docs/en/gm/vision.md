@@ -41,6 +41,7 @@ The following is not sent to their browser:
 
 - hidden hit points, hidden names and secret rolls;
 - private notes and journal, hidden pins;
-- the sheet and inventory of your characters. A player only knows the [Defense of their target](/gm/combat#what-players-see), if you allow it, and the share of health a Boss has left.
+- the sheet and inventory of your characters. A player only knows the [Defense of their target](/gm/combat#what-players-see), if you allow it, and the share of health a Boss has left;
+- the tokens their character cannot see: too far, behind a wall or a closed door. The server sends them as they come into view, give or take one cell.
 
-However, a player's page receives the position of every token of the level, because it works out by itself what they see. The screen hides the others, but a player who knows how to dig into their browser can find them. For a real surprise, place the token at the last moment.
+A player's page still receives the walls and the placed lights, because it draws the fog with them: a player who knows how to dig into their browser can guess the layout of the level, not where your creatures are. For tokens to stay secret, set the vision of the characters: a token without vision sees everything. A player without a token on the level only receives those of the other players when the fog is on, and all of them when it is off.

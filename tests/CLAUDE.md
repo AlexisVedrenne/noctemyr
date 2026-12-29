@@ -23,6 +23,7 @@ Sur une **base vide**, dans cet ordre, sur la même API :
 | `shared-characters.mjs` | 57 |
 | `signup.mjs` (faux serveur mail) | 31 |
 | `storage.mjs` | 37 |
+| `sight.mjs` (seule, ou n'importe quand après la première) | 21 |
 
 Mode démo : `demo.mjs` (41) et `playwright.demo.config.ts` (6), chacun sur une API à part lancée avec `Demo__Enabled=true` ; réglages en tête de `demo.mjs`.
 
@@ -31,7 +32,7 @@ Mode démo : `demo.mjs` (41) et `playwright.demo.config.ts` (6), chacun sur une 
 - Front compilé avec `API_BASE_URL=/api` (comme les images Docker ; `serve.mjs` relaie vers 5099) dans un fichier `.env*` : Quasar ignore la variable du shell. Une adresse complète cache les défauts d'adresse relative.
 - `cd tests/e2e && E2E_SPA_DIR=../../frontend/dist/spa npx playwright test <fichier> -g "<nom>"`
 - **`door.spec.ts` fait partie de chaque série.**
-- Attendu en entier : 97 passent, aucun ignoré.
+- Attendu en entier : 100 passent, aucun ignoré.
 - Actions d'une ligne du panneau Acteurs : `rowAction(page, 'Aria', 'Configurer')` (elles n'apparaissent qu'au survol).
 
 ## CI

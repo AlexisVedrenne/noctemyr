@@ -4,6 +4,11 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [Unreleased]
+
+- A player's browser no longer receives the tokens their character cannot see: the server sends them as they come into
+  view. Before, a player who knew where to look could find where every creature was.
+
 ## [0.4.8] - 2026-12-28
 
 - Demo: it names the other game systems, not only 5E, and says how to go on with your own group.

@@ -53,9 +53,11 @@ export function readSheet(ref: SheetRef): string | null | undefined {
   return ref.tokenId ? findToken(ref.tokenId)?.character?.sheetData : undefined;
 }
 
-/** `publicSheet` of the token behind a ref. */
+/** `publicSheet` of the token behind a ref; of its character when the token is out of the player's sight. */
 export function readPublicSheet(ref: SheetRef): PublicSheetDto | null {
-  return ref.tokenId ? publicSheet(findToken(ref.tokenId)) : null;
+  const token = ref.tokenId ? findToken(ref.tokenId) : undefined;
+  if (token) return publicSheet(token);
+  return CharacterStore().currentCharacters.find((c) => String(c.id) === String(ref.characterId))?.publicSheet ?? null;
 }
 
 /** Apply a sheet change (local save or realtime event) to every store that holds it. */
