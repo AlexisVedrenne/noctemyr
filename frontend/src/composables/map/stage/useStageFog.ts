@@ -62,7 +62,8 @@ export function useStageFog(props: StageProps, layers: StageLayers) {
         accumulateExploration(props.visionShapes ?? [], props.lightShapes ?? []);
         if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
         autoSaveTimeout = setTimeout(() => {
-          void saveAllCharacterExplorations(props.mapStageId ?? '', canSaveExploration);
+          // The store says what went wrong; the session may also have just ended (demo time up).
+          void saveAllCharacterExplorations(props.mapStageId ?? '', canSaveExploration).catch(() => { /* already said */ });
           autoSaveTimeout = null;
         }, 2000);
       }
