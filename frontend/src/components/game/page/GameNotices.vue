@@ -25,9 +25,9 @@
       {{ t('game.portal.placingBanner') }}
     </div>
     <!-- Drawing walls needs Ctrl: say it while a drawing mode is on -->
-    <div v-if="isMJ && roofMode" key="roofs" class="mode-banner" role="status">
+    <div v-if="isMJ && roofMode" key="roofs" class="mode-banner mode-banner--long" role="status">
       <q-icon name="mdi-home-roof" size="16px" />
-      {{ t('game.toolDock.roofBanner') }}
+      {{ t(selectedRoofId ? 'game.toolDock.roofSelectedBanner' : 'game.toolDock.roofBanner') }}
     </div>
     <div v-if="isMJ && wallMode && wallMode !== 'select'" key="walls" class="mode-banner" role="status">
       <q-icon name="mdi-keyboard-outline" size="16px" />
@@ -55,7 +55,7 @@ const map = MapStore();
 const combatStore = CombatStore();
 const {
   isMJ, currentUserId, loadState, tokens, activePanel, bossInCombat, focusToken, openCurrentStageConfig, placingPin,
-  spawningTemplateId, spawningTemplateName, spawningTokenCount, cancelSpawning, addingPortal, wallMode, roofMode,
+  spawningTemplateId, spawningTemplateName, spawningTokenCount, cancelSpawning, addingPortal, wallMode, roofMode, selectedRoofId,
   cancelGive, giveItemName,
 } = injectGamePage();
 </script>
@@ -93,6 +93,8 @@ const {
   .q-icon { color: var(--gold); flex-shrink: 0; }
 }
 /* Banner with a Cancel button (spawn, give) */
+/* Several gestures to say: on two lines rather than off the screen. */
+.mode-banner--long { max-width: min(860px, calc(100vw - 180px)); white-space: normal; }
 .mode-banner--action {
   max-width: 100%;
   padding: 6px 6px 6px 14px;

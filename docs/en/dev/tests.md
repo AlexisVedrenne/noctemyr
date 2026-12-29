@@ -12,6 +12,7 @@ Two families, both running against a real server and a real database.
 | `signup.mjs` | Open registration, mails included |
 | `storage.mjs` | Space per account |
 | `demo.mjs`, `tests/e2e/demo/` | The [demo mode](/dev/server#demo-mode), on an API of its own (see the head of the file) |
+| `tests/unit/room-outline.mjs` | The shape of a room from its walls, without a server |
 | `tests/e2e/` | The app in a browser, GM and player together |
 
 ## Getting ready

@@ -217,6 +217,56 @@ test('prepare and back, several times: a single map stays on screen, the ruler k
   await expect(gm.locator('.map-stage')).toHaveCSS('cursor', 'crosshair');
 });
 
+test('roofs: a double-click in a closed room covers it; an open one says so and shows where', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  const wall = (x1: number, y1: number, x2: number, y2: number, type = 'solid') =>
+    gmApi.must<{ id: string }>('POST', `/map/stage/${c.stageId}/walls`, { x1, y1, x2, y2, type, isDoorOpen: type === 'door', isDoorLocked: false });
+  // Two rooms side by side, off the grid: the left one has an open door, the right one a hole of a cell and a half.
+  await wall(310, 210, 780, 210);
+  await wall(310, 210, 310, 460);
+  await wall(310, 460, 400, 460);
+  await wall(400, 460, 450, 460, 'door');
+  await wall(450, 460, 780, 460);
+  await wall(560, 210, 560, 460);
+  await wall(780, 210, 780, 300);
+  const last = await wall(780, 375, 780, 460);
+  await openGame(gm, c.id);
+  const R = `/map/stage/${c.stageId}/roofs`;
+  const roofs = () => gmApi.must<{ points: { x: number; y: number }[] }[]>('GET', R);
+  const corners = (i: number) => async () => (await roofs())[i]?.points.map((p) => `${p.x},${p.y}`).sort();
+  const twice = async (x: number, y: number) => { const p = await mapPoint(gm, x, y); await gm.mouse.dblclick(p.x, p.y); };
+
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await gm.getByRole('button', { name: 'Toits' }).click();
+  await twice(430, 340);
+  await expect.poll(corners(0)).toEqual(['310,210', '310,460', '560,210', '560,460']);
+  await expect(gm.locator('.roof-svg polygon.roof--on')).toHaveCount(1);
+  // Again in the same room: the roof is there already.
+  await twice(430, 340);
+
+  // The room next door, right after: open on its right side.
+  await twice(660, 340);
+  await expect(gm.locator('.q-notification', { hasText: 'Pas de pièce fermée ici' })).toBeVisible();
+  await expect(gm.locator('.roof-open-end')).toHaveCount(2);
+  await expect(gm.locator('.roof-draft-line'), 'no corner left behind').toHaveCount(0);
+  await expect(gm.locator('.roof-open-end'), 'they go out by themselves').toHaveCount(0, { timeout: 10_000 });
+  expect(await roofs()).toHaveLength(1);
+
+  // The hole closed: one double-click, the two roofs share their wall.
+  await gmApi.must('DELETE', `/map/stage/${c.stageId}/walls/${last.id}`);
+  await wall(780, 300, 780, 460, 'window');
+  await expect.poll(() => pinia<number>(gm, `s.wall.wallsByStage[${JSON.stringify(c.stageId)}].length`)).toBe(8);
+  await twice(660, 340);
+  await expect.poll(corners(1)).toEqual(['560,210', '560,460', '780,210', '780,460']);
+
+  // Corner by corner still works, double-click to close.
+  await gm.keyboard.press('Escape');
+  for (const [x, y] of [[900, 200], [1000, 200]] as const) { const p = await mapPoint(gm, x, y); await gm.mouse.click(p.x, p.y); await gm.waitForTimeout(600); }
+  await twice(1000, 300);
+  await expect.poll(corners(2)).toEqual(['1000,200', '1000,300', '900,200']);
+});
+
 test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Delete removes it', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   await data.cast(c);
