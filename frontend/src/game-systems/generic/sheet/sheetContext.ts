@@ -28,7 +28,7 @@ export interface GenericSheetEmits {
 }
 
 /** State and actions shared by the parts of the sheet: settings, parsed sheet, saving, rolls to the chat. */
-function createSheet(props: GenericSheetProps, emit: GenericSheetEmits) {
+export function createSheet(props: GenericSheetProps, emit: GenericSheetEmits) {
   const { t } = useI18n()
   const chatStore = ChatStore()
   const campaignStore = CampaignStore()

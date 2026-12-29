@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Inventory;
+using Noctaris.DTOs.QuickAction;
 using Noctaris.DTOs.World;
 using Noctaris.Hubs;
 
@@ -61,5 +62,8 @@ namespace Noctaris.Services.Realtime
 
         public Task BroadcastCharacterNoteDeleted(string campaignId, string characterId, string noteId, string originClientId)
             => _hub.Clients.Group(HubGroups.Campaign(campaignId)).CharacterNoteDeleted(campaignId, characterId, noteId, originClientId);
+
+        public Task BroadcastQuickActionsChanged(Guid userId, string campaignId, string characterId, List<QuickActionDto> actions, string originClientId)
+            => _hub.Clients.Group(HubGroups.User(userId.ToString())).QuickActionsChanged(campaignId, characterId, actions, originClientId);
     }
 }

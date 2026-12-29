@@ -4,6 +4,7 @@ import { useRealtimeStageUpdates } from 'src/composables/realtime/useRealtimeMap
 import { useRealtimeCombat } from 'src/composables/realtime/useRealtimeCombat';
 import { useRealtimeJournal } from 'src/composables/realtime/useRealtimeJournal';
 import { useRealtimeNotes } from 'src/composables/realtime/useRealtimeNotes';
+import { useRealtimeQuickActions } from 'src/composables/realtime/useRealtimeQuickActions';
 import { CampaignStore } from 'src/stores/campaign';
 import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
@@ -20,4 +21,5 @@ export function useGameSubscriptions(isMJ: () => boolean): void {
   useRealtimeCombat(() => campaign.currentCampaignId);
   useRealtimeJournal(() => campaign.currentCampaignId, () => isMJ());
   useRealtimeNotes(() => campaign.currentCampaignId);
+  useRealtimeQuickActions(() => campaign.currentCampaignId);
 }

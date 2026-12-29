@@ -31,6 +31,7 @@ import { useGameEntry } from './useGameEntry';
 import { useGameSession } from './useGameSession';
 import { useGameSubscriptions } from './useGameSubscriptions';
 import { useHudActions } from './useHudActions';
+import { useQuickActions } from 'src/composables/game/useQuickActions';
 import { useMapCamera } from './useMapCamera';
 import { useMapTools } from './useMapTools';
 import { usePixiRecovery } from './usePixiRecovery';
@@ -355,6 +356,8 @@ export function useGamePage() {
     onSelectHand, openPanel, toggleCursors, toggleVoice, toggleTorch, openShortcuts,
   });
 
+  const quick = useQuickActions({ isMJ, currentUserId, tokens, selectedToken, combatTarget });
+
   return {
     ...mapTools,
     ...tokenMenus,
@@ -369,7 +372,7 @@ export function useGamePage() {
     editingPin, pendingPinPos, pinDrag, hoveredPinId, onPinCreated, onPinUpdated, handleDelete, onDrop,
     speakingUserIds, speakingTokenIds, chatToasts, dismissChatToast, toggleTorch, isFullscreen, toggleFullscreen,
     stageLoading, onStageReady, onPointerDownWrapped, onPointerMoveWrapped, onPointerUpWrapped, onMapClick,
-    onMapDblClick, onMapContextMenu, onGiveClick, loadError, loadScreen, retryLoad, rulesWide,
+    onMapDblClick, onMapContextMenu, onGiveClick, loadError, loadScreen, retryLoad, rulesWide, quick,
   };
 }
 

@@ -31,7 +31,7 @@ export interface SimpleJdrSheetEmits {
 }
 
 /** State and actions shared by the parts of the sheet: the parsed sheet, saving, rolls to the chat. */
-function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
+export function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
   const { st } = useSystemI18n('simple-jdr')
   const chatStore = ChatStore()
   const combatStore = CombatStore()

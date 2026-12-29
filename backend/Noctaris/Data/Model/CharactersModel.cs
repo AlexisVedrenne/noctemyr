@@ -3,7 +3,7 @@ using Noctaris.Entities;
 
 namespace Noctaris.Data.Model
 {
-    /// <summary>Characters: folders, types, campaigns they take part in, notes, inventory, explored fog.</summary>
+    /// <summary>Characters: folders, types, campaigns they take part in, notes, shortcuts, inventory, explored fog.</summary>
     internal static class CharactersModel
     {
         public static void Configure(ModelBuilder modelBuilder)
@@ -135,6 +135,18 @@ namespace Noctaris.Data.Model
                 note.HasOne(n => n.Author).WithMany().HasForeignKey(n => n.AuthorId).OnDelete(DeleteBehavior.Cascade);
                 note.Property(n => n.Title).HasMaxLength(200);
                 note.HasIndex(n => new { n.CharacterId, n.CampaignId });
+            });
+
+            // Shortcuts go with their user, their character or their campaign.
+            modelBuilder.Entity<QuickAction>(quick =>
+            {
+                quick.HasOne(q => q.User).WithMany().HasForeignKey(q => q.UserId).OnDelete(DeleteBehavior.Cascade);
+                quick.HasOne(q => q.Character).WithMany().HasForeignKey(q => q.CharacterId).OnDelete(DeleteBehavior.Cascade);
+                quick.HasOne(q => q.Campaign).WithMany().HasForeignKey(q => q.CampaignId).OnDelete(DeleteBehavior.Cascade);
+                quick.Property(q => q.ActionKey).HasMaxLength(120);
+                quick.Property(q => q.Formula).HasMaxLength(30);
+                quick.Property(q => q.Label).HasMaxLength(60);
+                quick.HasIndex(q => new { q.UserId, q.CharacterId, q.CampaignId });
             });
         }
     }

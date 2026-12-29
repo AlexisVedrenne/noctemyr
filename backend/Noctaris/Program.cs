@@ -150,7 +150,6 @@ builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IExplorationHistoryRepository, ExplorationHistoryRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IJournalRepository, JournalRepository>();
-builder.Services.AddScoped<Noctaris.Repositories.CharacterNoteRepo.ICharacterNoteRepository, Noctaris.Repositories.CharacterNoteRepo.CharacterNoteRepository>();
 builder.Services.AddScoped<IMapPinRepository, MapPinRepository>();
 builder.Services.AddScoped<ICombatRepository, CombatRepository>();
 builder.Services.AddScoped<ILoreRepository, LoreRepository>();
@@ -194,7 +193,7 @@ builder.Services.AddScoped<IExplorationHistoryService, ExplorationHistoryService
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IJournalService, JournalService>();
-builder.Services.AddScoped<Noctaris.Services.CharacterNote.ICharacterNoteService, Noctaris.Services.CharacterNote.CharacterNoteService>();
+builder.Services.AddCharacterExtras();
 builder.Services.AddScoped<IMapPinService, MapPinService>();
 builder.Services.AddScoped<ICombatService, CombatService>();
 builder.Services.AddScoped<ICombatHpService, CombatHpService>();

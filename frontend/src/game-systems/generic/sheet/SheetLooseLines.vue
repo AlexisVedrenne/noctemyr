@@ -12,7 +12,7 @@ const { looseExtras, setRow, removeExtra } = useRows()
     <h3 class="g-title"><span>{{ t('game.genericSheet.otherLines') }}</span></h3>
     <ul class="g-list">
       <li v-for="row in looseExtras" :key="row.id" class="g-row">
-        <button type="button" class="g-row-roll" :disabled="!campaignId" :title="row.formula" :aria-label="t('game.genericSheet.rollStat', { name: row.name, value: row.main })" @click="sendRoll(row.formula)">
+        <button type="button" class="g-row-roll" :data-shortcut="`stat.${row.id}`" :disabled="!campaignId" :title="row.formula" :aria-label="t('game.genericSheet.rollStat', { name: row.name, value: row.main })" @click="sendRoll(row.formula)">
           <q-icon name="mdi-dice-d20-outline" size="15px" class="g-row-die" />
           <span class="g-row-name">{{ row.name }}</span>
           <span class="g-pill">{{ row.main }}</span>

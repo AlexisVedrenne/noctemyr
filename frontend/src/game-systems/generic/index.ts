@@ -7,6 +7,7 @@ gameSystemRegistry.register({
   key: 'generic',
   label: { fr: 'Générique', en: 'Generic' },
   sheetComponent: defineAsyncComponent(() => import('./GenericCharacterSheet.vue')),
+  actions: () => import('./actions'),
   adapter: genericAdapter,
   logo,
   summary: {

@@ -1,0 +1,21 @@
+// Shortcut bar of a character (rolls without opening the sheet).
+export const quick = {
+  label: "{name}'s shortcuts",
+  add: 'Add shortcuts',
+  edit: 'Edit shortcuts',
+  title: 'Shortcuts',
+  inBar: 'In the bar · {n}/{max}',
+  empty: 'Pick what you roll often: one click will do, without opening the sheet.',
+  missing: 'No longer on the sheet',
+  up: 'Move “{name}” forward',
+  down: 'Move “{name}” back',
+  remove: 'Remove “{name}”',
+  pinHint: 'On the sheet, a right click on one of these buttons does the same.',
+  free: 'Free roll',
+  freeName: 'Name',
+  freeFormula: 'Dice',
+  freeAdd: 'Add',
+  pin: 'Add to shortcuts',
+  unpin: 'Remove from shortcuts',
+  full: 'The bar is full',
+};

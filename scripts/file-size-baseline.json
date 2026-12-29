@@ -1,5 +1,5 @@
 {
-  "backend/Noctaris/Hubs/GameHub.cs": 435,
+  "backend/Noctaris/Hubs/GameHub.cs": 431,
   "backend/Noctaris/Services/InventoryService/InventoryService.cs": 419,
   "backend/Noctaris/Services/Map/MapService.cs": 445,
   "frontend/src/ambiances/soundEngine.ts": 456,

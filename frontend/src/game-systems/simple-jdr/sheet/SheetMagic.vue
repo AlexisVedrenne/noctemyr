@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { SPELLS, type SpellKey, type SpellTier } from '../types'
 import { injectSheet } from './sheetContext'
-import { useSpellCasting } from './useSpellCasting'
+import { SPELL_ICONS, useSpellCasting } from './useSpellCasting'
 
 /** One spell per tier (mage): choose, cast. */
 const { st, sheet, canEdit, campaignId, patch, pickerTier } = injectSheet()
 const { casting, castSpell } = useSpellCasting()
 
 const TIERS = [1, 2, 3] as const
-
-const SPELL_ICONS: Record<SpellKey, string> = {
-  projectile_magique: 'mdi-lightning-bolt', givre: 'mdi-snowflake', eclair: 'mdi-weather-lightning',
-  soin: 'mdi-heart-plus', bouclier: 'mdi-shield-star', lien_mystique: 'mdi-link-variant',
-  explosion: 'mdi-fire', tempete: 'mdi-weather-tornado', resurrection: 'mdi-shimmer',
-}
 
 const SPELL_LIST = Object.entries(SPELLS).map(([key, val]) => ({ key: key as SpellKey, ...val }))
 function spellsByTier(tier: SpellTier) { return SPELL_LIST.filter(s => s.tier === tier) }
@@ -38,7 +32,7 @@ async function resetSpellTier(tier: SpellTier) {
     <div v-for="tier in TIERS" :key="tier" class="q-mb-xs">
       <!-- Filled slot -->
       <template v-if="chosenSpellForTier(tier)">
-        <div class="ability-slot" :class="`filled-spell tier-${tier}`">
+        <div class="ability-slot" :class="`filled-spell tier-${tier}`" :data-shortcut="`spell.${chosenSpellForTier(tier)}`">
           <div class="slot-header">
             <q-icon :name="SPELL_ICONS[chosenSpellForTier(tier)!]" size="13px" class="icon-spell" />
             <span class="slot-name">{{ st(`spells.${chosenSpellForTier(tier)}.label`) }}</span>

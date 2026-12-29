@@ -32,6 +32,7 @@ const titleId = `keys-${Math.random().toString(36).slice(2, 8)}`;
 
 const keys = computed(() => [
   ...HUD_SHORTCUTS.filter((k) => props.isMJ || !k.gmOnly).map((k) => ({ key: k.key.toUpperCase(), label: k.label })),
+  { key: props.isMJ ? 'Alt 1 … 9' : '1 … 9', label: 'game.shortcuts.quick' },
   { key: '← ↑ → ↓', label: 'game.shortcuts.move' },
   { key: t('game.shortcuts.deleteKey'), label: 'game.shortcuts.delete' },
   { key: t('game.shortcuts.escapeKey'), label: 'game.shortcuts.escape' },

@@ -9,6 +9,7 @@
       :speakingUserIds="speakingUserIds"
     />
     <div class="sg-bottom-fill">
+      <QuickBar :quick="quick" />
       <GameTokenBar
         :token="selectedToken"
         :stageTokens="tokens"
@@ -70,6 +71,7 @@ import { injectGamePage } from 'src/composables/game/page/gamePageContext';
 import GameSidebar from 'src/components/game/hud/GameSidebar.vue';
 import GameTokenBar from 'src/components/game/hud/GameTokenBar.vue';
 import GameConnectedPlayersPanel from 'src/components/game/hud/GameConnectedPlayersPanel.vue';
+import QuickBar from 'src/components/game/quick/QuickBar.vue';
 import GameNotices from 'src/components/game/page/GameNotices.vue';
 
 const { t } = useI18n();
@@ -79,7 +81,7 @@ const {
   isMJ, currentUserId, loadState, sheetStartTab, tokens, activePanel, openPanel, closePanel, canRollDice, scale,
   zoomIn, zoomOut, focusToken, focusPoint, goToPoint, fitToView, selectedToken, sheetPanelOpen, placingPin,
   handleDelete, speakingUserIds, chatToasts, toggleTorch, spawningTemplateId, cancelSpawning, onStartSpawning,
-  radialMenu, onConfigureToken, onOpenWardrobe,
+  radialMenu, onConfigureToken, onOpenWardrobe, quick,
 } = injectGamePage();
 </script>
 

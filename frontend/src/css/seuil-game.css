@@ -139,7 +139,7 @@
 }
 .seuil-game.sg-panel-open .sg-bottom { right: calc(var(--sg-gap) * 2 + var(--sg-rail) + 8px + var(--sg-panel)); }
 .seuil-game .sg-bottom > * { pointer-events: auto; }
-.seuil-game .sg-bottom-fill { flex: 1; min-width: 0; display: flex; justify-content: center; pointer-events: none; }
+.seuil-game .sg-bottom-fill { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .seuil-game .sg-bottom-fill > * { pointer-events: auto; }
 .seuil-game .sg-mapctl { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; }
 .seuil-game .sg-zoom-pct { font-family: var(--font-mono); font-size: 0.625rem; color: var(--ink-muted); white-space: nowrap; }
