@@ -11,11 +11,15 @@
         public Guid? OwnerId { get; set; }
         public User? Owner { get; set; }
 
-        /// <summary>Types a new account starts with (it may rename or delete them).</summary>
-        public static readonly string[] DefaultNames = ["Personnage joueur", "PNJ", "Créature"];
+        /// <summary>
+        /// Types a new account starts with, named in the language of whoever creates it. They are the
+        /// account's own from then on: it may rename or delete them, and they are never translated.
+        /// </summary>
+        private static readonly string[] FrenchNames = ["Personnage joueur", "PNJ", "Créature"];
+        private static readonly string[] EnglishNames = ["Player character", "NPC", "Creature"];
 
-        public static IEnumerable<CharacterType> DefaultsFor(User owner) =>
-            DefaultNames.Select(name => new CharacterType { Id = Guid.NewGuid(), Name = name, Owner = owner });
+        public static IEnumerable<CharacterType> DefaultsFor(User owner, bool english = false) =>
+            (english ? EnglishNames : FrenchNames).Select(name => new CharacterType { Id = Guid.NewGuid(), Name = name, Owner = owner });
         public ICollection<Character> Characters { get; set; } = new List<Character>();
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

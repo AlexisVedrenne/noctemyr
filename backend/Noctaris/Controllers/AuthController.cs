@@ -26,7 +26,7 @@ public class AuthController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
-        await _authService.Register(dto);
+        await _authService.Register(dto, MessageTranslator.WantsEnglish(Request));
 
         return Ok(new { message = "Utilisateur créé avec succès." });
     }
@@ -70,7 +70,7 @@ public class AuthController : ControllerBase
     [NotInDemo]
     public async Task<IActionResult> RegisterByInvitation([FromBody] RegisterByInvitationDto dto)
     {
-        await _invitations.RegisterAsync(dto);
+        await _invitations.RegisterAsync(dto, MessageTranslator.WantsEnglish(Request));
         return Ok(new { message = "Compte créé avec succès. Vous pouvez vous connecter." });
     }
 
@@ -114,7 +114,7 @@ public class AuthController : ControllerBase
     [HttpPost("bootstrap")]
     public async Task<IActionResult> Bootstrap([FromBody] RegisterByInvitationDto dto)
     {
-        await _authService.Bootstrap(dto);
+        await _authService.Bootstrap(dto, MessageTranslator.WantsEnglish(Request));
         return Ok(new { message = "Premier compte SuperAdmin créé avec succès." });
     }
 

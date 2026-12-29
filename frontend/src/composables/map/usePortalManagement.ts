@@ -10,12 +10,13 @@ import { CampaignStore } from 'src/stores/campaign';
 import { TokenStore } from 'src/stores/token';
 import type { StagePortalDto } from 'src/interfaces/api/map/stagePortalDto';
 
+/** Names: `game.portal.icons.*` (PortalLayer). */
 export const PORTAL_ICON_OPTIONS = [
-  { value: 'mdi-elevator', label: 'Ascenseur' },
-  { value: 'mdi-stairs-up', label: 'Escalier montant' },
-  { value: 'mdi-stairs-down', label: 'Escalier descendant' },
-  { value: 'mdi-gate', label: 'Portail' },
-  { value: 'mdi-arrow-right-circle', label: 'Passage' },
+  { value: 'mdi-elevator' },
+  { value: 'mdi-stairs-up' },
+  { value: 'mdi-stairs-down' },
+  { value: 'mdi-gate' },
+  { value: 'mdi-arrow-right-circle' },
 ];
 
 export function usePortalManagement(

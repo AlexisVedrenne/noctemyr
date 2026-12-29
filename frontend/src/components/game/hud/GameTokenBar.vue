@@ -28,10 +28,10 @@
             :key="c.id"
             class="tb-cond"
             :style="{ '--c': c.conditionDefinition.color }"
-            :aria-label="c.conditionDefinition.label"
+            :aria-label="conditionLabel(c.conditionDefinition)"
           >
             <q-icon :name="c.conditionDefinition.iconMdi" size="13px" />
-            <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ c.conditionDefinition.label }}</q-tooltip>
+            <q-tooltip class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 6]">{{ conditionLabel(c.conditionDefinition) }}</q-tooltip>
           </span>
         </div>
       </div>
@@ -74,6 +74,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { conditionLabel } from 'src/utils/conditionDisplay';
 import { CampaignStore } from 'src/stores/campaign';
 import { ChatStore } from 'src/stores/chat';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';

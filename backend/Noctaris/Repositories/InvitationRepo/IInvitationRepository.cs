@@ -20,6 +20,6 @@ namespace Noctaris.Repositories.InvitationRepo
         Task ReplaceSignupAsync(Invitation invitation);
 
         /// <summary>Creates the invited user and marks the invitation used, in one save.</summary>
-        Task ConsumeAsync(Invitation invitation, User newUser);
+        Task ConsumeAsync(Invitation invitation, User newUser, bool english);
     }
 }

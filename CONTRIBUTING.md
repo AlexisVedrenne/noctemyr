@@ -70,6 +70,7 @@ node tests/integration/services.mjs
 node tests/integration/shared-characters.mjs
 node tests/integration/signup.mjs   # reads the mails: see the settings in its header
 node tests/integration/storage.mjs
+node tests/integration/messages.mjs
 ```
 
 Browser tests (Playwright): see `tests/e2e/README.md`.
@@ -80,6 +81,7 @@ Before opening a pull request:
 cd frontend && npx vue-tsc --noEmit && npm run lint
 cd backend/Noctaris && dotnet build
 node scripts/check-file-size.mjs      # from the repository root
+node scripts/check-translations.mjs   # every server message has its English
 ```
 
 ---
@@ -89,7 +91,7 @@ node scripts/check-file-size.mjs      # from the repository root
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat(game): …`, `fix(api): …`, `docs: …`), in English.
 - **Code and comments** in English.
 - **Interface text** always goes through `t()` (vue-i18n): French is the source, English mirrors it. No hard-coded text in new components.
-- **Server errors:** throw `AppException(message, statusCode)` (404 not found, 403 forbidden, 400 invalid); every new message gets its English translation in `Localization/MessageTranslator.cs`. No try / catch in controllers.
+- **Server errors:** throw `AppException(message, statusCode)` (404 not found, 403 forbidden, 400 invalid); every new message gets its English in `Localization/EnglishMessages.cs` (or `MessageTranslator.cs` when it carries values), checked by `scripts/check-translations.mjs`. No try / catch in controllers.
 - **Access control:** every content endpoint checks membership / GM rights through `ICampaignAccessService`; data reserved to the GM is only sent to the `:gm` SignalR sub-group.
 - **Database:** never write an EF Core migration by hand. Change the entities, then run `dotnet ef migrations add <Name>`.
 - **Frontend:** Quasar components first; Pixi layers for anything drawn on the map; respect reduced motion (`useReducedMotion`).

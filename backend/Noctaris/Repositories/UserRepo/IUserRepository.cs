@@ -7,7 +7,7 @@ namespace Noctaris.Repositories.UserRepo
         Task<User?> GetByPseudoAsync(string pseudo);
         Task<User?> GetByEmailAsync(string email);
         Task<User?> GetByIdAsync(Guid id);
-        Task AddUserAsync(User user);
+        Task AddUserAsync(User user, bool english);
         Task UpdateUserAsync(User user);
         Task<ICollection<User>> GetAllAsync();
         Task<bool> AnyUserAsync();
@@ -27,7 +27,7 @@ namespace Noctaris.Repositories.UserRepo
         /// Adds <paramref name="user"/> only if no user exists yet, in a serializable transaction
         /// (two concurrent bootstraps cannot both win). False when a user already exists.
         /// </summary>
-        Task<bool> CreateFirstUserAsync(User user);
+        Task<bool> CreateFirstUserAsync(User user, bool english);
     }
 
     public record UserOwnershipCounts(int Worlds, int Campaigns, int OtherPlayersCharacters);

@@ -84,6 +84,36 @@ test('super-admin: a condition created from its tab, then deleted', async ({ adm
   await expect(admin.getByRole('heading', { level: 3, name })).toHaveCount(0);
 });
 
+test('super-admin in English: the starting conditions are translated, a renamed one keeps its name', async ({ admin }) => {
+  await admin.goto('/#/admin?tab=conditions');
+  const title = (name: string) => admin.getByRole('heading', { level: 3, name, exact: true });
+  await expect(title('Empoisonné')).toBeVisible();
+  await admin.evaluate(() => localStorage.setItem('noctaris_locale', 'en'));
+  await admin.reload();
+  await expect(title('Poisoned')).toBeVisible();
+  await expect(title('Empoisonné')).toHaveCount(0);
+
+  const rename = async (from: string, to: string) => {
+    await admin.getByRole('button', { name: `Edit ${from}` }).click();
+    const name = admin.getByRole('dialog').getByRole('textbox', { name: 'Name *' });
+    await expect(name).toHaveValue(from);
+    await name.fill(to);
+    await admin.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(admin.getByRole('dialog')).toHaveCount(0);
+  };
+  // Saved with its name untouched: still the stored French one underneath, so still translated.
+  await rename('Poisoned', 'Poisoned');
+  await expect(title('Poisoned')).toBeVisible();
+  await rename('Poisoned', 'Venom');
+  await expect(title('Venom')).toBeVisible();
+  // Back to the starting name, for the other tests.
+  await rename('Venom', 'Empoisonné');
+  await expect(title('Poisoned')).toBeVisible();
+  await admin.evaluate(() => localStorage.setItem('noctaris_locale', 'fr'));
+  await admin.reload();
+  await expect(title('Empoisonné')).toBeVisible();
+});
+
 test('admin (not super): conditions only, other addresses lead there', async ({ gm }) => {
   await gm.goto('/#/admin/users');
   await expect(gm).toHaveURL(/#\/admin\?tab=conditions/);

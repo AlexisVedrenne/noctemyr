@@ -49,9 +49,12 @@ interfaces/      → DTOs TypeScript miroir du backend
 
 ## Traductions
 
-- **i18n ⏸ en pause depuis nov. 2026** — vue-i18n FR/EN. Recompté le 11 déc. 2026 : 149 `.vue`, tous passent par `t()` sauf ceux sans texte (du texte en dur peut rester dans des fichiers qui utilisent `t()`) ; les fiches des systèmes sont traduites depuis le lot 5 bis (22 déc. 2026, textes dans `game-systems/<clé>/i18n.ts`, voir Phase 5.1). Tout nouveau composant utilise `t()` dès le départ. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
+- **i18n** — vue-i18n FR/EN. Recompté le 11 déc. 2026 : 149 `.vue`, tous passent par `t()` sauf ceux sans texte (du texte en dur peut rester dans des fichiers qui utilisent `t()`) ; les fiches des systèmes sont traduites depuis le lot 5 bis (22 déc. 2026, textes dans `game-systems/<clé>/i18n.ts`, voir Phase 5.1). Tout nouveau composant utilise `t()` dès le départ. Suivre `documents/guide-i18n.md` (clés `common.*` d'abord, `fr` = source, `en` miroir).
 
-- **i18n** — mis en pause (65/92).
+- **Textes qui viennent du serveur (29 déc. 2026)** :
+  - **États de départ** : stockés en français (`SeedData.cs`), traduits à l'affichage par `conditionLabel()` (`utils/conditionDisplay.ts`, textes `conditionNames.<clé>`), seulement tant que l'admin n'a pas changé leur nom. Toujours passer par cette fonction, jamais `definition.label`. Changer un nom dans `SeedData.cs` = changer aussi `i18n/fr/conditions.ts`.
+  - **Types de personnage de départ** : créés dans la langue de la personne qui crée le compte (`CharacterType.DefaultsFor`), jamais traduits ensuite : ils lui appartiennent.
+  - **Lignes de combat du chat** (dégâts, initiative) : dans la langue de la personne qui agit, la même pour tous.
 
 ## Champs de couleur
 

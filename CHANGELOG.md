@@ -4,6 +4,13 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [Unreleased]
+
+- In English, the last French texts are gone: refusals of a paused game, dice errors, initiative in the chat, import
+  warnings, and the conditions every instance starts with. A condition you renamed keeps your name.
+- Demo: a last save of the explored map no longer fails in the background when the table closes.
+- A new account gets its character types in its own language. Existing accounts keep theirs.
+
 ## [0.4.8] - 2026-12-28
 
 - Demo: it names the other game systems, not only 5E, and says how to go on with your own group.

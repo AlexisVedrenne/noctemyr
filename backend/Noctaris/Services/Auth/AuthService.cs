@@ -37,7 +37,7 @@ namespace Noctaris.Services.Auth
             _passwordResetRepository = passwordResetRepository;
         }
 
-        public async Task Register(RegisterDto dto)
+        public async Task Register(RegisterDto dto, bool english)
         {
             if (await _userRepository.GetByPseudoAsync(dto.Pseudo) != null)
             {
@@ -83,7 +83,7 @@ namespace Noctaris.Services.Auth
                     throw new AppException("Aucun rôles n'a été trouvé.");
                 }
             }
-            await _userRepository.AddUserAsync(user);
+            await _userRepository.AddUserAsync(user, english);
 
         }
 
@@ -224,7 +224,7 @@ namespace Noctaris.Services.Auth
             return true;
         }
 
-        public async Task Bootstrap(RegisterByInvitationDto dto)
+        public async Task Bootstrap(RegisterByInvitationDto dto, bool english)
         {
             if (await _userRepository.AnyUserAsync())
                 throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
@@ -248,7 +248,7 @@ namespace Noctaris.Services.Auth
 
             // Re-checked inside a serializable transaction: a concurrent bootstrap loses here.
             // The account gets its default character types with it (UserRepository).
-            if (!await _userRepository.CreateFirstUserAsync(user))
+            if (!await _userRepository.CreateFirstUserAsync(user, english))
                 throw new AppException("Bootstrap impossible : des utilisateurs existent déjà.", 403);
             _bootstrapToken.Consume();
         }

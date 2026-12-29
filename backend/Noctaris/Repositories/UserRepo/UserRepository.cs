@@ -28,10 +28,10 @@ namespace Noctaris.Repositories.UserRepo
             return await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalized);
         }
 
-        public async Task AddUserAsync(User user)
+        public async Task AddUserAsync(User user, bool english)
         {
             _context.Users.Add(user);
-            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user));
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user, english));
             await _context.SaveChangesAsync();
         }
 
@@ -113,14 +113,14 @@ namespace Noctaris.Repositories.UserRepo
                     others.GetValueOrDefault(id)));
         }
 
-        public async Task<bool> CreateFirstUserAsync(User user)
+        public async Task<bool> CreateFirstUserAsync(User user, bool english)
         {
             await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
             if (await _context.Users.AnyAsync())
                 return false;
 
             _context.Users.Add(user);
-            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user));
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(user, english));
             try
             {
                 await _context.SaveChangesAsync();

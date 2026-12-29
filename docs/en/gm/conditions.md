@@ -18,4 +18,6 @@ The list is shared by the whole instance. An administrator manages it in **Admin
 - **Colour**, **animation** and its speed.
 - **Aura**: a halo around the token, small, medium or large.
 
+The conditions you start with show in each person's language. As soon as you change a name, everyone reads yours.
+
 Deleting a condition removes it from every token that carries it.

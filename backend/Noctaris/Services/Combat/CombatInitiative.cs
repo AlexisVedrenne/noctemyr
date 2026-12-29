@@ -27,9 +27,9 @@ namespace Noctaris.Services.Combat
         /// <summary>
         /// Adds a token to a loaded session with a server-rolled initiative, inserted in the turn order,
         /// HP mirrored from its sheet (the game system's defaults for a sheet never saved). Players'
-        /// rolls are logged to everyone, other tokens' (NPCs, maybe unseen) to the GMs only.
+        /// rolls are logged (in the language of whoever acts) to everyone, other tokens' (NPCs, maybe unseen) to the GMs only.
         /// </summary>
-        public async Task<InitiativeRollDto> AddTokenAsync(CombatSession session, Token token, IGameSystem gameSystem, string? systemConfig, Guid userId, string userPseudo, string clientId)
+        public async Task<InitiativeRollDto> AddTokenAsync(CombatSession session, Token token, IGameSystem gameSystem, string? systemConfig, Guid userId, string userPseudo, string clientId, bool english)
         {
             if (session.Participants.Any(p => p.TokenId == token.Id))
                 throw new AppException("Ce token participe déjà au combat.", 409);
@@ -86,12 +86,19 @@ namespace Noctaris.Services.Combat
                 UpdatedAt = DateTime.UtcNow,
             });
 
-            var edgeText = roll.Dropped is int drop ? $" ({(roll.Edge > 0 ? "Avantage" : "Désavantage")}, {drop} écarté)" : "";
-            var detail = roll.Bonus == 0
-                ? $"d{roll.Die} : {roll.Roll}{edgeText}"
-                : $"d{roll.Die} : {roll.Roll}{edgeText} {(roll.Bonus > 0 ? "+" : "−")} {Math.Abs(roll.Bonus)}";
+            var edgeName = (roll.Edge > 0, english) switch
+            {
+                (true, true) => "Advantage",
+                (false, true) => "Disadvantage",
+                (true, false) => "Avantage",
+                (false, false) => "Désavantage",
+            };
+            var colon = english ? ":" : " :";
+            var edgeText = roll.Dropped is int drop ? $" ({edgeName}, {drop} {(english ? "dropped" : "écarté")})" : "";
+            var detail = $"d{roll.Die}{colon} {roll.Roll}{edgeText}";
+            if (roll.Bonus != 0) detail += $" {(roll.Bonus > 0 ? "+" : "−")} {Math.Abs(roll.Bonus)}";
             var gmOnly = token.Character?.Owner == null;
-            await _chat.PostCombatLogAsync(session.CampaignId, userId, userPseudo, $"Initiative de {name} : {roll.Total} ({detail})", gmOnly, clientId);
+            await _chat.PostCombatLogAsync(session.CampaignId, userId, userPseudo, (english ? $"Initiative of {name}: " : $"Initiative de {name} : ") + $"{roll.Total} ({detail})", gmOnly, clientId);
             return roll;
         }
 

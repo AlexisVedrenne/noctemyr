@@ -351,6 +351,20 @@ namespace Noctaris.Localization
             ["La démo n'est pas activée sur cette instance."] = "The demo is not turned on on this instance.",
             ["Envoi trop gros pour la démo."] = "Too large for the demo.",
             ["Trop d'actions d'un coup pour la démo. Attendez un instant."] = "Too many actions at once for the demo. Wait a moment.",
+            ["Table de démo invalide."] = "Invalid demo table.",
+            ["Ce compte n'appartient pas à la démo."] = "This account does not belong to the demo.",
+            ["Accès refusé à cette scène."] = "Access to this level is denied.",
+            ["Ce jeton n'est pas sur ce niveau."] = "This token is not on this level.",
+            ["La partie est en préparation : action impossible."] = "The game is being prepared: you cannot do this yet.",
+            ["La partie est en pause : action impossible."] = "The game is paused: you cannot do this now.",
+            ["La campagne est terminée : action impossible."] = "The campaign has ended: you can no longer do this.",
+            ["La partie est en pause : modification impossible."] = "The game is paused: you cannot change this now.",
+            ["La campagne est terminée : modification impossible."] = "The campaign has ended: you can no longer change this.",
+            ["Nombre de dés invalide (1-100)."] = "Invalid number of dice (1-100).",
+            ["Nombre de faces invalide (2-1000)."] = "Invalid number of sides (2-1000).",
+            ["Nombre de dés gardés invalide."] = "Invalid number of dice to keep.",
+            ["Le mot de passe doit contenir au moins 12 caractères, une majuscule, un chiffre et un caractère spécial."] =
+                "The password needs at least 12 characters, an uppercase letter, a digit and a special character.",
             ["Vous avez déjà ouvert plusieurs tables de démo. Réessayez dans une heure."] = "You have already opened several demo tables. Try again in an hour.",
         };
     }

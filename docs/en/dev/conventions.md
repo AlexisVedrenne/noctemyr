@@ -10,7 +10,7 @@
 ## Server
 
 - A controller checks the access, calls a service, returns a DTO. No `try/catch`.
-- An expected error: `throw new AppException("Message en français.", 404)`. `GlobalExceptionHandler` turns it into the answer. Add its translation in `Localization/MessageTranslator.cs`.
+- An expected error: `throw new AppException("Message en français.", 404)`. `GlobalExceptionHandler` turns it into the answer. Add its translation in `Localization/EnglishMessages.cs`.
 - **403** for a refusal, never 401: the front end signs the user out on a 401.
 - **Never write an EF migration by hand**: change the entity, then `dotnet ef migrations add <Name>`.
 

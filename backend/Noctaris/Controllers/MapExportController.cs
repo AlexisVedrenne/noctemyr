@@ -59,6 +59,8 @@ public class MapExportController : ControllerBase
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         await _access.EnsureGameMasterAsync(campaignId, userId);
         var result = await _exportService.ImportAsync(campaignId, file, userId);
+        if (Noctaris.Localization.MessageTranslator.WantsEnglish(Request))
+            result = result with { Warnings = result.Warnings.Select(Noctaris.Localization.MessageTranslator.ToEnglish).ToList() };
         return Ok(result);
     }
 }

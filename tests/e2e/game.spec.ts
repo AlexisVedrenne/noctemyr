@@ -803,11 +803,18 @@ test('sheets in English: a player in English sees the D20 Express and Les Cendre
   await expect(sheet).toContainText('Statistiques');
   await expect(sheet).toContainText('Agilité');
 
+  // A condition set by the GM: each reads its name in their own language.
+  type Definition = { id: string; key: string };
+  const prone = (await data.gmApi.must<Definition[]>('GET', '/admin/conditions')).find((d) => d.key === 'prone')!;
+  await data.gmApi.must('POST', `/token/${cast.ariaToken}/conditions`, { conditionDefinitionId: prone.id });
+  await expect(player.locator('.sg-tokenbar').getByLabel('À terre')).toBeVisible();
+
   // The player switches to English (memorised on the device): sheet, talents and attack names follow.
   await player.evaluate(() => localStorage.setItem('noctaris_locale', 'en'));
   await player.reload();
   await openGame(player, c.id, { tokens: 3 });
   await openSheet(cast.ariaToken, /^Sheet$/);
+  await expect(player.locator('.sg-tokenbar').getByLabel('Prone')).toBeVisible();
   const sheetEn = player.locator('.sheet-root').last();
   await expect(sheetEn).toContainText('Attributes');
   await expect(sheetEn).toContainText('Agility');
