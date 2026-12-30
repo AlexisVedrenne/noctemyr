@@ -12,6 +12,10 @@ namespace Noctaris.Services.Sight
             public HashSet<string> Connections { get; } = [];
             /// <summary>Tokens this player's screens have, with the number sent.</summary>
             public Dictionary<Guid, int?> Known { get; set; } = [];
+            /// <summary>
+            /// Among those, the ones this player's own step has just hidden, and until when their screens keep them.
+            /// </summary>
+            public Dictionary<Guid, DateTime> Leaving { get; } = [];
         }
 
         public sealed class Stage

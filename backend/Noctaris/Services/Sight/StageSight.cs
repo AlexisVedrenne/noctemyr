@@ -16,6 +16,13 @@ namespace Noctaris.Services.Sight
     /// </summary>
     public sealed class StageSight
     {
+        /// <summary>
+        /// A player who walks past a pillar loses sight of a token for a step. Their screen, a few steps ahead of the
+        /// server, needs it again before it could be sent back: taking it away at once makes it blink. It stays where
+        /// they saw it for this long, and goes at once if it moves.
+        /// </summary>
+        public static readonly TimeSpan KeptAfterOwnStep = TimeSpan.FromSeconds(3);
+
         private readonly IHubContext<GameHub, IGameClient> _hub;
         private readonly StageSightState _state;
         private readonly ISightRepository _repo;
@@ -63,6 +70,8 @@ namespace Noctaris.Services.Sight
         public Task SendVisibleAsync(Guid stageId, Guid userId, IEnumerable<TokenDto> tokens, Func<List<TokenDto>, Task> send) => LockedAsync(stageId, async stage =>
         {
             var visible = (stage.Scene ?? await LoadAsync(stageId))?.VisibleTo(userId) ?? [];
+            // The list replaces what their screens have: those kept for a moment go now.
+            if (stage.Viewers.TryGetValue(userId, out var viewer)) await DropAsync(_hub, stageId, userId, viewer, [.. viewer.Leaving.Keys]);
             await send(tokens.Where(t => visible.ContainsKey(t.Id)).Select(t => t.Numbered(visible[t.Id])).ToList());
         });
 
@@ -98,6 +107,7 @@ namespace Noctaris.Services.Sight
         {
             if (stage.Viewers.Count == 0) return;
             stage.Scene = await LoadAsync(stageId);
+            foreach (var viewer in stage.Viewers.Values) viewer.Leaving.Clear();
             await TellAsync(stageId, stage, null);
         });
 
@@ -112,6 +122,9 @@ namespace Noctaris.Services.Sight
             var id = Guid.Parse(stageId);
             return LockedAsync(id, async stage =>
             {
+                // Nothing new about a token no longer in sight: it goes instead.
+                foreach (var (userId, viewer) in stage.Viewers)
+                    if (viewer.Leaving.ContainsKey(tokenId)) await DropAsync(_hub, id, userId, viewer, [tokenId]);
                 var groups = stage.Viewers.Where(v => v.Value.Known.ContainsKey(tokenId)).Select(v => HubGroups.StagePlayer(id, v.Key)).ToList();
                 if (groups.Count > 0) await send(_hub.Clients.Groups(groups));
             });
@@ -119,9 +132,11 @@ namespace Noctaris.Services.Sight
 
         // ---- Inside ----
 
-        private async Task LockedAsync(Guid stageId, Func<StageSightState.Stage, Task> action)
+        private Task LockedAsync(Guid stageId, Func<StageSightState.Stage, Task> action) => LockedAsync(_state, stageId, action);
+
+        private static async Task LockedAsync(StageSightState state, Guid stageId, Func<StageSightState.Stage, Task> action)
         {
-            var stage = _state.Of(stageId);
+            var stage = state.Of(stageId);
             await stage.Gate.WaitAsync();
             try { await action(stage); }
             finally { stage.Gate.Release(); }
@@ -158,6 +173,9 @@ namespace Noctaris.Services.Sight
         private async Task TellAsync(Guid stageId, StageSightState.Stage stage, (TokenUpdatedPayload Payload, string Origin)? move)
         {
             var moved = new List<string>();
+            var time = DateTime.UtcNow;
+            var walker = move is { } step && stage.Scene != null && stage.Scene.Tokens.TryGetValue(step.Payload.Id, out var walking) ? walking.OwnerId : null;
+            var keeping = false;
             var hidden = new Dictionary<Guid, List<string>>();
             var shown = new Dictionary<Guid, List<(string Group, int? Number)>>();
             var known = new List<(StageSightState.Viewer Viewer, Dictionary<Guid, int?> Now)>();
@@ -165,9 +183,23 @@ namespace Noctaris.Services.Sight
             {
                 var now = stage.Scene?.VisibleTo(userId) ?? [];
                 var group = HubGroups.StagePlayer(stageId, userId);
-                foreach (var id in viewer.Known.Keys.Where(id => !now.ContainsKey(id))) Add(hidden, id, group);
+                foreach (var id in now.Keys) viewer.Leaving.Remove(id);
+                foreach (var (id, number) in viewer.Known.Where(k => !now.ContainsKey(k.Key)).ToList())
+                {
+                    if (!viewer.Leaving.TryGetValue(id, out var until) && walker == userId) { until = time + KeptAfterOwnStep; keeping = true; }
+                    // Moved, taken off the level or kept long enough: gone. Its new place is never sent.
+                    if (until <= time || id == move?.Payload.Id || stage.Scene?.Tokens.ContainsKey(id) != true)
+                    {
+                        viewer.Leaving.Remove(id);
+                        Add(hidden, id, group);
+                        continue;
+                    }
+                    viewer.Leaving[id] = until;
+                    now[id] = number;
+                }
                 foreach (var (id, number) in now)
                 {
+                    if (viewer.Leaving.ContainsKey(id)) continue;
                     if (!viewer.Known.TryGetValue(id, out var before) || before != number) Add(shown, id, (group, number));
                     else if (move?.Payload.Id == id) moved.Add(group);
                 }
@@ -188,12 +220,35 @@ namespace Noctaris.Services.Sight
             }
             // Only once sent: after a failure, the next change tells them again.
             foreach (var (viewer, now) in known) viewer.Known = now;
+            if (keeping) _ = DropLaterAsync(_hub, _state, stageId);
 
             static void Add<T>(Dictionary<Guid, List<T>> map, Guid id, T value)
             {
                 if (!map.TryGetValue(id, out var list)) map[id] = list = [];
                 list.Add(value);
             }
+        }
+
+        private static async Task DropAsync(IHubContext<GameHub, IGameClient> hub, Guid stageId, Guid userId, StageSightState.Viewer viewer, List<Guid> tokens)
+        {
+            foreach (var id in tokens)
+            {
+                viewer.Leaving.Remove(id);
+                viewer.Known.Remove(id);
+                await hub.Clients.Group(HubGroups.StagePlayer(stageId, userId)).TokenDeleted(stageId.ToString(), id.ToString(), string.Empty);
+            }
+        }
+
+        /// <summary>Once the time is over, without waiting for another change. Outlives the request: singletons only.</summary>
+        private static async Task DropLaterAsync(IHubContext<GameHub, IGameClient> hub, StageSightState state, Guid stageId)
+        {
+            await Task.Delay(KeptAfterOwnStep + TimeSpan.FromMilliseconds(50));
+            await LockedAsync(state, stageId, async stage =>
+            {
+                var time = DateTime.UtcNow;
+                foreach (var (userId, viewer) in stage.Viewers)
+                    await DropAsync(hub, stageId, userId, viewer, viewer.Leaving.Where(l => l.Value <= time).Select(l => l.Key).ToList());
+            });
         }
     }
 }

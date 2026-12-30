@@ -35,6 +35,8 @@ Un joueur ne reçoit que les jetons qu'il voit. Le MJ reçoit tout. `backend/Noc
 - `StageScene` : le niveau vu par ce calcul (jetons, murs qui arrêtent la vue, grille, brouillard), **en mémoire** tant qu'un joueur le regarde, relu en base à l'arrivée du premier. La base reste la vérité. `StageSightState` suppose **un seul serveur** par instance.
 - `StageSight` : garde ce que chaque joueur a déjà reçu et lui dit la différence. Un verrou par niveau : l'instantané et les événements arrivent dans l'ordre.
 
+**Jeton caché par le pas du joueur : gardé 3 secondes** (`StageSight.KeptAfterOwnStep`, 0.5.1). L'écran du joueur a toujours quelques pas d'avance sur le serveur : retiré aussitôt, un jeton caché le temps d'un pilier clignotait (mesuré : absent la moitié du temps avec 120 ms de réseau). Il reste où le joueur l'a vu, et la page le cache d'elle-même. S'il bouge, change ou quitte le niveau, il part tout de suite et sa nouvelle place n'est jamais envoyée. Une porte fermée par quelqu'un d'autre, le brouillard ou une relecture du niveau ne gardent rien.
+
 Joueur sans jeton sur le niveau : brouillard activé = seulement les jetons des joueurs ; désactivé = tous. Un jeton sans vision réglée voit tout.
 
 Conséquences pour la page : un jeton peut manquer.

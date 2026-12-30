@@ -114,11 +114,27 @@ async function expected() {
   return tokens.filter((t) => ids.has(t.id));
 }
 const shape = (tokens) => JSON.stringify([...tokens].map((t) => [t.id, t.positionX, t.positionY]).sort());
-/** The screen has what the rule says (events may take a moment). */
+/** A token the player's own step hides stays this long on their screen, where it was (StageSight.KeptAfterOwnStep). */
+const KEPT = 3000;
+let lastStep = -Infinity, atStep = new Set();
+/**
+ * The screen has what the rule says (events may take a moment). More only just after a step of the player: tokens it
+ * already had, that have not moved since.
+ */
 async function agrees() {
-  const want = shape(await expected());
-  for (let i = 0; i < 60; i++) { if (shape(screen.values()) === want) return true; await sleep(20); }
+  const want = await expected(), truth = new Map((await gmTokens()).map((t) => [t.id, t]));
+  const ids = new Set(want.map((t) => t.id));
+  const kept = (t) => performance.now() - lastStep < KEPT + 500 && atStep.has(t.id) && shape([t]) === shape(truth.has(t.id) ? [truth.get(t.id)] : []);
+  for (let i = 0; i < 60; i++) {
+    if (shape([...screen.values()].filter((t) => ids.has(t.id))) === shape(want) && [...screen.values()].every((t) => ids.has(t.id) || kept(t))) return true;
+    await sleep(20);
+  }
   return false;
+}
+/** Exactly what the rule says, once nothing is kept any more. */
+async function settled() {
+  await sleep(Math.max(0, lastStep + KEPT + 300 - performance.now()));
+  return shape(screen.values()) === shape(await expected());
 }
 
 // ---------- a player without any token on the level ----------
@@ -145,7 +161,12 @@ check('The number of the token among those unseen ("Gobelin 1" of 3)', goblins()
 check('The GM\'s character comes without its sheet', goblins()[0].character.sheetData == null && goblins()[0].character.publicSheet != null);
 
 const far = all.find((t) => t.positionX === 12 * GRID);
-const move = (who, t, x, y) => must('PUT', '/token', who.token, { id: t.id, positionX: x * GRID, positionY: y * GRID, rotation: 0 });
+const move = (who, t, x, y) => {
+  // A step of one of the player's tokens, whoever makes it.
+  if (who === player || screen.get(t.id)?.character.owner?.id === player.user.id) { lastStep = performance.now(); for (const id of screen.keys()) atStep.add(id); }
+  return put(who, t, x, y);
+};
+const put = (who, t, x, y) => must('PUT', '/token', who.token, { id: t.id, positionX: x * GRID, positionY: y * GRID, rotation: 0 });
 const before = strays;
 await move(gm, far, 13, 5);
 await sleep(200);
@@ -165,6 +186,34 @@ check('A closed door between them: gone', await agrees() && !screen.has(far.id))
 await must('PUT', `/map/stage/${stage}/walls/${wall.id}`, gm.token, { ...wall, isDoorOpen: true });
 check('Door opened: back', await agrees() && screen.has(far.id));
 await must('DELETE', `/map/stage/${stage}/walls/${wall.id}`, gm.token);
+
+// The player's own step hides it: kept for a moment, for a screen ahead of the server.
+await agrees();
+await move(player, heroToken(), 2, 18);
+await sleep(300);
+check('Hidden by the player\'s own step: still there for a moment', screen.has(far.id));
+await move(player, heroToken(), 2, 4);
+await sleep(300);
+check('Seen again at once: it never left', screen.has(far.id) && await agrees());
+await move(player, heroToken(), 2, 18);
+await sleep(200);
+const strayed = strays;
+await put(gm, far, 7, 4);
+await sleep(300);
+check('It moves meanwhile: gone, its new place not sent', !screen.has(far.id) && strays === strayed);
+await move(player, heroToken(), 2, 4);
+check('Back in sight: where it is now', await agrees() && screen.get(far.id)?.positionX === 7 * GRID);
+await move(player, heroToken(), 2, 18);
+await sleep(200);
+check('REST meanwhile: only the tokens in sight', (await must('GET', `/token/all/stage/${stage}`, player.token)).every((t) => t.id !== far.id));
+await sleep(200);
+check('...and the screen lets go of it', !screen.has(far.id));
+await move(player, heroToken(), 2, 4);
+await agrees();
+await move(player, heroToken(), 2, 18);
+check('Kept no longer than that', await settled() && !screen.has(far.id));
+await move(player, heroToken(), 2, 4);
+await agrees();
 
 // Another level: its player gets the move, tokens of the others only leave or arrive.
 const bySomeoneElse = await must('GET', `/token/all/character/${goblin}?campaignId=${camp.id}`, player.token);
@@ -208,6 +257,7 @@ for (let i = 0; i < 90 && !wrong; i++) {
 }
 check('90 random changes: the screen always has the tokens in sight, no more, no less', !wrong, wrong ?? `seed ${seed}, ${Math.min(...sizes)} to ${Math.max(...sizes)} of ${(await gmTokens()).length} tokens`);
 check('No move received for a token the screen does not have', strays === before, `${strays - before}`);
+check('Once settled: exactly the tokens in sight', await settled());
 const rest = await must('GET', `/token/all/stage/${stage}`, player.token);
 check('REST at the end: the same list', shape(rest) === shape(screen.values()));
 await conn.invoke('RequestStageSnapshot', stage);
@@ -217,7 +267,7 @@ check('Snapshot asked again: the same list', shape(rest) === shape(screen.values
 // ---------- several moves at once ----------
 const mover = heroToken();
 await Promise.all(Array.from({ length: 12 }, (_, i) => move(i % 2 ? gm : player, i % 2 ? pick([...screen.values()].filter((t) => !t.character.owner)) ?? mover : mover, cell(), cell())));
-check('12 moves at once: the screen still agrees', await agrees());
+check('12 moves at once: the screen still agrees', await settled());
 
 // ---------- another level ----------
 const portal = await must('POST', `/map/stage/${stage}/portals`, gm.token, { name: 'P', targetStageId: stage2, posX: 100, posY: 100, targetX: 300, targetY: 300, radius: 50 });
