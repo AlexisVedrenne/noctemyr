@@ -177,7 +177,7 @@ const props = defineProps<{
   };
   portalTargetOptions: { id: string; label: string }[];
   portalReturnOptions: { id: string; label: string }[];
-  portalIconOptions: { value: string; label: string }[];
+  portalIconOptions: { value: string }[];
 }>();
 
 // The window is `persistent` (Quasar only shakes it on Escape): Escape cancels by hand,

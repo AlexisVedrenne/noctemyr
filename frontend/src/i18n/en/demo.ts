@@ -38,10 +38,11 @@ export const demo = {
     go: "Let's go",
     gm: {
       title: 'You are the GM',
-      subtitle: 'Four things to try at the inn.',
+      subtitle: 'Five things to try at the inn.',
       door: { name: 'Open a door', how: 'Click the icon of a door: light and sight go through at once.' },
       sky: { name: 'Change the weather', how: 'Click the time and weather, at the top right. Try the storm, then the night.' },
-      fight: { name: 'Start a combat', how: 'Combat panel (K key), then "Start a combat". The server rolls initiative.' },
+      pack: { name: 'Drop a group of monsters', how: 'Encounters panel (E key): "Spawn", then click on the map. The groups are prepared in advance.' },
+      fight: { name: 'Start a combat', how: 'Combat panel (K key), "Start a combat". The heroes join by themselves: add the monsters with "Actions".' },
       crypt: { name: 'Go down to the crypt', how: 'Click the name of the map, at the top centre, and pick the crypt.' },
     },
     player: {
@@ -49,6 +50,7 @@ export const demo = {
       subtitle: "Keep the GM's tab next to this one: each side sees what the other does.",
       move: { name: 'Move Lyra', how: 'Drag her token. You only see what her eyes see.' },
       sheet: { name: 'Open her sheet', how: 'Click her token, then roll an attack or a skill.' },
+      target: { name: 'Target an opponent', how: 'During a combat, in the Combat panel (K key): click the target to the right of a monster, then attack from the sheet.' },
       dice: { name: 'Roll a die', how: 'In the chat, type /r 1d20+5.' },
     },
   },

@@ -15,6 +15,7 @@ Vocabulaire : univers (`World`) › campagne › **carte** (`Map`) › **niveau*
 cd backend/Noctaris && dotnet build
 cd frontend && npx vue-tsc --noEmit -p tsconfig.json && npm run lint
 node scripts/check-file-size.mjs        # limite de 400 lignes
+node scripts/check-translations.mjs     # chaque message du serveur a son anglais
 ```
 
 Lancer le projet : `CONTRIBUTING.md`. Lancer les tests : `tests/CLAUDE.md`.

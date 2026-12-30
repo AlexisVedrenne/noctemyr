@@ -17,8 +17,19 @@ The server rolls the initiative, with the bonus of your sheet.
 
 A banner tells you it is your turn and your token gets a ring. Move, attack from the sheet, then click **End turn**.
 
-- **Targeting** an opponent in the Combat panel shows them on your sheet.
-- Damage and healing are noted on the sheet, in the token bar or in the panel.
+Damage and healing are noted on the sheet, in the token bar or in the panel.
+
+## Targeting an opponent
+
+1. Open the **Combat** panel (<kbd>K</kbd> key).
+2. Click the **target** icon, to the right of an opponent: a red frame surrounds their token.
+3. Open your sheet: their name shows at the top. Attack, and the chat says who you aim at.
+
+<Shot name="combat-target" alt="Lyra aims at a skeleton: the target is lit in the Combat panel, and its name is at the top of the sheet" />
+
+A second click on the target removes it. The opponent must be in the combat: the GM adds them.
+
+Their Defense shows too, if the GM leaves it visible.
 
 ## What you see
 

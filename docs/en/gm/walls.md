@@ -40,8 +40,13 @@ What the players see changes at once. They only hear the doors they see.
 
 A **roof** shelters an area from the weather: no rain, snow or fog under it, and no cloud shadow. Players do not see it.
 
+- **Double-click in a room** closed by your walls: the roof takes its shape. Doors and windows close it, even open; invisible walls do not count.
 - **Dragging** draws a rectangle. **Clicking** corner by corner draws a shape; double-click or <kbd>Enter</kbd> closes it.
 - Once selected, drag its corners. Double-click an edge to add a corner, a corner to remove it.
+
+If the room is not closed, the wall ends to join light up for a few seconds. A small gap, under a quarter of a cell, does not matter.
+
+A roof covers one room: double-click in each of them. It does not follow walls you move afterwards.
 
 ## Stairs and passages
 

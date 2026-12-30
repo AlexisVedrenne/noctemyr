@@ -99,7 +99,7 @@ export function useMapTools(deps: ToolDeps) {
   useRoofs(() => map.currentStage?.id ?? null);
   const {
     active: roofMode, draft: roofDraft, hover: roofHover, rect: roofRect, selectedId: selectedRoofId,
-    dragPoints: roofDragPoints, roofs: stageRoofs, escape: roofEscape, deleteSelected: deleteSelectedRoof,
+    dragPoints: roofDragPoints, openEnds: roofOpenEnds, roofs: stageRoofs, escape: roofEscape, deleteSelected: deleteSelectedRoof,
   } = useRoofEditor({
     container: () => canvasContainerRef.value,
     screenToWorld,
@@ -171,7 +171,7 @@ export function useMapTools(deps: ToolDeps) {
     onPortalClick, onEditPortal, wallMode, drawingAnchor, wallPreviewPos, selectedWallId, wallSnapEnabled,
     wallSnapTarget, setWallMode, cancelWallDrawing, onWallMouseMove, onWallClick, onWallEscape, startWallDragSetup,
     deleteSelectedWall, toggleWallSnap, snapWallPoint, roofMode, roofDraft, roofHover, roofRect, selectedRoofId,
-    roofDragPoints, stageRoofs, roofEscape, deleteSelectedRoof, giveModeState, cancelGive, rulerMode, rulerColor,
+    roofDragPoints, roofOpenEnds, stageRoofs, roofEscape, deleteSelectedRoof, giveModeState, cancelGive, rulerMode, rulerColor,
     rulerSvgData, remoteRulerSvgData, setRemoteRuler, startRuler, moveRuler, endRuler, exitTool, drawingMode,
     isDrawing, startDrawing, continueDrawing, finishDrawing, spawnRemoteStroke, strokesSvgData, currentStrokeSvgPoints,
     placingLight, showLightIcons, lightEditorOpen, editingLight, pendingLightPos, onToggleLightPlacement,

@@ -79,6 +79,7 @@ export default {
   done: 'Done',
   inspirationShort: 'Inspiration',
   keyShift: 'Shift',
+  click: 'click',
   hpTempShort: 'temp.',
   hpTempTip: 'Temporary Hit Points: lost first. Click to change them.',
   sizeLabel: 'Size',

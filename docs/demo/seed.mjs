@@ -129,9 +129,16 @@ export async function seed(users, lang, { music = true } = {}) {
 
   // --- Characters ---
   const types = await gm.get(`/characterType/campaign/${campaign}`);
-  const [pcType, npcType, foeType] = ['Personnage joueur', 'PNJ', 'Créature'].map((name) => types.find((t) => t.name === name).id);
-  // The default types are created in French: the English campaign renames them.
-  if (lang === 'en') for (const [id, name] of [[pcType, 'Player character'], [npcType, 'NPC'], [foeType, 'Creature']]) await gm.put('/characterType', { id, name });
+  // The default types are named in the language of whoever created the account, maybe not the table's.
+  const typeNames = [['Personnage joueur', 'Player character'], ['PNJ', 'NPC'], ['Créature', 'Creature']];
+  const typeIds = [];
+  for (const names of typeNames) {
+    const type = types.find((t) => names.includes(t.name));
+    const name = names[lang === 'en' ? 1 : 0];
+    if (type.name !== name) await gm.put('/characterType', { id: type.id, name });
+    typeIds.push(type.id);
+  }
+  const [pcType, npcType, foeType] = typeIds;
   const folderOf = {};
   for (const key of ['town', 'foes']) {
     await gm.post('/character/folders', { name: T.folders[key], campaignId: campaign }).then((r) => { folderOf[key] = r.dto.id; });
@@ -169,7 +176,7 @@ export async function seed(users, lang, { music = true } = {}) {
   for (const [name, description, quantity] of T.items) await gm.post(`/character/${characters.lyra}/inventory`, { name, description, quantity });
   for (const [title, content, isShared] of T.notes) await theo.post(`/character/${characters.lyra}/notes?campaignId=${campaign}`, { title, content, isShared, isPinned: isShared });
   for (const [i, [title, content, folder]] of T.pins.entries())
-    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1 });
+    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1, triggerRadius: 0.5 });
   for (const [i, [title, content, isPublic]] of T.journal.entries()) await gm.post('/journal', { title, content, isPublic, campaignId: campaign, sessionDate: `2026-11-${10 + i * 7}T19:00:00Z` });
   for (const [i, [title, content, isPublic, tags]] of T.lore.entries()) await gm.post(`/world/${world.id}/lore`, { worldId: world.id, title, content, isPublic, tags, order: i });
   for (const [i, [fictiveDate, title, description]] of T.timeline.entries()) await gm.post(`/world/${world.id}/timeline`, { worldId: world.id, fictiveDate, title, description, sortOrder: i, isPublic: true });

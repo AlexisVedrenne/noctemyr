@@ -11,6 +11,7 @@ import { campaign } from './campaign';
 import { campaignSettings } from './campaignSettings';
 import { world, timeline, lore } from './world';
 import { character, characterTypes, tokenStamp } from './character';
+import { conditionNames } from './conditions';
 import { home } from './home';
 import { demo } from './demo';
 import { admin } from './admin';
@@ -43,6 +44,7 @@ export default {
   lore,
   tokenStamp,
   characterTypes,
+  conditionNames,
   character,
   game,
   campaignSettings,

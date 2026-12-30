@@ -34,9 +34,7 @@ pageClass: road-page
 Les prochains chantiers.
 
 <div class="road-grid">
-<RoadCard icon="eye" kind="fix" title="Jetons hors de vue">Aujourd'hui, le navigateur d'un joueur reçoit la position de tous les jetons du niveau, même ceux que son personnage ne voit pas. Le serveur n'enverra plus que les jetons visibles.</RoadCard>
-<RoadCard icon="translate" kind="fix" title="Traductions manquantes">Quelques textes de la partie et messages du serveur n'existent encore qu'en français.</RoadCard>
-<RoadCard icon="roof" kind="new" title="Créer un toit depuis une pièce">Le toit prend la forme de la pièce fermée par vos murs, au lieu d'être dessiné coin par coin.</RoadCard>
+<RoadCard icon="macro" kind="new" title="Macros">Un bouton pour une action répétée : lancer un jet, appliquer un effet.</RoadCard>
 </div>
 
 </RoadStage>
@@ -48,7 +46,6 @@ Les prochains chantiers.
 Prévu, une fois les premiers chantiers finis.
 
 <div class="road-grid">
-<RoadCard icon="macro" kind="new" title="Macros">Un bouton pour une action répétée : lancer un jet, appliquer un effet.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Thèmes de fiche">Choisir l'apparence de la fiche de personnage, pour chaque système de jeu.</RoadCard>
 <RoadCard icon="dice" kind="new" title="Un nouveau système de jeu">On le choisira avec vous : un jeu que vous avez créé, ou un jeu dont la licence est gratuite et permet de l'intégrer.</RoadCard>
 </div>

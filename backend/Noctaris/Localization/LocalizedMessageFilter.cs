@@ -10,13 +10,20 @@ namespace Noctaris.Localization
     /// <summary>
     /// Translates the "message" field of the small anonymous bodies controllers return
     /// (<c>Ok(new { message = "Campagne créée." })</c>, <c>BadRequest(new { message })</c>) when the
-    /// client wants English. DTO responses and bodies without a message are left untouched.
+    /// client wants English, and the errors of a refused form (ValidationProblemDetails). DTO
+    /// responses and bodies without a message are left untouched.
     /// </summary>
     public sealed class LocalizedMessageFilter : IAsyncResultFilter
     {
         public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
         {
-            if (context.Result is ObjectResult { Value: { } value } result
+            if (context.Result is ObjectResult { Value: ValidationProblemDetails problem }
+                && MessageTranslator.WantsEnglish(context.HttpContext.Request))
+            {
+                foreach (var field in problem.Errors.Keys.ToList())
+                    problem.Errors[field] = problem.Errors[field].Select(MessageTranslator.ToEnglish).ToArray();
+            }
+            else if (context.Result is ObjectResult { Value: { } value } result
                 && value.GetType().Name.Contains("AnonymousType", StringComparison.Ordinal)
                 && MessageTranslator.WantsEnglish(context.HttpContext.Request)
                 && MessageOf(value) is { } message)

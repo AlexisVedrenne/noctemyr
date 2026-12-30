@@ -18,4 +18,6 @@ La liste est commune à toute l'instance. Un administrateur la gère dans **Admi
 - **Couleur**, **animation** et sa vitesse.
 - **Aura** : un halo autour du jeton, petit, moyen ou grand.
 
+Les états de départ s'affichent dans la langue de chacun. Dès que vous changez leur nom, tout le monde lit le vôtre.
+
 Supprimer un état le retire de tous les jetons qui le portent.

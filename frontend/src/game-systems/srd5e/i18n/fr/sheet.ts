@@ -79,6 +79,7 @@ export default {
   done: 'Terminé',
   inspirationShort: 'Inspiration',
   keyShift: 'Maj',
+  click: 'clic',
   hpTempShort: 'temp.',
   hpTempTip: 'PV temporaires : perdus en premier. Cliquer pour les changer.',
   sizeLabel: 'Taille',

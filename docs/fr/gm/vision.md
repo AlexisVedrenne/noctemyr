@@ -41,6 +41,7 @@ Ces informations ne sont pas envoyées à leur navigateur :
 
 - les points de vie masqués, les noms masqués et les jets secrets ;
 - les notes et le journal privés, les épingles cachées ;
-- la fiche et l'inventaire de vos personnages. Un joueur en connaît seulement la [Défense de sa cible](/fr/gm/combat#ce-que-voient-les-joueurs), si vous le voulez, et la part de vie qui reste à un Boss.
+- la fiche et l'inventaire de vos personnages. Un joueur en connaît seulement la [Défense de sa cible](/fr/gm/combat#ce-que-voient-les-joueurs), si vous le voulez, et la part de vie qui reste à un Boss ;
+- les jetons que leur personnage ne voit pas : trop loin, derrière un mur ou une porte fermée. Le serveur les envoie au moment où ils arrivent en vue, à une case près.
 
-En revanche, la page d'un joueur reçoit la position de tous les jetons du niveau, car elle calcule elle-même ce qu'il voit. L'écran cache les autres, mais un joueur qui sait fouiller dans son navigateur peut les trouver. Pour une vraie surprise, posez le jeton au dernier moment.
+La page d'un joueur reçoit quand même les murs et les lumières posées, car elle s'en sert pour dessiner le brouillard : un joueur qui sait fouiller dans son navigateur peut deviner le plan du niveau, pas où sont vos créatures. Pour que les jetons restent secrets, réglez la vision des personnages : un jeton sans vision voit tout. Un joueur sans jeton sur le niveau ne reçoit que ceux des autres joueurs si le brouillard est activé, et tous s'il ne l'est pas.

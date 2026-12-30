@@ -13,7 +13,7 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 ## Erreurs
 
 - Lever `AppException(message, code)` : 404 introuvable, 403 refus, 400 invalide, 409 conflit. `GlobalExceptionHandler` fait le reste.
-- Message en français, avec sa traduction dans `Localization/MessageTranslator.cs`.
+- Message en français, avec son anglais dans `Localization/EnglishMessages.cs` (ou `MessageTranslator.cs` s'il contient des valeurs) ; `node scripts/check-translations.mjs` trouve les oublis.
 
 ## DTO
 
@@ -32,6 +32,7 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 ## Temps réel
 
 - Diffuser par `IRealtimeNotifier` (un fichier par domaine ; ajouter un événement : `documents/architecture/temps-reel.md`). Toujours diffuser, même sans en-tête `X-Client-Id`.
+- **Un jeton ne part jamais au groupe des joueurs** : passer par `StageSight` (`Services/Sight/`), qui envoie à chacun ce qu'il voit. Ce qui change la vue (jeton, mur, vision, lumière, grille, brouillard) l'appelle depuis `RealtimeNotifier`.
 - Ce qui change le contenu d'un niveau (jetons, personnages, états, murs, lumières) invalide son instantané.
 - SignalR n'envoie pas les `null`.
 - Identité de l'expéditeur : celle du JWT, jamais celle donnée par le client. Limiter la fréquence des messages éphémères.

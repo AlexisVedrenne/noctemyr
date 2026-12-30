@@ -47,7 +47,7 @@
                         <span class="cmp-online" :class="{ 'cmp-online--on': m.online }" />
                         {{ m.player }}
                       </template>
-                      <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="c.conditionDefinition.label" />
+                      <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="conditionLabel(c.conditionDefinition)" />
                     </span>
                     <span v-if="m.hp" class="cmp-hp">
                       <span class="cmp-hp-bar" :class="m.hp.tone"><i :style="{ transform: `scaleX(${m.hp.pct / 100})` }" /></span>
@@ -115,6 +115,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { conditionLabel } from 'src/utils/conditionDisplay';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { CombatStore } from 'src/stores/combat';
@@ -128,7 +129,7 @@ import { useBackLayer } from 'src/composables/game/useBackLayer';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { readSheet } from 'src/game-systems/core/sheetAccess';
-import { bossTokensInCombat } from 'src/utils/bossTokens';
+import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import CharacterSheetDialog from 'src/components/game/sheet/CharacterSheetDialog.vue';
 import GameCombatPanel from 'src/components/game/combat/GameCombatPanel.vue';
@@ -163,7 +164,7 @@ const typeStore = CharacterTypeStore();
 
 const stageId = computed(() => map.currentStage?.id ?? null);
 const tokens = computed(() => tokenStore.getTokensByStage(map.currentStage?.id));
-const bossInCombat = computed(() => combat.hasActiveSession && bossTokensInCombat(combat.orderedParticipants, tokens.value).length > 0);
+const { bossInCombat } = useBossesInCombat(() => tokens.value, () => true);
 
 // Party: every token of the players' level, one line each ("Gobelin 2"), grouped by character
 // type (types holding a player's character first, then the campaign's order); then the players'

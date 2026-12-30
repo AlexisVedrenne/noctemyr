@@ -76,7 +76,10 @@ const gridOverlayStyle = computed(() => {
 
 // The order counts: each one registers its watchers, run in this order for the same change.
 useStagePins(props, layers);
-const { syncViewport, loadBackground } = useStageBackground(props, layers, () => updateFog(), () => {
+const { syncViewport, loadBackground } = useStageBackground(props, layers, () => {
+  updateFog();
+  syncDayNight();
+}, () => {
   _stageReadyFlags.bg = true;
   checkAndEmitReady();
 });

@@ -23,7 +23,8 @@
         <polyline :points="pts(hover ? [...draft, hover] : draft)" class="roof-draft-line" :stroke-width="1.8 / scale" />
         <circle v-for="(p, i) in draft" :key="`d${i}`" :cx="p.x" :cy="p.y" :r="(i === 0 ? 7 : 4) / scale" class="roof-handle" :class="{ 'roof-handle--first': i === 0 }" :stroke-width="2 / scale" />
       </template>
-      <circle v-else-if="active && hover && !rectBox" :cx="hover.x" :cy="hover.y" :r="4 / scale" class="roof-cursor" />
+      <circle v-for="(p, i) in openEnds" :key="`o${i}`" :cx="p.x" :cy="p.y" :r="9 / scale" class="roof-open-end" :stroke-width="2.5 / scale" />
+      <circle v-if="!draft.length && active && hover && !rectBox" :cx="hover.x" :cy="hover.y" :r="4 / scale" class="roof-cursor" />
     </g>
   </svg>
 </template>
@@ -38,6 +39,8 @@ const props = defineProps<{
   selectedId: string | null;
   dragPoints: { roofId: string; points: RoofPoint[] } | null;
   draft: RoofPoint[];
+  /** Wall ends that leave a room open. */
+  openEnds: RoofPoint[];
   hover: RoofPoint | null;
   rect: { a: RoofPoint; b: RoofPoint } | null;
   pan: { x: number; y: number };
@@ -64,5 +67,8 @@ const pts = (list: RoofPoint[]) => list.map((p) => `${p.x},${p.y}`).join(' ');
 .roof-draft-line { fill: none; stroke: #FDC800; }
 .roof-handle { fill: #0A1630; stroke: #FDC800; }
 .roof-handle--first { fill: #FDC800; }
+.roof-open-end { fill: rgba(255, 107, 87, 0.25); stroke: #FF6B57; animation: roof-open-end 1s ease-in-out infinite alternate; }
+@keyframes roof-open-end { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .roof-open-end { animation: none; } }
 .roof-cursor { fill: #FDC800; opacity: 0.8; }
 </style>

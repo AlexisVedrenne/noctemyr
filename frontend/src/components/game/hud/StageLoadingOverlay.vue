@@ -92,7 +92,8 @@ defineProps<{ visible: boolean }>();
 }
 
 .stage-fade-enter-active { transition: none; }
-.stage-fade-leave-active { transition: opacity 0.4s ease-out; }
+/* Fading out, the map already shows: its clicks are for the map. */
+.stage-fade-leave-active { transition: opacity 0.4s ease-out; pointer-events: none; }
 .stage-fade-enter-from,
 .stage-fade-leave-to { opacity: 0; }
 </style>

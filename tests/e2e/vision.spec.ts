@@ -1,6 +1,6 @@
 // Vision ranges are in cells, whatever the size of the grid (they used to count 50 px per cell).
 import { test, expect } from './fixtures/test';
-import { openGame } from './fixtures/helpers';
+import { apiPath, openGame, serverError } from './fixtures/helpers';
 
 for (const grid of [100, 40]) {
   test(`a vision of 4 cells reaches 4 cells on a grid of ${grid} px`, async ({ player, data, gmApi }) => {
@@ -31,3 +31,20 @@ for (const grid of [100, 40]) {
     await expect(player.locator('.door-btn')).toHaveCount(2, { timeout: 15_000 });
   });
 }
+
+test('a save of the explored map that fails is said, and throws nothing', async ({ player, data, gmApi }) => {
+  const c = await data.campaign();
+  const stage = await gmApi.must<Record<string, unknown>>('GET', `/map/stage/${c.stageId}`);
+  await gmApi.must('PUT', '/map/stage/save/config', { ...stage, fogEnabled: true, fogExplorationEnabled: true });
+  const aria = await data.character(c, 'Aria', { owner: 'player' });
+  await data.updateCharacter(aria.id, { visionEnabled: true, visionRangeMeters: 4, visionAngleDeg: 360 });
+  await data.token(aria.id, c.stageId, 100, 100);
+
+  // The autosave runs two seconds after the map is seen, from a timer: nobody waits for its answer.
+  await player.route(apiPath('/exploration-history/save'), (route) => route.fulfill(serverError));
+  const refused = player.waitForResponse((r) => r.url().includes('/exploration-history/save'));
+  await openGame(player, c.id, { tokens: 1 });
+  await refused;
+  await expect(player.getByText('Erreur serveur simulée').first()).toBeVisible();
+  // The fixture checks that the page threw no error.
+});

@@ -91,7 +91,8 @@ test('combat: the turn mark shows for the GM; a torch seen only at 1 cell stays 
   await gmApi.must('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: bearerToken, initiative: 10 });
 
   await openGame(gm, c.id, { tokens: 2 });
-  await openGame(player, c.id, { tokens: 2 });
+  await openGame(player, c.id, { tokens: 1 });
+  expect(await pinia(player, 'Object.values(s.token.tokensByStage).flat().length'), 'the bearer stays on the server').toBe(1);
   await expect(gm.locator('.cbo-ring')).toHaveCount(1);
   await expect(player.locator('.cbo-ring'), 'bearer 20 cells away: hidden').toHaveCount(0);
 
@@ -215,6 +216,83 @@ test('prepare and back, several times: a single map stays on screen, the ruler k
   await ruler.hover();
   await gm.mouse.move(p.x, p.y);
   await expect(gm.locator('.map-stage')).toHaveCSS('cursor', 'crosshair');
+});
+
+test('targeting: a player aims from the Combat panel, the sheet names the target; a second click drops it', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  const fight = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  for (const token of [cast.ariaToken, cast.goblin1]) await gmApi.call('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: token });
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await openPanel(player, 'Combat');
+  const row = player.locator('li.cr', { hasText: 'Gobelin' });
+  // Shown without pointing at the row: a tester never found it on hover.
+  await expect(row.locator('.cr-act--target')).toHaveCSS('opacity', '1');
+  await row.getByRole('button', { name: /^Cibler Gobelin/ }).click();
+  await expect(row).toHaveClass(/cr--target/);
+
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar').getByRole('button', { name: /^Fiche$/ }).click();
+  await expect(player.locator('.target-strip .target-name')).toContainText('Gobelin');
+
+  await row.getByRole('button', { name: /^Ne plus cibler Gobelin/ }).click();
+  await expect(player.locator('.target-strip')).toHaveCount(0);
+});
+
+test('roofs: a double-click in a closed room covers it; an open one says so and shows where', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.cast(c);
+  const wall = (x1: number, y1: number, x2: number, y2: number, type = 'solid') =>
+    gmApi.must<{ id: string }>('POST', `/map/stage/${c.stageId}/walls`, { x1, y1, x2, y2, type, isDoorOpen: type === 'door', isDoorLocked: false });
+  // Two rooms side by side, off the grid: the left one has an open door, the right one a hole of a cell and a half.
+  await wall(310, 210, 780, 210);
+  await wall(310, 210, 310, 460);
+  await wall(310, 460, 400, 460);
+  await wall(400, 460, 450, 460, 'door');
+  await wall(450, 460, 780, 460);
+  await wall(560, 210, 560, 460);
+  await wall(780, 210, 780, 300);
+  const last = await wall(780, 375, 780, 460);
+  await openGame(gm, c.id);
+  const R = `/map/stage/${c.stageId}/roofs`;
+  const roofs = () => gmApi.must<{ points: { x: number; y: number }[] }[]>('GET', R);
+  const corners = (i: number) => async () => (await roofs())[i]?.points.map((p) => `${p.x},${p.y}`).sort();
+  const twice = async (x: number, y: number) => { const p = await mapPoint(gm, x, y); await gm.mouse.dblclick(p.x, p.y); };
+
+  await gm.getByRole('button', { name: 'Préparer' }).click();
+  await gm.getByRole('button', { name: 'Toits' }).click();
+  await twice(430, 340);
+  await expect.poll(corners(0)).toEqual(['310,210', '310,460', '560,210', '560,460']);
+  await expect(gm.locator('.roof-svg polygon.roof--on')).toHaveCount(1);
+  // Again in the same room: the roof is there already.
+  await twice(430, 340);
+
+  // The room next door, right after: open on its right side.
+  await twice(660, 340);
+  await expect(gm.locator('.q-notification', { hasText: 'Pas de pièce fermée ici' })).toBeVisible();
+  await expect(gm.locator('.roof-open-end')).toHaveCount(2);
+  await expect(gm.locator('.roof-draft-line'), 'no corner left behind').toHaveCount(0);
+  await expect(gm.locator('.roof-open-end'), 'they go out by themselves').toHaveCount(0, { timeout: 10_000 });
+  expect(await roofs()).toHaveLength(1);
+
+  // The hole closed: one double-click, the two roofs share their wall.
+  await gmApi.must('DELETE', `/map/stage/${c.stageId}/walls/${last.id}`);
+  await wall(780, 300, 780, 460, 'window');
+  await expect.poll(() => pinia<number>(gm, `s.wall.wallsByStage[${JSON.stringify(c.stageId)}].length`)).toBe(8);
+  await twice(660, 340);
+  await expect.poll(corners(1)).toEqual(['560,210', '560,460', '780,210', '780,460']);
+
+  // Corner by corner still works, double-click to close.
+  await gm.keyboard.press('Escape');
+  for (const [x, y] of [[900, 200], [1000, 200]] as const) { const p = await mapPoint(gm, x, y); await gm.mouse.click(p.x, p.y); await gm.waitForTimeout(600); }
+  await twice(1000, 300);
+  await expect.poll(corners(2)).toEqual(['1000,200', '1000,300', '900,200']);
 });
 
 test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Delete removes it', async ({ gm, player, data, gmApi }) => {
@@ -803,11 +881,18 @@ test('sheets in English: a player in English sees the D20 Express and Les Cendre
   await expect(sheet).toContainText('Statistiques');
   await expect(sheet).toContainText('Agilité');
 
+  // A condition set by the GM: each reads its name in their own language.
+  type Definition = { id: string; key: string };
+  const prone = (await data.gmApi.must<Definition[]>('GET', '/admin/conditions')).find((d) => d.key === 'prone')!;
+  await data.gmApi.must('POST', `/token/${cast.ariaToken}/conditions`, { conditionDefinitionId: prone.id });
+  await expect(player.locator('.sg-tokenbar').getByLabel('À terre')).toBeVisible();
+
   // The player switches to English (memorised on the device): sheet, talents and attack names follow.
   await player.evaluate(() => localStorage.setItem('noctaris_locale', 'en'));
   await player.reload();
   await openGame(player, c.id, { tokens: 3 });
   await openSheet(cast.ariaToken, /^Sheet$/);
+  await expect(player.locator('.sg-tokenbar').getByLabel('Prone')).toBeVisible();
   const sheetEn = player.locator('.sheet-root').last();
   await expect(sheetEn).toContainText('Attributes');
   await expect(sheetEn).toContainText('Agility');

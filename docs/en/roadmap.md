@@ -34,9 +34,7 @@ Try it right now, with nothing to install.
 What comes first.
 
 <div class="road-grid">
-<RoadCard icon="eye" kind="fix" title="Tokens out of sight">Today, a player's browser receives the position of every token of the level, even those their character cannot see. The server will only send the visible ones.</RoadCard>
-<RoadCard icon="translate" kind="fix" title="Missing translations">A few texts of the game screen and messages from the server still only exist in French.</RoadCard>
-<RoadCard icon="roof" kind="new" title="Create a roof from a room">The roof takes the shape of the room closed by your walls, instead of being drawn corner by corner.</RoadCard>
+<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
 </div>
 
 </RoadStage>
@@ -48,7 +46,6 @@ What comes first.
 Planned, once the first items are done.
 
 <div class="road-grid">
-<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Sheet themes">Choose the look of the character sheet, for each game system.</RoadCard>
 <RoadCard icon="dice" kind="new" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
 </div>

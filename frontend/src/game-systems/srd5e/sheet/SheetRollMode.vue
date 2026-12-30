@@ -15,7 +15,7 @@ const { st, rollMode } = injectSheet()
         <template v-else><span class="p5-lbl">{{ st('mode.normal') }}</span><span class="p5-ico-n">d20</span></template>
       </button>
     </div>
-    <span class="p5-mode-hint"><kbd>{{ st('keyShift') }}</kbd> + clic = {{ st('mode.adv') }} · <kbd>Ctrl</kbd> + clic = {{ st('mode.dis') }}</span>
+    <span class="p5-mode-hint"><kbd>{{ st('keyShift') }}</kbd> + {{ st('click') }} = {{ st('mode.adv') }} · <kbd>Ctrl</kbd> + {{ st('click') }} = {{ st('mode.dis') }}</span>
   </div>
 </template>
 

@@ -9,18 +9,21 @@ namespace Noctaris.Services.Realtime
         {
             await _snapshotCache.InvalidateAsync(stageId);
             await _hub.Clients.Group(GroupName("stage", stageId)).WallCreated(stageId, wall, originClientId);
+            await _sight.WallChangedAsync(stageId, wall);
         }
 
         public async Task BroadcastWallUpdated(string stageId, WallDto wall, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
             await _hub.Clients.Group(GroupName("stage", stageId)).WallUpdated(stageId, wall, originClientId);
+            await _sight.WallChangedAsync(stageId, wall);
         }
 
         public async Task BroadcastWallDeleted(string stageId, string wallId, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
             await _hub.Clients.Group(GroupName("stage", stageId)).WallDeleted(stageId, wallId, originClientId);
+            await _sight.WallRemovedAsync(stageId, Guid.Parse(wallId));
         }
 
         // Roofs are not in the stage snapshot: no cache to clear.

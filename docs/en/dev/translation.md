@@ -9,7 +9,7 @@ The app is in French and English, with **vue-i18n**. French is the source: a key
 | The app | `frontend/src/i18n/<language>/`, one file per topic; the game screen in `game/` |
 | The sheets | `game-systems/<key>/i18n.ts` |
 | The rules of the systems | `game-systems/<key>/rules.<language>.md` |
-| The server's messages | `backend/Noctaris/Localization/MessageTranslator.cs` |
+| The server's messages | `backend/Noctaris/Localization/EnglishMessages.cs`; `MessageTranslator.cs` for those with values |
 | The mails | `backend/Noctaris/Services/Auth/AccountMails.cs` |
 | This site | `docs/<language>/` |
 
@@ -20,6 +20,8 @@ The first word of a key is its block: `login.title` is in `export const login`. 
 1. Add the key in the file of its topic, in `fr` **and** in `en`.
 2. Read it with `t('block.key')`.
 3. `npx vue-tsc --noEmit`.
+
+For a server message, `node scripts/check-translations.mjs` lists those without their English.
 
 Variables and plurals:
 

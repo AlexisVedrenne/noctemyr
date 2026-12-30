@@ -34,6 +34,7 @@ test('the sign-in page gives way to the demo; one click opens a table', async ()
   await page.getByRole('button', { name: 'Ouvrir ma table' }).click();
   await mapReady(page);
   await expect(guide(page)).toContainText('Vous êtes le MJ');
+  await expect(guide(page).locator('.demo-steps li')).toHaveCount(5);
   // The sample campaign shows one system: the others are named.
   await expect(guide(page).locator('.demo-systems li')).toHaveText(['D20 Express', 'Vestigia', 'Les Cendres', 'Générique', 'Découvrir les systèmes']);
   await page.getByRole('button', { name: "C'est parti" }).click();
@@ -47,6 +48,7 @@ test('the player seat in a second tab, each tab keeps its own after a reload', a
   player.on('pageerror', (e) => errors.push(`player: ${e.message}`));
   await mapReady(player);
   await expect(guide(player)).toContainText('Vous jouez Lyra');
+  await expect(guide(player).locator('.demo-steps li')).toHaveCount(4);
   await player.getByRole('button', { name: "C'est parti" }).click();
   const role = (p: Page) => pinia<string>(p, 's.campaign.myRole');
   await expect.poll(() => role(player)).toBe('Player');

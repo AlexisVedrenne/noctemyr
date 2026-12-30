@@ -25,9 +25,10 @@ export function useRealtimeTokens(getStageId: () => string | null, tokenStore: T
       return;
     }
     if (current !== stageId) return;
-    // Avoid duplicates
-    const arr = tokenStore.tokensByStage[stageId] || [];
-    if (!arr.find((t) => t.id === token.id)) tokenStore.addToken(stageId, token);
+    // Also a token coming into the player's sight, or whose number changed: it replaces the one we have.
+    const known = (tokenStore.tokensByStage[stageId] || []).find((t) => t.id === token.id);
+    if (known) Object.assign(known, token);
+    else tokenStore.addToken(stageId, token);
   }
   function handleUpdated(
     stageId: string,

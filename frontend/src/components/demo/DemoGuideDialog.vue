@@ -46,12 +46,14 @@ const STEPS: Record<DemoSeat, { key: string; icon: string }[]> = {
   gm: [
     { key: 'door', icon: 'mdi-door-open' },
     { key: 'sky', icon: 'mdi-weather-lightning-rainy' },
+    { key: 'pack', icon: 'mdi-account-group-outline' },
     { key: 'fight', icon: 'mdi-sword-cross' },
     { key: 'crypt', icon: 'mdi-stairs-down' },
   ],
   player: [
     { key: 'move', icon: 'mdi-cursor-move' },
     { key: 'sheet', icon: 'mdi-account-details-outline' },
+    { key: 'target', icon: 'mdi-target' },
     { key: 'dice', icon: 'mdi-dice-d20-outline' },
   ],
 };

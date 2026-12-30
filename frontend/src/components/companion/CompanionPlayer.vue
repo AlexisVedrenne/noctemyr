@@ -86,7 +86,7 @@ import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { useJournalSeen } from 'src/composables/game/useJournalSeen';
 import { useCampaignPermissions } from 'src/composables/game/useCampaignPermissions';
-import { bossTokensInCombat } from 'src/utils/bossTokens';
+import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import CharacterSheetDialog from 'src/components/game/sheet/CharacterSheetDialog.vue';
 import GameCombatPanel from 'src/components/game/combat/GameCombatPanel.vue';
@@ -149,7 +149,7 @@ const myTurn = computed(() => {
   const active = combat.hasActiveSession ? combat.activeParticipant : null;
   return !!active?.characterId && myIds.value.has(active.characterId);
 });
-const bossInCombat = computed(() => combat.hasActiveSession && bossTokensInCombat(combat.orderedParticipants, tokens.value).length > 0);
+const { bossInCombat } = useBossesInCombat(() => tokens.value, () => false);
 
 const tabs = computed(() => [
   { name: 'sheet', icon: 'mdi-card-account-details-outline', label: t('game.companion.tabs.sheet') },

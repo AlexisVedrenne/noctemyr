@@ -44,7 +44,7 @@
             :size="44"
           />
           <div class="cond-info">
-            <h3 class="cond-label">{{ cond.label }}</h3>
+            <h3 class="cond-label">{{ conditionLabel(cond) }}</h3>
             <div class="cond-key" :title="t('admin.conditions.dialog.key')">{{ cond.key }}</div>
           </div>
         </div>
@@ -59,7 +59,7 @@
             flat no-caps
             icon="mdi-pencil-outline"
             :label="t('common.tooltipEdit')"
-            :aria-label="t('admin.conditions.editAria', { name: cond.label })"
+            :aria-label="t('admin.conditions.editAria', { name: conditionLabel(cond) })"
             @click="openDialog(cond)"
           />
           <q-btn
@@ -67,7 +67,7 @@
             icon="mdi-delete-outline"
             class="cond-delete"
             :label="t('common.tooltipDelete')"
-            :aria-label="t('admin.conditions.deleteAria', { name: cond.label })"
+            :aria-label="t('admin.conditions.deleteAria', { name: conditionLabel(cond) })"
             @click="confirmDelete(cond)"
           />
         </div>
@@ -86,7 +86,7 @@ import { ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { ConditionStore } from 'src/stores/condition';
-import { conditionEffectsText } from 'src/utils/conditionDisplay';
+import { conditionEffectsText, conditionLabel } from 'src/utils/conditionDisplay';
 import ConditionDialog from 'src/components/admin/ConditionDialog.vue';
 import ConditionBadge from 'src/components/admin/ConditionBadge.vue';
 import ConfirmDeleteDialog from 'src/components/form/ConfirmDeleteDialog.vue';
@@ -111,7 +111,7 @@ function confirmDelete(cond: ConditionDefinitionDto) {
     component: ConfirmDeleteDialog,
     componentProps: {
       title: t('admin.conditions.deleteTitle'),
-      message: t('admin.conditions.deleteMsg', { name: cond.label }),
+      message: t('admin.conditions.deleteMsg', { name: conditionLabel(cond) }),
       confirmLabel: t('admin.conditions.deleteBtn'),
       consequences: cond.usageCount ? [t('admin.conditions.deleteFromTokens', cond.usageCount)] : [],
     },

@@ -24,18 +24,18 @@ export function useStageBackground(props: StageProps, layers: StageLayers, onMap
     syncViewport();
   }
 
-  // Scene change — reload map + redraw
+  // Scene change — reload map + redraw. The size counts too: a level may have no image, and the
+  // layers are often created before the level is known (size 0: they would never draw anything).
   watch(
-    () => props.mapUrl,
-    async (url) => {
+    () => [props.mapUrl ?? '', props.mapWidth ?? 0, props.mapHeight ?? 0] as const,
+    async ([url, w, h]) => {
       const bg = layers.background.value;
       const vp = layers.viewport.value;
-      const w = props.mapWidth ?? 0;
-      const h = props.mapHeight ?? 0;
-      if (!bg || !vp || !url || !w || !h) return;
+      if (!bg || !vp || !w || !h) return;
       vp.resize(undefined, undefined, w, h);
-      await bg.loadMap(url, w, h);
-      if (props.mapUrl !== url || !layers.background.value) return;
+      if (url) await bg.loadMap(url, w, h);
+      else bg.clearMap();
+      if ((props.mapUrl ?? '') !== url || props.mapWidth !== w || props.mapHeight !== h || !layers.background.value) return;
       bg.setAmbiance(props.ambientBrightness ?? 1, props.ambientSaturation ?? 1, props.ambientColor ?? '#ffffff', w, h);
       layers.fog.value?.setSize(w, h);
       layers.walls.value?.setSize(w, h);

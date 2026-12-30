@@ -16,6 +16,7 @@
     :selectedId="selectedRoofId"
     :dragPoints="roofDragPoints"
     :draft="roofDraft"
+    :openEnds="roofOpenEnds"
     :hover="roofHover"
     :rect="roofRect"
     :pan="pan"
@@ -254,7 +255,7 @@ const {
   tempSpawnX, tempSpawnY, onSpawnClick, onSpawnPointerDown, addingPortal, portalDialog, editingPortal,
   draggingPortalId, draggingPortalPos, portalForm, portalTargetOptions, portalReturnOptions, portalIconOptions,
   onPortalPlacementClick, onConfirmCreatePortal, onDeletePortal, onPortalPointerDown, onPortalClick, onEditPortal,
-  wallMode, drawingAnchor, wallPreviewPos, selectedWallId, wallSnapTarget, roofMode, roofDraft, roofHover, roofRect,
+  wallMode, drawingAnchor, wallPreviewPos, selectedWallId, wallSnapTarget, roofMode, roofDraft, roofHover, roofRect, roofOpenEnds,
   selectedRoofId, roofDragPoints, stageRoofs, rulerMode, rulerColor, rulerSvgData, remoteRulerSvgData, strokesSvgData,
   currentStrokeSvgPoints, placingLight, showLightIcons, onLightMarkerDblClick, walls, giveItemName, onWallDblClick,
 } = injectGamePage();

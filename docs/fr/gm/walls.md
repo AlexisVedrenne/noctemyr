@@ -40,8 +40,13 @@ Ce que voient les joueurs change aussitôt. Ils n'entendent que les portes qu'il
 
 Un **toit** protège une zone de la météo : ni pluie, ni neige, ni brouillard dessous, et pas d'ombre de nuage. Les joueurs ne le voient pas.
 
+- **Double-clic dans une pièce** fermée par vos murs : le toit prend sa forme. Portes et fenêtres la ferment, même ouvertes ; les murs invisibles ne comptent pas.
 - **Glisser** trace un rectangle. **Cliquer** coin par coin trace une forme ; double-clic ou <kbd>Entrée</kbd> la ferme.
 - Une fois choisi, glissez ses coins. Double-clic sur un bord ajoute un coin, sur un coin l'enlève.
+
+Si la pièce n'est pas fermée, les bouts de mur à relier s'allument quelques secondes. Un petit trou, moins d'un quart de case, ne gêne pas.
+
+Un toit couvre une pièce : faites un double-clic dans chacune. Il ne suit pas les murs que vous déplacez ensuite.
 
 ## Escaliers et passages
 

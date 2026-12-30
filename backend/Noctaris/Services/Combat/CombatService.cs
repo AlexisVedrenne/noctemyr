@@ -65,7 +65,7 @@ namespace Noctaris.Services.Combat
             return await _hpVisibility.ForViewerAsync(campaignId, session, session.ToCombatSessionDto(), await _hpVisibility.HpHiddenAsync(campaignId), viewerId);
         }
 
-        public async Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, string userPseudo, CreateCombatSessionDto dto, string clientId)
+        public async Task<CombatSessionDto> StartSessionAsync(Guid campaignId, Guid requestingUserId, string userPseudo, CreateCombatSessionDto dto, string clientId, bool english)
         {
             await _access.EnsureGameMasterAsync(campaignId, requestingUserId);
 
@@ -102,7 +102,7 @@ namespace Noctaris.Services.Combat
                 var gameSystem = _gameSystems.Get(campaign.GameSystemKey);
                 var playerTokens = (await _tokens.FetchAllTokenInStageAsync(fightStage)).Where(t => t.Character?.Owner != null);
                 foreach (var token in playerTokens)
-                    await _initiative.AddTokenAsync(loaded, token, gameSystem, campaign.GameSystemConfig, requestingUserId, userPseudo, clientId);
+                    await _initiative.AddTokenAsync(loaded, token, gameSystem, campaign.GameSystemConfig, requestingUserId, userPseudo, clientId, english);
                 created = loaded;
             }
 
@@ -215,7 +215,7 @@ namespace Noctaris.Services.Combat
         /// A token joins the fight. The server rolls its initiative (die + sheet bonus of the game system):
         /// a client never chooses it. Returns the session and the roll, which is also logged to the chat.
         /// </summary>
-        public async Task<JoinCombatResultDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, JoinCombatDto dto, string clientId)
+        public async Task<JoinCombatResultDto> JoinWithTokenAsync(Guid campaignId, Guid sessionId, Guid requestingUserId, string userPseudo, JoinCombatDto dto, string clientId, bool english)
         {
             var session = await _repo.FetchByIdAsync(sessionId);
             if (session is null || session.CampaignId != campaignId)
@@ -233,7 +233,7 @@ namespace Noctaris.Services.Combat
 
             var campaign = await _campaigns.FetchCampaignByIdAsync(campaignId)
                 ?? throw new AppException("Campagne introuvable.", 404);
-            var roll = await _initiative.AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), campaign.GameSystemConfig, requestingUserId, userPseudo, clientId);
+            var roll = await _initiative.AddTokenAsync(session, token, _gameSystems.Get(campaign.GameSystemKey), campaign.GameSystemConfig, requestingUserId, userPseudo, clientId, english);
 
             var updatedSession = session.ToCombatSessionDto();
             var hidden = !CampaignSettingsHelper.Parse(campaign.SettingsJson).Combat.ShowHpToPlayers;

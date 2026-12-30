@@ -28,13 +28,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CampaignStore } from 'src/stores/campaign';
-import { CombatStore } from 'src/stores/combat';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { publicSheet, tokenSheet } from 'src/game-systems/core/sheetAccess';
 import { tokenLabel } from 'src/utils/tokenLabel';
 import { useHpFlash } from 'src/composables/game/useHpFlash';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
-import { bossTokensInCombat } from 'src/utils/bossTokens';
+import { useBossesInCombat, type BossInCombat } from 'src/composables/game/useBossesInCombat';
 
 /**
  * Health bars of the boss characters' tokens (character config, General) taking part in the
@@ -49,23 +48,25 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const campaign = CampaignStore();
-const combat = CombatStore();
 const adapter = computed(() => gameSystemRegistry.get(campaign.currentCampaign?.gameSystemKey ?? '')?.adapter);
 
-function hpPercent(tk: TokenDto): number | null {
+const share = (current: number, max: number) => (max > 0 ? Math.max(0, Math.min(100, Math.round((current / max) * 100))) : null);
+function hpPercent({ token: tk, participant: p }: BossInCombat): number | null {
+  // Out of the player's sight: the fight says it.
+  if (!tk) return p.hpPercent ?? share(p.currentHp, p.maxHp);
   // A player does not have the sheet: the server gives the share.
   const known = publicSheet(tk);
   if (known) return known.hpPercent ?? null;
   const hp = adapter.value?.getHp(tokenSheet(tk) ?? '');
-  return hp && hp.max > 0 ? Math.max(0, Math.min(100, Math.round((hp.current / hp.max) * 100))) : null;
+  return hp ? share(hp.current, hp.max) : null;
 }
 
-const bosses = computed(() => bossTokensInCombat(combat.orderedParticipants, props.tokens)
-  .map((tk) => {
-    const pct = hpPercent(tk);
-    const name = !props.isMJ && tk.character.hideNameForPlayers ? t('game.boss.unknown') : tokenLabel(tk, props.tokens);
-    return { id: tk.id, name, pct };
-  }));
+const { bosses: fighting } = useBossesInCombat(() => props.tokens, () => props.isMJ);
+const bosses = computed(() => fighting.value.map((b) => {
+  const hidden = !props.isMJ && b.character.hideNameForPlayers;
+  const name = hidden ? t('game.boss.unknown') : b.token ? tokenLabel(b.token, props.tokens) : b.participant.name;
+  return { id: b.id, name, pct: hpPercent(b) };
+}));
 
 // Hit / heal: the bar flashes red / green.
 const flashes = useHpFlash(() => Object.fromEntries(bosses.value.map((b) => [b.id, b.pct])));

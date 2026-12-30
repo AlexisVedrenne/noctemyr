@@ -75,7 +75,7 @@
       <span :aria-label="t('game.combatPanel.initiativeOf', { n: p.initiative })">{{ p.initiative }}</span>
     </span>
 
-    <!-- Row actions: shown on hover / focus (the target stays shown while aimed) -->
+    <!-- Row actions: the target always shows (testers never found it on hover), the removal on hover / focus -->
     <div class="cr-actions">
       <button
         type="button" class="cr-act cr-act--target"
@@ -267,9 +267,9 @@ button.cr-name:hover { text-decoration: underline; text-decoration-color: var(--
   opacity: 0;
   transition: opacity 0.12s, color 0.12s, background 0.12s;
 }
-.cr:hover .cr-act, .cr:focus-within .cr-act, .cr-act[aria-pressed='true'] { opacity: 1; }
+.cr:hover .cr-act, .cr:focus-within .cr-act, .cr-act--target { opacity: 1; }
 .cr-act:hover { background: var(--night-0); color: var(--ink); }
-.cr-act--target[aria-pressed='true'] { color: var(--danger); }
+.cr-act--target[aria-pressed='true'] { color: var(--danger); background: rgba(248, 113, 113, 0.14); }
 .cr-act--remove:hover { color: var(--danger); }
 /* Touch screens: no hover, the actions stay shown */
 @media (hover: none) { .cr-act { opacity: 1; } }

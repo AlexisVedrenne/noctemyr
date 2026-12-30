@@ -6,6 +6,7 @@ using Noctaris.DTOs.World;
 using Noctaris.Exceptions;
 using Noctaris.Services.Access;
 using Noctaris.Services.CharacterService;
+using Noctaris.Services.Sight;
 using Noctaris.Services.ConditionService;
 using Noctaris.Services.TokenService;
 using System.Security.Claims;
@@ -18,9 +19,11 @@ public class TokenController : ControllerBase
     private readonly IConditionService _conditionService;
     private readonly ICampaignAccessService _access;
     private readonly PlayersViews _playersViews;
+    private readonly StageSight _sight;
 
-    public TokenController(ITokenService tokenService, IConditionService conditionService, ICampaignAccessService access, PlayersViews playersViews)
+    public TokenController(ITokenService tokenService, IConditionService conditionService, ICampaignAccessService access, PlayersViews playersViews, StageSight sight)
     {
+        _sight = sight;
         _playersViews = playersViews;
         _tokenService = tokenService;
         _conditionService = conditionService;
@@ -32,8 +35,9 @@ public class TokenController : ControllerBase
     public async Task<IActionResult> GetAllTokenInStage([FromRoute] Guid stageId)
     {
         var (campaignId, isGm) = await _access.EnsureStageMemberAsync(stageId, GetUserId());
-        var result = await _tokenService.FetchAllTokenInStage(stageId);
-        return Ok(await _playersViews.ForViewerAsync(campaignId, result, isGm));
+        var result = await _playersViews.ForViewerAsync(campaignId, await _tokenService.FetchAllTokenInStage(stageId), isGm);
+        // A player only gets the tokens in sight.
+        return Ok(isGm ? result : await _sight.FilterAsync(stageId, GetUserId(), result));
     }
     [HttpGet("all/character/{idCharacter}")]
     [Authorize]
@@ -41,8 +45,12 @@ public class TokenController : ControllerBase
     {
         // Only the tokens of this campaign: a shared character also has tokens in its other campaigns.
         var (contextId, isGm) = await _access.EnsureCharacterMemberAsync(idCharacter, GetUserId(), campaignId);
-        var result = await _tokenService.FetchAllTokenByCharacterId(idCharacter, contextId);
-        return Ok(await _playersViews.ForViewerAsync(contextId, result, isGm));
+        var result = await _playersViews.ForViewerAsync(contextId, await _tokenService.FetchAllTokenByCharacterId(idCharacter, contextId), isGm);
+        if (isGm) return Ok(result);
+        var seen = new List<TokenDto>();
+        foreach (var level in result.GroupBy(t => t.StageId))
+            seen.AddRange(await _sight.FilterAsync(level.Key, GetUserId(), level));
+        return Ok(seen);
     }
 
     [HttpGet("campaign/{campaignId}/my-stage")]

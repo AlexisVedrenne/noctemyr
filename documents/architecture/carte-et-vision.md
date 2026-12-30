@@ -27,6 +27,27 @@ Vision, lumière et brouillard sont trois systèmes séparés (décision de juin
 
 - **Vision** : `isPointSeenBy(x, y, viewerTokens, walls, gridSize)` (`visionRaycasting.ts`) = règle unique pour les boutons de porte, le son des portes entendu par un joueur et le clic sur une épingle (pas de vision réglée = tout est vu). Mur invisible = bloque les jetons seulement.
 
+## Jetons hors de vue : gardés par le serveur (29 déc. 2026)
+
+Un joueur ne reçoit que les jetons qu'il voit. Le MJ reçoit tout. `backend/Noctaris/Services/Sight/` :
+
+- `SightRules` : la règle, **la même que la page** (`frontend/src/pixi/tokenSight.ts`), à changer des deux côtés ; `tests/integration/sight.mjs` les compare sur des changements tirés au hasard. Deux écarts voulus : tous les jetons du joueur comptent (le serveur ne connaît pas le jeton sélectionné, la page affine), et **une case de marge** sur les portées, pour que le jeton soit déjà là quand le pas suivant le montre. Aucune marge à travers un mur ou une porte fermée.
+- `StageScene` : le niveau vu par ce calcul (jetons, murs qui arrêtent la vue, grille, brouillard), **en mémoire** tant qu'un joueur le regarde, relu en base à l'arrivée du premier. La base reste la vérité. `StageSightState` suppose **un seul serveur** par instance.
+- `StageSight` : garde ce que chaque joueur a déjà reçu et lui dit la différence. Un verrou par niveau : l'instantané et les événements arrivent dans l'ordre.
+
+Joueur sans jeton sur le niveau : brouillard activé = seulement les jetons des joueurs ; désactivé = tous. Un jeton sans vision réglée voit tout.
+
+Conséquences pour la page : un jeton peut manquer.
+
+- `TokenDto.labelNumber` : le numéro (« Gobelin 2 »), que le joueur ne peut plus compter.
+- Boss hors de vue : `useBossesInCombat` garde sa barre, depuis le combat (`CombatParticipantDto.hpPercent`).
+- Cible hors de vue : `combatTarget` et `readPublicSheet` lisent le personnage.
+- Un pas du joueur est enregistré **tout de suite** (`useTokenInteraction.handleMove`) ; sur une connexion lente, les pas faits entre-temps partent en un seul envoi (`token.updateTokenNow`).
+
+Mesuré : 104 jetons, 500 murs, 4 joueurs = 32 ms entre le pas et l'arrivée des jetons. Touche maintenue : le jeton arrive avant d'être visible, même avec 100 ms de réseau (`tests/e2e/sight.spec.ts`).
+
+Restent envoyés à tous : murs, lumières posées, portails (la page en a besoin).
+
 ## Règles des murs
 
 **Règles vision murs (déc. 2026) :** solid + door-fermée → bloquent la vision, le brouillard et la lumière. door-ouverte, window (toujours) et invisible (toujours) → laissent passer. Un mur invisible n'arrête que les jetons.
@@ -93,6 +114,10 @@ Vision, lumière et brouillard sont trois systèmes séparés (décision de juin
 - **Bug portails ✅ (juin 2026)** — spawn point dynamique au traverse : `ReturnPortalId` stocké sur `StagePortal`, destination calculée live (retour → spawnPoint stage → TargetX/Y fallback). Migration `AddPortalReturnPortalId`. Clic droit → dialog édition (PUT si edit, POST si create).
 
 - **Bug portail returnPortalId ✅ (juin 2026)** — `usePortalManagement.ts` : `sanitizePortalPayload()` convertit `returnPortalId: ''` → `null` avant tout appel PUT/POST. Évitait 400 "JSON value could not be converted to Guid?" quand aucun portal retour sélectionné.
+
+## Niveau sans image
+
+- Un niveau peut n'avoir **aucune image** : la taille des couches (murs, nuit, nuages, brouillard) suit `mapWidth` / `mapHeight`, pas le chargement de l'image (`useStageBackground`). Les couches naissent souvent avant que le niveau soit connu, donc à la taille 0. Test : `images.spec.ts`, qui lit la couleur des pixels.
 
 ## Grille
 
