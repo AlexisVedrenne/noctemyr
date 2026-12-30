@@ -34,6 +34,7 @@ Try it right now, with nothing to install.
 What comes first.
 
 <div class="road-grid">
+<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
 </div>
 
 </RoadStage>
@@ -45,7 +46,6 @@ What comes first.
 Planned, once the first items are done.
 
 <div class="road-grid">
-<RoadCard icon="macro" kind="new" title="Macros">One button for an action you repeat: make a roll, apply an effect.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Sheet themes">Choose the look of the character sheet, for each game system.</RoadCard>
 <RoadCard icon="dice" kind="new" title="A new game system">We will choose it with you: a game you created, or one whose licence is free and allows us to include it.</RoadCard>
 </div>

@@ -34,10 +34,10 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 ### Bientôt
 
+- [ ] **Macros** (nouveauté) : un bouton pour une action répétée, comme lancer un jet ou appliquer un effet.
 
 ### Ensuite
 
-- [ ] **Macros** (nouveauté) : un bouton pour une action répétée, comme lancer un jet ou appliquer un effet.
 - [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
 - [ ] **Un nouveau système de jeu** (nouveauté) : choisi avec les joueurs, créé par son auteur ou sous une licence gratuite qui permet de l'intégrer.
 
