@@ -1,4 +1,5 @@
 export const media = {
+  pdf: { loading: 'Opening the PDF…', failed: 'The PDF does not open: {reason}', open: 'Open in a tab' },
   uploader: {
     previewPending: 'Preview — not saved yet',
     pdfPending: 'PDF — not saved yet',

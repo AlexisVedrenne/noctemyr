@@ -17,3 +17,19 @@ export async function fetchMedia(url: string): Promise<Blob> {
   const { data } = await api.get<Blob>(url, { baseURL: '', responseType: 'blob' });
   return data;
 }
+
+/**
+ * Opens a file in a new tab. Not by its address: the service worker of the installed app answers a page of the site
+ * with the app itself. The tab opens at once (a later one would be blocked), the file follows.
+ */
+export async function openMedia(url: string): Promise<void> {
+  const tab = window.open('', '_blank');
+  try {
+    const file = URL.createObjectURL(await fetchMedia(url));
+    if (tab) tab.location.href = file;
+    setTimeout(() => URL.revokeObjectURL(file), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}

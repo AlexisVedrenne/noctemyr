@@ -302,6 +302,12 @@ namespace Noctaris.Repositories.MediaRepo
                         m.Campaign.World.Owner.Id == userId ||
                         m.Campaign.CampaignUserRoles.Any(r => r.UserId == userId)
                     )),
+                // Any member: the file of a hidden pin stays unknown to them, its id only comes with the pin once found.
+                "MapPin" => await _context.MapPins.AnyAsync(p =>
+                    p.Id == targetId && (
+                        p.MapStage.Map.Campaign.World.Owner.Id == userId ||
+                        p.MapStage.Map.Campaign.CampaignUserRoles.Any(r => r.UserId == userId)
+                    )),
                 _ => false
             };
         }

@@ -21,7 +21,7 @@
 
       <!-- PDF -->
       <div v-else-if="pin?.type === 'PDF' && pin.mediaFileId" class="pv-media pv-media--pdf">
-        <iframe :src="mediaUrl(pin.mediaFileId)" class="pv-pdf" :title="pin.title || 'PDF'" />
+        <PdfFrame :media-id="pin.mediaFileId" :title="pin.title || 'PDF'" />
       </div>
 
       <!-- Rich text -->
@@ -96,6 +96,7 @@ import { TokenStore } from 'src/stores/token';
 import { MapPinStore } from 'src/stores/mapPin';
 import { useSanitize } from 'src/composables/ui/useSanitize';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
+import PdfFrame from 'src/components/media/PdfFrame.vue';
 
 const { t } = useI18n();
 const { sanitize } = useSanitize();
@@ -194,7 +195,6 @@ const typeLabel = computed(() => {
   border: 1px solid var(--sd-line-soft);
 }
 .pv-media--pdf { padding: 0; }
-.pv-pdf { width: 100%; height: 68vh; border: 0; }
 
 /* Text written in the editor (v-html: :deep) */
 .pv-text {

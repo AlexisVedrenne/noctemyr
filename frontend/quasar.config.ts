@@ -183,7 +183,11 @@ export default defineConfig((ctx) => {
       // useCredentialsForManifestTag: true,
       // injectPWAMetaTags: false,
       // extendPWACustomSWConf (esbuildConf) {},
-      extendPWAGenerateSWOptions (cfg) { cfg.skipWaiting = false; },
+      extendPWAGenerateSWOptions (cfg) {
+        cfg.skipWaiting = false;
+        // A page address gets the app, even offline; the API's (files) are left to the server.
+        cfg.navigateFallbackDenylist = [...(cfg.navigateFallbackDenylist ?? []), /^\/api\//];
+      },
       // extendPWAInjectManifestOptions (cfg) {}
     },
 

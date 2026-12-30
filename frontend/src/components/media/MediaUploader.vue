@@ -80,8 +80,7 @@
           dense
           no-caps
           :label="$t('media.uploader.openPdf')"
-          :href="mediaUrl(currentMediaId)"
-          target="_blank"
+          @click="openPdf(currentMediaId)"
         />
 
       </div>
@@ -109,7 +108,9 @@
 <script setup lang="ts">
 import { ref, watch, computed, onBeforeUnmount } from 'vue';
 import { MediaStore } from 'src/stores/media';
-import { mediaUrl } from 'src/utils/mediaUrl';
+import { mediaUrl, openMedia } from 'src/utils/mediaUrl';
+import notify from 'src/plugin/notify';
+import { apiErrorMessage } from 'src/plugin/apiError';
 
 const props = withDefaults(defineProps<{
   entityType: string;
@@ -153,6 +154,10 @@ watch(
     currentMediaId.value = v;
   }
 );
+
+async function openPdf(id: string) {
+  try { await openMedia(mediaUrl(id)); } catch (e) { notify.errorNotify(apiErrorMessage(e)); }
+}
 
 // 🔹 Remove
 function removeMedia() {

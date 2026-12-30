@@ -569,6 +569,15 @@ check('Media folder: player refused on an NPC (403)', is403(await st('POST', '/m
 check('Media link upload: player cannot replace the campaign cover (403)', is403(await linkTo(player.token, camp.id, 'Campaign')));
 check('Media link upload: outsider refused (403)', is403(await linkTo(outsider.token, camp.id, 'Campaign')));
 check('Media link upload: GM sets the cover', (await linkTo(gm.token, camp.id, 'Campaign')) === 200);
+// The file of a pin (image, PDF): the players open it, nobody else.
+const pinForm = new FormData();
+pinForm.append('file', new Blob([PNG], { type: 'image/png' }), 'plan.png');
+pinForm.append('entityId', note.id);
+pinForm.append('entityType', 'MapPin');
+const pinFile = await (await fetch(`${BASE}/media/upload/file`, { method: 'POST', headers: { Authorization: `Bearer ${gm.token}` }, body: pinForm })).json();
+const pinFileId = pinFile.id ?? pinFile.media?.id;
+check('Pin file: a player of the campaign reads it', (await st('GET', `/media/file/${pinFileId}`, player.token)) === 200);
+check('Pin file: outsider refused', is403(await st('GET', `/media/file/${pinFileId}`, outsider.token)));
 
 // --- worlds ---
 check('World update: outsider refused even when spoofing owner', is403(await st('PUT', '/world', outsider.token, { id: world.id, name: 'pwned', description: 'd', owner: { id: outsider.user.id } })));
