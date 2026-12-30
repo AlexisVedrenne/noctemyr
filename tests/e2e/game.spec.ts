@@ -227,7 +227,8 @@ test('targeting: a player aims from the Combat panel, the sheet names the target
   await openGame(player, c.id, { tokens: 3 });
   await openPanel(player, 'Combat');
   const row = player.locator('li.cr', { hasText: 'Gobelin' });
-  await row.hover();
+  // Shown without pointing at the row: a tester never found it on hover.
+  await expect(row.locator('.cr-act--target')).toHaveCSS('opacity', '1');
   await row.getByRole('button', { name: /^Cibler Gobelin/ }).click();
   await expect(row).toHaveClass(/cr--target/);
 
@@ -239,7 +240,6 @@ test('targeting: a player aims from the Combat panel, the sheet names the target
   await player.locator('.sg-tokenbar').getByRole('button', { name: /^Fiche$/ }).click();
   await expect(player.locator('.target-strip .target-name')).toContainText('Gobelin');
 
-  await row.hover();
   await row.getByRole('button', { name: /^Ne plus cibler Gobelin/ }).click();
   await expect(player.locator('.target-strip')).toHaveCount(0);
 });

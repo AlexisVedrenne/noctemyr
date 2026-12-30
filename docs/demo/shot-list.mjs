@@ -120,7 +120,7 @@ export default (shot, c) => {
     await c.select(p, ...TOKENS_AT.crypt.heroes.Lyra); await p.locator('.sg-tokenbar').getByRole('button', { name: tokens.tokenBar.sheet }).click(); await c.wait(p, 1500);
     await c.panel(p, P.combat);
     const row = p.locator('li.cr', { hasText: c.T.names.skeleton }).first();
-    await row.hover(); await row.locator('.cr-act--target').click(); await c.wait(p, 600); await c.save(p, 'combat-target');
+    await row.locator('.cr-act--target').click(); await c.parkMouse(p); await c.wait(p, 600); await c.save(p, 'combat-target');
   });
 
   // Phones

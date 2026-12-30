@@ -8,6 +8,7 @@ What changes for the people who play and host, newest version first. The format 
 
 - A level without an image: the GM sees the walls they draw, and night and clouds show there too.
 - Going from a level with an image to one without no longer leaves the first image on the screen.
+- Combat: the button to target an opponent is always shown in the panel, no longer only under the mouse.
 - A click right after a level opens is no longer lost.
 - Demo: what to try now includes dropping a group of monsters and targeting an opponent, and the notes on the map no
   longer catch the clicks around them. The documentation explains how to target.

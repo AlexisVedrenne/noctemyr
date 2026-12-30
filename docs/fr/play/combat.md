@@ -22,7 +22,7 @@ Les dégâts et les soins se notent sur la fiche, dans la barre du jeton ou dans
 ## Cibler un adversaire
 
 1. Ouvrez le panneau **Combat** (touche <kbd>K</kbd>).
-2. Passez la souris sur la ligne d'un adversaire et cliquez sur l'icône de **cible** : un cadre rouge entoure son jeton.
+2. Cliquez sur l'icône de **cible**, à droite d'un adversaire : un cadre rouge entoure son jeton.
 3. Ouvrez votre fiche : son nom s'affiche en haut. Attaquez, et le chat dit qui vous visez.
 
 <Shot name="combat-target" alt="Lyra vise un squelette : la cible est allumée dans le panneau Combat, et son nom est en haut de la fiche" />

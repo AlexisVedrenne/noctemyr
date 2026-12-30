@@ -50,7 +50,7 @@ export const demo = {
       subtitle: "Keep the GM's tab next to this one: each side sees what the other does.",
       move: { name: 'Move Lyra', how: 'Drag her token. You only see what her eyes see.' },
       sheet: { name: 'Open her sheet', how: 'Click her token, then roll an attack or a skill.' },
-      target: { name: 'Target an opponent', how: 'During a combat, in the Combat panel (K key): point at a monster, click the target, then attack from the sheet.' },
+      target: { name: 'Target an opponent', how: 'During a combat, in the Combat panel (K key): click the target to the right of a monster, then attack from the sheet.' },
       dice: { name: 'Roll a die', how: 'In the chat, type /r 1d20+5.' },
     },
   },

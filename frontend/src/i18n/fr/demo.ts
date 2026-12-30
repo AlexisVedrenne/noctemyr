@@ -50,7 +50,7 @@ export const demo = {
       subtitle: "Gardez l'onglet du MJ à côté : tout se voit des deux côtés.",
       move: { name: 'Déplacer Lyra', how: 'Faites glisser son jeton. Vous ne voyez que ce que ses yeux voient.' },
       sheet: { name: 'Ouvrir sa fiche', how: 'Cliquez sur son jeton, puis lancez une attaque ou une compétence.' },
-      target: { name: 'Cibler un adversaire', how: "Pendant un combat, dans le panneau Combat (touche K) : passez la souris sur un monstre, cliquez sur la cible, puis attaquez depuis la fiche." },
+      target: { name: 'Cibler un adversaire', how: "Pendant un combat, dans le panneau Combat (touche K) : cliquez sur la cible à droite d'un monstre, puis attaquez depuis la fiche." },
       dice: { name: 'Lancer un dé', how: 'Dans le chat, écrivez /r 1d20+5.' },
     },
   },
