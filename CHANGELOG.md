@@ -4,7 +4,7 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-30
 
 - Shortcut bar (macros): attacks, spells, features, skills or any dice, in one click or one key, without opening the sheet.
   Everyone arranges their own, per character. It works in every game system, for the GM's tokens and on phones.
@@ -113,6 +113,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.5.0]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.5.0
 [0.4.9]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.9
 [0.4.8]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.8
 [0.4.7]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.7
