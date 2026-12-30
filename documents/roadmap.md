@@ -35,6 +35,7 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 ### Bientôt
 
+- [ ] **Notes partagées** (nouveauté) : lire au même endroit, dans le journal, les notes que les joueurs partagent avec le groupe.
 - [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
 
 ### Ensuite

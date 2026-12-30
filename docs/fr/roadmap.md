@@ -34,6 +34,7 @@ pageClass: road-page
 Les prochains chantiers.
 
 <div class="road-grid">
+<RoadCard icon="book" kind="new" title="Notes partagées">Lire au même endroit, dans le journal, les notes que les joueurs partagent avec le groupe.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Thèmes de fiche">Choisir l'apparence de la fiche de personnage, pour chaque système de jeu.</RoadCard>
 </div>
 

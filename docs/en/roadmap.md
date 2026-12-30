@@ -34,6 +34,7 @@ Try it right now, with nothing to install.
 What comes first.
 
 <div class="road-grid">
+<RoadCard icon="book" kind="new" title="Shared notes">Read in one place, in the journal, the notes players share with the group.</RoadCard>
 <RoadCard icon="palette" kind="new" title="Sheet themes">Choose the look of the character sheet, for each game system.</RoadCard>
 </div>
 
