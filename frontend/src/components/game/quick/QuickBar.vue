@@ -89,7 +89,7 @@ useQuickActionKeys(() => props.quick.isMJ.value, (i) => void run(i));
 .qb-icon { flex: none; color: var(--gold); }
 .qb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qb-key { flex: none; min-width: 16px; padding: 0 3px; border-radius: 3px; background: var(--night-2); color: var(--ink-muted); font: inherit; font-size: 0.6875rem; line-height: 16px; text-align: center; }
-.qb-edit { border-color: transparent; background: none; }
+.qb-edit { max-width: none; border-color: transparent; background: none; }
 .qb-edit:not(.qb-edit--alone) .qb-icon { color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) {
   .qb-item { transition: none; }

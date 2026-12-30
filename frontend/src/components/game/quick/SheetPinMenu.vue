@@ -1,6 +1,6 @@
 <!-- Right click (or long press) on a button of the sheet marked `data-shortcut`: adds it to the bar, or takes it off. -->
 <template>
-  <q-menu v-if="quick" v-model="open" :target="target" no-parent-event class="sg-pop" anchor="bottom middle" self="top middle" :offset="[0, 4]">
+  <q-menu v-if="quick" v-model="open" :target="target" no-parent-event class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 4]">
     <q-list dense>
       <q-item v-close-popup clickable :disable="!pinned && quick.full.value" @click="void toggle()">
         <q-item-section avatar><q-icon :name="pinned ? 'mdi-pin-off-outline' : 'mdi-pin-outline'" size="18px" /></q-item-section>
