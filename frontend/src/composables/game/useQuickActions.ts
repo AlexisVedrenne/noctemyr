@@ -4,8 +4,8 @@ import type { SheetAction, SheetActionsProps } from 'src/game-systems/core/sheet
 import { tokenSheet } from 'src/game-systems/core/sheetAccess';
 import type { QuickActionDto, SaveQuickActionDto } from 'src/interfaces/api/character/quickActionDto';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
+import type { CharacterDto } from 'src/interfaces/api/world/characterDto';
 import { CampaignStore } from 'src/stores/campaign';
-import { CharacterStore } from 'src/stores/character';
 import { ChatStore } from 'src/stores/chat';
 import { CombatStore } from 'src/stores/combat';
 import { QuickActionStore, quickActionKey } from 'src/stores/quickAction';
@@ -14,11 +14,15 @@ import { useCampaignPermissions } from './useCampaignPermissions';
 /** Same limit as the server. */
 export const MAX_QUICK_ACTIONS = 12;
 
+/** Whose bar it is; without a token, the sheet of the character. */
+export interface QuickSubject {
+  character: Pick<CharacterDto, 'id' | 'name' | 'sheetData'>;
+  token: TokenDto | null;
+}
 interface Options {
   isMJ: Readonly<Ref<boolean>>;
-  currentUserId: Readonly<Ref<string | null>>;
-  tokens: Readonly<Ref<TokenDto[]>>;
-  selectedToken: Readonly<Ref<TokenDto | null>>;
+  /** Null = no bar. */
+  subject: Readonly<Ref<QuickSubject | null>>;
   combatTarget: Readonly<Ref<CombatTarget | null>>;
 }
 
@@ -34,36 +38,17 @@ export interface QuickItem {
 }
 
 /**
- * Shortcut bar: whose it is, its shortcuts, and running them. Bar of the selected token when the user controls it;
- * otherwise a player keeps the bar of their own character (played without a map, or another token looked at).
- * What the sheet can do comes from the game system (`actions`, given by QuickActionRunner).
+ * Shortcut bar of a character: its shortcuts, and running them. Whose bar: `useQuickSubject` on the map, the character
+ * shown in the companion. What the sheet can do comes from the game system (`actions`, given by QuickActionRunner).
  */
-function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combatTarget }: Options) {
+function createQuickActions({ isMJ, subject, combatTarget }: Options) {
   const campaign = CampaignStore();
-  const characterStore = CharacterStore();
   const chat = ChatStore();
   const combat = CombatStore();
   const store = QuickActionStore();
   const { canRollDice, canEditCharacters } = useCampaignPermissions();
 
   const campaignId = computed(() => campaign.currentCampaignId ?? null);
-  const mine = computed(() => characterStore.currentCharacters.filter((c) => !!currentUserId.value && c.owner?.id === currentUserId.value));
-
-  // A player with several characters: the last one they selected.
-  const lastId = ref<string | null>(null);
-  watch(() => selectedToken.value?.character?.id, (id) => {
-    if (id && mine.value.some((c) => c.id === id)) lastId.value = id;
-  }, { immediate: true });
-
-  const subject = computed(() => {
-    const selected = selectedToken.value;
-    if (selected?.character && (isMJ.value || selected.character.owner?.id === currentUserId.value))
-      return { character: selected.character, token: selected as TokenDto | null };
-    if (isMJ.value) return null;
-    const character = mine.value.find((c) => c.id === lastId.value) ?? mine.value[0];
-    if (!character) return null;
-    return { character, token: tokens.value.find((tk) => tk.character?.id === character.id) ?? null };
-  });
   const characterId = computed(() => subject.value?.character.id ?? null);
   const characterName = computed(() => subject.value?.character.name ?? '');
 
@@ -171,14 +156,14 @@ function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combat
 export type QuickActions = ReturnType<typeof createQuickActions>;
 const key: InjectionKey<QuickActions> = Symbol('quickActions');
 
-/** Called by the game page. */
+/** Called by the game page and the companion. */
 export function useQuickActions(options: Options): QuickActions {
   const state = createQuickActions(options);
   provide(key, state);
   return state;
 }
 
-/** Null outside of the game page (Characters page, phone companion): the sheet then offers no shortcut. */
+/** Null outside of a game (Characters page): the sheet then offers no shortcut. */
 export function injectQuickActions(): QuickActions | null {
   return inject(key, null);
 }

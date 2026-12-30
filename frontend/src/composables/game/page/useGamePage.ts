@@ -32,6 +32,7 @@ import { useGameSession } from './useGameSession';
 import { useGameSubscriptions } from './useGameSubscriptions';
 import { useHudActions } from './useHudActions';
 import { useQuickActions } from 'src/composables/game/useQuickActions';
+import { useQuickSubject } from 'src/composables/game/useQuickSubject';
 import { useMapCamera } from './useMapCamera';
 import { useMapTools } from './useMapTools';
 import { usePixiRecovery } from './usePixiRecovery';
@@ -356,7 +357,7 @@ export function useGamePage() {
     onSelectHand, openPanel, toggleCursors, toggleVoice, toggleTorch, openShortcuts,
   });
 
-  const quick = useQuickActions({ isMJ, currentUserId, tokens, selectedToken, combatTarget });
+  const quick = useQuickActions({ isMJ, combatTarget, subject: useQuickSubject({ isMJ, currentUserId, tokens, selectedToken }) });
 
   return {
     ...mapTools,

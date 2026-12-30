@@ -1,5 +1,5 @@
 <template>
-  <div class="cmp">
+  <div class="cmp" :class="{ 'cmp--quick': showQuick }">
     <!-- The player's turn: said on every tab -->
     <Transition name="sg-banner">
       <div v-if="myTurn" class="cmp-turn" role="status">
@@ -42,7 +42,7 @@
           :campaign-id="campaign.currentCampaignId"
           :in-combat="combat.hasActiveSession"
           :is-my-turn="myTurn"
-          :target="null"
+          :target="combatTarget"
           class="cmp-sheet-body"
         />
         <div v-else class="cmp-empty">
@@ -70,6 +70,8 @@
       </section>
     </main>
 
+    <!-- Shortcuts, above the tabs, within reach of the thumb -->
+    <QuickBar v-if="showQuick" :quick="quick" strip class="cmp-quick" />
     <!-- The chat has its own dice button -->
     <CompanionDice v-if="tab !== 'chat'" :diceOff="!canRollDice()" :authorId="character?.id ?? null" :asName="character?.name ?? null" />
     <CompanionTabs :tabs="tabs" :modelValue="tab" @update:modelValue="(n) => emit('update:tab', n as CompanionTab)" />
@@ -86,6 +88,8 @@ import { MapStore } from 'src/stores/map';
 import { TokenStore } from 'src/stores/token';
 import { useJournalSeen } from 'src/composables/game/useJournalSeen';
 import { useCampaignPermissions } from 'src/composables/game/useCampaignPermissions';
+import { useCombatTarget } from 'src/composables/game/useCombatTarget';
+import { useQuickActions } from 'src/composables/game/useQuickActions';
 import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import CharacterSheetDialog from 'src/components/game/sheet/CharacterSheetDialog.vue';
@@ -94,6 +98,7 @@ import GameChatPanel from 'src/components/game/chat/GameChatPanel.vue';
 import GameJournalPanel from 'src/components/game/journal/GameJournalPanel.vue';
 import GamePlaylistPanel from 'src/components/game/playlist/GamePlaylistPanel.vue';
 import GameBossBars from 'src/components/game/hud/GameBossBars.vue';
+import QuickBar from 'src/components/game/quick/QuickBar.vue';
 import CompanionDice from 'src/components/companion/CompanionDice.vue';
 import CompanionTabs from 'src/components/companion/CompanionTabs.vue';
 import GameRulesPanel from 'src/components/game/rules/GameRulesPanel.vue';
@@ -143,6 +148,15 @@ function faceOf(c: CharacterDto): string | null {
 }
 // Its token on the level shown, for a token's own sheet (characters with one sheet per token).
 const sheetToken = computed(() => (character.value ? tokens.value.find((tk) => tk.character?.id === character.value!.id) ?? null : null));
+
+// Shortcuts of the character shown, on the tabs where one plays them. Target: chosen in the combat tab.
+const combatTarget = useCombatTarget(() => tokens.value);
+const quick = useQuickActions({
+  isMJ: ref(false),
+  subject: computed(() => (character.value ? { character: character.value, token: sheetToken.value } : null)),
+  combatTarget,
+});
+const showQuick = computed(() => quick.loaded.value && (props.tab === 'sheet' || props.tab === 'combat'));
 
 const myIds = computed(() => new Set(mine.value.map((c) => c.id)));
 const myTurn = computed(() => {

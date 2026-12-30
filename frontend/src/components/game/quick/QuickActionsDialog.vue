@@ -34,7 +34,7 @@
             </button>
           </div>
         </section>
-        <p v-if="groups.length" class="qd-hint">{{ t('game.quick.pinHint') }}</p>
+        <p v-if="groups.length && !touch" class="qd-hint">{{ t('game.quick.pinHint') }}</p>
 
         <!-- Any roll -->
         <section :aria-labelledby="`${titleId}-free`">
@@ -59,7 +59,11 @@ import type { SheetAction } from 'src/game-systems/core/sheetActions';
 import { apiErrorMessage } from 'src/plugin/apiError';
 
 /** Arranging the shortcut bar: its order, the actions of the sheet, free rolls. Each change is saved at once. */
-const props = defineProps<{ quick: QuickActions }>();
+const props = defineProps<{
+  quick: QuickActions;
+  /** On a phone: no right click to speak of. */
+  touch?: boolean | undefined;
+}>();
 const open = defineModel<boolean>({ required: true });
 const { t } = useI18n();
 const titleId = `quick-${Math.random().toString(36).slice(2, 8)}`;
@@ -115,4 +119,8 @@ async function addFree() {
 .qd-free { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .qd-free-name { flex: 2 1 180px; }
 .qd-free-formula { flex: 1 1 110px; }
+@media (pointer: coarse) {
+  .qd-chip { min-height: 44px; }
+  .qd-row :deep(.q-btn) { min-width: 40px; min-height: 40px; }
+}
 </style>

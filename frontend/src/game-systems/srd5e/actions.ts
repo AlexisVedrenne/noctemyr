@@ -49,7 +49,7 @@ function useCharacterActions(context: Srd5eSheetContext): () => SheetAction[] {
       if ('versatile' in info && info.versatile) list.push(damage('two', 'two'))
       if (has('light')) list.push(damage('offhand', 'offhand'))
       if (sneakWeapon(s.value, w.key)) list.push({
-        key: `weapon.${w.id}.sneak`, group, label: st('rollX.sneak', { name }), icon: 'mdi-dice-multiple',
+        key: `weapon.${w.id}.sneak`, group, label: st('quick.sneak', { name }), icon: 'mdi-dice-multiple',
         hint: `${sneakDice(s.value.level) * (critReady.value[w.id] ? 2 : 1)}d6`, run: () => weapons.rollSneak(w),
       })
     }

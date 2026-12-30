@@ -36,6 +36,7 @@ export default {
     damage: '{name} · damage',
     two: '{name} · 2 hands',
     offhand: '{name} · bonus',
+    sneak: '{name} · sneak',
     saveDamage: '{name} · damage (save)',
     recharge: '{name} · recharge',
     concentration: 'Concentration',

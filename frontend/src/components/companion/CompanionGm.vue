@@ -1,5 +1,5 @@
 <template>
-  <div class="cmp">
+  <div class="cmp" :class="{ 'cmp--quick': showQuick }">
     <main class="cmp-body">
       <!-- Party: the players' characters; a tap opens the sheet -->
       <section v-if="tab === 'party'" class="cmp-sheet" :aria-label="t('game.companion.tabs.party')">
@@ -21,7 +21,7 @@
             :game-system-key="campaign.currentCampaign?.gameSystemKey ?? null"
             :campaign-id="campaign.currentCampaignId"
             :in-combat="combat.hasActiveSession"
-            :target="null"
+            :target="combatTarget"
             class="cmp-sheet-body"
           />
         </template>
@@ -74,23 +74,7 @@
 
       <!-- Levels: send the players somewhere (creating / setting up maps stays on a computer) -->
       <section v-else-if="tab === 'levels'" class="cmp-panel" :aria-label="t('game.companion.tabs.levels')">
-        <div class="cmp-levels">
-          <div v-for="m in maps" :key="m.id" class="cmp-map">
-            <h3 class="cmp-map-name">{{ m.name }}</h3>
-            <div v-for="s in m.stages" :key="s.id" class="cmp-level" :class="{ 'cmp-level--here': s.id === map.activatedStageId }">
-              <q-icon name="mdi-layers-outline" size="18px" />
-              <span class="cmp-level-name">{{ s.name }}</span>
-              <span v-if="s.id === map.activatedStageId" class="cmp-here">{{ t('game.toolbar.playersHere') }}</span>
-              <button v-else type="button" class="cmp-send" :disabled="sending" @click="sendPlayers(m.id, s.id, s.level ?? 0)">
-                {{ t('game.toolbar.sendPlayersHere') }}
-              </button>
-            </div>
-          </div>
-          <div v-if="!maps.length" class="cmp-empty">
-            <q-icon name="mdi-map-outline" size="44px" />
-            <p class="cmp-empty-title">{{ t('game.companion.noMaps') }}</p>
-          </div>
-        </div>
+        <CompanionLevels />
       </section>
       <section v-else-if="tab === 'chat'" class="cmp-panel cmp-panel--chat" :aria-label="t('game.companion.tabs.chat')">
         <GameChatPanel :isMJ="true" />
@@ -106,6 +90,8 @@
       </section>
     </main>
 
+    <!-- Shortcuts, above the tabs, within reach of the thumb -->
+    <QuickBar v-if="showQuick" :quick="quick" strip class="cmp-quick" />
     <!-- GM dice: secret at first, as the GM (the chat has its own button) -->
     <CompanionDice v-if="tab !== 'chat'" :secretByDefault="true" :authorId="null" />
     <CompanionTabs :tabs="tabs" :modelValue="tab" @update:modelValue="(n) => emit('update:tab', n as CompanionGmTab)" />
@@ -129,6 +115,8 @@ import { useBackLayer } from 'src/composables/game/useBackLayer';
 import { tokenLabels } from 'src/utils/tokenLabel';
 import { gameSystemRegistry } from 'src/game-systems/core/GameSystemRegistry';
 import { readSheet } from 'src/game-systems/core/sheetAccess';
+import { useCombatTarget } from 'src/composables/game/useCombatTarget';
+import { useQuickActions } from 'src/composables/game/useQuickActions';
 import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { mediaUrl } from 'src/utils/mediaUrl';
 import CharacterSheetDialog from 'src/components/game/sheet/CharacterSheetDialog.vue';
@@ -137,7 +125,9 @@ import GameChatPanel from 'src/components/game/chat/GameChatPanel.vue';
 import GameJournalPanel from 'src/components/game/journal/GameJournalPanel.vue';
 import GamePlaylistPanel from 'src/components/game/playlist/GamePlaylistPanel.vue';
 import GameBossBars from 'src/components/game/hud/GameBossBars.vue';
+import QuickBar from 'src/components/game/quick/QuickBar.vue';
 import CompanionDice from 'src/components/companion/CompanionDice.vue';
+import CompanionLevels from 'src/components/companion/CompanionLevels.vue';
 import CompanionTabs from 'src/components/companion/CompanionTabs.vue';
 import GameRulesPanel from 'src/components/game/rules/GameRulesPanel.vue';
 
@@ -238,23 +228,19 @@ function toggleGroup(g: PartyGroup) {
 const sheetLayer = useBackLayer('sheet');
 const opened = computed(() => groups.value.flatMap((g) => g.rows).find((r) => r.key === sheetLayer.value.value) ?? null);
 
-// Levels: maps in their order, levels from the top floor down (as on the computer).
-const maps = computed(() => map.maps.map((m) => ({
-  id: m.id,
-  name: m.name,
-  stages: [...(m.stages ?? [])].sort((a, b) => (b.level ?? 0) - (a.level ?? 0)),
-})));
-const sending = ref(false);
-async function sendPlayers(mapId: string, levelId: string, level: number) {
-  sending.value = true;
-  try {
-    await map.activateStageForAll(levelId);
-    // The GM follows: a fight started from here takes place on that level.
-    map.$patch({ currentMapId: mapId, currentStageLevel: level });
-  } finally {
-    sending.value = false;
-  }
-}
+// Shortcuts: of the opened sheet; in the combat tab, of the token whose turn it is.
+const combatTarget = useCombatTarget(() => tokens.value);
+const playing = computed(() => {
+  const active = combat.hasActiveSession ? combat.activeParticipant : null;
+  const token = active?.tokenId ? tokens.value.find((tk) => tk.id === active.tokenId) : undefined;
+  return token?.character ? { character: byId.value.get(token.character.id) ?? token.character, token } : null;
+});
+const quick = useQuickActions({
+  isMJ: ref(true),
+  subject: computed(() => (props.tab === 'combat' ? playing.value : props.tab === 'party' ? opened.value : null)),
+  combatTarget,
+});
+const showQuick = computed(() => quick.loaded.value);
 
 const tabs = computed(() => [
   { name: 'party', icon: 'mdi-account-group-outline', label: t('game.companion.tabs.party') },
@@ -348,44 +334,4 @@ const tabs = computed(() => [
 .cmp-hp-bar.low > i { background: linear-gradient(90deg, #991B1B, #F87171); }
 .cmp-chev { color: var(--ink-muted); flex-shrink: 0; }
 
-.cmp-levels { padding: 12px 12px 84px; }
-.cmp-map { margin-bottom: 18px; }
-.cmp-map-name { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; color: var(--ink); }
-.cmp-level {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 6px 6px 6px 12px;
-  margin-bottom: 6px;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  background: var(--night-1);
-  .q-icon { color: var(--gold); flex-shrink: 0; }
-}
-.cmp-level--here { border-color: var(--gold); }
-.cmp-level-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-here {
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: var(--gold);
-  color: #111827;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.cmp-send {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--night-0);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  cursor: pointer;
-  &:disabled { opacity: 0.5; }
-  &:focus-visible { outline: none; box-shadow: var(--sg-focus); }
-}
 </style>

@@ -6,6 +6,9 @@
   display: flex;
   flex-direction: column;
 }
+// The shortcut strip is in the page's flow: the dice button floats above it.
+.cmp--quick { --cmp-quick: 57px; }
+.cmp-quick { flex-shrink: 0; }
 .cmp-turn {
   display: flex;
   align-items: center;
