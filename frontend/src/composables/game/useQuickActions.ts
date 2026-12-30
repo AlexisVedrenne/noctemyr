@@ -101,7 +101,8 @@ function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combat
     const action = actions.value.find((a) => a.key === pin.actionKey);
     return {
       id: pin.id,
-      label: action?.label ?? pin.label,
+      // Empty while the texts of the system load.
+      label: action?.label || pin.label,
       icon: action?.icon ?? 'mdi-help-circle-outline',
       hint: action?.hint ?? null,
       disabled: diceOff.value || !action || !!action.disabled,
@@ -111,7 +112,7 @@ function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combat
 
   // One at a time: a double click must not spend the spell twice.
   const running = ref<string | null>(null);
-  async function run(index: number): Promise<void> {
+  async function run(index: number, e?: MouseEvent | KeyboardEvent): Promise<void> {
     const pin = pins.value[index];
     if (!pin || running.value || items.value[index]?.disabled || !campaignId.value) return;
     running.value = pin.id;
@@ -120,7 +121,7 @@ function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combat
         // As from the sheet: the GM's rolls are secret.
         await chat.sendMessage(`${isMJ.value ? '/sr' : '/r'} ${pin.formula} [${pin.label}]`, campaignId.value, characterId.value);
       } else {
-        await actions.value.find((a) => a.key === pin.actionKey)?.run();
+        await actions.value.find((a) => a.key === pin.actionKey)?.run(e);
       }
     } finally { running.value = null; }
   }

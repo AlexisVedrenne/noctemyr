@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { keptD20 } from 'src/utils/chatRoll'
-import { ABILITIES, type Ability } from '../data'
-import { abilityMod, armorUntrained, damageFormula, parseDamage, signed, spellAbility, type DisReason } from '../rules'
+import { ABILITIES } from '../data'
+import { parseDamage, signed, spellAbility } from '../rules'
 import type { Srd5eAttack } from '../types'
 import { injectSheet } from './sheetContext'
 import { Signed } from './SheetSigned'
+import { useAttackRolls } from './useAttackRolls'
 
 /** Attacks typed by hand (spells, monsters' weapons, house rules): list and form. */
-const { s, st, canEdit, canRoll, target, patch, send, rollD20, abilityName, critReady } = injectSheet()
+const { s, st, canEdit, canRoll, patch, abilityName, critReady } = injectSheet()
+const { attackBonus, attackIcon, attackDamage, rollAttack, rollDamage } = useAttackRolls()
 
 const emptyAttack = (): Srd5eAttack => ({ id: '', name: '', ability: 'str', proficient: true, bonus: 0, damage: '1d6', damageType: '', addModifier: true })
 const attackDraft = reactive<Srd5eAttack>(emptyAttack())
@@ -29,30 +30,6 @@ async function saveAttack() {
   await patch({ attacks: list })
 }
 const removeAttack = (id: string) => patch({ attacks: s.value.attacks.filter((a) => a.id !== id) })
-
-function attackAbility(a: Srd5eAttack): Ability {
-  return a.ability === 'spell' ? (spellAbility(s.value) ?? 'int') : a.ability
-}
-const attackBonus = (a: Srd5eAttack) => abilityMod(s.value, attackAbility(a)) + (a.proficient ? s.value.proficiencyBonus : 0) + a.bonus
-const damageMod = (a: Srd5eAttack) => (a.addModifier ? abilityMod(s.value, attackAbility(a)) : 0)
-const attackIcon = (a: Srd5eAttack) => (a.ability === 'spell' ? 'mdi-auto-fix' : a.ability === 'dex' ? 'mdi-bow-arrow' : 'mdi-sword')
-
-/** Custom attacks with Strength or Dexterity: Disadvantage in an armor without training. */
-const attackDis = (a: Srd5eAttack): DisReason[] => (armorUntrained(s.value) && ['str', 'dex'].includes(attackAbility(a)) ? ['armor'] : [])
-async function rollAttack(e: MouseEvent, a: Srd5eAttack) {
-  const t = target.value
-  const label = t ? st('roll.attackOn', { name: a.name, target: t.name, ac: t.defense ?? '?' }) : st('roll.attack', { name: a.name })
-  const msg = await rollD20(e, attackBonus(a), label, attackDis(a))
-  if (msg) critReady[a.id] = keptD20(msg) === 20
-}
-async function rollDamage(a: Srd5eAttack) {
-  const crit = !!critReady[a.id]
-  const formula = damageFormula(a.damage, damageMod(a), crit)
-  if (!formula) return
-  const type = a.damageType ? ` (${a.damageType})` : ''
-  await send(formula, `${st(crit ? 'roll.critDamage' : 'roll.damage', { name: a.name })}${type}`)
-  critReady[a.id] = false
-}
 </script>
 
 <template>
@@ -61,12 +38,12 @@ async function rollDamage(a: Srd5eAttack) {
   <div v-for="a in s.attacks" :key="a.id" class="p5-atk dnd-attack">
     <span class="p5-atk-ico"><q-icon :name="attackIcon(a)" /></span>
     <span class="p5-atk-name">{{ a.name }}<small v-if="a.damageType">{{ a.damageType }}</small></span>
-    <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(attackBonus(a)) })" @click="rollAttack($event, a)">
+    <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(attackBonus(a)) })" :data-shortcut="`attack.${a.id}.hit`" @click="rollAttack($event, a)">
       <b class="p5-num"><q-icon name="mdi-bullseye" class="p5-ico-n" /><Signed :v="attackBonus(a)" /></b><span class="p5-roll-cap">{{ st('attackHit') }}</span>
     </button>
-    <button type="button" class="p5-roll" :class="{ crit: critReady[a.id] }" :disabled="!canRoll || !damageFormula(a.damage, damageMod(a), false)"
-      :aria-label="st('damageRoll', { formula: damageFormula(a.damage, damageMod(a), !!critReady[a.id]) ?? a.damage })" @click="rollDamage(a)">
-      <b class="p5-num"><q-icon name="mdi-water" class="p5-ico-n" />{{ damageFormula(a.damage, damageMod(a), !!critReady[a.id]) ?? a.damage }}</b>
+    <button type="button" class="p5-roll" :class="{ crit: critReady[a.id] }" :disabled="!canRoll || !attackDamage(a)"
+      :aria-label="st('damageRoll', { formula: attackDamage(a) ?? a.damage })" :data-shortcut="`attack.${a.id}.damage`" @click="rollDamage(a)">
+      <b class="p5-num"><q-icon name="mdi-water" class="p5-ico-n" />{{ attackDamage(a) ?? a.damage }}</b>
       <span class="p5-roll-cap">{{ critReady[a.id] ? st('critShort') : st('damage') }}</span>
       <q-tooltip v-if="critReady[a.id]">{{ st('critReady') }}</q-tooltip>
     </button>

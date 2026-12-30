@@ -2,12 +2,12 @@ import { computed } from 'vue'
 import { WEAPONS, type WeaponKey, type WeaponProperty } from '../data'
 import { abilityMod, masteryAllowed, masteryCount, toppleDc, weaponAbility } from '../rules'
 import type { Srd5eWeapon } from '../types'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type Srd5eSheetContext } from './sheetContext'
 import { useSheetFormat } from './useSheetFormat'
 
 /** Texts of a weapon of the SRD (Equipment, "Weapons"): name, table line, properties, mastery. */
-export function useWeaponTexts() {
-  const { s, st } = injectSheet()
+export function useWeaponTexts(context: Srd5eSheetContext = injectSheet()) {
+  const { s, st } = context
   const { locale, rangeText, weightText, costText } = useSheetFormat()
 
   /** Properties of a weapon as the SRD writes them: "Versatile (1d10)", "Thrown (20/60 ft.)", "Ammunition (80/320 ft.; Arrow)". */

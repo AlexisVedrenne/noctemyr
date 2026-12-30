@@ -17,11 +17,14 @@
         :class="{ 'qb-item--busy': quick.running.value === item.id }"
         :disabled="item.disabled"
         :aria-keyshortcuts="i < 9 ? keyName(i) : undefined"
-        @click="void run(i)"
+        @click="void run(i, $event)"
       >
         <q-icon :name="item.icon" size="18px" class="qb-icon" />
         <span class="qb-name">{{ item.label }}</span>
         <kbd v-if="i < 9" class="qb-key" aria-hidden="true">{{ i + 1 }}</kbd>
+        <q-tooltip v-if="item.hint || item.missing" class="sg-pop" anchor="top middle" self="bottom middle" :offset="[0, 8]" max-width="320px">
+          {{ item.label }} · {{ item.missing ? t('game.quick.missing') : item.hint }}
+        </q-tooltip>
       </button>
       <button
         type="button" class="qb-item qb-edit" :class="{ 'qb-edit--alone': !quick.items.value.length }"
@@ -64,20 +67,20 @@ watch(() => campaign.currentCampaign?.gameSystemKey, async (key) => {
 
 const keyName = (i: number) => (props.quick.isMJ.value ? `Alt+${i + 1}` : `${i + 1}`);
 
-async function run(index: number) {
+async function run(index: number, e: MouseEvent | KeyboardEvent) {
   try {
-    await props.quick.run(index);
+    await props.quick.run(index, e);
   } catch (e) {
     notify.errorNotify(apiErrorMessage(e));
   }
 }
-useQuickActionKeys(() => props.quick.isMJ.value, (i) => void run(i));
+useQuickActionKeys(() => props.quick.isMJ.value, (i, e) => void run(i, e));
 </script>
 
 <style scoped>
 .qb { max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; font-family: var(--font-mono); font-size: 0.75rem; }
 .qb-item {
-  position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--sg-btn); max-width: 180px; padding: 0 8px;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--sg-btn); max-width: 236px; padding: 0 8px;
   border: 1px solid var(--line-soft); border-radius: 6px; background: var(--night-0); color: var(--ink); font: inherit; cursor: pointer;
   transition: border-color 0.12s, transform 80ms var(--sg-ease);
 }

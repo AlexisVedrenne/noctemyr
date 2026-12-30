@@ -5,10 +5,11 @@ import { grantedSpells } from '../spellcasting'
 import Srd5eSpells from '../Srd5eSpells.vue'
 import { injectSheet } from './sheetContext'
 import { Signed } from './SheetSigned'
+import { useSheetRolls } from './useSheetRolls'
 
 /** Casting numbers, spell slots, Pact Magic, then the spells themselves. */
-const { s, st, tab, canEdit, canRoll, patch, send, say, rollD20 } = injectSheet()
-const rollSpellAttack = (e: MouseEvent) => rollD20(e, spellAttack(s.value) ?? 0, st('roll.spellAttack'))
+const { s, st, tab, canEdit, canRoll, patch } = injectSheet()
+const { rollSpellAttack } = useSheetRolls()
 
 const slots = computed(() => spellSlots(s.value))
 const pact = computed(() => pactSlots(s.value))
@@ -28,7 +29,7 @@ const togglePact = (pip: number) => patch({ pactSlotsUsed: pip < s.value.pactSlo
     <div class="p5-spellstats">
       <div class="p5-sstat" :title="st('spellAbility')"><b class="p5-num">{{ st(`abbr.${spellAbility(s)}`) }}</b><span class="p5-cap">{{ st('spellAbilityShort') }}</span></div>
       <div class="p5-sstat dnd-spell-dc" :title="st('spellDc')"><b class="p5-num">{{ spellDc(s) }}</b><span class="p5-cap">{{ st('spellDcShort') }}</span></div>
-      <button type="button" class="p5-sstat" :disabled="!canRoll || armorUntrained(s)" :aria-label="st('spellAttack')" @click="rollSpellAttack">
+      <button type="button" class="p5-sstat" :disabled="!canRoll || armorUntrained(s)" :aria-label="st('spellAttack')" data-shortcut="spellAttack" @click="rollSpellAttack">
         <b class="p5-num"><Signed :v="spellAttack(s) ?? 0" /></b><span class="p5-cap">{{ st('spellAttack') }}</span>
       </button>
     </div>
@@ -52,7 +53,7 @@ const togglePact = (pip: number) => patch({ pactSlotsUsed: pip < s.value.pactSlo
     </div>
     <p v-if="pact" class="p5-faint">{{ st('pactRecharge') }}</p>
   </template>
-  <Srd5eSpells v-if="tab === 'spells' && !spellsBlocked(s)" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" :roll-d20="rollD20" :say="say" />
+  <Srd5eSpells v-if="tab === 'spells' && !spellsBlocked(s)" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" />
 </template>
 
 <style scoped src="./sheet.css"></style>

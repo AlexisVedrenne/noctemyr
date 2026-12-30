@@ -7,18 +7,14 @@ import {
   testDisadvantage,
 } from '../rules'
 import { injectSheet } from './sheetContext'
+import { useSheetRolls } from './useSheetRolls'
 import { Signed } from './SheetSigned'
 
 /** Abilities and saving throws in six medallions, then the 18 skills in two even columns. */
-const { s, st, cls, canEdit, canRoll, patch, rollD20, abilityName, advTitle, disTitle } = injectSheet()
+const { s, st, cls, canEdit, canRoll, patch, abilityName, advTitle, disTitle } = injectSheet()
 const { locale } = useI18n()
 
-const rollCheck = (e: MouseEvent, a: Ability) =>
-  rollD20(e, abilityMod(s.value, a), st('roll.check', { ability: abilityName(a) }), testDisadvantage(s.value, a), checkAdvantage(s.value, a))
-const rollSave = (e: MouseEvent, a: Ability) =>
-  rollD20(e, saveBonus(s.value, a), st('roll.save', { ability: abilityName(a) }), testDisadvantage(s.value, a), saveAdvantage(s.value, a))
-const rollSkill = (e: MouseEvent, k: Skill) =>
-  rollD20(e, skillBonus(s.value, k), st('roll.skill', { skill: st(`skills.${k}`), ability: abilityName(SKILLS[k]) }), testDisadvantage(s.value, SKILLS[k], k), checkAdvantage(s.value, SKILLS[k], k))
+const { rollCheck, rollSave, rollSkill } = useSheetRolls()
 
 function setScore(a: Ability, value: number) {
   void patch({ abilities: { [a]: Math.min(30, Math.max(1, Math.round(value))) } })
@@ -53,7 +49,7 @@ const hoverAbility = ref<Ability | null>(null)
   <div class="p5-abilities">
     <div v-for="a in ABILITIES" :key="a" class="p5-ab" :class="{ hl: hoverAbility === a }" @mouseenter="hoverAbility = a" @mouseleave="hoverAbility = null">
       <div class="p5-medal">
-        <button type="button" class="p5-medal-btn" :disabled="!canRoll" :aria-label="st('roll.check', { ability: abilityName(a) })" @click="rollCheck($event, a)">
+        <button type="button" class="p5-medal-btn" :disabled="!canRoll" :aria-label="st('roll.check', { ability: abilityName(a) })" :data-shortcut="`check.${a}`" @click="rollCheck($event, a)">
           <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" class="p5-seal-shape" stroke-width="2.5" /><circle cx="26" cy="26" r="19.5" fill="none" class="p5-seal-inner" /></svg>
           <span class="p5-mod p5-num"><Signed :v="abilityMod(s, a)" /></span>
         </button>
@@ -71,7 +67,7 @@ const hoverAbility = ref<Ability | null>(null)
           :aria-label="`${st('save')} ${abilityName(a)} : ${saveProficient(s, a) ? st('profOn') : st('profNone')}`" @click="toggleExtraSave(a)">
           <q-tooltip v-if="classSave(a)">{{ st('saveClass') }}</q-tooltip>
         </button>
-        <button type="button" class="p5-row-roll" :disabled="!canRoll" :aria-label="st('roll.save', { ability: abilityName(a) })" @click="rollSave($event, a)">
+        <button type="button" class="p5-row-roll" :disabled="!canRoll" :aria-label="st('roll.save', { ability: abilityName(a) })" :data-shortcut="`save.${a}`" @click="rollSave($event, a)">
           <span class="p5-name">{{ st('saveShort') }}</span><span v-if="testDisadvantage(s, a).length" class="p5-dis" :title="disTitle(testDisadvantage(s, a))">▼</span><span v-if="saveAdvantage(s, a).length" class="p5-adv" :title="advTitle(saveAdvantage(s, a))">▲</span><span class="p5-bonus p5-num"><Signed :v="saveBonus(s, a)" /></span>
         </button>
       </div>
@@ -85,7 +81,7 @@ const hoverAbility = ref<Ability | null>(null)
       <button type="button" class="p5-mark" :disabled="!canEdit" :aria-label="`${st(`skills.${k}`)} : ${profLabel(skillLevel(s, k), k)}`" @click="cycleSkill(k)">
         <q-tooltip>{{ profLabel(skillLevel(s, k), k) }}</q-tooltip>
       </button>
-      <button type="button" class="p5-row-roll" :disabled="!canRoll" @click="rollSkill($event, k)">
+      <button type="button" class="p5-row-roll" :disabled="!canRoll" :data-shortcut="`skill.${k}`" @click="rollSkill($event, k)">
         <span class="p5-name">{{ st(`skills.${k}`) }}</span>
         <span v-if="testDisadvantage(s, SKILLS[k], k).length" class="p5-dis" :title="disTitle(testDisadvantage(s, SKILLS[k], k))">▼</span>
         <span v-if="checkAdvantage(s, SKILLS[k], k).length" class="p5-adv" :title="advTitle(checkAdvantage(s, SKILLS[k], k))">▲</span>

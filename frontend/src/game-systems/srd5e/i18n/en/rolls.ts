@@ -27,6 +27,21 @@ export default {
   },
   advReason: { rage: 'Rage', dangerSense: 'Danger Sense', gnomishCunning: 'Gnomish Cunning', remarkableAthlete: 'Remarkable Athlete', feralInstinct: 'Feral Instinct' },
   advBadge: 'Advantage: {reasons}',
+  /** Names in the shortcut bar: short. */
+  quick: {
+    saves: 'Saving throws',
+    other: 'Other rolls',
+    save: '{name} save',
+    hit: '{name} · hit',
+    damage: '{name} · damage',
+    two: '{name} · 2 hands',
+    offhand: '{name} · bonus',
+    saveDamage: '{name} · damage (save)',
+    recharge: '{name} · recharge',
+    concentration: 'Concentration',
+    again: 'Roll the held spell again',
+    death: 'Death save',
+  },
   rollX: {
     forcedAdv: '{label} · Advantage ({reasons})',
     unarmed: 'Unarmed Strike',

@@ -22,7 +22,8 @@ export interface SheetAction {
   hint?: string
   /** Known but not possible now (no mana left): greyed in the bar. */
   disabled?: boolean
-  run: () => Promise<unknown> | void
+  /** `e`: the click or the key, for a system that reads Shift or Ctrl (Advantage). */
+  run: (e?: MouseEvent | KeyboardEvent) => Promise<unknown> | void
 }
 
 /** Same props as the sheet, without its display. */

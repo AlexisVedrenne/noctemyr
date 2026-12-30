@@ -5,11 +5,10 @@
 // (no sheet: nothing to roll or spend).
 import { computed, reactive, ref } from 'vue'
 import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
-import { keptD20 } from 'src/utils/chatRoll'
 import { useSystemI18n } from '../core/useSystemI18n'
-import { ABILITIES, SKILLS, type Ability, type Skill } from './data'
-import { creatureOf, type EntryMeta } from './creatures'
+import { ABILITIES, type Skill } from './data'
 import { concentrationDc } from './spellcasting'
+import { doubledDice, useCreatureRolls } from './sheet/useCreatureRolls'
 import { modOf, signed, type AdvReason, type DisReason } from './rules'
 import { textBlocks, useCreatureTexts, useSpellTexts } from './texts'
 import type { Srd5eSheet } from './types'
@@ -23,12 +22,21 @@ const props = withDefaults(defineProps<{
   patch?: (fields: Fields) => Promise<void>
   send?: (formula: string, label: string) => Promise<ChatMessageDto | null>
   rollD20?: (e: MouseEvent | KeyboardEvent | undefined, bonus: number, label: string, reasons?: DisReason[], adv?: AdvReason[]) => Promise<ChatMessageDto | null>
-}>(), { sheet: null, canEdit: false, canRoll: false })
+  /** Entries whose last attack was a Critical Hit. */
+  crit?: Record<string, boolean>
+}>(), { sheet: null, canEdit: false, canRoll: false, crit: () => ({}) })
 
 const { st } = useSystemI18n('srd5e')
 const { creaturesReady, creatureText } = useCreatureTexts()
 const { spellName, spellText } = useSpellTexts()
-const meta = computed(() => creatureOf(props.creature))
+const {
+  meta, typeName, rollCheck, rollSave, rollSkill, rollInitiative, spent, setUse, rechargeRoll, attack, onHitDamage, onSaveDamage,
+} = useCreatureRolls({
+  creature: () => props.creature, sheet: () => props.sheet, canEdit: () => props.canEdit, crit: () => props.crit,
+  patch: (fields) => props.patch?.(fields) ?? Promise.resolve(),
+  send: (formula, label) => props.send?.(formula, label) ?? Promise.resolve(null),
+  rollD20: (...args) => props.rollD20?.(...args) ?? Promise.resolve(null),
+})
 const text = computed(() => creatureText(props.creature))
 const live = computed(() => !!props.sheet && !!props.rollD20 && !!props.send)
 const rollable = computed(() => live.value && props.canRoll)
@@ -47,70 +55,10 @@ const hpMax = computed(() => s.value?.pvMax ?? meta.value?.hp ?? 0)
 const hpNow = computed(() => s.value?.pvCurrent ?? hpMax.value)
 const skills = computed(() => Object.entries(meta.value?.sk ?? {}) as [Skill, number][])
 
-// ── Rolls ──────────────────────────────────────────────────────────────
-
 const name = computed(() => text.value?.n ?? props.creature)
-const clean = (n: string) => n.replace(/\.\s*$/, '')
-const rollCheck = (e: MouseEvent, a: Ability, i: number) => props.rollD20?.(e, modOf(meta.value!.ab[i]!), st('roll.check', { ability: st(`abilities.${a}`) }))
-const rollSave = (e: MouseEvent, a: Ability, i: number) => props.rollD20?.(e, meta.value!.sv[i]!, st('roll.save', { ability: st(`abilities.${a}`) }))
-const rollSkill = (e: MouseEvent, k: Skill, bonus: number) =>
-  props.rollD20?.(e, bonus, st('roll.skill', { skill: st(`skills.${k}`), ability: st(`abilities.${SKILLS[k]}`) }))
-const rollInitiative = (e: MouseEvent) => props.rollD20?.(e, meta.value!.i, st('roll.initiative'))
-
-const crit = reactive<Record<string, boolean>>({})
-const idOf = (si: number, ei: number) => `${si}.${ei}`
-const typeName = (t: string) => st(`opt.damage.${t}`)
-function doubled(dice: string): string {
-  return dice.replace(/^(\d+)d(\d+)/, (_m, n: string, d: string) => `${Number(n) * 2}d${d}`)
-}
-async function attack(e: MouseEvent, si: number, ei: number, m: EntryMeta, entry: string) {
-  spendUse(si, ei, m)
-  const msg = await props.rollD20?.(e, m.a!, st('cr.attackRoll', { name: clean(entry) }))
-  if (msg) crit[idOf(si, ei)] = keptD20(msg) === 20
-}
-async function damage(si: number, ei: number, dice: string, type: string, entry: string, save?: [Ability, number], half?: boolean) {
-  const id = idOf(si, ei)
-  const isCrit = !save && !!crit[id]
-  const extra = save ? ` — ${st(half ? 'cr.saveHalf' : 'cr.saveInfo', { ability: st(`abbr.${save[0]}`), dc: save[1] })}` : ''
-  await props.send?.(isCrit ? doubled(dice) : dice, `${st(isCrit ? 'roll.critDamage' : 'roll.damage', { name: clean(entry) })} (${typeName(type)})${extra}`)
-}
-const entryMeta = (si: number, ei: number) => meta.value?.x[si]?.e[ei] ?? null
-/** Damage of a hit; the last damage button of an attack ends its critical. */
-async function onHitDamage(si: number, ei: number, di: number, dice: string, type: string, entry: string) {
-  const m = entryMeta(si, ei)
-  spendUse(si, ei, m ?? {})
-  await damage(si, ei, dice, type, entry)
-  if (di === (m?.d?.length ?? 1) - 1) crit[idOf(si, ei)] = false
-}
-/** Damage of a saving throw it imposes (the entry's Recharge is spent). */
-async function onSaveDamage(si: number, ei: number, dice: string, type: string, entry: string) {
-  const m = entryMeta(si, ei)
-  if (!m) return
-  await useSave(si, ei, m)
-  await damage(si, ei, dice, type, entry, m.sv, !!m.h)
-}
 
 // ── Uses: Recharge, per day, Legendary Resistance / Actions ────────────
 
-const uses = computed(() => s.value?.featureUses ?? {})
-const spent = (k: string) => uses.value[k] ?? 0
-async function setUse(k: string, n: number) {
-  if (!editable.value) return
-  const next = { ...uses.value }
-  if (n > 0) next[k] = n; else delete next[k]
-  await props.patch!({ featureUses: next })
-}
-/** An entry with a Recharge or uses per day is spent when it is used (its attack or its damage). */
-function spendUse(si: number, ei: number, m: EntryMeta) {
-  if (m.r != null && !spent(`rc:${idOf(si, ei)}`)) void setUse(`rc:${idOf(si, ei)}`, 1)
-}
-async function useSave(si: number, ei: number, m: EntryMeta) {
-  if (m.r != null) await setUse(`rc:${idOf(si, ei)}`, 1)
-}
-async function rechargeRoll(si: number, ei: number, m: EntryMeta, entry: string) {
-  const msg = await props.send?.('1d6', st('cr.rechargeRoll', { name: clean(entry), n: m.r }))
-  if (msg?.diceTotal != null && msg.diceTotal >= (m.r ?? 7)) await setUse(`rc:${idOf(si, ei)}`, 0)
-}
 const legendaryResistance = computed(() => meta.value?.x.flatMap((x) => x.e).find((e) => e.lr)?.lr ?? 0)
 
 const pips = (k: string, max: number) => Array.from({ length: max }, (_, i) => i < spent(k))
@@ -165,7 +113,7 @@ const sectionTitle = (k: string, fallback: string) => st(`cr.sec.${k}`) || fallb
 
       <div class="sb-top">
         <span class="sb-stat dnd-ac-val-wrap"><b>{{ st('cr.ac') }}</b> <span class="dnd-ac-val">{{ s?.ac ?? meta.ac }}</span></span>
-        <component :is="rollable ? 'button' : 'span'" :type="rollable ? 'button' : undefined" class="sb-stat sb-roll" :aria-label="st('roll.initiative')" @click="rollable && rollInitiative($event)">
+        <component :is="rollable ? 'button' : 'span'" :type="rollable ? 'button' : undefined" class="sb-stat sb-roll" :aria-label="st('roll.initiative')" :data-shortcut="rollable ? 'initiative' : undefined" @click="rollable && rollInitiative($event)">
           <b>{{ st('cr.initiative') }}</b> {{ signed(meta.i) }} ({{ 10 + meta.i }})
         </component>
         <span class="sb-stat"><b>{{ st('cr.hp') }}</b> {{ hpNow }} / {{ hpMax }}<template v-if="s?.hpTemp"> +{{ s.hpTemp }}</template>
@@ -193,14 +141,14 @@ const sectionTitle = (k: string, fallback: string) => st(`cr.sec.${k}`) || fallb
         <tr>
           <th scope="row">{{ st('cr.mod') }}</th>
           <td v-for="(a, i) in ABILITIES" :key="a">
-            <button v-if="rollable" type="button" class="sb-roll" :aria-label="st('roll.check', { ability: st(`abilities.${a}`) })" @click="rollCheck($event, a, i)">{{ signed(modOf(meta.ab[i]!)) }}</button>
+            <button v-if="rollable" type="button" class="sb-roll" :aria-label="st('roll.check', { ability: st(`abilities.${a}`) })" :data-shortcut="`check.${a}`" @click="rollCheck($event, a, i)">{{ signed(modOf(meta.ab[i]!)) }}</button>
             <template v-else>{{ signed(modOf(meta.ab[i]!)) }}</template>
           </td>
         </tr>
         <tr>
           <th scope="row">{{ st('cr.save') }}</th>
           <td v-for="(a, i) in ABILITIES" :key="a">
-            <button v-if="rollable" type="button" class="sb-roll" :aria-label="st('roll.save', { ability: st(`abilities.${a}`) })" @click="rollSave($event, a, i)">{{ signed(meta.sv[i]!) }}</button>
+            <button v-if="rollable" type="button" class="sb-roll" :aria-label="st('roll.save', { ability: st(`abilities.${a}`) })" :data-shortcut="`save.${a}`" @click="rollSave($event, a, i)">{{ signed(meta.sv[i]!) }}</button>
             <template v-else>{{ signed(meta.sv[i]!) }}</template>
           </td>
         </tr>
@@ -209,7 +157,7 @@ const sectionTitle = (k: string, fallback: string) => st(`cr.sec.${k}`) || fallb
       <p v-if="skills.length" class="sb-line">
         <b>{{ st('cr.skills') }}</b>
         <template v-for="([k, b], i) in skills" :key="k">
-          <button v-if="rollable" type="button" class="sb-chip" @click="rollSkill($event, k, b)">{{ st(`skills.${k}`) }} {{ signed(b) }}</button>
+          <button v-if="rollable" type="button" class="sb-chip" :data-shortcut="`skill.${k}`" @click="rollSkill($event, k, b)">{{ st(`skills.${k}`) }} {{ signed(b) }}</button>
           <span v-else>{{ st(`skills.${k}`) }} {{ signed(b) }}{{ i < skills.length - 1 ? ',' : '' }}</span>
         </template>
       </p>
@@ -238,20 +186,20 @@ const sectionTitle = (k: string, fallback: string) => st(`cr.sec.${k}`) || fallb
               <!-- Recharge -->
               <template v-if="meta.x[si]!.e[ei]!.r != null">
                 <span class="sb-state" :class="{ off: !!spent(`rc:${si}.${ei}`) }">{{ spent(`rc:${si}.${ei}`) ? st('cr.spent') : st('cr.ready') }}</span>
-                <button v-if="spent(`rc:${si}.${ei}`) && meta.x[si]!.e[ei]!.r! > 0 && rollable" type="button" class="sb-btn" @click="rechargeRoll(si, ei, meta.x[si]!.e[ei]!, en)">{{ st('cr.recharge', { n: meta.x[si]!.e[ei]!.r }) }}</button>
+                <button v-if="spent(`rc:${si}.${ei}`) && meta.x[si]!.e[ei]!.r! > 0 && rollable" type="button" class="sb-btn" :data-shortcut="`creature.${creature}.${si}.${ei}.recharge`" @click="rechargeRoll(si, ei, meta.x[si]!.e[ei]!, en)">{{ st('cr.recharge', { n: meta.x[si]!.e[ei]!.r }) }}</button>
                 <button v-else-if="spent(`rc:${si}.${ei}`) && editable" type="button" class="sb-btn" @click="setUse(`rc:${si}.${ei}`, 0)">{{ st('cr.regained') }}</button>
               </template>
               <template v-if="rollable">
-                <button v-if="meta.x[si]!.e[ei]!.a != null" type="button" class="sb-btn on dnd-attack" @click="attack($event, si, ei, meta.x[si]!.e[ei]!, en)">
+                <button v-if="meta.x[si]!.e[ei]!.a != null" type="button" class="sb-btn on dnd-attack" :data-shortcut="`creature.${creature}.${si}.${ei}.hit`" @click="attack($event, si, ei, meta.x[si]!.e[ei]!, en)">
                   {{ st('cr.attack', { n: signed(meta.x[si]!.e[ei]!.a!) }) }}
                 </button>
                 <button v-for="([d, t], di) in meta.x[si]!.e[ei]!.d ?? []" :key="`d${di}`" type="button" class="sb-btn" :class="{ crit: crit[`${si}.${ei}`] }"
-                  @click="onHitDamage(si, ei, di, d, t, en)">
-                  {{ crit[`${si}.${ei}`] ? doubled(d) : d }} {{ typeName(t) }}
+                  :data-shortcut="`creature.${creature}.${si}.${ei}.damage${di}`" @click="onHitDamage(si, ei, di, d, t, en)">
+                  {{ crit[`${si}.${ei}`] ? doubledDice(d) : d }} {{ typeName(t) }}
                 </button>
                 <span v-if="meta.x[si]!.e[ei]!.sv" class="sb-dc">{{ st('cr.saveInfo', { ability: st(`abbr.${meta.x[si]!.e[ei]!.sv![0]}`), dc: meta.x[si]!.e[ei]!.sv![1] }) }}</span>
                 <button v-for="([d, t], di) in meta.x[si]!.e[ei]!.f ?? []" :key="`f${di}`" type="button" class="sb-btn"
-                  @click="onSaveDamage(si, ei, d, t, en)">
+                  :data-shortcut="`creature.${creature}.${si}.${ei}.save${di}`" @click="onSaveDamage(si, ei, d, t, en)">
                   {{ d }} {{ typeName(t) }}
                 </button>
               </template>

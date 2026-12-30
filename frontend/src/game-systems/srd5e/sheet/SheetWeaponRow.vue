@@ -50,23 +50,23 @@ function toggleMastery(k: WeaponKey) {
       </div>
     </div>
     <div class="p5-weapon-rolls">
-      <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(weaponAttack(s, w.key, w.magic)) })" @click="rollWeaponAttack($event, w)">
+      <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(weaponAttack(s, w.key, w.magic)) })" :data-shortcut="`weapon.${w.id}.hit`" @click="rollWeaponAttack($event, w)">
         <b class="p5-num"><q-icon name="mdi-bullseye" class="p5-ico-n" /><Signed :v="weaponAttack(s, w.key, w.magic)" /></b><span class="p5-roll-cap">{{ st('attackHit') }}</span>
         <span v-if="weaponDisadvantage(s, w.key).length" class="p5-dis p5-dis--corner" :title="disTitle(weaponDisadvantage(s, w.key))">▼</span>
       </button>
-      <button type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="st('damageRoll', { formula: weaponDamageText(w, 'one') })" @click="rollWeaponDamage(w, 'one')">
+      <button type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="st('damageRoll', { formula: weaponDamageText(w, 'one') })" :data-shortcut="`weapon.${w.id}.one`" @click="rollWeaponDamage(w, 'one')">
         <b class="p5-num"><q-icon name="mdi-water" class="p5-ico-n" />{{ weaponDamageText(w, 'one') }}</b>
         <span class="p5-roll-cap">{{ critReady[w.id] ? st('critShort') : st('damage') }}</span>
         <q-tooltip v-if="critReady[w.id]">{{ st('critReady') }}</q-tooltip>
       </button>
-      <button v-if="WEAPONS[w.key].versatile" type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="`${st('twoHands')} ${weaponDamageText(w, 'two')}`" @click="rollWeaponDamage(w, 'two')">
+      <button v-if="WEAPONS[w.key].versatile" type="button" class="p5-roll" :class="{ crit: critReady[w.id] }" :disabled="!canRoll" :aria-label="`${st('twoHands')} ${weaponDamageText(w, 'two')}`" :data-shortcut="`weapon.${w.id}.two`" @click="rollWeaponDamage(w, 'two')">
         <b class="p5-num">{{ weaponDamageText(w, 'two') }}</b><span class="p5-roll-cap">{{ st('twoHands') }}</span>
       </button>
-      <button v-if="weaponHas(w.key, 'light')" type="button" class="p5-roll" :disabled="!canRoll" :aria-label="`${st('offhand')} ${weaponDamageText(w, 'offhand')}`" @click="rollWeaponDamage(w, 'offhand')">
+      <button v-if="weaponHas(w.key, 'light')" type="button" class="p5-roll" :disabled="!canRoll" :aria-label="`${st('offhand')} ${weaponDamageText(w, 'offhand')}`" :data-shortcut="`weapon.${w.id}.offhand`" @click="rollWeaponDamage(w, 'offhand')">
         <b class="p5-num">{{ weaponDamageText(w, 'offhand') }}</b><span class="p5-roll-cap">{{ st('offhand') }}</span>
         <q-tooltip max-width="300px">{{ st('offhandTip') }}</q-tooltip>
       </button>
-      <button v-if="sneakWeapon(s, w.key)" type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('ft.sneak', { n: sneakDice(s.level) })" @click="rollSneak(w)">
+      <button v-if="sneakWeapon(s, w.key)" type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('ft.sneak', { n: sneakDice(s.level) })" :data-shortcut="`weapon.${w.id}.sneak`" @click="rollSneak(w)">
         <b class="p5-num">{{ sneakDice(s.level) * (critReady[w.id] ? 2 : 1) }}d6</b><span class="p5-roll-cap">{{ nameOf('rogue.sneakAttack') }}</span>
       </button>
     </div>

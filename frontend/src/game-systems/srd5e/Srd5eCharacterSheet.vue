@@ -26,7 +26,7 @@ import { provideSheet, type SheetTab } from './sheet/sheetContext'
 const props = defineProps<SheetComponentProps>()
 const emit = defineEmits<SheetComponentEmits>()
 
-const { st, isMJ, s, canRoll, tab, patch, rollMode, send, rollD20 } = provideSheet(props, emit)
+const { st, isMJ, s, canRoll, tab, patch, rollMode, send, rollD20, critReady } = provideSheet(props, emit)
 const { reduced } = useReducedMotion()
 
 watch(s, (v) => {
@@ -53,7 +53,7 @@ onMounted(() => { if (props.canEdit && !props.compact && !props.sheetData && !is
 
   <!-- ═══ An SRD creature: its stat block ═══ -->
   <div v-else-if="s.monster" class="dnd-sheet p5 p5-creature">
-    <Srd5eStatBlock :creature="s.monster" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" :roll-d20="rollD20" />
+    <Srd5eStatBlock :creature="s.monster" :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" :roll-d20="rollD20" :crit="critReady" />
   </div>
 
   <!-- ═══ The parchment sheet ═══ -->
@@ -88,7 +88,7 @@ onMounted(() => { if (props.canEdit && !props.compact && !props.sheetData && !is
       <SheetSpellcasting />
     </div>
     <div v-show="tab === 'features'" class="p5-panel" role="tabpanel">
-      <Srd5eFeatures :sheet="s" :can-edit="canEdit" :can-roll="canRoll" :patch="patch" :send="send" />
+      <Srd5eFeatures :sheet="s" :can-edit="canEdit" :patch="patch" />
       <div class="p5-split">
         <SheetOtherFeatures />
         <SheetBelongings />

@@ -10,6 +10,7 @@ gameSystemRegistry.register({
   key: 'srd5e',
   label: '5E (SRD 5.2.1)',
   sheetComponent: defineAsyncComponent(() => import('./Srd5eCharacterSheet.vue')),
+  actions: () => import('./actions'),
   adapter: srd5eAdapter,
   logo,
   theme: { accent: '#E8B04A' },
