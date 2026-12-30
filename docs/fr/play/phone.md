@@ -11,9 +11,11 @@ Sur un téléphone ou une petite tablette, la partie s'ouvre sans la carte : c'e
 
 Des onglets donnent la **fiche**, le **combat**, le **chat**, le **journal**, les **règles** et la **musique**. Le bouton de dés reste à portée de pouce. Si vous avez plusieurs personnages, choisissez celui affiché en haut.
 
+Votre [barre de raccourcis](/fr/play/quick-bar) est au-dessus des onglets **Fiche** et **Combat** : faites-la glisser du doigt. Pour viser un adversaire, touchez la cible à droite de son nom dans **Combat**.
+
 ## MJ
 
-L'onglet **Groupe** montre les jetons du niveau des joueurs, rangés par type, avec leurs points de vie. Ouvrez une fiche d'un appui. **Niveaux** envoie les joueurs ailleurs. Vos dés peuvent rester secrets.
+L'onglet **Groupe** montre les jetons du niveau des joueurs, rangés par type, avec leurs points de vie. Ouvrez une fiche d'un appui. **Niveaux** envoie les joueurs ailleurs. Vos dés peuvent rester secrets. En combat, la barre de raccourcis est celle du personnage dont c'est le tour.
 
 ## Bon à savoir
 

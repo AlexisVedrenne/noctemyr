@@ -46,6 +46,11 @@ export default (shot, c) => {
     await c.save(p, 'token-menu', p, { clip: { x: at.x - 260, y: at.y - 200, width: 520, height: 400 } }); await p.keyboard.press('Escape');
   });
   shot('chat', async () => { const p = await c.playerPage(); if (!p.url().includes('/game/')) await c.game(p); await c.panel(p, ui.toolbar.chat); await c.parkMouse(p); await c.save(p, 'chat', p, SIDE); });
+  shot('quick-bar', async () => {
+    const p = await c.playerPage(); await c.game(p); await c.select(p, ...LYRA); await c.parkMouse(p); await c.wait(p, 800);
+    await c.save(p, 'quick-bar', p, { clip: { x: 270, y: 600, width: 1130, height: 300 } });
+    await p.locator('.qb-edit').click(); await c.wait(p, 900); await c.save(p, 'quick-bar-edit'); await p.keyboard.press('Escape');
+  });
   shot('sheet', async () => {
     const p = await c.playerPage(); await c.game(p); await c.select(p, ...LYRA);
     await p.locator('.sg-tokenbar').getByRole('button', { name: tokens.tokenBar.sheet }).click(); await c.wait(p, 1500);

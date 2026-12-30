@@ -15,7 +15,7 @@ The server rolls the initiative, with the bonus of your sheet.
 
 ## On your turn
 
-A banner tells you it is your turn and your token gets a ring. Move, attack from the sheet, then click **End turn**.
+A banner tells you it is your turn and your token gets a ring. Move, attack from the sheet or the [shortcut bar](/play/quick-bar), then click **End turn**.
 
 Damage and healing are noted on the sheet, in the token bar or in the panel.
 

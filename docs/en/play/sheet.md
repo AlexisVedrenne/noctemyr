@@ -8,6 +8,8 @@ Select your token, then **Sheet** in the bottom bar. The window can be moved, an
 
 What it holds depends on the [game system](/systems/). The principle is the same everywhere: **click a value to roll it**, the result goes to the chat. Changes are saved by themselves and everyone sees them.
 
+A roll you often need? Right-click it, then **Add to shortcuts**: it stays in the [shortcut bar](/play/quick-bar), even with the sheet closed.
+
 If you can read your sheet but not change it, ask the GM to turn on **Edit characters**.
 
 The rules of the system are in the **Rules** panel (<kbd>G</kbd> key), with a table of contents and a search.

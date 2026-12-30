@@ -197,8 +197,35 @@ Give them a page on this site, in `docs/<language>/systems/`.
 | A catalogue of creatures | `actorCatalog`. See `srd5e` |
 | A reward at the end of a combat | `combatReward` |
 | Colours of its own for the sheet | `theme` |
+| Shortcuts for the rolls of the sheet | `actions` |
 
 One is missing? Suggest a new extension point, rather than an `if (key === 'lanternes')` in the common code.
+
+### Shortcuts
+
+Without any work, your system already has free rolls in the [shortcut bar](/play/quick-bar). To offer the rolls of the sheet, export `useSheetActions` in `actions.ts`, and add `actions: () => import('./actions')` when registering:
+
+```ts
+import type { UseSheetActions } from '../core/sheetActions'
+import { createSheet } from './sheet/sheetContext'
+
+export const useSheetActions: UseSheetActions = (props) => {
+  const { st, sheet, rollStat } = createSheet(props, () => {})
+  return () => (['corps', 'flamme'] as const).map((stat) => ({
+    key: `stat.${stat}`,
+    group: st('stats'),
+    label: st(stat),
+    icon: 'mdi-dice-d6-outline',
+    hint: `${sheet.value[stat]}d6`,
+    run: () => rollStat(stat),
+  }))
+}
+```
+
+- The app calls it with the **sheet closed**, on the sheet up to date: the rolls must live outside the components, in `sheet/`, as in `vestigia`.
+- `key` is saved with the shortcut. Do not translate it, do not reuse it for something else.
+- `disabled` greys the action when it is not possible.
+- On the sheet, `data-shortcut="stat.corps"` on the button lets people add it with a right click.
 
 ## 5. Before you submit
 

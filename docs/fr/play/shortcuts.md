@@ -1,6 +1,8 @@
-# Raccourcis
+# Raccourcis clavier
 
 En partie, <kbd>?</kbd> affiche cette liste. Les raccourcis sont inactifs pendant que vous écrivez.
+
+Pour lancer une attaque ou un sort d'une touche, voyez la [barre de raccourcis](/fr/play/quick-bar).
 
 <Shot name="shortcuts" alt="La fenêtre des raccourcis" />
 
@@ -21,6 +23,7 @@ En partie, <kbd>?</kbd> affiche cette liste. Les raccourcis sont inactifs pendan
 | <kbd>T</kbd> (maintenir) | Appuyer pour parler, si ce mode est choisi |
 | <kbd>H</kbd> | Masquer l'interface |
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> | Déplacer le jeton sélectionné |
+| <kbd>1</kbd> à <kbd>9</kbd> (<kbd>Alt</kbd> en plus pour le MJ) | [Barre de raccourcis](/fr/play/quick-bar) du personnage |
 | <kbd>Suppr</kbd> | Supprimer la sélection |
 | <kbd>Échap</kbd> | Annuler, quitter un outil, fermer |
 
@@ -42,5 +45,6 @@ En partie, <kbd>?</kbd> affiche cette liste. Les raccourcis sont inactifs pendan
 | <kbd>Alt</kbd> + clic maintenu | Ping d'alerte |
 | <kbd>Maj</kbd> + clic maintenu | « Regardez ici » : centre la carte de tous (MJ) |
 | Clic droit sur un jeton | Son menu |
+| Clic droit sur un jet de la fiche | L'ajouter à la barre de raccourcis |
 | <kbd>Maj</kbd> + clic sur un jet de la fiche 5E | Avantage |
 | <kbd>Ctrl</kbd> + clic sur un jet de la fiche 5E | Désavantage |

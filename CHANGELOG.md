@@ -6,6 +6,9 @@ What changes for the people who play and host, newest version first. The format 
 
 ## [Unreleased]
 
+- Shortcut bar (macros): attacks, spells, features, skills or any dice, in one click or one key, without opening the sheet.
+  Everyone arranges their own, per character. It works in every game system, for the GM's tokens and on phones.
+- On a phone, attacks take the target chosen in the Combat tab.
 - A player's browser no longer receives the tokens their character cannot see: the server sends them as they come into
   view. Before, a player who knew where to look could find where every creature was.
 - In English, the last French texts are gone: refusals of a paused game, dice errors, initiative in the chat, import

@@ -146,3 +146,5 @@ CampaignUserRole (jointure joueurs/rôles par campagne)
 61. `AddCharacterNotes` — table `CharacterNote` (personnage, campagne, auteur, titre ≤ 200, texte HTML, `IsShared`, `IsPinned`, cascade avec les trois) : notes des joueurs sur un personnage, onglet « Notes » de la fiche
 62. `SlimGameSystemDefinition` — `GameSystemDefinition` perd `Label`, `Description`, `RulesContent`, `IconUrl`, `ConfigJson` : nom, résumé, logo et règles sont livrés avec le code du système (front `game-systems/<key>/`), la base ne garde que proposé / obsolète / ordre
 63. `AddCampaignGameSystemConfig` — `Campaign.GameSystemConfig` (jsonb, facultatif) : réglages du système de jeu de la campagne (système générique : groupes et lignes nommés, jauges, défense, dés, initiative), vérifiés par `IGameSystem.NormalizeConfig`
+64. `AddOpenRegistration` : inscription libre et espace par compte (voir `comptes-et-acces.md`)
+65. `AddQuickActions` : table `QuickAction` (utilisateur, personnage, campagne, `ActionKey` ≤ 120 ou `Formula` ≤ 30, `Label` ≤ 60, `Position`, cascade avec les trois) : barre de raccourcis (voir `systemes-de-jeu.md`)

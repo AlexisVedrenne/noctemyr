@@ -197,8 +197,35 @@ Ajoutez-leur une page sur ce site, dans `docs/<langue>/systems/`.
 | Un catalogue de créatures | `actorCatalog`. Voir `srd5e` |
 | Une récompense en fin de combat | `combatReward` |
 | Des couleurs propres à la fiche | `theme` |
+| Des raccourcis pour les jets de la fiche | `actions` |
 
 Il en manque un ? Proposez un nouveau point d'extension, plutôt qu'un `if (key === 'lanternes')` dans le code commun.
+
+### Les raccourcis
+
+Sans rien faire, votre système a déjà les jets libres dans la [barre de raccourcis](/fr/play/quick-bar). Pour y mettre les jets de la fiche, exportez `useSheetActions` dans `actions.ts`, et ajoutez `actions: () => import('./actions')` à l'enregistrement :
+
+```ts
+import type { UseSheetActions } from '../core/sheetActions'
+import { createSheet } from './sheet/sheetContext'
+
+export const useSheetActions: UseSheetActions = (props) => {
+  const { st, sheet, rollStat } = createSheet(props, () => {})
+  return () => (['corps', 'flamme'] as const).map((stat) => ({
+    key: `stat.${stat}`,
+    group: st('stats'),
+    label: st(stat),
+    icon: 'mdi-dice-d6-outline',
+    hint: `${sheet.value[stat]}d6`,
+    run: () => rollStat(stat),
+  }))
+}
+```
+
+- L'appli l'appelle **fiche fermée**, avec la fiche à jour : les jets doivent vivre hors des composants, dans `sheet/`, comme dans `vestigia`.
+- `key` est enregistrée avec le raccourci. Ne la traduisez pas et ne la réutilisez pas pour autre chose.
+- `disabled` grise l'action quand elle n'est pas possible.
+- Sur la fiche, `data-shortcut="stat.corps"` sur le bouton permet de l'ajouter d'un clic droit.
 
 ## 5. Avant de proposer
 

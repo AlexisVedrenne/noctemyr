@@ -1,6 +1,8 @@
-# Shortcuts
+# Keyboard shortcuts
 
 In a game, <kbd>?</kbd> shows this list. Shortcuts are off while you type.
+
+To roll an attack or a spell with one key, see the [shortcut bar](/play/quick-bar).
 
 <Shot name="shortcuts" alt="The shortcuts window" />
 
@@ -21,6 +23,7 @@ In a game, <kbd>?</kbd> shows this list. Shortcuts are off while you type.
 | <kbd>T</kbd> (hold) | Push to talk, when that mode is chosen |
 | <kbd>H</kbd> | Hide the interface |
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> | Move the selected token |
+| <kbd>1</kbd> to <kbd>9</kbd> (with <kbd>Alt</kbd> for the GM) | [Shortcut bar](/play/quick-bar) of the character |
 | <kbd>Del</kbd> | Delete the selection |
 | <kbd>Esc</kbd> | Cancel, leave a tool, close |
 
@@ -42,5 +45,6 @@ In a game, <kbd>?</kbd> shows this list. Shortcuts are off while you type.
 | <kbd>Alt</kbd> + hold | Alert ping |
 | <kbd>Shift</kbd> + hold | "Look here": centres everyone's map (GM) |
 | Right-click a token | Its menu |
+| Right-click a roll on the sheet | Add it to the shortcut bar |
 | <kbd>Shift</kbd> + click a roll on the 5E sheet | Advantage |
 | <kbd>Ctrl</kbd> + click a roll on the 5E sheet | Disadvantage |
