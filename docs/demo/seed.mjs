@@ -175,6 +175,11 @@ export async function seed(users, lang, { music = true } = {}) {
   // --- What the table left behind ---
   for (const [name, description, quantity] of T.items) await gm.post(`/character/${characters.lyra}/inventory`, { name, description, quantity });
   for (const [title, content, isShared] of T.notes) await theo.post(`/character/${characters.lyra}/notes?campaignId=${campaign}`, { title, content, isShared, isPinned: isShared });
+  // Shortcut bars ready to use: the player's for Lyra, the GM's for the goblins and the skeletons. The app names them.
+  const bar = (user, key, keys) => user.put(`/character/${characters[key]}/quick-actions?campaignId=${campaign}`, keys.map((actionKey) => ({ actionKey, label: '…' })));
+  await bar(theo, 'lyra', ['weapon.w1.hit', 'weapon.w1.one', 'weapon.w1.sneak', 'weapon.w2.hit', 'skill.stealth']);
+  await bar(gm, 'goblin', ['creature.goblinWarrior.0.0.hit', 'creature.goblinWarrior.0.0.damage0', 'skill.stealth']);
+  await bar(gm, 'skeleton', ['creature.skeleton.0.0.hit', 'creature.skeleton.0.0.damage0']);
   for (const [i, [title, content, folder]] of T.pins.entries())
     await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1, triggerRadius: 0.5 });
   for (const [i, [title, content, isPublic]] of T.journal.entries()) await gm.post('/journal', { title, content, isPublic, campaignId: campaign, sessionDate: `2026-11-${10 + i * 7}T19:00:00Z` });

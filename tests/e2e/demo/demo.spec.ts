@@ -48,10 +48,14 @@ test('the player seat in a second tab, each tab keeps its own after a reload', a
   player.on('pageerror', (e) => errors.push(`player: ${e.message}`));
   await mapReady(player);
   await expect(guide(player)).toContainText('Vous jouez Lyra');
-  await expect(guide(player).locator('.demo-steps li')).toHaveCount(4);
+  await expect(guide(player).locator('.demo-steps li')).toHaveCount(5);
   await player.getByRole('button', { name: "C'est parti" }).click();
   const role = (p: Page) => pinia<string>(p, 's.campaign.myRole');
   await expect.poll(() => role(player)).toBe('Player');
+  // Lyra's shortcuts are ready: one click rolls.
+  await expect(player.locator('.qb-item kbd')).toHaveCount(5);
+  await player.locator('.qb-item', { hasText: 'Épée courte · toucher' }).click();
+  await expect.poll(() => pinia<string>(player, 's.chat.messages.at(-1)?.diceLabel ?? ""')).toContain('Épée courte');
   await page.reload();
   await mapReady(page);
   await expect.poll(() => role(page)).toBe('Owner');
