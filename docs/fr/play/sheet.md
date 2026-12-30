@@ -8,6 +8,8 @@ Sélectionnez votre jeton, puis **Fiche** dans la barre du bas. La fenêtre se d
 
 Son contenu dépend du [système de jeu](/fr/systems/). Partout, le principe est le même : **cliquez sur une valeur pour lancer le jet**, le résultat part au chat. Les changements s'enregistrent tout seuls et tout le monde les voit.
 
+Un jet revient souvent ? Clic droit dessus, puis **Ajouter aux raccourcis** : il reste dans la [barre de raccourcis](/fr/play/quick-bar), même fiche fermée.
+
 Si vous pouvez lire votre fiche sans la modifier, demandez au MJ d'activer **Éditer personnages**.
 
 Les règles du système sont dans le panneau **Règles** (touche <kbd>G</kbd>), avec un sommaire et une recherche.

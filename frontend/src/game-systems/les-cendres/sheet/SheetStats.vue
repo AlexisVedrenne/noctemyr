@@ -41,7 +41,7 @@ const { statPool, inProgressionMode, adjustStat, canIncrease, canDecrease, adjus
     <div class="stats-grid">
       <div v-for="key in STAT_KEYS" :key="key" class="stat-row"
         :class="{ 'cursor-pointer': !!campaignId }"
-        @click="campaignId ? rollStat(key) : undefined">
+        :data-shortcut="`stat.${key}`" @click="campaignId ? rollStat(key) : undefined">
         <q-icon :name="STAT_ICONS[key]" size="16px" class="stat-icon" />
         <div class="stat-info">
           <span class="stat-name">{{ st(`statNames.${key}`) }}</span>

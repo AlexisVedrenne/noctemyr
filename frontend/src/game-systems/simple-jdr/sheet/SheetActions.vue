@@ -19,7 +19,7 @@ const { attackConfigs, damageBonus, resolving, resolveAttack } = useAttacks()
     <div class="row q-col-gutter-xs">
       <div v-for="cfg in attackConfigs" :key="cfg.labelKey" :class="`col-${cfg.col}`">
         <q-btn unelevated dense no-caps size="sm" :class="`full-width atk-btn ${cfg.cssClass}`"
-          :icon="cfg.icon" :label="st(`attack.${cfg.labelKey}`)" :loading="resolving" @click="resolveAttack(cfg)">
+          :icon="cfg.icon" :label="st(`attack.${cfg.labelKey}`)" :loading="resolving" :data-shortcut="`attack.${cfg.labelKey}`" @click="resolveAttack(cfg)">
           <span v-if="damageBonus" class="atk-bonus">{{ st('rage.effect', { n: damageBonus }) }}</span>
         </q-btn>
       </div>

@@ -42,11 +42,11 @@ function loadSpells(lang: 'fr' | 'en'): Promise<SpellTexts> {
   spellCache[lang] ??= (lang === 'fr' ? import('./texts/spells.fr.json') : import('./texts/spells.en.json')).then((m) => m.default as SpellTexts)
   return spellCache[lang]
 }
-/** Spell texts in the page's language (~300 kB, loaded when the Spells tab opens). */
-export function useSpellTexts() {
+/** Spell texts in the page's language (~300 kB, loaded when the Spells tab opens). `needed`: false = not loaded yet. */
+export function useSpellTexts(needed: () => boolean = () => true) {
   const { locale } = useI18n()
   const spells = shallowRef<SpellTexts>({})
-  watch(() => (locale.value === 'en' ? 'en' : 'fr'), (lang) => { void loadSpells(lang).then((t) => { spells.value = t }) }, { immediate: true })
+  watch(() => (needed() ? (locale.value === 'en' ? 'en' : 'fr') : null), (lang) => { if (lang) void loadSpells(lang).then((t) => { spells.value = t }) }, { immediate: true })
   return {
     spellsReady: computed(() => Object.keys(spells.value).length > 0),
     spellName: (key: string) => spells.value[key]?.n ?? key,
@@ -79,11 +79,11 @@ function loadCreatures(lang: 'fr' | 'en'): Promise<CreatureTexts> {
   creatureCache[lang] ??= (lang === 'fr' ? import('./texts/creatures.fr.json') : import('./texts/creatures.en.json')).then((m) => m.default as unknown as CreatureTexts)
   return creatureCache[lang]
 }
-/** Stat block texts in the page's language (~400 kB, loaded when a creature is shown). */
-export function useCreatureTexts() {
+/** Stat block texts in the page's language (~400 kB, loaded when a creature is shown). `needed`: false = not loaded yet. */
+export function useCreatureTexts(needed: () => boolean = () => true) {
   const { locale } = useI18n()
   const creatures = shallowRef<CreatureTexts>({})
-  watch(() => (locale.value === 'en' ? 'en' : 'fr'), (lang) => { void loadCreatures(lang).then((t) => { creatures.value = t }) }, { immediate: true })
+  watch(() => (needed() ? (locale.value === 'en' ? 'en' : 'fr') : null), (lang) => { if (lang) void loadCreatures(lang).then((t) => { creatures.value = t }) }, { immediate: true })
   return {
     creaturesReady: computed(() => Object.keys(creatures.value).length > 0),
     creatureName: (key: string) => creatures.value[key]?.n ?? key,

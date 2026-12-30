@@ -1,5 +1,6 @@
 <template>
-  <div class="sheet-skin" :style="themeVars">
+  <div class="sheet-skin" :style="themeVars" @contextmenu="pinMenu?.onContextMenu($event)">
+    <SheetPinMenu ref="pinMenu" :character-id="character.id" />
     <div v-if="(gameSystemKey || notesOn) && !fixedTab" class="sh-tabs" role="tablist" @keydown.left.prevent="switchTab(-1, $event)" @keydown.right.prevent="switchTab(1, $event)">
       <button
         v-if="gameSystemKey"
@@ -97,6 +98,7 @@ import { InventoryStore, inventoryKey, inventoryRef } from 'src/stores/inventory
 import { sheetThemeVars } from 'src/game-systems/core/sheetTheme';
 import SheetInventory from './SheetInventory.vue';
 import SheetNotes from './SheetNotes.vue';
+import SheetPinMenu from 'src/components/game/quick/SheetPinMenu.vue';
 import { CharacterNoteStore, noteKey } from 'src/stores/characterNote';
 import { campaignParams } from 'src/utils/campaignContext';
 
@@ -124,6 +126,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'give-started': [] }>();
 
 const { t } = useI18n();
+const pinMenu = ref<InstanceType<typeof SheetPinMenu> | null>(null);
 
 type SheetTab = 'sheet' | 'inventory' | 'notes';
 // Notes live in a campaign: the game's (campaign of the action, as the inventory), never the

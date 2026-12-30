@@ -4,13 +4,16 @@ import { vfxBus } from 'src/game-systems/vfxBus'
 import { isRaging, RAGE_DAMAGE, WEAPONS, type StatKey } from '../types'
 import { attackVFX, deathVFX } from '../vfx'
 import { d20, evalFormula } from './dice'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type SimpleJdrSheetContext } from './sheetContext'
 
 interface AttackConfig { labelKey: string; atkStat: StatKey; dmgStat: StatKey; icon: string; cssClass: string; col: number }
 
-/** Attacks of the talent and the weapon; on a target: hit or miss against its defense, damage taken off. */
-export function useAttacks() {
-  const { st, sheet, campaignId, target, characterId, say, sendRoll, updateTarget, mayChange, charPos } = injectSheet()
+/**
+ * Attacks of the talent and the weapon; on a target: hit or miss against its defense, damage taken off.
+ * `context`: given by the shortcuts, which run without the sheet.
+ */
+export function useAttacks(context: SimpleJdrSheetContext = injectSheet()) {
+  const { st, sheet, campaignId, target, characterId, say, sendRoll, updateTarget, mayChange, charPos } = context
   const resolving = ref(false)
 
   const attackConfigs = computed((): AttackConfig[] => {

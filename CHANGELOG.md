@@ -6,6 +6,9 @@ What changes for the people who play and host, newest version first. The format 
 
 ## [Unreleased]
 
+- Shortcut bar (macros): attacks, spells, features, skills or any dice, in one click or one key, without opening the sheet.
+  Everyone arranges their own, per character. It works in every game system, for the GM's tokens and on phones.
+- On a phone, attacks take the target chosen in the Combat tab.
 - A player's browser no longer receives the tokens their character cannot see: the server sends them as they come into
   view. Before, a player who knew where to look could find where every creature was.
 - In English, the last French texts are gone: refusals of a paused game, dice errors, initiative in the chat, import
@@ -14,6 +17,9 @@ What changes for the people who play and host, newest version first. The format 
 - A new account gets its character types in its own language. Existing accounts keep theirs.
 - Roofs: double-click in a room closed by walls and the roof takes its shape. If the room is open, the wall ends to join
   light up.
+- A click on a token inside the zone of a pin selects the token; the pin no longer opens instead.
+- Vestigia and Les Cendres: damage takes HP off a monster whose sheet was never edited, and a player's damage on a
+  monster no longer sends a refused request: it is said in the chat, the GM takes it off.
 
 ## [0.4.9] - 2026-12-30
 

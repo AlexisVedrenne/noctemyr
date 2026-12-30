@@ -1,5 +1,5 @@
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue'
-import type { SheetComponentProps, SheetComponentEmits } from '../../core/ISheetComponentProps'
+import type { SheetComponentProps, SheetComponentEmits, SheetStateProps } from '../../core/ISheetComponentProps'
 import { saveSheet } from '../../core/sheetAccess'
 import { useSystemI18n } from '../../core/useSystemI18n'
 import { ChatStore } from 'src/stores/chat'
@@ -13,7 +13,7 @@ import { parseSheet, type LesCendresSheet, type WeaponType } from '../types'
 export const emptyWeapon = () => ({ name: '', type: 'melee' as WeaponType, damage: '1d6', ammoMax: 0 })
 
 /** State and actions shared by the parts of the sheet: the parsed sheet, saving, rolls to the chat. */
-function createSheet(props: SheetComponentProps, emit: SheetComponentEmits) {
+export function createSheet(props: SheetStateProps, emit: (event: 'updated', sheetData: string) => void) {
   const { st } = useSystemI18n('les-cendres')
   const chatStore = ChatStore()
   const campaignStore = CampaignStore()
@@ -49,7 +49,7 @@ const key: InjectionKey<LesCendresSheetContext> = Symbol('lesCendresSheet')
 
 /** Called once by the sheet; its parts read the same state with `injectSheet`. */
 export function provideSheet(props: SheetComponentProps, emit: SheetComponentEmits): LesCendresSheetContext {
-  const context = createSheet(props, emit)
+  const context = createSheet(props, (_event, sheetData) => emit('updated', sheetData))
   provide(key, context)
   return context
 }

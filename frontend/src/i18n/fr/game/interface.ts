@@ -9,6 +9,7 @@ export const overlay = {
 
 export const shortcuts = {
   title: 'Raccourcis clavier',
+  quick: 'Raccourcis du personnage',
   hand: 'Main',
   ruler: 'Règle',
   draw: 'Dessin',

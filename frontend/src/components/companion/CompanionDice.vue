@@ -60,7 +60,7 @@ async function roll(formula: string, secret: boolean) {
 .cmp-dice-fab {
   position: absolute;
   right: max(14px, calc(env(safe-area-inset-right, 0px) + 8px));
-  bottom: calc(64px + 14px + max(6px, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(64px + 14px + var(--cmp-quick, 0px) + max(6px, env(safe-area-inset-bottom, 0px)));
   z-index: 5;
   width: 56px;
   height: 56px;

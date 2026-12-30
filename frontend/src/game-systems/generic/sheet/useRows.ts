@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import {
   VALUE_MAX, VALUE_MIN, bonusOf, clamp, rollFor, signed, statValue, type GenericGroup, type Modifier,
 } from '../types'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type GenericSheetContext } from './sheetContext'
 
 export interface Row {
   id: string; name: string; value: number; own: boolean
@@ -13,9 +13,9 @@ export interface Row {
   formula: string
 }
 
-/** Rows of a group: its stats, then this character's own lines. */
-export function useRows() {
-  const { t, config, sheet, patch } = injectSheet()
+/** Rows of a group: its stats, then this character's own lines. `context`: given by the shortcuts, which run without the sheet. */
+export function useRows(context: GenericSheetContext = injectSheet()) {
+  const { t, config, sheet, patch } = context
 
   function makeRow(id: string, name: string, value: number, own: boolean, modifier: Modifier): Row {
     const under = config.value.rollMode === 'under'

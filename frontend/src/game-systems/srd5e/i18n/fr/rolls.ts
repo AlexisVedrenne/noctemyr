@@ -27,6 +27,22 @@ export default {
   },
   advReason: { rage: 'Rage', dangerSense: 'Sens du danger', gnomishCunning: 'Ruse gnome', remarkableAthlete: 'Athlète accompli', feralInstinct: 'Instinct sauvage' },
   advBadge: 'Avantage : {reasons}',
+  /** Names in the shortcut bar: short. */
+  quick: {
+    saves: 'Sauvegardes',
+    other: 'Autres jets',
+    save: 'Sauv. {name}',
+    hit: '{name} · toucher',
+    damage: '{name} · dégâts',
+    two: '{name} · 2 mains',
+    offhand: '{name} · bonus',
+    sneak: '{name} · sournoise',
+    saveDamage: '{name} · dégâts (JS)',
+    recharge: '{name} · recharge',
+    concentration: 'Concentration',
+    again: 'Relancer le sort maintenu',
+    death: 'Jet contre la mort',
+  },
   rollX: {
     forcedAdv: '{label} · Avantage ({reasons})',
     unarmed: 'Attaque à mains nues',

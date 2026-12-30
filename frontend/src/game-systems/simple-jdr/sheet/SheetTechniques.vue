@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { vfxBus } from 'src/game-systems/vfxBus'
 import { TECHNIQUES, type TechniqueKey } from '../types'
-import { techniqueVFX } from '../vfx'
-import { evalFormula } from './dice'
 import { injectSheet } from './sheetContext'
+import { useTechniques } from './useTechniques'
 
 /** Three slots of techniques (every talent but the mage): choose, use. */
-const { st, sheet, canEdit, campaignId, characterId, patch, say, sendRoll, charPos, pickerTechSlot } = injectSheet()
-const usingTechnique = ref<TechniqueKey | null>(null)
+const { st, sheet, canEdit, campaignId, patch, pickerTechSlot } = injectSheet()
+const { usingTechnique, applyTechnique } = useTechniques()
 
 const TECHNIQUE_LIST = Object.entries(TECHNIQUES).map(([key, val]) => ({ key: key as TechniqueKey, ...val }))
 function availableForTechSlot(slot: number) {
@@ -29,34 +26,6 @@ async function resetTechSlot(slot: number) {
   await patch({ techniques })
   pickerTechSlot.value = slot
 }
-
-async function useTechnique(key: TechniqueKey) {
-  if (!campaignId.value) return
-  const cost = TECHNIQUES[key].cost
-  if (sheet.value.manaCurrent < cost) return
-  usingTechnique.value = key
-  try {
-    await patch({ manaCurrent: sheet.value.manaCurrent - cost })
-    const techPos = charPos(characterId.value)
-    if (techPos) techniqueVFX(key, techPos.x, techPos.y).forEach(f => vfxBus.emit(f))
-    switch (key) {
-      case 'frappe_puissante': await sendRoll('1d4', st('techniques.frappe_puissante.chat')); break
-      case 'parade':
-      case 'cri_de_guerre':
-      case 'tir_precis':
-      case 'esquive':
-      case 'riposte':
-      case 'intimidation':     await say(st(`techniques.${key}.chat`)); break
-      case 'premiers_secours': {
-        const { total: heal, detail } = evalFormula('1d4')
-        const newHp = Math.min(sheet.value.pvMax, sheet.value.pvCurrent + heal)
-        await patch({ pvCurrent: newHp })
-        await say(st('chat.healSelf', { label: st('techniques.premiers_secours.chat'), detail, heal, hp: newHp, max: sheet.value.pvMax }))
-        break
-      }
-    }
-  } finally { usingTechnique.value = null }
-}
 </script>
 
 <template>
@@ -65,7 +34,7 @@ async function useTechnique(key: TechniqueKey) {
     <div v-for="slot in [0, 1, 2]" :key="slot" class="q-mb-xs">
       <!-- Filled slot -->
       <template v-if="sheet.techniques[slot]">
-        <div class="ability-slot filled-tech">
+        <div class="ability-slot filled-tech" :data-shortcut="`technique.${sheet.techniques[slot]}`">
           <div class="slot-header">
             <q-icon :name="TECHNIQUES[sheet.techniques[slot]!].icon" size="13px" class="icon-tech" />
             <span class="slot-name">{{ st(`techniques.${sheet.techniques[slot]}.label`) }}</span>
@@ -82,7 +51,7 @@ async function useTechnique(key: TechniqueKey) {
             :label="st('use', { cost: TECHNIQUES[sheet.techniques[slot]!].cost })"
             :disable="sheet.manaCurrent < TECHNIQUES[sheet.techniques[slot]!].cost || usingTechnique === sheet.techniques[slot]"
             :loading="usingTechnique === sheet.techniques[slot]"
-            @click="useTechnique(sheet.techniques[slot]!)"
+            @click="applyTechnique(sheet.techniques[slot]!)"
           />
         </div>
       </template>

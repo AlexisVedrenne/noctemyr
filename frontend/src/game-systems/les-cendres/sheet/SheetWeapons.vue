@@ -50,7 +50,7 @@ async function adjustAmmo(id: string, delta: number) {
     <div class="section-title">{{ st('weapons') }}</div>
     <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
       :class="{ 'cursor-pointer': !!campaignId }"
-      @click="campaignId ? rollWeapon(w) : undefined">
+      :data-shortcut="`weapon.${w.id}`" @click="campaignId ? rollWeapon(w) : undefined">
       <q-icon :name="weaponIcon(w.type)" size="14px" class="weapon-icon" />
       <span class="weapon-name">{{ w.name }}</span>
       <template v-if="w.ammoMax > 0">

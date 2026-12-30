@@ -56,6 +56,7 @@ function removeAbility(id: string) {
               v-if="a.roll" flat dense no-caps size="sm" icon="mdi-dice-multiple-outline" class="g-ability-roll"
               :label="a.roll" :disable="!campaignId"
               :aria-label="t('game.genericSheet.rollAbility', { name: a.name, roll: a.roll })"
+              :data-shortcut="`ability.${a.id}`"
               @click="sendRoll(`${a.roll} [${a.name}]`)"
             />
             <div v-if="canEdit" class="g-ability-acts">

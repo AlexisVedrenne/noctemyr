@@ -8,6 +8,7 @@ gameSystemRegistry.register({
   key: 'simple-jdr', // its first name; saved in campaigns, so it stays
   label: 'D20 Express',
   sheetComponent: defineAsyncComponent(() => import('./SimpleJdrCharacterSheet.vue')),
+  actions: () => import('./actions'),
   adapter: simpleJdrAdapter,
   logo,
   summary: {

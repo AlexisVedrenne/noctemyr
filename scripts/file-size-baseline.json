@@ -1,5 +1,5 @@
 {
-  "backend/Noctaris/Hubs/GameHub.cs": 433,
+  "backend/Noctaris/Hubs/GameHub.cs": 429,
   "backend/Noctaris/Services/InventoryService/InventoryService.cs": 419,
   "backend/Noctaris/Services/Map/MapService.cs": 445,
   "frontend/src/ambiances/soundEngine.ts": 456,
@@ -17,8 +17,6 @@
   "frontend/src/css/seuil.css": 477,
   "frontend/src/game-systems/srd5e/rules.ts": 406,
   "frontend/src/game-systems/srd5e/spellcasting.ts": 402,
-  "frontend/src/game-systems/srd5e/Srd5eFeatures.vue": 437,
-  "frontend/src/game-systems/srd5e/Srd5eSpells.vue": 493,
   "frontend/src/pixi/DayNightLayer.ts": 452,
   "frontend/src/pixi/LightLayer.ts": 402,
   "frontend/src/pixi/VFXLayer.ts": 412

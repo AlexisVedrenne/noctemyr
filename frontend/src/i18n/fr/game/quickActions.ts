@@ -1,0 +1,21 @@
+// Shortcut bar of a character (rolls without opening the sheet).
+export const quick = {
+  label: 'Raccourcis de {name}',
+  add: 'Ajouter des raccourcis',
+  edit: 'Modifier les raccourcis',
+  title: 'Raccourcis',
+  inBar: 'Dans la barre · {n}/{max}',
+  empty: 'Choisissez ce que vous lancez souvent : un clic suffira, sans ouvrir la fiche.',
+  missing: "N'est plus sur la fiche",
+  up: 'Avancer « {name} »',
+  down: 'Reculer « {name} »',
+  remove: 'Retirer « {name} »',
+  pinHint: 'Dans la fiche, un clic droit sur un de ces boutons fait la même chose.',
+  free: 'Jet libre',
+  freeName: 'Nom',
+  freeFormula: 'Dés',
+  freeAdd: 'Ajouter',
+  pin: 'Ajouter aux raccourcis',
+  unpin: 'Retirer des raccourcis',
+  full: 'La barre est pleine',
+};

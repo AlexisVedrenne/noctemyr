@@ -15,7 +15,7 @@ Le serveur lance l'initiative, avec le bonus de votre fiche.
 
 ## À votre tour
 
-« C'est votre tour » s'affiche et votre jeton est entouré. Bougez, attaquez depuis la fiche, puis cliquez sur **Fin du tour**.
+« C'est votre tour » s'affiche et votre jeton est entouré. Bougez, attaquez depuis la fiche ou la [barre de raccourcis](/fr/play/quick-bar), puis cliquez sur **Fin du tour**.
 
 Les dégâts et les soins se notent sur la fiche, dans la barre du jeton ou dans le panneau.
 

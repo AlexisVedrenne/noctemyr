@@ -33,7 +33,7 @@ async function removeWeapon(id: string) {
     <!-- List -->
     <div v-for="w in sheet.weapons" :key="w.id" class="weapon-row"
       :class="{ 'cursor-pointer': !!campaignId }"
-      @click="campaignId ? rollWeapon(w) : undefined"
+      :data-shortcut="`weapon.${w.id}`" @click="campaignId ? rollWeapon(w) : undefined"
     >
       <span class="weapon-name">{{ w.name }}</span>
       <span class="weapon-dice-tag">

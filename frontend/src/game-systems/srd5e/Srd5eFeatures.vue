@@ -3,28 +3,25 @@
 // texts (FR / EN), use counters, choices made, and the features that act (Rage, Second Wind, Sneak Attack…).
 import { computed, reactive } from 'vue'
 import { useSystemI18n } from '../core/useSystemI18n'
-import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
 import { BACKGROUNDS, CLASSES, SKILLS, type Ability } from './data'
 import {
-  BACKGROUND_FEAT, BARDIC_DIE, BREATH_DICE, CARD_PICKS, CLASS_TOOLS, DRAGON_DAMAGE, FEATS, MARTIAL_ARTS_DIE, RAGE_DAMAGE, SPECIES_OPTIONS,
+  BACKGROUND_FEAT, BARDIC_DIE, BREATH_DICE, CARD_PICKS, CLASS_TOOLS, FEATS, RAGE_DAMAGE, SPECIES_OPTIONS,
   USES, sneakDice, type FeatKey,
 } from './progression'
-import {
-  abilityMod, armorOf, armorTraining, choiceOf, featuresOf, martialTraining, signed, usesOf,
-} from './rules'
+import { armorTraining, choiceOf, featuresOf, martialTraining } from './rules'
+import { useFeatureActions } from './sheet/useFeatureActions'
 import { useSrdTexts, type SrdText } from './texts'
 import type { Srd5eSheet } from './types'
 
 const props = defineProps<{
   sheet: Srd5eSheet
   canEdit: boolean
-  canRoll: boolean
   patch: (fields: Partial<Record<keyof Srd5eSheet, unknown>>) => Promise<void>
-  send: (formula: string, label: string) => Promise<ChatMessageDto | null>
 }>()
 
 const { st } = useSystemI18n('srd5e')
 const { ready, nameOf, textOf } = useSrdTexts()
+const { uses, used, left, setUsed, mod, heavy, martialDie, dragonDamage, acts } = useFeatureActions()
 const s = computed(() => props.sheet)
 const open = reactive<Record<string, boolean>>({})
 
@@ -103,13 +100,6 @@ function setCardPick(key: string, value: string) {
 
 // ── Uses ───────────────────────────────────────────────────────────────
 
-const uses = (key: string) => usesOf(s.value, key)
-const used = (key: string) => Math.min(uses(key)?.max ?? 0, s.value.featureUses[key] ?? 0)
-const left = (key: string) => Math.max(0, (uses(key)?.max ?? 0) - used(key))
-function setUsed(key: string, n: number) {
-  const max = uses(key)?.max ?? 0
-  void props.patch({ featureUses: { ...s.value.featureUses, [key]: Math.max(0, Math.min(max, n)) } })
-}
 /** Clicking a spent pip frees it, a free one spends it (pips fill from the left). */
 const togglePip = (key: string, pip: number) => setUsed(key, pip < used(key) ? pip : pip + 1)
 const poolSpend = reactive<Record<string, number | null>>({})
@@ -117,7 +107,7 @@ function spendPool(key: string) {
   const n = Math.max(0, Math.round(poolSpend[key] ?? 0))
   if (!n) return
   poolSpend[key] = null
-  setUsed(key, used(key) + Math.min(n, left(key)))
+  void setUsed(key, used(key) + Math.min(n, left(key)))
 }
 function rechargeLabel(key: string): string {
   const u = uses(key)
@@ -125,48 +115,8 @@ function rechargeLabel(key: string): string {
   return [st(`recharge.${u.recharge}`), u.shortRegain ? st('ft.shortRegain') : ''].filter(Boolean).join(' · ')
 }
 
-// ── Features that act ──────────────────────────────────────────────────
-
-const mod = (a: Ability) => abilityMod(s.value, a)
-const heavy = computed(() => armorOf(s.value)?.category === 'heavy')
-/** Rage: a Bonus Action, not in Heavy armor; spends a use. */
-async function toggleRage() {
-  if (s.value.raging) { await props.patch({ raging: false }); return }
-  if (heavy.value || left('barbarian.rage') <= 0) return
-  await props.patch({ raging: true, featureUses: { ...s.value.featureUses, 'barbarian.rage': used('barbarian.rage') + 1 } })
-}
-
-/** Healing features: roll, add the HP (up to the maximum), spend a use. */
-async function healWith(key: string, formula: string, extra: Partial<Record<keyof Srd5eSheet, unknown>> = {}, min = 0) {
-  if (left(key) <= 0) return
-  const msg = await props.send(formula, st('rollX.heal', { name: nameOf(key) }))
-  if (msg?.diceTotal == null) return
-  const gain = Math.max(min, msg.diceTotal)
-  await props.patch({ pvCurrent: Math.min(s.value.pvMax, s.value.pvCurrent + gain), featureUses: { ...s.value.featureUses, [key]: used(key) + 1 }, ...extra })
-}
-/** Tireless: Temporary HP 1d8 + Wis (minimum 1); Temporary HP don't add up: the higher stays. */
-async function tireless() {
-  const key = 'ranger.tireless'
-  if (left(key) <= 0) return
-  const msg = await props.send(`1d8${signed(Math.max(1, mod('wis')))}`, st('rollX.temp', { name: nameOf(key) }))
-  if (msg?.diceTotal == null) return
-  await props.patch({ hpTemp: Math.max(s.value.hpTemp, msg.diceTotal), featureUses: { ...s.value.featureUses, [key]: used(key) + 1 } })
-}
-/** A die to roll for a feature (no use spent): Sneak Attack, Breath Weapon, Dark One's Own Luck, giants' boons. */
-const rollDice = (formula: string, key: string) => props.send(formula, nameOf(key) || key)
-async function useAndRoll(key: string, formula: string) {
-  if (uses(key) && left(key) <= 0) return
-  const msg = await props.send(formula, nameOf(key) || key)
-  if (msg && uses(key)) setUsed(key, used(key) + 1)
-}
-
-const martialDie = computed(() => MARTIAL_ARTS_DIE(s.value.level))
 const focusDc = computed(() => 8 + mod('wis') + s.value.proficiencyBonus)
 const breathDc = computed(() => 8 + mod('con') + s.value.proficiencyBonus)
-const dragonDamage = computed(() => (s.value.speciesOption ? DRAGON_DAMAGE[s.value.speciesOption] : null))
-/** Goliath boons that roll a die. */
-const GIANT_DICE: Record<string, (c: number) => string> = { fire: () => '1d10', frost: () => '1d6', storm: () => '1d8', stone: (c) => `1d12${c ? signed(c) : ''}` }
-
 /** A one-line note under a feature: its number from the tables. */
 function featureNote(key: string): string {
   switch (key) {
@@ -261,28 +211,11 @@ const hasUses = (key: string) => !!USES[key] && !!uses(key)
 
         <!-- Actions -->
         <div v-if="canEdit" class="sf-actions">
-          <template v-if="f.key === 'barbarian.rage'">
-            <button type="button" class="sf-btn" :class="{ on: s.raging }" :disabled="!s.raging && (heavy || left(f.key) <= 0)" :aria-pressed="s.raging" @click="toggleRage">
-              <q-icon name="mdi-fire" />{{ s.raging ? st('ft.rageEnd') : st('ft.rage') }}
-            </button>
-            <small v-if="!s.raging && heavy" class="sf-warn">{{ st('ft.rageHeavy') }}</small>
-          </template>
-          <button v-if="f.key === 'fighter.secondWind'" type="button" class="sf-btn heal" :disabled="!canRoll || left(f.key) <= 0" @click="healWith(f.key, `1d10+${s.level}`)">
-            <q-icon name="mdi-heart-plus" />{{ st('ft.roll', { dice: `1d10+${s.level}` }) }}
+          <button v-if="acts[f.key]" type="button" class="sf-btn" :class="{ heal: acts[f.key]!.heal, on: acts[f.key]!.on }" :disabled="acts[f.key]!.disabled" :aria-pressed="acts[f.key]!.on"
+            :data-shortcut="`feature.${f.key}`" @click="acts[f.key]!.run()">
+            <q-icon :name="acts[f.key]!.icon" />{{ acts[f.key]!.label }}
           </button>
-          <button v-if="f.key === 'monk.uncannyMetabolism'" type="button" class="sf-btn heal" :disabled="!canRoll || left(f.key) <= 0"
-            @click="healWith(f.key, `1d${martialDie}+${s.level}`, { featureUses: { ...s.featureUses, 'monk.monksFocus': 0, [f.key]: used(f.key) + 1 } })">
-            <q-icon name="mdi-heart-plus" />{{ st('ft.roll', { dice: `1d${martialDie}+${s.level}` }) }}
-          </button>
-          <button v-if="f.key === 'ranger.tireless'" type="button" class="sf-btn" :disabled="!canRoll || left(f.key) <= 0" @click="tireless">
-            <q-icon name="mdi-shield-plus" />{{ st('ft.roll', { dice: `1d8${signed(Math.max(1, mod('wis')))}` }) }}
-          </button>
-          <button v-if="f.key === 'rogue.sneakAttack'" type="button" class="sf-btn" :disabled="!canRoll" @click="rollDice(`${sneakDice(s.level)}d6`, f.key)">
-            <q-icon name="mdi-dice-multiple" />{{ st('ft.roll', { dice: `${sneakDice(s.level)}d6` }) }}
-          </button>
-          <button v-if="f.key === 'bard.bardicInspiration'" type="button" class="sf-btn" :disabled="!canRoll" @click="rollDice(`1d${BARDIC_DIE(s.level)}`, f.key)">
-            <q-icon name="mdi-music" />{{ st('ft.roll', { dice: `1d${BARDIC_DIE(s.level)}` }) }}
-          </button>
+          <small v-if="f.key === 'barbarian.rage' && !s.raging && heavy" class="sf-warn">{{ st('ft.rageHeavy') }}</small>
           <q-select v-if="CARD_PICKS[f.key]" :model-value="choiceOf(s, f.key)[0] ?? null" :options="CARD_PICKS[f.key]!.options.map((o) => ({ value: o, label: st(`opt.${CARD_PICKS[f.key]!.group}.${o}`) }))"
             emit-value map-options dense outlined :label="st('ft.toChoose')" class="sf-pick" @update:model-value="setCardPick(f.key, $event)" />
         </div>
@@ -312,12 +245,10 @@ const hasUses = (key: string) => !!USES[key] && !!uses(key)
             <span class="sf-badge" :class="uses(f.key)!.recharge">{{ rechargeLabel(f.key) }}</span>
           </div>
           <div v-if="canEdit" class="sf-actions">
-            <button v-if="f.key === 'monk.wholenessOfBody'" type="button" class="sf-btn heal" :disabled="!canRoll || left(f.key) <= 0" @click="healWith(f.key, `1d${martialDie}${signed(mod('wis'))}`, {}, 1)">
-              <q-icon name="mdi-heart-plus" />{{ st('ft.roll', { dice: `1d${martialDie}${signed(mod('wis'))}` }) }}
-            </button>
-            <button v-if="f.key === 'warlock.darkOnesOwnLuck'" type="button" class="sf-btn" :disabled="!canRoll || left(f.key) <= 0" @click="useAndRoll(f.key, '1d10')">
-              <q-icon name="mdi-clover" />{{ st('ft.roll', { dice: '1d10' }) }}
-            </button>
+            <button v-if="acts[f.key]" type="button" class="sf-btn" :class="{ heal: acts[f.key]!.heal, on: acts[f.key]!.on }" :disabled="acts[f.key]!.disabled" :aria-pressed="acts[f.key]!.on"
+            :data-shortcut="`feature.${f.key}`" @click="acts[f.key]!.run()">
+            <q-icon :name="acts[f.key]!.icon" />{{ acts[f.key]!.label }}
+          </button>
             <q-select v-if="CARD_PICKS[f.key]" :model-value="choiceOf(s, f.key)[0] ?? null" :options="CARD_PICKS[f.key]!.options.map((o) => ({ value: o, label: st(`opt.${CARD_PICKS[f.key]!.group}.${o}`) }))"
               emit-value map-options dense outlined :label="st('ft.toChoose')" class="sf-pick" @update:model-value="setCardPick(f.key, $event)" />
           </div>
@@ -344,13 +275,10 @@ const hasUses = (key: string) => !!USES[key] && !!uses(key)
           <small>{{ st('ft.left', { left: left(key), max: uses(key)!.max }) }}</small>
           <span class="sf-badge" :class="uses(key)!.recharge">{{ rechargeLabel(key) }}</span>
         </div>
-        <div v-if="canEdit && canRoll" class="sf-actions">
-          <button v-if="key === 'trait.dragonborn.breathWeapon' && dragonDamage" type="button" class="sf-btn" :disabled="left(key) <= 0" @click="useAndRoll(key, `${BREATH_DICE(s.level)}d10`)">
-            <q-icon name="mdi-fire" />{{ st('ft.roll', { dice: `${BREATH_DICE(s.level)}d10` }) }}
-          </button>
-          <button v-if="key === 'trait.goliath.giantAncestry' && s.speciesOption && GIANT_DICE[s.speciesOption]" type="button" class="sf-btn" :disabled="left(key) <= 0"
-            @click="useAndRoll(key, GIANT_DICE[s.speciesOption]!(mod('con')))">
-            <q-icon name="mdi-dice-multiple" />{{ st('ft.roll', { dice: GIANT_DICE[s.speciesOption]!(mod('con')) }) }}
+        <div v-if="canEdit && acts[key]" class="sf-actions">
+          <button v-if="acts[key]" type="button" class="sf-btn" :class="{ heal: acts[key]!.heal, on: acts[key]!.on }" :disabled="acts[key]!.disabled" :aria-pressed="acts[key]!.on"
+            :data-shortcut="`feature.${key}`" @click="acts[key]!.run()">
+            <q-icon :name="acts[key]!.icon" />{{ acts[key]!.label }}
           </button>
         </div>
         <div v-if="open[key] && textFor(key)" class="sf-text">

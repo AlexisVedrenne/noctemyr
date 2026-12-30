@@ -3,7 +3,7 @@
 export default {
   fr: {
     res: { hp: 'PV', hpMax: 'PV max', mana: 'Mana', fury: 'Furie', focus: 'Focus', momentum: 'Élan', energy: 'Énergie' },
-    section: { resources: 'Ressources', stats: 'Statistiques', gear: 'Équipement', talent: 'Classe', techniques: 'Techniques · {n}/3', magic: 'Magie', combat: 'Combat', actions: 'Actions' },
+    section: { resources: 'Ressources', stats: 'Statistiques', gear: 'Équipement', talent: 'Classe', techniques: 'Techniques · {n}/3', techniquesTitle: 'Techniques', magic: 'Magie', combat: 'Combat', actions: 'Actions' },
     points: 'Points de création',
     pool: 'Pool de stats (MJ)',
     rollTip: 'Lancer {formula}',
@@ -79,7 +79,7 @@ export default {
   },
   en: {
     res: { hp: 'HP', hpMax: 'Max HP', mana: 'Mana', fury: 'Fury', focus: 'Focus', momentum: 'Momentum', energy: 'Energy' },
-    section: { resources: 'Resources', stats: 'Attributes', gear: 'Gear', talent: 'Talent', techniques: 'Techniques · {n}/3', magic: 'Magic', combat: 'Combat', actions: 'Actions' },
+    section: { resources: 'Resources', stats: 'Attributes', gear: 'Gear', talent: 'Talent', techniques: 'Techniques · {n}/3', techniquesTitle: 'Techniques', magic: 'Magic', combat: 'Combat', actions: 'Actions' },
     points: 'Creation points',
     pool: 'Point pool (GM)',
     rollTip: 'Roll {formula}',

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { keptD20 } from 'src/utils/chatRoll'
 import { concentrationDc } from '../spellcasting'
 import type { Srd5eSheet } from '../types'
 import { injectSheet } from './sheetContext'
+import { useSheetRolls } from './useSheetRolls'
 
 /** Hit Points: bar, Temporary HP, maximum, damage and healing; Death Saving Throws at 0 HP. */
-const { s, st, cls, canEdit, canRoll, patch, announce, rollD20 } = injectSheet()
+const { s, st, cls, canEdit, canRoll, patch } = injectSheet()
+const { isDead, isStable, rollDeathSave } = useSheetRolls()
 
 const hpAmount = ref<number | null>(null)
 /** Damage: Temporary HP first, a Death Saving Throw failure at 0 HP (same rule as the server's combat). */
@@ -36,8 +37,6 @@ async function applyHeal() {
 const hpPercent = computed(() => (s.value.pvMax > 0 ? Math.min(100, (s.value.pvCurrent / s.value.pvMax) * 100) : 0))
 /** Temporary HP drawn at the end of the bar, as a share of the maximum. */
 const tempPercent = computed(() => (s.value.pvMax > 0 ? Math.min(30, (s.value.hpTemp / s.value.pvMax) * 100) : 0))
-const isDead = computed(() => s.value.deathFailures >= 3 || s.value.exhaustion >= 6)
-const isStable = computed(() => s.value.pvCurrent === 0 && s.value.deathSuccesses >= 3 && !isDead.value)
 const fixedGain = computed(() => cls.value.hitDie / 2 + 1)
 
 function setHpRoll(index: number, value: number) {
@@ -45,32 +44,6 @@ function setHpRoll(index: number, value: number) {
   while (rolls.length <= index) rolls.push(fixedGain.value)
   rolls[index] = value
   void patch({ hpRolls: rolls })
-}
-
-/** Death Saving Throw: 10+ success, 1 = two failures, 20 = 1 HP back (Playing the Game, "Death Saving Throws"). */
-async function rollDeathSave(e: Event) {
-  const msg = await rollD20(e as MouseEvent, 0, st('roll.death'))
-  if (msg?.diceTotal == null) return
-  const die = keptD20(msg)
-  const v = s.value
-  let text: string
-  if (die === 20) {
-    await patch({ pvCurrent: 1 })
-    text = st('chat.deathNat20')
-  } else {
-    let successes = v.deathSuccesses
-    let failures = v.deathFailures
-    if (die === 1) failures = Math.min(3, failures + 2)
-    else if (msg.diceTotal >= 10) successes = Math.min(3, successes + 1)
-    else failures = Math.min(3, failures + 1)
-    await patch({ deathSuccesses: successes, deathFailures: failures })
-    text = failures >= 3 ? st('chat.deathDead')
-      : successes >= 3 ? st('chat.deathStable')
-      : die === 1 ? st('chat.deathNat1', { n: failures })
-      : successes > v.deathSuccesses ? st('chat.deathSuccess', { n: successes })
-      : st('chat.deathFailure', { n: failures })
-  }
-  await announce(text)
 }
 </script>
 
@@ -123,7 +96,7 @@ async function rollDeathSave(e: Event) {
       </div>
       <b v-if="isDead" class="p5-dead">{{ st('dead') }}</b>
       <b v-else-if="isStable" class="p5-stable">{{ st('stable') }}</b>
-      <button v-else-if="canEdit && canRoll" type="button" class="p5-btn p5-death-roll" :title="st('deathSaves')" @click="rollDeathSave">
+      <button v-else-if="canEdit && canRoll" type="button" class="p5-btn p5-death-roll" :title="st('deathSaves')" data-shortcut="deathSave" @click="rollDeathSave">
         <q-icon name="mdi-dice-d20" />{{ st('deathRoll') }}
       </button>
       <div v-if="canEdit" class="p5-death-heal">

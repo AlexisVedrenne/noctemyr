@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import type { IGameSystemAdapter } from './IGameSystemAdapter'
 import type { SheetTheme } from './sheetTheme'
+import type { UseSheetActions } from './sheetActions'
 import type { SupportedLocale } from 'src/i18n'
 import { currentLocale } from 'src/plugin/i18n'
 import type { CombatParticipantDto } from 'src/interfaces/api/combat/combatParticipantDto'
@@ -20,6 +21,8 @@ export interface GameSystemFrontend {
   label: string | Localized
   sheetComponent: Component
   adapter: IGameSystemAdapter
+  /** What the sheet can do from the shortcut bar, loaded on demand. Absent = free rolls only. See sheetActions.ts. */
+  actions?: () => Promise<{ useSheetActions: UseSheetActions }>
   /** Own look of the sheet (accent, surfaces, fonts); absent = "Le Seuil" night and gold. See sheetTheme.ts. */
   theme?: SheetTheme
   /** Square emblem (URL of the system's logo.svg). */

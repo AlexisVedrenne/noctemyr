@@ -17,10 +17,11 @@ export const MENU: Record<string, Group[]> = {
       ['play/token', 'Your token', 'Votre jeton'],
       ['play/dice-and-chat', 'Dice and chat', 'Dés et chat'],
       ['play/sheet', 'Sheet, inventory, notes', 'Fiche, inventaire, notes'],
+      ['play/quick-bar', 'Shortcut bar', 'Barre de raccourcis'],
       ['play/combat', 'Combat', 'Combat'],
       ['play/voice-and-sound', 'Voice and sound', 'Voix et son'],
       ['play/phone', 'On a phone', 'Sur téléphone'],
-      ['play/shortcuts', 'Shortcuts', 'Raccourcis'],
+      ['play/shortcuts', 'Keyboard shortcuts', 'Raccourcis clavier'],
     ]],
     ['About', 'À propos', [
       ['play/credits', 'Credits', 'Crédits'],

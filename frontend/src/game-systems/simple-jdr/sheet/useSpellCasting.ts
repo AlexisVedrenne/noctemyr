@@ -4,11 +4,17 @@ import { vfxBus } from 'src/game-systems/vfxBus'
 import { SPELLS, type SpellKey } from '../types'
 import { spellVFX } from '../vfx'
 import { evalFormula } from './dice'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type SimpleJdrSheetContext } from './sheetContext'
+
+export const SPELL_ICONS: Record<SpellKey, string> = {
+  projectile_magique: 'mdi-lightning-bolt', givre: 'mdi-snowflake', eclair: 'mdi-weather-lightning',
+  soin: 'mdi-heart-plus', bouclier: 'mdi-shield-star', lien_mystique: 'mdi-link-variant',
+  explosion: 'mdi-fire', tempete: 'mdi-weather-tornado', resurrection: 'mdi-shimmer',
+}
 
 /** Casting a spell: its cost, its effect on the map, damage or healing on the target of the fight. */
-export function useSpellCasting() {
-  const { st, sheet, campaignId, inCombat, target, characterId, patch, say, sendRoll, updateTarget, mayChange, charPos } = injectSheet()
+export function useSpellCasting(context: SimpleJdrSheetContext = injectSheet()) {
+  const { st, sheet, campaignId, inCombat, target, characterId, patch, say, sendRoll, updateTarget, mayChange, charPos } = context
   const casting = ref<SpellKey | null>(null)
 
   async function castSpell(key: SpellKey) {

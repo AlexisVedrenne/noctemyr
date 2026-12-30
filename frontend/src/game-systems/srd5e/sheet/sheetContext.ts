@@ -1,5 +1,5 @@
-import { computed, inject, provide, reactive, ref, type InjectionKey } from 'vue'
-import type { SheetComponentProps, SheetComponentEmits } from '../../core/ISheetComponentProps'
+import { computed, inject, onScopeDispose, provide, ref, type InjectionKey } from 'vue'
+import type { SheetComponentProps, SheetComponentEmits, SheetStateProps } from '../../core/ISheetComponentProps'
 import { saveSheet } from '../../core/sheetAccess'
 import { useSystemI18n } from '../../core/useSystemI18n'
 import { ChatStore } from 'src/stores/chat'
@@ -11,11 +11,17 @@ import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
 import { CLASSES, type Ability } from '../data'
 import { combineMode, d20Formula, type AdvReason, type DisReason, type RollMode } from '../rules'
 import { parseSheet, type Srd5eSheet } from '../types'
+import { sheetMemory } from './sheetMemory'
 
 export type SheetTab = 'main' | 'combat' | 'spells' | 'features'
 
+/** What the sheet needs to roll: given by the open sheet, or by the shortcuts. */
+export interface Srd5eSheetProps extends SheetStateProps {
+  target: SheetComponentProps['target']
+}
+
 /** State and actions shared by the parts of the 5E sheet: the parsed sheet, saving, rolls to the chat. */
-function createSheet(props: SheetComponentProps, emit: SheetComponentEmits) {
+export function createSheet(props: Srd5eSheetProps, emit: (event: 'updated', sheetData: string) => void) {
   const { st } = useSystemI18n('srd5e')
   const chatStore = ChatStore()
   const campaignStore = CampaignStore()
@@ -38,7 +44,8 @@ function createSheet(props: SheetComponentProps, emit: SheetComponentEmits) {
   // ── Rolls ─────────────────────────────────────────────────────────────
 
   /** Mode chosen at the top of the sheet; Shift = Advantage, Ctrl (Cmd) = Disadvantage for one click. */
-  const rollMode = ref<RollMode>('normal')
+  const memory = computed(() => sheetMemory(props.characterId, props.tokenId))
+  const rollMode = computed<RollMode>({ get: () => memory.value.mode, set: (mode) => { memory.value.mode = mode } })
   function modeFor(e?: MouseEvent | KeyboardEvent): RollMode {
     if (e?.shiftKey) return 'adv'
     if (e?.ctrlKey || e?.metaKey) return 'dis'
@@ -84,7 +91,7 @@ function createSheet(props: SheetComponentProps, emit: SheetComponentEmits) {
   const abilityName = (a: Ability) => st(`abilities.${a}`)
 
   /** Attacks whose last roll was a Critical Hit: their next damage doubles the dice. */
-  const critReady = reactive<Record<string, boolean>>({})
+  const critReady = computed(() => memory.value.crit)
 
   return {
     st, isMJ, s, cls, canEdit, canRoll, target, tab, patch, rollMode, send, say, announce, rollD20,
@@ -97,7 +104,9 @@ const key: InjectionKey<Srd5eSheetContext> = Symbol('srd5eSheet')
 
 /** Called once by the sheet; its parts read the same state with `injectSheet`. */
 export function provideSheet(props: SheetComponentProps, emit: SheetComponentEmits): Srd5eSheetContext {
-  const context = createSheet(props, emit)
+  const context = createSheet(props, (_event, sheetData) => emit('updated', sheetData))
+  // The mode is only shown on the open sheet: it must not go on once it is closed.
+  if (!props.compact) onScopeDispose(() => { context.rollMode.value = 'normal' })
   provide(key, context)
   return context
 }

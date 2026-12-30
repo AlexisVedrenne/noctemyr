@@ -2,11 +2,11 @@ import { computed } from 'vue'
 import { CombatStore } from 'src/stores/combat'
 import { readPublicSheet, readSheet } from '../../core/sheetAccess'
 import { parseSheet, statPool, type StatKey } from '../types'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type VestigiaSheetContext } from './sheetContext'
 
-/** Attributes: points of the creation, free progression afterwards, pools of d10 (with the target's resistance). */
-export function useAttributes() {
-  const { st, sheet, campaignId, patch, roll } = injectSheet()
+/** Attributes: points of the creation, free progression afterwards, pools of d10 (with the target's resistance). `context`: given by the shortcuts, which run without the sheet. */
+export function useAttributes(context: VestigiaSheetContext = injectSheet()) {
+  const { st, sheet, campaignId, patch, roll } = context
   const combatStore = CombatStore()
   const pool = computed(() => statPool(sheet.value))
 

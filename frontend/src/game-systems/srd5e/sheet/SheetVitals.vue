@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { initiativeAdvantage, signed, testDisadvantage } from '../rules'
 import { injectSheet } from './sheetContext'
+import { useSheetRolls } from './useSheetRolls'
 import { Signed } from './SheetSigned'
 import SheetArmorClass from './SheetArmorClass.vue'
 import SheetHitPoints from './SheetHitPoints.vue'
 
 /** AC, Hit Points, initiative. */
-const { s, st, canRoll, rollD20, advTitle, disTitle } = injectSheet()
-// The Exhaustion penalty is already in the stored initiative: roll it without taking it off twice. Initiative is a Dexterity check.
-const rollInitiative = (e: MouseEvent) =>
-  rollD20(e, s.value.initiative + 2 * s.value.exhaustion, st('roll.initiative'), testDisadvantage(s.value, 'dex'), initiativeAdvantage(s.value))
+const { s, st, canRoll, advTitle, disTitle } = injectSheet()
+const { rollInitiative } = useSheetRolls()
 </script>
 
 <template>
   <section class="p5-vitals">
     <SheetArmorClass />
     <SheetHitPoints />
-    <button type="button" class="p5-init" :disabled="!canRoll" :aria-label="`${st('initiative')} ${signed(s.initiative)}`" @click="rollInitiative">
+    <button type="button" class="p5-init" :disabled="!canRoll" :aria-label="`${st('initiative')} ${signed(s.initiative)}`" data-shortcut="initiative" @click="rollInitiative">
       <svg viewBox="0 0 84 84" aria-hidden="true"><path d="M42 3 L79 24 V60 L42 81 L5 60 V24 Z" class="p5-seal-shape" stroke-width="2.5" /></svg>
       <span class="p5-in"><span class="p5-big p5-num"><Signed :v="s.initiative" /></span><span class="p5-cap">{{ st('initiative') }}</span></span>
       <span v-if="testDisadvantage(s, 'dex').length" class="p5-dis p5-dis--corner" :title="disTitle(testDisadvantage(s, 'dex'))">▼</span>

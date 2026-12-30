@@ -53,6 +53,7 @@ const STEPS: Record<DemoSeat, { key: string; icon: string }[]> = {
   player: [
     { key: 'move', icon: 'mdi-cursor-move' },
     { key: 'sheet', icon: 'mdi-account-details-outline' },
+    { key: 'bar', icon: 'mdi-lightning-bolt-outline' },
     { key: 'target', icon: 'mdi-target' },
     { key: 'dice', icon: 'mdi-dice-d20-outline' },
   ],

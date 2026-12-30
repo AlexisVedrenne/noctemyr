@@ -25,6 +25,7 @@ import { mapPinViewer, mapPinEditor, pinsPanel } from './pins';
 import { door, ping, roof, wall, ruler, portal } from './mapTools';
 import { dayNight, lightMarker, lightDialog, lightBatch, weather } from './ambience';
 import { playlistPanel } from './music';
+import { quick } from './quickActions';
 
 export default {
   spawn,
@@ -79,4 +80,5 @@ export default {
   scene,
   zoom,
   portal,
+  quick,
 };

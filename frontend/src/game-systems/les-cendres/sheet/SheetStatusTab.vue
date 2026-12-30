@@ -82,7 +82,7 @@ const { adjustPv, adjustResource, useMedicine, shortRest, longRest } = useCondit
           <q-btn flat round dense icon="mdi-plus" size="xs" color="teal-4"
             :disable="sheet.medecine >= 3" @click="adjustResource('medecine', +1)" />
           <q-btn flat dense no-caps size="xs" icon="mdi-needle" :label="st('useMedicine')"
-            color="teal-4" :disable="sheet.medecine <= 0" @click="useMedicine">
+            color="teal-4" :disable="sheet.medecine <= 0" data-shortcut="medicine" @click="useMedicine">
             <q-tooltip>{{ st('useMedicineTip') }}</q-tooltip>
           </q-btn>
         </div>

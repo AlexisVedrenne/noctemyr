@@ -57,7 +57,7 @@ async function rollStat(stat: StatKey) { await sendRoll(rollCheck(sheet.value, s
   </div>
   <div class="row q-col-gutter-xs q-mb-sm">
     <div v-for="stat in STATS" :key="stat.key" class="col-6">
-      <div class="stat-card" :class="{ 'cursor-pointer': !!campaignId }" @click="campaignId ? rollStat(stat.key) : undefined">
+      <div class="stat-card" :data-shortcut="`stat.${stat.key}`" :class="{ 'cursor-pointer': !!campaignId }" @click="campaignId ? rollStat(stat.key) : undefined">
         <div class="stat-label">{{ stat.label }}</div>
         <div class="stat-value" :class="statValueClass(sheet[stat.key])">{{ formatStat(sheet[stat.key]) }}</div>
         <q-icon v-if="campaignId" name="mdi-dice-d20" size="xs" class="dice-hint" />

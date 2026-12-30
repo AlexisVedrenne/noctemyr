@@ -20,6 +20,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - **Cartes** : niveaux, murs, portes, toits (dessinés ou pris d'une pièce), escaliers, vision en cases, brouillard, lumières animées, météo, jour et nuit, export et import.
 - **Partie** : combat, rencontres, états, Boss, épingles, notes, chat et dés, musique, pings, curseurs, voix.
 - **Téléphone** : la partie sans la carte, pour les joueurs et le MJ.
+- **Macros** : une barre de raccourcis par personnage, pour tous les systèmes de jeu, sur ordinateur et téléphone.
 - **Systèmes de jeu** : générique, 5E (SRD 5.2.1), D20 Express, Vestigia, Les Cendres, en français et en anglais.
 - **Design « Le Seuil »** : toute l'appli, avec ses ambiances et ses sons.
 - **Hébergement** : images Docker, une seule adresse, HTTPS automatique.
@@ -34,11 +35,10 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 ### Bientôt
 
-- [ ] **Macros** (nouveauté) : un bouton pour une action répétée, comme lancer un jet ou appliquer un effet.
+- [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
 
 ### Ensuite
 
-- [ ] **Thèmes de fiche** (nouveauté) : choisir l'apparence de la fiche de personnage, pour chaque système de jeu.
 - [ ] **Un nouveau système de jeu** (nouveauté) : choisi avec les joueurs, créé par son auteur ou sous une licence gratuite qui permet de l'intégrer.
 
 ### Plus tard

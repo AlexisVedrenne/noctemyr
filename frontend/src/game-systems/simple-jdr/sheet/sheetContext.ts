@@ -1,10 +1,10 @@
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue'
 import { saveSheet } from 'src/game-systems/core/sheetAccess'
+import { mayChangeSheet } from '../../core/targetDamage'
 import { useSystemI18n } from 'src/game-systems/core/useSystemI18n'
 import type { CombatTarget } from 'src/game-systems/combatTypes'
 import type { SheetSummary } from 'src/game-systems/sheetSummary'
 import notify from 'src/plugin/notify'
-import session from 'src/plugin/localStorage'
 import { t as tr } from 'src/plugin/i18n'
 import { apiErrorMessage } from 'src/plugin/apiError'
 import { CampaignStore } from 'src/stores/campaign'
@@ -31,7 +31,7 @@ export interface SimpleJdrSheetEmits {
 }
 
 /** State and actions shared by the parts of the sheet: the parsed sheet, saving, rolls to the chat. */
-function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
+export function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
   const { st } = useSystemI18n('simple-jdr')
   const chatStore = ChatStore()
   const combatStore = CombatStore()
@@ -50,11 +50,7 @@ function createSheet(props: SimpleJdrSheetProps, emit: SimpleJdrSheetEmits) {
   const isMage = computed(() => sheet.value.talent === 'mage_ne')
 
   /** Whether this user may change the target's sheet: the GM, or the player it belongs to. */
-  function mayChange(t: CombatTarget): boolean {
-    if (isMJ.value) return true
-    const userId = session.getUser()?.id
-    return !!userId && tokenStore.allTokens.find(tk => tk.id === t.tokenId)?.character?.owner?.id === userId
-  }
+  const mayChange = (t: CombatTarget) => mayChangeSheet(t.tokenId)
 
   /** Open choice of a spell (by tier) or of a technique (by slot): choosing a talent closes both. */
   const pickerTier = ref<SpellTier | null>(null)

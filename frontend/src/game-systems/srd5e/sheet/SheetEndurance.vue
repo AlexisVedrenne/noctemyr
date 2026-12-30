@@ -1,25 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { abilityMod, feetToMeters, hitDiceLeft, signed, usesOf } from '../rules'
+import { feetToMeters, hitDiceLeft, usesOf } from '../rules'
 import { USES } from '../progression'
 import { freeCastRecharge } from '../spellcasting'
 import type { Srd5eFeature } from '../types'
 import { injectSheet } from './sheetContext'
 import { useSheetFormat } from './useSheetFormat'
+import { useSheetRolls } from './useSheetRolls'
 
 /** Hit Point Dice, Exhaustion, Short and Long Rests. */
-const { s, st, cls, canEdit, canRoll, patch, send } = injectSheet()
+const { s, st, cls, canEdit, canRoll, patch } = injectSheet()
 const { locale, numberFormat } = useSheetFormat()
 
-async function spendHitDie() {
-  if (hitDiceLeft(s.value) <= 0 || s.value.pvCurrent <= 0) return
-  const con = abilityMod(s.value, 'con')
-  const msg = await send(`1d${cls.value.hitDie}${con === 0 ? '' : signed(con)}`, st('roll.hitDie'))
-  if (msg?.diceTotal == null) return
-  // Each die: roll + Con modifier, at least 1 HP (Rules Glossary, "Short Rest").
-  const healed = Math.max(1, msg.diceTotal)
-  await patch({ pvCurrent: Math.min(s.value.pvMax, s.value.pvCurrent + healed), hitDiceSpent: s.value.hitDiceSpent + 1 })
-}
+const { canSpendHitDie, spendHitDie } = useSheetRolls()
 
 function rechargeFeatures(kinds: ('short' | 'long')[]): Srd5eFeature[] {
   return s.value.features.map((f) => (f.recharge && kinds.includes(f.recharge) ? { ...f, used: 0 } : f))
@@ -76,7 +69,7 @@ const exhaustionSpeed = computed(() => (locale.value === 'fr' ? numberFormat.val
         <span class="p5-lab p5-lbl">{{ st('hitDice') }}</span>
         <span class="p5-dice" aria-hidden="true"><i v-for="n in s.level" :key="n" :class="{ used: n > hitDiceLeft(s) }" /></span>
         <span>{{ st('hitDiceLeft', { left: hitDiceLeft(s), total: s.level, die: cls.hitDie }) }}</span>
-        <button v-if="canEdit" type="button" class="p5-btn ghost small" :aria-label="st('spendHitDie')" :title="st('spendHitDie')" :disabled="!canRoll || hitDiceLeft(s) <= 0 || s.pvCurrent <= 0" @click="spendHitDie">
+        <button v-if="canEdit" type="button" class="p5-btn ghost small" :aria-label="st('spendHitDie')" :title="st('spendHitDie')" :disabled="!canRoll || !canSpendHitDie" data-shortcut="hitDie" @click="spendHitDie">
           <q-icon name="mdi-dice-multiple" /><span class="p5-lbl">{{ st('spend') }}</span>
         </button>
       </div>

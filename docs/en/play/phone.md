@@ -11,9 +11,11 @@ On a phone or a small tablet, the game opens without the map: this is the **comp
 
 Tabs give the **sheet**, the **combat**, the **chat**, the **journal**, the **rules** and the **music**. The dice button stays within reach of your thumb. If you have several characters, choose the one shown at the top.
 
+Your [shortcut bar](/play/quick-bar) sits above the tabs in **Sheet** and **Combat**: slide it with a finger. To aim at an opponent, tap the target to the right of their name in **Combat**.
+
 ## GM
 
-The **Party** tab shows the tokens of the players' level, sorted by type, with their hit points. Tap one to open its sheet. **Levels** sends the players elsewhere. Your dice can stay secret.
+The **Party** tab shows the tokens of the players' level, sorted by type, with their hit points. Tap one to open its sheet. **Levels** sends the players elsewhere. Your dice can stay secret. In a combat, the shortcut bar is the one of the character whose turn it is.
 
 ## Good to know
 

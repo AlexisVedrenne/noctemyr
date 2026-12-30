@@ -43,10 +43,10 @@ const addWeapon = (key: WeaponKey | null) => {
     <span class="p5-atk-ico"><q-icon name="mdi-hand-back-right" /></span>
     <div class="p5-weapon-main"><span class="p5-atk-name">{{ st('rollX.unarmed') }}<small>{{ st('damageTypes.bludgeoning') }}</small></span></div>
     <div class="p5-weapon-rolls">
-      <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(unarmed.attack) })" @click="rollUnarmed($event)">
+      <button type="button" class="p5-roll" :disabled="!canRoll" :aria-label="st('attackRoll', { bonus: signed(unarmed.attack) })" data-shortcut="unarmed.hit" @click="rollUnarmed($event)">
         <b class="p5-num"><q-icon name="mdi-bullseye" class="p5-ico-n" /><Signed :v="unarmed.attack" /></b><span class="p5-roll-cap">{{ st('attackHit') }}</span>
       </button>
-      <button type="button" class="p5-roll" :class="{ crit: critReady.unarmed }" :disabled="!canRoll" :aria-label="st('damageRoll', { formula: unarmedDamageText })" @click="rollUnarmedDamage">
+      <button type="button" class="p5-roll" :class="{ crit: critReady.unarmed }" :disabled="!canRoll" :aria-label="st('damageRoll', { formula: unarmedDamageText })" data-shortcut="unarmed.damage" @click="rollUnarmedDamage">
         <b class="p5-num"><q-icon name="mdi-water" class="p5-ico-n" />{{ unarmedDamageText }}</b><span class="p5-roll-cap">{{ critReady.unarmed ? st('critShort') : st('damage') }}</span>
       </button>
     </div>

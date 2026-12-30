@@ -23,6 +23,13 @@ export const HUD_SHORTCUTS = [
 
 export type HudAction = (typeof HUD_SHORTCUTS)[number]['action'];
 
+/** Typing in a field, or a modal window open: the keys are not for the game. */
+export function isShortcutBlocked(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return true;
+  return !!document.querySelector('.q-dialog--modal');
+}
+
 /**
  * Listens to the HUD shortcuts on the window. Ignored while typing (fields,
  * rich text), with a modifier key, or when a modal window has the focus.
@@ -30,9 +37,7 @@ export type HudAction = (typeof HUD_SHORTCUTS)[number]['action'];
 export function useHudShortcuts(isMJ: () => boolean, run: (action: HudAction) => void) {
   function onKey(e: KeyboardEvent) {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
-    if (document.querySelector('.q-dialog--modal')) return;
+    if (isShortcutBlocked(e)) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : '';
     const hit = HUD_SHORTCUTS.find((k) => k.key === key);
     if (!hit || (hit.gmOnly && !isMJ())) return;

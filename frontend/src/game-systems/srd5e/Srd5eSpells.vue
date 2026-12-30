@@ -5,18 +5,16 @@
 // slot spent, attack or save DC, damage / healing to the chat) and Concentration (Constitution save after damage).
 import { computed, reactive, ref } from 'vue'
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue'
-import type { ChatMessageDto } from 'src/interfaces/api/world/chatMessageDto'
-import { keptD20 } from 'src/utils/chatRoll'
 import { useSystemI18n } from '../core/useSystemI18n'
-import type { Ability, ClassKey } from './data'
+import type { ClassKey } from './data'
 import { SPELL_KEYS, spellOf, type SpellMeta } from './spells'
 import {
-  CHANGE_ON_LONG_REST, MENTAL, abilityPicks, chosenAbility, attackWith, canKnowCantrip, canPrepare, canWriteInBook, cantripLimit, castWays,
-  dcWith, initiateFeats, preparedLimit, projectiles, sheetSpells, spellDamage, spellHealing, spellPicks, spellbookFree, wayLevel,
-  type CastWay, type SheetSpell,
+  CHANGE_ON_LONG_REST, MENTAL, abilityPicks, chosenAbility, canKnowCantrip, canPrepare, canWriteInBook, cantripLimit,
+  initiateFeats, preparedLimit, spellPicks, spellbookFree, type SheetSpell,
 } from './spellcasting'
-import { choiceOf, saveAdvantage, saveBonus, spellAbility, testDisadvantage, type AdvReason, type DisReason } from './rules'
-import { textBlocks, useSpellTexts, useSrdTexts } from './texts'
+import { choiceOf } from './rules'
+import { useSpellActions } from './sheet/useSpellActions'
+import { textBlocks, useSrdTexts } from './texts'
 import type { Srd5eSheet } from './types'
 
 type Fields = Partial<Record<keyof Srd5eSheet, unknown>>
@@ -25,21 +23,19 @@ const props = defineProps<{
   canEdit: boolean
   canRoll: boolean
   patch: (fields: Fields) => Promise<void>
-  send: (formula: string, label: string) => Promise<ChatMessageDto | null>
-  rollD20: (e: MouseEvent | KeyboardEvent | undefined, bonus: number, label: string, reasons?: DisReason[], adv?: AdvReason[]) => Promise<ChatMessageDto | null>
-  /** A line of text to the chat (nothing for a GM: their rolls are secret). */
-  say: (text: string) => Promise<void>
 }>()
 
 const { st } = useSystemI18n('srd5e')
 const { nameOf } = useSrdTexts()
-const { spellsReady, spellName, spellText } = useSpellTexts()
+const {
+  spells: all, spellsReady, spellName, spellText, classAbility, summary, waysOf, firstWay, wayLabel, wayPreview, replacedBy,
+  castSpell, rollAgain, canRollAgain, rollConcentration,
+} = useSpellActions()
 const s = computed(() => props.sheet)
 const open = reactive<Record<string, boolean>>({})
 
 // ── What is listed ─────────────────────────────────────────────────────
 
-const all = computed(() => sheetSpells(s.value))
 const byLevel = computed(() => {
   const groups: { level: number; spells: SheetSpell[] }[] = []
   for (const sp of all.value) {
@@ -50,32 +46,8 @@ const byLevel = computed(() => {
   for (const g of groups) g.spells.sort((a, b) => spellName(a.key).localeCompare(spellName(b.key)))
   return groups
 })
-const classAbility = computed(() => spellAbility(s.value))
-/** Ability a spell is cast with: the class's, or the one of the trait / feat that gives it. */
-function abilityOf(sp: SheetSpell): Ability {
-  if (sp.prepared && classAbility.value) return classAbility.value
-  return sp.granted[0]?.ability ?? classAbility.value ?? 'cha'
-}
 const srcLabel = (src: string) => (src.startsWith('opt.') ? st(src) : nameOf(src))
 const tagTitle = (m: SpellMeta) => [m.k ? st('sp.concentration') : '', m.r ? st('sp.ritual') : ''].filter(Boolean).join(', ')
-
-/** A one-line summary of what the spell rolls (attack or save, damage, healing). */
-function summary(sp: SheetSpell, level = sp.m.l, withSlot = sp.m.l > 0): string {
-  const m = sp.m
-  const a = abilityOf(sp)
-  const parts: string[] = []
-  if (m.a) parts.push(st('sp.sumAttack', { n: signedN(attackWith(s.value, a)) }))
-  if (m.sv) parts.push(st('sp.sumSave', { ability: st(`abbr.${m.sv}`), dc: dcWith(s.value, a) }))
-  const dmg = spellDamage(s.value, sp.key, m, level, a)
-  const n = projectiles(s.value, m, level)
-  if (dmg) parts.push(`${dmg.dice}${dmg.type ? ` ${typeName(dmg.type)}` : ''}${n > 1 ? ` ${st('sp.times', { n })}` : ''}`)
-  const heal = spellHealing(s.value, m, level, a, withSlot)
-  if (heal) parts.push(st('sp.sumHeal', { dice: heal }))
-  if (m.th) parts.push(st('sp.sumTemp', { dice: m.th }))
-  return parts.join(' · ')
-}
-const signedN = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
-const typeName = (t: string) => (t === 'chosen' ? st('sp.typeChosen') : st(`opt.damage.${t}`))
 
 // ── Counters ───────────────────────────────────────────────────────────
 
@@ -158,120 +130,36 @@ function pickList(allowed: (m: SpellMeta) => boolean, choiceKey: string): string
 
 const castOpen = ref(false)
 const casting = ref<SheetSpell | null>(null)
-const ways = computed(() => (casting.value ? castWays(s.value, casting.value.key, casting.value.prepared, casting.value.granted) : []))
+const ways = computed(() => (casting.value ? waysOf(casting.value) : []))
 const wayIndex = ref(0)
 const critical = ref(false)
 const busy = ref(false)
 function openCast(sp: SheetSpell) {
   casting.value = sp
   critical.value = false
-  const list = castWays(s.value, sp.key, sp.prepared, sp.granted)
-  // Without a slot first, then the lowest slot.
-  const free = list.findIndex((w) => w.kind === 'free' || w.kind === 'cantrip')
-  wayIndex.value = free >= 0 ? free : Math.max(0, list.findIndex((w) => w.kind === 'slot' || w.kind === 'pact'))
+  wayIndex.value = firstWay(waysOf(sp))
   castOpen.value = true
 }
-function wayLabel(w: CastWay): string {
-  switch (w.kind) {
-    case 'cantrip': return st('sp.wayCantrip')
-    case 'slot': return st('sp.waySlot', { n: w.level, left: w.left })
-    case 'pact': return st('sp.wayPact', { n: w.level, left: w.left })
-    case 'ritual': return st('sp.wayRitual')
-    case 'free': return w.recharge === 'will' ? st('sp.wayWill') : st(w.recharge === 'short' ? 'sp.wayShort' : 'sp.wayLong', { left: w.left })
-    default: return ''
-  }
-}
-const castLevel = computed(() => (casting.value && ways.value[wayIndex.value] ? wayLevel(casting.value.m, ways.value[wayIndex.value]!) : 0))
 const castPreview = computed(() => {
   const w = ways.value[wayIndex.value]
-  return casting.value && w ? summary(casting.value, castLevel.value, w.kind === 'slot' || w.kind === 'pact') : ''
+  return casting.value && w ? wayPreview(casting.value, w) : ''
 })
-const replaces = computed(() => (casting.value?.m.k && s.value.concentration && s.value.concentration.key !== casting.value.key ? spellName(s.value.concentration.key) : ''))
+const replaces = computed(() => (casting.value ? replacedBy(casting.value) : ''))
 
-/** Spend what the way costs, set Concentration, then roll what the spell rolls. */
 async function cast() {
   const sp = casting.value
   const way = ways.value[wayIndex.value]
   if (!sp || !way || busy.value) return
   busy.value = true
   try {
-    const m = sp.m
-    const level = wayLevel(m, way)
-    const fields: Fields = {}
-    if (way.kind === 'slot') { const used = [...s.value.spellSlotsUsed]; used[level - 1] = (used[level - 1] ?? 0) + 1; fields.spellSlotsUsed = used }
-    if (way.kind === 'pact') fields.pactSlotsUsed = s.value.pactSlotsUsed + 1
-    if (way.kind === 'free' && way.recharge !== 'will') fields.featureUses = { ...s.value.featureUses, [way.id]: (s.value.featureUses[way.id] ?? 0) + 1 }
-    if (m.k) { fields.concentration = { key: sp.key, level }; fields.concentrationDc = 0 }
-    if (Object.keys(fields).length) await props.patch(fields)
-    castOpen.value = false
-    await rollSpell(sp, level, way.kind === 'ritual', way.kind === 'slot' || way.kind === 'pact', critical.value)
+    await castSpell(sp, way, critical.value, () => { castOpen.value = false })
   } finally { busy.value = false }
 }
-
-async function rollSpell(sp: SheetSpell, level: number, ritual: boolean, withSlot: boolean, smiteCrit: boolean) {
-  const m = sp.m
-  const name = spellName(sp.key)
-  const a = abilityOf(sp)
-  const save = m.sv ? ` — ${st('sp.saveInfo', { ability: st(`abilities.${m.sv}`), dc: dcWith(s.value, a) })}` : ''
-  const head = m.l === 0 ? st('sp.castCantrip', { name }) : ritual ? st('sp.castRitual', { name }) : st('sp.castMsg', { name, n: level })
-  await props.say(head + save)
-  if (!props.canRoll) return
-  const n = projectiles(s.value, m, level)
-  const type = (t: string | null) => (t ? ` (${typeName(t)})` : '')
-  if (m.a) {
-    for (let i = 0; i < n; i++) {
-      const suffix = n > 1 ? ` (${i + 1}/${n})` : ''
-      const msg = await props.rollD20(undefined, attackWith(s.value, a), st('sp.attackRoll', { name }) + suffix)
-      if (!msg || !m.d || m.x) continue
-      const crit = keptD20(msg) === 20
-      const dmg = spellDamage(s.value, sp.key, m, level, a, crit)
-      if (dmg) await props.send(dmg.dice, st(crit ? 'sp.critDamage' : 'sp.damage', { name }) + suffix + type(dmg.type))
-    }
-  } else if (m.d && !m.x) {
-    const dmg = spellDamage(s.value, sp.key, m, level, a, smiteCrit)
-    if (dmg) await props.send(dmg.dice, st(smiteCrit ? 'sp.critDamage' : 'sp.damage', { name }) + (n > 1 ? ` ${st('sp.times', { n })}` : '') + type(dmg.type))
-  }
-  const heal = spellHealing(s.value, m, level, a, withSlot)
-  if (heal) await props.send(heal, st('sp.healing', { name }))
-  if (m.th) {
-    const msg = await props.send(m.th, st('sp.tempHp', { name }))
-    if (msg?.diceTotal != null) await props.patch({ hpTemp: Math.max(s.value.hpTemp, msg.diceTotal) })
-  }
-}
-
-/** Damage dealt again (a concentration spell each turn) or on a later hit (Hunter's Mark, Hex). */
-async function rollAgain(key: string, level: number) {
-  const sp = all.value.find((x) => x.key === key)
-  const m = spellOf(key)
-  if (!m || !props.canRoll) return
-  const a = sp ? abilityOf(sp) : classAbility.value ?? 'cha'
-  const name = spellName(key)
-  if (m.a && !m.x) {
-    const msg = await props.rollD20(undefined, attackWith(s.value, a), st('sp.attackRoll', { name }))
-    if (!msg) return
-    const crit = keptD20(msg) === 20
-    const dmg = spellDamage(s.value, key, m, level, a, crit)
-    if (dmg) await props.send(dmg.dice, st(crit ? 'sp.critDamage' : 'sp.damage', { name }) + (dmg.type ? ` (${typeName(dmg.type)})` : ''))
-    return
-  }
-  const dmg = spellDamage(s.value, key, m, level, a)
-  if (dmg) await props.send(dmg.dice, st('sp.damage', { name }) + (dmg.type ? ` (${typeName(dmg.type)})` : ''))
-}
-const canRollAgain = (key: string) => { const m = spellOf(key); return !!m?.d }
 
 // ── Concentration ──────────────────────────────────────────────────────
 
 const conc = computed(() => s.value.concentration)
 const endConcentration = () => props.patch({ concentration: null, concentrationDc: 0 })
-async function rollConcentration(e: MouseEvent) {
-  const dc = s.value.concentrationDc
-  if (!dc || !conc.value) return
-  const msg = await props.rollD20(e, saveBonus(s.value, 'con'), st('sp.concSave', { name: spellName(conc.value.key), dc }), testDisadvantage(s.value, 'con'), saveAdvantage(s.value, 'con'))
-  if (msg?.diceTotal == null) return
-  if (msg.diceTotal >= dc) await props.patch({ concentrationDc: 0 })
-  else await props.patch({ concentration: null, concentrationDc: 0 })
-}
-
 const blocksOf = (key: string) => textBlocks(spellText(key)?.t ?? [])
 const pieces = (p: string) => p.split(/(\*\*.+?\*\*)/).filter(Boolean).map((t) => (t.startsWith('**') ? { b: true, t: t.slice(2, -2) } : { b: false, t }))
 const lists: ClassKey[] = ['cleric', 'druid', 'wizard']
@@ -284,14 +172,14 @@ const lists: ClassKey[] = ['cleric', 'druid', 'wizard']
       <div class="ss-conc-head">
         <q-icon name="mdi-head-snowflake-outline" />
         <span><b>{{ st('sp.concOn', { name: spellName(conc.key) }) }}</b> <small>{{ st('sp.levelShort', { n: conc.level }) }}</small></span>
-        <button v-if="canRoll && canRollAgain(conc.key)" type="button" class="ss-btn" @click="rollAgain(conc.key, conc.level)">
+        <button v-if="canRoll && canRollAgain(conc.key)" type="button" class="ss-btn" data-shortcut="concentration.again" @click="rollAgain(conc.key, conc.level)">
           <q-icon name="mdi-dice-multiple" />{{ st('sp.rollAgain') }}
         </button>
         <button v-if="canEdit" type="button" class="ss-btn" @click="endConcentration">{{ st('sp.concEnd') }}</button>
       </div>
       <div v-if="s.concentrationDc > 0" class="ss-conc-check">
         <span>{{ st('sp.concCheck', { dc: s.concentrationDc }) }}</span>
-        <button type="button" class="ss-btn on" :disabled="!canRoll" @click="rollConcentration">{{ st('sp.concRoll', { dc: s.concentrationDc }) }}</button>
+        <button type="button" class="ss-btn on" :disabled="!canRoll" data-shortcut="concentration.save" @click="rollConcentration">{{ st('sp.concRoll', { dc: s.concentrationDc }) }}</button>
       </div>
     </div>
 
@@ -309,7 +197,7 @@ const lists: ClassKey[] = ['cleric', 'druid', 'wizard']
     <!-- Lists by level -->
     <template v-for="g in byLevel" :key="g.level">
       <div class="ss-rule"><span>{{ g.level === 0 ? st('sp.cantrips') : st('sp.levelN', { n: g.level }) }}</span></div>
-      <div v-for="sp in g.spells" :key="sp.key" class="ss-spell" :data-spell="sp.key">
+      <div v-for="sp in g.spells" :key="sp.key" class="ss-spell" :data-spell="sp.key" :data-shortcut="`spell.${sp.key}`">
         <div class="ss-head">
           <button type="button" class="ss-name" :aria-expanded="!!open[sp.key]" @click="open[sp.key] = !open[sp.key]">
             <q-icon :name="open[sp.key] ? 'expand_less' : 'expand_more'" size="16px" />{{ spellName(sp.key) }}
@@ -317,7 +205,7 @@ const lists: ClassKey[] = ['cleric', 'druid', 'wizard']
           <span v-if="sp.m.k || sp.m.r" class="ss-tags" :title="tagTitle(sp.m)">
             <b v-if="sp.m.k">C</b><b v-if="sp.m.r">R</b>
           </span>
-          <button v-if="canEdit" type="button" class="ss-cast" :class="{ off: !castWays(s, sp.key, sp.prepared, sp.granted).length }"
+          <button v-if="canEdit" type="button" class="ss-cast" :class="{ off: !waysOf(sp).length }"
             :aria-label="st('sp.castName', { name: spellName(sp.key) })" @click="openCast(sp)">
             <q-icon name="mdi-auto-fix" /><span>{{ st('sp.cast') }}</span>
           </button>

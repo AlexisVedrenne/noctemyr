@@ -45,6 +45,7 @@ namespace Noctaris.Data
         public DbSet<Wall> Walls { get; set; }
         public DbSet<Roof> Roofs { get; set; }
         public DbSet<CharacterNote> CharacterNotes { get; set; }
+        public DbSet<QuickAction> QuickActions { get; set; }
         public DbSet<LightSource> LightSources { get; set; }
         public DbSet<Playlist> Playlists { get; set; }
         public DbSet<PlaylistTrack> PlaylistTracks { get; set; }

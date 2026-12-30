@@ -37,6 +37,7 @@ async function addExtra(groupId: string) {
           type="button" class="g-medal-roll" :disabled="!campaignId"
           :title="row.formula"
           :aria-label="t('game.genericSheet.rollStat', { name: row.name, value: row.main })"
+          :data-shortcut="`stat.${row.id}`"
           @click="sendRoll(row.formula)"
         >
           <span class="g-medal-ring">
@@ -59,6 +60,7 @@ async function addExtra(groupId: string) {
           type="button" class="g-row-roll" :disabled="!campaignId"
           :title="row.formula"
           :aria-label="t('game.genericSheet.rollStat', { name: row.name, value: row.main })"
+          :data-shortcut="`stat.${row.id}`"
           @click="sendRoll(row.formula)"
         >
           <q-icon name="mdi-dice-d20-outline" size="15px" class="g-row-die" />

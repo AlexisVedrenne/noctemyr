@@ -44,6 +44,10 @@ export const DESCRIPTIONS: Record<string, [en: string, fr: string]> = {
     'Your online character sheet: click a value to roll, manage the inventory, give an item and write private or shared notes.',
     'Votre fiche de personnage en ligne : cliquer sur une valeur pour lancer le jet, gérer l\'inventaire, donner un objet, écrire des notes.',
   ],
+  'play/quick-bar': [
+    'Macros for your character: a bar of shortcuts to roll attacks, spells and skills in one click or one key, without opening the sheet.',
+    'Les macros de votre personnage : une barre de raccourcis pour lancer attaques, sorts et compétences d\'un clic ou d\'une touche, sans ouvrir la fiche.',
+  ],
   'play/combat': [
     'Combat as a player: initiative, turn order at the top of the map, what to do on your turn and which hit points you can see.',
     'Le combat côté joueur : initiative, ordre du tour en haut de la carte, quoi faire à son tour et quels points de vie on voit.',

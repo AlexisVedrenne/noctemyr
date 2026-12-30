@@ -1,5 +1,6 @@
 using Noctaris.DTOs.CharacterNote;
 using Noctaris.DTOs.Inventory;
+using Noctaris.DTOs.QuickAction;
 using Noctaris.DTOs.World;
 
 namespace Noctaris.Services.Realtime
@@ -18,5 +19,8 @@ namespace Noctaris.Services.Realtime
         // A private note never reaches the other players.
         Task BroadcastCharacterNoteSaved(string campaignId, CharacterNoteDto note, string originClientId, bool authorIsGm);
         Task BroadcastCharacterNoteDeleted(string campaignId, string characterId, string noteId, string originClientId);
+
+        // To the user's own screens only.
+        Task BroadcastQuickActionsChanged(Guid userId, string campaignId, string characterId, List<QuickActionDto> actions, string originClientId);
     }
 }
