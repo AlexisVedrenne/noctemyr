@@ -13,6 +13,7 @@ Deux familles, qui tournent contre un vrai serveur et une vraie base.
 | `storage.mjs` | L'espace par compte |
 | `messages.mjs` | Les textes du serveur, en français et en anglais |
 | `demo.mjs`, `tests/e2e/demo/` | Le [mode démo](/fr/dev/server#le-mode-demo), sur une API à part (voir l'en-tête du fichier) |
+| `tests/unit/room-outline.mjs` | La forme d'une pièce d'après ses murs, sans serveur |
 | `tests/e2e/` | L'appli dans un navigateur, MJ et joueur ensemble |
 
 ## Préparer

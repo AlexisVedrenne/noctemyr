@@ -34,7 +34,6 @@ pageClass: road-page
 Les prochains chantiers.
 
 <div class="road-grid">
-<RoadCard icon="roof" kind="new" title="Créer un toit depuis une pièce">Le toit prend la forme de la pièce fermée par vos murs, au lieu d'être dessiné coin par coin.</RoadCard>
 </div>
 
 </RoadStage>

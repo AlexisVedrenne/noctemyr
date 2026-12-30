@@ -2,6 +2,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { RoofStore } from 'src/stores/roof';
+import { inside, onSegment, roomAround } from 'src/composables/map/roomOutline';
 import type { RoofPoint } from 'src/interfaces/api/map/roofDto';
 import type { WallDto } from 'src/interfaces/api/map/wallDto';
 
@@ -27,30 +28,13 @@ const DRAG_PX = 6;
 /** Corners a roof keeps at least / at most (same limits as the server). */
 const MIN_POINTS = 3;
 const MAX_POINTS = 64;
-
-/** Closest point of segment a-b to p, and its distance. */
-function onSegment(p: RoofPoint, a: RoofPoint, b: RoofPoint): { point: RoofPoint; dist: number } {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
-  const point = { x: a.x + t * dx, y: a.y + t * dy };
-  return { point, dist: Math.hypot(point.x - p.x, point.y - p.y) };
-}
-
-function inside(p: RoofPoint, poly: RoofPoint[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i]!;
-    const b = poly[j]!;
-    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
-  }
-  return hit;
-}
+/** How long the open ends of a room that is not closed stay lit. */
+const OPEN_ENDS_MS = 5000;
 
 /**
  * The GM's "Roof" tool (prepare mode). Drag = rectangle; click by click = polygon, closed by a
  * double-click, Enter or a click on its first corner (Backspace removes the last corner).
+ * Double-click in a room closed by walls = a roof of its shape (roomOutline.ts).
  * Corners snap to wall ends, then to grid crossings (Alt = free). On an existing roof: click =
  * select, drag a corner = move it, drag inside = move the roof, Delete = delete with "Undo".
  * Selected roof: double-click on an edge = new corner there, double-click on a corner = remove
@@ -69,6 +53,10 @@ export function useRoofEditor(opts: RoofEditorOptions) {
   const selectedId = ref<string | null>(null);
   /** Corners shown while a roof is dragged (saved on release). */
   const dragPoints = ref<{ roofId: string; points: RoofPoint[] } | null>(null);
+
+  /** Wall ends that leave a room open, lit for a moment after a double-click in it. */
+  const openEnds = ref<RoofPoint[]>([]);
+  let openEndsTimer: ReturnType<typeof setTimeout> | null = null;
 
   let pending: { world: RoofPoint; sx: number; sy: number } | null = null;
   let drag: Drag | null = null;
@@ -168,6 +156,25 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     draft.value = [];
     void create(pts);
     return true;
+  }
+
+  function showOpenEnds(ends: RoofPoint[]): void {
+    if (openEndsTimer) clearTimeout(openEndsTimer);
+    openEnds.value = ends;
+    openEndsTimer = ends.length ? setTimeout(() => showOpenEnds([]), OPEN_ENDS_MS) : null;
+  }
+
+  /** The draft holds nothing but the double-click under way: no corner was placed before it. */
+  function onlyThisClick(p: RoofPoint): boolean {
+    return draft.value.length <= 2 && draft.value.every((q) => Math.hypot(q.x - p.x, q.y - p.y) < px(HIT_PX));
+  }
+
+  function roofRoom(raw: RoofPoint): void {
+    draft.value = [];
+    const room = roomAround(raw, opts.walls(), opts.gridSize(), MAX_POINTS);
+    showOpenEnds(room.outline ? [] : room.openEnds);
+    if (room.outline) void create(room.outline);
+    else $q.notify({ type: 'info', message: t('game.roof.notClosed'), timeout: OPEN_ENDS_MS });
   }
 
   function onDown(e: MouseEvent): void {
@@ -270,8 +277,10 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     if (e.button !== 0 || !onMap(e)) return;
     e.stopPropagation();
     if (e.type !== 'dblclick') return;
-    if (draft.value.length) finishDraft();
-    else editCorners(opts.screenToWorld(e.clientX, e.clientY), e.altKey);
+    const raw = opts.screenToWorld(e.clientX, e.clientY);
+    if (draft.value.length && onlyThisClick(snap(raw, e.altKey))) roofRoom(raw);
+    else if (draft.value.length) finishDraft();
+    else editCorners(raw, e.altKey);
   }
 
   function onKey(e: KeyboardEvent): void {
@@ -314,7 +323,10 @@ export function useRoofEditor(opts: RoofEditorOptions) {
   });
   // Another level: nothing in progress carries over.
   watch(() => opts.getStageId(), () => reset());
-  onBeforeUnmount(() => bind(false));
+  onBeforeUnmount(() => {
+    bind(false);
+    showOpenEnds([]);
+  });
 
   function reset(): void {
     draft.value = [];
@@ -324,6 +336,7 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     drag = null;
     dragPoints.value = null;
     selectedId.value = null;
+    showOpenEnds([]);
   }
 
   /** Escape: drops the polygon in progress, else the selection, else leaves the tool. */
@@ -364,5 +377,5 @@ export function useRoofEditor(opts: RoofEditorOptions) {
     return true;
   }
 
-  return { active, draft, hover, rect, selectedId, dragPoints, roofs, escape, deleteSelected };
+  return { active, draft, hover, rect, selectedId, dragPoints, openEnds, roofs, escape, deleteSelected };
 }

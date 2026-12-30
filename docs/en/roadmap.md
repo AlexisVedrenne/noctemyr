@@ -34,7 +34,6 @@ Try it right now, with nothing to install.
 What comes first.
 
 <div class="road-grid">
-<RoadCard icon="roof" kind="new" title="Create a roof from a room">The roof takes the shape of the room closed by your walls, instead of being drawn corner by corner.</RoadCard>
 </div>
 
 </RoadStage>

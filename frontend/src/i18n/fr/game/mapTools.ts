@@ -32,6 +32,7 @@ export const ping = {
 
 export const roof = {
   deleted: 'Toit supprimé.',
+  notClosed: 'Pas de pièce fermée ici : les murs doivent en faire le tour.',
 };
 
 export const wall = {

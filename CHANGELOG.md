@@ -12,6 +12,8 @@ What changes for the people who play and host, newest version first. The format 
   warnings, and the conditions every instance starts with. A condition you renamed keeps your name.
 - Demo: a last save of the explored map no longer fails in the background when the table closes.
 - A new account gets its character types in its own language. Existing accounts keep theirs.
+- Roofs: double-click in a room closed by walls and the roof takes its shape. If the room is open, the wall ends to join
+  light up.
 
 ## [0.4.9] - 2026-12-30
 
