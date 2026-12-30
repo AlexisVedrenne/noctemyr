@@ -10,7 +10,7 @@
 ## Serveur
 
 - Un contrôleur vérifie l'accès, appelle un service, renvoie un DTO. Pas de `try/catch`.
-- Une erreur attendue : `throw new AppException("Message en français.", 404)`. `GlobalExceptionHandler` en fait la réponse. Ajoutez sa traduction dans `Localization/MessageTranslator.cs`.
+- Une erreur attendue : `throw new AppException("Message en français.", 404)`. `GlobalExceptionHandler` en fait la réponse. Ajoutez sa traduction dans `Localization/EnglishMessages.cs`.
 - **403** pour un refus, jamais 401 : le front déconnecte l'utilisateur sur un 401.
 - **Jamais de migration EF écrite à la main** : modifiez l'entité, puis `dotnet ef migrations add <Nom>`.
 

@@ -62,10 +62,10 @@ namespace Noctaris.Repositories.InvitationRepo
             await _context.SaveChangesAsync();
         }
 
-        public async Task ConsumeAsync(Invitation invitation, User newUser)
+        public async Task ConsumeAsync(Invitation invitation, User newUser, bool english)
         {
             _context.Users.Add(newUser);
-            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(newUser));
+            _context.CharacterTypes.AddRange(CharacterType.DefaultsFor(newUser, english));
             invitation.Used = true;
             await _context.SaveChangesAsync();
         }

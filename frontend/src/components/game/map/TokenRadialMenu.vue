@@ -39,7 +39,7 @@
           @click.stop="toggleCondition(def.id)"
         >
           <q-icon :name="def.iconMdi" :style="{ color: def.color }" size="16px" />
-          <span class="condition-label">{{ def.label }}</span>
+          <span class="condition-label">{{ conditionLabel(def) }}</span>
           <q-icon v-if="isActive(def.id)" name="mdi-check" size="14px" class="condition-check" />
         </button>
       </div>
@@ -50,6 +50,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { conditionLabel } from 'src/utils/conditionDisplay';
 import type { TokenDto } from 'src/interfaces/api/map/tokenDto';
 import { hasTorch } from 'src/composables/map/useTokenTorch';
 import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDefinitionDto';

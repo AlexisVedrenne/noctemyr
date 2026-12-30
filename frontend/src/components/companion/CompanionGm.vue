@@ -47,7 +47,7 @@
                         <span class="cmp-online" :class="{ 'cmp-online--on': m.online }" />
                         {{ m.player }}
                       </template>
-                      <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="c.conditionDefinition.label" />
+                      <q-icon v-for="c in m.conditions" :key="c.id" :name="c.conditionDefinition.iconMdi" :style="{ color: c.conditionDefinition.color }" size="14px" :aria-label="conditionLabel(c.conditionDefinition)" />
                     </span>
                     <span v-if="m.hp" class="cmp-hp">
                       <span class="cmp-hp-bar" :class="m.hp.tone"><i :style="{ transform: `scaleX(${m.hp.pct / 100})` }" /></span>
@@ -115,6 +115,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { conditionLabel } from 'src/utils/conditionDisplay';
 import { CampaignStore } from 'src/stores/campaign';
 import { CharacterStore } from 'src/stores/character';
 import { CombatStore } from 'src/stores/combat';

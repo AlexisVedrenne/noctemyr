@@ -52,7 +52,7 @@ export default defineBoot(({ app, router }) => {
       }
 
       const err =
-        error instanceof Error ? error : new Error(error?.message || 'Erreur API inconnue');
+        error instanceof Error ? error : new Error(error?.message || t('errors.unknown'));
       return Promise.reject(err);
     },
   );

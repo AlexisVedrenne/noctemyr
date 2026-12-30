@@ -133,7 +133,7 @@ import { useDialogPluginComponent } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { ConditionStore } from 'src/stores/condition';
 import { apiErrorMessage } from 'src/plugin/apiError';
-import { conditionEffectsText, iconExists, slugifyKey } from 'src/utils/conditionDisplay';
+import { conditionEffectsText, conditionLabel, iconExists, slugifyKey } from 'src/utils/conditionDisplay';
 import SeuilDialogHead from 'src/components/seuil/SeuilDialogHead.vue';
 import ConditionBadge from 'src/components/admin/ConditionBadge.vue';
 import ColorField from 'src/components/form/ColorField.vue';
@@ -162,8 +162,9 @@ const ICONS = [
 ];
 
 const c = props.condition;
+const shownLabel = c ? conditionLabel(c) : '';
 const form = ref<ConditionForm>(c
-  ? { key: c.key, label: c.label, iconMdi: c.iconMdi, color: c.color, animationType: c.animationType, animationSpeed: c.animationSpeed, showAura: c.showAura, auraSize: c.auraSize }
+  ? { key: c.key, label: shownLabel, iconMdi: c.iconMdi, color: c.color, animationType: c.animationType, animationSpeed: c.animationSpeed, showAura: c.showAura, auraSize: c.auraSize }
   : { key: '', label: '', iconMdi: 'mdi-shield', color: '#fdc800', animationType: 'none', animationSpeed: 'normal', showAura: false, auraSize: 'medium' });
 // While creating, the key follows the name until it is typed by hand.
 const keyTouched = ref(!!c);
@@ -186,7 +187,9 @@ async function save() {
   errorMsg.value = '';
   saving.value = true;
   try {
-    const dto = { ...form.value, label: form.value.label.trim() };
+    const label = form.value.label.trim();
+    // Name left as shown: keep the stored one, or a translated name would become a renamed condition.
+    const dto = { ...form.value, label: c && label === shownLabel ? c.label : label };
     if (props.condition) await conditionStore.updateDefinition(props.condition.id, dto);
     else await conditionStore.createDefinition(dto);
     onDialogOK();

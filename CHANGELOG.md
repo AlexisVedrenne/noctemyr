@@ -8,6 +8,10 @@ What changes for the people who play and host, newest version first. The format 
 
 - A player's browser no longer receives the tokens their character cannot see: the server sends them as they come into
   view. Before, a player who knew where to look could find where every creature was.
+- In English, the last French texts are gone: refusals of a paused game, dice errors, initiative in the chat, import
+  warnings, and the conditions every instance starts with. A condition you renamed keeps your name.
+- Demo: a last save of the explored map no longer fails in the background when the table closes.
+- A new account gets its character types in its own language. Existing accounts keep theirs.
 
 ## [0.4.9] - 2026-12-30
 

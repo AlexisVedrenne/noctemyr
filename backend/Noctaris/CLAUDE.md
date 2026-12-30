@@ -13,7 +13,7 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 ## Erreurs
 
 - Lever `AppException(message, code)` : 404 introuvable, 403 refus, 400 invalide, 409 conflit. `GlobalExceptionHandler` fait le reste.
-- Message en français, avec sa traduction dans `Localization/MessageTranslator.cs`.
+- Message en français, avec son anglais dans `Localization/EnglishMessages.cs` (ou `MessageTranslator.cs` s'il contient des valeurs) ; `node scripts/check-translations.mjs` trouve les oublis.
 
 ## DTO
 

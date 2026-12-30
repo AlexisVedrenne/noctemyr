@@ -11,6 +11,7 @@ Deux familles, qui tournent contre un vrai serveur et une vraie base.
 | `shared-characters.mjs` | Les personnages partagés |
 | `signup.mjs` | L'inscription libre, mails compris |
 | `storage.mjs` | L'espace par compte |
+| `messages.mjs` | Les textes du serveur, en français et en anglais |
 | `demo.mjs`, `tests/e2e/demo/` | Le [mode démo](/fr/dev/server#le-mode-demo), sur une API à part (voir l'en-tête du fichier) |
 | `tests/e2e/` | L'appli dans un navigateur, MJ et joueur ensemble |
 

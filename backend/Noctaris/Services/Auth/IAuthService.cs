@@ -5,7 +5,7 @@ namespace Noctaris.Services.Auth
 {
     public interface IAuthService
     {
-        Task Register(RegisterDto register);
+        Task Register(RegisterDto register, bool english);
         Task<Object> Login(LoginDto login);
         Task<UserDto> GetProfile(Guid userId);
         Task UpdateProfile(Guid userId, UpdateProfileDto dto);
@@ -14,7 +14,7 @@ namespace Noctaris.Services.Auth
         Task ResetPassword(ResetPasswordDto dto);
         /// <summary>True while the instance has no account (the first-run page is shown).</summary>
         Task<bool> BootstrapNeeded();
-        Task Bootstrap(RegisterByInvitationDto dto);
+        Task Bootstrap(RegisterByInvitationDto dto, bool english);
         Task<bool> CheckResetToken(string token);
     }
 }

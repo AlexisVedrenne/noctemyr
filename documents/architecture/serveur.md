@@ -25,7 +25,7 @@ DTOs/            → DTOs ; correspondances entité → DTO dans Mappers/DtoMapp
 Hubs/GameHub.cs  → Hub SignalR
 Data/NoctarisContext.cs → DbContext EF Core ; relations, index et colonnes dans Data/Model/<Domaine>Model.cs, lignes de départ dans Data/Model/SeedData.cs
 Exceptions/AppException.cs → Exception métier avec StatusCode
-Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir sa traduction dans `Localization/MessageTranslator.cs`** (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
+Exceptions/GlobalExceptionHandler.cs → seul point exception → HTTP : AppException = son code + message ; le reste = loggé, 500 générique `{ message }`. **Pas de try/catch dans les contrôleurs, pas de wrap `throw new Exception(..., ex)` dans services/repos** : lever `AppException(msg, code)` (404 introuvable, 403 refus, 400 invalide). Messages écrits en français ; **tout nouveau message (erreur ou `{ message }` de succès) doit avoir son anglais dans `Localization/EnglishMessages.cs`, ou un motif dans `MessageTranslator.cs` s'il contient des valeurs** (`node scripts/check-translations.mjs` échoue sinon ; test : `messages.mjs`) (renvoyée quand le front envoie `Accept-Language: en`, depuis `<html lang>`).
 Migrations/      → 63 migrations nommées (dernière : AddCampaignGameSystemConfig)
 ```
 

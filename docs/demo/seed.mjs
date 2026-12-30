@@ -129,9 +129,16 @@ export async function seed(users, lang, { music = true } = {}) {
 
   // --- Characters ---
   const types = await gm.get(`/characterType/campaign/${campaign}`);
-  const [pcType, npcType, foeType] = ['Personnage joueur', 'PNJ', 'Créature'].map((name) => types.find((t) => t.name === name).id);
-  // The default types are created in French: the English campaign renames them.
-  if (lang === 'en') for (const [id, name] of [[pcType, 'Player character'], [npcType, 'NPC'], [foeType, 'Creature']]) await gm.put('/characterType', { id, name });
+  // The default types are named in the language of whoever created the account, maybe not the table's.
+  const typeNames = [['Personnage joueur', 'Player character'], ['PNJ', 'NPC'], ['Créature', 'Creature']];
+  const typeIds = [];
+  for (const names of typeNames) {
+    const type = types.find((t) => names.includes(t.name));
+    const name = names[lang === 'en' ? 1 : 0];
+    if (type.name !== name) await gm.put('/characterType', { id: type.id, name });
+    typeIds.push(type.id);
+  }
+  const [pcType, npcType, foeType] = typeIds;
   const folderOf = {};
   for (const key of ['town', 'foes']) {
     await gm.post('/character/folders', { name: T.folders[key], campaignId: campaign }).then((r) => { folderOf[key] = r.dto.id; });

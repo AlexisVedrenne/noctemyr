@@ -91,7 +91,7 @@ namespace Noctaris.Services.Auth
             return new InvitationCreatedDto { Token = token, Link = inviteLink, EmailSent = emailSent };
         }
 
-        public async Task RegisterAsync(RegisterByInvitationDto dto)
+        public async Task RegisterAsync(RegisterByInvitationDto dto, bool english)
         {
             var invitation = await _invitationRepository.FetchUnusedByTokenAsync(dto.Token);
 
@@ -130,7 +130,7 @@ namespace Noctaris.Services.Auth
             var hasher = new PasswordHasher<User>();
             user.Password = hasher.HashPassword(user, dto.Password);
 
-            await _invitationRepository.ConsumeAsync(invitation, user);
+            await _invitationRepository.ConsumeAsync(invitation, user, english);
         }
 
         public async Task<InvitationCheckDto> CheckAsync(string token)

@@ -11,6 +11,7 @@ Two families, both running against a real server and a real database.
 | `shared-characters.mjs` | Shared characters |
 | `signup.mjs` | Open registration, mails included |
 | `storage.mjs` | Space per account |
+| `messages.mjs` | The texts of the server, in French and in English |
 | `demo.mjs`, `tests/e2e/demo/` | The [demo mode](/dev/server#demo-mode), on an API of its own (see the head of the file) |
 | `tests/e2e/` | The app in a browser, GM and player together |
 
