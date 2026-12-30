@@ -1,6 +1,8 @@
 // Shortcut bar: pinning what the sheet does, running it with the sheet closed, keys, free rolls, two screens.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/test';
+import type { Api } from './fixtures/api';
+import type { Campaign, Cast } from './fixtures/data';
 import { apiPath, closeNotes, failOn, mapPoint, openGame, openPanel, pinia } from './fixtures/helpers';
 
 const bar = (page: Page) => page.locator('.qb');
@@ -47,6 +49,13 @@ test('player: chooses shortcuts, rolls by click and by key, finds them again', a
   await player.keyboard.press('Digit2');
   await expect.poll(() => messageCount(player)).toBe(before + 2);
   await expect.poll(() => lastMessage(player)).toContain('Force');
+
+  // Two different ones in a row: both roll, in that order. A double click on one rolls once.
+  await item(player, 'Force').click();
+  await item(player, 'Chance').dblclick();
+  await expect(bar(player).locator('.qb-item--busy')).toHaveCount(0);
+  await expect.poll(() => lastMessage(player)).toContain('Chance');
+  expect(await messageCount(player)).toBe(before + 4);
 
   await player.reload();
   await expect(bar(player).locator('.qb-name')).toHaveText(['Chance', 'Force'], { timeout: 20_000 });
@@ -144,3 +153,83 @@ test('generic sheet: its lines can be pinned; a line that is gone stays greyed',
   await gmApi.must('PUT', `/character/${aria.id}/sheet`, { abilities: [] });
   await expect(item(player, 'Boule de feu')).toBeDisabled();
 });
+
+/** Aria against the first goblin, already the target of the GM's page. */
+async function fightWith(gm: Page, gmApi: Api, c: Campaign, cast: Cast) {
+  const { id } = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  for (const [tokenId, initiative] of [[cast.ariaToken, 20], [cast.goblin1, 10]] as const) {
+    await gmApi.must('POST', `/campaign/${c.id}/combat/${id}/join`, { tokenId, initiative });
+  }
+  await openGame(gm, c.id, { tokens: 3 });
+  await openPanel(gm, 'Combat');
+  await select(gm, 125, 125, cast.ariaToken);
+  const row = gm.locator('.cr', { hasText: 'Gobelin 1' });
+  await row.locator('.cr-act--target').click({ force: true });
+  await expect(row.locator('.cr-hp-val')).toHaveText(/^\d+\/\d+$/);
+  const hp = async () => Number((await row.locator('.cr-hp-val').innerText()).split('/')[0]);
+  return { hp, before: await hp() };
+}
+/** HP lost = the total of the last roll of the chat. */
+const lastTotal = (page: Page) => pinia<number>(page, 's.chat.messages.at(-1)?.diceTotal ?? 0');
+
+test('Vestigia: a pool against the target, a weapon takes its HP, a kind without dice is greyed', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'vestigia' });
+  const cast = await data.cast(c);
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { force: 2, weapons: [{ id: 'w1', name: 'Sabre', type: 'standard' }, { id: 'w2', name: 'Relique', type: 'exceptional' }] });
+  await gmApi.must('PUT', `/character/${cast.aria.id}/quick-actions?campaignId=${c.id}`, [
+    { actionKey: 'stat.force', label: 'Force' }, { actionKey: 'weapon.w1', label: 'Sabre' }, { actionKey: 'weapon.w2', label: 'Relique' },
+  ]);
+  const { hp, before } = await fightWith(gm, gmApi, c, cast);
+  await item(gm, 'Force').click();
+  await expect.poll(() => pinia<string>(gm, '(m => m?.diceFormula + " " + m?.diceLabel)(s.chat.messages.at(-1))')).toMatch(/^6d10 Force.*Gobelin 1/);
+  await item(gm, 'Sabre').click();
+  await expect.poll(hp).toBeLessThan(before);
+  expect(before - await hp()).toBe(await lastTotal(gm));
+  await expect(item(gm, 'Relique')).toBeDisabled();
+});
+
+test('Les Cendres: a stat, a weapon on the target, a dose of medicine until none is left', async ({ gm, data, gmApi }) => {
+  const c = await data.campaign({ gameSystemKey: 'les-cendres' });
+  const cast = await data.cast(c);
+  await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, { muscle: 2, fatigue: 5, medecine: 1, weapons: [{ id: 'w1', name: 'Machette', type: 'melee', damage: '1d6', ammo: 0, ammoMax: 0 }] });
+  await gmApi.must('PUT', `/character/${cast.aria.id}/quick-actions?campaignId=${c.id}`, [
+    { actionKey: 'stat.muscle', label: 'Muscle' }, { actionKey: 'weapon.w1', label: 'Machette' }, { actionKey: 'medicine', label: 'Médecine' },
+  ]);
+  const { hp, before } = await fightWith(gm, gmApi, c, cast);
+  await item(gm, 'Muscle').click();
+  await expect.poll(() => pinia<string>(gm, 's.chat.messages.at(-1)?.diceFormula ?? ""')).toBe('2d6+2');
+  await item(gm, 'Machette').click();
+  await expect.poll(hp).toBeLessThan(before);
+  expect(before - await hp()).toBe(await lastTotal(gm));
+  await item(gm, 'Médecine').click();
+  await expect(item(gm, 'Médecine')).toBeDisabled();
+  await expect.poll(async () => (JSON.parse(String((await data.getCharacter(cast.aria.id)).sheetData ?? '{}')) as { fatigue: number }).fatigue).toBe(2);
+});
+
+for (const [system, sheet] of [
+  ['vestigia', { weapons: [{ id: 'w1', name: 'Sabre', type: 'standard' }] }],
+  ['les-cendres', { weapons: [{ id: 'w1', name: 'Sabre', type: 'melee', damage: '2d6', ammo: 0, ammoMax: 0 }] }],
+] as const) {
+  test(`${system}: a player's damage on a monster is said in the chat, the GM takes it off`, async ({ player, data, gmApi }) => {
+    const c = await data.campaign({ gameSystemKey: system });
+    const cast = await data.cast(c);
+    await gmApi.must('PUT', `/character/${cast.aria.id}/sheet`, sheet);
+    const { id } = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+    for (const [tokenId, initiative] of [[cast.ariaToken, 20], [cast.goblin1, 10]] as const) {
+      await gmApi.must('POST', `/campaign/${c.id}/combat/${id}/join`, { tokenId, initiative });
+    }
+    await openGame(player, c.id, { tokens: 3 });
+    await openPanel(player, 'Combat');
+    await player.locator('.cr', { hasText: 'Gobelin' }).locator('.cr-act--target').click({ force: true });
+    await bar(player).getByRole('button', { name: 'Modifier les raccourcis' }).click();
+    await manager(player).getByRole('button', { name: 'Sabre' }).click();
+    await expect(manager(player).getByText('Dans la barre · 1/12')).toBeVisible();
+    await player.keyboard.press('Escape');
+    const refused: string[] = [];
+    player.on('response', (r) => { if (r.status() >= 400) refused.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+    await item(player, 'Sabre').click();
+    await expect.poll(() => pinia<string>(player, 's.chat.messages.at(-1)?.diceLabel ?? ""')).toMatch(/Sabre → Gobelin/);
+    await expect(bar(player).locator('.qb-item--busy')).toHaveCount(0);
+    expect(refused).toEqual([]);
+  });
+}

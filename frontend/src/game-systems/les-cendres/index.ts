@@ -8,6 +8,7 @@ gameSystemRegistry.register({
   key: 'les-cendres',
   label: 'Les Cendres',
   sheetComponent: defineAsyncComponent(() => import('./LesCendresCharacterSheet.vue')),
+  actions: () => import('./actions'),
   adapter: lesCendresAdapter,
   logo,
   summary: {

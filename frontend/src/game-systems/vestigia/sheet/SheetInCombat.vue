@@ -78,7 +78,7 @@ const { rollWeapon } = useWeaponRolls()
       v-for="key in STAT_KEYS" :key="key"
       class="combat-stat-row"
       :class="{ 'cursor-pointer': !!campaignId }"
-      @click="campaignId ? rollStat(key) : undefined"
+      :data-shortcut="`stat.${key}`" @click="campaignId ? rollStat(key) : undefined"
     >
       <span class="combat-stat-name">{{ st(`stats.${key}`) }}</span>
       <div class="combat-stat-pips">
@@ -99,7 +99,7 @@ const { rollWeapon } = useWeaponRolls()
         v-for="w in sheet.weapons" :key="w.id"
         class="combat-stat-row"
         :class="{ 'cursor-pointer': !!campaignId && !!weaponDice(w) }"
-        @click="campaignId && weaponDice(w) ? rollWeapon(w) : undefined"
+        :data-shortcut="`weapon.${w.id}`" @click="campaignId && weaponDice(w) ? rollWeapon(w) : undefined"
       >
         <span class="combat-stat-name">{{ w.name }}</span>
         <span class="combat-weapon-type">{{ st(`weaponTypes.${w.type}`) }}</span>

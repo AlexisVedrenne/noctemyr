@@ -8,6 +8,7 @@ gameSystemRegistry.register({
   key: 'vestigia',
   label: 'Vestigia',
   sheetComponent: defineAsyncComponent(() => import('./VestigiaCharacterSheet.vue')),
+  actions: () => import('./actions'),
   adapter: vestigiaAdapter,
   logo,
   summary: {

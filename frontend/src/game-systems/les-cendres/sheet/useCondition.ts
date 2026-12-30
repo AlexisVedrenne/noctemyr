@@ -1,8 +1,8 @@
-import { injectSheet } from './sheetContext'
+import { injectSheet, type LesCendresSheetContext } from './sheetContext'
 
-/** Hit points, supplies, fatigue, radiation and rests. */
-export function useCondition() {
-  const { sheet, patch } = injectSheet()
+/** Hit points, supplies, fatigue, radiation and rests. `context`: given by the shortcuts, which run without the sheet. */
+export function useCondition(context: LesCendresSheetContext = injectSheet()) {
+  const { sheet, patch } = context
 
   async function adjustPv(delta: number) {
     const next = Math.max(0, Math.min(sheet.value.pvMax, sheet.value.pvCurrent + delta))

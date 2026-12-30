@@ -1,5 +1,5 @@
 import { computed, inject, onScopeDispose, provide, ref, type InjectionKey } from 'vue'
-import type { SheetComponentProps, SheetComponentEmits } from '../../core/ISheetComponentProps'
+import type { SheetComponentProps, SheetComponentEmits, SheetStateProps } from '../../core/ISheetComponentProps'
 import { saveSheet } from '../../core/sheetAccess'
 import { useSystemI18n } from '../../core/useSystemI18n'
 import { ChatStore } from 'src/stores/chat'
@@ -16,13 +16,7 @@ import { sheetMemory } from './sheetMemory'
 export type SheetTab = 'main' | 'combat' | 'spells' | 'features'
 
 /** What the sheet needs to roll: given by the open sheet, or by the shortcuts. */
-export interface Srd5eSheetProps {
-  characterId: number | string
-  tokenId?: string | null | undefined
-  sheetData: string | null | undefined
-  canEdit: boolean
-  campaignId: string | null | undefined
-  authorId: number | string
+export interface Srd5eSheetProps extends SheetStateProps {
   target: SheetComponentProps['target']
 }
 

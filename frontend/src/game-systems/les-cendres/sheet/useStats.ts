@@ -1,12 +1,12 @@
 import { computed } from 'vue'
 import type { StatKey } from '../types'
-import { injectSheet } from './sheetContext'
+import { injectSheet, type LesCendresSheetContext } from './sheetContext'
 
 export const STAT_KEYS: StatKey[] = ['muscle', 'instinct', 'debrouille', 'gueule', 'cran']
 
-/** The five stats: points of the creation, free progression afterwards, 2d6 rolls. */
-export function useStats() {
-  const { st, sheet, patch, roll } = injectSheet()
+/** The five stats: points of the creation, free progression afterwards, 2d6 rolls. `context`: given by the shortcuts, which run without the sheet. */
+export function useStats(context: LesCendresSheetContext = injectSheet()) {
+  const { st, sheet, patch, roll } = context
 
   const statPool = computed(() => {
     const s = sheet.value

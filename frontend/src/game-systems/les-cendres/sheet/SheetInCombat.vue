@@ -60,7 +60,7 @@ const { rollWeapon, weaponIcon } = useWeaponRolls()
       v-for="key in STAT_KEYS" :key="key"
       class="combat-stat-row"
       :class="{ 'cursor-pointer': !!campaignId }"
-      @click="campaignId ? rollStat(key) : undefined"
+      :data-shortcut="`stat.${key}`" @click="campaignId ? rollStat(key) : undefined"
     >
       <q-icon :name="STAT_ICONS[key]" size="14px" class="combat-stat-icon" />
       <span class="combat-stat-name">{{ st(`statNames.${key}`) }}</span>
@@ -82,7 +82,7 @@ const { rollWeapon, weaponIcon } = useWeaponRolls()
         v-for="w in sheet.weapons" :key="w.id"
         class="combat-stat-row"
         :class="{ 'cursor-pointer': !!campaignId }"
-        @click="campaignId ? rollWeapon(w) : undefined"
+        :data-shortcut="`weapon.${w.id}`" @click="campaignId ? rollWeapon(w) : undefined"
       >
         <q-icon :name="weaponIcon(w.type)" size="14px" class="combat-stat-icon" />
         <span class="combat-stat-name">{{ w.name }}</span>
