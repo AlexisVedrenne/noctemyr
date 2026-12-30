@@ -217,6 +217,33 @@ test('prepare and back, several times: a single map stays on screen, the ruler k
   await expect(gm.locator('.map-stage')).toHaveCSS('cursor', 'crosshair');
 });
 
+test('targeting: a player aims from the Combat panel, the sheet names the target; a second click drops it', async ({ gm, player, data, gmApi }) => {
+  const c = await data.campaign();
+  await data.permissions(c.id, true);
+  const cast = await data.cast(c);
+  const fight = await gmApi.must<{ id: string }>('POST', `/campaign/${c.id}/combat`, {});
+  for (const token of [cast.ariaToken, cast.goblin1]) await gmApi.call('POST', `/campaign/${c.id}/combat/${fight.id}/join`, { tokenId: token });
+  await openGame(gm, c.id, { tokens: 3 });
+  await openGame(player, c.id, { tokens: 3 });
+  await openPanel(player, 'Combat');
+  const row = player.locator('li.cr', { hasText: 'Gobelin' });
+  await row.hover();
+  await row.getByRole('button', { name: /^Cibler Gobelin/ }).click();
+  await expect(row).toHaveClass(/cr--target/);
+
+  await expect(async () => {
+    const p = await mapPoint(player, 125, 125);
+    await player.mouse.click(p.x, p.y);
+    expect(await pinia<string | null>(player, 's.token.selected.tokenId')).toBe(cast.ariaToken);
+  }).toPass({ timeout: 15_000 });
+  await player.locator('.sg-tokenbar').getByRole('button', { name: /^Fiche$/ }).click();
+  await expect(player.locator('.target-strip .target-name')).toContainText('Gobelin');
+
+  await row.hover();
+  await row.getByRole('button', { name: /^Ne plus cibler Gobelin/ }).click();
+  await expect(player.locator('.target-strip')).toHaveCount(0);
+});
+
 test('roofs: the GM drags a rectangle in "prepare", the player gets it live; Delete removes it', async ({ gm, player, data, gmApi }) => {
   const c = await data.campaign();
   await data.cast(c);

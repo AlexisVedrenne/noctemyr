@@ -17,8 +17,19 @@ Le serveur lance l'initiative, avec le bonus de votre fiche.
 
 « C'est votre tour » s'affiche et votre jeton est entouré. Bougez, attaquez depuis la fiche, puis cliquez sur **Fin du tour**.
 
-- **Cibler** un adversaire dans le panneau Combat l'indique sur votre fiche.
-- Les dégâts et les soins se notent sur la fiche, dans la barre du jeton ou dans le panneau.
+Les dégâts et les soins se notent sur la fiche, dans la barre du jeton ou dans le panneau.
+
+## Cibler un adversaire
+
+1. Ouvrez le panneau **Combat** (touche <kbd>K</kbd>).
+2. Passez la souris sur la ligne d'un adversaire et cliquez sur l'icône de **cible** : un cadre rouge entoure son jeton.
+3. Ouvrez votre fiche : son nom s'affiche en haut. Attaquez, et le chat dit qui vous visez.
+
+<Shot name="combat-target" alt="Lyra vise un squelette : la cible est allumée dans le panneau Combat, et son nom est en haut de la fiche" />
+
+Un second clic sur la cible l'enlève. L'adversaire doit être dans le combat : c'est le MJ qui l'y ajoute.
+
+Sa Défense s'affiche aussi, si le MJ la laisse visible.
 
 ## Ce que vous voyez
 

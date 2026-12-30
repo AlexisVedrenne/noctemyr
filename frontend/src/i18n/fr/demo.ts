@@ -38,10 +38,11 @@ export const demo = {
     go: "C'est parti",
     gm: {
       title: 'Vous êtes le MJ',
-      subtitle: "Quatre choses à essayer à l'auberge du Corbeau.",
+      subtitle: "Cinq choses à essayer à l'auberge du Corbeau.",
       door: { name: 'Ouvrir une porte', how: "Cliquez sur l'icône d'une porte : la lumière et la vue passent aussitôt." },
       sky: { name: 'Changer le temps', how: "Cliquez sur l'heure et la météo, en haut à droite. Essayez l'orage, puis la nuit." },
-      fight: { name: 'Lancer un combat', how: "Panneau Combat (touche K), puis « Démarrer un combat ». Le serveur tire l'initiative." },
+      pack: { name: 'Poser un groupe de monstres', how: "Panneau Rencontres (touche E) : « Invoquer », puis cliquez sur la carte. Les groupes sont préparés d'avance." },
+      fight: { name: 'Lancer un combat', how: "Panneau Combat (touche K), « Démarrer un combat ». Les héros y entrent seuls : ajoutez les monstres avec « Actions »." },
       crypt: { name: 'Descendre à la crypte', how: "Cliquez sur le nom de la carte, en haut au centre, et choisissez « La crypte »." },
     },
     player: {
@@ -49,6 +50,7 @@ export const demo = {
       subtitle: "Gardez l'onglet du MJ à côté : tout se voit des deux côtés.",
       move: { name: 'Déplacer Lyra', how: 'Faites glisser son jeton. Vous ne voyez que ce que ses yeux voient.' },
       sheet: { name: 'Ouvrir sa fiche', how: 'Cliquez sur son jeton, puis lancez une attaque ou une compétence.' },
+      target: { name: 'Cibler un adversaire', how: "Pendant un combat, dans le panneau Combat (touche K) : passez la souris sur un monstre, cliquez sur la cible, puis attaquez depuis la fiche." },
       dice: { name: 'Lancer un dé', how: 'Dans le chat, écrivez /r 1d20+5.' },
     },
   },

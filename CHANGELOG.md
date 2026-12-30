@@ -4,11 +4,13 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
-## [Unreleased]
+## [0.4.9] - 2026-12-30
 
 - A level without an image: the GM sees the walls they draw, and night and clouds show there too.
 - Going from a level with an image to one without no longer leaves the first image on the screen.
 - A click right after a level opens is no longer lost.
+- Demo: what to try now includes dropping a group of monsters and targeting an opponent, and the notes on the map no
+  longer catch the clicks around them. The documentation explains how to target.
 
 ## [0.4.8] - 2026-12-28
 
@@ -93,6 +95,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.4.9]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.9
 [0.4.8]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.8
 [0.4.7]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.7
 [0.4.6]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.6

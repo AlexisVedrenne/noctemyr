@@ -114,6 +114,15 @@ export default (shot, c) => {
     const p = await c.playerPage(); await c.game(p); await c.parkMouse(p); await c.save(p, 'combat-player');
   });
 
+  // A player aims at a skeleton: the panel on the right, the sheet with its target on the left.
+  shot('combat-target', async () => {
+    const p = await c.playerPage(); await c.game(p);
+    await c.select(p, ...TOKENS_AT.crypt.heroes.Lyra); await p.locator('.sg-tokenbar').getByRole('button', { name: tokens.tokenBar.sheet }).click(); await c.wait(p, 1500);
+    await c.panel(p, P.combat);
+    const row = p.locator('li.cr', { hasText: c.T.names.skeleton }).first();
+    await row.hover(); await row.locator('.cr-act--target').click(); await c.wait(p, 600); await c.save(p, 'combat-target');
+  });
+
   // Phones
   const phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
   shot('phone', async () => {

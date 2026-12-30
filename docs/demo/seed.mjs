@@ -169,7 +169,7 @@ export async function seed(users, lang, { music = true } = {}) {
   for (const [name, description, quantity] of T.items) await gm.post(`/character/${characters.lyra}/inventory`, { name, description, quantity });
   for (const [title, content, isShared] of T.notes) await theo.post(`/character/${characters.lyra}/notes?campaignId=${campaign}`, { title, content, isShared, isPinned: isShared });
   for (const [i, [title, content, folder]] of T.pins.entries())
-    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1 });
+    await gm.post('/mappin', { mapStageId: inn.stage.id, posX: at([2.9, 12.6, 1.5][i]), posY: at([8.4, 4.6, 9.4][i]), type: 'Text', title, content, folder, isVisibleToPlayers: i === 0, isClickable: true, isPickupable: i === 1, triggerRadius: 0.5 });
   for (const [i, [title, content, isPublic]] of T.journal.entries()) await gm.post('/journal', { title, content, isPublic, campaignId: campaign, sessionDate: `2026-11-${10 + i * 7}T19:00:00Z` });
   for (const [i, [title, content, isPublic, tags]] of T.lore.entries()) await gm.post(`/world/${world.id}/lore`, { worldId: world.id, title, content, isPublic, tags, order: i });
   for (const [i, [fictiveDate, title, description]] of T.timeline.entries()) await gm.post(`/world/${world.id}/timeline`, { worldId: world.id, fictiveDate, title, description, sortOrder: i, isPublic: true });
