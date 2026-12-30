@@ -16,12 +16,14 @@ namespace Noctaris.Services.Realtime
         {
             await InvalidateCampaignStagesAsync(campaignId);
             await ToCampaignSplit(campaignId, payload, await _playersViews.OfAsync(Guid.Parse(campaignId), payload), (c, ch) => c.CharacterUpdated(campaignId, ch, originClientId));
+            await _sight.CharacterChangedAsync(Guid.Parse(campaignId), payload);
         }
 
         public async Task BroadcastCharacterDeleted(string campaignId,  string characterId, string originClientId)
         {
             await InvalidateCampaignStagesAsync(campaignId);
             await _hub.Clients.Group(GroupName("campaign",campaignId)).CharacterDeleted(campaignId, characterId, originClientId);
+            await _sight.ReloadCampaignAsync(Guid.Parse(campaignId));
         }
 
         // What a GM's character carries goes to the GMs only, like its sheet. (A removal tells nothing: only ids.)

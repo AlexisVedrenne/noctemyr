@@ -21,7 +21,7 @@ import { useStageLifecycle } from 'src/composables/map/useStageLifecycle';
 import { useMapInputRouter } from 'src/composables/map/useMapInputRouter';
 import { isPointSeenBy } from 'src/pixi/visionRaycasting';
 import { useTokenTorch } from 'src/composables/map/useTokenTorch';
-import { bossTokensInCombat } from 'src/utils/bossTokens';
+import { useBossesInCombat } from 'src/composables/game/useBossesInCombat';
 import { useRulesWidth } from 'src/composables/game/useRulesWidth';
 import { useCampaignPermissions } from 'src/composables/game/useCampaignPermissions';
 import type { PixiStageApi } from 'src/composables/map/useTokenInteraction';
@@ -254,7 +254,7 @@ export function useGamePage() {
   // Torch: owner or GM
   const { toggleTorch } = useTokenTorch();
   // Boss bars: only while a boss character's token is in the running combat
-  const bossInCombat = computed(() => combatStore.hasActiveSession && bossTokensInCombat(combatStore.orderedParticipants, tokens.value).length > 0);
+  const { bossInCombat } = useBossesInCombat(() => tokens.value, () => isMJ.value);
 
   // Map stage style
   const mapStageStyle = computed(() => ({

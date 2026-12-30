@@ -26,6 +26,10 @@ namespace Noctaris.DTOs.Map
         // Output only: players' view of the token's own sheet; null = Character.PublicSheet applies.
         [JsonPropertyName("publicSheet")]
         public PublicSheetDto? PublicSheet { get; set; }
+        // Output only, players: number of this token when its character has several on the level ("Goblin 2"); the GM's
+        // screen has them all and counts itself.
+        [JsonPropertyName("labelNumber")]
+        public int? LabelNumber { get; set; }
         [JsonPropertyName("conditions")]
         public ICollection<TokenConditionDto> Conditions { get; set; } = new List<TokenConditionDto>();
         [JsonPropertyName("updatedAt")]
@@ -40,6 +44,14 @@ namespace Noctaris.DTOs.Map
             copy.Character = character;
             copy.SheetData = null;
             copy.PublicSheet = publicSheet;
+            return copy;
+        }
+
+        public TokenDto Numbered(int? number)
+        {
+            if (number == LabelNumber) return this;
+            var copy = (TokenDto)MemberwiseClone();
+            copy.LabelNumber = number;
             return copy;
         }
     }

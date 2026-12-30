@@ -25,7 +25,7 @@ Le détail est dans `documents/architecture/` et sur le site de documentation.
 - **Hébergement** : images Docker, une seule adresse, HTTPS automatique.
 - **Site de documentation**, en français et en anglais.
 - **Page « À propos »** : licence, code source, crédits, usage de l'IA.
-- **Secrets du MJ gardés par le serveur** : épingles cachées, noms masqués, chat, fiches de ses personnages (Défense de la cible au choix).
+- **Secrets du MJ gardés par le serveur** : épingles cachées, noms masqués, chat, fiches de ses personnages (Défense de la cible au choix), jetons hors de vue.
 
 ## À venir
 
@@ -33,7 +33,6 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 ### Bientôt
 
-- [ ] **Jetons hors de vue** (correction) : aujourd'hui, le navigateur d'un joueur reçoit la position de tous les jetons du niveau, même ceux que son personnage ne voit pas. Le serveur n'enverra plus que les jetons visibles.
 - [ ] **Traductions manquantes** (correction) : quelques textes de la partie et messages du serveur n'existent encore qu'en français.
 - [ ] **Créer un toit depuis une pièce** (nouveauté) : le toit prend la forme de la pièce fermée par les murs, au lieu d'être dessiné coin par coin.
 
@@ -66,7 +65,6 @@ Mêmes étapes, mêmes noms et mêmes textes que sur le site. Pas de date, l'ord
 
 ### Détail des chantiers
 
-- Jetons hors de vue : la vision est calculée par la page du joueur, il faudra la calculer sur le serveur.
 - Traductions : textes en dur dans quelques composants de la partie, messages du serveur hors `MessageTranslator` (`documents/guide-i18n.md`).
 
 ### Technique

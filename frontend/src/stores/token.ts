@@ -12,6 +12,8 @@ import type { ConditionDefinitionDto } from 'src/interfaces/api/map/conditionDef
 
 /** Last save under way of each token: two at once could reach the server in the wrong order. */
 const saving = new Map<string, Promise<boolean>>();
+/** Save waiting for it: it will take the latest position, no need for another. */
+const waiting = new Map<string, Promise<boolean>>();
 
 export const TokenStore = defineStore('token', {
   state: () => ({
@@ -175,11 +177,20 @@ export const TokenStore = defineStore('token', {
     /**
      * Saves a token's position. On a refusal or a failure the stage's tokens are reloaded, so
      * the token goes back to where the server (and everyone else) has it; returns false.
-     * Saves of a token go one after the other, each with the position it has when it leaves.
+     * Saves of a token go one after the other, each with the position it has when it leaves: on a slow
+     * connection the steps made meanwhile go in a single one.
      */
     async updateTokenNow(stageId: string, tokenId: string): Promise<boolean> {
-      const save = (saving.get(tokenId) ?? Promise.resolve(true)).then(() => this._saveToken(stageId, tokenId));
-      saving.set(tokenId, save);
+      const pending = waiting.get(tokenId);
+      if (pending) return pending;
+      const current = saving.get(tokenId);
+      const save = (current ?? Promise.resolve(true)).then(() => {
+        waiting.delete(tokenId);
+        saving.set(tokenId, save);
+        return this._saveToken(stageId, tokenId);
+      });
+      if (current) waiting.set(tokenId, save);
+      else saving.set(tokenId, save);
       try {
         return await save;
       } finally {

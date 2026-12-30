@@ -69,6 +69,8 @@ export const TokenDtoSchema = z.object({
   // Fiche propre au token (perso non lié). Lire via tokenSheet(), jamais directement.
   sheetData: z.string().nullable().optional(),
   publicSheet: PublicSheetDtoSchema.nullable().optional(),
+  // Players only: number of this token when its character has several on the level (tokenLabel.ts).
+  labelNumber: z.number().nullable().optional(),
   conditions: z.array(z.any()).optional(),
   updatedAt: z.string(), // Date en JSON = string ISO
   createdAt: z.string(),

@@ -214,7 +214,8 @@ export function useTokenInteraction(
     const stageId = map.currentStage?.id;
     if (!stageId) return;
     tokenStore.updateTokenPosition(stageId, payload.tokenId, payload.x, payload.y);
-    tokenStore.scheduleUpdate(stageId, payload.tokenId);
+    if (getIsMJ()) tokenStore.scheduleUpdate(stageId, payload.tokenId);
+    else void tokenStore.updateTokenNow(stageId, payload.tokenId); // at once: the server answers with the tokens it reveals
   }
 
   /**
@@ -346,33 +347,31 @@ export function useTokenInteraction(
         if (movedEnough && noWallInside) {
           handleMove({ tokenId: t.id, x: slideTo.x, y: slideTo.y });
           if (!getIsMJ()) onPlayerDropped?.(slideTo.x, slideTo.y, wCells, hCells);
-          if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
-          keyboardMoveTimeout = setTimeout(() => {
-            const t2 = getTokens().find((tk) => tk.id === id);
-            if (t2) void handleMoveFinal({ tokenId: id, x: t2.positionX, y: t2.positionY });
-          }, 500);
+          finishKeyboardMoveSoon(id);
         }
       }
       return;
     }
     handleMove({ tokenId: t.id, x: target.x, y: target.y });
     if (!getIsMJ()) onPlayerDropped?.(target.x, target.y, wCells, hCells);
-    if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
-    keyboardMoveTimeout = setTimeout(() => {
-      const t2 = getTokens().find((tk) => tk.id === id);
-      if (t2) void handleMoveFinal({ tokenId: id, x: t2.positionX, y: t2.positionY });
-    }, 500);
+    finishKeyboardMoveSoon(id);
   }
 
-  function flushKeyboardMove() {
-    if (!keyboardMoveTimeout) return;
-    clearTimeout(keyboardMoveTimeout);
+  function finishKeyboardMove(id: string | null) {
     keyboardMoveTimeout = null;
-    const id = tokenStore.selected.tokenId;
     const t = getTokens().find((tk) => tk.id === id);
     if (t) void handleMoveFinal({ tokenId: t.id, x: t.positionX, y: t.positionY });
   }
-
+  /** Once the arrow keys rest: last save, exploration, pins nearby. */
+  function finishKeyboardMoveSoon(id: string) {
+    if (keyboardMoveTimeout) clearTimeout(keyboardMoveTimeout);
+    keyboardMoveTimeout = setTimeout(() => finishKeyboardMove(id), 500);
+  }
+  function flushKeyboardMove() {
+    if (!keyboardMoveTimeout) return;
+    clearTimeout(keyboardMoveTimeout);
+    finishKeyboardMove(tokenStore.selected.tokenId);
+  }
   function openCharacterSheet(tokenId: string) {
     const token = getTokens().find((t) => t.id === tokenId);
     if (!token?.character) return;

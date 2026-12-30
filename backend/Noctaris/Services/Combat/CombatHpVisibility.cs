@@ -34,18 +34,21 @@ namespace Noctaris.Services.Combat
         private static bool HidesHp(CombatParticipant p, bool hidden, Guid? viewerId)
             => (hidden || !p.HpVisible) && (viewerId is not Guid viewer || p.Character?.Owner?.Id != viewer);
 
-        /// <summary>Participants whose character's name is hidden from the players, in the version this campaign uses.</summary>
-        public async Task<HashSet<Guid>> HiddenNamesAsync(Guid campaignId, IEnumerable<CombatParticipant> participants)
+        /// <summary>Participants whose name is hidden from the players, and those who are bosses, in the version of their character this campaign uses.</summary>
+        private async Task<(HashSet<Guid> HiddenNames, HashSet<Guid> Bosses)> MarksAsync(Guid campaignId, IEnumerable<CombatParticipant> participants)
         {
             var list = participants.Where(p => p.Character != null && p.Character.Owner == null).ToList();
-            if (list.Count == 0) return [];
+            if (list.Count == 0) return ([], []);
             var copies = await _characters.FetchUnsyncedLinksAsync(campaignId, list.Select(p => p.Character!.Id));
-            return list.Where(p => HiddenNames.Hides(
-                    copies.TryGetValue(p.Character!.Id, out var copy) ? copy.HideNameForPlayers : p.Character.HideNameForPlayers, hasOwner: false))
-                .Select(p => p.Id).ToHashSet();
+            ICharacterSplitFields Of(CombatParticipant p) => copies.TryGetValue(p.Character!.Id, out var copy) ? copy : p.Character;
+            return (list.Where(p => HiddenNames.Hides(Of(p).HideNameForPlayers, hasOwner: false)).Select(p => p.Id).ToHashSet(),
+                list.Where(p => Of(p).IsBoss).Select(p => p.Id).ToHashSet());
         }
 
-        private static CombatParticipantDto View(CombatParticipantDto p, bool withoutHp, bool withoutName) => new()
+        public async Task<HashSet<Guid>> HiddenNamesAsync(Guid campaignId, IEnumerable<CombatParticipant> participants)
+            => (await MarksAsync(campaignId, participants)).HiddenNames;
+
+        private static CombatParticipantDto View(CombatParticipantDto p, bool withoutHp, bool withoutName, bool isBoss) => new()
         {
             Id = p.Id,
             CombatSessionId = p.CombatSessionId,
@@ -56,6 +59,8 @@ namespace Noctaris.Services.Combat
             CurrentHp = withoutHp ? 0 : p.CurrentHp,
             MaxHp = withoutHp ? 0 : p.MaxHp,
             HpVisible = !withoutHp && p.HpVisible,
+            HpPercent = withoutHp && isBoss && p.MaxHp > 0
+                ? (int)Math.Clamp(Math.Round(100.0 * p.CurrentHp / p.MaxHp, MidpointRounding.AwayFromZero), 0, 100) : null,
             Order = p.Order,
         };
 
@@ -63,15 +68,15 @@ namespace Noctaris.Services.Combat
         public async Task<CombatParticipantDto?> PlayersViewAsync(Guid campaignId, CombatParticipant participant, CombatParticipantDto dto)
         {
             var withoutHp = !participant.HpVisible || await HpHiddenAsync(campaignId);
-            var withoutName = (await HiddenNamesAsync(campaignId, [participant])).Count > 0;
-            return withoutHp || withoutName ? View(dto, withoutHp, withoutName) : null;
+            var (names, bosses) = await MarksAsync(campaignId, [participant]);
+            return withoutHp || names.Count > 0 ? View(dto, withoutHp, names.Count > 0, bosses.Count > 0) : null;
         }
 
         /// <summary>The session as players see it, or null when nothing is hidden (everyone gets the same).</summary>
         public async Task<CombatSessionDto?> PlayersViewAsync(CombatSession session, CombatSessionDto dto, bool hidden, Guid? viewerId = null)
         {
             var masked = session.Participants.Where(p => HidesHp(p, hidden, viewerId)).Select(p => p.Id).ToHashSet();
-            var names = await HiddenNamesAsync(session.CampaignId, session.Participants);
+            var (names, bosses) = await MarksAsync(session.CampaignId, session.Participants);
             if (masked.Count == 0 && names.Count == 0) return null;
             return new CombatSessionDto
             {
@@ -83,7 +88,7 @@ namespace Noctaris.Services.Combat
                 RoundNumber = dto.RoundNumber,
                 CreatedAt = dto.CreatedAt,
                 UpdatedAt = dto.UpdatedAt,
-                Participants = dto.Participants.Select(p => masked.Contains(p.Id) || names.Contains(p.Id) ? View(p, masked.Contains(p.Id), names.Contains(p.Id)) : p).ToList(),
+                Participants = dto.Participants.Select(p => masked.Contains(p.Id) || names.Contains(p.Id) ? View(p, masked.Contains(p.Id), names.Contains(p.Id), bosses.Contains(p.Id)) : p).ToList(),
             };
         }
 

@@ -34,7 +34,6 @@ pageClass: road-page
 Les prochains chantiers.
 
 <div class="road-grid">
-<RoadCard icon="eye" kind="fix" title="Jetons hors de vue">Aujourd'hui, le navigateur d'un joueur reçoit la position de tous les jetons du niveau, même ceux que son personnage ne voit pas. Le serveur n'enverra plus que les jetons visibles.</RoadCard>
 <RoadCard icon="translate" kind="fix" title="Traductions manquantes">Quelques textes de la partie et messages du serveur n'existent encore qu'en français.</RoadCard>
 <RoadCard icon="roof" kind="new" title="Créer un toit depuis une pièce">Le toit prend la forme de la pièce fermée par vos murs, au lieu d'être dessiné coin par coin.</RoadCard>
 </div>

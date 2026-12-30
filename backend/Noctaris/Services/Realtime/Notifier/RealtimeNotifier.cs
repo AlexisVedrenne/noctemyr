@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Noctaris.Data;
 using Noctaris.Hubs;
 using Noctaris.Services.CharacterService;
+using Noctaris.Services.Sight;
 using Noctaris.Services.StageSnapshot;
 
 namespace Noctaris.Services.Realtime
@@ -17,11 +18,14 @@ namespace Noctaris.Services.Realtime
         private readonly IStageSnapshotCache _snapshotCache;
         private readonly NoctarisContext _context;
         private readonly PlayersViews _playersViews;
+        private readonly StageSight _sight;
 
         // Rule: every event that changes something inside StageSnapshotPayload (tokens with their
         // character and conditions, walls, lights) must invalidate the cached snapshot of that stage.
-        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache, NoctarisContext context, PlayersViews playersViews)
+        // Tokens never go to the players' group: each player gets the ones in sight, by StageSight.
+        public RealtimeNotifier(IHubContext<GameHub, IGameClient> hub, IStageSnapshotCache snapshotCache, NoctarisContext context, PlayersViews playersViews, StageSight sight)
         {
+            _sight = sight;
             _playersViews = playersViews;
             _hub = hub;
             _snapshotCache = snapshotCache;
@@ -49,10 +53,6 @@ namespace Noctaris.Services.Realtime
         private Task ToCampaignSplit<T>(string id, T full, T? playersView, Func<IGameClient, T, Task> send) where T : class
             => Split(full, playersView, _hub.Clients.Group(HubGroups.Campaign(id)), _hub.Clients.Group(HubGroups.CampaignGm(id)),
                 _hub.Clients.Group(HubGroups.CampaignPlayers(id)), send);
-
-        private Task ToStageSplit<T>(string id, T full, T? playersView, Func<IGameClient, T, Task> send) where T : class
-            => Split(full, playersView, _hub.Clients.Group(HubGroups.Stage(id)), _hub.Clients.Group(HubGroups.StageGm(id)),
-                _hub.Clients.Group(HubGroups.StagePlayers(id)), send);
 
         private static string GroupName(string label, string stageId) => $"{label}:{stageId}";
 

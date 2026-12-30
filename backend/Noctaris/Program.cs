@@ -175,7 +175,7 @@ builder.Services.AddScoped<ICharacterService, CharacterService>();
 builder.Services.AddScoped<ICharacterSheetService, CharacterSheetService>();
 builder.Services.AddScoped<ICharacterFolderService, CharacterFolderService>();
 builder.Services.AddScoped<CharacterBroadcaster>();
-builder.Services.AddScoped<PlayersViews>();
+Noctaris.Services.Sight.SightRegistration.AddPlayersSight(builder.Services);
 builder.Services.AddScoped<ICharacterViewResolver, CharacterViewResolver>();
 builder.Services.AddScoped<ICharacterSharingService, CharacterSharingService>();
 builder.Services.AddScoped<ICharacterTypeService, CharacterTypeService>();

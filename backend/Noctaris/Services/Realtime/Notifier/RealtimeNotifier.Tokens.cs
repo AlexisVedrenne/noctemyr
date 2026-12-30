@@ -11,29 +11,25 @@ namespace Noctaris.Services.Realtime
     // Tokens and their conditions.
     public sealed partial class RealtimeNotifier
     {
-        private async Task<TokenDto?> PlayersViewAsync(string stageId, TokenDto token)
-        {
-            var id = Guid.Parse(stageId);
-            var campaignId = await _context.MapStages.Where(s => s.Id == id).Select(s => s.Map.Campaign.Id).SingleAsync();
-            return await _playersViews.OfAsync(campaignId, token);
-        }
-
         public async Task BroadcastTokenCreated(string stageId, TokenDto token, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await ToStageSplit(stageId, token, await PlayersViewAsync(stageId, token), (c, t) => c.TokenCreated(stageId, t, originClientId));
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).TokenCreated(stageId, token, originClientId);
+            await _sight.TokenAddedAsync(stageId, token);
         }
 
         public async Task BroadcastTokenUpdated(string stageId, TokenUpdatedPayload payload, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await _hub.Clients.Group(GroupName("stage", stageId)).TokenUpdated(stageId, payload, originClientId);
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).TokenUpdated(stageId, payload, originClientId);
+            await _sight.TokenMovedAsync(stageId, payload, originClientId);
         }
 
         public async Task BroadcastTokenDeleted(string stageId, string tokenId, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await _hub.Clients.Group(GroupName("stage", stageId)).TokenDeleted(stageId, tokenId, originClientId);
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).TokenDeleted(stageId, tokenId, originClientId);
+            await _sight.TokenRemovedAsync(stageId, Guid.Parse(tokenId));
         }
 
         public async Task BroadcastTokenSheetUpdated(Guid campaignId, Token token, CharacterVersion version, string originClientId)
@@ -42,33 +38,41 @@ namespace Noctaris.Services.Realtime
             await _snapshotCache.InvalidateAsync(stageId);
             if (version.Character.Owner != null)
             {
-                await _hub.Clients.Group(HubGroups.Stage(stageId)).TokenSheetUpdated(stageId, tokenId, token.SheetData, originClientId, null);
+                await _hub.Clients.Group(HubGroups.StageGm(stageId)).TokenSheetUpdated(stageId, tokenId, token.SheetData, originClientId, null);
+                await _sight.SendToSeersAsync(stageId, token.Id, c => c.TokenSheetUpdated(stageId, tokenId, token.SheetData, originClientId, null));
                 return;
             }
             // A GM's character: the players get what their screen shows, never the sheet.
             var publicSheet = await _playersViews.OfSheetAsync(campaignId, token.SheetData, version.Fields.IsBoss);
             await _hub.Clients.Group(HubGroups.StageGm(stageId)).TokenSheetUpdated(stageId, tokenId, token.SheetData, originClientId, null);
-            await _hub.Clients.Group(HubGroups.StagePlayers(stageId)).TokenSheetUpdated(stageId, tokenId, null, originClientId, publicSheet);
+            await _sight.SendToSeersAsync(stageId, token.Id, c => c.TokenSheetUpdated(stageId, tokenId, null, originClientId, publicSheet));
         }
 
         public async Task BroadcastTokenMovedToStage(string campaignId, string sourceStageId, string targetStageId, TokenDto token, string? originClientId)
         {
             await _snapshotCache.InvalidateAsync(sourceStageId);
             await _snapshotCache.InvalidateAsync(targetStageId);
-            await ToCampaignSplit(campaignId, token, await _playersViews.OfAsync(Guid.Parse(campaignId), token),
-                (c, t) => c.TokenMovedToStage(campaignId, sourceStageId, targetStageId, t, originClientId ?? string.Empty));
+            var origin = originClientId ?? string.Empty;
+            await _hub.Clients.Group(HubGroups.CampaignGm(campaignId)).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, origin);
+            // Its player follows it there. For the others it leaves a level, and comes into another, if they see it.
+            if (token.Character?.Owner is { } owner)
+                await _hub.Clients.Group(HubGroups.User(owner.Id.ToString())).TokenMovedToStage(campaignId, sourceStageId, targetStageId, token, origin);
+            await _sight.TokenRemovedAsync(sourceStageId, token.Id);
+            await _sight.TokenAddedAsync(targetStageId, token);
         }
 
         public async Task BroadcastConditionAdded(string stageId, string tokenId, TokenConditionDto condition, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await _hub.Clients.Group(GroupName("stage", stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).ConditionAdded(stageId, tokenId, condition, originClientId);
+            await _sight.SendToSeersAsync(stageId, Guid.Parse(tokenId), c => c.ConditionAdded(stageId, tokenId, condition, originClientId));
         }
 
         public async Task BroadcastConditionRemoved(string stageId, string tokenId, string conditionId, string originClientId)
         {
             await _snapshotCache.InvalidateAsync(stageId);
-            await _hub.Clients.Group(GroupName("stage", stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
+            await _hub.Clients.Group(HubGroups.StageGm(stageId)).ConditionRemoved(stageId, tokenId, conditionId, originClientId);
+            await _sight.SendToSeersAsync(stageId, Guid.Parse(tokenId), c => c.ConditionRemoved(stageId, tokenId, conditionId, originClientId));
         }
 
         // Definitions are global (not secret, no campaign): every open connection gets them.

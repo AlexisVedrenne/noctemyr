@@ -10,7 +10,7 @@ Groupes : `stage:{id}` et `campaign:{id}`
 Méthodes client→serveur : `JoinStage`, `LeaveStage`, `JoinCampaign`, `LeaveCampaign`, `RequestStageSnapshot`
 
 Événements serveur→clients :
-- `TokenCreated/Updated/Deleted(stageId, TokenDto, originClientId)`
+- `TokenCreated/Updated/Deleted(stageId, TokenDto, originClientId)` : au MJ, tout ; à un joueur, seulement les jetons qu'il voit, par `StageSight` (groupe `stage:{id}:player:{userId}`). Pour lui, `Created` = arrivé en vue et `Deleted` = sorti de vue, sans origine : c'est souvent son propre pas qui les cause.
 - `CharacterCreated/Updated/Deleted(campaignId, CharacterDto, originClientId)`
 - `MapCreated/Updated/Deleted(campaignId, MapDto, originClientId)`
 - `StageCreated/Updated/Deleted(..., MapStageDto, originClientId)`

@@ -32,6 +32,7 @@ Détail : `documents/architecture/serveur.md`, `temps-reel.md`, `modele-donnees.
 ## Temps réel
 
 - Diffuser par `IRealtimeNotifier` (un fichier par domaine ; ajouter un événement : `documents/architecture/temps-reel.md`). Toujours diffuser, même sans en-tête `X-Client-Id`.
+- **Un jeton ne part jamais au groupe des joueurs** : passer par `StageSight` (`Services/Sight/`), qui envoie à chacun ce qu'il voit. Ce qui change la vue (jeton, mur, vision, lumière, grille, brouillard) l'appelle depuis `RealtimeNotifier`.
 - Ce qui change le contenu d'un niveau (jetons, personnages, états, murs, lumières) invalide son instantané.
 - SignalR n'envoie pas les `null`.
 - Identité de l'expéditeur : celle du JWT, jamais celle donnée par le client. Limiter la fréquence des messages éphémères.

@@ -12,6 +12,7 @@ using Noctaris.Services.Access;
 using Noctaris.Services.CharacterService;
 using Noctaris.Services.MapService;
 using Noctaris.Services.Realtime;
+using Noctaris.Services.Sight;
 using Noctaris.Services.StageSnapshot;
 using Noctaris.Services.TokenService;
 using Noctaris.DTOs.Token;
@@ -129,22 +130,6 @@ namespace Noctaris.Hubs
         Task PlayerStoppedSpeaking(string stageId, string userId);
     }
 
-    /// <summary>
-    /// SignalR group names. Every stage/campaign has a shared group plus a
-    /// role sub-group so GM-only payloads (private journal, hidden pins) never
-    /// reach player sockets.
-    /// </summary>
-    public static class HubGroups
-    {
-        public static string Stage(string stageId) => $"stage:{stageId}";
-        public static string StageGm(string stageId) => $"stage:{stageId}:gm";
-        public static string StagePlayers(string stageId) => $"stage:{stageId}:players";
-        public static string Campaign(string campaignId) => $"campaign:{campaignId}";
-        public static string CampaignGm(string campaignId) => $"campaign:{campaignId}:gm";
-        public static string CampaignPlayers(string campaignId) => $"campaign:{campaignId}:players";
-        public static string User(string userId) => $"user:{userId}";
-    }
-
     [Authorize]
     public sealed class GameHub : Hub<IGameClient>
     {
@@ -190,9 +175,11 @@ namespace Noctaris.Hubs
         private readonly IStageSnapshotCache _snapshotCache;
         private readonly ICampaignAccessService _access;
         private readonly PlayersViews _playersViews;
+        private readonly StageSight _sight;
 
-        public GameHub(ITokenService tokenService, IWallService wallService, ILightService lightService, IStageSnapshotCache snapshotCache, ICampaignAccessService access, PlayersViews playersViews)
+        public GameHub(ITokenService tokenService, IWallService wallService, ILightService lightService, IStageSnapshotCache snapshotCache, ICampaignAccessService access, PlayersViews playersViews, StageSight sight)
         {
+            _sight = sight;
             _playersViews = playersViews;
             _tokenService = tokenService;
             _wallService = wallService;
@@ -224,7 +211,10 @@ namespace Noctaris.Hubs
             {
                 var leaver = Context.UserIdentifier ?? "";
                 foreach (var stage in stagesSeen.Keys)
+                {
                     await Clients.OthersInGroup(HubGroups.Stage(stage.ToString())).CursorMoved(stage.ToString(), leaver, null, null);
+                    if (TryGetUserId(out var viewerId)) await _sight.LeaveAsync(stage, viewerId, Context.ConnectionId);
+                }
             }
             _contexts.TryRemove(Context.ConnectionId, out _);
             if (_connectionCampaign.TryRemove(Context.ConnectionId, out var campaignId))
@@ -242,6 +232,9 @@ namespace Noctaris.Hubs
                 ?? throw new HubException("Accès refusé à cette scène.");
             await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
             await Groups.AddToGroupAsync(Context.ConnectionId, isGm ? HubGroups.StageGm(stageId) : HubGroups.StagePlayers(stageId));
+            if (isGm || !Guid.TryParse(stageId, out var id) || !TryGetUserId(out var userId)) return;
+            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.StagePlayer(id, userId));
+            await _sight.JoinAsync(id, userId, Context.ConnectionId);
         }
 
         public async Task LeaveStage(string stageId)
@@ -259,6 +252,9 @@ namespace Noctaris.Hubs
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Stage(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StageGm(stageId));
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StagePlayers(stageId));
+            if (!Guid.TryParse(stageId, out var left) || !TryGetUserId(out var userId)) return;
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.StagePlayer(left, userId));
+            await _sight.LeaveAsync(left, userId, Context.ConnectionId);
         }
 
         public async Task JoinCampaign(string campaignId)
@@ -325,9 +321,11 @@ namespace Noctaris.Hubs
                     await _wallService.GetWalls(id), await _lightService.GetLightSources(id));
                 await _snapshotCache.SetAsync(stageId, payload);
             }
-            if (!isGm && await _access.GetCampaignIdForStageAsync(id) is Guid campaignId)
-                payload = payload with { Tokens = await _playersViews.ForViewerAsync(campaignId, payload.Tokens, isGm) };
-            await Clients.Caller.StageSnapshot(stageId, payload);
+            if (isGm) await Clients.Caller.StageSnapshot(stageId, payload);
+            // A player: their view of the tokens, and only those in sight.
+            else if (await _access.GetCampaignIdForStageAsync(id) is Guid campaignId && TryGetUserId(out var userId))
+                await _sight.SendVisibleAsync(id, userId, await _playersViews.ForViewerAsync(campaignId, payload.Tokens, isGm),
+                    seen => Clients.Caller.StageSnapshot(stageId, payload with { Tokens = seen }));
         }
 
         /// <summary>
