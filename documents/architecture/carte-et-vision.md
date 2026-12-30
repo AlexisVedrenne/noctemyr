@@ -94,6 +94,10 @@ Vision, lumière et brouillard sont trois systèmes séparés (décision de juin
 
 - **Bug portail returnPortalId ✅ (juin 2026)** — `usePortalManagement.ts` : `sanitizePortalPayload()` convertit `returnPortalId: ''` → `null` avant tout appel PUT/POST. Évitait 400 "JSON value could not be converted to Guid?" quand aucun portal retour sélectionné.
 
+## Niveau sans image
+
+- Un niveau peut n'avoir **aucune image** : la taille des couches (murs, nuit, nuages, brouillard) suit `mapWidth` / `mapHeight`, pas le chargement de l'image (`useStageBackground`). Les couches naissent souvent avant que le niveau soit connu, donc à la taille 0. Test : `images.spec.ts`, qui lit la couleur des pixels.
+
 ## Grille
 
 - **Toggle grille ✅ (juin 2026)** — `Map.ShowGrid: bool` (défaut `true`), migration `AddShowGrid`. Toggle dans `MapConfigDialog.vue` onglet Général. Grille rendue via overlay CSS (`linear-gradient`) dans `PixiStage.vue` — z-index 20, clippée aux dimensions carte, réactive pan/zoom via `computed`. Plus aucun rendu de grille côté Pixi (stub `drawGrid` supprimé nov. 2026). `GameWeatherPanel.vue` → `PUT map/stage/save/config` (broadcast `StageUpdated`) au lieu de l'endpoint custom `/weather` (broadcast `WeatherChanged` sans handler). `WeatherWindAngle` ajouté dans `SaveMapStageConfig`.

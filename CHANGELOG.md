@@ -4,6 +4,12 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [Unreleased]
+
+- A level without an image: the GM sees the walls they draw, and night and clouds show there too.
+- Going from a level with an image to one without no longer leaves the first image on the screen.
+- A click right after a level opens is no longer lost.
+
 ## [0.4.8] - 2026-12-28
 
 - Demo: it names the other game systems, not only 5E, and says how to go on with your own group.

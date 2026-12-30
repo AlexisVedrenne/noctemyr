@@ -37,7 +37,12 @@ export class BackgroundLayer {
   }
 
   async loadMap(url: string, width: number, height: number): Promise<void> {
-    if (!url || url === this.loadedUrl) return;
+    if (!url) return;
+    if (url === this.loadedUrl) {
+      // Same image, another size (settings of the level).
+      this.bgSprite?.setSize(width, height);
+      return;
+    }
     this.loadedUrl = url;
 
     let texture: Texture;
@@ -52,16 +57,25 @@ export class BackgroundLayer {
     // Stale: newer loadMap called while awaiting, or layer destroyed
     if (url !== this.loadedUrl || this._destroyed) return;
 
-    if (this.bgSprite) {
-      this._clearFilter();
-      this.container.removeChild(this.bgSprite);
-      this.bgSprite.destroy();
-      this.bgSprite = null;
-    }
+    this._removeSprite();
     this.bgSprite = new Sprite(texture);
     this.bgSprite.width = width;
     this.bgSprite.height = height;
     this.container.addChildAt(this.bgSprite, 0);
+  }
+
+  /** A level without an image: the one of the level before goes (and an image still loading is dropped). */
+  clearMap(): void {
+    this.loadedUrl = '';
+    this._removeSprite();
+  }
+
+  private _removeSprite(): void {
+    if (!this.bgSprite) return;
+    this._clearFilter();
+    this.container.removeChild(this.bgSprite);
+    this.bgSprite.destroy();
+    this.bgSprite = null;
   }
 
   setAmbiance(brightness: number, saturation: number, color: string, width: number, height: number): void {
