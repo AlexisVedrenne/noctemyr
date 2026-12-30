@@ -168,7 +168,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
     }
 
     if (isMJ.value) {
-      const pinHit = hitTestPin(wx, wy);
+      const pinHit = pinUnder(wx, wy);
       if (pinHit) { startPinDrag(pinHit, e, wx, wy); return; }
     }
 
@@ -190,7 +190,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
 
     // Always update snap/preview on mouse move — Ctrl is only required for clicking/placing
     onWallMouseMove(wx, wy);
-    hoveredPinId.value = hitTestPin(wx, wy)?.id ?? null;
+    hoveredPinId.value = pinUnder(wx, wy)?.id ?? null;
     onPointerMove(e);
   }
   function onPointerUpWrapped(e: MouseEvent) {
@@ -232,6 +232,15 @@ export function useMapInputRouter(ctx: MapInputContext) {
   }
 
   // Map click handlers
+  /** Token under the pointer that this user may select. */
+  function ownTokenUnder(x: number, y: number) {
+    const hit = hitTestToken(x, y);
+    return hit && isOwnerOf(hit) ? hit : null;
+  }
+  /** Pin under the pointer. Its zone may be wide: a token to select or move in it comes first. */
+  function pinUnder(x: number, y: number) {
+    return ownTokenUnder(x, y) ? null : hitTestPin(x, y);
+  }
   async function onMapClick(e: MouseEvent) {
     if (consumeSuppressedClick()) return;
     const { x, y } = screenToWorld(e.clientX, e.clientY);
@@ -251,7 +260,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
     }
 
     if (placingPin.value && isMJ.value) {
-      const pinHit = hitTestPin(x, y);
+      const pinHit = pinUnder(x, y);
       if (!pinHit) {
         placingPin.value = false;
         editingPin.value = null;
@@ -261,13 +270,12 @@ export function useMapInputRouter(ctx: MapInputContext) {
       }
     }
 
+    const own = ownTokenUnder(x, y);
+    if (own) { handleSelect(own.id); return; }
     const pinHit = hitTestPin(x, y);
     if (pinHit) { onPinClick(pinHit); return; }
     void findHiddenPins({ x, y });
-
-    const hit = hitTestToken(x, y);
-    if (hit && isOwnerOf(hit)) { handleSelect(hit.id); }
-    else if (!hit) { handleSmartDeselect(); }
+    if (!hitTestToken(x, y)) handleSmartDeselect();
   }
   function onMapDblClick(e: MouseEvent) {
     const { x, y } = screenToWorld(e.clientX, e.clientY);
@@ -282,7 +290,7 @@ export function useMapInputRouter(ctx: MapInputContext) {
 
     if (wallMode.value && isMJ.value) return; // right-click is pan in all wall modes
 
-    const pinHit = hitTestPin(x, y);
+    const pinHit = pinUnder(x, y);
     if (pinHit && isMJ.value) { onPinEdit(pinHit); return; }
     const hit = hitTestToken(x, y);
     if (hit && isOwnerOf(hit)) {
