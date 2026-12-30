@@ -110,20 +110,32 @@ function createQuickActions({ isMJ, currentUserId, tokens, selectedToken, combat
     };
   }));
 
-  // One at a time: a double click must not spend the spell twice.
-  const running = ref<string | null>(null);
+  // One after the other (attack, then damage at once): each starts on the sheet the previous one left.
+  // The same one again before it is done is a double click: it must not spend the spell twice.
+  const running = ref<string[]>([]);
+  let queue: Promise<unknown> = Promise.resolve();
   async function run(index: number, e?: MouseEvent | KeyboardEvent): Promise<void> {
     const pin = pins.value[index];
-    if (!pin || running.value || items.value[index]?.disabled || !campaignId.value) return;
-    running.value = pin.id;
-    try {
-      if (pin.formula) {
-        // As from the sheet: the GM's rolls are secret.
-        await chat.sendMessage(`${isMJ.value ? '/sr' : '/r'} ${pin.formula} [${pin.label}]`, campaignId.value, characterId.value);
-      } else {
-        await actions.value.find((a) => a.key === pin.actionKey)?.run(e);
-      }
-    } finally { running.value = null; }
+    if (!pin || running.value.includes(pin.id) || items.value[index]?.disabled) return;
+    const before = queue;
+    const owner = characterId.value;
+    const turn = (async () => {
+      await before;
+      // Another character selected meanwhile, or nothing left to spend.
+      if (characterId.value === owner && !items.value.find((i) => i.id === pin.id)?.disabled) await start(pin, e);
+    })();
+    queue = turn.catch(() => {});
+    running.value.push(pin.id);
+    try { await turn; } finally { running.value = running.value.filter((id) => id !== pin.id); }
+  }
+  async function start(pin: QuickActionDto, e?: MouseEvent | KeyboardEvent): Promise<void> {
+    if (!campaignId.value) return;
+    if (pin.formula) {
+      // As from the sheet: the GM's rolls are secret.
+      await chat.sendMessage(`${isMJ.value ? '/sr' : '/r'} ${pin.formula} [${pin.label}]`, campaignId.value, characterId.value);
+    } else {
+      await actions.value.find((a) => a.key === pin.actionKey)?.run(e);
+    }
   }
 
   // ---- Arranging the bar (each throws when the server refuses) ----

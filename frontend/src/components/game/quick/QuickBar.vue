@@ -14,7 +14,7 @@
         :key="item.id"
         type="button"
         class="qb-item"
-        :class="{ 'qb-item--busy': quick.running.value === item.id }"
+        :class="{ 'qb-item--busy': quick.running.value.includes(item.id) }"
         :disabled="item.disabled"
         :aria-keyshortcuts="i < 9 ? keyName(i) : undefined"
         @click="void run(i, $event)"
