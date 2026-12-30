@@ -4,6 +4,13 @@ What changes for the people who play and host, newest version first. The format 
 [Keep a Changelog](https://keepachangelog.com/). Until 1.0, a new version may change settings or data:
 [back up](https://noctemyr.com/host/update-and-backup) before updating.
 
+## [0.5.1] - 2026-12-30
+
+- A player who walks past pillars or doorways no longer sees tokens blink: the server took them away the moment a wall
+  hid them, then sent them back late.
+- Pins: players can open the images and PDFs of a pin. The server refused them the file.
+- Pins: a PDF shows itself, no longer the app inside its own window. A link opens it in a tab, for phones.
+
 ## [0.5.0] - 2026-12-30
 
 - Shortcut bar (macros): attacks, spells, features, skills or any dice, in one click or one key, without opening the sheet.
@@ -113,6 +120,7 @@ First public version. Earlier numbers were private.
 - HTTPS with a domain name, optional mail and cache, disk space limit per account.
 - App and documentation in English and French.
 
+[0.5.1]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.5.1
 [0.5.0]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.5.0
 [0.4.9]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.9
 [0.4.8]: https://github.com/AlexisVedrenne/noctemyr/releases/tag/v0.4.8
